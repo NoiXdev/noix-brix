@@ -1,0 +1,37 @@
+{
+  "name": "playground",
+  "version": "0.0.0",
+  "description": "The Brix playground: every component, every theme, both modes and both density axes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "vue-tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@codemirror/lang-html": "^6.4.12",
+    "@noix/brix-vue": "workspace:*",
+    "@noix/brix-core": "workspace:*",
+    "@noix/brix-tokens": "workspace:*",
+    "chart.js": "^4.6.2",
+    "vue": "^3.5.44",
+    "vue-chartjs": "^5.3.7",
+    "vue-router": "^4.6.4"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.4",
+    "@types/node": "^26.6.6",
+    "@vitejs/plugin-vue": "^6.0.10",
+    "@vue/test-utils": "^2.6.0",
+    "jsdom": "^27.0.0",
+    "tailwindcss": "^4.3.4",
+    "typescript": "~5.8.3",
+    "vite": "^7.3.7",
+    "vitest": "^4.1.12",
+    "vue-tsc": "^3.3.14"
+  }
+}

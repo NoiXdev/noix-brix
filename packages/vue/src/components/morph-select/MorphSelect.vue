@@ -1,0 +1,150 @@
+<script setup lang="ts">
+import { useUiLabels } from '@noix/brix-core';
+import { computed, ref, useAttrs, watch } from 'vue';
+import type { HTMLAttributes } from 'vue';
+import { Combobox } from '../combobox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../select';
+
+/**
+ * Two controls that make one value: a type, then an entry of that type. Choosing a type
+ * clears the entry and loads the new type's list through `search`.
+ *
+ * Both halves are keyboard-operable: the type is a `Select` (Tab to it, Enter or ArrowDown to
+ * open, arrows and Enter to choose), the entry is a `Combobox` (see its keyboard notes). `id`
+ * and `aria-describedby` — what a `FormField` hands its control — land on the type trigger,
+ * the first control, which is what the field's label should point at. `class` stays on the
+ * outer box.
+ */
+defineOptions({ inheritAttrs: false });
+
+const props = defineProps<{
+    modelValue: { type: string; id: number } | null;
+    types: { value: string; label: string }[];
+    search: (type: string, q: string) => Promise<{ id: number; label: string }[]>;
+    /** Placeholder for the type select. Overrides the label contract's `typePlaceholder`. */
+    placeholder?: string;
+    /** Placeholder for the entity Combobox, once a type is selected. */
+    entityPlaceholder?: string;
+    /** Accessible name of the entry combobox, which a `FormField` label cannot also name. */
+    entityLabel?: string;
+    /** Preloaded label for the current `modelValue`, so the Combobox doesn't render empty until a search runs (e.g. edit-form population). */
+    initialOption?: { id: number; label: string };
+}>();
+const emit = defineEmits<{
+    (e: 'update:modelValue', value: { type: string; id: number } | null): void;
+}>();
+
+const labels = useUiLabels();
+const attrs = useAttrs();
+const rootAttrs = computed(() => ({ class: attrs.class, style: attrs.style }));
+const triggerAttrs = computed(() =>
+    Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class' && key !== 'style')),
+);
+/**
+ * Two controls make one value, so one invalid field marks both halves. `id` and
+ * `aria-describedby` go to the type trigger alone — they name a single control — but a
+ * `FormField`'s `aria-invalid` is about the value, and a red edge on the type with a plain
+ * edge on the entry beside it reads as "the type is wrong".
+ */
+const ariaInvalid = computed(() => attrs['aria-invalid'] as HTMLAttributes['aria-invalid']);
+
+const type = ref<string>(props.modelValue?.type ?? '');
+const entityId = ref<number | null>(props.modelValue?.id ?? null);
+const options = ref<{ id: number; label: string }[]>([]);
+const loading = ref(false);
+
+// Seeds `options` from `initialOption` so the Combobox's `selectedLabel` lookup
+// resolves without a search. A real search (fetchOptions) still replaces `options`
+// for the active type, and this never overwrites an already-loaded matching option.
+function seedInitialOption(): void {
+    if (props.modelValue === null || props.initialOption === undefined) {
+        return;
+    }
+    const { id, label } = props.initialOption;
+    if (id !== props.modelValue.id || options.value.some((o) => o.id === id)) {
+        return;
+    }
+    options.value = [{ id, label }];
+}
+seedInitialOption();
+
+async function fetchOptions(q: string): Promise<void> {
+    if (!type.value) {
+        options.value = [];
+        return;
+    }
+    loading.value = true;
+    try {
+        options.value = await props.search(type.value, q);
+    } finally {
+        loading.value = false;
+    }
+}
+
+async function onTypeChange(next: string): Promise<void> {
+    type.value = next;
+    entityId.value = null;
+    emit('update:modelValue', null);
+    await fetchOptions('');
+}
+
+function onEntityChange(id: number | null): void {
+    entityId.value = id;
+    emit('update:modelValue', id === null ? null : { type: type.value, id });
+}
+
+// Keep in sync if the parent resets the model (e.g. form load). A null model
+// only clears the entity, never the type: `onTypeChange` emits null by design
+// (a type change clears the previous entity), and a parent that binds the
+// model round-trips that null straight back here — resetting `type` on a null
+// model would wipe the type the user just picked before they get to choose
+// an entity for it.
+watch(
+    () => props.modelValue,
+    (v) => {
+        if (v) {
+            type.value = v.type;
+            entityId.value = v.id;
+        } else {
+            entityId.value = null;
+        }
+        seedInitialOption();
+    },
+);
+
+defineSlots<{
+    /** The glyph on the entry's clear button. Defaults to the package's own cross. */
+    'clear-icon'?: () => unknown;
+}>();
+</script>
+
+<template>
+    <div v-bind="rootAttrs" class="flex gap-2">
+        <Select :model-value="type" @update:model-value="(v) => onTypeChange(v as string)">
+            <SelectTrigger v-bind="triggerAttrs" class="w-44" data-testid="morph-type"
+                ><SelectValue :placeholder="placeholder ?? labels.typePlaceholder"
+            /></SelectTrigger>
+            <SelectContent>
+                <SelectItem v-for="t in types" :key="t.value" :value="t.value">{{
+                    t.label
+                }}</SelectItem>
+            </SelectContent>
+        </Select>
+        <div class="flex-1">
+            <Combobox
+                :model-value="entityId"
+                :options="options"
+                :loading="loading"
+                :placeholder="entityPlaceholder ?? labels.entryPlaceholder"
+                :aria-label="entityLabel ?? labels.entryLabel"
+                :aria-invalid="ariaInvalid"
+                @update:model-value="onEntityChange"
+                @search="fetchOptions"
+            >
+                <template v-if="$slots['clear-icon']" #clear-icon
+                    ><slot name="clear-icon"
+                /></template>
+            </Combobox>
+        </div>
+    </div>
+</template>

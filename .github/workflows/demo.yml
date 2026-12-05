@@ -1,0 +1,57 @@
+name: Demo
+run-name: Release the demo ${{ inputs.bump }}${{ inputs.dry_run && ' (dry run)' || '' }}
+
+# Releases the playground image. Dispatch-driven, because a container image
+# needs a decision the commits cannot make: which part of the version to bump.
+#
+# Deliberately never automatic. The shared docker workflow tags `vX.Y.Z`, as
+# does the library release, so two producers in one repository would collide.
+# Until that is settled (a tag prefix on the shared workflow, or the demo
+# carrying the library's version) this stays a manual dispatch.
+#
+# The playground app arrives with its own task; this file is written against
+# the paths it will have, `apps/playground/package.json` and
+# `apps/playground/Dockerfile`, and fails at its first step until they exist.
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version bump type'
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+      prerelease_id:
+        description: 'Prerelease identifier (rc, beta); empty promotes to a final version'
+        type: string
+        default: ''
+      dry_run:
+        description: 'Build the image, push nothing'
+        type: boolean
+        default: false
+
+concurrency: demo
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    uses: NoiXdev/github-workflows/.github/workflows/create_docker_changelog_version_release.yaml@main
+    with:
+      bump: ${{ inputs.bump }}
+      prerelease_id: ${{ inputs.prerelease_id }}
+      dry_run: ${{ inputs.dry_run }}
+      product_name: brix-demo
+      # The demo carries a version of its own, apart from the packages': the
+      # library release writes the repository root and the three packages
+      # only, so the two never read or bump each other's number.
+      version_file: apps/playground/package.json
+      dockerfile: apps/playground/Dockerfile
+      # The commit that was dispatched, not whatever main points at by the
+      # time the shared workflow checks out.
+      ref: ${{ github.sha }}
+    secrets: inherit

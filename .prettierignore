@@ -1,0 +1,26 @@
+# Prettier 3 reads `.gitignore` as well as this file, so `node_modules`, `dist`,
+# `coverage` and `.turbo` need no entry here. What is listed below is tracked, inside the
+# format check's reach, and must not be rewritten — without this file `pnpm format:check`
+# could never be clean, which is the same as not having it.
+
+# Written by pnpm and rewritten on every install. Prettier's YAML is not pnpm's, so
+# formatting it only makes the next `pnpm install` dirty the tree again.
+pnpm-lock.yaml
+
+# Fixtures for the confidentiality check. Their contents are deliberately forbidden and
+# deliberately unformatted, and the suite asserts the exact line a word sits on — a
+# formatter moving a line would break a test that is about the checker, not about style.
+scripts/fixtures/
+
+# The approved design records: evidence, not source that anything builds. A glob rather
+# than a file list, because the list was what let the two wave 2 records be added and
+# reformatted before anyone noticed. Their own README is formatted like any other document.
+docs/design/*.html
+docs/design/style.css
+
+# The token copies must stay byte-identical to their shipped files under packages/tokens/src/;
+# `pnpm records:check` (Check 1, scripts/design-record-check.mjs) is what enforces that. The
+# shipped files are formatted, so the copies already are too and the formatter would change
+# nothing today: this entry is defensive and currently inert. It keeps the copies out of the
+# formatter's reach, so one can never be reformatted away from its source on its own.
+docs/design/tokens/

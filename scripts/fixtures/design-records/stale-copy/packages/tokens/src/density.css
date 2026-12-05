@@ -1,0 +1,7 @@
+/* stand-in density */
+[data-brix-table-density='compact'] [data-slot='table-cell'] {
+    padding: 2px;
+}
+[data-brix-page-density='compact'] [data-brix-page-shape] [data-slot='page-head'] {
+    padding: 4px;
+}

@@ -1,0 +1,40 @@
+{
+  "name": "@noix/brix-core",
+  "version": "0.0.0",
+  "description": "Brix logic: applies a theme, a colour mode and the two density axes to the document (no Vue needed for that entry), and defines the label contract, with de/en catalogues, an application fills with its own wording",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./appearance": "./src/appearance.ts",
+    "./catalogues/*.json": "./src/catalogues/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@vue/test-utils": "^2.6.0",
+    "jsdom": "^27.0.0",
+    "typescript": "~5.8.3",
+    "vite": "^7.3.7",
+    "vitest": "^4.1.12",
+    "vue": "^3.5.44"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.44"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
+  }
+}

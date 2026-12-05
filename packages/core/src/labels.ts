@@ -1,0 +1,664 @@
+import {
+    computed,
+    inject,
+    provide,
+    toValue,
+    type ComputedRef,
+    type InjectionKey,
+    type MaybeRefOrGetter,
+} from 'vue';
+
+/**
+ * Every string the shared building blocks render, so an application can supply its own
+ * wording. The defaults are English; `catalogues/en.json` mirrors them and
+ * `catalogues/de.json` carries a German set with the same keys.
+ */
+export interface UiLabels {
+    tableLoading: string;
+    /** What a table says when it has no rows to show. */
+    tableEmpty: string;
+    /** A row's caret while the row's panel is closed; also the name of the caret column's heading, which holds nothing else. */
+    tableExpandRow: string;
+    /** A row's caret while the row's panel is open. */
+    tableCollapseRow: string;
+    /** A group header's caret while the group is folded. */
+    tableExpandGroup: string;
+    /** A group header's caret while the group is open. */
+    tableCollapseGroup: string;
+    /** The name of the trailing actions column's heading, which holds only controls and no text. */
+    tableActions: string;
+    /** The column menu's trigger text, and the name of its panel. */
+    tableColumns: string;
+    /** The column menu's button that shows every column. */
+    tableColumnsShowAll: string;
+    /** Why the last visible column in the column menu cannot be unchecked. */
+    tableColumnsKeepOne: string;
+    /** The tooltip and accessible description of a column the table hides until it is asked for. */
+    tableColumnHiddenByDefault: string;
+    /** The short tag beside a column that is hidden by default. */
+    tableColumnOff: string;
+    /** The heading of a column header's sort menu. */
+    tableSortBy: string;
+    /** The sort menu's entry that removes the sort. */
+    tableSortClear: string;
+    /** Follows a sort choice's name in the sort menu: the ascending entry. */
+    tableSortAscending: string;
+    /** Follows a sort choice's name in the sort menu: the descending entry. */
+    tableSortDescending: string;
+    /** The build stamp's tooltip for a known build; `{version}` is the version. */
+    buildStampTitle: string;
+    /** The build stamp's tooltip when there is no build behind it. */
+    buildStampDev: string;
+    /** The notification bell's accessible name when nothing is unread. */
+    notificationsName: string;
+    /** The notification bell's accessible name with unread items; `{count}` is the unread count. One key, so a language reorders the sentence. */
+    notificationsNameUnread: string;
+    /** The notification panel's button that marks every notification read. */
+    notificationsReadAll: string;
+    /** A notification row's button that marks that one row read. */
+    notificationsReadOne: string;
+    /** What the notification panel says when it has no rows. */
+    notificationsEmpty: string;
+    /** What the notification panel says while it loads. */
+    notificationsLoading: string;
+    /** Announced when loading ends and there are rows; `{count}` is the number of rows. */
+    notificationsCount: string;
+    /** The result window's visually hidden dialog title. */
+    resultWindowName: string;
+    /** The result window's search field accessible name. */
+    resultWindowField: string;
+    /** The placeholder in the result window's field. */
+    resultWindowPlaceholder: string;
+    /** What the result window says when nothing matches. */
+    resultWindowEmpty: string;
+    /** What the result window says when the answer could not be loaded. */
+    resultWindowFailed: string;
+    /** Announced when an answer arrives; `{count}` is the number of rows. */
+    resultWindowCount: string;
+    /** Announced after the count when the set of headings changed; `{scope}` is the headings, comma separated. */
+    resultWindowScope: string;
+    /** The keyboard hint beside the arrow keys. */
+    resultWindowHintMove: string;
+    /** The keyboard hint beside the Enter key. */
+    resultWindowHintOpen: string;
+    /** The keyboard hint beside the Escape key. */
+    resultWindowHintClose: string;
+    /** The accessible name of a comment's unread dot, which carries no text of its own. */
+    commentsUnread: string;
+    /** What a comment thread says while it loads. */
+    commentsLoading: string;
+    /** What a comment thread says when it holds nothing at all. */
+    commentsEmpty: string;
+    /** What a comment thread says when its level filter matches nothing — not the same as empty. */
+    commentsEmptyFiltered: string;
+    /** The level filter's first option, which takes the filter off. */
+    commentsAllLevels: string;
+    /** Names the level filter for a screen reader; it has no visible label of its own. */
+    commentsFilterName: string;
+    /** Names the composer's level switch for a screen reader, for the same reason. */
+    commentsLevelName: string;
+    /**
+     * The warning a level marked `external` raises; `{label}` is that level's own label. One
+     * key rather than two halves, so a language reorders the sentence and the consumer's
+     * wording lands inside it.
+     */
+    commentsExternalWarning: string;
+    /** Why a level wider than the comment being answered is disabled in the composer. */
+    commentsNoEscalation: string;
+    /** The composer's send button. */
+    commentsSend: string;
+    /** The composer's send button while its re-entry latch is shut. */
+    commentsSending: string;
+    updateTitle: string;
+    updateText: string;
+    updateReload: string;
+    dismiss: string;
+    idleTimerPrefix: string;
+    idleTimerTitle: string;
+    idleTimerMinutes: string;
+    idleTimerSeconds: string;
+    warningTitle: string;
+    warningText: string;
+    warningLogout: string;
+    warningStay: string;
+    endedTitle: string;
+    endedIdle: string;
+    endedExpired: string;
+    endedElsewhere: string;
+    endedSignIn: string;
+    toastOpen: string;
+    /** What an error toast says when the error it reports carries no message of its own. */
+    writeError: string;
+    /** `{from}`, `{to}` and `{total}` are filled in. */
+    pagerRange: string;
+    pagerEmpty: string;
+    /** `{size}` is filled in. */
+    pagerPerPage: string;
+    pagerPerPageName: string;
+    pagerShowAll: string;
+    pagerShowAllActive: string;
+    pagerShowAllTitle: string;
+    pagerShowAllText: string;
+    pagerShowAllConfirm: string;
+    pagerShowAllCancel: string;
+    pagerShowAllHint: string;
+    /** `{current}` and `{last}` are filled in. */
+    pagerPage: string;
+    /** The accessible names of the two arrow buttons, which show only a glyph. */
+    pagerPrevious: string;
+    pagerNext: string;
+    datePlaceholder: string;
+    dateTimePlaceholder: string;
+    dateRangePlaceholder: string;
+    dateOpen: string;
+    /** The calendar grid's accessible name (reka appends the month on show). */
+    dateCalendar: string;
+    dateClear: string;
+    dateToday: string;
+    /** The open-end label of `UntilDatePicker`: the period has no end date and runs to the present. */
+    dateOpenEnd: string;
+    dateInvalid: string;
+    datePrevMonth: string;
+    dateNextMonth: string;
+    dateMonth: string;
+    dateYear: string;
+    dateTime: string;
+    /**
+     * `{date}` is filled in. The range field shows this text and parses what is typed back
+     * with the core's fixed words (`ab` / `from`), so a catalogue that words it otherwise
+     * shows text the field rejects.
+     */
+    dateRangeFrom: string;
+    /**
+     * `{date}` is filled in. Parsed back with the core's fixed words (`bis` / `until`), the
+     * same constraint as `dateRangeFrom`.
+     */
+    dateRangeTo: string;
+    dateRangePickEnd: string;
+    datePresetToday: string;
+    datePresetThisWeek: string;
+    datePresetThisMonth: string;
+    datePresetLastMonth: string;
+    datePresetLast30Days: string;
+    datePresetThisYear: string;
+    datePresetLastYear: string;
+    /** A file over the upload limit; `{name}`, `{size}` and `{max}` are filled in. */
+    uploadTooLarge: string;
+    /**
+     * The helper line under the dropzone headline; `{max}` is filled in with the size limit
+     * the component derives from its own `maxBytes`. The accepted types are plain wording:
+     * the component's `accept` is an extension or MIME list, and turning it into prose is
+     * editorial, not derivable. A consumer whose types differ overrides the label or the
+     * component's `hint` prop.
+     */
+    uploadHint: string;
+    uploadRecrop: string;
+    uploadRemove: string;
+    uploadConverting: string;
+    /** What a failed PDF conversion says when the error it reports carries no message of its own. */
+    uploadConvertError: string;
+    /** The dropzone headline. */
+    uploadDropzone: string;
+    /** Shown in place of the thumbnail while it is still being generated. */
+    uploadPreviewPending: string;
+    cancel: string;
+    close: string;
+    confirm: string;
+    reset: string;
+    /** Accessible name of a split button's menu trigger, which has no text of its own. */
+    moreActions: string;
+    /** Reveals the collapsed tail of a list; the hidden count is appended in brackets. */
+    revealMore: string;
+    hideMore: string;
+    search: string;
+    /** Accessible name of a search field; `{label}` is the list it filters. */
+    searchIn: string;
+    nothingFound: string;
+    /** Noun after a group's child count: "3 variants". */
+    variants: string;
+    cropTitle: string;
+    cropZoomIn: string;
+    cropZoomOut: string;
+    cropRotateLeft: string;
+    cropRotateRight: string;
+    cropFlip: string;
+    cropProcessing: string;
+    cropApply: string;
+    /** Shown instead of the stage when the source image cannot be loaded. */
+    cropLoadError: string;
+    cropLoadErrorHint: string;
+    cropVariants: string;
+    cropAspectRatio: string;
+    /** Takes `{ratio}`: the one ratio a variant allows. */
+    cropRatioOnly: string;
+    /** Stated where a variant allows no ratio at all, so the row never falls silent. */
+    cropRatioFree: string;
+    cropVariantAuto: string;
+    /** Takes `{set}` and `{total}`: how many variants have a chosen crop. */
+    cropVariantsStatus: string;
+    /** Takes `{names}`: the variants without a chosen crop. */
+    cropVariantsPending: string;
+    /** Takes `{count}`: the number of crops about to be applied. */
+    cropApplyAll: string;
+    /**
+     * The appearance picker. The four group titles each come with a one-line explanation
+     * (`…Text`), shown in the rows layout; the popover layout shows the titles alone and
+     * puts the two density axes under `appearanceDensity` as `appearanceDensityTables`
+     * and `appearanceDensityPages`.
+     *
+     * A theme's own name is deliberately not here: the names are the consumer's data
+     * (`themes` on the component), and no catalogue shipped with this package can know
+     * them.
+     */
+    appearanceTitle: string;
+    /**
+     * Accessible name of the popover trigger; `{theme}` is filled in with the current
+     * theme's display name. It is a template rather than a plain name because the
+     * trigger's visible text IS that theme name, and an accessible name that left it out
+     * would be a name the visible label is not part of (WCAG 2.5.3).
+     */
+    appearanceOpen: string;
+    appearanceTheme: string;
+    appearanceThemeText: string;
+    appearanceMode: string;
+    appearanceModeText: string;
+    appearanceModeLight: string;
+    appearanceModeDark: string;
+    appearanceModeSystem: string;
+    /** Heading over both density axes, used where they share one group. */
+    appearanceDensity: string;
+    appearanceTableDensity: string;
+    appearanceTableDensityText: string;
+    appearancePageDensity: string;
+    appearancePageDensityText: string;
+    /** Names the table axis where `appearanceDensity` is the heading. */
+    appearanceDensityTables: string;
+    /** Names the page axis where `appearanceDensity` is the heading. */
+    appearanceDensityPages: string;
+    appearanceDensityNormal: string;
+    appearanceDensityCompact: string;
+    appearanceDensityDense: string;
+    /** A limited text field at its limit. */
+    textLimitReached: string;
+    /** A limited text field over its limit; `{excess}` is the number of characters over. */
+    textLimitOver: string;
+    /**
+     * The four strings a searching control draws around its list. They are named for the
+     * job and not for a family: both of the controls that search today read all four, and a
+     * key called after one of them is the wrong name as soon as a second one needs it.
+     *
+     * A component may still take a prop that beats the catalogue for one call site, the way
+     * `LimitedTextarea` does — the contract is the wording for everything that does not.
+     */
+    /** Accessible name of a clear button, which carries only a glyph. */
+    clearSelection: string;
+    /** The row drawn in place of the options while results are being fetched. */
+    loadingResults: string;
+    /** The row drawn when nothing in the list matches what was typed. */
+    noMatches: string;
+    /** The quick-create row of a searching control; `{term}` is what the user typed. */
+    createOption: string;
+    /** Accessible name of the entry field of a morph select, which a form label cannot also name. */
+    entryLabel: string;
+    entryPlaceholder: string;
+    /** The resting text of a morph select's type half, the control in front of the entry. */
+    typePlaceholder: string;
+    /** The time picker's hour column heading, which is also the column's accessible name. */
+    timePickerHour: string;
+    /** The time picker's minute column heading, which is also the column's accessible name. */
+    timePickerMinute: string;
+    /**
+     * The time picker's trigger name. It is also the panel's name, which reka-ui takes from the
+     * trigger, so it has to read as a purpose ("Choose a time") and not as an action ("Open").
+     */
+    timePickerChoose: string;
+    /**
+     * The colour picker's trigger name. It is also the panel's name, which reka-ui takes from the
+     * trigger, so it reads as a purpose ("Choose a colour") and not as an action ("Open").
+     */
+    colourPickerChoose: string;
+    /** The colour picker's entry for no colour at all, which is a value and not an absence. */
+    colourPickerNone: string;
+    /** The colour picker's disclosure for typing a hex value, and the name of that field. */
+    colourPickerCustom: string;
+    /** The icon picker's trigger name. It is also the panel's name, which reka-ui takes from the trigger, so it reads as a purpose ("Choose a symbol") and not as an action ("Open"), and it names the list of symbols. */
+    iconPickerChoose: string;
+    /** The icon picker's search field: its accessible name and its placeholder. */
+    iconPickerSearch: string;
+    /** The heading of the icon picker's first group, which holds the symbol the field already has, whether or not the catalogue contains it. */
+    iconPickerCurrent: string;
+    /** The icon picker's entry for no symbol at all, which is a value and not an absence, and what the field shows when it is empty. */
+    iconPickerNone: string;
+    /** The headings of the icon picker's ten groups, one key each, in the order the groups appear. */
+    iconPickerGroupSport: string;
+    iconPickerGroupEvents: string;
+    iconPickerGroupPlaces: string;
+    iconPickerGroupOffice: string;
+    iconPickerGroupPeople: string;
+    iconPickerGroupAwards: string;
+    iconPickerGroupCulture: string;
+    iconPickerGroupFood: string;
+    iconPickerGroupNature: string;
+    iconPickerGroupSymbols: string;
+    /** The PIN field's name for its group of boxes, used when the field has no visible label of its own. */
+    pinFieldGroup: string;
+    /** The accessible name of one PIN box; `{position}` is its place (from 1) and `{total}` the number of boxes. */
+    pinFieldDigit: string;
+    /** What the read-only PIN field announces in place of masked digits; `{filled}` of `{total}`. */
+    pinFieldFilled: string;
+    /** The address field's name, for its heading and its dialog, used when the field is given no label of its own. */
+    addressFieldTitle: string;
+    /** What the address field says in place of an address that has not been entered. */
+    addressFieldEmpty: string;
+    /** The address field's button when there is an address. */
+    addressFieldEdit: string;
+    /** The address field's button when there is no address yet. */
+    addressFieldAdd: string;
+    /** The street input's label in the address dialog, and the name of its error. */
+    addressFieldStreet: string;
+    /** The house number input's label in the address dialog, and the name of its error. */
+    addressFieldHouseNumber: string;
+    /** The postcode input's label in the address dialog, and the name of its error. */
+    addressFieldPostalCode: string;
+    /** The city input's label in the address dialog, and the name of its error. */
+    addressFieldCity: string;
+    /** The country input's label in the address dialog, and the name of its error. */
+    addressFieldCountry: string;
+    /** The address dialog's button that hands the address back. */
+    addressFieldSave: string;
+    /** The name of the rich editor's toolbar as a group, so a reader is told what the six buttons are. */
+    editorToolbar: string;
+    /**
+     * The rich editor's toolbar. Each of the six buttons shows a drawn glyph and no text, so
+     * its label IS its accessible name — a button with no label is a button a reader is told
+     * nothing about.
+     */
+    editorBold: string;
+    editorItalic: string;
+    editorUnderline: string;
+    editorBulletList: string;
+    editorOrderedList: string;
+    /** The sixth button, which opens the link dialog rather than toggling a mark. */
+    editorLink: string;
+    /** The link dialog's heading. */
+    editorLinkTitle: string;
+    /** The line under the heading, which says what the link will be applied to. */
+    editorLinkHint: string;
+    /** The label of the one field in the link dialog. */
+    editorLinkField: string;
+    /**
+     * The link dialog's own two buttons. They are separate from `cancel` and `confirm` because
+     * this answer is worded as an action ("Add link"), and a consumer rewording it must not have
+     * to reword every other dialog's buttons with it.
+     */
+    editorLinkCancel: string;
+    editorLinkConfirm: string;
+}
+
+export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
+    tableLoading: 'Loading data…',
+    tableEmpty: 'No entries',
+    tableExpandRow: 'Expand',
+    tableCollapseRow: 'Collapse',
+    tableExpandGroup: 'Expand group',
+    tableCollapseGroup: 'Collapse group',
+    tableActions: 'Actions',
+    tableColumns: 'Columns',
+    tableColumnsShowAll: 'Show all',
+    tableColumnsKeepOne: 'At least one column must stay visible',
+    tableColumnHiddenByDefault: 'Hidden by default',
+    tableColumnOff: 'off',
+    tableSortBy: 'Sort by',
+    tableSortClear: 'Clear sort',
+    tableSortAscending: 'A–Z',
+    tableSortDescending: 'Z–A',
+    buildStampTitle: 'Build {version}',
+    buildStampDev: 'Development build, not a release',
+    notificationsName: 'Notifications',
+    notificationsNameUnread: 'Notifications ({count} unread)',
+    notificationsReadAll: 'Mark all as read',
+    notificationsReadOne: 'Mark as read',
+    notificationsEmpty: 'No notifications',
+    notificationsLoading: 'Loading notifications',
+    notificationsCount: 'Notifications: {count}',
+    resultWindowName: 'Search and jump to',
+    resultWindowField: 'Search',
+    resultWindowPlaceholder: 'Type to search',
+    resultWindowEmpty: 'No results',
+    resultWindowFailed: 'The results could not be loaded',
+    resultWindowCount: 'Results: {count}',
+    resultWindowScope: 'Showing: {scope}',
+    resultWindowHintMove: 'Move',
+    resultWindowHintOpen: 'Open',
+    resultWindowHintClose: 'Close',
+    commentsUnread: 'Unread',
+    commentsLoading: 'Loading comments',
+    commentsEmpty: 'No comments yet',
+    commentsEmptyFiltered: 'No comments at this level',
+    commentsAllLevels: 'All levels',
+    commentsFilterName: 'Filter comments by level',
+    commentsLevelName: 'Who can read this',
+    commentsExternalWarning: 'Leaves the house. {label} sees this comment.',
+    commentsNoEscalation: 'An answer cannot reach further than the comment it answers.',
+    commentsSend: 'Send',
+    commentsSending: 'Sending…',
+    updateTitle: 'New version available',
+    updateText: 'Reload to use it.',
+    updateReload: 'Reload',
+    dismiss: 'Dismiss notice',
+    idleTimerPrefix: 'Signing out in',
+    idleTimerTitle: 'Sign-out after inactivity',
+    idleTimerMinutes: 'min',
+    idleTimerSeconds: 's',
+    warningTitle: 'Signing out soon',
+    warningText:
+        'Your session is about to end because of inactivity. Unsaved changes will be lost.',
+    warningLogout: 'Sign out now',
+    warningStay: 'Stay signed in',
+    endedTitle: 'Signed out',
+    endedIdle: 'Your session ended because of inactivity. Sign in again to continue.',
+    endedExpired: 'Your session has expired. Sign in again to continue.',
+    endedElsewhere: 'You were signed out in another window. Sign in again to continue.',
+    endedSignIn: 'Sign in again',
+    toastOpen: 'Open →',
+    writeError: 'Something went wrong. Please try again.',
+    pagerRange: '{from}–{to} of {total}',
+    pagerEmpty: '0 entries',
+    pagerPerPage: '{size} per page',
+    pagerPerPageName: 'Entries per page',
+    pagerShowAll: 'Show all (max. 500)',
+    pagerShowAllActive: 'All (max. 500)',
+    pagerShowAllTitle: 'Show all entries?',
+    pagerShowAllText: 'Up to 500 entries are loaded at once. This can take a little longer.',
+    pagerShowAllConfirm: 'Load all',
+    pagerShowAllCancel: 'Cancel',
+    pagerShowAllHint: 'At most 500 entries are shown at once – continue with ›.',
+    pagerPage: 'Page {current} / {last}',
+    pagerPrevious: 'Previous page',
+    pagerNext: 'Next page',
+    datePlaceholder: 'DD.MM.YYYY',
+    dateTimePlaceholder: 'DD.MM.YYYY HH:MM',
+    dateRangePlaceholder: 'Select a period',
+    dateOpen: 'Open calendar',
+    dateCalendar: 'Calendar',
+    dateClear: 'Clear',
+    dateToday: 'Today',
+    dateOpenEnd: 'until today',
+    dateInvalid: 'Enter a valid date (DD.MM.YYYY).',
+    datePrevMonth: 'Previous month',
+    dateNextMonth: 'Next month',
+    dateMonth: 'Month',
+    dateYear: 'Year',
+    dateTime: 'Time',
+    dateRangeFrom: 'from {date}',
+    dateRangeTo: 'to {date}',
+    dateRangePickEnd: 'Now pick the end date',
+    datePresetToday: 'Today',
+    datePresetThisWeek: 'This week',
+    datePresetThisMonth: 'This month',
+    datePresetLastMonth: 'Last month',
+    datePresetLast30Days: 'Last 30 days',
+    datePresetThisYear: 'This year',
+    datePresetLastYear: 'Last year',
+    uploadTooLarge: '“{name}” is too large ({size}) – the maximum is {max}.',
+    uploadHint: 'JPG, PNG or PDF · max. {max}',
+    uploadRecrop: 'Adjust crop',
+    uploadRemove: 'Remove',
+    uploadConverting: 'Converting PDF…',
+    uploadConvertError: 'PDF conversion failed.',
+    uploadDropzone: 'Choose a file or drag it here',
+    uploadPreviewPending: 'Creating preview…',
+    cancel: 'Cancel',
+    close: 'Close',
+    confirm: 'Confirm',
+    reset: 'Reset',
+    moreActions: 'More actions',
+    revealMore: 'Show more',
+    hideMore: 'Show fewer',
+    search: 'Search…',
+    searchIn: 'Search {label}',
+    nothingFound: 'Nothing found.',
+    variants: 'variants',
+    cropTitle: 'Crop image',
+    cropZoomIn: 'Zoom in',
+    cropZoomOut: 'Zoom out',
+    cropRotateLeft: 'Rotate left',
+    cropRotateRight: 'Rotate right',
+    cropFlip: 'Flip horizontally',
+    cropProcessing: 'Processing…',
+    cropApply: 'Apply',
+    cropLoadError: 'The image could not be loaded.',
+    cropLoadErrorHint: 'Close the dialog and try again.',
+    cropVariants: 'Variants',
+    cropAspectRatio: 'Aspect ratio',
+    cropRatioOnly: 'Only {ratio}',
+    cropRatioFree: 'Free',
+    cropVariantAuto: 'auto',
+    cropVariantsStatus: '{set} of {total} set',
+    cropVariantsPending: 'Not set: {names}. Each is cropped centred.',
+    cropApplyAll: 'Apply {count} crops',
+    appearanceTitle: 'Appearance',
+    appearanceOpen: 'Appearance settings: {theme}',
+    appearanceTheme: 'Theme',
+    appearanceThemeText: 'The colour palette used across the whole application.',
+    appearanceMode: 'Mode',
+    appearanceModeText: 'Follow the system setting, or pin light or dark.',
+    appearanceModeLight: 'Light',
+    appearanceModeDark: 'Dark',
+    appearanceModeSystem: 'System',
+    appearanceDensity: 'Density',
+    appearanceTableDensity: 'Table density',
+    appearanceTableDensityText: 'How much room each table row takes.',
+    appearancePageDensity: 'Page density',
+    appearancePageDensityText: 'How tightly record and form pages are packed.',
+    appearanceDensityTables: 'Tables',
+    appearanceDensityPages: 'Pages',
+    appearanceDensityNormal: 'Normal',
+    appearanceDensityCompact: 'Compact',
+    appearanceDensityDense: 'Dense',
+    textLimitReached: 'Limit reached.',
+    textLimitOver: 'Over the limit by {excess}. It cannot be saved like this.',
+    clearSelection: 'Clear selection',
+    loadingResults: 'Loading…',
+    noMatches: 'No matches',
+    createOption: 'Create “{term}”',
+    entryLabel: 'Entry',
+    entryPlaceholder: 'Find an entry…',
+    typePlaceholder: 'Choose a type…',
+    timePickerHour: 'Hour',
+    timePickerMinute: 'Minute',
+    timePickerChoose: 'Choose a time',
+    colourPickerChoose: 'Choose a colour',
+    colourPickerNone: 'No colour',
+    colourPickerCustom: 'Custom colour',
+    iconPickerChoose: 'Choose a symbol',
+    iconPickerSearch: 'Search symbols',
+    iconPickerCurrent: 'Currently chosen',
+    iconPickerNone: 'No symbol',
+    iconPickerGroupSport: 'Sport',
+    iconPickerGroupEvents: 'Events',
+    iconPickerGroupPlaces: 'Places',
+    iconPickerGroupOffice: 'Office',
+    iconPickerGroupPeople: 'People',
+    iconPickerGroupAwards: 'Awards',
+    iconPickerGroupCulture: 'Culture',
+    iconPickerGroupFood: 'Food',
+    iconPickerGroupNature: 'Nature',
+    iconPickerGroupSymbols: 'Symbols',
+    pinFieldGroup: 'Security code',
+    pinFieldDigit: 'Digit {position} of {total}',
+    pinFieldFilled: '{filled} of {total} digits entered',
+    addressFieldTitle: 'Address',
+    addressFieldEmpty: 'No address yet',
+    addressFieldEdit: 'Edit',
+    addressFieldAdd: 'Add',
+    addressFieldStreet: 'Street',
+    addressFieldHouseNumber: 'Number',
+    addressFieldPostalCode: 'Postcode',
+    addressFieldCity: 'City',
+    addressFieldCountry: 'Country',
+    addressFieldSave: 'Save',
+    editorToolbar: 'Formatting',
+    editorBold: 'Bold',
+    editorItalic: 'Italic',
+    editorUnderline: 'Underline',
+    editorBulletList: 'Bullet list',
+    editorOrderedList: 'Numbered list',
+    editorLink: 'Add a link',
+    editorLinkTitle: 'Add a link',
+    editorLinkHint: 'Applies to the selected text.',
+    editorLinkField: 'Link target',
+    editorLinkCancel: 'Cancel',
+    editorLinkConfirm: 'Add link',
+});
+
+/** Fills `{name}` placeholders in a label template; an unknown placeholder stays as written. */
+export function formatLabel(template: string, values: Record<string, string | number>): string {
+    return template.replace(/\{(\w+)\}/g, (match, key: string) =>
+        Object.hasOwn(values, key) ? String(values[key]) : match,
+    );
+}
+
+/**
+ * The key an application provides labels under and a component injects them from. It comes
+ * from the global symbol registry on purpose: the contract only works if the provider and the
+ * consumer, which live in different packages, hold the same key. If the dependency tree ever
+ * resolves two copies of this package (two versions hoisted differently, a `link:` in one
+ * place and a registry install in another), a plain `Symbol()` would give each copy its own
+ * key, `inject` would silently return the defaults, and the application's wording would
+ * vanish with no error anywhere. A registry symbol is the same key in every copy.
+ *
+ * Module-private: callers go through `provideUiLabels` and `useUiLabels`.
+ */
+const LABELS_KEY: InjectionKey<ComputedRef<UiLabels>> = Symbol.for('noix.brix.ui-labels');
+
+/** An explicit \`undefined\` must not win over a default: it would render as the text "undefined". */
+function withoutUndefined(labels: Partial<UiLabels>): Partial<UiLabels> {
+    return Object.fromEntries(
+        Object.entries(labels).filter(([, value]) => value !== undefined),
+    ) as Partial<UiLabels>;
+}
+
+/**
+ * Overrides the English defaults for everything below the calling component. Only the given
+ * keys are replaced; the source may be reactive.
+ *
+ * A nested provider merges against the defaults, not against its parent's overrides, so it
+ * drops whatever an outer provider set. That is deliberate (a provider states the complete
+ * wording for its subtree); do not "fix" it into a chain without a design decision.
+ */
+export function provideUiLabels(labels: MaybeRefOrGetter<Partial<UiLabels>>): void {
+    provide(
+        LABELS_KEY,
+        computed(() => ({ ...DEFAULT_UI_LABELS, ...withoutUndefined(toValue(labels)) })),
+    );
+}
+
+/** The defaults merged with whatever an ancestor provided. */
+export function useUiLabels(): ComputedRef<UiLabels> {
+    return inject(
+        LABELS_KEY,
+        computed(() => DEFAULT_UI_LABELS),
+        true,
+    );
+}

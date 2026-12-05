@@ -1,0 +1,296 @@
+<script setup lang="ts">
+import {
+    asPageSize,
+    formatLabel,
+    PAGE_SIZE_OPTIONS,
+    type PerPageChoice,
+    SHOW_ALL_LIMIT,
+    useUiLabels,
+} from '@noix/brix-core';
+import { computed, ref, watch } from 'vue';
+import { Button } from '../button';
+import { ConfirmDialog } from '../confirm-dialog';
+import { ChevronDownIcon } from '../icon';
+import {
+    MenuContent,
+    MenuRadioGroup,
+    MenuRadioItem,
+    MenuRoot,
+    MenuSeparator,
+    MenuTrigger,
+} from '../menu';
+
+/**
+ * The strip under a list: which entries are on screen, an optional switch for how many there
+ * are per page, and the two arrows. It only reports what a reader asked for (`update:page`,
+ * `update:perPage`); fetching, and holding the page, are the parent's.
+ *
+ * AT ITS EDGES it says nothing false, and each of these is asserted rather than assumed:
+ *   - **no entries** reads as page 1 of 1 with "0 entries" and both arrows disabled (a parent
+ *     that has not heard from the server yet passes `lastPage: 0`, which is the same case);
+ *   - **exactly one page** keeps its whole range and has nowhere to go;
+ *   - **a page past the last one** (a filter narrowed the result while the parent still held
+ *     page 7 of what is now 2) is shown as the last page, with that page's range, and the
+ *     arrows step from the page it shows. When the inputs change while the pager is on screen
+ *     and the result is not empty, it also asks the parent for that page, once
+ *     (`update:page`). It never emits on mount, because a parent that has not heard from the
+ *     server yet passes a placeholder `lastPage` beside a page restored from the address; and
+ *     never for `total: 0`, which cannot be told from "not loaded yet".
+ *     **It announces the clamp only when the inputs agree with each other**
+ *     (`lastPage === ceil(total / perPage)`). A parent that writes `total` a tick before
+ *     `lastPage` passes through a contradictory state, and acting on it would overwrite a
+ *     restored page; the check is what makes that harmless, so it is not redundant. A parent
+ *     whose `lastPage` legitimately differs from the arithmetic never hears the clamp. A parent that clamps
+ *     its own page makes the shown page equal the held one, so nothing loops.
+ *
+ * THE SIZE SWITCH is a dropdown of radio rows, composed from the `../menu` family
+ * (the first consumer of `MenuRadioItem`, and of its `indicator-icon` slot). It opens above
+ * its button, aligned to its start, and is `min-w-40` rather than the menu's 256px default: a
+ * short list of short numbers. "Show all" sits below a separator and does not take effect on
+ * its own: it asks first through `ConfirmDialog` (the load is five hundred rows), and the
+ * switch keeps showing the previous size until the answer is yes. What the switch shows is
+ * always what the list is really using (`perPage`, `showAll`), never the last thing picked, so
+ * a reload that failed does not leave the pager claiming a size the list does not have.
+ *
+ * KEYBOARD. The button opens the menu with ArrowDown, Enter or Space; arrows move between rows
+ * and stop at the ends (the menu is a listbox shape, not a wrapping radio group); **only
+ * Enter, Space or a click chooses**, so walking the rows commits nothing; Escape closes it and
+ * focus returns to the button. `Pagination.test.ts` drives those rather than assuming them.
+ *
+ * AND IT DIVERGES on one thing the split button and row actions state the opposite of in their
+ * own docblocks: this menu is `:modal="false"`, the only one in `packages/vue/src`. A modal menu
+ * locks the body (`overflow: hidden`, `pointer-events: none`) and marks everything outside the
+ * panel `aria-hidden`, so Tab is held inside it. This one does none of that: the page behind
+ * the panel stays live, announced and tabbable, and **Tab leaves the menu** rather than cycling
+ * inside it.
+ *
+ * Why it is `false` is not recorded anywhere, here or in the port it came from, and nothing
+ * depends on it: making the menu modal fails exactly one case in `Pagination.test.ts` and that
+ * is the case written to pin this paragraph. So this is a divergence described rather than
+ * justified — the prop is a decision still open, not a constraint. Whoever closes it should
+ * know that the case which reads like its guard, the pointer-events one under "show all", is
+ * about the **dialog**'s lock and stays green either way.
+ *
+ * COLOUR. Nothing here names a ramp rung. The arrows and the size button are `Button`'s
+ * `outline` variant, so their focus ring, disabled fade and hover are the recipe's own. The
+ * menu is `--popover` (see `menu/menuClasses.ts`).
+ *
+ * COPY comes from the label contract: `pagerRange`, `pagerEmpty`, `pagerPerPage`,
+ * `pagerPerPageName`, `pagerShowAll*`, `pagerPage`, `pagerPrevious` and `pagerNext`.
+ * `pageLabel` replaces the position text with a function when a sentence needs more than a
+ * template.
+ *
+ * GLYPHS are named slots (ADR 0013): `trigger-icon` on the size button, `previous-icon` and
+ * `next-icon` on the arrows. The arrows default to the characters ‹ and ›, which are text, not
+ * an SVG, and are hidden from assistive technology: the buttons are named by `aria-label`.
+ *
+ * Test ids are fixed (`page-range`, `page-prev`, `page-next`, `page-size-select`,
+ * `page-size-option-{size|all}`, `page-limit-hint`, `page-show-all-dialog`), because the family
+ * is one fixed shape; `data-testid` and `class` given to `Pagination` itself reach its root.
+ */
+const props = withDefaults(
+    defineProps<{
+        currentPage: number;
+        lastPage: number;
+        total: number;
+        perPage: number;
+        /** Replaces the position text; receives the shown page and the clamped last page. */
+        pageLabel?: (current: number, last: number) => string;
+        /** Shows the page-size switch; list views opt in. */
+        pageSizeSwitch?: boolean;
+        /** True while the list shows all entries (up to the cap): the switch reads "All". */
+        showAll?: boolean;
+    }>(),
+    { pageLabel: undefined, pageSizeSwitch: false, showAll: false },
+);
+
+const emit = defineEmits<{
+    (e: 'update:page', page: number): void;
+    /** The list resets to page 1 itself; the pager never also emits `update:page`. */
+    (e: 'update:perPage', choice: PerPageChoice): void;
+}>();
+
+defineSlots<{
+    /** The glyph on the size button. Defaults to the package's own chevron. */
+    'trigger-icon'?: () => unknown;
+    /** The glyph on the previous-page arrow. Defaults to the character ‹. */
+    'previous-icon'?: () => unknown;
+    /** The glyph on the next-page arrow. Defaults to the character ›. */
+    'next-icon'?: () => unknown;
+}>();
+
+const labels = useUiLabels();
+
+/** There is always a last page, even for an empty result: "page 1 of 1", never "0 / 0". */
+const last = computed(() => Math.max(1, props.lastPage));
+/** The page shown: never below the first, never past the last, whatever the parent holds. */
+const current = computed(() => Math.min(Math.max(1, props.currentPage), last.value));
+
+/**
+ * Whether the four inputs describe one result: `lastPage` is what `total` and `perPage` work
+ * out to. A store that writes them one at a time passes through states that contradict each
+ * other (312 entries at 25 a page, one page), and a clamp decided on those would overwrite a
+ * page restored from the address with 1. A page size of 0 divides to Infinity and agrees with
+ * nothing, which is deliberate: silent. A parent whose `lastPage` legitimately differs from
+ * the arithmetic (a server-capped count) is silent too, which is the behaviour of a pager that
+ * never emitted.
+ */
+const agree = computed(() => props.lastPage === Math.ceil(props.total / props.perPage));
+
+// Ask the parent for the page this pager shows when a change of inputs left them apart. Not
+// immediate (no emit on mount), and not for an empty total (see the docblock).
+watch(
+    () => [props.currentPage, props.lastPage, props.total, props.perPage],
+    () => {
+        if (props.total > 0 && agree.value && current.value !== props.currentPage) {
+            emit('update:page', current.value);
+        }
+    },
+);
+
+const isFirst = computed(() => current.value <= 1);
+const isLast = computed(() => current.value >= last.value);
+
+const pageText = computed(() =>
+    props.pageLabel !== undefined
+        ? props.pageLabel(current.value, last.value)
+        : formatLabel(labels.value.pagerPage, { current: current.value, last: last.value }),
+);
+
+const rangeText = computed(() => {
+    if (props.total === 0) {
+        return labels.value.pagerEmpty;
+    }
+
+    return formatLabel(labels.value.pagerRange, {
+        from: (current.value - 1) * props.perPage + 1,
+        to: Math.min(current.value * props.perPage, props.total),
+        total: props.total,
+    });
+});
+
+const showLimitHint = computed(() => props.showAll && props.total > SHOW_ALL_LIMIT);
+
+/** Always what the list is really using (the props), never the last thing picked. */
+const selected = computed<string>(() =>
+    props.showAll ? 'all' : String(asPageSize(props.perPage)),
+);
+
+const selectedLabel = computed(() =>
+    props.showAll
+        ? labels.value.pagerShowAllActive
+        : formatLabel(labels.value.pagerPerPage, { size: asPageSize(props.perPage) }),
+);
+
+const confirmOpen = ref(false);
+
+/** Runs on an explicit pick only (click, or Enter/Space on a row), never on arrow keys. */
+function pick(value: string): void {
+    if (value === selected.value) {
+        return;
+    }
+    if (value === 'all') {
+        // The choice only counts once confirmed; until then the previous size stays shown.
+        confirmOpen.value = true;
+
+        return;
+    }
+    emit('update:perPage', asPageSize(Number(value)));
+}
+
+function confirmShowAll(): void {
+    confirmOpen.value = false;
+    emit('update:perPage', 'all');
+}
+</script>
+
+<template>
+    <div data-slot="pagination" class="text-muted-foreground flex flex-col gap-1.5 pt-1 text-xs">
+        <p
+            v-if="showLimitHint"
+            data-testid="page-limit-hint"
+            class="border-border bg-muted/40 rounded-md border px-2 py-1"
+        >
+            {{ labels.pagerShowAllHint }}
+        </p>
+        <div class="flex items-center gap-2.5">
+            <span data-testid="page-range">{{ rangeText }}</span>
+            <MenuRoot v-if="pageSizeSwitch" :modal="false">
+                <MenuTrigger as-child>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="xs"
+                        data-testid="page-size-select"
+                        :aria-label="`${labels.pagerPerPageName}: ${selectedLabel}`"
+                        :data-value="selected"
+                        class="text-foreground"
+                    >
+                        {{ selectedLabel }}
+                        <slot name="trigger-icon">
+                            <ChevronDownIcon class="size-3" />
+                        </slot>
+                    </Button>
+                </MenuTrigger>
+                <MenuContent align="start" side="top" class="min-w-40">
+                    <!-- The group's model only draws the tick from the props; choosing is each
+                         row's `select`, so a pick is reported and never applied here. -->
+                    <MenuRadioGroup :model-value="selected">
+                        <MenuRadioItem
+                            v-for="size in PAGE_SIZE_OPTIONS"
+                            :key="size"
+                            :value="String(size)"
+                            :data-testid="`page-size-option-${size}`"
+                            @select="pick(String(size))"
+                        >
+                            {{ formatLabel(labels.pagerPerPage, { size }) }}
+                        </MenuRadioItem>
+                        <MenuSeparator />
+                        <MenuRadioItem
+                            value="all"
+                            data-testid="page-size-option-all"
+                            @select="pick('all')"
+                        >
+                            {{ labels.pagerShowAll }}
+                        </MenuRadioItem>
+                    </MenuRadioGroup>
+                </MenuContent>
+            </MenuRoot>
+            <span class="ml-auto">{{ pageText }}</span>
+            <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                data-testid="page-prev"
+                :aria-label="labels.pagerPrevious"
+                :disabled="isFirst"
+                class="text-foreground"
+                @click="emit('update:page', current - 1)"
+            >
+                <slot name="previous-icon"><span aria-hidden="true">‹</span></slot>
+            </Button>
+            <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                data-testid="page-next"
+                :aria-label="labels.pagerNext"
+                :disabled="isLast"
+                class="text-foreground"
+                @click="emit('update:page', current + 1)"
+            >
+                <slot name="next-icon"><span aria-hidden="true">›</span></slot>
+            </Button>
+        </div>
+        <ConfirmDialog
+            v-if="pageSizeSwitch"
+            v-model:open="confirmOpen"
+            data-testid="page-show-all-dialog"
+            :title="labels.pagerShowAllTitle"
+            :description="labels.pagerShowAllText"
+            :confirm-label="labels.pagerShowAllConfirm"
+            :cancel-label="labels.pagerShowAllCancel"
+            @confirm="confirmShowAll"
+        />
+    </div>
+</template>

@@ -1,0 +1,184 @@
+<script setup lang="ts">
+import { useUiLabels } from '@noix/brix-core';
+import { computed } from 'vue';
+import { cn } from '../../lib/cn';
+import {
+    MenuContent,
+    MenuGroup,
+    MenuItem,
+    MenuLabel,
+    MenuRoot,
+    MenuSeparator,
+    MenuTrigger,
+    menuLabelClass,
+} from '../menu';
+import { TableHead } from '../table';
+import type { DataTableColumn, TableSort } from './types';
+
+/**
+ * One column head. A plain column is a label; a sortable one is a button that fills the whole
+ * cell (full width, the row's height and the cell's own padding), so the entire head is the
+ * sort target and not just the text; a column with `sortChoices` opens a menu instead.
+ *
+ * The parent owns the sort state and decides the next step; this only signals intent. A column
+ * with `sortChoices` names the exact sort instead, since one click cannot say which field and
+ * which way.
+ *
+ * The direction marks (▲ ▼ ↕ in the head, ↑ ↓ in the menu) are characters, `aria-hidden`: the
+ * state they show is carried by `aria-sort` on the head. They are not glyph slots, for the
+ * reason `RowActions` gives its kebab: the package has no drawing of its own for them and a
+ * character is faithful. The menu's wording comes from the label contract (`tableSortBy`,
+ * `tableSortAscending`, `tableSortDescending`, `tableSortClear`).
+ *
+ * Focus is an inset ring, which deviates from the recipe's gap, and the number is 4px on one
+ * axis. An outset ring is `ring-2` outside `ring-offset-2`, so it asks for 4px on every side.
+ * The button fills its whole cell, and the table's own box is `overflow-x-auto`
+ * (`table/Table.vue`), which clips that 4px on the inline axis at the first and last column.
+ * The vertical axis is already paid for — the same box carries `py-1 -my-1` — so an outset ring
+ * here would be drawn on two sides out of four, which is not an indicator. The fourth kind of
+ * `ring-inset` site in CLAUDE.md's control-state recipe.
+ */
+const props = defineProps<{
+    column: DataTableColumn;
+    sort: TableSort;
+}>();
+
+const emit = defineEmits<{
+    (e: 'cycle', key: string): void;
+    (e: 'choose', sort: TableSort): void;
+}>();
+
+const labels = useUiLabels();
+
+const choices = computed(() => props.column.sortChoices ?? []);
+const hasMenu = computed(() => choices.value.length > 0);
+
+// Which of the choices is the active sort, for the menu column; the plain column's own key
+// otherwise.
+const activeChoice = computed(() =>
+    hasMenu.value ? choices.value.find((c) => c.column === props.sort?.column) : undefined,
+);
+
+const direction = computed<'asc' | 'desc' | 'none'>(() => {
+    if (!props.sort) {
+        return 'none';
+    }
+    const mine = hasMenu.value
+        ? activeChoice.value !== undefined
+        : props.sort.column === props.column.key;
+    return mine ? props.sort.direction : 'none';
+});
+
+const ariaSort = computed(() =>
+    direction.value === 'asc' ? 'ascending' : direction.value === 'desc' ? 'descending' : 'none',
+);
+
+const indicator = computed(() =>
+    direction.value === 'asc' ? '▲' : direction.value === 'desc' ? '▼' : '↕',
+);
+
+const isSortable = computed(() => props.column.sortable === true || hasMenu.value);
+
+function isActive(column: string, dir: 'asc' | 'desc'): boolean {
+    return props.sort?.column === column && props.sort.direction === dir;
+}
+
+const BUTTON =
+    'hover:bg-muted/50 hover:text-foreground focus-visible:ring-ring flex h-8 w-full items-center gap-1 rounded-sm px-2.5 uppercase transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset';
+</script>
+
+<template>
+    <TableHead
+        :class="cn(column.align === 'right' && 'text-right', isSortable && 'px-0')"
+        :aria-sort="isSortable ? ariaSort : undefined"
+    >
+        <MenuRoot v-if="hasMenu">
+            <MenuTrigger as-child>
+                <button
+                    type="button"
+                    data-testid="sortable-head-button"
+                    :class="
+                        cn(
+                            BUTTON,
+                            column.align === 'right' ? 'justify-end' : 'justify-start',
+                            direction !== 'none' && 'text-foreground',
+                        )
+                    "
+                >
+                    <span>{{ column.label }}</span>
+                    <span
+                        v-if="activeChoice"
+                        data-testid="sortable-head-choice"
+                        class="font-semibold normal-case"
+                        >· {{ activeChoice.label }}</span
+                    >
+                    <span
+                        data-testid="sortable-head-indicator"
+                        :data-direction="direction"
+                        aria-hidden="true"
+                        :class="cn('text-[8px] leading-none', direction === 'none' && 'opacity-40')"
+                        >{{ indicator }}</span
+                    >
+                </button>
+            </MenuTrigger>
+            <MenuContent align="start" class="min-w-52" data-testid="sortable-head-menu">
+                <MenuGroup>
+                    <MenuLabel :class="menuLabelClass">{{ labels.tableSortBy }}</MenuLabel>
+                    <template v-for="choice in choices" :key="choice.column">
+                        <MenuItem
+                            v-for="dir in ['asc', 'desc'] as const"
+                            :key="dir"
+                            :data-testid="`sortable-head-choice-${choice.column}-${dir}`"
+                            :data-active="isActive(choice.column, dir) || undefined"
+                            :class="
+                                isActive(choice.column, dir) && 'text-primary-on-wash font-bold'
+                            "
+                            @select="emit('choose', { column: choice.column, direction: dir })"
+                        >
+                            <span
+                                >{{ choice.label }}
+                                {{
+                                    dir === 'asc'
+                                        ? labels.tableSortAscending
+                                        : labels.tableSortDescending
+                                }}</span
+                            >
+                            <span aria-hidden="true">{{ dir === 'asc' ? '↑' : '↓' }}</span>
+                        </MenuItem>
+                    </template>
+                </MenuGroup>
+                <MenuSeparator />
+                <MenuItem
+                    data-testid="sortable-head-choice-none"
+                    :disabled="!activeChoice"
+                    @select="emit('choose', null)"
+                >
+                    {{ labels.tableSortClear }}
+                </MenuItem>
+            </MenuContent>
+        </MenuRoot>
+        <button
+            v-else-if="column.sortable"
+            type="button"
+            data-testid="sortable-head-button"
+            :class="
+                cn(
+                    BUTTON,
+                    column.align === 'right' ? 'justify-end' : 'justify-start',
+                    direction !== 'none' && 'text-foreground',
+                )
+            "
+            @click="emit('cycle', column.key)"
+        >
+            <span>{{ column.label }}</span>
+            <span
+                data-testid="sortable-head-indicator"
+                :data-direction="direction"
+                aria-hidden="true"
+                :class="cn('text-[8px] leading-none', direction === 'none' && 'opacity-40')"
+                >{{ indicator }}</span
+            >
+        </button>
+        <template v-else>{{ column.label }}</template>
+    </TableHead>
+</template>

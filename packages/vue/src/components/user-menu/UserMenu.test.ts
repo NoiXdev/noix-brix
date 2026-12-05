@@ -1,0 +1,414 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h } from 'vue';
+import { menuItemHintClass } from '../menu';
+import UserMenu from './UserMenu.vue';
+
+const items = [
+    { id: 'profile', label: 'Profile', hint: 'G P' },
+    { id: 'settings', label: 'Settings' },
+    { id: 'billing', label: 'Billing', disabled: true },
+    { id: 'help', label: 'Help' },
+];
+const leave = { id: 'sign-out', label: 'Sign out' };
+
+const mounted: VueWrapper[] = [];
+
+afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    document.body.innerHTML = '';
+});
+
+// Attached to the document: the open panel is portalled to <body>, and focus only moves
+// between elements that are in the document.
+function mountMenu(props: Record<string, unknown> = {}) {
+    const wrapper = mount(UserMenu, {
+        props: { name: 'Noelia Hermann', secondary: 'Workshop lead', items, leave, ...props },
+        attachTo: document.body,
+    });
+    mounted.push(wrapper);
+    return wrapper;
+}
+
+const trigger = (wrapper: VueWrapper) =>
+    wrapper.get<HTMLButtonElement>('[data-slot="user-menu-trigger"]');
+const panel = () => document.body.querySelector<HTMLElement>('[data-slot="menu-content"]');
+const rows = (): HTMLElement[] => [
+    ...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+];
+const row = (id: string) =>
+    document.body.querySelector<HTMLElement>(`[data-testid="user-menu-${id}"]`) as HTMLElement;
+
+async function open(wrapper: VueWrapper) {
+    await trigger(wrapper).trigger('click');
+    await flushPromises();
+}
+
+/** Opened the way a keyboard opens it, which is what puts focus on the first row. */
+async function openByKeyboard(wrapper: VueWrapper) {
+    trigger(wrapper).element.focus();
+    await press(trigger(wrapper).element, 'ArrowDown');
+}
+
+/** A key pressed on the element that holds focus, the way a keyboard delivers it. */
+async function press(target: Element | null, key: string) {
+    target?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    await flushPromises();
+}
+
+/** Reka hands focus back on a zero-delay timer once the menu is gone. */
+async function settle() {
+    await flushPromises();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    await flushPromises();
+}
+
+describe('UserMenu', () => {
+    describe('the trigger', () => {
+        it('is a button named for the person, drawn as their round avatar', () => {
+            const wrapper = mountMenu();
+
+            expect(trigger(wrapper).element.tagName).toBe('BUTTON');
+            expect(trigger(wrapper).attributes('aria-label')).toBe('Noelia Hermann');
+            expect(trigger(wrapper).attributes('aria-haspopup')).toBe('menu');
+            const avatar = trigger(wrapper).get('[data-slot="record-avatar"]');
+            expect(avatar.classes()).toContain('rounded-full');
+            expect(avatar.classes()).not.toContain('rounded-xl');
+        });
+
+        // Reddened by dropping `$attrs` from the trigger: the menu root draws no element, so the
+        // attributes would land nowhere. (Leaving `inheritAttrs` on beside the bind does not redden
+        // it; the option stops the attributes also being offered to a root that cannot draw them.)
+        it('puts a consumer class and attributes on the trigger, and warns about nothing', () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const wrapper = mount(UserMenu, {
+                props: { name: 'Noelia Hermann', items, leave },
+                attrs: {
+                    id: 'account',
+                    class: 'ml-2',
+                    'data-testid': 'account-menu',
+                    'aria-describedby': 'hint',
+                    type: 'submit',
+                },
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            const button = trigger(wrapper).element;
+
+            expect(button.id).toBe('account');
+            expect(button.classList.contains('ml-2')).toBe(true);
+            expect(button.classList.contains('rounded-full')).toBe(true);
+            expect(button.getAttribute('data-testid')).toBe('account-menu');
+            expect(button.getAttribute('aria-describedby')).toBe('hint');
+            // What the family owns stays the family's.
+            expect(button.getAttribute('type')).toBe('button');
+            expect(button.getAttribute('aria-label')).toBe('Noelia Hermann');
+            expect(warn).not.toHaveBeenCalled();
+            warn.mockRestore();
+        });
+
+        it('draws no panel until it is opened', () => {
+            mountMenu();
+
+            expect(panel()).toBeNull();
+        });
+    });
+
+    describe('the identity', () => {
+        it('shows the name and the quiet line under it', async () => {
+            const wrapper = mountMenu();
+            await open(wrapper);
+
+            const identity = document.body.querySelector('[data-slot="user-menu-identity"]');
+            expect(identity?.textContent).toContain('Noelia Hermann');
+            expect(identity?.textContent).toContain('Workshop lead');
+        });
+
+        it('leaves the quiet line out when there is none', async () => {
+            const wrapper = mountMenu({ secondary: undefined });
+            await open(wrapper);
+
+            expect(document.body.querySelector('[data-slot="user-menu-secondary"]')).toBeNull();
+        });
+
+        it('draws initials from the name when there is no image', async () => {
+            const wrapper = mountMenu();
+            await open(wrapper);
+
+            const avatar = document.body.querySelector(
+                '[data-slot="user-menu-identity"] [data-slot="record-avatar"]',
+            );
+            expect(avatar?.textContent?.trim()).toBe('NH');
+            expect(avatar?.querySelector('img')).toBeNull();
+            expect(trigger(wrapper).get('[data-slot="record-avatar"]').text()).toBe('NH');
+        });
+
+        it('takes the first letter of at most two words, and one letter for one word', async () => {
+            const long = mountMenu({ name: 'Anna Maria von Trapp' });
+            expect(trigger(long).get('[data-slot="record-avatar"]').text()).toBe('AM');
+            const single = mountMenu({ name: 'madonna' });
+            expect(trigger(single).get('[data-slot="record-avatar"]').text()).toBe('M');
+        });
+
+        it('draws the image instead of the initials when there is one', async () => {
+            const wrapper = mountMenu({ image: 'https://cdn.test/noelia.jpg' });
+            await open(wrapper);
+
+            const identity = document.body.querySelector('[data-slot="user-menu-identity"]');
+            expect(identity?.querySelector('img')?.getAttribute('src')).toBe(
+                'https://cdn.test/noelia.jpg',
+            );
+            expect(trigger(wrapper).get('img').attributes('src')).toBe(
+                'https://cdn.test/noelia.jpg',
+            );
+        });
+
+        it('is round in the panel too', async () => {
+            const wrapper = mountMenu();
+            await open(wrapper);
+
+            const avatar = document.body.querySelector(
+                '[data-slot="user-menu-identity"] [data-slot="record-avatar"]',
+            );
+            expect(avatar?.classList.contains('rounded-full')).toBe(true);
+        });
+    });
+
+    describe('the rows', () => {
+        it('lists the items in order, then the leaving row last', async () => {
+            const wrapper = mountMenu();
+            await open(wrapper);
+
+            expect(rows().map((r) => r.textContent?.trim())).toEqual([
+                'ProfileG P',
+                'Settings',
+                'Billing',
+                'Help',
+                'Sign out',
+            ]);
+        });
+
+        it('reports the id of the chosen row and closes', async () => {
+            const wrapper = mountMenu();
+            await open(wrapper);
+            row('settings').click();
+            await settle();
+
+            expect(wrapper.emitted('select')).toEqual([['settings']]);
+            expect(panel()).toBeNull();
+        });
+
+        it('reports a hint-bearing row by its id, not its text', async () => {
+            const wrapper = mountMenu();
+            await open(wrapper);
+            row('profile').click();
+            await settle();
+
+            expect(wrapper.emitted('select')).toEqual([['profile']]);
+        });
+
+        it('reports nothing for a disabled row, and stays open', async () => {
+            const wrapper = mountMenu();
+            await open(wrapper);
+            row('billing').click();
+            await settle();
+
+            expect(wrapper.emitted('select')).toBeUndefined();
+            expect(row('billing').getAttribute('data-disabled')).not.toBeNull();
+            expect(panel()).not.toBeNull();
+        });
+
+        // Reddened by applying `menuItemHintClass` to every hint again: a disabled row's hint then
+        // draws the muted ink under the row's own fade, which the repository measured and rejected.
+        it('draws the hint of a disabled row in the row’s own ink, and an enabled one quiet', async () => {
+            const wrapper = mountMenu({
+                items: [
+                    { id: 'profile', label: 'Profile', hint: 'G P' },
+                    { id: 'export', label: 'Export', hint: 'Soon', disabled: true },
+                ],
+            });
+            await open(wrapper);
+
+            const enabled = row('profile').querySelector('[data-slot="user-menu-hint"]');
+            const disabled = row('export').querySelector('[data-slot="user-menu-hint"]');
+            expect(enabled?.className).toBe(menuItemHintClass);
+            expect(disabled?.classList.contains('text-muted-foreground')).toBe(false);
+            expect(disabled?.classList.contains('text-[11px]')).toBe(true);
+            expect(disabled?.textContent).toBe('Soon');
+        });
+
+        it('draws the hint beside the label', async () => {
+            const wrapper = mountMenu();
+            await open(wrapper);
+
+            const hint = row('profile').querySelector('[data-slot="user-menu-hint"]');
+            expect(hint?.textContent).toBe('G P');
+            expect(row('settings').querySelector('[data-slot="user-menu-hint"]')).toBeNull();
+        });
+    });
+
+    describe('the leaving row', () => {
+        it('is drawn apart from the items, behind a separator', async () => {
+            const wrapper = mountMenu();
+            await open(wrapper);
+
+            const leaving = row('sign-out');
+            expect(leaving.previousElementSibling?.getAttribute('data-slot')).toBe(
+                'menu-separator',
+            );
+        });
+
+        it('is in the destructive ink, and in no fixed colour', async () => {
+            const wrapper = mountMenu();
+            await open(wrapper);
+
+            const classes = [...row('sign-out').classList];
+            expect(classes).toContain('text-destructive');
+            expect(classes.filter((c) => /^text-(red|rose)-/.test(c))).toEqual([]);
+            expect([...row('settings').classList]).not.toContain('text-destructive');
+        });
+
+        it('reports its own id when chosen', async () => {
+            const wrapper = mountMenu();
+            await open(wrapper);
+            row('sign-out').click();
+            await settle();
+
+            expect(wrapper.emitted('select')).toEqual([['sign-out']]);
+        });
+
+        it('is not drawn when the caller gives none', async () => {
+            const wrapper = mountMenu({ leave: undefined });
+            await open(wrapper);
+
+            expect(row('sign-out')).toBeNull();
+            expect(document.body.querySelectorAll('[data-slot="menu-separator"]').length).toBe(1);
+        });
+
+        it('draws no separator in an empty panel with no leaving row', async () => {
+            const wrapper = mountMenu({ items: [], leave: undefined });
+            await open(wrapper);
+
+            expect(document.body.querySelectorAll('[data-slot="menu-separator"]').length).toBe(0);
+        });
+
+        it('draws one separator, the one above the leaving row, when there are no items', async () => {
+            const wrapper = mountMenu({ items: [] });
+            await open(wrapper);
+
+            const separators = document.body.querySelectorAll('[data-slot="menu-separator"]');
+            expect(separators.length).toBe(1);
+            expect(row('sign-out').previousElementSibling).toBe(separators[0]);
+        });
+    });
+
+    describe('the open state', () => {
+        it('reports opening and closing', async () => {
+            const wrapper = mountMenu();
+            await open(wrapper);
+            await press(document.activeElement, 'Escape');
+            await settle();
+
+            expect(wrapper.emitted('update:open')).toEqual([[true], [false]]);
+        });
+    });
+
+    // The promise a menu makes to assistive technology is a keyboard contract. The parts
+    // supply it; these cases prove it arrives through this family.
+    describe('the keyboard', () => {
+        it('opens from the trigger with ArrowDown, with focus on the first row', async () => {
+            const wrapper = mountMenu();
+            await openByKeyboard(wrapper);
+
+            expect(panel()).not.toBeNull();
+            expect(document.activeElement).toBe(row('profile'));
+        });
+
+        it('moves focus into the panel when a click opens it', async () => {
+            const wrapper = mountMenu();
+            await open(wrapper);
+
+            expect(panel()?.contains(document.activeElement)).toBe(true);
+        });
+
+        it('moves with the arrow keys, skips the disabled row, and stops at the ends', async () => {
+            const wrapper = mountMenu();
+            await openByKeyboard(wrapper);
+
+            await press(document.activeElement, 'ArrowDown');
+            expect(document.activeElement).toBe(row('settings'));
+            await press(document.activeElement, 'ArrowDown');
+            expect(document.activeElement).toBe(row('help'));
+            await press(document.activeElement, 'ArrowDown');
+            expect(document.activeElement).toBe(row('sign-out'));
+            await press(document.activeElement, 'ArrowDown');
+            expect(document.activeElement).toBe(row('sign-out'));
+            await press(document.activeElement, 'ArrowUp');
+            expect(document.activeElement).toBe(row('help'));
+        });
+
+        it('jumps to the last row with End and the first with Home', async () => {
+            const wrapper = mountMenu();
+            await openByKeyboard(wrapper);
+
+            await press(document.activeElement, 'End');
+            expect(document.activeElement).toBe(row('sign-out'));
+            await press(document.activeElement, 'Home');
+            expect(document.activeElement).toBe(row('profile'));
+        });
+
+        it('chooses the focused row with Enter', async () => {
+            const wrapper = mountMenu();
+            await openByKeyboard(wrapper);
+            await press(document.activeElement, 'ArrowDown');
+            await press(document.activeElement, 'Enter');
+            await settle();
+
+            expect(wrapper.emitted('select')).toEqual([['settings']]);
+        });
+
+        it('returns focus to the trigger when Escape closes it', async () => {
+            const wrapper = mountMenu();
+            await open(wrapper);
+            await press(document.activeElement, 'Escape');
+            await settle();
+
+            expect(panel()).toBeNull();
+            expect(document.activeElement).toBe(trigger(wrapper).element);
+        });
+    });
+
+    // The model this family replaces returned focus to the trigger on *every* close, so a
+    // click on another control yanked focus back from it. Reka returns it only when the menu
+    // was closed from the inside; this holds that line through the family.
+    describe('focus when the person clicks elsewhere', () => {
+        it('stays on what they clicked, and is not pulled back to the trigger', async () => {
+            const host = defineComponent({
+                setup() {
+                    return () => [
+                        h('input', { 'data-testid': 'elsewhere' }),
+                        h(UserMenu, { name: 'Noelia Hermann', items, leave }),
+                    ];
+                },
+            });
+            const wrapper = mount(host, { attachTo: document.body });
+            mounted.push(wrapper);
+            const elsewhere = wrapper.get<HTMLInputElement>('[data-testid="elsewhere"]').element;
+
+            await wrapper.get('[data-slot="user-menu-trigger"]').trigger('click');
+            await flushPromises();
+            expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
+
+            // What a click on another control does: the pointer goes down outside, which
+            // dismisses the menu, and the control takes focus.
+            elsewhere.dispatchEvent(
+                new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }),
+            );
+            elsewhere.focus();
+            await settle();
+
+            expect(document.body.querySelector('[role="menu"]')).toBeNull();
+            expect(document.activeElement).toBe(elsewhere);
+        });
+    });
+});

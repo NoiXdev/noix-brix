@@ -1,0 +1,250 @@
+<script setup lang="ts">
+import { useUiLabels } from '@noix/brix-core';
+import { DialogClose, DialogDescription, DialogTitle } from 'reka-ui';
+import type { HTMLAttributes } from 'vue';
+import { onBeforeUnmount, useAttrs, useSlots, watch } from 'vue';
+import { cn } from '../../lib/cn';
+import { Button } from '../button';
+import { XIcon } from '../icon';
+import type { DialogEdge } from './dialogEdges';
+import type { DialogSize } from './dialogSizes';
+import DialogSurface from './DialogSurface.vue';
+
+/**
+ * A modal panel over a scrim: a title, a body that scrolls, an optional footer row and a close
+ * button. Controlled — `open` in, `update:open` out — and it has no trigger of its own, so the
+ * opener is whatever the caller already has.
+ *
+ * It is `DialogSurface` plus its chrome: the surface owns the overlay composition, the colour,
+ * the scrim, `persistent`, the toast-host exception, the description wiring and the role, and
+ * its docblock carries what was measured about each. `Dialog` contributes the grid, the gap and
+ * the padding through the surface's `class`, so the content element is one element and carries
+ * the same classes it always has. With neither a heading nor a close button there is nothing for
+ * a header row to hold, so it is not drawn and the grid has two rows instead of three.
+ *
+ * AN EDGE IS A MODE OF THIS SAME COMPONENT. `edge` draws the panel against a side or the top or
+ * bottom of the viewport instead of the middle, so a slide-over is a `Dialog` with `edge="end"`:
+ * the same title, body and footer, the same props, the same events, and the header row, the
+ * scrolling body and the footer are untouched. This component adds no geometry for it; it only
+ * hands the prop to the surface. The two switches keep their meanings from an edge, too:
+ * `hideClose` still removes only the close button, and `persistent` still holds the panel open
+ * against Escape and a press outside while the close button keeps working.
+ *
+ * The close glyph is `close-icon`, a named slot (ADR 0013).
+ *
+ * THE ACCESSIBLE NAME has three routes, and one must resolve or the dialog is announced as
+ * "dialog" and nothing else (a warning says so in development):
+ *   - the `title` prop;
+ *   - the `title` slot, for a heading that holds more than a string (a glyph beside the words);
+ *   - an `aria-label` attribute, for a dialog that shows no heading. It reaches the content
+ *     element because `inheritAttrs` is off, and is also passed to the surface as its `label`,
+ *     drawn as a visually hidden title so reka's own title check is satisfied. **If a `title`
+ *     or a `title` slot is also given, the label is ignored**: the visible heading names the
+ *     dialog.
+ *
+ * `hideClose` drops the close button for a dialog that must be answered with its own buttons.
+ * It does not stop Escape or a press outside from closing it: a confirm dialog wants
+ * `hideClose` **and** `persistent`.
+ *
+ * `aria-describedby`: a consumer's own value is kept, never erased. Reka looks for its own
+ * description element whenever that attribute is present, so passing one without a
+ * `description` (or a `description` slot) makes reka log its "Missing `Description`" warning.
+ * Give a `description` instead, or accept the warning.
+ *
+ * `class` reaches the panel only; the overlay takes none.
+ *
+ * `label` AND `described` ARE NOT ATTRIBUTES HERE. Attributes are forwarded to the surface with
+ * `v-bind`, and the surface declares those two as props, which the dialog then sets itself (from
+ * `aria-label` and from its description). A `label="..."` on a `Dialog` is therefore absorbed as
+ * a prop and overridden: it names nothing and reaches no element, and no warning says so. Use
+ * `aria-label` to name a dialog that shows no heading.
+ */
+// The root is reka's renderless DialogRoot, so fallthrough attributes (a data-testid) would be
+// dropped; they belong on the content element.
+defineOptions({ inheritAttrs: false });
+
+const props = defineProps<{
+    open: boolean;
+    title?: string;
+    description?: string;
+    class?: HTMLAttributes['class'];
+    /** The close button's accessible name. Defaults to the `close` label of the contract. */
+    closeLabel?: string;
+    /**
+     * Keeps the dialog open on Escape and on a click outside, for content a slip must not lose.
+     * The X and the caller's own buttons still close it.
+     */
+    persistent?: boolean;
+    /**
+     * Draws no close button. Escape and a press outside still close it: pair it with
+     * `persistent` for a dialog that must be answered with its own buttons.
+     */
+    hideClose?: boolean;
+    /**
+     * The panel's width, a named step of `DIALOG_SIZES`; the surface owns it. Left out, the
+     * dialog is the width it has always been. Width only: there is no height prop.
+     *
+     * | step   | class                      | width                          |
+     * | ------ | -------------------------- | ------------------------------ |
+     * | `sm`   | `max-w-sm`                 | 384px                          |
+     * | `md`   | `max-w-md`                 | 448px                          |
+     * | `lg`   | `max-w-2xl` (the default)  | 672px                          |
+     * | `xl`   | `max-w-5xl`                | 1024px                         |
+     * | `full` | `max-w-[calc(100vw-2rem)]` | the viewport less a 16px gutter |
+     *
+     * The names are this package's, not Tailwind's: `sm` and `md` match Tailwind's own, but `lg`
+     * is `2xl` and `xl` is `5xl`, so do not read a step as the Tailwind class of the same name.
+     * The panel is also `w-[95vw]`, so the drawn width is the smaller of the two bounds.
+     */
+    size?: DialogSize;
+    /**
+     * Draws the panel from an edge instead of the middle: a slide-over is `'end'`, the trailing
+     * edge. Forwarded to the surface, which owns the geometry; absent is the centred dialog, and
+     * that is not the same as `'end'`. A size step governs a side panel and a top or bottom one
+     * ignores it. See `dialogEdges.ts`.
+     */
+    edge?: DialogEdge;
+}>();
+const emits = defineEmits<{
+    (e: 'update:open', value: boolean): void;
+    /**
+     * reka's own, forwarded: it fires once the content has mounted and reka is
+     * about to focus its first focusable element — the close X. A caller that
+     * wants the focus elsewhere (a destructive dialog putting it on the way
+     * out) calls preventDefault() here and focuses its own element.
+     */
+    (e: 'openAutoFocus', event: Event): void;
+    /**
+     * reka's own, forwarded: it fires as the content goes away and reka is about to hand the
+     * focus back. A dialog opened from a plain button has no trigger for reka to return it to
+     * (the focus would fall to the page), so a caller calls preventDefault() here and focuses
+     * the element it was opened from.
+     */
+    (e: 'closeAutoFocus', event: Event): void;
+}>();
+
+const labels = useUiLabels();
+const slots = useSlots();
+const attrs = useAttrs();
+
+// `slots` is not reactive, so a computed over it would be cached for good and a slot that
+// appears later would never be seen. These are plain functions, called on every render.
+const hasDescription = (): boolean => props.description != null || slots.description != null;
+const hasTitleSlot = (): boolean => slots.title != null;
+const ariaLabel = (): string | null => {
+    const label = attrs['aria-label'];
+    return typeof label === 'string' && label.trim() !== '' ? label : null;
+};
+const isNamed = (): boolean => !!props.title || hasTitleSlot() || ariaLabel() !== null;
+const hasHeading = (): boolean => !!props.title || hasTitleSlot();
+const hasHeader = (): boolean => hasHeading() || !props.hideClose;
+
+// Same register as reka's own title warning, which this replaces for the two routes it cannot
+// see (the slot and the label are named through `DialogTitle` below and in the surface, so reka
+// stays quiet).
+//
+// It looks again after a grace period instead of at the moment of opening, so a title that
+// arrives later (loaded from an API) does not provoke a false alarm, and it is dropped if the
+// dialog closes first. The guard is reka's own, `process.env.NODE_ENV`, so both halves of this
+// dialog agree about what development means and a consumer's production build stays silent
+// under whatever bundler they use. It is deliberately not `import.meta.env`, which a bundler
+// other than Vite leaves undefined.
+const NAME_GRACE_MS = 1500;
+let nameTimer: ReturnType<typeof setTimeout> | undefined;
+
+function stopNameCheck(): void {
+    if (nameTimer !== undefined) {
+        clearTimeout(nameTimer);
+        nameTimer = undefined;
+    }
+}
+
+watch(
+    () => props.open,
+    (open) => {
+        stopNameCheck();
+        if (!open || process.env.NODE_ENV === 'production') {
+            return;
+        }
+        nameTimer = setTimeout(() => {
+            nameTimer = undefined;
+            if (props.open && !isNamed()) {
+                console.warn(
+                    'Warning: `Dialog` requires a title for the component to be accessible for screen reader users.\n\n' +
+                        'Give it a `title` prop, a `title` slot or an `aria-label` attribute.',
+                );
+            }
+        }, NAME_GRACE_MS);
+    },
+    { immediate: true },
+);
+onBeforeUnmount(stopNameCheck);
+</script>
+
+<template>
+    <DialogSurface
+        v-bind="attrs"
+        :open="open"
+        :persistent="persistent"
+        :described="hasDescription()"
+        :size="size"
+        :edge="edge"
+        :label="hasHeading() ? undefined : (ariaLabel() ?? undefined)"
+        :class="
+            cn(
+                'grid gap-4 p-6',
+                hasHeader()
+                    ? 'grid-rows-[auto_minmax(0,1fr)_auto]'
+                    : 'grid-rows-[minmax(0,1fr)_auto]',
+                props.class,
+            )
+        "
+        @update:open="(v: boolean) => emits('update:open', v)"
+        @open-auto-focus="(e: Event) => emits('openAutoFocus', e)"
+        @close-auto-focus="(e: Event) => emits('closeAutoFocus', e)"
+    >
+        <div v-if="hasHeader()" class="flex items-start justify-between gap-4">
+            <DialogTitle v-if="hasHeading()" class="text-primary text-lg font-bold tracking-tight">
+                <slot name="title">{{ title }}</slot>
+            </DialogTitle>
+            <!-- `Button` is the recipe's own site for the focus ring (full strength, on
+                 a `--background` gap), so the close button inherits it rather than
+                 restating it. -->
+            <DialogClose v-if="!hideClose" as-child>
+                <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    class="text-muted-foreground ml-auto shrink-0"
+                    :aria-label="closeLabel ?? labels.close"
+                    data-testid="dialog-close"
+                >
+                    <slot name="close-icon">
+                        <XIcon />
+                    </slot>
+                </Button>
+            </DialogClose>
+        </div>
+        <!-- Screen-reader-only description: supplies an accessible description and
+             silences reka's "Missing Description" warning without altering the visuals. It
+             sits outside the header row, so a dialog without one draws no row for it. -->
+        <DialogDescription v-if="hasDescription()" class="sr-only">
+            <slot name="description">{{ description }}</slot>
+        </DialogDescription>
+        <!-- The scrolling body clips in both axes (a scrolling axis makes the other clip too), so
+             it owes the focus ring's 4px the way the scrolling tab list does: `p-1` for the
+             ring, an equal `-m-1` so nothing moves. A field in a dialog is the ordinary
+             case — the "form inside a dialog" demo is one — and before this was paid its
+             ring was cut on all four sides, measured on the playground. The panel's own
+             `p-6` and the grid's `gap-4` absorb the negative margin, so no edge moves. -->
+        <div class="-m-1 min-h-0 overflow-y-auto p-1">
+            <slot />
+        </div>
+        <div
+            v-if="$slots.footer"
+            data-testid="dialog-footer"
+            class="border-border flex flex-wrap items-center justify-end gap-2 border-t pt-4"
+        >
+            <slot name="footer" />
+        </div>
+    </DialogSurface>
+</template>

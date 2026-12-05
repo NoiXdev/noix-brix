@@ -1,0 +1,421 @@
+import type { RouteRecordRaw } from 'vue-router';
+
+declare module 'vue-router' {
+    interface RouteMeta {
+        /** The label of the page in the chrome. */
+        nav?: string;
+        /**
+         * A page that draws without the family page's bordered column and without the shell's
+         * width and padding. The playground's header and catalogue stay: only a frame needs the
+         * room, and a reader on it still needs a way to another page.
+         */
+        bleed?: true;
+    }
+}
+
+/**
+ * Every page of the playground, and the navigation, from one list.
+ *
+ * `meta.nav` is the label of a page, and every route carries one on purpose: a route added
+ * without a label would be a page nobody can name from the chrome and nobody notices is
+ * there. `routes.test.ts` holds the table to it; the sidebar itself is read from
+ * `catalogue.ts`, which `catalogue.test.ts` holds to this table.
+ *
+ * The components are loaded lazily, and the suite awaits every loader — so a path that no
+ * longer resolves fails the test run instead of failing in the browser on the one route
+ * the person checking happened not to click.
+ *
+ * `satisfies` rather than a type annotation: it proves the table is something
+ * `createRouter` accepts while keeping the inferred element type, which is what lets a
+ * test read `meta.nav` without a cast.
+ */
+export const routes = [
+    {
+        path: '/',
+        name: 'overview',
+        meta: { nav: 'Overview' },
+        component: () => import('./views/OverviewView.vue'),
+    },
+    {
+        path: '/button',
+        name: 'button',
+        meta: { nav: 'Button' },
+        component: () => import('./views/ButtonView.vue'),
+    },
+    {
+        path: '/card',
+        name: 'card',
+        meta: { nav: 'Card' },
+        component: () => import('./views/CardView.vue'),
+    },
+    {
+        path: '/badge',
+        name: 'badge',
+        meta: { nav: 'Badge' },
+        component: () => import('./views/BadgeView.vue'),
+    },
+    {
+        path: '/input',
+        name: 'input',
+        meta: { nav: 'Input' },
+        component: () => import('./views/InputView.vue'),
+    },
+    {
+        path: '/textarea',
+        name: 'textarea',
+        meta: { nav: 'Textarea' },
+        component: () => import('./views/TextareaView.vue'),
+    },
+    {
+        path: '/session',
+        name: 'session',
+        meta: { nav: 'Session' },
+        component: () => import('./views/SessionView.vue'),
+    },
+    {
+        path: '/user-menu',
+        name: 'user-menu',
+        meta: { nav: 'User menu' },
+        component: () => import('./views/UserMenuView.vue'),
+    },
+    {
+        path: '/notification-list',
+        name: 'notification-list',
+        meta: { nav: 'Notification list' },
+        component: () => import('./views/NotificationListView.vue'),
+    },
+    {
+        path: '/comments',
+        name: 'comments',
+        meta: { nav: 'Comments' },
+        component: () => import('./views/CommentsView.vue'),
+    },
+    {
+        path: '/result-window',
+        name: 'result-window',
+        meta: { nav: 'Result window' },
+        component: () => import('./views/ResultWindowView.vue'),
+    },
+    {
+        path: '/autofill',
+        name: 'autofill',
+        meta: { nav: 'Autofill' },
+        component: () => import('./views/AutofillView.vue'),
+    },
+    {
+        path: '/build-stamp',
+        name: 'build-stamp',
+        meta: { nav: 'Build stamp' },
+        component: () => import('./views/BuildStampView.vue'),
+    },
+    {
+        path: '/update-notice',
+        name: 'update-notice',
+        meta: { nav: 'Update notice' },
+        component: () => import('./views/UpdateNoticeView.vue'),
+    },
+    {
+        path: '/label',
+        name: 'label',
+        meta: { nav: 'Label' },
+        component: () => import('./views/LabelView.vue'),
+    },
+    {
+        path: '/form-field',
+        name: 'form-field',
+        meta: { nav: 'Form field' },
+        component: () => import('./views/FormFieldView.vue'),
+    },
+    {
+        path: '/checkbox',
+        name: 'checkbox',
+        meta: { nav: 'Checkbox' },
+        component: () => import('./views/CheckboxView.vue'),
+    },
+    {
+        path: '/select',
+        name: 'select',
+        meta: { nav: 'Select' },
+        component: () => import('./views/SelectView.vue'),
+    },
+    {
+        path: '/switch',
+        name: 'switch',
+        meta: { nav: 'Switch' },
+        component: () => import('./views/SwitchView.vue'),
+    },
+    {
+        path: '/nav',
+        name: 'nav',
+        meta: { nav: 'Navigation' },
+        component: () => import('./views/NavView.vue'),
+    },
+    {
+        path: '/combobox',
+        name: 'combobox',
+        meta: { nav: 'Combobox' },
+        component: () => import('./views/ComboboxView.vue'),
+    },
+    {
+        path: '/search-select',
+        name: 'search-select',
+        meta: { nav: 'Search select' },
+        component: () => import('./views/SearchSelectView.vue'),
+    },
+    {
+        path: '/morph-select',
+        name: 'morph-select',
+        meta: { nav: 'Morph select' },
+        component: () => import('./views/MorphSelectView.vue'),
+    },
+    {
+        path: '/segmented-choice',
+        name: 'segmented-choice',
+        meta: { nav: 'Segmented choice' },
+        component: () => import('./views/SegmentedChoiceView.vue'),
+    },
+    {
+        path: '/rating',
+        name: 'rating',
+        meta: { nav: 'Rating' },
+        component: () => import('./views/RatingView.vue'),
+    },
+    {
+        path: '/file-preview',
+        name: 'file-preview',
+        meta: { nav: 'File preview' },
+        component: () => import('./views/FilePreviewView.vue'),
+    },
+    {
+        path: '/record-avatar',
+        name: 'record-avatar',
+        meta: { nav: 'Record avatar' },
+        component: () => import('./views/RecordAvatarView.vue'),
+    },
+    {
+        path: '/keycap',
+        name: 'keycap',
+        meta: { nav: 'Keycap' },
+        component: () => import('./views/KeycapView.vue'),
+    },
+    {
+        path: '/dialog',
+        name: 'dialog',
+        meta: { nav: 'Dialog' },
+        component: () => import('./views/DialogView.vue'),
+    },
+    {
+        path: '/confirm-dialog',
+        name: 'confirm-dialog',
+        meta: { nav: 'Confirm dialog' },
+        component: () => import('./views/ConfirmDialogView.vue'),
+    },
+    {
+        path: '/tabs',
+        name: 'tabs',
+        meta: { nav: 'Tabs' },
+        component: () => import('./views/TabsView.vue'),
+    },
+    {
+        path: '/table',
+        name: 'table',
+        meta: { nav: 'Table' },
+        component: () => import('./views/TableView.vue'),
+    },
+    {
+        path: '/data-table',
+        name: 'data-table',
+        meta: { nav: 'Data table' },
+        component: () => import('./views/DataTableView.vue'),
+    },
+    {
+        path: '/chart',
+        name: 'chart',
+        meta: { nav: 'Chart' },
+        component: () => import('./views/ChartView.vue'),
+    },
+    {
+        path: '/filter-menu',
+        name: 'filter-check-menu',
+        meta: { nav: 'Filter menu' },
+        component: () => import('./views/FilterMenuView.vue'),
+    },
+    {
+        path: '/pagination',
+        name: 'pagination',
+        meta: { nav: 'Pagination' },
+        component: () => import('./views/PaginationView.vue'),
+    },
+    {
+        path: '/split-button',
+        name: 'split-button',
+        meta: { nav: 'Split button' },
+        component: () => import('./views/SplitButtonView.vue'),
+    },
+    {
+        path: '/row-actions',
+        name: 'row-actions',
+        meta: { nav: 'Row actions' },
+        component: () => import('./views/RowActionsView.vue'),
+    },
+    {
+        path: '/toast',
+        name: 'toast',
+        meta: { nav: 'Toast' },
+        component: () => import('./views/ToastView.vue'),
+    },
+    {
+        path: '/appearance',
+        name: 'appearance',
+        meta: { nav: 'Appearance' },
+        component: () => import('./views/AppearanceView.vue'),
+    },
+    {
+        path: '/date-picker',
+        name: 'date-picker',
+        meta: { nav: 'Date picker' },
+        component: () => import('./views/DatePickerView.vue'),
+    },
+    {
+        path: '/date-range-picker',
+        name: 'date-range-picker',
+        meta: { nav: 'Date range' },
+        component: () => import('./views/DateRangePickerView.vue'),
+    },
+    {
+        path: '/date-time-picker',
+        name: 'date-time-picker',
+        meta: { nav: 'Date + time' },
+        component: () => import('./views/DateTimePickerView.vue'),
+    },
+    {
+        path: '/time-picker',
+        name: 'time-picker',
+        meta: { nav: 'Time picker' },
+        component: () => import('./views/TimePickerView.vue'),
+    },
+    {
+        path: '/popover-panel',
+        name: 'popover-panel',
+        meta: { nav: 'Popover panel' },
+        component: () => import('./views/PopoverPanelView.vue'),
+    },
+    {
+        path: '/menu',
+        name: 'menu',
+        meta: { nav: 'Menu' },
+        component: () => import('./views/MenuView.vue'),
+    },
+    {
+        path: '/dropdown',
+        name: 'dropdown',
+        meta: { nav: 'Dropdown' },
+        component: () => import('./views/DropdownView.vue'),
+    },
+    {
+        path: '/file-upload',
+        name: 'file-upload',
+        meta: { nav: 'File upload' },
+        component: () => import('./views/FileUploadView.vue'),
+    },
+    {
+        path: '/image-upload',
+        name: 'image-upload',
+        meta: { nav: 'Image upload' },
+        component: () => import('./views/ImageUploadView.vue'),
+    },
+    {
+        path: '/image-crop-dialog',
+        name: 'image-crop-dialog',
+        meta: { nav: 'Image crop' },
+        component: () => import('./views/ImageCropDialogView.vue'),
+    },
+    {
+        path: '/rich-editor',
+        name: 'rich-editor',
+        meta: { nav: 'Rich editor' },
+        component: () => import('./views/RichEditorView.vue'),
+    },
+    {
+        path: '/code-editor',
+        name: 'code-editor',
+        meta: { nav: 'Code editor' },
+        component: () => import('./views/CodeEditorView.vue'),
+    },
+    {
+        path: '/colour-picker',
+        name: 'colour-picker',
+        meta: { nav: 'Colour picker' },
+        component: () => import('./views/ColourPickerView.vue'),
+    },
+    {
+        path: '/icon-picker',
+        name: 'icon-picker',
+        meta: { nav: 'Icon picker' },
+        component: () => import('./views/IconPickerView.vue'),
+    },
+    {
+        path: '/pin-field',
+        name: 'pin-field',
+        meta: { nav: 'PIN field' },
+        component: () => import('./views/PinFieldView.vue'),
+    },
+    {
+        path: '/address-field',
+        name: 'address-field',
+        meta: { nav: 'Address field' },
+        component: () => import('./views/AddressFieldView.vue'),
+    },
+    {
+        path: '/frames',
+        name: 'frames',
+        meta: { nav: 'Frames' },
+        component: () => import('./views/FramesView.vue'),
+    },
+    {
+        path: '/frame-sidebar',
+        name: 'frame-sidebar',
+        meta: { nav: 'Frame sidebar', bleed: true },
+        component: () => import('./views/FrameSidebarView.vue'),
+    },
+    {
+        path: '/frame-centred',
+        name: 'frame-centred',
+        meta: { nav: 'Frame centred', bleed: true },
+        component: () => import('./views/FrameCentredView.vue'),
+    },
+    {
+        path: '/containers',
+        name: 'containers',
+        meta: { nav: 'Containers' },
+        component: () => import('./views/ContainersView.vue'),
+    },
+    {
+        path: '/jobs',
+        name: 'jobs',
+        meta: { nav: 'Jobs table' },
+        component: () => import('./views/JobsView.vue'),
+    },
+    {
+        path: '/jobs/w-1042',
+        name: 'job',
+        meta: { nav: 'Job record' },
+        component: () => import('./views/JobRecordView.vue'),
+    },
+] satisfies RouteRecordRaw[];
+
+/**
+ * Anything else goes to the overview. The image serves `index.html` for every path that is
+ * not a file, which is what makes the client-side routes work — but it also means a typo or
+ * a stale link reaches the application rather than a 404, and without this the router
+ * matches nothing, renders nothing, and leaves a blank page with a console warning as the
+ * only sign of what happened.
+ *
+ * It is kept out of `routes` because every entry there is a page with a navigation label;
+ * this one is a fallback, has no label, and must stay last.
+ */
+export const fallbackRoute = {
+    path: '/:pathMatch(.*)*',
+    name: 'fallback',
+    redirect: '/',
+} satisfies RouteRecordRaw;

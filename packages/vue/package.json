@@ -1,0 +1,120 @@
+{
+  "name": "@noix/brix-vue",
+  "version": "0.0.0",
+  "description": "Brix components: Vue 3 single-file components built on the token contract, shipped as source with their Tailwind source declaration",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./chart": "./src/components/chart/index.ts",
+    "./code-editor": "./src/components/code-editor/index.ts",
+    "./comment-composer": "./src/components/comments/composer.ts",
+    "./date-picker": "./src/components/date-picker/index.ts",
+    "./date-range-picker": "./src/components/date-range-picker/index.ts",
+    "./date-time-picker": "./src/components/date-time-picker/index.ts",
+    "./image-crop-dialog": "./src/components/image-crop-dialog/index.ts",
+    "./image-upload": "./src/components/image-upload/index.ts",
+    "./rich-editor": "./src/components/rich-editor/index.ts",
+    "./styles.css": "./src/styles.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "vue-tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@noix/brix-core": "workspace:*",
+    "@noix/brix-tokens": "workspace:*",
+    "@vueuse/core": "^14.4.0",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "reka-ui": "^2.12.0",
+    "tailwind-merge": "^3.7.0"
+  },
+  "devDependencies": {
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@internationalized/date": "^3.12.4",
+    "@lezer/highlight": "^1.2.5",
+    "@tiptap/extension-link": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
+    "@tiptap/vue-3": "^3.35.1",
+    "@types/node": "^26.6.6",
+    "@vitejs/plugin-vue": "^6.0.10",
+    "@vue/test-utils": "^2.6.0",
+    "chart.js": "^4.6.1",
+    "codemirror": "^6.0.2",
+    "cropperjs": "^2.3.1",
+    "jsdom": "^27.0.0",
+    "typescript": "~5.8.3",
+    "vite": "^7.3.7",
+    "vitest": "^4.1.12",
+    "vue": "^3.5.44",
+    "vue-chartjs": "^5.3.4",
+    "vue-tsc": "^3.3.14"
+  },
+  "peerDependencies": {
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@internationalized/date": "^3.12.4",
+    "@lezer/highlight": "^1.2.5",
+    "@tiptap/extension-link": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
+    "@tiptap/vue-3": "^3.35.1",
+    "chart.js": "^4.6.1",
+    "codemirror": "^6.0.2",
+    "cropperjs": "^2.3.1",
+    "typescript": "^5.8.3",
+    "vue": "^3.5.44",
+    "vue-chartjs": "^5.3.4"
+  },
+  "peerDependenciesMeta": {
+    "@codemirror/language": {
+      "optional": true
+    },
+    "@codemirror/state": {
+      "optional": true
+    },
+    "@codemirror/view": {
+      "optional": true
+    },
+    "@internationalized/date": {
+      "optional": true
+    },
+    "@lezer/highlight": {
+      "optional": true
+    },
+    "@tiptap/extension-link": {
+      "optional": true
+    },
+    "@tiptap/starter-kit": {
+      "optional": true
+    },
+    "@tiptap/vue-3": {
+      "optional": true
+    },
+    "chart.js": {
+      "optional": true
+    },
+    "codemirror": {
+      "optional": true
+    },
+    "cropperjs": {
+      "optional": true
+    },
+    "vue-chartjs": {
+      "optional": true
+    }
+  }
+}

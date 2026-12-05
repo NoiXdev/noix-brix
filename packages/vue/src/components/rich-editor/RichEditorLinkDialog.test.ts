@@ -1,0 +1,166 @@
+import { DEFAULT_UI_LABELS, provideUiLabels, type UiLabels } from '@noix/brix-core';
+import { flushPromises, mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import { defineComponent, h } from 'vue';
+import RichEditorLinkDialog from './RichEditorLinkDialog.vue';
+
+/**
+ * The dialog that replaced `window.prompt`. The prompt it replaces answered `null` for a cancel
+ * AND for an empty field, so one branch covered two gestures; here they are two cases, and the
+ * difference between them is what the dialog does with itself — a cancel closes, an empty
+ * confirmation stays open with the caret still in the field.
+ */
+
+const mounted: VueWrapper[] = [];
+
+afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    document.body.innerHTML = '';
+});
+
+/** reka portals the panel to the body, so nothing below reads through the wrapper. */
+const panel = () => document.querySelector<HTMLElement>('[role="dialog"]');
+const field = () => document.querySelector<HTMLInputElement>('[role="dialog"] input');
+const buttonNamed = (text: string) =>
+    [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(
+        (button) => button.textContent?.trim() === text,
+    );
+
+/** A hand-dispatched event in the render's own tick is dropped by Vue; everything waits a tick. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
+
+async function mountDialog(): Promise<VueWrapper> {
+    const wrapper = mount(RichEditorLinkDialog, { props: { open: true }, attachTo: document.body });
+    mounted.push(wrapper);
+    await flushPromises();
+    await settle();
+    return wrapper;
+}
+
+async function typeInto(value: string): Promise<void> {
+    const input = field();
+    if (!input) throw new Error('the dialog rendered no field');
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await flushPromises();
+}
+
+async function press(text: string): Promise<void> {
+    const button = buttonNamed(text);
+    if (!button) throw new Error(`the dialog has no button reading ${JSON.stringify(text)}`);
+    button.click();
+    await flushPromises();
+    await settle();
+}
+
+describe('RichEditorLinkDialog', () => {
+    it('hands back the URL that was typed, and closes', async () => {
+        const wrapper = await mountDialog();
+
+        await typeInto('https://example.com/rim-tape');
+        await press(DEFAULT_UI_LABELS.editorLinkConfirm);
+
+        expect(wrapper.emitted('confirm')).toEqual([['https://example.com/rim-tape']]);
+        expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false]);
+    });
+
+    it('hands nothing back when it is cancelled, and closes', async () => {
+        const wrapper = await mountDialog();
+
+        // Typed first, so the case measures the cancel rather than an untouched field.
+        await typeInto('https://example.com/rim-tape');
+        await press(DEFAULT_UI_LABELS.editorLinkCancel);
+
+        expect(wrapper.emitted('confirm')).toBeUndefined();
+        expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false]);
+    });
+
+    it('hands nothing back and stays open when the field holds nothing', async () => {
+        const wrapper = await mountDialog();
+
+        // Whitespace rather than the empty string: both are "nothing typed", and a confirmation
+        // that trimmed one but not the other would leave a link whose href is a space.
+        await typeInto('   ');
+        await press(DEFAULT_UI_LABELS.editorLinkConfirm);
+
+        expect(wrapper.emitted('confirm')).toBeUndefined();
+        // Not merely "closed with nothing": the dialog must not close at all, or the words the
+        // reader selected are gone and they start again from the toolbar.
+        expect(wrapper.emitted('update:open')).toBeUndefined();
+        expect(panel()).not.toBeNull();
+    });
+
+    it('confirms on Enter in the field, which is where the focus already is', async () => {
+        const wrapper = await mountDialog();
+
+        await typeInto('https://example.com/rim-tape');
+        field()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        await flushPromises();
+
+        expect(wrapper.emitted('confirm')).toEqual([['https://example.com/rim-tape']]);
+        expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false]);
+    });
+
+    it('labels the field with the contract’s string, and ties the label to it', async () => {
+        await mountDialog();
+
+        const input = field();
+        const label = document.querySelector<HTMLLabelElement>(
+            `[role="dialog"] label[for="${input?.id ?? ''}"]`,
+        );
+
+        expect(input?.id).toBeTruthy();
+        expect(label?.textContent?.trim()).toBe(DEFAULT_UI_LABELS.editorLinkField);
+    });
+
+    it('takes its heading, its hint and both buttons from the contract', async () => {
+        // Deliberately none of the defaults: a hard-coded string anywhere in the component passes
+        // the case above and fails this one.
+        const words: Partial<UiLabels> = {
+            editorLinkTitle: 'Attach a reference',
+            editorLinkHint: 'Reaches the chosen words.',
+            editorLinkField: 'Reference target',
+            editorLinkCancel: 'Leave it',
+            editorLinkConfirm: 'Attach',
+        };
+        const Host = defineComponent({
+            setup() {
+                provideUiLabels(words);
+                return () => h(RichEditorLinkDialog, { open: true });
+            },
+        });
+        const wrapper = mount(Host, { attachTo: document.body });
+        mounted.push(wrapper);
+        await flushPromises();
+        await settle();
+
+        const text = panel()?.textContent ?? '';
+        expect(text).toContain('Attach a reference');
+        expect(text).toContain('Reaches the chosen words.');
+        expect(text).toContain('Reference target');
+        expect(buttonNamed('Leave it')).toBeDefined();
+        expect(buttonNamed('Attach')).toBeDefined();
+    });
+
+    it('puts the focus in the field rather than on the way out', async () => {
+        await mountDialog();
+
+        // reka hands the focus to the first focusable element of the panel, which is the close
+        // cross. A dialog holding one field is a dialog whose field is the reason it opened.
+        expect(document.activeElement).toBe(field());
+    });
+
+    it('starts from the scheme again, not from what was typed and dropped', async () => {
+        const wrapper = await mountDialog();
+
+        await typeInto('https://example.com/rim-tape');
+        await press(DEFAULT_UI_LABELS.editorLinkCancel);
+        await wrapper.setProps({ open: false });
+        await settle();
+        await wrapper.setProps({ open: true });
+        await settle();
+
+        expect(field()?.value).toBe('https://');
+    });
+});

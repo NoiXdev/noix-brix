@@ -1,0 +1,1641 @@
+# The approved designs
+
+This folder holds **records of designs that were approved**, not running code and not a
+build input. They are here because each approval happened in a review session whose working
+files do not survive, and without them nothing in the repository says what was agreed — a
+reviewer could not even tell which logo mark shipped.
+
+Each record is one HTML file, opened straight in a browser (none needs a server; the fonts
+come from the network). Where a shipped component departs from its record, the deviation is
+written down here, under that record's heading — the house rule in `CLAUDE.md` asks for
+that, because the record is the only thing a reviewer can check the component against
+afterwards, and a deviation nobody wrote down is indistinguishable from a mistake.
+
+| file                         | what was approved                                                             | wave |
+| ---------------------------- | ----------------------------------------------------------------------------- | ---- |
+| `index.html`                 | the appearance picker, entry layout, marks                                    | 1    |
+| `wave-2-shell.html`          | the playground shell and the family page                                      | 2    |
+| `wave-2-warning-swatch.html` | the proposed warning family, in all themes                                    | 2    |
+| `crop-variants.html`         | one original, several crops; the form state                                   | 2    |
+| `slice-f.html`               | the time, colour, icon, PIN and address fields                                | 2    |
+| `slice-e.html`               | the syntax palette and both editors                                           | 2    |
+| `slice-h.html`               | the session, update, build and pick surfaces                                  | 2    |
+| `wave-3-layout.html`         | the three frames, the sidebar menu, Section and Box, the mode switch          | 3    |
+| `comments.html`              | the comment family: both densities, the thread, the composer, the level model | 3    |
+
+`index.html` carries a review bar along its top: that is part of the review tool, not part
+of the design.
+
+One difference runs through every comparison in this file. The records pin their spacing and type
+in pixels; the shipped components express theirs on Tailwind's `rem` scale. Where a record's pixel
+value lands on a step of that scale the two agree at a 16px root font size, which is the browser
+default and which nothing in this repository overrides, and they drift in proportion for a reader
+who changes it. Where it does not land on a step, the component snaps to the nearest one, and that
+is a deviation like any other and belongs in a list below: the record's 28px heading, shipped at
+30px because the scale goes 24 then 30, is the first one found. The relationship is a
+property of the whole package rather than of any one family, so it is written here once.
+
+## `index.html` — what it shows
+
+1. **The appearance picker, in both layouts.** `rows` — the settings-page shape: one card,
+   one row per setting, hairlines between. `popover` — the application-chrome shape: one
+   trigger showing the current theme, one panel below it. Both are live in the mockup, and
+   both are backed by previews of what the two density axes do to a table and to a record
+   page.
+2. **A split-screen entry layout**, a brand slot beside a form slot (55/45 on a desktop
+   frame, the brand slot becoming a band above the form below 640px of frame width), with
+   five form states: sign in, forgot password, set a new password, set up two-step sign-in,
+   and enter the code.
+3. **Three logo marks to choose from**, each at navigation size, 40px and 96px: **A** a
+   staggered bond, five squares in a running bond; **B** an isometric block, three rhombi
+   forming one cube; **C** a wordmark in geometric strokes with a square brick for the dot of
+   the i. All three are one colour, `currentColor`, so the mark follows the theme and the mode.
+
+**Mark A is the one that shipped.** `apps/playground/src/components/LogoMark.vue` carries
+exactly the five rectangles of `#logo-a` in this file, on the same `0 0 24 18` viewBox.
+
+Of the three, the appearance picker and the mark were built first. The split-screen layout
+followed in wave 3 as the `FrameSplit` family, and the places it departs from this record have
+their own heading below. The five form states drawn here are demonstrations on that family's
+playground page rather than published components: what shipped is the frame that holds any of
+them.
+
+## `index.html` — the two deviations the shipped component makes
+
+`AppearancePicker` differs from this mockup in two places, both in the `popover` layout,
+both for the same reason: a `full` segmented group splits its row evenly, so every option
+gets the same width whatever its label needs, and the panel is 340px wide. Each dropped
+element bought pixels for the words.
+
+1. **No check beside the selected theme.** The mockup draws a swatch, the name and a check.
+   An even split leaves a theme option 97px, and the check plus its gap costs 18 of them —
+   enough to render "Kingfisher" as "Kingfi…". It was the cheapest of three signals to lose:
+   the selected segment is already filled with `bg-primary text-primary-foreground`, and
+   `aria-checked` says the same thing to assistive technology. The `rows` layout keeps the
+   check, where the room is not contested.
+2. **No glyphs on the two density rows.** The mockup draws the three-line density glyph
+   before each label. A glyph plus its gap costs 18 of the 73px an option has there, which
+   was cutting "Compact" to "Comp…" at every window size. The density glyphs are the least
+   load-bearing of the set — the same three lines with shrinking gaps, drawn twice in one
+   panel — so they are what gave way. A theme's swatch is not a glyph and is never dropped.
+
+Both are props on the private `AppearanceSegment` (`checks`, `glyphs`), defaulting to on, so
+the deviation is visible at the call site and the comments there carry the same reasoning.
+
+## `index.html` — the places the shipped `FrameSplit` departs from the split
+
+`FrameSplit` builds the second block of this record, `#split`: a brand region beside a form
+region, 55/45, stacking below 640px of frame width. The record's own frames are `.frame`,
+`.split`, `.panel-brand`, `.panel-image` and `.panel-form` in `style.css`. The five form states
+and the brand, image and no-brand fillings are demonstrations on the playground's Frames page, not
+published parts: they are an application's own screens, and what the package ships is the frame
+that holds any of them. Eight departures, each measured in Chrome 156:
+
+1. **The form region centres with `safe` alignment** (`items-center-safe justify-center-safe`),
+   where the record centres plainly. Plain centring on an overflowing flex box puts half the
+   overflow above the top edge, and `scrollTop = 0` is already the topmost position, so that part
+   can never be scrolled to: measured at 150px of a 500px form lost in a 200px box. The record's
+   rule has the same defect, hidden because its frame is a fixed height and its forms are built to
+   fit. An engine without the `safe` keyword drops the declaration and lands on `normal`, which is
+   also top-aligned and fully scrollable, so the degradation loses the centring and never the
+   reachability.
+2. **The breakpoint is strict, the record's is inclusive.** `@max-[640px]` compiles to
+   `not (min-width:640px)`, where the record's `@container (max-width:640px)` includes 640 itself.
+   At a container of exactly 640px the record stacks and the component does not. This is the same
+   finding as `min-[900px]` elsewhere in this file, from the other side.
+3. **The brand region carries no padding, no flex and no background.** All of it belongs to the
+   filling, which is why the record's `.panel-brand` (48px, `--s7`, primary, a column spaced between) and
+   `.panel-image` (32px, `--brand-alt`, bottom-aligned) differ from each other. The record's
+   stacked rules for the brand filling (24px padding, a 16px gap, the paragraph and the small
+   print hidden, the heading shrunk, the image panel hidden) are carried by the demonstrations'
+   fillings, in `@max-[640px]/frame-split:` variants, and not by the component.
+4. **There is one more element than the record has.** The root declares the named container and
+   an inner grid carries the query, because an element cannot be queried against itself. The
+   record's `.frame` is both the container and the box.
+5. **The form region has neither of the record's backgrounds**, `--background` and, with one
+   region only, `--muted`. A layout frame that assigns theme surface roles takes that decision from
+   every consumer. The demonstration carries the muted surface itself, as `bg-muted` on the frame
+   it passes no brand slot to, so what is drawn still matches the record.
+6. **The record's `.frame` has a border and a radius that the component's root does not.** They
+   are the mockup's simulated window, not part of an entry screen that fills a viewport; the
+   demonstrations draw them on the box that gives the frame its height. Its `overflow:hidden` was
+   adopted, because without it a brand filling taller than the frame is painted outside it.
+7. **The single-region branch omits the record's `grid-template-rows:1fr`** (`.split.single`
+   inside the container query). Measured with and without, in the form-only and brand-only cases:
+   no rendered difference, because the implicit auto row stretches to the container.
+8. **The brand region carries `min-h-0` and `min-w-0`, which the record has no counterpart for.**
+   Its panels are concrete elements; here the region holds a slot, and without these classes a wide
+   filling collapses the 55/45 columns (495 and 405 px become 3000 and 64) and a tall one grows
+   the region past the frame. The form region needs neither, because `overflow-auto` already
+   suppresses a grid item's automatic minimum size.
+
+Two further departures found while building the page:
+
+9. **The frame takes its height from the caller.** The record's `.frame` is `height:620px`; the
+   root here is `h-full`, so every use wraps it in a box with a height, as the demonstrations do.
+10. **The stacked demonstration is a 390px box without the phone chrome.** The record's `.phone`
+    frame draws a 6px border and a 36px radius around the same stacked layout; the demonstration
+    draws the ordinary frame box at the phone's width, since it is the container width that
+    stacks the frame, not the bezel.
+
+Three more, each in the demonstrations and not in the component, each re-derived from `style.css`
+and from the compiled bundle:
+
+11. **The headings are 30px where the record draws 28px.** The form headings and the brand `h2`
+    use `text-3xl`, which resolves to `--text-3xl:1.875rem` (30px); the record's `.fhead h1` and
+    `.panel-brand h2` are `--t-xl`, 28px. The scale has no 28px step (`--text-2xl` is 24px), and an
+    off-scale arbitrary size on the design system's own reference page would be worse than a
+    recorded 2px, so the demonstration snaps to the nearest step.
+12. **The strength meter's segments are rounder.** `rounded-sm` is `calc(var(--radius) - 4px)`:
+    4px under graphite (`--radius` 0.5rem), 6px under kingfisher and 8px under noix, where the
+    record's `.meter i` is a fixed 2px (`style.css:137`). The theme-relative radius is the
+    package's own scale; there is no fixed 2px step.
+13. **The code key's tracking is 0.05em where the record draws 0.08em.** `tracking-wider` resolves
+    to `--tracking-wider:.05em`; the record's `.mono` is `letter-spacing:.08em` (`style.css:142`).
+    The image panel's tag takes the same class against the record's `.06em` (`style.css:110`). The
+    scale has no 0.08em or 0.06em step.
+14. **The code key's radius is fixed where the record's follows the theme**, which is the mirror of
+    deviation 12. The page draws `rounded`, a flat 4px; the record's `.mono` is
+    `border-radius:calc(var(--radius) - 4px)` (`style.css:142`), and `--radius` is 0.5rem under
+    graphite, 0.625rem under kingfisher and 0.75rem under noix, so the record's key is 4px, 6px and
+    8px by theme. The two agree under graphite alone. Deviation 12 runs the other way — there the
+    record is fixed and the page scales — and the pair is worth reading together: a record drawn in
+    one theme cannot say which of its values were meant to follow the theme and which were not.
+15. **The brand copy's quieter register is colour alpha, not element opacity, and it is one step
+    stronger than the record's.** The record softens `.panel-brand p` with `opacity:.85` and
+    `.panel-brand small` with `opacity:.7` (`style.css:104`, `:105`). Two things follow that the
+    record cannot see. First, `measureContrast.ts` refuses any reading when element opacity is
+    below 1 (`:214`) and composites colour alpha instead (`:159-162`), so under the record's
+    spelling these two strings can never be given a contrast figure at all — the house rule's
+    unmeasured ink. Expressed as `text-primary-foreground/85`, the same appearance becomes
+    measurable. Second, once measurable, the small print at .70 reads **3.40, 3.58, 3.67 and
+    4.47:1** against its own background in four of the six theme and mode pairs; .85 is the lowest
+    step that clears 4.5:1 in all six, the worst being noix dark at 4.54. So both strings ship at
+    .85 and the quieter register rests on size alone, 12px against 16px. This is the second defect
+    found in the record rather than in the implementation; the first is deviation 1.
+
+## `wave-2-shell.html` — what it shows
+
+The playground's own chrome and the one page shape every component family gets: a header
+with the wordmark, a progress track and the appearance picker; a 248px sidebar holding the
+catalogue in groups, each entry with a status dot and a search above them; and, in the
+content column, the family page — breadcrumb, title, lead, a bar of facts, then Variants,
+States, In a form and Usage in that order.
+
+### The four deviations the shipped shell makes
+
+`apps/playground/src/App.vue` and `CatalogueNav.vue` depart from it in four places.
+
+1. **A disclosure menu below 900px, which the mockup does not have at all.** The mockup
+   hides `.side` under `@media (max-width: 900px)` and puts nothing in its place, so a
+   narrow window reaches no page but the one it is on. The shipped shell adds a closed
+   `<details>` above the content, holding the same catalogue, which closes itself again on
+   every navigation. This is an addition rather than a change, and it is the one deviation
+   that fixes something the mockup got wrong rather than trading one thing for another.
+2. **`Foundations` holds only `Overview`.** The mockup lists four entries, all marked as
+   done — `Overview`, `Colour roles`, `Brand ramp`, `Density`. Only the overview page
+   exists, and the catalogue refuses an entry marked shipped that has no route, so the
+   other three are not listed at all rather than listed as dead links. They go in as they
+   are built.
+3. **`min-[900px]` where the mockup writes `max-width: 900px`.** Tailwind's bracket
+   syntax is a `min-width` query, so the sidebar appears **at** 900px, while the mockup
+   hides it at exactly that width and shows it at 901. One pixel, written down because the
+   next person to compare the two at a breakpoint will otherwise think one of them is
+   broken.
+4. **The header drops two things below `sm` (640px).** The wordmark's second word
+   ("playground") and the progress track are `hidden sm:inline` / `hidden sm:block`; the
+   mockup shows both at every width. The count beside the track ("5 of 46 families") is
+   kept at all widths, because it is the part that carries the information — the bar only
+   draws it.
+
+## `wave-2-warning-swatch.html` — what it shows
+
+The four roles the catalogue needed and the contract did not have — `--warning`,
+`--warning-foreground`, `--warning-on-wash` and `--destructive-on-wash` — drawn on a form's
+limit states in all three themes and both modes, with the measured ratio printed beside
+each of the three gated pairings, so the palette decision could be taken against figures
+rather than against swatches. The hue is the same in all three themes on purpose: a warning
+that changes meaning with the brand is not a warning. What shipped in
+`packages/tokens/src/themes/` is what this record shows; no deviation.
+
+## `slice-f.html` — what it shows, and the five places the shipped fields depart from it
+
+The mockup draws the five fields of the slice (time, colour, icon, PIN and address) in the
+three themes, closed and open, on role tokens only. It was approved with symbols in the icon
+panel, which is why the icon picker ships its catalogue as the default (it takes its own set
+through `icons` and `groupOrder`).
+
+1. **The field edge is `--muted-foreground`, not `--input`.** The mockup's `.ctl`, `.search`,
+   `.custom` and `.box` all draw `border:1px solid var(--input)`. `--input` over the page or a
+   popover reads 1.26 to 1.66 in the six theme and mode pairs, an order of magnitude under the 3:1
+   an edge needs, and every other field in the catalogue rests on `--muted-foreground` (4.73 to
+   7.61 over a popover). A field that differed would look disabled beside its neighbours.
+2. **The PIN focus ring is the house recipe, not the mockup's 30% halo.** `.box.on` is a ring at
+   30% of `--ring`, a translucent edge that cannot be measured as an indicator. The shipped box
+   takes the same focus ring as every field (`--ring`, 2px, offset 2px over `--background`),
+   which is the one the contrast gate stands behind.
+3. **The country field drops the mockup's chevron.** The mockup shows a trigger beside the
+   country, as if it were a picker. It is a text input on purpose (a country list is consumer
+   data a design system should not ship), and a chevron promises a list that is not there.
+4. **The colour and icon triggers are the whole field box, not a small glyph button.** The
+   mockup's `.trig` is a 28px button at the end of the field. Shipped, the field itself is the
+   button: the target is the whole 36px-tall box, which is the smallest target on a phone that
+   a field can honestly have, and the swatch or symbol it shows is part of what is pressed.
+5. **The icon field shows the symbol alone, not the symbol and the word "Chosen".** With a
+   symbol stored, the symbol is the answer; the mockup's grey "Chosen" repeated what the glyph
+   already said and cost the room a long "No symbol" or a consumer's own wording needs. An empty
+   field says "No symbol", in the muted ink.
+
+One smaller difference, not a decision: a swatch's own edge is `--foreground` at 15%, the
+mockup's at 16%. The shipped figure, over a popover, is 1.40 1.55 1.37 1.53 1.36 1.52.
+
+## `slice-e.html` — what it shows, and the five places the shipped editors depart from it
+
+The two editors of slice E, approved 2026-11-29. The code editor is drawn twice: once on a
+surface that follows the theme, once on the theme's own dark card in both modes. The second
+was chosen; the first is kept because it carries the measurement that decided it — a
+readable light set reaches a floor of 0.077 ΔEok where the dark set reaches 0.085, and the
+page shows what that costs (`@media` beside the selector in the same dark blue-green, the
+attribute brown beside the number brown). The eight syntax roles are listed with their
+colour and their ratio against the worst ground of each mode.
+
+The five departures are, in order: the ink role's name (`--code-ink` in the mockup,
+`--code-foreground` as shipped, so a `var(--code-ink)` copied out of the mockup resolves to
+nothing), the box's resting edge, and the three chrome values numbered below.
+
+**The editor box's resting edge is `--muted-foreground`, not the mockup's `--input`.** Both
+editors share one box in `slice-e.html`, and its `.ed` draws `border:1px solid var(--input)`; both
+shipped boxes draw `--muted-foreground` instead, which is the rule CLAUDE.md states for any active
+text field and what every field in the catalogue rests on — the same departure slice F's five
+fields made, for the same reason, and the first deviation listed above.
+
+Re-derived with `packages/tokens/src/contrast.ts` over the ground the edge is drawn on, which is
+the page or the card behind the box rather than the code surface inside it. All **six** theme and
+mode pairs are measured, in the usual order — kingfisher light, kingfisher dark, graphite light,
+graphite dark, noix light, noix dark:
+
+```
+--input            over the page   1.26  1.48  1.28  1.63  1.26  1.82
+--input            over a card     1.26  1.57  1.28  1.50  1.26  1.66
+--muted-foreground over the page   4.73  7.63  5.60  7.80  5.54  8.32
+--muted-foreground over a card     4.73  6.91  5.60  7.20  5.54  7.61
+```
+
+Against the 3:1 a non-text indicator needs, the mockup's edge misses in every pair and the shipped
+one clears it everywhere. Kingfisher's dark `--input` is `oklch(1 0 0 / 15%)`, a translucent value
+that `contrastRatio` refuses on its own — but refusing is not the end of it: `wash()` is the
+documented route, and its own error message says so, so the edge is composited at its alpha first
+and comes out `#2f2f2f` over the page and `#3a3a3a` over a card. Those are the two figures in the
+second column. An earlier revision of this paragraph counted five pairs and called the sixth
+unmeasurable, which contradicted the first deviation above by forty lines; the ranges it stated
+were nevertheless right, because both composites fall inside them.
+
+The focus ring on the box is the mandatory recipe behind `focus-within:`, which is what the mockup
+draws.
+
+**Three chrome values depart from the mockup, found by measuring the playground's page in a
+browser.** They are the last three of the five departures above. All three are the code
+editor's furniture, none is in the palette, and each is a defect in what the mockup drew
+rather than in how it was read. The figures are composited with
+`packages/tokens/src/contrast.ts` over `--code-surface`, which is each theme's own dark card in
+both modes, in the usual order of kingfisher, graphite, noix. A browser reading the painted
+value can differ from the gate's composite by about 0.01 (kingfisher's gutter at 45% is 4.35
+here).
+
+1. **The gutter's numbers are 55% of the ink, not the mockup's 45%.** `.ln > .no` draws
+   `--code-ink` at 45%. Line numbers are text, and at 45% they read 4.35, 3.93 and 3.95 over the
+   surface, under 4.5 everywhere. At 55% they read 5.91, 5.15 and 5.26; 50% was refused, because
+   it clears 4.5 everywhere but sits at 4.51 in graphite. This one is **gated**: an `indicators`
+   entry holds it at 4.5. The entry fits because an indicator is already an ink at a share over
+   a ground, which is the shape here; a `pairs` entry washes the ground and not the ink, so it
+   cannot say it. It is the one entry in that list held to the text floor rather than 3:1.
+2. **The active line has no background wash.** `.ln.on` draws `--code-ink` at 8% behind the
+   text. The editor draws `transparent`, and the gutter's number in the full ink is the cue. The
+   contract measures the eight syntax colours against `--code-surface` and the owner approved
+   them against it; the dimmest, the comment, reads 4.89, 4.57 and 4.69 on that ground and
+   3.97, 3.73 and 3.80 on the 8% wash. No share repairs it: at 3% graphite still reads 4.26.
+   The alternative was changing an approved colour, which was not the component's call. No edge
+   or border was added in its place. **What is left is measurable without a browser:** the
+   active line's number in the full ink beside its resting neighbours at 55% reads 2.91, 2.74
+   and 2.77, just under the 3:1 a non-text cue wants. In a browser it reads plainly at normal
+   size, so both things are true, and whether the line is findable enough is the owner's
+   judgement, turning on that figure. The wash and the band below are not the same kind of
+   cost: the wash is always painted under the text, while the selection band is transient and
+   user-initiated.
+3. **The selection is the role `--code-selection`, 40% of the theme's `--brand-light`, not 35% of
+   `--primary`.** `.sel` draws `--primary`, which follows the page's mode, on a surface that
+   does not: in light it is a dark fill on a dark card. The band read 1.20, 1.18 and 1.39 in
+   light mode and 1.18 to 2.54 over all six pairs. The new role is written as a value in each
+   theme, so it does not follow the mode, and it reads 2.92, 2.16 and 2.28 in every appearance.
+   It is a role rather than the rung it is made from because what the editor needs is the
+   rung's mode-independence, which a role declares and a rung supplies by coincidence, and
+   because the comment token is read over the band, which is the one thing a rung is not
+   for. It does not reach 3:1, and no share holds both halves: at 60% the band clears 3:1
+   everywhere (5.08, 3.19, 3.51) while the comment token read over it falls to 1.04, 1.43 and
+   1.34, so a band visible as a band swallows what it marks. **The trade needs its
+   baseline.** At 40% the comment reads 1.67, 2.12 and 2.06 over the band. Over the old
+   band it read 4.07, 3.87 and 3.37 in light mode, only because nobody could see that band
+   there, and 1.92, 2.36 and 2.31 in dark mode, where it could be seen; the price is that of a
+   band that can be seen. The figures are **recorded**, not gated: an unenforced `indicators`
+   entry holds them to 2.16 and 2.92 and says why, and the pairing is listed with the others
+   in `CLAUDE.md` that nothing measures.
+
+The rich editor shows three toolbars — the source's letters and emoji, letters with a drawn
+link icon, and all six drawn. The third was chosen. Beside them: the content styles the
+source never had, the link dialog that replaces the browser's prompt, and the mandatory
+focus recipe on the box.
+
+Three calls are stated on the page rather than asked: the content styles are brix's own and
+not a plugin's, the code editor takes its language extensions as a prop, and both libraries
+sit behind subpath doors.
+
+## `slice-h.html` — what it shows, and the seven places the shipped surfaces depart from it
+
+The record draws the four application-shaped families: the two session dialogs and the idle
+countdown, the update notice (proposal **A**, the 85 % second line, which is what shipped), the
+build stamp, and the pick dialog in both of its shapes.
+
+Three things the shipped components do exactly as drawn. The `DEV` mark is a 10 % warning wash,
+the record's own departure from the source's 15 % and the reason it gives — a share five points
+off a measured one is a second promise for nothing. The update notice's second line and its
+dismiss control are the primary ink at 85 %, which is proposal A and is now a gated contract
+entry. The pick dialog changed only its colour: one `text-red-600` became `text-destructive`,
+exactly as the record says ("Only its colours change").
+
+**All seven deviations are copy, and they have one cause.** The record was drawn with wording
+invented for the drawing; the shipped components take every string from the label set that has
+existed since slice A0, and both implementing tasks were told to add no new keys. So the
+components are right and the record is the thing that drifted — but a reviewer holding the two
+side by side would see seven differences and could not tell which were deliberate.
+
+| #   | the record draws                                                                | the shipped surface says                                                            | key                                    |
+| --- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------- |
+| 1   | "Signed out in", beside the number                                              | the same words, but `sr-only`: only the number and unit are seen                    | `idleTimerPrefix`                      |
+| 2   | "Signed out in"                                                                 | "Signing out in"                                                                    | `idleTimerPrefix`                      |
+| 3   | "112 minutes", "38 seconds"                                                     | "120 min", "59 s"                                                                   | `idleTimerMinutes`, `idleTimerSeconds` |
+| 4   | "About to be signed out"                                                        | "Signing out soon"                                                                  | `warningTitle`                         |
+| 5   | "You have not done anything for a while. Stay signed in, or sign out now."      | "Your session is about to end because of inactivity. Unsaved changes will be lost." | `warningText`                          |
+| 6   | "You were signed out because you had not done anything for a while."            | "Your session ended because of inactivity. Sign in again to continue."              | `endedIdle`                            |
+| 7   | "A newer version is available" · "Reload to get it. Nothing you typed is lost." | "New version available" · "Reload to use it."                                       | `updateTitle`, `updateText`            |
+
+Six of the seven are wording. **The seventh is not**: the record's update notice promises the
+reader that reloading costs them nothing typed, and the shipped notice does not say it. That
+reassurance is the whole reason the record gives for letting the reader decide when to reload —
+"the page may hold unsaved input" — so dropping it leaves the notice making the offer without
+the fact that makes it safe to accept. It is one label's text, `updateText`, and changing it is
+a copy decision rather than a component change. Recorded here, not silently fixed, because the
+record is approved and this list is what a reviewer checks against.
+
+Deviation 1 is worth keeping as it is. A chip that carries the whole sentence is as wide as the
+sentence, and the rail shape the record itself draws beside it could not hold one; the words
+survive for a screen reader, which is where they do the work.
+
+## `wave-3-layout.html` — what it shows
+
+Approved by the owner on 2026-12-01. It is the record for the rest of the layout wave: the three
+frames, the sidebar menu at its widths and depths, the containers, and the mode switch.
+
+- **Three frames, not four variants of one.** `FrameSidebar` — top bar, menu on the left, content
+  beside it, every region a slot and none required, so a region left out leaves no empty bar but no
+  row at all. `FrameCentred` — top bar, one column at a maximum width, footer. `FrameSplit` — two
+  columns, no navigation.
+- **The menu, with sections, icons and nesting to the third level.** Collapsed to a 56px icon rail,
+  the expanding menu necessarily becomes a flyout: a rail that narrow has no room for a group to
+  open in place, and without the flyout the children would be unreachable, which the draft names as
+  an anti-goal. The third level attaches as a second flyout. One component reading one prop, not
+  two components.
+- **A closed group that contains the current page says so.** The record calls this the detail a
+  rebuild drops first as decoration, and the reason it matters: collapse a group without it and you
+  no longer know where you are.
+- **The two doors.** A composed form (`NavSidebar`, `NavSection`, `NavItem`) and an object form
+  produce exactly the same menu, because the composed form is the implementation and the object form
+  renders those same components. Neither can have an edge over the other.
+- **The containers.** `Card` already exists and stays unchanged. New are `Section` — heading,
+  description, optional action, content — and `Box` — border, radius, padding, nothing else.
+- **The mode switch** as a handle in the bar rather than only in the playground, because every app
+  that gets a top bar wants it. Light, dark and system already exist in the appearance popover.
+- **What is deliberately missing, and stays in the apps:** global search, the notification bell with
+  its live connection, and the maintenance and impersonation bands. The bar shows them as
+  placeholders only. They are product rules, not system parts — the bell exists in two apps
+  differently because the apps are different.
+
+The split drawn as frame 3 of 3 is not a new design. That one is wave 1's, recorded under
+`index.html` above, so the deviations of the shipped `FrameSplit` belong under that heading and not
+this one. The containers have their own list directly below and the navigation family one after
+it; nothing else in this record has one yet, so whoever builds from it starts one here.
+
+**Provenance, because it differs from its siblings in one way that matters.** The design was
+approved in German. It is filed with its sample copy translated into English, as the house rule
+asks of everything in a repository, and nothing dimensional was touched. That was checked, not
+asserted: every tag, attribute, class and CSS declaration of the approved file and the filed one
+were compared and differ in exactly one attribute, the root's `lang`, and the comparison was
+itself proved against controls that
+changed one class and one CSS value and did report a difference. **The approved German original is
+filed beside it as `wave-3-layout.de.html`**, so that comparison is reproducible by anyone with
+this repository instead of being a claim by the person who made it — without it the repository
+would hold no copy of what was actually approved, which is the one thing this folder exists to
+prevent. The English file is the record a reviewer compares a component against; the German one is
+the evidence of what was agreed. Between them, only the visible copy differs: 424 opening tags, 375
+closing, one 19,620-character style block, identical on both. Two smaller differences from the
+other records are deliberate and left as approved — the font comes from a different CDN, and the
+token links carry `?v=1` where the siblings carry `?v=2`. Swapping a font source would risk
+changing how the evidence renders, for consistency alone.
+
+## `wave-3-layout.html` — the places the shipped containers depart from it
+
+The record's containers (`.uisection`, `.uibox`, `.uicard`) are a schematic drawn at reduced scale:
+12.5px headings, 11.5px sub-lines, 9 to 10px radii, and padding of 13px (`.uisection .inner`),
+`10px 13px` (its header) and `11px 12px` (`.uibox`). Its figures fix the parts and
+their arrangement, not the sizes. The sizes come from `Card`, which ships and does not change.
+Each value below came from whichever authority has it: the record for what a part is, `Card` for how
+big it is. `Section` is `Section`, `SectionHeader`, `SectionTitle`, `SectionDescription`,
+`SectionAction` and `SectionContent`; `Box` is one component. Ten departures.
+
+1. **`Box` draws a border where `Card` draws a ring.** Card is `ring-1 ring-foreground/10`; the
+   record gives `.uibox` a `1px solid var(--border)`. Card has no border to derive from, so each
+   value came from the authority that has it. The consequence: Tailwind's preflight sets
+   `border-box`, so a 1px border eats into the padding while a ring paints outside the box. A `Box`
+   and a `Card` of equal outer width have inner widths 2px apart, and a `Box`'s content sits 1px
+   further in. The record stands them side by side, so a reader sees the edge before the reason.
+   The same holds for `Section`'s root: `border border-border` against Card's
+   `ring-1 ring-foreground/10`, so a `Section` and a `Card` of equal outer width differ in inner
+   width by the same 2px.
+2. **`Box` takes the page surface where `Card` takes `bg-card`.** The record paints `.uibox` with
+   `var(--background)`, the page colour, and `Card` paints `bg-card`; `Box` follows the record and
+   carries `bg-background`. The two therefore agree wherever they sit on the page colour and differ
+   on a tinted ground: a `Box` on a muted surface stays page-coloured, which the page's
+   muted-surface demonstration shows on purpose. The record's own caption glosses "nothing else"
+   as "No head, no divider", so it never meant the background.
+3. **`Section`'s header carries a divider**, `border-b border-border`, which the record draws under
+   `.uisection > header` and `Card` draws nowhere.
+4. **`Section`'s root carries `py-4` like Card, but drops the top padding when a direct-child
+   header is present.** The header's own `p-4` supplies the top, so a section with a header
+   matches Card; a section without one keeps `pt-4`, so its content does not sit against the top
+   border. The switch is `has-[>[data-slot=section-header]]:pt-0`, read in the built stylesheet as
+   `:has(>[data-slot=section-header])`.
+5. **The accent bar is flush and square**: at the header's left edge, full height, no radius,
+   where the record insets it inside the header's padding and rounds it 2px. The root's
+   `rounded-xl` with `overflow-hidden` still clips the bar's top-left corner, so the bar is square
+   and its corner is nonetheless rounded by the frame. The record's bar is a flex child, so it
+   displaces the header's text (13 + 3 + 10 = 26px from the edge); the pseudo-element does not, and
+   the text sits at 16px, accent or not.
+6. **The title's weight is Card's, not the record's.** The record's `.uisection h4` is
+   `font-weight: 700`; Card's title is `font-medium`. Card won as the size authority, and weight
+   travels with the scale: a title at 700 beside a Card title at 500 reads as a different level of
+   thing.
+7. **`SectionHeader` is a sixth part** the plan's file list did not name, because title,
+   description and action cannot form a header as loose children of the root: nothing would own
+   the header's grid, exactly as `CardHeader` owns it for `Card`.
+8. **The accent's reach and its colour.** The bar binds to the direct parent, so wrapping
+   `SectionHeader` in any element loses it. And `--accent-base` is bound at theme level in all
+   three themes (`graphite.css:148`, `noix.css:150`, `kingfisher.css:141`), so an accented section
+   draws a brand-coloured bar under every theme, and an accent name changes the colour only under
+   kingfisher, the one theme that ships accent sets.
+9. **The action is top-aligned and spans both header rows; the record centres it.** The record's
+   `.uisection > header` is `display: flex` with `align-items: center`, so the action sits
+   vertically centred against the title. `SectionAction` carries `self-start row-span-2`, copied
+   from `CardAction`: the alignment came from Card as the size authority, and the record centres.
+   With a description under the title the button sits at the top of the header, not mid-height.
+10. **`accent` restyles far more than the bar the record draws.** A theme's accent set rebinds
+    `--primary`, `--ring`, `--primary-on-wash`, `--accent-base`, `--accent-tint` and
+    `--accent-head-ink` (dormant: no utility reads it) for the whole subtree, so every
+    primary button and every focus ring inside an accented section takes the accent's colour. The
+    record draws a bar and nothing else. Measured under kingfisher light: `amber` gives `#b4551a` for
+    `--primary` and `--ring` (`#8f4214` for `--primary-on-wash`), `indigo` gives `#3c4f9e`, and
+    `teal` matches the theme's own `#0d4f4f` for those, so no button or ring changes under it,
+    while `--accent-tint` does move (`#e7efef` against `#eef2f2`). `Section` is the first component
+    in the package to set `data-brix-accent`, so this capability arrives with it. The component's
+    docblock and the page say so, and the page shows a primary button in each.
+
+## `wave-3-layout.html` — what the shipped `FrameSidebar` is measured to do
+
+This section carries the frame's measured behaviour. The places the two frames depart from the
+record are in the section after it, `FrameSidebar`'s and `FrameCentred`'s together.
+
+Every reading below was taken on the real mounted component at its own route,
+`/frame-sidebar` of the playground in Chrome, after two animation frames. Each reading names its
+own viewport: 1024px wide unless it says otherwise. The page
+gives the frame the viewport less the 48px playground header as its host, and the shell drops
+its width and padding on that route (`meta.bleed`), so the host is `100dvh − 48px`: 720px in a
+768px window.
+
+**A child taller and wider than the frame stays inside it, and the page gains no scroll of its
+own.** The unit suite pins the declarations: the root clips (`overflow-hidden`), the content region
+scrolls (`overflow-y-auto`), and the body shrinks (`min-h-0`). It cannot show that those
+declarations actually contain the overflow, because jsdom has no layout. This reading is what shows
+it, and neither half proves it alone.
+
+With the page's own content hidden and one probe child 3000px tall and 1500px wide in the content
+region, in a 720px frame with the 46px bar and the 216px column:
+
+- The root is 720px tall with `overflow: hidden`, and its bottom edge sits at 768px, the window's.
+  The content region is 674px tall, which is 720 less the 46px bar. Its `scrollHeight` is 3042px,
+  which is the 3000px child plus 18px and 24px of padding, and it scrolls itself.
+- The content region is 560px wide, which is 776 less the 216px column (776 is 1024 less the 248px
+  catalogue aside). Its `scrollWidth` is 1540px, which is the 1500px child plus 20px each side; it
+  scrolls by 980px (1540 − 560).
+- The document did not move at any point. Its `scrollHeight` was 768px, equal to its
+  `clientHeight`, before the probe, with the probe in, and after the probe was removed. Its
+  `scrollWidth` stayed 1024px, equal to `clientWidth`. Scrolling the region to both ends left
+  `scrollY` and `scrollX` at 0.
+- At the end of the vertical scroll the probe's bottom edge sat at 744px, which is the frame's 768px
+  less the region's 24px bottom padding. The bar stayed at y 48px and the column at y 94px
+  throughout, so the chrome holds still while the content passes.
+
+The page's own content, which is taller than the window, reads the same way: `scrollHeight` 2029px
+against `clientHeight` 674px, document 768px against 768px.
+
+**The frame fits the host exactly, at both widths of the shell.** On a bleed route `main` is a flex
+column of `100dvh − 48px` and the frame's host is `min-h-0 flex-1` in it, so the shell's in-flow
+catalogue disclosure (below 900px) is subtracted by flex and no height is written into the view.
+At 1024px the disclosure is not drawn: `main` and the host are both 720px (768 − 48) and the
+document's overflow is 0px. At 375px wide and 812px tall, with the disclosure shut: it is 38px
+tall, `main` is 764px (812 − 48), the host is 726px (764 − 38) and the document's overflow is 0px.
+With it open: it is 525.2px tall, the host is 238.8px (764 − 525.2), the frame follows it, and the
+document's overflow is still 0px, because the content region keeps the scroll.
+
+**The column scrolls inside the frame, because the nav region is `grid`.** The column declares no
+height, and inside the frame it is a block child of the `frame-nav` wrapper, which nothing
+stretches. The first table was taken when the region was `flex`, with the class taken off and put
+back; the region has since become `grid`, and the second table below measures `grid` against
+`flex` directly. Measured with the real shipped column in the real frame, the `flex` class on the
+nav region taken off and put back in the page, in a 200px frame (a 248px window) with a 46px bar, so a
+154px nav region (154 = 200 − 46). The page's menu is six rows, 272px tall as drawn:
+
+|                                                  | Nav region block                                                                                    | With `flex` on the nav region |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Nav region height                                | 154px                                                                                               | 154px                         |
+| Column height                                    | 271.5px                                                                                             | 154px                         |
+| Column `scrollHeight` / `clientHeight`           | 272 / 272, does not scroll                                                                          | 272 / 154, scrolls            |
+| Spill past the region                            | 117.5px (271.5 − 154)                                                                               | 0px                           |
+| Scrollable by                                    | 0px                                                                                                 | 118px                         |
+| Last row "Navigation" after scrolling to the end | 353.5px, against a frame bottom of 248px: 105.5px below it (353.5 − 248), reachable by no scrollbar | 236px, inside the frame       |
+
+With `flex` the last row ends 12px above the frame's bottom (248 − 236), which is the column's own
+`pb-3`. The column stays 216px wide either way.
+
+**`grid` reads the same as `flex` for the single column, and differs when the slot holds two root
+nodes.** `flex` was the shipped class until the whole-branch review; `grid` replaced it, and the
+choice was made on the two readings below, each taken on `/frame-sidebar` at 1024 by 768 with the
+nav region's class swapped in the page and read after two animation frames. The nav region is
+674px tall (720 − 46). For the scroll case the column was given four copies of its own two
+sections, so it is taller than the region (the page's own menu fits and does not scroll).
+
+|                                                  | `flex shrink-0` (was shipped) | `grid shrink-0` (shipped) |
+| ------------------------------------------------ | ----------------------------- | ------------------------- |
+| Nav region width, and the column's               | 216px, 216px                  | 216px, 216px              |
+| Column height                                    | 674px                         | 674px                     |
+| Column `scrollHeight` / `clientHeight`           | 1029 / 674, scrolls           | 1029 / 674, scrolls       |
+| `scrollTop` after scrolling to the end           | 355 (1029 − 674)              | 355                       |
+| Last row's bottom, against the column's at 768px | 756px, 12px above (`pb-3`)    | 756px                     |
+| Content region's left edge and width             | 464px, 560px                  | 464px, 560px              |
+| Document overflow                                | 0px                           | 0px                       |
+
+With a 40px logo block added ahead of the column as a second root node of the nav slot, the two
+part: under `flex` the logo and the column sit side by side (the logo at x 248px, the column at x
+284.1px), the region widens to 252.1px (216 plus the logo's 36.1px) and the column is stretched to
+the whole 674px; under `grid` they stack (the logo at y 94px, the column at y 134px, which is 94
+plus the logo's 40px), the region stays 216px wide and the column is 634px tall (674 − 40) and
+still scrolls itself. That is why the region is `grid`: it is strictly better for arbitrary slot
+content and costs the single-column case nothing.
+
+With a region left out, the frame fills the room: with the bar off the column and the content
+start at y 48px and are 720px tall; with the column off the content is 776px wide, at x 248px; with
+both off it is the whole 776 by 720px.
+
+On method: a `lastRowBelowFrame` flag is the wrong discriminator and reads `true` in every state,
+because scrolled-out content legitimately has a rect outside its scroller. The honest test is how
+far the column scrolls, plus where the last row sits after scrolling to the end.
+
+**The footer stays where it is while the content region scrolls.** The commit that added the
+region says a long content region scrolls under a footer that stays; this is the reading that puts
+a number on it. Taken on `/frame-sidebar` at 1024 by 768 with the page's own demonstration (the
+`#footer` template of the view, two spans) and read after two animation frames, on
+`[data-slot="frame-footer"]` and `[data-slot="frame-content"]`, with the last row
+`[data-testid="last-line"]`:
+
+- The footer is 35.5px tall and sits at y 732.5px to 768px, across the frame's whole 776px. The
+  content region is 638.5px tall (720 − 46 − 35.5), from y 94px to y 732.5px, so the two meet
+  without a gap or an overlap.
+- The content region's `scrollHeight` is 2029px against a `clientHeight` of 639px, so it has
+  1390.5px to give (2029 − 638.5). Scrolled to the end, `scrollTop` is 1390.5px.
+- Across the scroll, from 0 to the end and back to 0, the footer's box did not change: top 732.5px,
+  bottom 768px and height 35.5px in all three readings. The content region's box did not change
+  either (top 94px, bottom 732.5px); what moved is its content: the last row's top edge went from y 2083px to
+  y 692.5px.
+- That last row's bottom edge sits at 708.5px at the end of the scroll, which is the footer's top
+  less the region's 24px bottom padding (732.5 − 24), so the last row is reachable and is not
+  hidden behind the footer. The document did not scroll: `scrollHeight` 768px against
+  `clientHeight` 768px, and `scrollY` 0 throughout.
+
+## `wave-3-layout.html` — what the shipped `FrameCentred` is measured to do
+
+The unit suite pins `FrameCentred`'s declarations (no overflow, no height, `sticky top-0 z-30`,
+`max-w-[560px]`). It cannot show what they do, because jsdom has no layout. These readings were
+taken on the real mounted component at `/frame-centred` of the playground, in Chrome at 1024 by
+768 (a device pixel ratio of 2), after two animation frames. The playground gives the frame no
+height and lets it spill out of `main`; its own sticky 48px header stays at the top of the window.
+
+**The document scrolls, and the frame owns no scroll.** The root's `overflow` and `main`'s both
+compute `visible`. `main` is 720px tall (768 − 48) and the frame is 1308.5px tall, which is the
+46px bar, the 1227px column and the 35.5px footer (46 + 1227 + 35.5). The frame therefore spills
+out of `main` and the document keeps the scroll: `scrollHeight` 1356px (the 48px header plus the
+frame's 1308.5px) against `clientHeight` 768px, a maximum scroll of 588px.
+
+**The bar holds at its offset.** At `scrollY` 0 the bar's top is 48px, directly under the header,
+and its height is 46px. After scrolling 200px it is still at 48px while the column's top has moved
+from 94px to −106px (94 − 200). It computes `position: sticky`, `top: 48px` (the playground's
+offset for its own header, not the frame's `top-0`) and `z-index: 30`.
+
+**The footer ends the document.** Scrolled to the end (`scrollY` 588.5px) the footer spans y
+732.5px to 768px, so its bottom is the window's, and it is 35.5px tall (768 − 732.5). It is
+776px wide, the whole frame, and not held to the column. The bar was still at 48px at that scroll.
+
+**The column is centred, and each named step caps it where it says.** Read at the same instrument
+on 2026-12-03, clicking the view's width choice and waiting two animation frames before each
+reading. The frame stayed 776px wide at x 248px through all three, so a step moves the column and
+nothing else:
+
+| step      | computes           | drawn width | drawn x | centred: 248 + (776 − w) / 2 |
+| --------- | ------------------ | ----------- | ------- | ---------------------------- |
+| `narrow`  | `max-width: 480px` | 480px       | 396px   | 396px                        |
+| `default` | `max-width: 560px` | 560px       | 356px   | 356px                        |
+| `wide`    | `max-width: 672px` | 672px       | 300px   | 300px                        |
+
+**A step narrower than the frame is a cap; a frame narrower than the step wins.** At a 520px
+viewport the same `wide` column still computes `max-width: 672px` and is drawn 520px wide, the
+frame's own width. The declaration stays and goes inert, which is what `max-width` does and what
+the component's docblock claims — measured here rather than argued from the class.
+
+## `wave-3-layout.html` — the places the shipped frames depart from it
+
+The figures the record fixes and the frames own ship as drawn, and no such value differs from one:
+the content region's padding is 18px above, 20px at the sides and 24px below, the footer is
+`9px 14px` in 11px type with a top border on the `--card` ground and a 14px gap, and
+`FrameCentred`'s column is centred and at most 560px wide at its default step. `FrameSidebar` draws
+the record's
+footer too, as the last child of the frame, outside the body row; an earlier plan said the record
+draws none there, and the record's own caption for that frame names it as the region one may leave
+out. The 46px top bar, the 216px navigation column and its 56px rail are not the frames' figures
+(the bar's height is a figure of the two playground demo views, and the column's width belongs to
+`navClasses.ts`, measured in the section after this one); the frames declare none of them.
+
+One thing differs from the record, and one observation sits beside it; neither is a change made
+here:
+
+1. **The centred bar is sticky, which the record never draws.** The record contains no
+   `position: sticky` at all. `FrameCentred`'s bar is `sticky top-0`, and that is an addition
+   authorised by the spec's 2026-12-03 amendment, not by the record. A consequence, and an open ask
+   for the owner: the frame offers no way to express a bar offset. Its bar wrapper is `top-0`, and
+   a consumer owns only what goes inside it. An application with a fixed header of its own can say
+   "stick below mine" only by reaching through `data-slot="frame-bar"` from outside. The playground
+   did exactly that and documented it as a workaround; it was taken out in `ade00e3`, and
+   `routes.test.ts` now asserts the centred view leaves the bar where the frame puts it, so no
+   consumer in this repository reaches in. **The owner ruled on 2026-12-03: no prop.** The frame
+   does not grow to express an offset, and the gap is filed as a residual instead —
+   `docs/residuals.md`, "The centred frame's bar has an offset no consumer can set".
+2. **Two chromes share one rung, which is an observation and not a departure.** Both the
+   application's header and the frame's bar sit on `z-30`, so DOM order decided which one won, and
+   the later one, the frame's bar, covered the appearance picker.
+   `docs/decisions/0018-stacking-order.md` gives chrome a single rung, which is sound while one
+   chrome exists and says nothing about two.
+
+## `wave-3-centred-widths.html` — the record the column's three steps were approved from
+
+`wave-3-layout.html` fixes one centred column width, 560px (`:522`, `.centred .main`), and contains
+no second one. Counted in that file, its only other `max-width` figures are its own 1240px page
+wrap (`:34`, `.wrap`), three 280px demo boxes (`:1080`, `:1117`, `:1254`) and one `@media
+(max-width: 860px)` breakpoint (`:620`) — not one of them a centred content column. So when the
+owner asked for the width to be configurable, there was nothing in the approved material to
+configure it _to_: a second step would have been a figure invented by whoever typed it. This file
+exists to stop that.
+
+**What it is.** One block per proposed width — 480, 560, 672, 768 and 860px — each drawn as
+`FrameCentred` draws a frame, with the same bar, the same two-column name fields, the same prose
+lead and the same footer in all five, so only the width differs. The theme buttons switch
+`data-brix-theme` across the three themes and toggle dark, because the question is partly a type
+question. Beside each one a badge states how many characters its line holds, computed as the
+page renders from the resolved font rather than written into the markup.
+
+**Provenance.** Drawn in English and approved from the English page on 2026-12-03, so unlike
+`wave-3-layout.html` and `comments.html` there is no German original to file beside it. The
+approval was a choice among the rendered widths, not a sign-off on a number in prose.
+
+**What was approved.** Three steps — `narrow` 480px, `default` 560px, `wide` 672px — and two
+rejections, 768px and 860px. The rejected widths stay on the page: a record that shows only the
+winners cannot be used to check the choice.
+
+**The readings that decided it**, taken in the pane at 1024×768 (device pixel ratio 2) with
+`kingfisher` selected, after `document.fonts.ready` resolved and two animation frames. The count is
+the column's inner measure — the step less its 20px of side padding on each side — divided by the
+mean advance of the resolved font:
+
+| width | characters per line | inside the 60–75 reading band | ruling              |
+| ----- | ------------------- | ----------------------------- | ------------------- |
+| 480px | 62                  | yes                           | approved, `narrow`  |
+| 560px | 73                  | yes                           | approved, `default` |
+| 672px | 89                  | no                            | approved, `wide`    |
+| 768px | 103                 | no                            | rejected            |
+| 860px | 116                 | no                            | rejected            |
+
+Two things this table is not. It is **not a claim about every theme**: only `kingfisher` names
+Figtree in `--font-sans` (`packages/tokens/src/fonts.css:1`), and `graphite` and `noix` resolve the
+system stack, which fits more characters into the same pixels — the page re-measures on each theme
+button for exactly that reason, and the pixel figures are what is approved. And `wide` being
+outside the band is **not an oversight**: it was approved knowing the count, as the step for a
+two-column form, a table or a figure that needs the room. Prose set in it reads worse than prose in
+the other two, and a consumer who puts prose there has chosen that.
+
+## `wave-3-layout.html` — the places the shipped navigation family departs from it
+
+The record's menu is `.side`, `.navhead`, `.navitem`, `.navkids`, `.railicon`, `.railsep` and
+`.flyout` in `style.css`; what shipped is `NavSidebar`, `NavSection`, `NavGroup`, `NavItem` and the
+family's private `NavFlyout`. These are drawn as the record draws them, and each was **measured
+rather than read off a class**: the row box (31px / 13px, 0 8px, 9px gap), the depths (28px / 12.5px
+and 27px / 12px), the indents (22px then 15px, the guide line at 14px then 7px), the band header
+(11px / 4px over a 9.5px 800-weight title with a 7px dot), the rail (56px, a 38×34 row, a 16px
+icon, a 22×1 separator) and the flyout (178px minimum, 5px padding, the title at
+9.5px / 800 with the record's 5px 8px 4px). The record itself was measured beside it, served over
+the dev server so one instrument could read both files (Chrome 156, 2026-12-02). Fourteen
+departures, with the figure each was measured at.
+
+**The indent's third step is the one figure the record has nothing to compare with, and it had
+never been drawn.** The record nests two levels of kids; `navKidsClass` steps 22px, 15px and then
+CLAMPS at 13px for the third level and every one after, and the spec's anti-goal for the clamp —
+"a fourth level as an unreadable sliver, about 90px in a 216px column" — is a claim about what is
+rendered, which a unit test over a class string cannot answer. The playground's menu now draws a
+fourth level, and the clamp is read rather than argued: in a 216px column the three containers
+measure `padding-inline-start` 22px, 15px and 13px, with the guide line at 14px, 7px and 7px, and
+the fourth level's **label sits 66px** inside the column's leading edge. Drawn unclamped — the
+three containers set to the first step's 22px in place, on the page, and read after two frames —
+the same label lands at **82px** and its row is 133px wide. So the clamp is worth 16px of the
+label's room at the fourth level and grows by 9px a level after that; the anti-goal's ~90px is
+where an unclamped fifth level would put it.
+
+1. **The row takes a focus ring, which the record draws nowhere.** `grep -n focus` over the record
+   returns nothing: it is a static drawing with no focus state. A row is a link or a button here, so
+   it takes the house control-state recipe — `focus-visible:ring-2 ring-inset ring-ring`, measured
+   as a 2px inset `--ring` and only under `:focus-visible`.
+
+   **Two instruments, and an earlier revision of this entry credited one of them with the other's
+   output.** What the BROWSER established, by **tabbing** onto a drawn row, is that the ring is
+   drawn at all and only under `:focus-visible`: a programmatic `.focus()` is not the same
+   question — on a page nothing had been typed into it matched `:focus-visible` false, and after
+   two real Tab presses the same call matched true, the browser's keyboard modality being sticky.
+   No Tab press produces a contrast ratio. The RATIOS below are
+   `packages/tokens/src/contrast.ts` over the declared values, on the gate's **indicator** path:
+   `inkAndGround` washes the ink over its ground and passes the ground raw, where the **pair**
+   path washes the ground as well. That is not a rounding quibble — the two part in the third
+   decimal wherever a theme writes a value in `oklch`, which kingfisher does for `--sidebar` and
+   `--sidebar-accent`, and three figures here were the pair path's. The `--ring` entries are
+   indicators, so the indicator path is the one that counts, and `contract.json`'s own recorded
+   range (`[2.9, 10.22]`) is what the gate reads.
+
+   Against the column it reads 9.07 (graphite light), 3.12 (noix light) and 8.95
+   (kingfisher light), 6.46 / 7.51 / **12.11** in dark; against a filled row — a hovered or
+   current one, where the inset ring's ground is `--sidebar-accent` — 8.29 / 2.90 / **8.56**
+   light and 5.58 / 6.47 / **10.22** dark. **noix light's 2.90 is under the 3:1 a non-text
+   indicator needs**, and is the recorded, unenforced entry in `contract.json` rather than a
+   gated one; `navClasses.ts` carries the reasoning, and CLAUDE.md's below-AA bundle carries it
+   to the owner with the palette decisions it belongs with.
+
+2. **The band's title truncates; the record's wraps.** `navSectionTitleClass` is `min-w-0 truncate`,
+   measured as `white-space: nowrap; overflow: hidden; text-overflow: ellipsis`, where the record's
+   `.navhead` (`wave-3-layout.html:210`) measures `normal` / `visible` / `clip`. A long band name
+   ellipsises in a 216px column instead of taking a second line. **A second figure comes with it and
+   belongs to the host, not the component**: the title's line-height is an inherited unitless ratio,
+   1.5 in the playground against the record's 1.55, so the title draws 14.25px against the record's
+   14.725px and the header 29.25px against 29.72px. A host that inherits a length, or a `text-sm`
+   ratio, moves it again.
+3. **The disclosure chevron's 15px is a class here and an overridden attribute there.** The record's
+   six chevrons carry `width="12"` and `width="11"` (787, 804, 842, 1036, 1104, 1140) and
+   `.navitem svg { width: 15px }` (242) overrides a presentation attribute, so **the record draws
+   all six at 15×15** — measured, not inferred. `navChevronClass` sizes it at 15px with no attribute
+   at all, and draws 15×15. The drawn figure agrees; what differs is which line decides it. One
+   measurement note for whoever reads this next: Tailwind 4 compiles `-rotate-90` to the standalone
+   `rotate` property, so `getComputedStyle(svg).transform` reads `none` on a chevron that is turned.
+4. **The panel's shadow is one layer, not two, and mixes a role rather than black.** Measured
+   `oklab(0.145 0 0 / 0.14) 0 8px 24px` against the record's
+   `0 8px 24px rgb(0 0 0 / 0.14), 0 2px 6px rgb(0 0 0 / 0.08)` (378-380). The offsets and blur of
+   the first layer are the record's exactly; the second was a 2px/6px contact shadow this system
+   draws nowhere else, and a fixed black cannot follow a theme into dark mode.
+5. **The panel stacks at `z-50`, the record at `z-index: 5`** (381). Fifty is the layer every
+   overlay in this package takes; a flyout under a dialog would be a flyout nobody could press.
+6. **The pointer intent delays are the house's**, 200ms to open and 300ms to close, because the
+   record fixes none: it is a drawing with a flyout already open. They are the engine's own defaults
+   (`NavigationMenuRoot`'s `delayDuration` and `HoverCardRoot`'s `closeDelay`), and the larger one
+   is the close, because the gap between a 38px row and its panel is crossed by hand.
+7. **The drawer is not in the record at all.** It is the shipped edge `Dialog` (`edge="start"`,
+   `hide-close`) holding the same column, so it invents no look: measured in a real 375px viewport
+   (an iframe, because this pane's device emulation reported `innerWidth: 738` while `100vw`,
+   `clientWidth` and `visualViewport` all said 375), the panel is the menu's own **216px** with the
+   cap at 85vw = 318.75px not binding, the scrim covers the whole 375×812 viewport, and the panel
+   carries no close button. At a 240px viewport the cap binds and the panel is **204px**, the column
+   filling it. A drawer is always the expanded column.
+8. **A current row inside a flyout keeps its ink and draws no bar.** Measured: `::before` computes
+   to `content: none` on the current row of an open panel. The record has no `.current` row in a
+   flyout, so there is no figure to depart from — the bar is an edge marker against a column, and a
+   panel has no such edge (`navRowBarlessClass` carries the reasoning).
+9. **The panel sits 3.5px further in than the record's, and a nested panel overlaps its parent
+   where the record leaves a gap.** The record positions `.flyout` by hand at `left: 54px` (370),
+   2px inside the 56px rail's trailing edge, and `.flyout.second` at `left: 236px` (384), a 4px gap
+   past the first panel's 232px edge. The shipped panel is anchored to the **row** instead, with
+   `side="right"` and `side-offset: 4`: measured 4.0px from the 38px rail row's trailing edge, which
+   is **50.5px** from the rail's leading edge and **5.5px** over the rail; and the second panel's
+   leading edge lands 2px **inside** the first panel's trailing edge, because the row it hangs off is
+   itself inset by the panel's 5px padding and 1px border. Vertically the two agree: both panels'
+   top edges sit level with their row's (`align="start"`, measured 0.0px). **This is a decision and
+   not a drift.** A panel belongs beside the row the pointer is on, which is a relationship the
+   record cannot express: no row in its flyout is both hovered and nesting, so its `left: 54px` is
+   a figure drawn against the column. Re-anchoring to the column would buy 3.5px horizontally and
+   give up the vertical relationship, and tuning the offset to land on a demo's pixel would be
+   precision this record does not carry — its own preamble says the pins are px where the
+   components are on the rem scale. The 5.5px of overlap stays inside the rail's gutter (9px
+   nominal, measured 8.5px on the leading side, the trailing border taking the half), so it covers
+   no icon.
+10. **A row that can be pressed draws the pointer; every row of the record draws `default`**
+    (`.navitem { cursor: default }`, 239). A link or a trigger here adds `cursor-pointer`, a
+    non-interactive row keeps `default`.
+11. **The radius is a pair of named steps, so the record's 2px split is reproduced — exactly in
+    the theme the record was drawn in, and proportionally in the other two.** The record pins its
+    rows at 8px (`.navitem` 234, `.railicon` 333) and its panel at 10px (`.flyout` 376). Here the
+    row is `rounded-md` and the panel `rounded-lg`, which is the shape the package already draws
+    (`menuClasses.ts`: `rounded-lg` panel, `rounded-md` rows; the dialog surface `rounded-2xl`).
+    `--radius-md` is `calc(var(--radius) - 2px)` and `--radius-lg` is `var(--radius)`, so the pair
+    scales with the theme. Measured, five surfaces each:
+
+    | theme            | `--radius` | panel | nested panel | row in the panel | row in the column | rail row |
+    | ---------------- | ---------- | ----- | ------------ | ---------------- | ----------------- | -------- |
+    | graphite light   | 0.5rem     | 8px   | 8px          | 6px              | 6px               | 6px      |
+    | kingfisher light | 0.625rem   | 10px  | 10px         | 8px              | 8px               | 8px      |
+    | noix dark        | 0.75rem    | 12px  | 12px         | 10px             | 10px              | 10px     |
+
+    **Kingfisher draws the record's two figures exactly, 8px rows under a 10px panel**, which is
+    the theme the record is drawn in; the token is declared identically for light and dark, so the
+    radius does not move with the mode (the noix row was read in dark for that reason). **What is
+    left as a departure is the absolute px**: a row draws 6px under graphite and 10px under noix
+    where the record shows 8px, and the panel 8px and 12px where it shows 10px. That is an absolute
+    match in one theme given up for the drawn relationship in all three — a px figure is one
+    theme's instance of an intent, the intent being a row tighter than the panel around it, and
+    this file's own preamble already says the record's pins are px where the components are on the
+    rem scale. A fixed figure for either half would be one theme's value frozen, which in a
+    themeable system is the same category of mistake as a fixed colour.
+
+12. **The chevron turns on a different curve.** The record writes `transition: transform 0.15s`
+    (`wave-3-layout.html:274`) with no timing function, so it takes CSS's own default and measures
+    `ease`; `navChevronClass` is `transition-transform duration-150`, which compiles to Tailwind's
+    `--default-transition-timing-function` and measures **`cubic-bezier(0.4, 0, 0.2, 1)`**. The
+    duration agrees exactly (0.15s both), and the shipped property list is wider — `transform,
+translate, scale, rotate` against the record's `transform` — because Tailwind 4 animates the
+    four separately-animatable transform properties under one utility, and `-rotate-90` compiles
+    to the standalone `rotate`. So the turn is the same 150ms through a slightly faster-out,
+    slower-in curve. This one belongs here because a ledger entry said it did and three rounds
+    went by without it: it is the smallest departure in the list, and a list that announces
+    eleven while missing a twelfth its own notes identified is worth less than the line it costs.
+13. **Three things truncate that the record wraps, and the record truncates exactly one.** The
+    record's `.holds` — the page name a shut group prints — is `nowrap` / `hidden` / `ellipsis`
+    (322-328), and `navHoldsClass` matches it. Everything else in the record's menu measures
+    `normal` / `visible` / `clip`: its rows, and its `.flyout .ftitle`. Here `navLabelClass`
+    truncates **every row's label** and `navFlyoutTitleClass` truncates the **flyout's title**,
+    both measured `nowrap` / `hidden` / `ellipsis`; the band title is the third and is deviation 2
+    above, which recorded its own half of this without seeing the other two. The reasoning is the
+    band title's verbatim: a long name ellipsises in a 216px column, or a 178px panel, instead of
+    taking a second line and moving every row below it.
+14. **Two smaller ones, and the third that looked like one and is not.** `navRowClass` carries
+    `select-none`: a row measures `user-select: none` where the record's measures `auto`, so a
+    drag across the menu selects nothing. And a row in the RAIL carries a native `title` — read
+    `title="Catalog"` on a group's trigger and `title="Overview"` on an item — where the record
+    carries no `title` attribute anywhere; the rail prints no labels, so the tooltip is the
+    pointer's half of the name the icon stands for, beside the `aria-label` or the hidden text
+    that is the screen reader's. Named here rather than left out, because a reader finding them
+    in the class strings would otherwise not know whether they had been considered.
+    `no-underline` is the one that is NOT a departure: the record's rows are `div`s and measure
+    `text-decoration-line: none` by having nothing to decorate, and the shipped row is a real
+    anchor, which underlines unless told not to — so the utility is what reproduces the record's
+    drawn state rather than what leaves it.
+
+**One limit of the record itself, recorded rather than fixed:** `side` is physical, as the engine's
+is. With `dir="rtl"` on the document the column correctly moves to the row's trailing edge and its
+border with it (measured `border-inline-end` drawn on the left), but the chain is placed by the
+engine's collision handling rather than by the writing direction — measured `data-side="left"` only
+because there was no room on the physical right. A right-to-left document needs a slice of its own.
+
+**And one thing the family's own mechanism does to the contrast instrument**, which is not a
+departure from the record but will be read as one: a shut group keeps its rows mounted and hidden,
+because that is how it knows which page it holds, so the walk reports them under "No reading … That
+is not a pass". On the navigation page that is 62 of 489 readings, every one of them a row inside a
+shut group. The page says so in the note above the demonstration.
+
+**The column scrolls its own overflow, and its rows keep their height — measured, and no unit test
+can hold it.** `navSidebarClass` carries `overflow-y-auto` and `navSectionClass` carries
+`shrink-0`; a drawer adds `min-h-full` and keeps the scroll. jsdom has no layout, so the suites
+assert the declarations on the rendered element and the proof is this reading, taken on the
+playground's `/nav` page in the first open column (natural height 412.5px, eight rows, two
+sections), by setting `style.height = '200px'` on the column, toggling the classes with `classList`
+(no reload), awaiting two animation frames after each change and reading
+`getBoundingClientRect().height`:
+
+| State (column 200px tall)                              | Column scroll / client height   | Sections        | First row | All eight rows |
+| ------------------------------------------------------ | ------------------------------- | --------------- | --------- | -------------- |
+| Neither guard (the code before this change)            | 401px / 200px, overflow visible | 298.25, 93.25px | 31px      | declared       |
+| Column scroll, no section guard                        | 413px / 200px, scrolls          | 298.25, 93.25px | 31px      | declared       |
+| Both guards (as shipped)                               | 413px / 200px, scrolls          | 298.25, 93.25px | 31px      | declared       |
+| Section `min-height: 0` forced, no section guard       | 306px / 200px                   | 136.37, 42.63px | 31px      | declared       |
+| Section `min-height: 0` forced, with the section guard | 413px / 200px                   | 298.25, 93.25px | 31px      | declared       |
+
+In the table above, "declared" is 31, 28, 27, 27, 27, 28, 31, 31px, which is `navRowDepthClass`.
+Two things follow from it.
+The section guard is not what holds a row's height in the ordinary case: a flex item's automatic
+minimum height is its content, so a section does not squash on its own. It is what holds the
+section when something resets `min-height`, which is the one state in the table where a section
+shrank (to 136.37px and 42.63px). And no row left its declared height in any state, including
+that one, because a row is a grid item with a declared height, so `navRowClass` is left without
+`shrink-0`. The 20.88px a throwaway mockup once read against a declared 31px was not reproduced
+here under any of the five states, and is not restated as a figure of this page.
+
+`min-h-0` is deliberately absent from the column, and the six readings in the table below are why.
+The first two rows are on the shipped row host with the column forced to `height: 200px`; the last
+four are on a column host with `shrink-0` lifted, the one host where the automatic minimum height
+is content-based. On that host the figure 135.25px reconstructs as follows: it was forced to
+`height: 200px`, a 1px border top and bottom leaves 198px of content, and two `flex-shrink: 1`
+children share it, the column at 135.25px and its sibling at 62.75px, which sum to exactly 198px.
+Measured with `classList` toggles, no reload, two animation frames awaited:
+
+| Host   | `shrink-0` lifted | Column declaration            | Box height | scrollHeight | Result             |
+| ------ | ----------------- | ----------------------------- | ---------- | ------------ | ------------------ |
+| Row    | no                | `min-h-0` + `overflow-y-auto` | 200px      | 413px        | scrolls            |
+| Row    | no                | `overflow-y-auto` alone       | 200px      | 413px        | scrolls, the same  |
+| Column | yes               | `min-h-0` + `overflow-y-auto` | 135.25px   | 413px        | scrolls            |
+| Column | yes               | `overflow-y-auto` alone       | 135.25px   | 413px        | scrolls, the same  |
+| Column | yes               | neither                       | 412.5px    | 413px        | no shrink          |
+| Column | yes               | `min-h-0` alone               | 135.25px   | 401px        | shrinks and spills |
+
+The 401px in the `min-h-0`-alone row is the same `pb-3` effect as in the first table: a box with
+visible overflow whose content spills does not count its bottom padding, and 413 − 12 = 401.
+
+In a row host the height is the cross axis, where the automatic minimum is 0 anyway. In a column
+host a non-visible overflow is what suppresses it, so `overflow-y-auto` alone gives both the
+shrink and the scroll, and `min-h-0` adds nothing; do not add it back.
+
+**Overflow on both axes does not clip anything the column paints.** `overflow-y-auto` makes
+`overflow-x` compute to `auto` too, so what paints outside the column could in principle be
+clipped. Measured on `/nav`, all three places are clear:
+
+- Flyouts are portaled. Opening a rail group puts the flyout outside the column entirely: its
+  wrapper is `position: fixed` and a direct child of `body`, not a descendant of the column. It
+  renders at its full 178 × 128.3px, extends 172.5px past the column's right edge, and the column's
+  `scrollWidth` stayed 55px, equal to its `clientWidth`.
+- The focus ring is an inset shadow, so overflow cannot clip it. Under real `:focus-visible` it is
+  `rgb(55, 71, 79) 0 0 0 2px inset` with `outline: none`, painted inside the row's border box. The
+  clearance from the painted extent to the column's clip edge is 7px on either side, and
+  `scrollWidth` stayed 215px, equal to `clientWidth`.
+- Nothing in flow overflows. Across all ten columns on the page, rail and full, no descendant
+  extends beyond its column's box, and `scrollWidth` equals `clientWidth` on every one.
+
+On method, the trap this page already warns about: `:focus-visible` came from a real Tab keypress,
+because a programmatic `.focus()` leaves it false, which was confirmed again here.
+
+## `wave-3-addendum.html` — the shell parts' mockup, filed without an approval
+
+This is the mockup the already-shipped shell parts were drawn from: the five dialog sizes, one
+off-canvas mechanism with two uses, the dropdown parts and the family composed from them, the
+playground's switch strip, the unpadded dialog surface, the user menu, notifications, and the
+result window. Five headings below this one say "no record file" outright, and a sixth says it in its body, and the first of them says those
+parts "were approved from a mockup that lived in a session scratchpad and was not copied here, so
+there is **no HTML record to open**". This is that file, copied here at last.
+
+**It carries no approval, and it is deliberately absent from the table above**, whose middle column
+asks what was approved. The approval given on 2026-12-01 answered a message that named one file,
+the layout record; reading a second approval into it is exactly the inference these records exist
+to prevent. Its own spec, `docs/specs/2026-11-30-wave-3-addendum-shell-parts.md`, still reads
+"Status: draft, not approved" above parts that have since shipped — a contradiction only the owner
+can settle. Until they do, read this file as evidence of what those parts were drawn from, not as
+the agreement itself; the sections below remain the authority on what the shipped parts do and
+where they depart.
+
+It is in German, as it was drawn, and it is not translated: it is evidence rather than a reference
+anyone compares a component against. Its figures are a snapshot of 30 November — section 4 counts
+330 props across 46 families, where the catalogue now stands at 55. A record says what was true
+when it was drawn, which is the whole reason for keeping one.
+
+## The dropdown family and the dialog size scale: no record file, and what the shipped parts add
+
+These two were approved from a mockup that lived in a session scratchpad and was not copied
+here, so there is **no HTML record to open** and nothing to compare pixel for pixel. This entry
+is the record instead: what shipped, and every place it departs from, or settles a question
+the approved design left open, written so a later reviewer does not take a decision for a
+mistake. The plan is `docs/plans/2026-12-01-wave-3-slices-i-and-j-the-panels.md`.
+
+**The dropdown** is a menu written as data: `items` of six kinds (`action`, `separator`,
+`heading`, `radio`, `check`, `sub`), a trigger and a panel, composed from the published
+`menu/` parts and nothing private. The `action` variant keeps `RowAction`'s field names on
+purpose, so an array converts either way.
+
+| #   | what shipped                                                                                          | why it is written down                                                                                       |
+| --- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 1   | A `check` row **keeps the panel open**; `closeOnSelect` opts back in. A `radio` choice still closes.  | Reka closes a menu after any select that is not default-prevented. Measured on the page: one tick closed it. |
+| 2   | `class` and attributes (`id`, `data-*`, `aria-*`) land on the **trigger**; `panelClass` is the panel. | The root is a fragment. This is what `FilterCheckMenu` and the other families mean by `class`.               |
+| 3   | A disabled row's hint drops the muted ink and keeps `text-[11px]`.                                    | Muted ink under the row's `opacity-50` is the pairing `RowActions` measured out; both are WCAG-exempt.       |
+| 4   | A hint's id is built from the row's position, never from its `testid`.                                | `aria-describedby` is an id list; a space in a consumer string unlinks the hint without a sound.             |
+| 5   | The caller normalises the list: no empty heading, no stray or doubled separator.                      | `items.filter(...)` is the usual shape, and the component draws what it is given. Not implemented.           |
+| 6   | An unknown `kind` throws at render time.                                                              | Fail-loud was chosen over a blank row; the type makes it a compile error first.                              |
+
+Two limits are by design and belong with the family. A label or a hint is text, so a row with
+a swatch, an avatar or a shortcut component is built from the `menu/` parts directly. And
+`open` must be decided at mount: reka fixes controlled-or-not at setup.
+
+**The size scale** is five named steps of `Dialog` and `DialogSurface`'s `size`: `sm`
+`max-w-sm`, `md` `max-w-md`, `lg` `max-w-2xl` (the default, and the width the dialog had
+before the scale existed), `xl` `max-w-5xl`, and `full`, which is `max-w-[calc(100vw-2rem)]`
+and not `max-w-full`. Three things to know:
+
+- **The names are this package's.** `sm` and `md` match Tailwind's, but `lg` is `2xl` and `xl`
+  is `5xl`. The scale was derived from the widths the tree already drew, not from Tailwind's.
+- **Seven mounts pushed a width class, not two.** The plan and the spec's section 3 said two.
+  Two moved to steps with the scale, and the other five (the address field, the auto-fill
+  dialog, the rich-editor link dialog and both session dialogs) moved in the fix wave after.
+  Each family's suite passed unedited when its mount moved (the first two then gained a case
+  naming the step), and none asserted on the literal class, so none was rewritten.
+- **A class still beats a step**, because the surface merges the caller's `class` after the
+  step. Width only: there is no height prop.
+
+## Tabs: three residuals of the ring-room structure
+
+Tabs is a port, so there is no approved mockup to show; this records what the shipped
+component does that its source did not, so a reader comparing the two finds it here. The
+focus ring sits 4px outside a trigger (2px gap, 2px ring) and the underline bar scrolls
+sideways, which clips the other axis too. The bar therefore reaches 4px past the triggers
+(`py-1 -my-1` on the tab list) and the 1px rule is the border of its non-scrolling parent,
+so the ring is whole and the active underline meets the rule. Three things follow from that;
+the first is a deliberate loss, the other two are accepted.
+
+- **An overflowing tab bar shows no scrollbar.** A space-taking horizontal scrollbar sits
+  below the triggers, in the band the ring needs, and floats the underline off the rule by the
+  scrollbar's height: 15px, measured on the "More tabs than fit" demo (738px of content in
+  448px) in Chrome with classic scrollbars. That is not a rare platform quirk, so it is fixed
+  with the `no-scrollbar` utility on the scroller; the underline then meets the rule (gap 0
+  with the list overflowing) and wheel, trackpad, drag and keyboard scrolling still work (the
+  arrow keys scroll the focused tab into view). **The cost is an affordance:** the only cue
+  that more tabs exist is the clipped text at the edge. Two cues a tab bar could add later,
+  neither built: a fade at the clipped edge, or arrow buttons that scroll the bar. Hiding the
+  scrollbar was chosen over reserving a gutter, which would change the look whether or not the
+  list overflows. Kept in place by a test; do not tidy `no-scrollbar` off the class list.
+- **A 4px hit-test band above the bar.** The scroller's padding box reaches 4px above the
+  triggers, so a pointer in that band scrolls and focuses the tab list rather than reaching
+  whatever precedes it. The impact is negligible and it is real.
+- **The ring needs 4px above the root.** A caller that wraps a Tabs in an element with
+  `overflow-hidden` flush against its top will clip the focus ring there. That is inherent
+  to the look plus this structure; give the wrapper 4px of room rather than filing it as a
+  bug.
+
+## Table and Dialog: the same 4px, and what it costs them
+
+The rule tabs paid for is general — a family that puts a focusable control inside anything
+scrollable owes the ring the same 4px — and two families were not paying it. `Table`'s
+container is `overflow-x-auto`, which makes the block axis clip too, and a cell holds
+checkboxes and row-actions kebabs. `Dialog`'s body is `overflow-y-auto`, and a field in a
+dialog is the ordinary case. Measured on the playground before and after, in a 1000×520
+window:
+
+| where                                         | cut before  | room after   |
+| --------------------------------------------- | ----------- | ------------ |
+| the header checkbox's halo, top edge          | 2.3px of 4  | 1.8px spare  |
+| the kebab in a density table's last row, foot | 2.9px of 4  | 1.1px spare  |
+| a field in the dialog's scrolling body, sides | 4px, _both_ | 0px, exactly |
+
+Both pay it the way the tab list does — padding for the ring, an equal negative margin so
+nothing moves — and in the dialog's case the field was measured in the same place to the
+pixel afterwards (188 to 812 either way). Two residuals, both accepted:
+
+- **A bordered table container grows 4px above and below its table.** `containerClass` reaches
+  the element that now carries `py-1`, so a border passed through it sits 4px off the header
+  and the last row rather than flush. That is the look the payment buys; a caller who wants the
+  border flush puts it on a wrapper of their own.
+- **The dialog's field ring has no headroom.** The body pays exactly 4px and a full-width field
+  asks for exactly 4px, so the halo lands on the clip edge rather than inside it. A ring drawn
+  wider than `ring-2` with `ring-offset-2`, or a field given a negative horizontal margin of
+  its own, would clip again. The number to re-measure if the recipe's ring ever grows.
+
+The inline axis of the table is deliberately not paid: `TableCell` and `TableHead` carry
+`px-2.5`, and density never touches the inline padding, so a control in the first or last
+column has ten pixels where the ring wants four. The one gap is a cell's
+`[&:has([role=checkbox])]:pr-0` — a checkbox in the **last** column would sit flush against the
+right clip. No table in the catalogue has one; the fix if one arrives is `px-1 -mx-1` through
+`containerClass`.
+
+## Row actions: a right-click on a second row does not switch menus
+
+Row actions is a port, so there is no approved mockup to show; this records a departure
+from its source, found in a real browser. **The source switched in one gesture**: with a row
+menu open, a right-click on another row closed it and opened the next one. Here that takes
+two right-clicks, so this is a departure and not a limitation of the pattern.
+
+- **What the user does:** opens a row's menu (by right-click or kebab), then right-clicks a
+  different row that is not under the open panel.
+- **What happens:** the first gesture only closes the menu. The row opens nothing, and the
+  browser's native menu is not prevented by this component (inferred from `defaultPrevented`
+  being false on a target outside the row; not seen). A second right-click opens the row's menu.
+- **Why:** the menu is reka's modal dropdown, which sets `pointer-events: none` on the body
+  while open. The second right-click's `pointerdown`, `mousedown` and `contextmenu` therefore
+  target `HTML` and `MAIN`, never the row, and the row's `contextmenu` handler never runs.
+  Measured with capture listeners on the playground's Row actions page: menu open on row 1,
+  right-click on row 4, targets `HTML`, `HTML`, `MAIN`, and no menu open afterwards. The
+  suite cannot see it: its two-menus case opens through kebab clicks, which press nothing.
+- **Two possible fixes, neither tried.** (1) `:modal="false"` on the root: the row then
+  receives the event and opens its menu, but reka stops holding Tab inside the open menu, so
+  `keeps focus inside the open menu` in `RowActions.test.ts` goes red — measured, along with
+  `closes any other open row menu when a second one opens`, which goes red with it — and an own
+  Tab trap is needed. What that case proves has since been widened: it asserted only that the
+  Tab keydown's default was prevented, which is the mechanism and not the containment, and it
+  now also reads the modal lock itself (the body's `pointer-events: none` and the
+  `aria-hidden="true"` reka puts on everything outside the panel). The pager's menu asserts the
+  opposite of both, which is where to look for what a non-modal row menu would feel like.
+  (2) A capture `contextmenu` listener on the document while a menu is open that
+  hit-tests the pointer against the rows' rectangles and re-opens at the cursor: it keeps the
+  modal, but it is new machinery that has to agree with the registry, the scroll close and
+  focus return.
+- Note that a right-click on a row that sits _under_ the open panel hits the panel, so a check
+  of this has to use a row clear of it.
+- **A second departure, recorded rather than fixed: the row suppresses the browser's own
+  context menu over everything it holds.** `RowActions.vue`'s root carries
+  `@contextmenu.prevent`, and `.prevent` calls `preventDefault()` on every `contextmenu` that
+  reaches the root — including one that bubbled from a link, an image or a stretch of selected
+  text inside the row's default slot. So a reader who right-clicks a link in a listing row gets
+  this menu and never "Open link in new tab", and one who selects a tag and right-clicks it
+  never gets "Copy". Measured on the playground: a `contextmenu` raised on a `<span>` inside a
+  row comes back `defaultPrevented: true` and opens the row's menu, where the same event on the
+  page's heading comes back `false`. This is **not** the native-menu line two bullets up, which
+  is about the _second_ right-click while a menu is already open, whose target is outside the
+  row and which this component therefore does not prevent; the two sit beside each other. The
+  cost of fixing it is a judgement about which gestures a listing row owns — letting a
+  right-click through when its target is a link or the selection is inside it would make the
+  row's one gesture conditional on what is under the cursor — so it is the owner's call, not a
+  defect of the port.
+
+## About the files
+
+`tokens/` holds copies of `graphite.css`, `kingfisher.css`, `noix.css` and `density.css`, so
+every record renders in the real palettes offline. They are kept byte-identical to the shipped
+files under `packages/tokens/src/` (`density.css` against `src/density.css`, each theme against
+`src/themes/<name>.css`), and `pnpm records:check` fails when one is not: the files under
+`packages/tokens/src/` are the source of truth, and a copy is updated by copying, never by
+editing it here. Nothing here is imported by anything, and nothing here is linted: ESLint reads
+no file type in this directory, which is why it needs no ignore entry either. Of the files
+themselves only this README is formatted. The copies are listed in `.prettierignore` as a
+safeguard against one being reformatted away from its source; that entry is inert today, because
+the shipped files are formatted and so the copies already are, and it is `records:check` that
+holds them in step. The records and their stylesheet are evidence of what was approved, kept as
+they stand. A record is refreshed after its token copies change by a hard reload: the copies are
+held byte-identical to the shipped files by `pnpm records:check`, and the records link them
+through a version query (or none) that is not bumped when a copy changes.
+
+"As it stands" rather than "as it was approved", for the two wave 2 records: they were
+added while `.prettierignore` still named `docs/design/index.html` and `style.css` one by
+one, so `pnpm format` reformatted them before anyone noticed, and one commit had already
+had to restore styling that a reformat dropped. That entry is now the glob
+`docs/design/*.html`, so nothing here is rewritten again — but the two files are kept as
+Prettier left them rather than reconstructed, because a reformat changes whitespace and
+what they render is unchanged, while a reconstruction from memory would change the
+evidence.
+
+The folder is also deliberately outside every build input: no `@source` points at `docs/`,
+the playground's Tailwind does not scan it (checked by putting a probe class here and
+confirming it did not compile), and the component-has-a-test check only looks under
+`packages/*/src/components/`.
+
+## `SwitchStrip` — the playground's one row of switches
+
+Not an approved design, so no record file: a playground component
+(`apps/playground/src/components/SwitchStrip.vue`) that replaces the rows of buttons pages
+used to hand-roll for a prop the reader should be able to operate. It has two shapes, told apart
+by `action`.
+
+- **Picking one of n** (the default) is the package's own `SegmentedChoice`, a radiogroup with
+  one tab stop and arrow keys that choose. It is not a group of `aria-pressed` buttons: a one-of-n
+  choice is not a set of independent toggles, and the package already ships the control for it.
+  Used by the dialog page's position switch and the repair-jobs stage filter.
+- **`action`** is a row of outline buttons that each _do_ something, such as the dialog page's
+  size and position openers. Nothing is chosen, so it draws no pressed or checked state.
+
+Test ids are `<name>-<id>` in both shapes. It also takes an optional `label`,
+the row's accessible name, because `name` is a test-id stem and reads badly aloud.
+
+One contraindication is deliberate. `SegmentedChoice`'s own docblock says to use it for three or
+four options and that past that the row stops being readable, while the reference pages use it
+with five and seven. The usage stands, measured in a browser: at a 543px viewport the five-option
+row is 336px wide and the seven-option row 479px, neither overflowing and nothing clipped, and
+constraining the seven-option row's container to 343px wraps it to 89px tall, still clipping
+nothing. The sentence in the component is therefore the one out of date, and it is owed a
+package-scoped revision: it lives in `packages/vue`, which the slice that added the strip did not
+touch.
+
+## The keycap: no record file, and why it has its own family
+
+This family has no record file because it was never a design that went through approval: it
+was the one small element the result window's plan needed (a keyboard hint drawn as keys), added
+with that plan, so there is no approved mockup to compare against. This entry says what shipped
+instead, as the dropdown's does. It is its own family, not a file inside the result window's
+directory, because any component that shows a shortcut wants it, and
+`scripts/family-facts.mjs` counts a family by its directory. Plan:
+`docs/plans/2026-12-01-wave-3-slices-l-m-n-the-shell-parts.md`.
+
+- **The keys are a prop, with no slot.** `keys: string[]` draws one `<kbd>` per key and a `+`
+  between them, never after the last. A key's text is its name, and a slot for it would invite an
+  icon where a character belongs; an icon has nothing for a screen reader to announce as a key.
+- **It is not `menuItemHintClass`.** That class is quiet text at the end of a row, in the row's
+  highlighted ink, on an element the caller draws. It has no face, no border and no separate
+  keys, so this sits beside it rather than inside it.
+- **The face is `--muted` under `--foreground`**, with `--border` as its edge. Measured on the
+  playground page, the ink on the face is 12.18:1 at its floor across the six theme and mode
+  pairs. The face is deliberately close to the page (1.09:1 at its faintest, light), so the edge
+  draws the key, and the edge is below 3:1: `--border` against `--background` (1.26 to 1.57) and
+  against `--muted` (1.15 to 1.37) are both recorded, not enforced, in `contract.json`. The cue is
+  the key's name, so the usage stands.
+- **The separator inherits the surrounding ink** (`currentColor`) and names no role. It first
+  named `--foreground`, which sat directly on `--primary` inside a default button: 1.86:1 in
+  light mode. Inheriting reads 5.79:1 at its floor (noix, light) on that button across the six
+  pairs. A role such as `--primary-foreground` would fix the button and break the same separator
+  on a card, which is why no role is named.
+
+## The user menu: no record file, one named exception to the square avatar
+
+Not an approved design, so no record file: the user menu is the shell's account control, filed
+as its own family in the application group. Plan:
+`docs/plans/2026-12-01-wave-3-slices-l-m-n-the-shell-parts.md`.
+
+- **It composes `menu/` and `record-avatar/` and builds nothing private.** The keyboard promise a
+  menu makes (ArrowDown onto the first row, arrows that stop at the ends, Home and End, Escape
+  back to the trigger) is the parts' and is tested through this family. The source it replaces
+  announced a menu and did none of that, and returned focus to the trigger on every close.
+- **The root is not modal.** Reka hands focus back to the trigger unless the menu was dismissed
+  from outside, and in a modal menu the outside click is swallowed, so nothing else was clicked
+  and the trigger gets focus back. A header menu should let the click through: the person who
+  clicks another control means to use it, and keeps the focus it took. Measured with the
+  default root, the case in `UserMenu.test.ts` fails and focus is on the trigger.
+  What it costs: the body keeps scrolling behind the open panel, and an outside press
+  acts on its target instead of being spent on the close. A pointer open lands focus on
+  the panel and ArrowDown moves to the first row from there; a keyboard open lands on
+  the row itself.
+- **The avatar is round, by a named prop.** `RecordAvatar` argues a circle reads as a person's
+  account and so draws records as rounded squares; this stands for exactly a person's account.
+  `shape="round"` sits in `RecordAvatar`'s own docblock beside that argument, so one place holds
+  both cases, instead of a `rounded-full` class a caller passes. Its default is `square`.
+- **The leaving row is `--destructive` at rest** and takes the menu's ordinary highlighted ink
+  while highlighted, as the row-actions danger row does (the destructive ink on the `--accent`
+  wash is 4.495 in kingfisher light). The page's third open state puts the pointer on it.
+
+## The notification list: no record file, the shell's popover and one slot more than the plan named
+
+Not an approved design, so no record file: the notification list is the shell's bell, filed as its
+own family in the application group. Plan:
+`docs/plans/2026-12-01-wave-3-slices-l-m-n-the-shell-parts.md`.
+
+- **The panel is the published popover shell**, not a container beside it: focus, Escape and the
+  outside click are that shell's, and the family imports nothing from the popover engine. The
+  shell leaves `aria-expanded`, `aria-controls` and `data-state` to the engine, and the trigger
+  here writes none of the three.
+- **The bell is a slot with a drawn default** (decision 0013), which the plan's slot list did not
+  name. `BellIcon` is internal to `icon/` and not exported from the barrel.
+- **`cap` has no default.** The two sources chose different caps; without one the count reads in
+  full and above it the trigger reads `cap+`. Both sides of the boundary are tested.
+- **Opening an unread row emits `open` then `read`; an already-read row emits `open` alone.** A
+  separate button on an unread row emits `read` alone.
+- **The family draws the chips and never filters `items`.** The trigger's count is the unread
+  items it is given, so a consumer that filters to the unread ones still sees every unread row
+  counted.
+- **No grouping, and a loading line the sources lacked.** Both sources are one flat list; a day
+  grouping would split a short list along an axis the reader did not choose.
+- **Its copy is in the label registry** (`notifications*`, seven keys, English and German), with
+  per-instance override props that never replace the registry, as `Pagination` does. The trigger's
+  name is one key with a `{count}` placeholder so a language can reorder it, and the status line
+  is one `role="status"` element whose text changes.
+  `read-all` is not disabled by the family's partial view of the items, and a row without the
+  `row` slot draws nothing and warns in development.
+- **Attributes go to the trigger.** `class`, `id`, `data-*` and `aria-*` land on the bell button,
+  `class` merged with its own, and the rest forward; the panel is portalled and exists only while
+  open, so it is not reachable from outside. The split `FilterCheckMenu` and `IconPicker` make.
+- **The pressed chip's focus ring is `--primary-foreground`**, not `--ring`. The ring is inset (the
+  panel is `p-0`, so an outset ring clips) and so it is drawn on the chip's fill, which is
+  `--primary`: `--ring` over it is 1.00 in five of the six theme and mode pairs and 1.77 in noix
+  light. `--primary-foreground` over `--primary` is 9.34 9.63 9.65 6.23 5.79 6.05 in the usual
+  order (kingfisher, graphite, noix; light then dark), and 9.34 9.63 for kingfisher's teal set and
+  4.94 6.29 for its amber set, every one over the 4.5 the pair is gated at.
+- **The status line's text changes while the panel is open; it is not mounted before.** The panel
+  renders only while open, so what a screen reader reliably gets is a change after opening. Two
+  answers with the same count announce nothing.
+
+## The result window: no record file, the dialog surface, and a name that says what it does not do
+
+Not an approved design, so no record file: the result window is the shell's jump-to overlay, filed
+as its own family in the application group. Plan:
+`docs/plans/2026-12-01-wave-3-slices-l-m-n-the-shell-parts.md`.
+
+- **It is a result window and not a search.** It takes sections and reports what the chosen row
+  opens; it does not match, rank or know what a record is. The page does the matching.
+- **It is the published `DialogSurface`**, centred at the default width, named by a visually hidden
+  title and with `described` off: it draws no heading and no description of its own.
+- **The selection is remembered by what a row opens**, and falls to the first row of the first
+  section that has rows when that target is gone. A section with no rows draws no heading and is
+  skipped by the selection.
+- **The match is highlighted in the label and in the secondary line**, longest term first, from text
+  segments rendered as nodes: no `v-html`, so a query containing markup is drawn as typed.
+- **`pending` holds Enter** and the selection is emitted once it clears; a failed answer opens
+  nothing. A callback prop returning a promise was rejected as the component reaching into the
+  application's transport.
+- **One polite status element changes its text**: the count, a change of
+  headings, the empty state, the failure. The field's expanded state is derived from the rows.
+- **All fixed copy is the label registry's** (`resultWindow*`), none of it a prop. The magnifier is
+  the one slot (decision 0013); there is no row slot, because highlighting both lines is the
+  family's job.
+- **Choosing a row closes the window**: `select` and `update:open(false)` are emitted together, so
+  the published `v-model:open` usage is true without a handler. Escape and an outside press
+  already emitted `update:open`; a selection was the one dismissal that did not. The component is
+  controlled, so a consumer that wants it to stay open does not act on the event.
+- **Row and heading ids are built from position**, never from `ResultRow.id` or the section key:
+  two sections may hold a row with the same id, and an id with a space names no element, which
+  breaks `aria-activedescendant` (one IDREF). The selected row is compared by flat index, not by
+  object, so one row object placed in two sections does not mark both.
+- **The dialog and the listbox have different names.** The dialog is named for the window; the
+  listbox takes the field's label, so the window's name is not announced twice.
+
+## `comments.html` — what it shows
+
+Approved on 2026-12-02. Seven numbered sections, each drawn live from the token files beside it
+(`tokens/*.css?v=2`, the same vendored copies the other records link), with the theme and the mode
+switchable along the top:
+
+1. **The message atom in both densities**, side by side — a card (34px avatar, 13.5px text) and a
+   row (26px, 12.5px) — each with the unread dot, the author, a role pill, the timestamp, a body
+   with a list, and an actions row. Decision 1 under them: both ship, as a prop.
+2. **The thread**, one level of answers deep, the answer carrying the smaller avatar as an
+   _answer role_ rather than as the density prop. The guide line is `--border`, the indent 20px.
+3. **The composer**, with its send button deliberately disabled to name the re-entry defect.
+4. **3b, the level model**: the consumer's `levels` array in placeholder vocabulary, and a table
+   saying what the family does with each of `label`, `reach`, `external` and `tone`.
+5. **3c, the four behaviours**, each in its own box: the escalation guard with a disabled level,
+   the `external` warning, the 3px level edge beside an unmarked message, and the filter built
+   from the same list.
+6. **Sections 4 and 5**: the three boundaries that stay with the application, and the table of
+   what disappears from the two hand-rolled implementations.
+7. **Sections 6 and 7**: the record says "36 readings: six pairings" over three themes and both
+   modes, with two failures corrected in the drawing — and then four measurement mistakes the
+   author made while taking them, each with the single plausible figure it produced. **The 36 is
+   the record's own figure and does not close against its own table**, which lists eight pairing
+   rows, not six; 8 × 6 theme-and-mode pairs would be 48. It closes only if the two failing
+   pairings are left out of the count, which neither sentence says, and both failing rows do
+   report per-theme worst readings — so they were measured. Carried here as the record states it,
+   flagged because section 7's count was re-derived from its table and this one was not.
+
+**The deviation list is below**, under its own heading — six departures, written when the family
+was built. (This paragraph read "No deviation list yet" until the list arrived; it is corrected
+rather than deleted, because a record of what the file claimed is the point of the file.)
+
+## `comments.html` — provenance, and the German original filed beside it
+
+The design was approved in German, like `wave-3-layout.html`. **Two files are filed**, following
+that record's precedent: `comments.de.html`, the approved original, and `comments.html`, the
+English record a reviewer compares a component against.
+
+**Neither is byte-for-byte what was approved, and the reason is the same for both.** The approved
+file names four proper nouns from the originating product and its domain, in **eleven places**,
+and every one of them is on the confidentiality denylist. `pnpm scrub:check` walks the filesystem
+and rejects them in a file's contents and in its name alike; the house rule says there is no
+escape hatch and the script's skip list is not a place to add a file. So the original is filed
+with those eleven tokens replaced by bracketed placeholders — `[Produkt]`, `[Dokument]`, `[Rolle]`,
+`[Rollen]-Gates`, and `text-[produkt]-teal` / `bg-[produkt]-orange` for the two class names, which
+keep their `<code>` element and their shape. **Nothing else in it moved**: not a tag, not an
+attribute, not a declaration, not a sentence and not a figure. A reader who wants those eleven
+words has to ask the design's author.
+
+An earlier revision of this section filed only the English record and said a copy of the original
+"cannot exist in this repository". That was wrong, and the mistake was reading the choice as
+"byte-for-byte or nothing": eleven tokens is a far smaller deviation than translating every
+sentence, and the approved drawing — which is what a record exists to prove — survives it intact.
+
+### What the two comparisons prove, and what they do not
+
+Both files were compared against the approved original, and both comparisons were proved against
+controls, because one that has never failed is not known to work. **They are not the same
+comparison, and the difference matters.**
+
+`comments.de.html` — four comparisons, text included, because only eleven tokens change. Every
+text node of the filed copy is reverse-substituted to the approved wording and must then equal the
+original's:
+
+| compared, in document order                       | result, and what the figure counts |
+| ------------------------------------------------- | ---------------------------------- |
+| every start and end tag, by name                  | identical, 842 **tag events**      |
+| every start tag's attributes, name and value      | identical, 421 **attribute lists** |
+| every text node, after reverse substitution       | identical, 377 **text nodes**      |
+| the whole style block, after reverse substitution | identical                          |
+
+Both of the first two figures count **comparisons**, not things in the file, and they were
+labelled as though they counted tags and attributes until a review caught it. Re-derived with the
+same parser the scripts use: each file holds **421 start tags** (7 of them void) and **414 end
+tags**, so 842 is the number of tag events compared — a void element emits a start and an end
+event — and 421 is the number of attribute lists compared, one per start tag, holding **218**
+attributes between them. A number without its unit is not a fact, and these two had the wrong
+unit.
+
+Controls: a moved measurement (`5,94 bis 9,16` to `9,17`), one changed word of prose, one renamed
+class and one changed CSS length. All four were reported, the first two by the text comparison and
+the others by the attribute and style ones. **That is what makes "no figure moved" a measurement
+here rather than a claim.**
+
+`comments.html` — three comparisons, and **text is deliberately excluded**, because translating
+the copy is the whole point of that file:
+
+| compared, in document order                                                            | result, and what the figure counts |
+| -------------------------------------------------------------------------------------- | ---------------------------------- |
+| every start and end tag, by name                                                       | identical, 842 **tag events**      |
+| every start tag's attributes, name and value, except the five copy-bearing names below | identical, 421 **attribute lists** |
+| every CSS declaration, as selector block + property + value                            | identical, 309 **declarations**    |
+
+**So that comparison is blind to a changed number.** It would pass a translation that quietly
+moved 5.94 to 5.95, because a figure lives in a text node. The section-7 discrepancy below was
+found by **reading** the document, not by measuring it, and nothing in this folder would have
+caught it. Read that table as assurance about structure only; for the figures, the German file's
+comparison is the one that speaks, and the English record's numbers can be checked against it
+line for line.
+
+The five attribute names held apart as copy rather than structure are `title`, `alt`,
+`placeholder`, `aria-label` and `lang`. Eight attribute values differ across them: the root's
+`lang`, three `title`s on the unread dot and four on the composer's toolbar buttons.
+
+The structural comparison earned its keep on the real file all the same — the first translation
+silently dropped two `<code>` elements and reordered a `<b>` and a `<code>` inside one table cell,
+and the tag and attribute counts named all three.
+
+### What changed in the English record's copy
+
+Four kinds of change, listed so that nobody has to guess which words moved:
+
+1. **The eleven denylisted occurrences, handled two different ways — not eleven ellipses.** Only
+   **two** are elided with an ellipsis, and both are class names where the token is part of the
+   identifier: `text-…-teal` and `bg-…-orange`. The other **nine** are not marked at all — they
+   were rewritten into generic English ("the two applications today", "nobody's local subject",
+   "a tenant's own wording", "the role gates") or absorbed into item 2's move to the invented
+   world. The German file brackets all eleven, because there the name is the only thing that
+   changes; here the surrounding sentence changed too, so a bracket would have marked a word that
+   is no longer the same word. (This item claimed all eleven were ellipses until a review counted
+   them: the file holds five ellipses, of which three are ordinary punctuation.)
+2. **The sample content moved into the invented world** — the bicycle workshop of
+   `apps/playground/src/fixtures/workshop.ts`. Two author names become two of its people, their
+   avatar initials with them, and the two-line exchange becomes a workshop exchange. One role pill
+   keeps its word (`Team`) and the other becomes `Supplier`. The German file keeps the approved
+   names, because changing them there would be a second deviation for nothing.
+3. **The German prose became English prose**, which is the bulk of it.
+4. **One figure was re-derived rather than translated.** Section 7's heading counted _three_
+   measurement mistakes where its own lead says four times and its table has four rows. The
+   English heading says four, from the table; **the German file keeps the approved heading**, so
+   the discrepancy is visible in the original rather than erased. This is the one place the
+   translation changes a number, and it is recorded here because changing a figure in a record is
+   exactly the kind of edit this folder exists to make visible.
+
+Two smaller differences from the original are left alone in both files: the font comes from the
+same CDN as its siblings, and the token links carry `?v=2`, which is the siblings' version and was
+already the original's.
+
+## `comments.html` — the six places the shipped family departs from it
+
+Each with the reason, and each figure with what it is a reading **of**. Four are rules the record
+could not have known about, one is a control's own limit, and one is a rounding.
+
+1. **The composer's resting edge is `--muted-foreground`, not the record's `--border`.** The house
+   rule for any active text field, and the figures are why: `--border` against the page reads
+   **1.26 to 1.57** across the three themes and both modes, under the **3:1** an indicator needs,
+   while `--muted-foreground` on the same grounds reads **4.73 to 8.32**. `RichEditor` already
+   made this departure for the same reason and records it; the composer inherits both the edge and
+   the note rather than re-deciding it.
+
+2. **The disabled level option carries `opacity-50`, not the record's strike-through.**
+   `SegmentedChoice` has no per-option class, and the control-state recipe's disabled treatment is
+   `opacity-50` in every family with no exceptions. The reason the option is disabled moves into
+   words instead, as `commentsNoEscalation` — which is better than a strike-through anyway,
+   because a strike-through says "not this one" and the sentence says why.
+
+3. **The selected external option draws the component's own `border-primary bg-accent-tint
+text-primary-on-wash`, not the record's green.** Same cause: no per-option tone. The level's
+   own ink is carried by the `.leaves` row below it, which the record also draws, so the
+   information is not lost — only its position moves.
+
+4. **The thread forwards its `density` to answers, so an answer at the card density has a 13.5px
+   author and body where the record's markup gives it 12.5px.** The record draws both answers with
+   its `row-d` class, which is the smaller avatar _and_ the smaller text, while the record's own
+   lead sentence says the answer role is the smaller avatar. The sentence was taken as the
+   decision and the markup as its incomplete expression; the specification and `CommentMessage`
+   both settle it that way, with `answer` as an axis separate from `density`.
+
+5. **The comment body's paragraph gap is 6px at both densities; the record draws 5px at the row
+   density.** One declaration would have to become density-dependent for 1px, which the list's
+   rounding preamble already covers.
+
+6. **A focus ring removal, which no other component in the package makes.** The composer draws the
+   record's single box around the editor _and_ the footer, so it takes `RichEditor`'s box over and
+   the editor gives up its border, radius and ring through tailwind-merge. `portability.test.ts`
+   holds every `focus*:ring-<n>` in the package to `2`; `ring-0` is a removal rather than a width,
+   so that gate now names this one file as the only place a ring may be removed, and holds the
+   exemption to being used. The ring is not lost — it moves to the composer's root, which the
+   component's own suite asserts against the merged class list (the owner's decision, 2026-12-02).
+
+**And one thing the record left open that stays open.** Its section 7 discrepancy is between the
+two files' own headings: `comments.de.html:636` reads "Drei Messfehler, alle meine" while
+`comments.html:562` reads "Four measurement mistakes, all mine", and the body discusses four, with
+four rows in its table. The German heading is the approved original's and is left standing
+deliberately, so the discrepancy stays visible in the artefact that carries it; item 4 above says
+the same thing, and this paragraph described it as being about level tones until a review caught
+the mismatch between the two accounts.
+
+## `comments.html` — the readings taken in a browser, and what each is a reading of
+
+Taken on the playground's `/comments` page with `?dev` armed and the pane visible, a **fresh load
+per theme and mode**. Figures the gates cannot reproduce are marked as such, with the reason.
+
+**The instrument's own control was made to fail first.** The comment author was drawn in
+`--input` — a role the list above records at 1.26–1.57 against the page — the playground was
+rebuilt, and the walk reported `Contrast 1.28 — <span> "Rike Steinbach": #e1e4e7 on #ffffff,
+below 4.5 (×12)`. So the clean runs below are measurements rather than indifference. The change
+was reverted and the page re-measured clean.
+
+### The contrast walk, all three themes and both modes
+
+165 readings per load. **Five of the six are clean: "none below 4.5".** Kingfisher light reports
+two, both of them the inherited `Badge` palette rather than anything this family draws:
+
+| reading  | of                                                            | ground                 | verdict  |
+| -------- | ------------------------------------------------------------- | ---------------------- | -------- |
+| **4.35** | the role pill's ink, `neutral` tone (`<span> "Workshop"`, ×8) | `#737373` on `#f5f5f5` | below AA |
+| **3.40** | the role pill's ink, `orange` tone (`<span> "Supplier"`, ×2)  | `#d4621f` on `#fdf1ea` | below AA |
+
+Both arrive through `badge/index.ts`'s tone map, which is why `facts.generated.json` reports
+`fixed: 0` for this family — nothing here writes a palette value. They are **inherited, not
+repaired here**: the pairing is an open palette decision for the whole `Badge` family, and quietly
+fixing it in one consumer would hide it. `badge/index.ts` already records the figure.
+
+Two further lines the walk prints, neither a pass and neither new:
+
+- **12 of 165 readings produced none** — every `RecordAvatar`, "no ground colour". The avatar
+  draws its ground as an inline `linear-gradient` with `color-mix`, so `background-color` computes
+  transparent and there is nothing for the walk to read. **Pre-existing and not this family's**:
+  `record-avatar`'s own page reports the same thing, 7 of 30.
+- **Not measured — the level badges' ink**, `oklch(0.496 0.265 301.924)` and
+  `oklch(0.527 0.154 150.069)`, which the instrument refuses because a channel comes out at −0.026
+  and −0.111: outside sRGB, so "the colour a screen would show is not the colour the value names".
+  This is the gamut argument of `CLAUDE.md`'s invariant 3, confirmed by the instrument rather than
+  asserted — and it is why no `pairs` entry can gate these tones.
+
+### The level edge against the card it sits on — a non-text mark, floor 3:1
+
+Read by rasterising each colour through a canvas, which yields the sRGB a screen actually shows;
+that is the only honest reading for an out-of-gamut `oklch` value, and it is what the instrument
+refuses to guess at. Each mode with **its own ink**: the light rungs in light mode, the
+`dark:text-*-300` rungs in dark.
+
+| at               | card      | purple (narrowest) | blue (between) | green (widest) |
+| ---------------- | --------- | ------------------ | -------------- | -------------- |
+| kingfisher light | `#ffffff` | 7.07               | 6.83           | 4.95           |
+| graphite light   | `#ffffff` | 7.07               | 6.83           | 4.95           |
+| noix light       | `#ffffff` | 7.07               | 6.83           | 4.95           |
+| kingfisher dark  | `#0a0a0a` | 11.12              | 10.92          | 14.13          |
+| graphite dark    | `#141618` | 10.19              | 10.00          | 12.95          |
+| noix dark        | `#0b1316` | 10.54              | 10.35          | 13.40          |
+
+**Worst reading 4.95, against a floor of 3:1.** The light figures repeat across the three themes
+because the edge's ink is Tailwind's fixed palette and `--card` is `#ffffff` in all three light
+modes — the same pairing three times, not three findings.
+
+**These are not the record's 5.94–9.16, and they are not meant to be.** That range is the edge
+measured against the four grounds _proposed for a wash_ and rejected; this one is the edge against
+the card it actually sits on. Two different pairings, both stated with their ground, which is the
+whole point of saying what a figure is a reading of.
+
+### The unread dot against the card — also a non-text mark, floor 3:1
+
+| at               | dot ink   | card      | ratio |
+| ---------------- | --------- | --------- | ----- |
+| kingfisher light | `#0d4f4f` | `#ffffff` | 9.34  |
+| kingfisher dark  | `#5eead4` | `#0a0a0a` | 13.38 |
+| graphite light   | `#37474f` | `#ffffff` | 9.65  |
+| graphite dark    | `#90a4ae` | `#141618` | 7.00  |
+| noix light       | `#00707f` | `#ffffff` | 5.79  |
+| noix dark        | `#00bcd8` | `#0b1316` | 8.21  |
+
+**Worst reading 5.79.** This is the measurement that settled `--primary` over `--brand-alt`: the
+two dark modes where `--brand-alt` read 2.82 (noix) and 2.94 (graphite) now read **8.21** and
+**7.00**.
+
+### Focus, by tabbing
+
+A programmatic `.focus()` does not set `:focus-visible`, so focus was moved with the Tab key from
+inside the editor. Both stops report `:focus-visible` true and the recipe's shadow —
+`rgb(255,255,255) 0 0 0 2px` then `rgb(55,71,79) 0 0 0 4px`, the 2px `--background` gap and the
+2px `--ring`:
+
+- the level switch's first option (`comment-level-internal`), and
+- the send button (`comment-send`, which still carries `Button`'s own `data-slot="button"`).
+
+**And the ring the single box depends on is not clipped.** With focus inside, the composer's root
+draws `focus-within` as `rgb(255,255,255) 0 0 0 2px, rgb(55,71,79) 0 0 0 4px` while the
+`rich-editor` inside it computes `box-shadow: none` — the strip worked. The root's own
+`overflow: hidden` does not clip its own shadow, and no ancestor clips either: walking every
+ancestor for `overflow: hidden|clip` returned an empty list.

@@ -1,0 +1,93 @@
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import FamilyPage from '../components/FamilyPage.vue';
+import CommentsView from './CommentsView.vue';
+
+enableAutoUnmount(afterEach);
+
+const page = async () => {
+    const wrapper = mount(CommentsView, { attachTo: document.body });
+    await flushPromises();
+    return wrapper;
+};
+
+describe('the comments page', () => {
+    it('renders its sections and the family it takes its facts from', async () => {
+        const view = await page();
+
+        expect(view.findComponent(FamilyPage).props('family')).toBe('comments');
+
+        const text = view.text();
+
+        expect(text).toContain('Both densities, on the same comment');
+        expect(text).toContain('A thread, with answers, an unread comment and marked levels');
+        expect(text).toContain('Three empty states, which are three different facts');
+        expect(text).toContain('No silent escalation');
+        expect(text).toContain('The warning comes from the flag, never from the name');
+        expect(text).toContain('Five levels, past what the switch was drawn for');
+        expect(text).toContain("The composer, which is the family's one form control");
+    });
+
+    // Fails if: an open state is declared again. Every state of this family is drawn at rest, and
+    // the thread's status line is one node that stays put — so a driven filter adds no element and
+    // the walk refuses it with "left closed: 1 declared state the walk did not drive". Measured on
+    // the page before this was withdrawn. A standing refusal on the instrument's panel hides the
+    // real one on the day a state genuinely fails to open.
+    it('declares no open states, because every state is on the page at rest', async () => {
+        expect((await page()).findComponent(FamilyPage).props('openStates')).toBeUndefined();
+    });
+
+    // Fails if: the page stops drawing five levels. `SegmentedChoice`'s docblock stops at four,
+    // the level model is unbounded, and Review Focus 6 is that the answer has to be LOOKED at —
+    // which needs the row actually on the page.
+    it('draws a five-level switch, past what the control was drawn for', async () => {
+        const view = await page();
+        const groups = view.findAll('[data-testid="comment-levels"]');
+
+        expect(groups.length).toBeGreaterThan(0);
+        expect(Math.max(...groups.map((group) => group.findAll('[role="radio"]').length))).toBe(5);
+    });
+
+    // Fails if: the composer stops being wired to the page's own submit, or the guard stops
+    // holding. A double press must log one submit, which is the defect this family does not
+    // inherit, shown on the page rather than only in a unit test.
+    //
+    // The line the page writes carries a COUNT, and that is what makes the second half of this
+    // case an assertion rather than a decoration: the rest of the line — level and length — is
+    // identical on a second submit, so comparing the line to itself would pass with the latch
+    // removed. With the count in it, a second submit that gets through reads `submit 2`.
+    it('logs one submit for a double press on the form section’s composer', async () => {
+        const view = await page();
+        const sends = view.findAll('[data-testid="comment-send"]');
+        // The form section's composer is the only one with the log beside it.
+        const log = view.get('[data-testid="comments-log"]');
+
+        expect(log.text()).toBe('nothing yet');
+
+        const enabled = sends.filter((one) => one.attributes('disabled') === undefined);
+
+        await enabled[enabled.length - 1]!.trigger('click');
+        await flushPromises();
+
+        expect(log.text()).toContain('submit 1 · level');
+        const once = log.text();
+
+        await enabled[enabled.length - 1]!.trigger('click');
+        await flushPromises();
+
+        expect(log.text()).toBe(once);
+        expect(log.text()).not.toContain('submit 2');
+    });
+
+    // Fails if: the page stops showing all three empty states, which are the three different
+    // facts the family exists to tell apart.
+    it('shows the loading, empty and filtered-empty states together', async () => {
+        const states = (await page())
+            .findAll('[data-slot="comment-thread-empty"]')
+            .map((one) => one.attributes('data-state'));
+
+        expect(states).toContain('loading');
+        expect(states).toContain('empty');
+        expect(states).toContain('filtered');
+    });
+});

@@ -1,0 +1,265 @@
+/* ---------------------------------------------------------------------------
+   graphite — neutral greys with one blue-grey accent, the colour of pencil on
+   paper. The reference theme: it belongs to no product, so it is what a new
+   tool starts from, and it is the proof that the contract is not shaped around
+   one palette.
+
+   The greys are a cool near-neutral ramp: every one of them sits around hue
+   248 with a chroma under 0.016, which is a trace of blue and no more, so the
+   one accent is still the only colour on the screen. The accent is the
+   blue-grey ramp around #37474f; the second accent the ramp asks for is a
+   cooler steel blue, far enough away to tell two series apart and still in the
+   same cold family.
+
+   Every role in contract.json is bound in both modes. The dark rule carries two
+   selectors because the mode class and `data-brix-theme` normally land on the same
+   element (the document root), while a preview can put the theme on a subtree
+   under a dark page; one block serves both.
+   --------------------------------------------------------------------------- */
+
+[data-brix-theme='graphite'] {
+    /* Surfaces and ink: paper white down to a near-black with a trace of blue in it
+       (chroma 0.005), never a warm grey. */
+    --background: #ffffff;
+    --foreground: #16181a;
+    --card: #ffffff;
+    --card-foreground: #16181a;
+    --popover: #ffffff;
+    --popover-foreground: #16181a;
+    --muted: #f4f5f6;
+    --muted-foreground: #606970;
+    --secondary: #f4f5f6;
+    --secondary-foreground: #26292c;
+    --accent: #eef0f2;
+    --accent-foreground: #26292c;
+    --border: #e1e4e7;
+    --input: #e1e4e7;
+
+    /* The brand ramp. One ramp serves both modes: application code picks the rung
+       per mode (`text-brand dark:text-brand-light`), so the rungs themselves do not
+       change when the mode does. The blue-grey carries the brand, the steel blue is
+       the second accent; `--brand-ink` is a grey for the caps field labels on
+       sign-in and account screens, a touch darker than --muted-foreground (6.6:1 on
+       the background against 5.6:1) so a 10px label still reads.
+
+       Seven of the eight rungs are identical in the dark block. --brand-ink is the
+       exception, and it is the only rung that is ink rather than a hue: there is no
+       light/dark pair of it for code to choose between, so this grey — 6.6:1 here —
+       would arrive on the dark ground at 2.8:1 if it were restated unchanged. */
+    --brand: #37474f;
+    --brand-light: #90a4ae;
+    --brand-dark: #263238;
+    --brand-deep: #192228;
+    --brand-alt: #3d6b8e;
+    --brand-alt-light: #8fb6d1;
+    --brand-alt-dark: #2f5470;
+    --brand-ink: #565e64;
+
+    /* State. The brand is dark enough to carry white text: 9.6:1. */
+    --primary: var(--brand);
+    --primary-foreground: #ffffff;
+    --ring: var(--brand);
+    /* The primary hue as TEXT on a 10% wash of itself — an active filter chip, and
+       anything else that tints its own background. A hue that merely clears WCAG AA
+       on the background does not clear it on that wash, so this is a separate token
+       rather than --primary; here the brand is dark enough that it serves as both,
+       at 8.2:1 on its own wash. */
+    --primary-on-wash: var(--primary);
+    --destructive: #b42318;
+    --destructive-on-wash: var(--destructive);
+    --warning: #b45309;
+    --warning-foreground: #ffffff;
+    --warning-on-wash: #7c4206;
+    /* Success: "saved", "done", "connected". A status colour is meaning, so it is a role
+       and not a fixed palette hue. The fill clears 3:1 on --background (it is read as a
+       state, WCAG 1.4.11); the ink on the fill and on a 10% wash of it clear 4.5:1. All
+       three are in-gamut hex, so none is a boundary clamp. */
+    --success: #047857;
+    --success-foreground: #ffffff;
+    --success-on-wash: #065f46;
+
+    /* Progress bands (high >= 70, mid >= 30, low below), read as an inline
+       `var(--progress-*)` so one inline style serves both modes. Literal values, not
+       references: a band hue computed in script is invisible to a grep, so these two
+       blocks are the only place one is written down. Light: the steel blue, a mid
+       blue-grey and a deep red, each of which also reads as a label (5.7 / 5.0 /
+       6.6:1 on the background). */
+    --progress-high: #3d6b8e;
+    --progress-mid: #5d7380;
+    --progress-low: #b42318;
+
+    /* Shape and type. A theme only names the family; delivering the webfont stays
+       the application's choice (see fonts.css). The reference theme names no
+       webfont at all — the system stack costs nothing and reaches no network, which
+       is the right default for a tool that has not chosen a typeface yet. */
+    --radius: 0.5rem;
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-heading: var(--font-sans);
+
+    /* Charts: one steel ramp, dark to light, so series stay apart in print and for
+       anyone who cannot separate them by hue. */
+    --chart-1: #2f4a57;
+    --chart-2: #3d6b8e;
+    --chart-3: #5f8ca5;
+    --chart-4: #8aacbe;
+    --chart-5: #b5ccd8;
+
+    /* Series roles for charts with several series, read from the document by the
+       chart family. One set per mode, shared by every theme: lightness steps of about
+       0.10 in OKLab L plus a hue spread, chroma fitted per hue to stay inside sRGB. The
+       contrast test holds them 3:1 off --card and 0.09 apart under every vision. */
+    --series-1: #460011;
+    --series-2: #4d3a05;
+    --series-3: #096c45;
+    --series-4: #0985b2;
+    --series-5: #b575ff;
+
+    /* Code editor. One syntax set serves every theme and both modes, because the editor
+       is a dark surface even under a light page: the surface and ink are this theme's own
+       dark card and foreground, restated in both blocks. The gate holds each syntax role
+       4.5:1 off --code-surface and 0.08 apart under every vision. --code-selection is
+       this theme's --brand-light at 40%. It is bound to that rung rather than to a role,
+       because a role follows the mode and this surface does not, and it is written out as
+       a literal because the gate reads declared values and cannot parse a color-mix. */
+    --syntax-tag: oklch(0.7 0.15 278);
+    --syntax-attribute: oklch(0.82 0.16 76);
+    --syntax-string: oklch(0.84 0.19 154);
+    --syntax-keyword: oklch(0.78 0.1 298);
+    --syntax-number: oklch(0.7 0.11 62);
+    --syntax-comment: oklch(0.62 0.025 60);
+    --syntax-meta: oklch(0.74 0.13 178);
+    --syntax-invalid: oklch(0.66 0.27 344);
+    --code-surface: #1b1e21;
+    --code-foreground: #e9ecee;
+    --code-selection: #90a4ae66;
+
+    --sidebar: #f7f8f9;
+    --sidebar-foreground: #16181a;
+    --sidebar-primary: #37474f;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #eceef0;
+    --sidebar-accent-foreground: #26292c;
+    --sidebar-border: #e1e4e7;
+    --sidebar-ring: #90a4ae;
+
+    /* Neutral fallback for everything outside an accent set, so the accent utilities
+       resolve on a page that sets no [data-brix-accent]. This theme ships no accent sets:
+       a theme may leave them out, and these two are then what the utilities read. */
+    --accent-base: var(--brand);
+    --accent-tint: #ebeded;
+}
+
+.dark [data-brix-theme='graphite'],
+[data-brix-theme='graphite'].dark {
+    --background: #141618;
+    --foreground: #e9ecee;
+    --card: #1b1e21;
+    --card-foreground: #e9ecee;
+    --popover: #1b1e21;
+    --popover-foreground: #e9ecee;
+    --muted: #262a2e;
+    --muted-foreground: #a3abb2;
+    --secondary: #262a2e;
+    --secondary-foreground: #e9ecee;
+    --accent: #2b3035;
+    --accent-foreground: #e9ecee;
+    --border: #2f3439;
+    --input: #363c42;
+
+    /* The ramp is restated, not inherited: the light rule matches this same element
+       and its declarations would beat anything inherited from an ancestor. Same
+       rungs, same values — what changes in dark mode is which rung a utility picks. */
+    --brand: #37474f;
+    --brand-light: #90a4ae;
+    --brand-dark: #263238;
+    --brand-deep: #192228;
+    --brand-alt: #3d6b8e;
+    --brand-alt-light: #8fb6d1;
+    --brand-alt-dark: #2f5470;
+    /* The one rung that changes with the mode, because it is the one rung that is
+       ink: the light grey at 9.6:1, where the light block's 6.6:1 grey would have
+       arrived here at 2.8:1. It stays a step clearer than --muted-foreground (7.8:1),
+       which is what it is for. */
+    --brand-ink: #b6bec4;
+
+    /* The light rungs carry the brand on the dark ground, and the deep rung becomes
+       the ink on top of them (6.2:1). */
+    --primary: var(--brand-light);
+    --primary-foreground: var(--brand-deep);
+    --ring: var(--brand-light);
+    /* On the dark ground the wash darkens nothing the text has to fight: the light
+       rung stands as it is, at 6.0:1 on a 10% wash of itself. */
+    --primary-on-wash: var(--brand-light);
+    --destructive: #f27163;
+    --destructive-on-wash: var(--destructive);
+    --warning: #f0b429;
+    --warning-foreground: #1a1205;
+    --warning-on-wash: #fbbf24;
+    /* Light rung on a dark ground, like the warning family. The ink on the fill is the
+       deepest emerald rather than black, so the pair reads as one hue. */
+    --success: #34d399;
+    --success-foreground: #052e1f;
+    --success-on-wash: #6ee7b7;
+
+    /* The light bands do not survive the dark ground (the steel blue is 3.2:1 on
+       --background, the red 2.8:1), so each is lightened: the light rung of the brand,
+       a light grey and a light red. Measured against --background / --card / --muted
+       (the bar track and a hovered row): 8.5 / 7.8 / 6.7, 7.8 / 7.2 / 6.2 and
+       6.3 / 5.8 / 5.0. */
+    --progress-high: #8fb6d1;
+    --progress-mid: #a3abb2;
+    --progress-low: #f27163;
+
+    --radius: 0.5rem;
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-heading: var(--font-sans);
+
+    /* The chart ramp is reversed for the dark ground: series 1 is the lightest, and
+       the darkest rung of the light ramp would have been invisible here. */
+    --chart-1: #cfdce3;
+    --chart-2: #a9c2cf;
+    --chart-3: #83a9bf;
+    --chart-4: #5f8ca5;
+    --chart-5: #3d6b8e;
+
+    /* Series roles for charts with several series, read from the document by the
+       chart family. One set per mode, shared by every theme: lightness steps of about
+       0.10 in OKLab L plus a hue spread, chroma fitted per hue to stay inside sRGB. The
+       contrast test holds them 3:1 off --card and 0.09 apart under every vision. */
+    --series-1: #916748;
+    --series-2: #82986a;
+    --series-3: #77bcc0;
+    --series-4: #becbfc;
+    --series-5: #fee7f3;
+
+    /* Code editor. One syntax set serves every theme and both modes, because the editor
+       is a dark surface even under a light page: the surface and ink are this theme's own
+       dark card and foreground, restated in both blocks. The gate holds each syntax role
+       4.5:1 off --code-surface and 0.08 apart under every vision. --code-selection is
+       this theme's --brand-light at 40%. It is bound to that rung rather than to a role,
+       because a role follows the mode and this surface does not, and it is written out as
+       a literal because the gate reads declared values and cannot parse a color-mix. */
+    --syntax-tag: oklch(0.7 0.15 278);
+    --syntax-attribute: oklch(0.82 0.16 76);
+    --syntax-string: oklch(0.84 0.19 154);
+    --syntax-keyword: oklch(0.78 0.1 298);
+    --syntax-number: oklch(0.7 0.11 62);
+    --syntax-comment: oklch(0.62 0.025 60);
+    --syntax-meta: oklch(0.74 0.13 178);
+    --syntax-invalid: oklch(0.66 0.27 344);
+    --code-surface: #1b1e21;
+    --code-foreground: #e9ecee;
+    --code-selection: #90a4ae66;
+
+    --sidebar: #1b1e21;
+    --sidebar-foreground: #e9ecee;
+    --sidebar-primary: #90a4ae;
+    --sidebar-primary-foreground: #192228;
+    --sidebar-accent: #262a2e;
+    --sidebar-accent-foreground: #e9ecee;
+    --sidebar-border: #2f3439;
+    --sidebar-ring: #6b8c9b;
+
+    --accent-base: var(--brand-light);
+    --accent-tint: #202427;
+}

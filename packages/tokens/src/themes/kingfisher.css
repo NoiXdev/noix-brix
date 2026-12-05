@@ -1,0 +1,397 @@
+/* ---------------------------------------------------------------------------
+   kingfisher — deep teal and orange, after the bird whose plumage is this exact
+   pairing. A dense, data-heavy look: neutral greys carry the surfaces and the
+   brand hues are spent on what has to be found.
+
+   Every role in contract.json is bound in both modes. The dark rule carries two
+   selectors because the mode class and `data-brix-theme` normally land on the same
+   element (the document root), while a preview can put the theme on a subtree
+   under a dark page; one block serves both.
+   --------------------------------------------------------------------------- */
+
+[data-brix-theme='kingfisher'] {
+    /* Surfaces and ink: neutral, so the brand hues stay the signal. */
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+
+    /* The brand ramp. One ramp serves both modes: application code picks the rung
+       per mode (`text-brand dark:text-brand-light`), so the rungs themselves do not
+       change when the mode does. Contrast on white: the brand 9.3:1. */
+    --brand: #0d4f4f;
+    --brand-light: #5eead4;
+    --brand-dark: #0a3d3d;
+    --brand-deep: #073030;
+    --brand-alt: #e8732a;
+    --brand-alt-light: #fb923c;
+    --brand-alt-dark: #d4621f;
+    /* Caps field labels on sign-in and account screens: a teal-tinted grey, a touch
+       darker than --muted-foreground. */
+    --brand-ink: #5b6b6b;
+
+    /* State. --primary-foreground is white here: every hue the theme uses as
+       --primary clears WCAG AA against it. */
+    --primary: var(--brand);
+    --primary-foreground: #ffffff;
+    --ring: var(--brand);
+    /* The primary hue as TEXT on a 10% wash of itself — an active filter chip, and
+       anything else that tints its own background. A hue that merely clears WCAG AA
+       on white does not clear it on that wash, so this is a separate token rather
+       than --primary; see the amber accent set below for the one place they differ. */
+    --primary-on-wash: var(--primary);
+    /* These two reds are hex on purpose, and the hex is not a redesign. This theme's
+       destructive used to be oklch(0.577 0.245 27.325), whose green channel converts
+       to -0.122: outside sRGB, so no screen ever showed it, every browser clamped it
+       its own way, and src/contrast.ts refused to measure it rather than report
+       headroom the screen cannot give. #e30117 is that colour clamped to the sRGB
+       boundary, and #ff6568 in the dark block below is the same for
+       oklch(0.704 0.191 22.216). Restoring either oklch would look like a tidy-up and
+       would put the gate back where it cannot answer. */
+    --destructive: #e30117;
+    /* Not var(--destructive), which is what the other two themes write and what this
+       theme's own dark block writes: the clamped solid measures 4.115 as its own ink
+       on a 10% wash of itself over --background, under the 4.5 the pair is gated at.
+       The same hue darkened until it clears, at 4.626. In dark the solid is light on
+       a dark ground and reaches 6.229 on its own wash, so there it does alias. */
+    --destructive-on-wash: #d40014;
+    --warning: #b45309;
+    --warning-foreground: #ffffff;
+    --warning-on-wash: #7c4206;
+    /* Success: "saved", "done", "connected". A status colour is meaning, so it is a role
+       and not a fixed palette hue. The fill clears 3:1 on --background (it is read as a
+       state, WCAG 1.4.11); the ink on the fill and on a 10% wash of it clear 4.5:1. All
+       three are in-gamut hex, so none is a boundary clamp. */
+    --success: #047857;
+    --success-foreground: #ffffff;
+    --success-on-wash: #065f46;
+
+    /* Progress bands (high >= 70, mid >= 30, low below), read as an inline
+       `var(--progress-*)` so one inline style serves both modes. Literal values, not
+       references: a band hue computed in script is invisible to a grep, so these two
+       blocks are the only place one is written down, and the contrast test holds the
+       dark ones to 4.5:1. Light values are the brand teal, the brand orange and a
+       deep red. */
+    --progress-high: #0d4f4f;
+    --progress-mid: #e8732a;
+    --progress-low: #b91c1c;
+
+    /* Shape and type. A theme only names the family; delivering the webfont stays
+       the application's choice (see fonts.css). */
+    --radius: 0.625rem;
+    --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: var(--font-sans);
+
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+
+    /* Series roles for charts with several series, read from the document by the
+       chart family. One set per mode, shared by every theme: lightness steps of about
+       0.10 in OKLab L plus a hue spread, chroma fitted per hue to stay inside sRGB. The
+       contrast test holds them 3:1 off --card and 0.09 apart under every vision. */
+    --series-1: #460011;
+    --series-2: #4d3a05;
+    --series-3: #096c45;
+    --series-4: #0985b2;
+    --series-5: #b575ff;
+
+    /* Code editor. One syntax set serves every theme and both modes, because the editor
+       is a dark surface even under a light page: the surface and ink are this theme's own
+       dark card and foreground, restated in both blocks. The gate holds each syntax role
+       4.5:1 off --code-surface and 0.08 apart under every vision. --code-selection is
+       this theme's --brand-light at 40%. It is bound to that rung rather than to a role,
+       because a role follows the mode and this surface does not, and it is written out as
+       a literal because the gate reads declared values and cannot parse a color-mix. */
+    --syntax-tag: oklch(0.7 0.15 278);
+    --syntax-attribute: oklch(0.82 0.16 76);
+    --syntax-string: oklch(0.84 0.19 154);
+    --syntax-keyword: oklch(0.78 0.1 298);
+    --syntax-number: oklch(0.7 0.11 62);
+    --syntax-comment: oklch(0.62 0.025 60);
+    --syntax-meta: oklch(0.74 0.13 178);
+    --syntax-invalid: oklch(0.66 0.27 344);
+    --code-surface: oklch(0.205 0 0);
+    --code-foreground: oklch(0.985 0 0);
+    --code-selection: #5eead466;
+
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.145 0 0);
+    --sidebar-primary: oklch(0.205 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-ring: oklch(0.708 0 0);
+
+    /* Neutral fallback for everything outside an accent set, so the accent
+       utilities resolve on a page that sets no [data-brix-accent]. */
+    --accent-base: var(--brand);
+    --accent-tint: #eef2f2;
+}
+
+.dark [data-brix-theme='kingfisher'],
+[data-brix-theme='kingfisher'].dark {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+
+    /* The ramp is restated, not inherited: the light rule matches this same element
+       and its declarations would beat anything inherited from an ancestor. Same
+       rungs, same values — what changes in dark mode is which rung a utility picks.
+
+       With one exception, and it is a real one: --brand-ink below. That rung IS the
+       ink (the caps field labels on sign-in and account screens), so there is no
+       second rung for a utility to pick, and #5b6b6b restated unchanged measures
+       3.54:1 on this --background — below AA. graphite and noix both change
+       --brand-ink in their dark blocks and say why in terms that apply here word for
+       word. This theme carries an existing look over and the value is frozen by
+       tests/kingfisher.test.ts, so the failure is inherited rather than introduced;
+       it is not therefore invisible. CLAUDE.md's invariant 3 holds it with the four
+       other unmeasured pairings, and the five are one palette decision. */
+    --brand: #0d4f4f;
+    --brand-light: #5eead4;
+    --brand-dark: #0a3d3d;
+    --brand-deep: #073030;
+    --brand-alt: #e8732a;
+    --brand-alt-light: #fb923c;
+    --brand-alt-dark: #d4621f;
+    --brand-ink: #5b6b6b;
+
+    /* The light rungs carry the brand on the dark ground, and the deep teal becomes
+       the ink on top of them. */
+    --primary: var(--brand-light);
+    --primary-foreground: var(--brand-deep);
+    --ring: var(--brand-light);
+    /* The dark-mode hues are light on a dark ground, where the wash darkens nothing
+       the text has to fight; they stand as they are. */
+    --primary-on-wash: var(--brand-light);
+    /* The sRGB-boundary clamp of oklch(0.704 0.191 22.216); see the light block. */
+    --destructive: #ff6568;
+    --destructive-on-wash: var(--destructive);
+    --warning: #f0b429;
+    --warning-foreground: #1a1205;
+    --warning-on-wash: #fbbf24;
+    /* Light rung on a dark ground, like the warning family. The ink on the fill is the
+       deepest emerald rather than black, so the pair reads as one hue. */
+    --success: #34d399;
+    --success-foreground: #052e1f;
+    --success-on-wash: #6ee7b7;
+
+    /* The light bands do not survive the dark ground (the teal is 2.1:1 on
+       --background, the red 3.1:1), so each is lightened the way the accent hues are:
+       the light brand rungs and a light red. Measured against --background / --card /
+       --muted (the bar track and a hovered row): 13.4 / 12.1 / 10.2, 8.8 / 7.9 / 6.7
+       and 7.2 / 6.5 / 5.5. */
+    --progress-high: #5eead4;
+    --progress-mid: #fb923c;
+    --progress-low: #f87171;
+
+    --radius: 0.625rem;
+    --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: var(--font-sans);
+
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+
+    /* Series roles for charts with several series, read from the document by the
+       chart family. One set per mode, shared by every theme: lightness steps of about
+       0.10 in OKLab L plus a hue spread, chroma fitted per hue to stay inside sRGB. The
+       contrast test holds them 3:1 off --card and 0.09 apart under every vision. */
+    --series-1: #916748;
+    --series-2: #82986a;
+    --series-3: #77bcc0;
+    --series-4: #becbfc;
+    --series-5: #fee7f3;
+
+    /* Code editor. One syntax set serves every theme and both modes, because the editor
+       is a dark surface even under a light page: the surface and ink are this theme's own
+       dark card and foreground, restated in both blocks. The gate holds each syntax role
+       4.5:1 off --code-surface and 0.08 apart under every vision. --code-selection is
+       this theme's --brand-light at 40%. It is bound to that rung rather than to a role,
+       because a role follows the mode and this surface does not, and it is written out as
+       a literal because the gate reads declared values and cannot parse a color-mix. */
+    --syntax-tag: oklch(0.7 0.15 278);
+    --syntax-attribute: oklch(0.82 0.16 76);
+    --syntax-string: oklch(0.84 0.19 154);
+    --syntax-keyword: oklch(0.78 0.1 298);
+    --syntax-number: oklch(0.7 0.11 62);
+    --syntax-comment: oklch(0.62 0.025 60);
+    --syntax-meta: oklch(0.74 0.13 178);
+    --syntax-invalid: oklch(0.66 0.27 344);
+    --code-surface: oklch(0.205 0 0);
+    --code-foreground: oklch(0.985 0 0);
+    --code-selection: #5eead466;
+
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
+
+    --accent-base: var(--brand-light);
+    --accent-tint: color-mix(in oklab, var(--brand-light) 10%, transparent);
+}
+
+/* ---------------------------------------------------------------------------
+   Accent sets.
+
+   An application puts `data-brix-accent` on a wrapper around a section, and these rules
+   rebind the brand tokens underneath it. Everything already drawn in the primary
+   hue — buttons, focus rings, chips, table headers — follows the section
+   automatically, so no screen has to know the mechanism exists. The sets are
+   scoped to the theme: another theme brings its own, or none at all.
+
+   Each set lists every way its three attributes can be arranged, for the same reason
+   the theme rules carry two preludes. `data-brix-accent` is normally on a wrapper under the
+   theme element, but an application with one accent throughout sets it on the document
+   root beside `data-brix-theme` — and a descendant-only rule would give that application no
+   accent at all. So: the accent element is the theme element or a descendant of it, and
+   in dark mode the mode class is on the theme element or above it. Four combinations in
+   dark, two in light. Each dark prelude outranks the light prelude it competes with by
+   the one extra `.dark`, and a selector list is weighed one selector at a time.
+
+   --primary-foreground is left alone: white in light mode (each hue clears WCAG AA
+   against it), the deep teal in dark mode (where the hues are light).
+
+   Every set restates --primary-on-wash, in both modes, even where it is simply its
+   own --primary. A `var()` inside a custom property is substituted on the element
+   that declares it, and the result is what inherits — so `--primary-on-wash:
+   var(--primary)` written on the theme element hands every section the theme's hue,
+   not the section's. Measured in a browser: with --primary rebound to #3c4f9e on a
+   child, the inherited --primary-on-wash still computed to the ancestor's #0d4f4f.
+   --------------------------------------------------------------------------- */
+
+/* Contrast on white: 9.3:1 — passes WCAG AA for text. */
+[data-brix-theme='kingfisher'] [data-brix-accent='teal'],
+[data-brix-theme='kingfisher'][data-brix-accent='teal'] {
+    --primary: #0d4f4f;
+    --ring: #0d4f4f;
+    --primary-on-wash: #0d4f4f;
+    --accent-base: #0d4f4f;
+    --accent-tint: #e7efef;
+    /* The header text is darkened along with the wash. A table header renders
+       --muted-foreground (#737373) at 10px bold, which clears AA on white by 4.73:1 —
+       no headroom at all. On these tints it drops to 4.05-4.20:1, so the wash alone
+       would push every list below AA, and the column labels are the only thing that
+       says what the numbers under them mean. #5a5a5a restores 5.9:1 on all three.
+       Darkening the ink rather than lightening the wash keeps the accent signal at
+       full strength — the wash is what carries it.
+
+       DORMANT, and nothing can read it as it stands. --accent-head-ink is not in
+       contract.json's roles, so graphite and noix are not required to bind it and do
+       not, not even as a theme-level fallback; index.css's `@theme inline` has no
+       --color-accent-head-ink, so `text-accent-head-ink` does not compile at all; and
+       nothing in the repository reads it except tests/kingfisher.test.ts, which pins
+       the value below. So the cure measured above is unavailable to the component that
+       needs it, and the demo's table heads draw the 4.05-4.20 pairing instead.
+
+       It is left declared rather than promoted or deleted on purpose: the spec counts
+       the accent-set tokens as contract surface and the plan says accent sets are not
+       in `roles`, --accent-base and --accent-tint were promoted and this one was not,
+       and settling that disagreement is a planning decision. CLAUDE.md's invariant 11
+       records the state and the three changes it would take together to make the token
+       usable. Until all three land, do not reach for it. */
+    --accent-head-ink: #5a5a5a;
+}
+
+/* Contrast on white: 4.9:1 — passes, with the least headroom of the three. */
+[data-brix-theme='kingfisher'] [data-brix-accent='amber'],
+[data-brix-theme='kingfisher'][data-brix-accent='amber'] {
+    --primary: #b4551a;
+    --ring: #b4551a;
+    /* The only set whose primary cannot double as text on its own wash: #b4551a clears
+       AA on white by 4.94:1, and a 10% wash of it takes that to 4.31 — under the bar,
+       on the label of an active filter chip at 12.8px. The darker ink restores 6.2:1,
+       level with indigo (6.4) and teal (7.9), so no set is the weak one. Measured in a
+       running application; the hue itself is unchanged, so border, badge and wash still
+       read as the brand orange. */
+    --primary-on-wash: #8f4214;
+    /* The bright orange is 3.0:1 on white and fails for text. It is reserved for the
+       accent — the bar and the group dot — and is never a text or button-fill colour. */
+    --accent-base: #e8732a;
+    --accent-tint: #fcefe6;
+    --accent-head-ink: #5a5a5a;
+}
+
+/* Contrast on white: 7.5:1 — passes WCAG AA for text. */
+[data-brix-theme='kingfisher'] [data-brix-accent='indigo'],
+[data-brix-theme='kingfisher'][data-brix-accent='indigo'] {
+    --primary: #3c4f9e;
+    --ring: #3c4f9e;
+    --primary-on-wash: #3c4f9e;
+    --accent-base: #3c4f9e;
+    --accent-tint: #ebeef8;
+    --accent-head-ink: #5a5a5a;
+}
+
+/* The dark counterparts, lightened to read on the dark ground. Each one restates the
+   whole set: the light rule above matches this same element, and a declaration on the
+   element beats one inherited from the theme's dark rule, whatever the specificity.
+   Leave a token out here and the dark ground is given the light value — for the amber
+   ink, #8f4214, that is roughly 1.3:1, which is nothing at all. */
+
+.dark [data-brix-theme='kingfisher'] [data-brix-accent='teal'],
+.dark [data-brix-theme='kingfisher'][data-brix-accent='teal'],
+[data-brix-theme='kingfisher'].dark [data-brix-accent='teal'],
+[data-brix-theme='kingfisher'].dark[data-brix-accent='teal'] {
+    --primary: #5eead4;
+    --ring: #5eead4;
+    --primary-on-wash: #5eead4;
+    --accent-base: #5eead4;
+    --accent-tint: color-mix(in oklab, #5eead4 12%, transparent);
+    --accent-head-ink: var(--muted-foreground);
+}
+
+.dark [data-brix-theme='kingfisher'] [data-brix-accent='amber'],
+.dark [data-brix-theme='kingfisher'][data-brix-accent='amber'],
+[data-brix-theme='kingfisher'].dark [data-brix-accent='amber'],
+[data-brix-theme='kingfisher'].dark[data-brix-accent='amber'] {
+    --primary: #fb923c;
+    --ring: #fb923c;
+    --primary-on-wash: #fb923c;
+    --accent-base: #fb923c;
+    --accent-tint: color-mix(in oklab, #fb923c 12%, transparent);
+    --accent-head-ink: var(--muted-foreground);
+}
+
+.dark [data-brix-theme='kingfisher'] [data-brix-accent='indigo'],
+.dark [data-brix-theme='kingfisher'][data-brix-accent='indigo'],
+[data-brix-theme='kingfisher'].dark [data-brix-accent='indigo'],
+[data-brix-theme='kingfisher'].dark[data-brix-accent='indigo'] {
+    --primary: #a5b4fc;
+    --ring: #a5b4fc;
+    --primary-on-wash: #a5b4fc;
+    --accent-base: #a5b4fc;
+    --accent-tint: color-mix(in oklab, #a5b4fc 12%, transparent);
+    --accent-head-ink: var(--muted-foreground);
+}

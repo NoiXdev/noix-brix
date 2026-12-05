@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.turbo/
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# The plan workspace this repository's development process writes into: ledgers, task
+# briefs, implementer reports and review packages. Scratch, never committed. It has its own
+# nested ignore file, but Prettier reads only the root one — without this entry the format
+# check fails on notes nobody is formatting.
+.superpowers/

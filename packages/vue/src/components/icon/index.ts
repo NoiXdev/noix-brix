@@ -1,0 +1,37 @@
+// Internal door for the components that show an icon. Deliberately not re-exported from
+// the package barrel: see docs/decisions/0013-icons-as-slots.md.
+//
+// The contract each of these keeps: a 24x24 grid, `currentColor` stroke, `aria-hidden` and
+// not focusable, `size-4` — and every one of those is a DEFAULT, not a fixture. The caller's
+// attributes are bound last, so `<CheckIcon stroke-width="3" />` draws at 3 and
+// `<XIcon aria-hidden="false" />` reaches the accessibility tree. `class` is merged through
+// `cn` rather than replaced, which is what lets `size-3` beat the default `size-4`.
+// `Icon.test.ts` pins both halves.
+export { default as BellIcon } from './BellIcon.vue';
+export { default as BoldIcon } from './BoldIcon.vue';
+export { default as CalendarDaysIcon } from './CalendarDaysIcon.vue';
+export { default as CheckIcon } from './CheckIcon.vue';
+export { default as ChevronDownIcon } from './ChevronDownIcon.vue';
+export { default as ChevronLeftIcon } from './ChevronLeftIcon.vue';
+export { default as ChevronRightIcon } from './ChevronRightIcon.vue';
+export { default as ChevronUpIcon } from './ChevronUpIcon.vue';
+export { default as CircleAlertIcon } from './CircleAlertIcon.vue';
+export { default as ClockIcon } from './ClockIcon.vue';
+export { default as Columns3Icon } from './Columns3Icon.vue';
+export { default as FlipHorizontalIcon } from './FlipHorizontalIcon.vue';
+export { default as ItalicIcon } from './ItalicIcon.vue';
+export { default as LinkIcon } from './LinkIcon.vue';
+export { default as ListIcon } from './ListIcon.vue';
+export { default as ListOrderedIcon } from './ListOrderedIcon.vue';
+export { default as PenLineIcon } from './PenLineIcon.vue';
+export { default as PlusIcon } from './PlusIcon.vue';
+export { default as RotateCcwIcon } from './RotateCcwIcon.vue';
+export { default as RotateCwIcon } from './RotateCwIcon.vue';
+export { default as SearchIcon } from './SearchIcon.vue';
+export { default as StarIcon } from './StarIcon.vue';
+export { default as TriangleAlertIcon } from './TriangleAlertIcon.vue';
+export { default as UnderlineIcon } from './UnderlineIcon.vue';
+export { default as Undo2Icon } from './Undo2Icon.vue';
+export { default as XIcon } from './XIcon.vue';
+export { default as ZoomInIcon } from './ZoomInIcon.vue';
+export { default as ZoomOutIcon } from './ZoomOutIcon.vue';

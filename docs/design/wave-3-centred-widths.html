@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>FrameCentred — the column's width steps</title>
+        <link
+            rel="stylesheet"
+            href="https://fonts.bunny.net/css?family=figtree:300,400,500,600,700,800"
+        />
+        <link rel="stylesheet" href="tokens/kingfisher.css" id="theme-kingfisher" />
+        <link rel="stylesheet" href="tokens/graphite.css" id="theme-graphite" />
+        <link rel="stylesheet" href="tokens/noix.css" id="theme-noix" />
+        <style>
+            :root { color-scheme: light; }
+            html.dark { color-scheme: dark; }
+            * { box-sizing: border-box; }
+            body {
+                margin: 0;
+                background: var(--background);
+                color: var(--foreground);
+                font-family: var(--font-sans);
+                font-size: 15px;
+                line-height: 1.55;
+                -webkit-font-smoothing: antialiased;
+            }
+            .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 24px 80px; }
+            .doc-head { margin-bottom: 20px; }
+            .doc-head h1 { font-size: 20px; margin: 0 0 6px; letter-spacing: -0.01em; }
+            .doc-head p { margin: 0; color: var(--muted-foreground); font-size: 13px; max-width: 70ch; }
+
+            .bar {
+                position: sticky; top: 0; z-index: 30;
+                display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+                background: var(--card); border-bottom: 1px solid var(--border);
+                padding: 8px 12px; margin-bottom: 20px; font-size: 13px;
+            }
+            .bar button {
+                font: inherit; cursor: pointer; padding: 3px 9px; border-radius: 6px;
+                border: 1px solid var(--border); background: var(--background); color: var(--foreground);
+            }
+            .bar button[aria-pressed='true'] { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+            .bar code { color: var(--muted-foreground); }
+
+            /* one proposed width, drawn as the centred frame draws it */
+            .cand { margin-bottom: 28px; }
+            .cand-label {
+                display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+                margin: 0 0 6px; font-size: 12px; color: var(--muted-foreground);
+            }
+            .cand-label b { color: var(--foreground); font-size: 13px; font-weight: 600; }
+            .cand-label .chars {
+                font-variant-numeric: tabular-nums;
+                background: var(--muted); color: var(--muted-foreground);
+                padding: 1px 7px; border-radius: 999px;
+            }
+            .frame { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--background); }
+            .frame-bar {
+                display: flex; align-items: center; gap: 12px;
+                height: 46px; padding: 0 14px; font-size: 14px; font-weight: 600;
+                background: var(--card); border-bottom: 1px solid var(--border);
+            }
+            .frame-bar span { font-weight: 400; font-size: 12px; color: var(--muted-foreground); }
+            .col { margin: 0 auto; width: 100%; padding: 18px 20px 24px; }
+            .col h2 { font-family: var(--font-heading, var(--font-sans)); font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 8px; }
+            .col p.lead { margin: 0 0 14px; font-size: 14px; }
+            .field { margin-bottom: 10px; }
+            .field label { display: block; font-size: 12px; font-weight: 500; margin-bottom: 3px; }
+            .field input, .field textarea {
+                font: inherit; font-size: 14px; width: 100%; padding: 6px 9px;
+                border: 1px solid var(--input, var(--border)); border-radius: 6px;
+                background: var(--background); color: var(--foreground);
+            }
+            .field textarea { min-height: 58px; resize: vertical; }
+            .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+            .actions { display: flex; gap: 8px; margin-top: 14px; }
+            .actions .primary { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+            .actions button { font: inherit; font-size: 13px; cursor: pointer; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--background); color: var(--foreground); }
+            .frame-foot {
+                display: flex; gap: 14px; padding: 9px 14px; font-size: 11px;
+                color: var(--muted-foreground); border-top: 1px solid var(--border); background: var(--card);
+            }
+            .note { font-size: 12px; color: var(--muted-foreground); max-width: 78ch; margin: 18px 0 0; }
+            .note strong { color: var(--foreground); }
+            .ruler { height: 1px; background: var(--border); margin: 26px 0; }
+        </style>
+    </head>
+    <body>
+        <div class="bar">
+            <strong style="font-size: 13px">Theme</strong>
+            <button data-theme-btn="kingfisher" aria-pressed="true">kingfisher</button>
+            <button data-theme-btn="graphite" aria-pressed="false">graphite</button>
+            <button data-theme-btn="noix" aria-pressed="false">noix</button>
+            <button id="mode" aria-pressed="false">dark</button>
+            <code id="state"></code>
+        </div>
+
+        <div class="wrap">
+            <div class="doc-head">
+                <h1>FrameCentred — the column&rsquo;s width steps</h1>
+                <p>
+                    <strong>Approved 2026-12-03.</strong> The owner chose three of the five
+                    widths below as <code>FrameCentred</code>&rsquo;s named steps &mdash;
+                    <code>narrow</code> 480px, <code>default</code> 560px and <code>wide</code>
+                    672px &mdash; and rejected 768px and 860px. Only 560px was a figure the earlier
+                    record already fixed (<code>wave-3-layout.html:522</code>, &ldquo;max-width
+                    560px, centred&rdquo;), which is why it stays the default; the other two are
+                    approved here and nowhere else, and this page is what they were approved from.
+                </p>
+                <p>
+                    The rejected widths are left standing, rejected ones included, because a record that
+                    shows only the winners cannot be used to check the choice. The character count
+                    beside each is measured as this page renders, in the font the chosen theme
+                    actually resolves &mdash; so the counts move with the theme buttons above and
+                    the pixel figures do not.
+                </p>
+            </div>
+
+            <div id="cands"></div>
+
+            <p class="note">
+                <strong>On the measure.</strong> A comfortable reading line is about 60 to 75
+                characters. The count shifts with the theme, because only <code>kingfisher</code>
+                names Figtree in <code>--font-sans</code>; <code>graphite</code> and
+                <code>noix</code> render in the system stack, which is narrower per character.
+                A column that reads well for prose is therefore narrower than one that suits a
+                two-column form.
+            </p>
+        </div>
+
+        <script>
+            // The owner's ruling of 2026-12-03: a name is an approved step, null is a rejection.
+            // Both stay on the page — see the second paragraph of the head.
+            const WIDTHS = [
+                { px: 480, step: 'narrow' },
+                { px: 560, step: 'default' },
+                { px: 672, step: 'wide' },
+                { px: 768, step: null },
+                { px: 860, step: null },
+            ];
+
+            const verdict = (step) =>
+                step === null
+                    ? '<span>rejected</span>'
+                    : `<span>approved as <code>${step}</code></span>`;
+
+            const content = ({ px: w, step }) => `
+              <p class="cand-label">
+                <b>${w}px</b>
+                <span class="chars" data-chars-for="${w}">measuring…</span>
+                ${verdict(step)}
+              </p>
+              <div class="frame">
+                <div class="frame-bar">Spoke &amp; Chain workshop <span>new job</span></div>
+                <div class="col" style="max-width:${w}px">
+                  <h2>Book a repair</h2>
+                  <p class="lead" data-measure>
+                    Tell us what the bike needs and when you can bring it in. We confirm by email
+                    the same day, and anything we find once the wheel is off the stand gets quoted
+                    before we touch it.
+                  </p>
+                  <div class="row2">
+                    <div class="field"><label>First name</label><input value="Mara" /></div>
+                    <div class="field"><label>Last name</label><input value="Lindén" /></div>
+                  </div>
+                  <div class="field"><label>Email</label><input value="mara@example.com" /></div>
+                  <div class="field"><label>What needs doing</label><textarea>Rear derailleur skips under load in the three largest sprockets.</textarea></div>
+                  <div class="actions"><button class="primary">Request a slot</button><button>Cancel</button></div>
+                </div>
+                <div class="frame-foot"><span>Spoke &amp; Chain</span><span>Open Tuesday to Saturday</span></div>
+              </div>`;
+
+            document.getElementById('cands').innerHTML = WIDTHS.map(
+                (width) => `<div class="cand">${content(width)}</div>`,
+            ).join('<div class="ruler"></div>');
+
+            function measure() {
+                document.querySelectorAll('[data-chars-for]').forEach((badge) => {
+                    const w = Number(badge.dataset.charsFor);
+                    const p = badge.closest('.cand').querySelector('[data-measure]');
+                    const probe = document.createElement('span');
+                    probe.style.cssText =
+                        'position:absolute;visibility:hidden;white-space:nowrap';
+                    probe.style.font = getComputedStyle(p).font;
+                    probe.textContent = 'abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz';
+                    p.appendChild(probe);
+                    const per = probe.getBoundingClientRect().width / 52;
+                    probe.remove();
+                    const inner = w - 40; // the column's 20px side padding, both sides
+                    const chars = Math.round(inner / per);
+                    const ok = chars >= 60 && chars <= 75;
+                    badge.textContent = `${chars} characters per line`;
+                    badge.style.background = ok ? 'var(--primary)' : 'var(--muted)';
+                    badge.style.color = ok ? 'var(--primary-foreground)' : 'var(--muted-foreground)';
+                });
+            }
+
+            function paint() {
+                const t = document.documentElement.dataset.brixTheme;
+                const dark = document.documentElement.classList.contains('dark');
+                document.querySelectorAll('[data-theme-btn]').forEach((b) => {
+                    b.setAttribute('aria-pressed', String(b.dataset.themeBtn === t));
+                });
+                document.getElementById('mode').setAttribute('aria-pressed', String(dark));
+                document.getElementById('state').textContent =
+                    `data-brix-theme="${t}"${dark ? ' · .dark' : ''}`;
+                requestAnimationFrame(() => requestAnimationFrame(measure));
+            }
+
+            document.querySelectorAll('[data-theme-btn]').forEach((b) => {
+                b.addEventListener('click', () => {
+                    document.documentElement.dataset.brixTheme = b.dataset.themeBtn;
+                    paint();
+                });
+            });
+            document.getElementById('mode').addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+                paint();
+            });
+
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(paint);
+            }
+            paint();
+        </script>
+    </body>
+</html>

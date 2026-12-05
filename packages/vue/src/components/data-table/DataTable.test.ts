@@ -1,0 +1,1112 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import { type Component, defineComponent, h } from 'vue';
+import { DEFAULT_UI_LABELS, provideUiLabels } from '@noix/brix-core';
+import DataTable from './DataTable.vue';
+import SortableHead from './SortableHead.vue';
+import type { DataTableColumn, TableSort } from './types';
+
+const mounted: VueWrapper[] = [];
+
+afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    document.body.innerHTML = '';
+});
+
+interface Row {
+    id: number;
+    name: string;
+    city: string;
+    note: string;
+}
+
+const columns: DataTableColumn[] = [
+    { key: 'name', label: 'Name', sortable: true },
+    { key: 'city', label: 'City' },
+    { key: 'note', label: 'Note', defaultVisible: false },
+];
+
+const rows: Row[] = [
+    { id: 1, name: 'Ada', city: 'Leeds', note: 'first note' },
+    { id: 2, name: 'Bob', city: 'York', note: 'second note' },
+];
+
+const cellSlots = {
+    'cell:name': ({ row }: { row: Row }) => h('strong', { 'data-testid': 'name-cell' }, row.name),
+    'cell:city': ({ row }: { row: Row }) => h('span', { 'data-testid': 'city-cell' }, row.city),
+    'cell:note': ({ row }: { row: Row }) => h('em', { 'data-testid': 'note-cell' }, row.note),
+};
+
+interface MountOptions {
+    visibleKeys?: string[];
+    sort?: TableSort;
+    loading?: boolean;
+    emptyText?: string;
+    rows?: Row[];
+    cols?: DataTableColumn[];
+    withActions?: boolean;
+    // Renders a caller-owned toolbar through the `toolbar` slot. `placeMenu: false` leaves the
+    // ColumnMenu out of it on purpose.
+    toolbar?: { placeMenu: boolean };
+    rowActivatable?: boolean;
+    withExpanded?: boolean;
+    expandedKeys?: (string | number)[];
+    flush?: boolean;
+    loadingText?: string;
+}
+
+function mountTable(options: MountOptions = {}) {
+    const slots: Record<string, unknown> = { ...cellSlots };
+    if (options.withActions) {
+        slots.actions = ({ row }: { row: Row }) =>
+            h('button', { type: 'button', 'data-testid': 'row-action' }, `Edit ${row.name}`);
+    }
+    if (options.withExpanded) {
+        slots.expanded = ({ row }: { row: Row }) =>
+            h('div', { 'data-testid': `panel-${row.id}` }, [
+                h('button', { type: 'button', 'data-testid': `panel-link-${row.id}` }, row.note),
+            ]);
+    }
+    if (options.toolbar) {
+        const { placeMenu } = options.toolbar;
+        slots.toolbar = ({ columnMenu }: { columnMenu: Component }) =>
+            h('div', { 'data-testid': 'custom-toolbar' }, [
+                h('input', { 'data-testid': 'custom-filter' }),
+                placeMenu ? h(columnMenu) : null,
+            ]);
+    }
+    const wrapper = mount(DataTable, {
+        // The column menu's panel is portalled to <body>, so the table lives in the document.
+        attachTo: document.body,
+        props: {
+            columns: options.cols ?? columns,
+            rows: options.rows ?? rows,
+            // `mount()` cannot carry the component's generic, so rows are `unknown` here.
+            rowKey: (row: unknown) => (row as Row).id,
+            visibleKeys: options.visibleKeys ?? ['name', 'city'],
+            sort: options.sort ?? null,
+            loading: options.loading,
+            emptyText: options.emptyText,
+            rowActivatable: options.rowActivatable,
+            expandedKeys: options.expandedKeys,
+            flush: options.flush,
+            loadingText: options.loadingText,
+        },
+        slots: slots as never,
+    });
+    mounted.push(wrapper);
+    return wrapper;
+}
+
+function headerLabels(wrapper: ReturnType<typeof mountTable>): string[] {
+    // Strip the sort indicator glyph SortableHead appends to sortable labels.
+    return wrapper.findAll('thead th').map((th) => th.text().replace(/[▲▼↕]/g, '').trim());
+}
+
+// The column menu's panel is portalled, so its parts are reached through the document.
+const inDocument = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+async function pressElement(el: Element | null) {
+    (el as HTMLElement).click();
+    await flushPromises();
+}
+
+describe('DataTable', () => {
+    it('renders headers and cells only for the visible columns, via the cell slots', () => {
+        const wrapper = mountTable();
+
+        expect(headerLabels(wrapper)).toEqual(expect.arrayContaining(['Name', 'City']));
+        expect(headerLabels(wrapper)).toHaveLength(2);
+
+        const bodyRows = wrapper.findAll('tbody tr');
+        expect(bodyRows).toHaveLength(2);
+        expect(bodyRows[0]!.findAll('td').map((td) => td.text())).toEqual(['Ada', 'Leeds']);
+        expect(bodyRows[1]!.findAll('td').map((td) => td.text())).toEqual(['Bob', 'York']);
+        // The cell body is the slot's own markup, not a generic text dump.
+        expect(bodyRows[0]!.get('[data-testid="name-cell"]').element.tagName).toBe('STRONG');
+    });
+
+    it('hides a defaultVisible:false column that is not in visibleKeys', () => {
+        const wrapper = mountTable({ visibleKeys: ['name', 'city'] });
+
+        expect(wrapper.text()).not.toContain('Note');
+        expect(wrapper.text()).not.toContain('first note');
+        expect(wrapper.findAll('[data-testid="note-cell"]')).toHaveLength(0);
+    });
+
+    it('shows a hidden-by-default column once it is part of visibleKeys', () => {
+        const wrapper = mountTable({ visibleKeys: ['name', 'city', 'note'] });
+
+        expect(headerLabels(wrapper)).toHaveLength(3);
+        expect(wrapper.findAll('[data-testid="note-cell"]').map((c) => c.text())).toEqual([
+            'first note',
+            'second note',
+        ]);
+    });
+
+    it('renders visible columns in column-definition order, not visibleKeys order', () => {
+        const wrapper = mountTable({ visibleKeys: ['city', 'name'] });
+
+        expect(
+            wrapper
+                .findAll('tbody tr')[0]!
+                .findAll('td')
+                .map((td) => td.text()),
+        ).toEqual(['Ada', 'Leeds']);
+    });
+
+    it('always renders an alwaysVisible column even when it is missing from visibleKeys', () => {
+        const wrapper = mountTable({
+            cols: [...columns, { key: 'pinned', label: 'Fix', alwaysVisible: true }],
+            visibleKeys: ['name'],
+        });
+
+        expect(headerLabels(wrapper)).toEqual(expect.arrayContaining(['Name', 'Fix']));
+        expect(headerLabels(wrapper)).not.toContain('City');
+    });
+
+    describe('sorting', () => {
+        async function clickSortable(wrapper: ReturnType<typeof mountTable>) {
+            await wrapper.get('[data-testid="sortable-head-button"]').trigger('click');
+        }
+
+        it('starts ascending when the column is not the active sort', async () => {
+            const wrapper = mountTable({ sort: null });
+            await clickSortable(wrapper);
+            expect(wrapper.emitted('update:sort')).toEqual([
+                [{ column: 'name', direction: 'asc' }],
+            ]);
+        });
+
+        it('starts ascending when another column is the active sort', async () => {
+            const wrapper = mountTable({ sort: { column: 'city', direction: 'desc' } });
+            await clickSortable(wrapper);
+            expect(wrapper.emitted('update:sort')).toEqual([
+                [{ column: 'name', direction: 'asc' }],
+            ]);
+        });
+
+        it('flips ascending to descending', async () => {
+            const wrapper = mountTable({ sort: { column: 'name', direction: 'asc' } });
+            await clickSortable(wrapper);
+            expect(wrapper.emitted('update:sort')).toEqual([
+                [{ column: 'name', direction: 'desc' }],
+            ]);
+        });
+
+        it('clears the sort after descending', async () => {
+            const wrapper = mountTable({ sort: { column: 'name', direction: 'desc' } });
+            await clickSortable(wrapper);
+            expect(wrapper.emitted('update:sort')).toEqual([[null]]);
+        });
+
+        it('reflects the current sort on the header and renders no button for unsortable columns', () => {
+            const wrapper = mountTable({ sort: { column: 'name', direction: 'asc' } });
+            expect(wrapper.findAll('[data-testid="sortable-head-button"]')).toHaveLength(1);
+            const nameHead = wrapper.findAll('thead th').find((th) => th.text().includes('Name'));
+            expect(nameHead!.attributes('aria-sort')).toBe('ascending');
+        });
+
+        it('emits the UI column key, not the API sortKey', async () => {
+            const wrapper = mountTable({
+                cols: [{ key: 'name', label: 'Name', sortable: true, sortKey: 'last_name' }],
+                visibleKeys: ['name'],
+            });
+            await clickSortable(wrapper);
+            expect(wrapper.emitted('update:sort')).toEqual([
+                [{ column: 'name', direction: 'asc' }],
+            ]);
+        });
+
+        it('passes a sort picked from a column menu on as it is', () => {
+            const wrapper = mountTable({
+                cols: [
+                    {
+                        key: 'name',
+                        label: 'Name',
+                        sortChoices: [{ column: 'city', label: 'City' }],
+                    },
+                    { key: 'city', label: 'City', sortable: true, defaultVisible: false },
+                ],
+                visibleKeys: ['name'],
+            });
+            wrapper
+                .findComponent(SortableHead)
+                .vm.$emit('choose', { column: 'city', direction: 'desc' });
+            expect(wrapper.emitted('update:sort')).toEqual([
+                [{ column: 'city', direction: 'desc' }],
+            ]);
+        });
+    });
+
+    describe('column menu', () => {
+        async function openMenu(wrapper: ReturnType<typeof mountTable>) {
+            await pressElement(wrapper.get('[data-testid="column-menu-trigger"]').element);
+        }
+
+        it('re-emits a toggle from the embedded ColumnMenu as update:visibleKeys', async () => {
+            const wrapper = mountTable({ visibleKeys: ['name', 'city'] });
+            await openMenu(wrapper);
+            await pressElement(inDocument('column-menu-option-note'));
+
+            expect(wrapper.emitted('update:visibleKeys')).toEqual([[['name', 'city', 'note']]]);
+        });
+
+        it('emits the default-visible set when the menu asks for a reset', async () => {
+            const wrapper = mountTable({ visibleKeys: ['name', 'city', 'note'] });
+            await openMenu(wrapper);
+            await pressElement(inDocument('column-menu-reset'));
+
+            expect(wrapper.emitted('update:visibleKeys')).toEqual([[['name', 'city']]]);
+        });
+
+        it('keeps alwaysVisible columns in the reset set, even when they are not default-visible', async () => {
+            const wrapper = mountTable({
+                cols: [
+                    ...columns,
+                    { key: 'pinned', label: 'Fix', alwaysVisible: true, defaultVisible: false },
+                ],
+                visibleKeys: ['name', 'city', 'note'],
+            });
+            await openMenu(wrapper);
+            await pressElement(inDocument('column-menu-reset'));
+
+            expect(wrapper.emitted('update:visibleKeys')).toEqual([[['name', 'city', 'pinned']]]);
+        });
+    });
+
+    describe('toolbar', () => {
+        const triggerSelector = '[data-testid="column-menu-trigger"]';
+
+        it('renders the ColumnMenu in its own toolbar by default', () => {
+            const wrapper = mountTable();
+
+            expect(wrapper.find('[data-testid="custom-toolbar"]').exists()).toBe(false);
+            expect(wrapper.findAll(triggerSelector)).toHaveLength(1);
+            expect(
+                wrapper.get('[data-testid="data-table-toolbar"]').find(triggerSelector).exists(),
+            ).toBe(true);
+        });
+
+        it('renders the caller toolbar slot, with the ColumnMenu inline, instead of the default', () => {
+            const wrapper = mountTable({ toolbar: { placeMenu: true } });
+
+            const custom = wrapper.get('[data-testid="custom-toolbar"]');
+            expect(custom.find('[data-testid="custom-filter"]').exists()).toBe(true);
+            // The ColumnMenu sits in the caller's row, next to its filter, and is not duplicated.
+            expect(custom.find(triggerSelector).exists()).toBe(true);
+            expect(wrapper.findAll(triggerSelector)).toHaveLength(1);
+            // The slot lives inside the table's toolbar region, above the table.
+            expect(wrapper.get('[data-testid="data-table-toolbar"]').element).toBe(
+                custom.element.parentElement,
+            );
+        });
+
+        it('renders no ColumnMenu when the caller toolbar does not place it', () => {
+            const wrapper = mountTable({ toolbar: { placeMenu: false } });
+
+            expect(wrapper.find('[data-testid="custom-filter"]').exists()).toBe(true);
+            expect(wrapper.find(triggerSelector).exists()).toBe(false);
+        });
+
+        it('wires the inline ColumnMenu to update:visibleKeys', async () => {
+            const wrapper = mountTable({
+                toolbar: { placeMenu: true },
+                visibleKeys: ['name', 'city'],
+            });
+            await pressElement(wrapper.get(triggerSelector).element);
+            await pressElement(inDocument('column-menu-option-note'));
+
+            expect(wrapper.emitted('update:visibleKeys')).toEqual([[['name', 'city', 'note']]]);
+        });
+
+        it('resets to the default-visible set from the inline ColumnMenu', async () => {
+            const wrapper = mountTable({
+                toolbar: { placeMenu: true },
+                cols: [
+                    ...columns,
+                    { key: 'pinned', label: 'Fix', alwaysVisible: true, defaultVisible: false },
+                ],
+                visibleKeys: ['name', 'city', 'note'],
+            });
+            await pressElement(wrapper.get(triggerSelector).element);
+            await pressElement(inDocument('column-menu-reset'));
+
+            expect(wrapper.emitted('update:visibleKeys')).toEqual([[['name', 'city', 'pinned']]]);
+        });
+
+        it.each([
+            ['default', undefined],
+            ['slot', { placeMenu: true }],
+        ])(
+            'keeps the ColumnMenu panel open when props change (%s toolbar)',
+            async (_name, toolbar) => {
+                const wrapper = mountTable({ toolbar, visibleKeys: ['name', 'city'] });
+                await pressElement(wrapper.get(triggerSelector).element);
+                expect(inDocument('column-menu-panel')).not.toBeNull();
+
+                // A re-render of the table (new rows, new visible keys) must not remount the menu.
+                await wrapper.setProps({ visibleKeys: ['name', 'city', 'note'], rows: [] });
+
+                await flushPromises();
+
+                expect(inDocument('column-menu-panel')).not.toBeNull();
+                expect(inDocument('column-menu-option-note')!.getAttribute('data-state')).toBe(
+                    'checked',
+                );
+            },
+        );
+    });
+
+    /**
+     * `flush`: the table runs to its container's edges. The toolbar keeps the container's
+     * gutter, the rows and the pinned actions cell reach the edge, and the actions cell stays
+     * put while wide columns scroll sideways.
+     */
+    describe('flush', () => {
+        it('keeps the plain layout by default', () => {
+            const wrapper = mountTable({ withActions: true });
+
+            expect(wrapper.get('[data-testid="data-table-toolbar"]').classes()).not.toContain(
+                'px-4',
+            );
+            expect(wrapper.get('[data-actions-cell]').classes()).not.toContain('sticky');
+        });
+
+        it('gives the toolbar the card gutter and puts a line above the table', () => {
+            const wrapper = mountTable({ flush: true });
+
+            expect(wrapper.get('[data-testid="data-table-toolbar"]').classes()).toContain('px-4');
+            expect(wrapper.get('[data-slot="table-container"]').classes()).toContain('border-t');
+            expect(wrapper.get('thead tr').classes()).toContain('bg-muted/50');
+        });
+
+        it('pins the row menu to the right edge while the columns scroll', () => {
+            const wrapper = mountTable({ flush: true, withActions: true });
+
+            expect(wrapper.get('[data-actions-cell]').classes()).toEqual(
+                expect.arrayContaining(['sticky', 'right-0']),
+            );
+            expect(wrapper.get('[data-testid="data-table-actions-head"]').classes()).toEqual(
+                expect.arrayContaining(['sticky', 'right-0']),
+            );
+        });
+    });
+
+    /**
+     * `groupKey` folds runs of rows with the same key under one header row. The caller
+     * orders the rows so a group is one run (the API sorts by the group first); the table
+     * only draws what it is given.
+     */
+    describe('grouping', () => {
+        const groupedRows: Row[] = [
+            { id: 1, name: 'Ada', city: 'Leeds', note: 'a' },
+            { id: 2, name: 'Bob', city: 'Leeds', note: 'b' },
+            { id: 3, name: 'Cem', city: 'York', note: 'c' },
+        ];
+
+        function mountGrouped(collapsedGroups: (string | number)[] = []) {
+            return mount(DataTable, {
+                props: {
+                    columns,
+                    rows: groupedRows,
+                    rowKey: (row: unknown) => (row as Row).id,
+                    visibleKeys: ['name', 'city'],
+                    sort: null,
+                    groupKey: (row: unknown) => (row as Row).city,
+                    collapsedGroups,
+                },
+                slots: {
+                    ...cellSlots,
+                    group: ({ rows: inGroup, groupKey }: { rows: Row[]; groupKey: string }) =>
+                        h('span', { 'data-testid': `group-label-${groupKey}` }, [
+                            `${groupKey} (${inGroup.length})`,
+                            h('a', { href: '#', 'data-testid': `group-link-${groupKey}` }, 'go'),
+                        ]),
+                } as never,
+            });
+        }
+
+        it('puts one header before each run of rows that share a key', () => {
+            const wrapper = mountGrouped();
+            const order = wrapper
+                .findAll('tbody tr')
+                .map(
+                    (tr) =>
+                        tr.attributes('data-group-key') ?? `row-${tr.attributes('data-row-key')}`,
+                );
+
+            expect(order).toEqual(['Leeds', 'row-1', 'row-2', 'York', 'row-3']);
+            expect(wrapper.get('[data-testid="group-label-Leeds"]').text()).toContain('Leeds (2)');
+        });
+
+        it('asks to collapse a group when its header is clicked, and hides a collapsed one', async () => {
+            const wrapper = mountGrouped();
+
+            await wrapper.get('[data-group-key="Leeds"]').trigger('click');
+            expect(wrapper.emitted('update:collapsedGroups')).toEqual([[['Leeds']]]);
+
+            const collapsed = mountGrouped(['Leeds']);
+            expect(collapsed.find('[data-row-key="1"]').exists()).toBe(false);
+            expect(collapsed.find('[data-row-key="3"]').exists()).toBe(true);
+            expect(
+                collapsed.get('[data-group-key="Leeds"] button').attributes('aria-expanded'),
+            ).toBe('false');
+        });
+
+        it('leaves a click on a link inside the header to the link', async () => {
+            const wrapper = mountGrouped();
+
+            await wrapper.get('[data-testid="group-link-Leeds"]').trigger('click');
+
+            expect(wrapper.emitted('update:collapsedGroups')).toBeUndefined();
+        });
+
+        it('draws no headers without a groupKey', () => {
+            const wrapper = mountTable();
+
+            expect(wrapper.find('[data-group-key]').exists()).toBe(false);
+        });
+    });
+
+    describe('actions column', () => {
+        it('renders the actions slot in a trailing cell of every row', () => {
+            const wrapper = mountTable({ withActions: true });
+
+            const headers = wrapper.findAll('thead th');
+            expect(headers).toHaveLength(3);
+            // The trailing header has no sort button.
+            expect(headers[2]!.find('[data-testid="sortable-head-button"]').exists()).toBe(false);
+
+            const bodyRows = wrapper.findAll('tbody tr');
+            for (const [index, row] of bodyRows.entries()) {
+                const cells = row.findAll('td');
+                expect(cells).toHaveLength(3);
+                expect(cells[2]!.get('[data-testid="row-action"]').text()).toBe(
+                    `Edit ${rows[index]!.name}`,
+                );
+            }
+        });
+
+        it('never lists the actions column in the ColumnMenu', async () => {
+            const wrapper = mountTable({ withActions: true });
+            await pressElement(wrapper.get('[data-testid="column-menu-trigger"]').element);
+
+            const optionKeys = [
+                ...document.querySelectorAll('[data-testid^="column-menu-option-"]'),
+            ].map((el) => el.getAttribute('data-testid')!.replace('column-menu-option-', ''));
+            expect(optionKeys).toEqual(['name', 'city', 'note']);
+            expect(inDocument('column-menu-panel')!.textContent).not.toContain(
+                DEFAULT_UI_LABELS.tableActions,
+            );
+        });
+
+        it('renders no trailing column when the actions slot is not provided', () => {
+            const wrapper = mountTable({ withActions: false });
+
+            expect(wrapper.findAll('thead th')).toHaveLength(2);
+            expect(wrapper.findAll('tbody tr')[0]!.findAll('td')).toHaveLength(2);
+        });
+    });
+
+    describe('empty and loading states', () => {
+        it('shows the empty text, spanning all visible columns, when there are no rows', () => {
+            const wrapper = mountTable({ rows: [], emptyText: 'No bikes on the bench.' });
+
+            const empty = wrapper.get('[data-testid="data-table-empty"]');
+            expect(empty.text()).toBe('No bikes on the bench.');
+            expect(empty.get('td').attributes('colspan')).toBe('2');
+            expect(wrapper.findAll('[data-testid="data-table-row"]')).toHaveLength(0);
+        });
+
+        it('includes the actions column in the empty-state colspan', () => {
+            const wrapper = mountTable({ rows: [], withActions: true });
+
+            expect(wrapper.get('[data-testid="data-table-empty"] td').attributes('colspan')).toBe(
+                '3',
+            );
+        });
+
+        it('says what the contract says when no emptyText is given', () => {
+            const wrapper = mountTable({ rows: [] });
+            expect(wrapper.get('[data-testid="data-table-empty"]').text()).toBe(
+                DEFAULT_UI_LABELS.tableEmpty,
+            );
+        });
+
+        it('takes the empty text from the contract in force, and a prop still beats it', () => {
+            const Host = defineComponent({
+                props: { emptyText: { type: String, default: undefined } },
+                setup(props) {
+                    provideUiLabels({ tableEmpty: 'Nothing on the bench' });
+                    return () =>
+                        h(DataTable as Component, {
+                            columns,
+                            rows: [],
+                            rowKey: (row: unknown) => (row as Row).id,
+                            visibleKeys: ['name'],
+                            sort: null,
+                            emptyText: props.emptyText,
+                        });
+                },
+            });
+            expect(mount(Host).get('[data-testid="data-table-empty"]').text()).toBe(
+                'Nothing on the bench',
+            );
+            expect(
+                mount(Host, { props: { emptyText: 'Try another filter' } })
+                    .get('[data-testid="data-table-empty"]')
+                    .text(),
+            ).toBe('Try another filter');
+        });
+
+        // The column menu never lets the last column go, but `visibleKeys` is the caller's
+        // (a stale stored preference can name nothing that exists), and a table that draws
+        // rows of no cells has collapsed to nothing with no way to say why.
+        describe('with every column hidden', () => {
+            const hidden = { visibleKeys: [] as string[] };
+
+            it('still renders, and says it is empty instead of drawing cell-less rows', () => {
+                const wrapper = mountTable(hidden);
+
+                expect(wrapper.get('[data-testid="data-table-empty"]').text()).toBe(
+                    DEFAULT_UI_LABELS.tableEmpty,
+                );
+                expect(wrapper.findAll('[data-testid="data-table-row"]')).toHaveLength(0);
+                expect(wrapper.find('table').exists()).toBe(true);
+                expect(
+                    wrapper.get('[data-testid="data-table-empty"] td').attributes('colspan'),
+                ).toBe('1');
+            });
+
+            it('spans the leading caret and the trailing actions that are still drawn', () => {
+                const wrapper = mountTable({ ...hidden, withActions: true, withExpanded: true });
+
+                expect(
+                    wrapper.get('[data-testid="data-table-empty"] td').attributes('colspan'),
+                ).toBe('2');
+                expect(wrapper.findAll('[data-testid="data-table-row"]')).toHaveLength(0);
+            });
+
+            it('keeps the column menu, so the columns can be brought back', async () => {
+                const wrapper = mountTable(hidden);
+                await pressElement(wrapper.get('[data-testid="column-menu-trigger"]').element);
+                await pressElement(inDocument('column-menu-option-name'));
+
+                expect(wrapper.emitted('update:visibleKeys')).toEqual([[['name']]]);
+            });
+
+            it('keeps an always-visible column, so the table is not empty then', () => {
+                const wrapper = mountTable({
+                    ...hidden,
+                    cols: [...columns, { key: 'pinned', label: 'Fix', alwaysVisible: true }],
+                });
+
+                expect(wrapper.find('[data-testid="data-table-empty"]').exists()).toBe(false);
+                expect(wrapper.findAll('[data-testid="data-table-row"]')).toHaveLength(2);
+            });
+
+            it('still says the table is loading on a first load', () => {
+                const wrapper = mountTable({ ...hidden, rows: [], loading: true });
+
+                expect(wrapper.find('[data-testid="data-table-empty"]').exists()).toBe(false);
+                expect(wrapper.get('[data-testid="data-table-loading"]').text()).toContain(
+                    DEFAULT_UI_LABELS.tableLoading,
+                );
+            });
+
+            it('draws no group headers over rows it does not draw', () => {
+                const wrapper = mount(DataTable, {
+                    props: {
+                        columns,
+                        rows,
+                        rowKey: (row: unknown) => (row as Row).id,
+                        visibleKeys: [],
+                        sort: null,
+                        groupKey: (row: unknown) => (row as Row).city,
+                    },
+                });
+                expect(wrapper.find('[data-group-key]').exists()).toBe(false);
+                expect(wrapper.find('[data-testid="data-table-empty"]').exists()).toBe(true);
+            });
+        });
+
+        it('does not show the empty state while rows are present', () => {
+            const wrapper = mountTable();
+
+            expect(wrapper.find('[data-testid="data-table-empty"]').exists()).toBe(false);
+        });
+
+        it("shows the spinner and the contract's loading text on first load", () => {
+            const wrapper = mountTable({ rows: [], loading: true, emptyText: 'Nothing here' });
+
+            expect(wrapper.find('[data-testid="data-table-empty"]').exists()).toBe(false);
+            const loading = wrapper.get('[data-testid="data-table-loading"]');
+            const status = loading.get('[data-slot="table-empty"]');
+            expect(status.attributes('role')).toBe('status');
+            expect(status.attributes('data-state')).toBe('loading');
+            expect(loading.text()).toContain(DEFAULT_UI_LABELS.tableLoading);
+            expect(loading.find('[aria-hidden="true"]').exists()).toBe(true);
+            expect(loading.get('td').attributes('colspan')).toBe('2');
+            expect(wrapper.find('[data-testid="data-table-progress"]').exists()).toBe(false);
+            expect(wrapper.text()).not.toContain('Nothing here');
+        });
+
+        it('shows the progress bar and keeps rows on reload', () => {
+            const wrapper = mountTable({ loading: true, withActions: true });
+
+            expect(wrapper.findAll('[data-testid="data-table-row"]')).toHaveLength(2);
+            expect(wrapper.find('[data-testid="data-table-loading"]').exists()).toBe(false);
+            expect(wrapper.get('table').attributes('aria-busy')).toBe('true');
+
+            const progress = wrapper.get('[data-testid="data-table-progress"]');
+            expect(progress.attributes('role')).toBe('progressbar');
+            expect(progress.attributes('aria-label')).toBe(DEFAULT_UI_LABELS.tableLoading);
+            // Directly under the header row, spanning every column.
+            const cell = progress.element.closest('td');
+            expect(cell?.getAttribute('colspan')).toBe('3');
+            expect(cell?.closest('thead')).not.toBeNull();
+        });
+
+        it('shows neither when not loading', () => {
+            const wrapper = mountTable();
+
+            expect(wrapper.find('[data-testid="data-table-loading"]').exists()).toBe(false);
+            expect(wrapper.find('[data-testid="data-table-progress"]').exists()).toBe(false);
+        });
+
+        it('uses a provided label', () => {
+            const Host = defineComponent({
+                props: { withRows: { type: Boolean, default: false } },
+                setup(props) {
+                    provideUiLabels({ tableLoading: 'Loading…' });
+                    return () =>
+                        h(DataTable as Component, {
+                            columns,
+                            rows: props.withRows ? rows : [],
+                            rowKey: (row: unknown) => (row as Row).id,
+                            visibleKeys: ['name'],
+                            sort: null,
+                            loading: true,
+                        });
+                },
+            });
+            const first = mount(Host);
+            expect(first.get('[data-testid="data-table-loading"]').text()).toContain('Loading…');
+
+            const reload = mount(Host, { props: { withRows: true } });
+            expect(reload.get('[data-testid="data-table-progress"]').attributes('aria-label')).toBe(
+                'Loading…',
+            );
+        });
+
+        it('loadingText prop wins', () => {
+            const first = mountTable({ rows: [], loading: true, loadingText: 'Please wait' });
+            expect(first.get('[data-testid="data-table-loading"]').text()).toContain('Please wait');
+
+            const reload = mountTable({ loading: true, loadingText: 'Please wait' });
+            expect(reload.get('[data-testid="data-table-progress"]').attributes('aria-label')).toBe(
+                'Please wait',
+            );
+        });
+
+        it('is not busy when idle', () => {
+            const wrapper = mountTable();
+
+            expect(wrapper.get('table').attributes('aria-busy')).toBeUndefined();
+        });
+    });
+
+    describe('row activation', () => {
+        it('emits rowActivate with the row when a data cell is clicked', async () => {
+            const wrapper = mountTable({ rowActivatable: true });
+            await wrapper.get('[data-testid="name-cell"]').trigger('click');
+            expect(wrapper.emitted('rowActivate')).toEqual([[rows[0]]]);
+        });
+
+        it('marks activatable rows with a pointer cursor', () => {
+            const wrapper = mountTable({ rowActivatable: true });
+            expect(wrapper.get('[data-testid="data-table-row"]').classes()).toContain(
+                'cursor-pointer',
+            );
+        });
+
+        it('does not emit or show a pointer cursor when rowActivatable is off (default)', async () => {
+            const wrapper = mountTable();
+            await wrapper.get('[data-testid="name-cell"]').trigger('click');
+            expect(wrapper.emitted('rowActivate')).toBeUndefined();
+            expect(wrapper.get('[data-testid="data-table-row"]').classes()).not.toContain(
+                'cursor-pointer',
+            );
+        });
+
+        it('ignores clicks on the actions cell and its controls', async () => {
+            const wrapper = mountTable({ rowActivatable: true, withActions: true });
+            // The kebab/edit control inside the actions cell keeps its own behaviour.
+            await wrapper.get('[data-testid="row-action"]').trigger('click');
+            // The empty part of the actions cell does not open the row either.
+            await wrapper.get('td[data-actions-cell]').trigger('click');
+            expect(wrapper.emitted('rowActivate')).toBeUndefined();
+        });
+
+        it('ignores a click on a link inside a data cell so the link navigates instead', async () => {
+            const wrapper = mount(DataTable, {
+                props: {
+                    columns,
+                    rows,
+                    rowKey: (row: unknown) => (row as Row).id,
+                    visibleKeys: ['name', 'city'],
+                    sort: null,
+                    rowActivatable: true,
+                },
+                slots: {
+                    'cell:name': ({ row }: { row: Row }) =>
+                        h('a', { href: '#', 'data-testid': 'name-link' }, row.name),
+                    'cell:city': ({ row }: { row: Row }) => h('span', row.city),
+                } as never,
+            });
+            await wrapper.get('[data-testid="name-link"]').trigger('click');
+            expect(wrapper.emitted('rowActivate')).toBeUndefined();
+        });
+    });
+
+    it('exposes the row key on each body row', () => {
+        const wrapper = mountTable();
+
+        expect(
+            wrapper
+                .findAll('[data-testid="data-table-row"]')
+                .map((r) => r.attributes('data-row-key')),
+        ).toEqual(['1', '2']);
+    });
+
+    describe('expandable rows', () => {
+        const panels = (wrapper: ReturnType<typeof mountTable>) =>
+            wrapper
+                .findAll('[data-testid="data-table-expanded"]')
+                .map((r) => r.attributes('data-row-key'));
+        const toggle = (wrapper: ReturnType<typeof mountTable>, id: number) =>
+            wrapper.get(`[data-testid="data-table-expand-${id}"]`);
+
+        it('adds nothing at all without an expanded slot', () => {
+            const wrapper = mountTable();
+
+            expect(wrapper.find('[data-testid="data-table-expand-1"]').exists()).toBe(false);
+            expect(panels(wrapper)).toEqual([]);
+            // No leading column either: the header is still just the two visible ones.
+            expect(wrapper.findAll('thead th')).toHaveLength(2);
+        });
+
+        it('renders a panel only for the keys it was given', () => {
+            const wrapper = mountTable({ withExpanded: true, expandedKeys: [2] });
+
+            expect(panels(wrapper)).toEqual(['2']);
+            expect(wrapper.find('[data-testid="panel-2"]').exists()).toBe(true);
+            expect(wrapper.find('[data-testid="panel-1"]').exists()).toBe(false);
+        });
+
+        it('renders a panel for every expanded key, not just the first', () => {
+            const wrapper = mountTable({ withExpanded: true, expandedKeys: [1, 2] });
+            expect(panels(wrapper)).toEqual(['1', '2']);
+        });
+
+        it('puts the panel directly under its own row', () => {
+            const wrapper = mountTable({ withExpanded: true, expandedKeys: [1] });
+
+            const bodyRows = wrapper.findAll('tbody tr');
+            expect(bodyRows[0]!.attributes('data-testid')).toBe('data-table-row');
+            expect(bodyRows[0]!.attributes('data-row-key')).toBe('1');
+            expect(bodyRows[1]!.attributes('data-testid')).toBe('data-table-expanded');
+            expect(bodyRows[1]!.attributes('data-row-key')).toBe('1');
+        });
+
+        it('spans the panel across every column, the caret and the actions cell included', () => {
+            const wrapper = mountTable({
+                withExpanded: true,
+                withActions: true,
+                expandedKeys: [1],
+            });
+
+            // 2 visible columns + caret + actions.
+            expect(wrapper.findAll('thead th')).toHaveLength(4);
+            expect(
+                wrapper.get('[data-testid="data-table-expanded"] td').attributes('colspan'),
+            ).toBe('4');
+        });
+
+        it('asks for a key to be added when a collapsed row is toggled', async () => {
+            const wrapper = mountTable({ withExpanded: true, expandedKeys: [2] });
+
+            await toggle(wrapper, 1).trigger('click');
+
+            expect(
+                wrapper.emitted<[(string | number)[]]>('update:expandedKeys')!.at(-1)![0],
+            ).toEqual([2, 1]);
+        });
+
+        it('asks for a key to be removed when an expanded row is toggled', async () => {
+            const wrapper = mountTable({ withExpanded: true, expandedKeys: [1, 2] });
+
+            await toggle(wrapper, 1).trigger('click');
+
+            expect(
+                wrapper.emitted<[(string | number)[]]>('update:expandedKeys')!.at(-1)![0],
+            ).toEqual([2]);
+        });
+
+        it('says whether a row is expanded, and which panel the caret controls', () => {
+            const wrapper = mountTable({ withExpanded: true, expandedKeys: [1] });
+
+            expect(toggle(wrapper, 1).attributes('aria-expanded')).toBe('true');
+            expect(toggle(wrapper, 2).attributes('aria-expanded')).toBe('false');
+            const controls = toggle(wrapper, 1).attributes('aria-controls');
+            expect(wrapper.get('[data-testid="data-table-expanded"]').attributes('id')).toBe(
+                controls,
+            );
+        });
+
+        // jsdom turns no key press into a click, so a keyboard claim cannot be driven here; what
+        // makes the caret keyboard-activable in a browser is that it is a real, typed button.
+        it('draws the caret as a real button, which is what lets the keyboard reach it', async () => {
+            const wrapper = mountTable({ withExpanded: true, expandedKeys: [] });
+
+            expect(toggle(wrapper, 1).element.tagName).toBe('BUTTON');
+            expect(toggle(wrapper, 1).attributes('type')).toBe('button');
+            await toggle(wrapper, 1).trigger('click');
+
+            expect(
+                wrapper.emitted<[(string | number)[]]>('update:expandedKeys')!.at(-1)![0],
+            ).toEqual([1]);
+        });
+
+        // The caret sits inside the row, so without this a click on it would toggle twice.
+        it('does not also activate the row when the caret is clicked', async () => {
+            const wrapper = mountTable({
+                withExpanded: true,
+                rowActivatable: true,
+                expandedKeys: [],
+            });
+
+            await toggle(wrapper, 1).trigger('click');
+
+            expect(wrapper.emitted('rowActivate')).toBeUndefined();
+        });
+
+        it('does not activate the row when something inside the panel is clicked', async () => {
+            const wrapper = mountTable({
+                withExpanded: true,
+                rowActivatable: true,
+                expandedKeys: [1],
+            });
+
+            await wrapper.get('[data-testid="panel-link-1"]').trigger('click');
+
+            expect(wrapper.emitted('rowActivate')).toBeUndefined();
+        });
+
+        it('drops the divider under an open row, so its panel reads as part of it', () => {
+            const wrapper = mountTable({ withExpanded: true, expandedKeys: [1] });
+            const [open, closed] = wrapper.findAll('[data-testid="data-table-row"]');
+
+            expect(open!.classes()).toContain('border-b-0');
+            expect(closed!.classes()).not.toContain('border-b-0');
+        });
+
+        it('collapses everything on Escape', async () => {
+            const wrapper = mountTable({ withExpanded: true, expandedKeys: [1, 2] });
+
+            await wrapper.get('[data-testid="panel-link-1"]').trigger('keydown', {
+                key: 'Escape',
+            });
+
+            expect(
+                wrapper.emitted<[(string | number)[]]>('update:expandedKeys')!.at(-1)![0],
+            ).toEqual([]);
+        });
+
+        it('says nothing on Escape when nothing is expanded', async () => {
+            const wrapper = mountTable({ withExpanded: true, expandedKeys: [] });
+
+            await wrapper
+                .get('[data-testid="data-table-row"]')
+                .trigger('keydown', { key: 'Escape' });
+
+            expect(wrapper.emitted('update:expandedKeys')).toBeUndefined();
+        });
+
+        // One Escape does one thing. A table inside a Dialog collapsed its rows AND closed the
+        // dialog on a single key, because the handler acted and let the event carry on.
+        it('stops Escape where it acted, and lets it pass where it did not', async () => {
+            const escape = () =>
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+
+            const open = mountTable({ withExpanded: true, expandedKeys: [1, 2] });
+            // The element the table is mounted into stands in for whatever encloses it.
+            const around: HTMLElement | null = open.element.parentElement;
+            expect(around, 'the table has an ancestor to propagate to').not.toBeNull();
+            const reached: string[] = [];
+            around!.addEventListener('keydown', (event: KeyboardEvent) => reached.push(event.key));
+
+            open.get('[data-testid="panel-link-1"]').element.dispatchEvent(escape());
+            await flushPromises();
+            expect(open.emitted<[(string | number)[]]>('update:expandedKeys')!.at(-1)![0]).toEqual(
+                [],
+            );
+            expect(reached).toEqual([]);
+
+            // With nothing open the key is not the table's, so it has to reach the enclosure.
+            const shut = mountTable({ withExpanded: true, expandedKeys: [] });
+            const outside: HTMLElement | null = shut.element.parentElement;
+            expect(outside, 'the second table has an ancestor to propagate to').not.toBeNull();
+            const passed: string[] = [];
+            outside!.addEventListener('keydown', (event: KeyboardEvent) => passed.push(event.key));
+
+            shut.get('[data-testid="data-table-row"]').element.dispatchEvent(escape());
+            await flushPromises();
+            expect(shut.emitted('update:expandedKeys')).toBeUndefined();
+            expect(passed).toEqual(['Escape']);
+        });
+
+        it('leaves a key for a row that is no longer in the list alone', async () => {
+            // Paging away and back must not silently drop someone else's state.
+            const wrapper = mountTable({ withExpanded: true, expandedKeys: [99] });
+
+            expect(panels(wrapper)).toEqual([]);
+            await toggle(wrapper, 1).trigger('click');
+            expect(
+                wrapper.emitted<[(string | number)[]]>('update:expandedKeys')!.at(-1)![0],
+            ).toEqual([99, 1]);
+        });
+    });
+
+    describe('wording', () => {
+        it('names the caret column and the actions column from the contract, for a reader only', () => {
+            const wrapper = mountTable({ withActions: true, withExpanded: true });
+            const heads = wrapper.findAll('thead th');
+
+            expect(heads[0]!.get('.sr-only').text()).toBe(DEFAULT_UI_LABELS.tableExpandRow);
+            expect(wrapper.get('[data-testid="data-table-actions-head"] .sr-only').text()).toBe(
+                DEFAULT_UI_LABELS.tableActions,
+            );
+        });
+
+        it('names each row caret for the action it would take, from the contract', () => {
+            const wrapper = mountTable({ withExpanded: true, expandedKeys: [1] });
+
+            expect(
+                wrapper.get('[data-testid="data-table-expand-1"]').attributes('aria-label'),
+            ).toBe(DEFAULT_UI_LABELS.tableCollapseRow);
+            expect(
+                wrapper.get('[data-testid="data-table-expand-2"]').attributes('aria-label'),
+            ).toBe(DEFAULT_UI_LABELS.tableExpandRow);
+        });
+
+        it('names each group caret for the action it would take, from the contract', () => {
+            const wrapper = mount(DataTable, {
+                props: {
+                    columns,
+                    rows,
+                    rowKey: (row: unknown) => (row as Row).id,
+                    visibleKeys: ['name'],
+                    sort: null,
+                    groupKey: (row: unknown) => (row as Row).city,
+                    collapsedGroups: ['Leeds'],
+                },
+                slots: cellSlots as never,
+            });
+
+            expect(wrapper.get('[data-group-key="Leeds"] button').attributes('aria-label')).toBe(
+                DEFAULT_UI_LABELS.tableExpandGroup,
+            );
+            expect(wrapper.get('[data-group-key="York"] button').attributes('aria-label')).toBe(
+                DEFAULT_UI_LABELS.tableCollapseGroup,
+            );
+        });
+
+        it('takes all of it from the contract in force', () => {
+            const Host = defineComponent({
+                setup() {
+                    provideUiLabels({
+                        tableExpandRow: 'Open',
+                        tableCollapseRow: 'Shut',
+                        tableActions: 'Row tools',
+                    });
+                    return () =>
+                        h(
+                            DataTable as Component,
+                            {
+                                columns,
+                                rows,
+                                rowKey: (row: unknown) => (row as Row).id,
+                                visibleKeys: ['name'],
+                                sort: null,
+                                expandedKeys: [1],
+                            },
+                            {
+                                actions: () => h('span'),
+                                expanded: () => h('div'),
+                                'cell:name': ({ row }: { row: Row }) => h('b', row.name),
+                            },
+                        );
+                },
+            });
+            const wrapper = mount(Host);
+
+            expect(
+                wrapper.get('[data-testid="data-table-expand-1"]').attributes('aria-label'),
+            ).toBe('Shut');
+            expect(
+                wrapper.get('[data-testid="data-table-expand-2"]').attributes('aria-label'),
+            ).toBe('Open');
+            expect(wrapper.get('[data-testid="data-table-actions-head"]').text()).toBe('Row tools');
+        });
+    });
+
+    describe('glyph slots', () => {
+        it('passes expand-icon on to every row caret and every group caret', () => {
+            const wrapper = mount(DataTable, {
+                props: {
+                    columns,
+                    rows,
+                    rowKey: (row: unknown) => (row as Row).id,
+                    visibleKeys: ['name'],
+                    sort: null,
+                    groupKey: (row: unknown) => (row as Row).city,
+                },
+                slots: {
+                    ...cellSlots,
+                    expanded: () => h('div'),
+                    'expand-icon': () => h('i', { 'data-glyph': 'caret' }),
+                } as never,
+            });
+
+            // Two rows and two groups, each with the caller's glyph and not the drawn one.
+            expect(wrapper.findAll('[data-glyph="caret"]')).toHaveLength(4);
+            expect(wrapper.findAll('tbody svg')).toHaveLength(0);
+        });
+
+        it('passes the column menu its glyph slots', async () => {
+            const wrapper = mount(DataTable, {
+                attachTo: document.body,
+                props: {
+                    columns,
+                    rows,
+                    rowKey: (row: unknown) => (row as Row).id,
+                    visibleKeys: ['name'],
+                    sort: null,
+                },
+                slots: {
+                    ...cellSlots,
+                    'columns-icon': () => h('i', { 'data-glyph': 'columns' }),
+                    'chevron-icon': () => h('i', { 'data-glyph': 'chevron' }),
+                    'search-icon': () => h('i', { 'data-glyph': 'search' }),
+                } as never,
+            });
+            mounted.push(wrapper);
+            await pressElement(wrapper.get('[data-testid="column-menu-trigger"]').element);
+
+            for (const glyph of ['columns', 'chevron', 'search']) {
+                expect(document.querySelector(`[data-glyph="${glyph}"]`), glyph).not.toBeNull();
+            }
+        });
+    });
+});

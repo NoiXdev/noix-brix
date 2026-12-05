@@ -1,0 +1,560 @@
+<script setup lang="ts">
+import { resolveGroupOrder, searchIcons, useUiLabels } from '@noix/brix-core';
+import type { IconEntry, IconGroup, UiLabels } from '@noix/brix-core';
+import { computed, nextTick, ref, useAttrs, useId, useTemplateRef, watch } from 'vue';
+import type { HTMLAttributes } from 'vue';
+import { cn } from '../../lib/cn';
+import { ChevronDownIcon, SearchIcon, XIcon } from '../icon';
+import { Label } from '../label';
+import { PopoverPanel } from '../popover-panel';
+
+/**
+ * A symbol field: the chosen symbol in the field, and a panel with a search field above the
+ * symbols, which are laid out in GROUPS, each under its own heading, with an entry for no
+ * symbol at the bottom. The model is the symbol itself, and `''` for none. It is stored as the
+ * character because every consumer can then render it as text, without an icon font, and the
+ * catalogue can grow or shrink without a migration.
+ *
+ * GROUPS, NOT ONE GRID. 190 symbols in a single grid is not browsable, and the
+ * headings are what make it so: someone who wants a ball scans ten headings, not 190
+ * cells. Each group has its own grid of six columns of 44px cells. Six and 44 are not arbitrary:
+ * 44px is the touch target, and these are picked on a phone, and six cells and their gaps are
+ * what fits the panel's width at that size (eight would leave cells too small to hit). The
+ * wording of every heading is a key of the labels contract, so the catalogue's language decides
+ * it; `iconCatalogue` carries only identifiers.
+ *
+ * THE PANEL is the `PopoverPanel` shell, named by its trigger. The trigger is the whole field,
+ * and its own `aria-label` composes the action with the field's label ("Choose a symbol,
+ * Category symbol"), so two pickers on one form open panels that are announced differently. It
+ * is the trigger's own `aria-label`, not an `aria-labelledby` pointing at the label: the panel
+ * reaches the trigger by `aria-labelledby`, and a name computed through one reference ignores
+ * the second. What the field shows is attached to the trigger as its description.
+ *
+ * FOCUS LANDS IN THE SEARCH FIELD (the first thing the panel can focus) and stays there; no symbol
+ * is a tab stop. With this many symbols, one tab stop each (or even one roving stop) would mean
+ * tabbing through the grid to get past the field. The active symbol is announced through `aria-activedescendant` instead, the usual
+ * pattern for a search field with a list beside it, which also lets someone keep typing
+ * without fetching focus back. The panel therefore holds exactly two tab stops, the search
+ * field and the entry for no symbol, and Tab leaves it after the second. The options are not
+ * buttons for the same reason: a mouse press on one is kept off the focus, so the search field
+ * never loses it.
+ *
+ * KEYBOARD. Left and Right move one symbol, Up and Down move six, Enter picks the active one,
+ * and moving picks nothing. THE VERTICAL MOVE IS EXACT INSIDE A GROUP AND APPROXIMATE ACROSS A
+ * BOUNDARY, and that was a trade taken knowingly. Every group is its own grid, and a group's
+ * length is rarely a multiple of six, so each boundary shifts the columns: "six along the flat
+ * list" is exactly one row inside a group and only about one row where the cursor crosses into
+ * the next. One global grid would make Up and Down exact everywhere, at the price of the
+ * headings, and the headings are what make the symbols browsable at all. Left and Right are
+ * exact everywhere, because the flat list the keyboard walks is derived from what is rendered.
+ *
+ * A SYMBOL THE CATALOGUE DOES NOT HOLD (stored by an older version, or by a consumer's own
+ * data) is shown as chosen, in a group of its own at the top headed "Currently chosen", marked
+ * selected, and "No symbol" clears it. That group is shown while the query is empty, and the
+ * chosen symbol is taken out of the group it would otherwise sit in; while a query is typed the
+ * group is not shown and the chosen symbol is marked where it is found.
+ *
+ * WORDING comes from the labels contract (`iconPickerChoose`, `iconPickerSearch`,
+ * `iconPickerCurrent`, `iconPickerNone`, and one `iconPickerGroup<Name>` per group, plus
+ * `noMatches`); `labels` overrides member by member and the rest keep the contract's. Search
+ * matches the catalogue's keys and the group names in use.
+ *
+ * SEARCH IN ANOTHER LANGUAGE is the `searchNames` prop (a symbol mapped to more search terms), not
+ * contract keys: 190 symbols times every language is a translation file wearing a
+ * contract's clothes, and every consumer would carry it whether or not it opens the picker. The
+ * terms ADD to the built-in English keys, so a symbol left out still matches its English key.
+ *
+ * THE CHOSEN CELL carries its own ink: `aria-selected:bg-primary` is paired with
+ * `aria-selected:text-primary-foreground`, and the pair is not decoration. Without the second the
+ * cell kept the panel's inherited ink on a `--primary` ground, which measured 1.42 to 3.00
+ * (2.12 kingfisher light, 1.85 graphite light), and an emoji hides that only because a glyph is
+ * not drawn in the text colour. A stored symbol the catalogue does not hold can be a letter or a
+ * star, which are. With the ink set, `--primary-foreground` on `--primary` reads, over the six
+ * theme and mode pairs, each by compositing the computed colours through a canvas in that
+ * appearance:
+ *
+ *   light:  kingfisher 9.34  graphite 9.65  noix 5.79
+ *   dark:   kingfisher 9.63  graphite 6.23  noix 6.05
+ *
+ * The contrast walk reads text ink, not an emoji's glyph, so it cannot confirm this on the
+ * playground page; the figures were taken by hand from the painted cell. The cell's outline
+ * (`--ring`) and the keyboard's active ring, and the `:hover` wash, are NOT measured.
+ *
+ * THE LAYOUT, MEASURED on the running page rather than argued from its classes: eleven groups
+ * (ten and the synthetic one), 12px between one group and the next, cells 44 by 44, and six to a
+ * row (the first row's left edges are 46px apart, then the seventh wraps back to the first).
+ *
+ * YOUR OWN SYMBOLS. `icons` replaces the built-in catalogue and `groupOrder` orders its groups
+ * (see the props). Both default to what ships, so a form that sets neither is unchanged. A
+ * consumer's group takes its heading from the labels contract where its identifier is one of the
+ * built-in ones and is headed by the identifier itself everywhere else.
+ *
+ * THE SEARCH FIELD KEEPS ITS CARET. Left and Right walk the grid only when the caret is collapsed
+ * at the matching end of the text (at the start for Left, at the end for Right), and any chord
+ * (Shift, Ctrl, Alt, Meta) is left to the field, so a mistyped query can be stepped back through
+ * and a word can be selected. Up and Down walk the grid from anywhere. The result is
+ * asymmetric once a query is typed, on purpose: Right walks the grid from the end of the text,
+ * while Left moves the caret back until it reaches the start and only then walks the grid, and
+ * Home and End are the field's own.
+ *
+ * THE GLYPHS are slots (ADR 0013): `chevron-icon` (the field's), `search-icon` and `clear-icon`
+ * (the "No symbol" entry). The active cell's ring is drawn whenever a cell is active and is not
+ * gated on `focus-visible`: focus lands on the search field from a programmatic `.focus()`, which
+ * sets no `:focus-visible` (CLAUDE.md, "Measuring this system in a browser"), and the colour
+ * picker agrees.
+ *
+ * CONTRAST of the search field's edge, MEASURED with `packages/tokens/src/contrast.ts` over the
+ * six theme and mode pairs (kingfisher light and dark, graphite light and dark, noix light and
+ * dark), against the `--popover` it sits on. It is `border-muted-foreground`, the resting edge of
+ * every field in the catalogue; it drew `--input` until a review measured that under 3:1:
+ *
+ *   --muted-foreground on --popover:  4.73 6.91 5.60 7.20 5.54 7.61
+ *   --input on --popover (not drawn): 1.26 1.57 1.28 1.50 1.26 1.66
+ *
+ * Attributes (`id`, `name`, `data-testid`, `aria-*`) land on the trigger, except that an
+ * `aria-label` passed that way does NOT win: the composed name is what the panel inherits, so a
+ * consumer who wants another name changes `label` or `labels.iconPickerChoose`. `class` and `style` on
+ * the outer element. The outer element, its label and the field box carry the `form-field`,
+ * `label` and `input` slots, so a page's density settings reach this field as they reach every
+ * other.
+ */
+defineOptions({ inheritAttrs: false });
+
+/** The contract key that names each group. */
+const GROUP_LABEL = {
+    sport: 'iconPickerGroupSport',
+    events: 'iconPickerGroupEvents',
+    places: 'iconPickerGroupPlaces',
+    office: 'iconPickerGroupOffice',
+    people: 'iconPickerGroupPeople',
+    awards: 'iconPickerGroupAwards',
+    culture: 'iconPickerGroupCulture',
+    food: 'iconPickerGroupFood',
+    nature: 'iconPickerGroupNature',
+    symbols: 'iconPickerGroupSymbols',
+} as const satisfies Record<IconGroup, keyof UiLabels>;
+
+const LABEL_KEYS = [
+    'iconPickerChoose',
+    'iconPickerSearch',
+    'iconPickerCurrent',
+    'iconPickerNone',
+    'noMatches',
+    ...Object.values(GROUP_LABEL),
+] as const;
+
+type IconPickerLabels = Record<(typeof LABEL_KEYS)[number], string>;
+
+const props = withDefaults(
+    defineProps<{
+        /** The symbol itself; `''` for none. */
+        modelValue?: string;
+        label?: string;
+        required?: boolean;
+        disabled?: boolean;
+        /** The error message. It marks the field invalid and is announced with it. */
+        error?: string;
+        /** A line under the field, announced with it. */
+        hint?: string;
+        /** Overrides the wording member by member; the rest keep the contract's. */
+        labels?: Partial<IconPickerLabels>;
+        /**
+         * A symbol mapped to further search terms, which ADD to its built-in English keys. Keys are
+         * compared with the emoji variation selectors (U+FE0E, U+FE0F) removed on both sides, so
+         * `🏋` finds `🏋️`; nothing else is normalised, so copy a symbol from the catalogue rather
+         * than typing a lookalike.
+         */
+        searchNames?: Record<string, readonly string[]>;
+        /**
+         * The symbols on offer, in place of the built-in catalogue. Each carries its own group
+         * identifier and search keys. A group whose identifier is one of the built-in ones takes
+         * its heading from the labels contract; any other group is headed by its identifier, so
+         * name the group as it should read.
+         */
+        icons?: readonly IconEntry[];
+        /**
+         * The order of the groups, top to bottom. A group the symbols use and this leaves out
+         * follows, in the order they first use it. Without `icons` the built-in order applies;
+         * with `icons` and no order, the order of first use does.
+         */
+        groupOrder?: readonly string[];
+        class?: HTMLAttributes['class'];
+    }>(),
+    {
+        modelValue: '',
+        label: undefined,
+        required: false,
+        disabled: false,
+        error: undefined,
+        hint: undefined,
+        labels: undefined,
+        searchNames: undefined,
+        icons: undefined,
+        groupOrder: undefined,
+        class: undefined,
+    },
+);
+
+const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>();
+
+const attrs = useAttrs();
+const contract = useUiLabels();
+
+const text = computed(
+    () =>
+        ({
+            ...Object.fromEntries(LABEL_KEYS.map((key) => [key, contract.value[key]])),
+            // Members given as `undefined` are dropped, not spread: they would blank the contract's word.
+            ...Object.fromEntries(
+                Object.entries(props.labels ?? {}).filter(([, v]) => v !== undefined),
+            ),
+        }) as IconPickerLabels,
+);
+
+/**
+ * The trigger's name is the panel's name (the shell names the panel after it), so on a form
+ * with two of these it carries the field as well as the action. It is the trigger's own
+ * `aria-label`, not an `aria-labelledby` pointing at the label: see the docblock.
+ */
+const triggerName = computed(() =>
+    props.label ? `${text.value.iconPickerChoose}, ${props.label}` : text.value.iconPickerChoose,
+);
+
+/** Cells in a row. Fixed rather than measured, so a vertical move is arithmetic and not geometry. */
+const COLUMNS = 6;
+
+const fallbackId = useId();
+// A function for the reason `triggerAttrs` is one: a `computed` over `attrs` goes stale in production, and
+// a stale id leaves the label pointing at an element that no longer exists.
+function fieldId(): string {
+    return (attrs.id as string | undefined) ?? fallbackId;
+}
+const hintId = `${useId()}-hint`;
+const errorId = `${useId()}-error`;
+const valueId = `${useId()}-value`;
+const listId = useId();
+
+/** What is stored, as it is. An empty or blank value is no symbol. */
+const stored = computed(() => props.modelValue ?? '');
+const isEmpty = computed(() => stored.value.trim() === '');
+
+// --- The panel. ---
+
+const open = ref(false);
+const query = ref('');
+const active = ref(0);
+const list = useTemplateRef<HTMLElement>('list');
+
+const order = computed(() => resolveGroupOrder(props.icons, props.groupOrder));
+/** A group's heading: its word in the labels contract, or its identifier where there is none. */
+function headingFor(group: string): string {
+    return Object.hasOwn(GROUP_LABEL, group) ? text.value[GROUP_LABEL[group as IconGroup]] : group;
+}
+const groupNames = computed(() =>
+    Object.fromEntries(order.value.map((group) => [group, headingFor(group)])),
+);
+const matches = computed(() =>
+    searchIcons(query.value, groupNames.value, props.searchNames, {
+        icons: props.icons,
+        groupOrder: props.groupOrder,
+    }),
+);
+
+interface Section {
+    key: string;
+    heading: string;
+    cells: { entry: IconEntry; index: number }[];
+}
+
+/** Rendered groups: the held symbol first while no query is typed, then each group with matches. */
+const sections = computed<Section[]>(() => {
+    const held =
+        !isEmpty.value && query.value.trim() === ''
+            ? (matches.value.find((entry) => entry.symbol === stored.value) ?? {
+                  symbol: stored.value,
+                  group: 'symbols' as const,
+                  keys: [],
+              })
+            : null;
+    const out: { key: string; heading: string; entries: IconEntry[] }[] = [];
+    if (held) {
+        out.push({ key: 'current', heading: text.value.iconPickerCurrent, entries: [held] });
+    }
+    for (const group of order.value) {
+        const entries = matches.value.filter(
+            (entry) => entry.group === group && entry.symbol !== held?.symbol,
+        );
+        if (entries.length > 0) {
+            out.push({ key: group, heading: headingFor(group), entries });
+        }
+    }
+    let index = 0;
+    return out.map((section) => ({
+        key: section.key,
+        heading: section.heading,
+        cells: section.entries.map((entry) => ({ entry, index: index++ })),
+    }));
+});
+
+/** The list the keyboard walks, in rendered order: derived from the sections, so it cannot drift. */
+const flat = computed(() => sections.value.flatMap((section) => section.cells.map((c) => c.entry)));
+const optionId = (index: number) => `${listId}-${index}`;
+const headingId = (key: string) => `${listId}-group-${key}`;
+
+watch(open, (isOpen) => {
+    if (!isOpen) {
+        return;
+    }
+    query.value = '';
+    active.value = 0;
+});
+
+// The first result is where the keyboard lands, so Enter right after typing picks what was
+// searched for. With no result there is nothing at the index, and Enter does nothing.
+watch(query, () => {
+    active.value = 0;
+});
+
+function pick(next: string): void {
+    // Clearing is judged against what is stored, not against what is shown: a stored value
+    // that is blank still differs from `''`, and "No symbol" must replace it.
+    if (next !== stored.value) {
+        emit('update:modelValue', next);
+    }
+    open.value = false;
+}
+
+async function move(delta: number): Promise<void> {
+    const last = flat.value.length - 1;
+    if (last < 0) {
+        return;
+    }
+    active.value = Math.min(Math.max(active.value + delta, 0), last);
+    await nextTick();
+    list.value?.querySelector<HTMLElement>('[data-active]')?.scrollIntoView?.({ block: 'nearest' });
+}
+
+function onSearchKeydown(event: KeyboardEvent): void {
+    // A chord is the field's own business (select a word, jump to the start, a shortcut).
+    if (event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) {
+        return;
+    }
+    // Left and Right are the field's caret keys: they walk the grid only from where the caret
+    // has nowhere left to go, so a mistyped query can still be stepped back through and fixed.
+    // Up and Down have no meaning in a one-line field and always walk the grid.
+    const input = event.currentTarget as HTMLInputElement;
+    const collapsed = input.selectionStart === input.selectionEnd;
+    switch (event.key) {
+        case 'ArrowRight':
+            if (!collapsed || input.selectionStart !== input.value.length) {
+                return;
+            }
+            void move(1);
+            break;
+        case 'ArrowLeft':
+            if (!collapsed || input.selectionStart !== 0) {
+                return;
+            }
+            void move(-1);
+            break;
+        case 'ArrowDown':
+            void move(COLUMNS);
+            break;
+        case 'ArrowUp':
+            void move(-COLUMNS);
+            break;
+        case 'Enter': {
+            const entry = flat.value[active.value];
+            if (entry) {
+                pick(entry.symbol);
+            }
+            break;
+        }
+        default:
+            return;
+    }
+    event.preventDefault();
+}
+
+// A plain function, not a `computed`: enumerating `useAttrs()` depends on the values of the
+// attributes present when it runs and not on the key set, so a computed would never see a consumer
+// add one later. Measured on Vue 3.5.46, identical in the development and the production build.
+function triggerAttrs(): Record<string, unknown> {
+    return Object.fromEntries(
+        Object.entries(attrs).filter(([key]) => key !== 'style' && key !== 'class'),
+    );
+}
+// Also a function, for the same reason: it reads the attributes.
+function describedBy(): string | undefined {
+    return (
+        [
+            triggerAttrs()['aria-describedby'],
+            valueId,
+            props.hint ? hintId : null,
+            props.error ? errorId : null,
+        ]
+            .filter(Boolean)
+            .join(' ') || undefined
+    );
+}
+</script>
+
+<template>
+    <div
+        data-slot="form-field"
+        :class="cn('grid gap-1.5', props.class)"
+        :style="attrs.style as never"
+    >
+        <Label v-if="props.label" :for="fieldId()">
+            {{ props.label }}
+            <span v-if="props.required" aria-hidden="true" class="text-destructive">*</span>
+        </Label>
+        <!-- The field box is the `input` slot: it is what a page's density settings size. -->
+        <div
+            data-slot="input"
+            :class="
+                cn(
+                    'border-muted-foreground dark:bg-input/30 relative flex h-9 w-full min-w-0 items-center rounded-lg border bg-transparent transition-colors',
+                    'focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2',
+                    'has-[button[aria-invalid=true]]:border-destructive has-[button[aria-invalid=true]]:ring-destructive/20 dark:has-[button[aria-invalid=true]]:ring-destructive/40 has-[button[aria-invalid=true]]:ring-3',
+                    props.disabled && 'bg-input/50 dark:bg-input/80 cursor-not-allowed opacity-50',
+                )
+            "
+        >
+            <PopoverPanel v-model:open="open" :disabled="props.disabled">
+                <template #trigger>
+                    <button
+                        v-bind="triggerAttrs()"
+                        :id="fieldId()"
+                        type="button"
+                        :aria-label="triggerName"
+                        :aria-required="props.required || undefined"
+                        :aria-describedby="describedBy()"
+                        :aria-invalid="
+                            props.error ? 'true' : (triggerAttrs()['aria-invalid'] as never)
+                        "
+                        class="flex h-full w-full min-w-0 items-center gap-2 rounded-lg bg-transparent px-2.5 text-left text-base outline-none disabled:pointer-events-none md:text-sm"
+                    >
+                        <span
+                            :id="valueId"
+                            :class="
+                                cn(
+                                    'flex-1 truncate',
+                                    isEmpty ? 'text-muted-foreground' : 'text-lg leading-none',
+                                )
+                            "
+                        >
+                            {{ isEmpty ? text.iconPickerNone : stored }}
+                        </span>
+                        <slot name="chevron-icon"
+                            ><ChevronDownIcon class="text-muted-foreground"
+                        /></slot>
+                    </button>
+                </template>
+                <template #panel>
+                    <div class="w-[296px] max-w-full">
+                        <div
+                            class="border-muted-foreground bg-background focus-within:ring-ring mx-0.5 mb-2 mt-0.5 flex h-8 items-center gap-2 rounded-[calc(var(--radius)-4px)] border px-2 focus-within:ring-2 focus-within:ring-inset"
+                        >
+                            <slot name="search-icon"
+                                ><SearchIcon class="text-muted-foreground size-3.5 flex-none"
+                            /></slot>
+                            <input
+                                v-model="query"
+                                type="text"
+                                role="combobox"
+                                aria-autocomplete="list"
+                                aria-expanded="true"
+                                autocomplete="off"
+                                spellcheck="false"
+                                :aria-controls="listId"
+                                :aria-activedescendant="
+                                    active >= 0 && flat[active] ? optionId(active) : undefined
+                                "
+                                :aria-label="text.iconPickerSearch"
+                                :placeholder="text.iconPickerSearch"
+                                class="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent text-sm outline-none"
+                                @keydown="onSearchKeydown"
+                            />
+                        </div>
+                        <!-- `tabindex="-1"`: a scroller with nothing focusable in it is a tab stop in some browsers. -->
+                        <div
+                            :id="listId"
+                            ref="list"
+                            role="listbox"
+                            tabindex="-1"
+                            :aria-label="text.iconPickerChoose"
+                            class="max-h-[230px] overflow-auto p-0.5 outline-none"
+                        >
+                            <p
+                                v-if="sections.length === 0"
+                                class="text-muted-foreground px-1 py-6 text-center text-sm"
+                            >
+                                {{ text.noMatches }}
+                            </p>
+                            <!--
+                                A group is named by its heading. The heading and the grid are layout,
+                                and a plain element between a listbox and its options is not a valid
+                                owned child, so both are presentational; the name still reads from
+                                the heading's text.
+                            -->
+                            <div
+                                v-for="section in sections"
+                                :key="section.key"
+                                role="group"
+                                class="mt-3 first:mt-0"
+                                :aria-labelledby="headingId(section.key)"
+                            >
+                                <p
+                                    :id="headingId(section.key)"
+                                    role="presentation"
+                                    class="text-muted-foreground mx-0.5 mb-1 mt-0.5 text-xs font-semibold"
+                                >
+                                    {{ section.heading }}
+                                </p>
+                                <div
+                                    role="presentation"
+                                    class="grid grid-cols-[repeat(6,2.75rem)] gap-0.5"
+                                >
+                                    <div
+                                        v-for="cell in section.cells"
+                                        :id="optionId(cell.index)"
+                                        :key="cell.entry.symbol"
+                                        role="option"
+                                        :aria-selected="cell.entry.symbol === stored"
+                                        :data-active="cell.index === active || undefined"
+                                        class="hover:bg-muted aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:outline-ring grid size-11 cursor-pointer place-items-center rounded-[calc(var(--radius)-6px)] text-xl leading-none select-none aria-selected:outline-2 aria-selected:-outline-offset-2 data-active:ring-foreground data-active:ring-2 data-active:ring-inset"
+                                        @mousedown.prevent
+                                        @click="pick(cell.entry.symbol)"
+                                    >
+                                        {{ cell.entry.symbol }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            :aria-pressed="isEmpty"
+                            class="text-muted-foreground hover:bg-muted hover:text-foreground aria-pressed:text-foreground focus-visible:ring-ring mt-2 flex w-full items-center gap-2 rounded-[calc(var(--radius)-6px)] px-2 py-1.5 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset aria-pressed:font-semibold"
+                            @click="pick('')"
+                        >
+                            <slot name="clear-icon"><XIcon class="size-3.5 flex-none" /></slot>
+                            {{ text.iconPickerNone }}
+                        </button>
+                    </div>
+                </template>
+            </PopoverPanel>
+        </div>
+        <p
+            v-if="props.hint"
+            :id="hintId"
+            data-testid="icon-picker-hint"
+            class="text-muted-foreground text-xs"
+        >
+            {{ props.hint }}
+        </p>
+        <p v-if="props.error" :id="errorId" role="alert" class="text-destructive text-sm">
+            {{ props.error }}
+        </p>
+    </div>
+</template>

@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="de" data-brix-theme="noix">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Kommentare — Entwurf einer brix-Familie</title>
+        <link rel="stylesheet" href="tokens/noix.css?v=2" />
+        <link rel="stylesheet" href="tokens/graphite.css?v=2" />
+        <link rel="stylesheet" href="tokens/kingfisher.css?v=2" />
+        <style>
+            :root { color-scheme: light; }
+            html.dark { color-scheme: dark; }
+            * { box-sizing: border-box; }
+            body {
+                margin: 0; background: var(--background); color: var(--foreground);
+                font-family: var(--font-sans); font-size: 15px; line-height: 1.55;
+                -webkit-font-smoothing: antialiased;
+            }
+            .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 80px; }
+
+            .head { display: flex; gap: 24px; justify-content: space-between; flex-wrap: wrap; align-items: flex-start; margin-bottom: 28px; }
+            .head h1 { font-size: 21px; margin: 0 0 6px; letter-spacing: -0.01em; }
+            .head p { margin: 0; max-width: 60ch; color: var(--muted-foreground); font-size: 13.5px; }
+            .switches { display: flex; gap: 6px; flex-wrap: wrap; }
+            .sw { font: inherit; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 8px;
+                  border: 1px solid var(--border); background: var(--card); color: var(--card-foreground); cursor: pointer; }
+            .sw[aria-pressed='true'] { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+
+            h2 { font-size: 11px; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase;
+                 color: var(--muted-foreground); margin: 36px 0 2px; }
+            h2 .n { color: var(--primary); }
+            .lead { margin: 0 0 14px; font-size: 13.5px; color: var(--muted-foreground); max-width: 74ch; }
+            .lead b { color: var(--foreground); font-weight: 650; }
+
+            .card { background: var(--card); color: var(--card-foreground); border: 1px solid var(--border);
+                    border-radius: 12px; padding: 16px; }
+            .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+            @media (max-width: 860px) { .two { grid-template-columns: 1fr; } }
+            .tag { display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 0.08em;
+                   text-transform: uppercase; color: var(--muted-foreground); margin-bottom: 10px; }
+
+            /* ---- the message atom ------------------------------------------- */
+            .msg { display: flex; gap: 12px; }
+            .av { flex: none; display: grid; place-items: center; border-radius: 999px;
+                  font-weight: 800; color: var(--primary-foreground);
+                  background: linear-gradient(135deg, var(--primary) 0%, color-mix(in oklab, var(--brand-alt) 35%, var(--primary)) 100%); }
+            .msg.card-d .av { width: 34px; height: 34px; font-size: 12px; }
+            .msg.row-d .av { width: 26px; height: 26px; font-size: 10.5px; }
+            .msg .body-col { min-width: 0; flex: 1; }
+            .metaline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 2px; }
+            .unread { width: 8px; height: 8px; border-radius: 999px; background: var(--primary); flex: none; }
+            .who { font-weight: 700; }
+            .msg.card-d .who { font-size: 13.5px; }
+            .msg.row-d .who { font-size: 12.5px; }
+            .pill { border-radius: 999px; padding: 1px 7px; font-size: 10px; font-weight: 800;
+                    letter-spacing: 0.06em; text-transform: uppercase; }
+            .pill.staff { background: color-mix(in oklab, var(--primary) 12%, var(--card)); color: var(--primary-on-wash); }
+            .pill.other { background: var(--muted); color: var(--foreground); }
+            .when { margin-left: auto; font-size: 11px; color: var(--muted-foreground); white-space: nowrap; }
+            .text { color: var(--foreground); }
+            .msg.card-d .text { font-size: 13.5px; }
+            .msg.row-d .text { font-size: 12.5px; }
+            .text a { color: var(--primary-on-wash); font-weight: 600; text-decoration: underline; }
+            .text ul { margin: 4px 0; padding-left: 18px; }
+            .acts { display: flex; gap: 10px; margin-top: 5px; }
+            .act { font: inherit; font-size: 11.5px; font-weight: 650; background: none; border: 0; padding: 0;
+                   color: var(--muted-foreground); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+            .act:hover { color: var(--primary-on-wash); }
+
+            /* ---- the thread -------------------------------------------------- */
+            .thread { display: grid; gap: 14px; }
+            .answers { display: grid; gap: 12px; margin-top: 12px; padding-left: 20px;
+                       border-left: 1px solid var(--border); }
+
+            /* ---- the composer ------------------------------------------------ */
+            .comp { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--background); }
+            .comp .bar { display: flex; gap: 4px; padding: 5px 7px; border-bottom: 1px solid var(--border);
+                         background: var(--muted); }
+            .cbtn { width: 24px; height: 24px; border-radius: 6px; border: 0; background: none; cursor: pointer;
+                    color: var(--muted-foreground); font-weight: 800; font-size: 12px; }
+            .comp .area { padding: 10px 11px; min-height: 58px; font-size: 13px; color: var(--muted-foreground); }
+            .comp .foot { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-top: 1px solid var(--border); }
+            .send { font: inherit; font-size: 12.5px; font-weight: 700; padding: 6px 13px; border-radius: 8px;
+                    border: 0; background: var(--primary); color: var(--primary-foreground); cursor: pointer; }
+            .send[disabled] { opacity: 1; background: var(--muted); color: var(--muted-foreground); cursor: default; }
+            .hint { font-size: 11.5px; color: var(--muted-foreground); }
+
+
+            /* ---- kind badge (brix Badge shape, the [Produkt] three tones) -------- */
+            .kb { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px;
+                  padding: 1px 8px; font-size: 10.5px; font-weight: 800; white-space: nowrap; }
+            .kb.purple { background: #faf5ff; color: #7e22ce; }
+            .kb.blue   { background: #eff6ff; color: #1d4ed8; }
+            .kb.green  { background: #f0fdf4; color: #15803d; }
+            html.dark .kb.purple { background: color-mix(in srgb, #a855f7 15%, transparent); color: #d8b4fe; }
+            html.dark .kb.blue   { background: color-mix(in srgb, #3b82f6 15%, transparent); color: #93c5fd; }
+            html.dark .kb.green  { background: color-mix(in srgb, #22c55e 15%, transparent); color: #86efac; }
+            .kb .dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; flex: none; }
+
+            /* ---- the kind switch (SegmentedChoice shape) --------------------- */
+            /* The shipped SegmentedChoice: a bordered group with NO fill, so an unselected
+               label sits on the card and not on a muted track. Drawing a filled track here
+               put that label at 4.35 in kingfisher light — a figure of my own drawing, not
+               of the component. */
+            .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; border: 1px solid var(--muted-foreground);
+                   border-radius: 9px; padding: 2px; }
+            .seg button { font: inherit; font-size: 11.5px; font-weight: 600; padding: 4px 10px;
+                          border: 1px solid transparent; border-radius: 7px; background: none;
+                          color: var(--muted-foreground); cursor: pointer; }
+            .seg button:hover { color: var(--foreground); }
+            .seg button[aria-pressed='true'] { border-color: var(--primary); background: var(--accent-tint);
+                                               color: var(--primary-on-wash); }
+            .seg button[aria-pressed='true'][data-leaves='yes'] { border-color: #15803d; background: #f0fdf4;
+                                                                  color: #15803d; }
+            html.dark .seg button[aria-pressed='true'][data-leaves='yes'] {
+                border-color: #86efac; background: color-mix(in srgb, #22c55e 18%, transparent); color: #86efac; }
+            .leaves { display: flex; align-items: center; gap: 7px; margin-top: 9px; font-size: 12px;
+                      color: var(--foreground); }
+            .leaves .mark { flex: none; width: 3px; align-self: stretch; border-radius: 2px; background: #15803d; }
+            html.dark .leaves .mark { background: #86efac; }
+
+
+            /* ---- a level's wash on the whole message (the Jira move) --------- */
+            .msg.lvl { border-radius: 10px; padding: 10px 12px; margin: -10px -12px; }
+            .msg.lvl.private { background: transparent; }
+            .msg.lvl.private::after { content: ''; }
+            .lvlbar { position: absolute; inset-inline-start: 0; inset-block: 0; width: 3px;
+                      border-radius: 0 3px 3px 0; }
+            .wrapmsg { position: relative; }
+            .seg button[disabled] { opacity: 0.45; cursor: not-allowed; text-decoration: line-through; }
+            .why { font-size: 11.5px; color: var(--muted-foreground); margin-top: 7px; }
+            .why b { color: var(--foreground); }
+            .api { font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px;
+                   background: var(--muted); color: var(--foreground); border-radius: 10px;
+                   padding: 12px 14px; overflow-x: auto; line-height: 1.5; }
+            .api .c { color: var(--muted-foreground); }
+
+            /* ---- notes ------------------------------------------------------- */
+            .note { border-left: 3px solid var(--primary); padding: 2px 0 2px 12px; margin: 12px 0;
+                    font-size: 13px; color: var(--muted-foreground); }
+            .note b { color: var(--foreground); font-weight: 650; }
+            .decide { border: 1px solid var(--primary); border-radius: 12px; padding: 14px 16px; margin: 12px 0 0;
+                      background: color-mix(in oklab, var(--primary) 6%, var(--card)); }
+            .decide h3 { margin: 0 0 6px; font-size: 13px; }
+            .decide p { margin: 0 0 8px; font-size: 13px; color: var(--muted-foreground); }
+            .decide p:last-child { margin-bottom: 0; }
+            table.t { border-collapse: collapse; width: 100%; font-size: 12.5px; margin-top: 8px; }
+            table.t th, table.t td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+            table.t th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted-foreground); }
+            code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.92em;
+                   background: var(--muted); padding: 1px 5px; border-radius: 5px; }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <div class="head">
+                <div>
+                    <h1>Kommentare als brix-Familie</h1>
+                    <p>
+                        Entwurf, nicht freigegeben. Gezeichnet gegen die beiden Implementierungen, die
+                        heute im [Produkt] stehen: <code>apps/portal</code> (629 Zeilen) und
+                        <code>apps/backoffice</code> (425 Zeilen). Theme und Modus rechts umschaltbar —
+                        die Werte kommen aus <code>packages/tokens/src</code>, nicht aus diesem Dokument.
+                    </p>
+                </div>
+                <div class="switches">
+                    <button class="sw" data-theme-btn="noix" aria-pressed="true">noix</button>
+                    <button class="sw" data-theme-btn="graphite" aria-pressed="false">graphite</button>
+                    <button class="sw" data-theme-btn="kingfisher" aria-pressed="false">kingfisher</button>
+                    <button class="sw" id="mode" aria-pressed="false">dunkel</button>
+                </div>
+            </div>
+
+            <h2><span class="n">1</span> &nbsp;Die Nachricht — und die Entscheidung, die du treffen musst</h2>
+            <p class="lead">
+                Das Atom ist in beiden Apps dasselbe: Avatar, Autor, Rollen-Pille, Zeit, Körper, Ungelesen-Punkt.
+                Offen ist die <b>Dichte</b>. Links die Karte, wie das Portal sie heute zeichnet; rechts die Zeile,
+                wie eine dichte Backoffice-Liste sie bräuchte. Gleiche Nachricht, gleiche Rollen.
+            </p>
+            <div class="two">
+                <div class="card">
+                    <span class="tag">A · Karte &nbsp;·&nbsp; Avatar 34px, Text 13,5px</span>
+                    <div class="msg card-d">
+                        <div class="av">TR</div>
+                        <div class="body-col">
+                            <div class="metaline">
+                                <span class="unread" title="ungelesen"></span>
+                                <span class="who">Tim Rösner</span>
+                                <span class="pill staff">Team</span>
+                                <time class="when">heute, 09:12</time>
+                            </div>
+                            <div class="text">
+                                <p style="margin: 0 0 6px">
+                                    Unterlagen sind durch. Der Partner braucht noch die
+                                    <a href="#">[Dokument]</a>, dann kann die Stelle bestätigt werden.
+                                </p>
+                                <ul>
+                                    <li>Pass liegt vor</li>
+                                    <li>Anerkennung läuft</li>
+                                </ul>
+                            </div>
+                            <div class="acts">
+                                <button class="act">Antworten</button>
+                                <button class="act">Bearbeiten</button>
+                                <button class="act">Löschen</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <span class="tag">B · Zeile &nbsp;·&nbsp; Avatar 26px, Text 12,5px</span>
+                    <div class="msg row-d">
+                        <div class="av">TR</div>
+                        <div class="body-col">
+                            <div class="metaline">
+                                <span class="unread" title="ungelesen"></span>
+                                <span class="who">Tim Rösner</span>
+                                <span class="pill staff">Team</span>
+                                <time class="when">heute, 09:12</time>
+                            </div>
+                            <div class="text">
+                                <p style="margin: 0 0 5px">
+                                    Unterlagen sind durch. Der Partner braucht noch die
+                                    <a href="#">[Dokument]</a>, dann kann die Stelle bestätigt werden.
+                                </p>
+                                <ul>
+                                    <li>Pass liegt vor</li>
+                                    <li>Anerkennung läuft</li>
+                                </ul>
+                            </div>
+                            <div class="acts">
+                                <button class="act">Antworten</button>
+                                <button class="act">Bearbeiten</button>
+                                <button class="act">Löschen</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="decide">
+                <h3>Entscheidung 1: eine Dichte, oder beide als Prop?</h3>
+                <p>
+                    Beides als Varianten kostet eine Prop und einen Testfall. <b>Mein Vorschlag: beide</b>,
+                    weil die zwei Apps zwei Dichten brauchen und eine erzwungene Mitte keiner von beiden passt —
+                    das Portal liest, das Backoffice arbeitet. Eine Dichte zu wählen heißt, eine der beiden
+                    Implementierungen behält ihre eigene.
+                </p>
+            </div>
+
+            <h2><span class="n">2</span> &nbsp;Der Thread, mit Antworten</h2>
+            <p class="lead">
+                Die Verschachtelung ist eine Ebene tief, wie heute in beiden Apps. Die Antwort trägt den
+                kleineren Avatar — das ist nicht die Dichte-Prop, sondern die Antwort-Rolle.
+                Die Führungslinie ist <code>--border</code>, der Einzug 20px.
+            </p>
+            <div class="card">
+                <div class="thread">
+                    <div class="msg card-d">
+                        <div class="av">MK</div>
+                        <div class="body-col">
+                            <div class="metaline">
+                                <span class="who">Maria Kowalski</span>
+                                <span class="pill other">Partner</span>
+                                <time class="when">gestern, 16:03</time>
+                            </div>
+                            <div class="text">
+                                <p style="margin: 0">
+                                    Wann ist mit der Zusage zu rechnen? Die [Rolle] fragt nach.
+                                </p>
+                            </div>
+                            <div class="acts"><button class="act">Antworten</button></div>
+                            <div class="answers">
+                                <div class="msg row-d">
+                                    <div class="av">TR</div>
+                                    <div class="body-col">
+                                        <div class="metaline">
+                                            <span class="who">Tim Rösner</span>
+                                            <span class="pill staff">Team</span>
+                                            <time class="when">gestern, 16:41</time>
+                                        </div>
+                                        <div class="text">
+                                            <p style="margin: 0">Diese Woche, sobald die Anerkennung da ist.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="msg row-d">
+                                    <div class="av">MK</div>
+                                    <div class="body-col">
+                                        <div class="metaline">
+                                            <span class="unread" title="ungelesen"></span>
+                                            <span class="who">Maria Kowalski</span>
+                                            <span class="pill other">Partner</span>
+                                            <time class="when">heute, 08:02</time>
+                                        </div>
+                                        <div class="text">
+                                            <p style="margin: 0">Danke, ich gebe das weiter.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h2><span class="n">3</span> &nbsp;Der Verfasser — und ein Defekt, den die Familie mitnimmt</h2>
+            <p class="lead">
+                Der Editor ist <code>RichEditor</code>, der in brix schon ausgeliefert ist. Neu ist nur der
+                Rahmen darum: Fuß, Absende-Knopf, Zustand.
+            </p>
+            <div class="card">
+                <div class="comp">
+                    <div class="bar">
+                        <button class="cbtn" title="fett">B</button>
+                        <button class="cbtn" title="kursiv" style="font-style: italic">I</button>
+                        <button class="cbtn" title="Liste">•</button>
+                        <button class="cbtn" title="Link">🔗</button>
+                    </div>
+                    <div class="area">Antwort schreiben…</div>
+                    <div class="foot">
+                        <span class="hint">Wird gesendet…</span>
+                        <span style="margin-left: auto"></span>
+                        <button class="send" disabled>Senden</button>
+                    </div>
+                </div>
+            </div>
+            <div class="note">
+                <b>Der Knopf ist hier absichtlich gesperrt.</b> Das Backoffice hat heute keinen
+                Wiedereintritts-Schutz: zweimal klicken sendet zweimal. Das ist einer der offenen Punkte, die ich
+                dir geparkt habe — und eine Familie, die den Verfasser übernimmt, nimmt die Reparatur mit, statt
+                sie in zwei Apps zu wiederholen.
+            </div>
+
+
+            <h2><span class="n">3b</span> &nbsp;Sichtbarkeit als Stufen — die Logik gehört in die Familie</h2>
+            <p class="lead">
+                Eine Kommentar-Art ist keine Beschriftung, sondern eine <b>Reichweite</b>: wie weit der
+                Kommentar geht. Das ist kein [Produkt]-Thema — Jira, Zendesk und Confluence haben alle dieselbe
+                Mechanik, eine interne Notiz gegen eine Antwort, die das Haus verlässt. [Produkt]-spezifisch sind
+                nur <i>drei</i> Stufen und ihre deutschen Namen.
+            </p>
+            <p class="lead">
+                Also besitzt die Familie die <b>Mechanik</b>, und der Verbraucher liefert das
+                <b>Vokabular</b>. Hier mit Platzhaltern, nicht mit den [Produkt]-Benennungen:
+            </p>
+            <div class="api">
+<span class="c">// Der Verbraucher beschreibt seine Stufen. brix kennt keine davon.</span>
+levels = [
+  { key: <b>'private'</b>,  label: 'Nur mein Team', reach: <b>0</b> },
+  { key: <b>'shared'</b>,   label: 'Intern geteilt', reach: <b>1</b> },
+  { key: <b>'public'</b>,   label: 'Alle Beteiligten', reach: <b>2</b>, <b>external: true</b> },
+]
+            </div>
+            <div class="card" style="margin-top: 14px">
+                <table class="t">
+                    <tr><th style="width: 22%">Feld</th><th>was die Familie damit tut</th></tr>
+                    <tr><td><code>label</code></td><td>zeichnet sie — und sonst nichts. Keine Übersetzung, keine Abkürzung.</td></tr>
+                    <tr>
+                        <td><code>reach</code></td>
+                        <td>
+                            macht „weiter als" <b>rechenbar</b>. Ohne eine Ordnung kann keine Komponente
+                            wissen, ob eine Antwort mehr Leute erreicht als ihre Frage.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><code>external</code></td>
+                        <td>
+                            löst die Warnung aus — <b>nicht ein Name</b>. Hieße die Stufe „Freigegeben" oder
+                            „Kunde", wäre die Warnung dieselbe. Ein Name, aus dem man Verhalten ableitet,
+                            ist der Fehler, den diese Trennung vermeidet.
+                        </td>
+                    </tr>
+                    <tr><td><code>tone</code> (optional)</td><td>der Badge-Ton der Marke; ohne Angabe nimmt die Familie einen nach <code>reach</code>.</td></tr>
+                </table>
+            </div>
+
+            <h2><span class="n">3c</span> &nbsp;Was die Familie daraus von selbst kann</h2>
+            <p class="lead">
+                Das ist der Teil, der heute in zwei Apps fehlt und in beiden einzeln gebaut werden müsste.
+            </p>
+            <div class="two">
+                <div class="card">
+                    <span class="tag">1 · Keine stille Ausweitung</span>
+                    <div class="seg">
+                        <button aria-pressed="true">Nur mein Team</button>
+                        <button aria-pressed="false">Intern geteilt</button>
+                        <button aria-pressed="false" data-leaves="yes" disabled>Alle Beteiligten</button>
+                    </div>
+                    <p class="why">
+                        Antwort auf einen Kommentar der Stufe <b>Nur mein Team</b>. Eine Stufe mit größerem
+                        <code>reach</code> ist <b>gesperrt</b>: eine Antwort darf nicht mehr Leute erreichen
+                        als das, worauf sie antwortet. Sonst zieht eine Antwort einen internen Verlauf
+                        nach draußen, und niemand hat es entschieden.
+                    </p>
+                </div>
+                <div class="card">
+                    <span class="tag">2 · Die Warnung kommt aus <code>external</code></span>
+                    <div class="seg">
+                        <button aria-pressed="false">Nur mein Team</button>
+                        <button aria-pressed="false">Intern geteilt</button>
+                        <button aria-pressed="true" data-leaves="yes">Alle Beteiligten</button>
+                    </div>
+                    <div class="leaves">
+                        <span class="mark"></span>
+                        <span><b>Verlässt das Haus.</b> Alle Beteiligten sehen diesen Kommentar.</span>
+                    </div>
+                    <p class="why">
+                        Kein Name wird gelesen, nur das Flag. Die Standardstufe ist die <b>engste</b>
+                        — die, deren Verwechslung nichts kostet.
+                    </p>
+                </div>
+            </div>
+            <div class="two" style="margin-top: 16px">
+                <div class="card">
+                    <span class="tag">3 · Die Marke, und bei internen Stufen die ganze Nachricht</span>
+                    <div class="wrapmsg">
+                        <div class="msg card-d lvl private">
+                            <span class="lvlbar" style="background: #7e22ce"></span>
+                            <div class="av">TR</div>
+                            <div class="body-col">
+                                <div class="metaline">
+                                    <span class="who">Tim Rösner</span>
+                                    <span class="kb purple"><span class="dot"></span>Nur mein Team</span>
+                                    <time class="when">heute, 09:40</time>
+                                </div>
+                                <div class="text"><p style="margin: 0">Partner hat zweimal nachgefragt — vorsichtig formulieren.</p></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="height: 14px"></div>
+                    <div class="wrapmsg">
+                        <div class="msg card-d">
+                            <div class="av">TR</div>
+                            <div class="body-col">
+                                <div class="metaline">
+                                    <span class="who">Tim Rösner</span>
+                                    <span class="kb green"><span class="dot"></span>Alle Beteiligten</span>
+                                    <time class="when">heute, 09:41</time>
+                                </div>
+                                <div class="text"><p style="margin: 0">Wir melden uns diese Woche mit dem Termin.</p></div>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="why">
+                        <b>Der Jira-Zug, gemessen und verworfen.</b> Dort markiert eine interne Notiz die
+                        ganze Fläche. Ich habe vier Untergründe dafür durchgerechnet —
+                        <code>--muted</code>, <code>--accent-tint</code> und zwei Tönungen des Stufen-Tons —
+                        über drei Themes und beide Modi, 24 Messungen. <b>Keine kommt über 1,29</b> gegen die
+                        Karte, in hell liegen alle bei 1,07 bis 1,18. Eine Fläche, die man beim Überfliegen
+                        nicht sieht, markiert nichts. Das ist keine falsche Token-Wahl: die Flächen dieses
+                        Systems liegen absichtlich dicht beieinander, und Jira bricht dafür seine Palette.
+                    </p>
+                    <p class="why">
+                        <b>Was trägt, ist die Kante:</b> 3px in der Tinte des Stufen-Tons, auf jedem
+                        geprüften Grund und in jedem Modus <b>5,94 bis 9,16</b> — dieselbe Form, mit der die
+                        Navigationsspalte ihre aktuelle Zeile markiert. Also: Karte behalten, Kante plus
+                        Marke. Der Nebeneffekt wiegt mit — eine gedämpfte Tönung schiebt den Zeitstempel auf
+                        die Paarung, die im Repo mit 4,34 aufgezeichnet ist.
+                    </p>
+                </div>
+                <div class="card">
+                    <span class="tag">4 · Der Filter, aus denselben Stufen</span>
+                    <div class="seg">
+                        <button aria-pressed="true">Alle Stufen</button>
+                        <button aria-pressed="false">Nur mein Team</button>
+                        <button aria-pressed="false">Intern geteilt</button>
+                        <button aria-pressed="false">Alle Beteiligten</button>
+                    </div>
+                    <p class="why">
+                        Eine Liste, zwei Verwendungen: schreiben und sehen. Daneben bleibt der Lese-Filter
+                        (alle / ungelesen) — <b>zwei Achsen</b>, und die Familie hält sie auseinander.
+                    </p>
+                    <p class="why" style="margin-top: 12px">
+                        Was der Verbraucher behält: wie viele Stufen es gibt, wie sie heißen, welche
+                        <code>external</code> ist, und ob der Server sie überhaupt anbietet. Die Familie
+                        zeichnet und rechnet; <b>erlauben</b> tut weiter das Backend.
+                    </p>
+                </div>
+            </div>
+            <div class="decide">
+                <h3>Entscheidung 3, neu gefasst</h3>
+                <p>
+                    Mein erster Entwurf gab der Familie nur <code>{ label, tone }</code> — kein Modell, keine
+                    Logik. Das war zu wenig: dann baut jede App die Eskalationssperre selbst, oder keine.
+                    <b>Jetzt:</b> ein geordnetes Stufenmodell mit <code>reach</code> und <code>external</code>,
+                    und die vier Verhaltensweisen oben gehören der Familie.
+                </p>
+                <p>
+                    Die Frage „ganze Fläche oder nur Marke" hat die Messung entschieden, nicht der Geschmack:
+                    <b>Kante plus Marke</b>. Die Fläche wäre der Jira-Weg, aber in diesem System ist sie bei
+                    1,07 bis 1,29 nicht zu sehen — 24 Messungen in Kasten 3.
+                </p>
+            </div>
+
+            <h2><span class="n">4</span> &nbsp;Was die Familie <i>nicht</i> enthält</h2>
+            <p class="lead">
+                Drei Grenzen, jede mit einem Grund, der schon entschieden ist:
+            </p>
+            <div class="card">
+                <table class="t">
+                    <tr>
+                        <th style="width: 30%">bleibt bei der Anwendung</th>
+                        <th>warum</th>
+                    </tr>
+                    <tr>
+                        <td>Der Thread-Kopf: Titel, Zähler, Filter, „alles gelesen"</td>
+                        <td>
+                            Seiten-Gerüst. Welle 2 hat festgelegt, dass <code>page-head</code>,
+                            <code>status-band</code> und ihre Geschwister der Anwendung gehören — brix besitzt
+                            die Dichte-Regeln, die Anwendung die Seite.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Maskierte Notizen und die [Rollen]-Gates</td>
+                        <td>
+                            Eine Berechtigungsfrage, keine Darstellungsfrage. Die Familie zeichnet den Körper,
+                            den sie bekommt; <i>welcher</i> Körper das ist, entscheidet das Backend und die
+                            Anwendung. Ein Design-System, das Maskierung übernimmt, besitzt eine Berechtigung.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Laden, Paginierung, Ungelesen-Zustand</td>
+                        <td>
+                            Props rein, Events raus (ADR 0017). Die Stores bleiben wo sie sind; die Familie nimmt
+                            die Liste und meldet, was gedrückt wurde.
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <h2><span class="n">5</span> &nbsp;Was dabei verschwindet</h2>
+            <div class="card">
+                <table class="t">
+                    <tr>
+                        <th style="width: 34%">heute</th>
+                        <th>in der Familie</th>
+                    </tr>
+                    <tr>
+                        <td>Avatar von Hand: <code>linear-gradient(135deg, #0d4f4f, #e8732a)</code> und
+                            <code>from-slate-500 to-slate-700</code></td>
+                        <td>
+                            <code>RecordAvatar shape="round"</code> — existiert, benennt die Ausnahme
+                            „ein Personenkonto" selbst, und seine Initialen sind in allen sechs
+                            Theme/Modus-Paaren auf 4,5:1 gemessen.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Rollen-Pille: <code>bg-teal-50 text-[produkt]-teal</code> plus eine Dark-Variante</td>
+                        <td>Eine Rolle auf einer Tönung ihrer selbst — dieselbe Form, die der Vertrag schon gattert.</td>
+                    </tr>
+                    <tr>
+                        <td>Ungelesen-Punkt: <code>bg-[produkt]-orange</code></td>
+                        <td>
+                            <code>--primary</code>. Ich hatte <code>--brand-alt</code> vorgeschlagen, die zweite
+                            Akzentfarbe — gemessen trägt sie den Punkt nicht: <b>2,82</b> in noix dunkel und
+                            <b>2,94</b> in graphite dunkel, gegen die 3:1, die eine nicht-textliche Markierung
+                            braucht. Siehe Abschnitt 6.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Zwei Zeitformatierer, zwei Initialen-Funktionen, zwei Rollen-Labels</td>
+                        <td>Einer von jedem.</td>
+                    </tr>
+                </table>
+            </div>
+            <div class="decide">
+                <h3>Entscheidung 2: wie weit geht die Familie?</h3>
+                <p>
+                    <b>Mein Vorschlag:</b> <code>CommentMessage</code> (das Atom),
+                    <code>CommentThread</code> (die Liste samt Verschachtelung) und
+                    <code>CommentComposer</code> (Editor plus Fuß). Der Kopf bleibt draußen, aus dem Grund
+                    in Abschnitt 4.
+                </p>
+                <p>
+                    Das ist eine Familie, nicht drei — nach dem Vorbild von <code>containers</code>, das
+                    <code>Section</code> und <code>Box</code> zusammen führt. Der Katalog wächst um eins.
+                </p>
+            </div>
+
+            <h2><span class="n">6</span> &nbsp;Gemessen, nicht behauptet</h2>
+            <p class="lead">
+                36 Messungen: sechs Paarungen dieser Seite über drei Themes und beide Modi, im Browser über
+                dem eigenen Untergrund jedes Paares. Umgerechnet über ein Canvas, weil kingfisher seine Werte
+                in <code>oklch()</code> deklariert und noix und graphite in Hex — ein Messcode, der Zahlen aus
+                dem Farbstring fischt, liest dort Unsinn und meldet trotzdem eine Zahl.
+            </p>
+            <div class="card">
+                <table class="t">
+                    <tr>
+                        <th>Paarung</th><th>Schwelle</th><th>schlechteste Messung</th><th>Befund</th>
+                    </tr>
+                    <tr><td>Körper auf der Karte</td><td>4,5</td><td>14,11 (graphite dunkel)</td><td>trägt überall</td></tr>
+                    <tr><td>Team-Pille, Tinte auf ihrer Tönung</td><td>4,5</td><td>4,87 (noix hell)</td><td>trägt überall</td></tr>
+                    <tr><td>Zeitstempel und Aktionen</td><td>4,5</td><td>4,74 (kingfisher hell)</td><td>trägt überall, knapp</td></tr>
+                    <tr><td>Arten-Marken (purple / blue / green)</td><td>4,5</td><td>4,79 (grün, hell)</td><td>tragen alle drei, in allen sechs</td></tr>
+                    <tr>
+                        <td>Umschalter, ausgewählt</td><td>4,5</td><td>5,18 (noix hell)</td>
+                        <td>trägt in allen sechs; kingfisher dunkel 9,80</td>
+                    </tr>
+                    <tr>
+                        <td>Umschalter, unausgewählt</td><td>4,5</td><td>4,74 (kingfisher hell)</td>
+                        <td>trägt in allen sechs, auf der Karte</td>
+                    </tr>
+                    <tr>
+                        <td>Partner-Pille</td><td>4,5</td><td>4,35 (kingfisher hell)</td>
+                        <td>
+                            <b>verfehlt</b> mit gedämpfter Tinte — und es ist kein neuer Fehler:
+                            <code>badge/index.ts</code> zeichnet für seinen <code>neutral</code>-Ton
+                            dieselbe Paarung mit <b>4,34</b> auf, von Hand gemessen. Ich habe sie aus einer
+                            anderen Richtung wiedergefunden. Hier auf <code>--foreground</code> korrigiert;
+                            die eigentliche Reparatur ist die offene Palette-Entscheidung.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Ungelesen-Punkt</td><td>3</td><td>2,82 (noix dunkel)</td>
+                        <td>
+                            <b>verfehlt</b> mit <code>--brand-alt</code>, auch 2,94 in graphite dunkel.
+                            Korrigiert auf <code>--primary</code>.
+                        </td>
+                    </tr>
+                </table>
+            </div>
+            <div class="note">
+                <b>Warum das hier steht und nicht nur im Ergebnis.</b> Beide Fehlschläge waren Vorschläge von
+                mir, und beide sahen in noix hell — dem Theme, in dem man zuerst schaut — unauffällig aus.
+                Gefunden hat sie nicht der Entwurf, sondern das Durchschalten aller sechs Kombinationen. Für
+                eine Familie, die in zwei Apps und drei Themes laufen soll, ist das die einzige Prüfung, die
+                etwas aussagt.
+                <br /><br />
+                <b>Gegenprobe.</b> Für die Partner-Pille liegt im Repo eine Handmessung derselben Paarung
+                vor (<code>badge/index.ts</code>, Ton <code>neutral</code>). Meine Browser-Werte treffen sie
+                in fünf von sechs Kombinationen bis auf 0,03 — 5,13 / 5,09 / 6,21 / 6,56 identisch, 4,35
+                gegen 4,34, 5,86 gegen 5,83. Das ist der Grund, die übrigen Zahlen dieser Seite zu glauben.
+            </div>
+
+            <h2><span class="n">7</span> &nbsp;Drei Messfehler, alle meine</h2>
+            <p class="lead">
+                Beim Messen dieser Seite habe ich mich viermal selbst getäuscht. Jeder Fehler lieferte
+                <b>eine Zahl</b>, und in jedem Fall sahen vier oder fünf der sechs Kombinationen plausibel
+                aus. Das ist der Grund, warum das hier steht und nicht weggeputzt wurde.
+            </p>
+            <div class="card">
+                <table class="t">
+                    <tr><th style="width: 26%">was ich tat</th><th style="width: 22%">was es meldete</th><th>warum es falsch war</th></tr>
+                    <tr>
+                        <td>Zahlen aus dem Farbstring gefischt</td>
+                        <td>Partner-Pille exakt <b>1,00</b> in kingfisher</td>
+                        <td>
+                            kingfisher deklariert <code>oklch(0.556 0 0)</code>, noix und graphite Hex. Mein
+                            Regex las <code>0.556, 0, 0</code> als RGB. Ein Verhältnis von genau 1 ist die
+                            Signatur davon, nicht ein Entwurfsfehler.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Eine Form gezeichnet, die es nicht gibt</td>
+                        <td>Umschalter <b>4,35</b></td>
+                        <td>
+                            Ich malte eine gefüllte Schiene; der ausgelieferte <code>SegmentedChoice</code>
+                            hat nur einen Rahmen. Gemessen wurde mein Entwurf, nicht die Komponente — ein
+                            Mockup, das das vorschlägt, lässt eine Freigabe auf etwas zeigen, das nicht
+                            gebaut wird.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Im Dunkelmodus mit der Hell-Tinte gemessen</td>
+                        <td>Stufenbalken <b>2,07–2,17</b> in allen drei Dunkelmodi</td>
+                        <td>
+                            Ich nahm <code>#7e22ce</code>, die 700er des Tons, auch für dunkel — dort zeichnet
+                            die Komponente die 300er, <code>#d8b4fe</code>. Mit der modus-eigenen Tinte liest
+                            derselbe Balken <b>7,3 bis 9,2</b>. Eine Zahl für eine Paarung, die so niemand
+                            zeichnet.
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Durchscheinendes über Weiß zusammengesetzt</td>
+                        <td>ausgewählter Knopf <b>1,42</b> in kingfisher dunkel</td>
+                        <td>
+                            Dort ist <code>--accent-tint</code> als
+                            <code>color-mix(… 10%, transparent)</code> deklariert, in den anderen fünf als
+                            opaker Hex. Über dem echten Grund — Seite, Karte, Tönung — liest dieselbe
+                            Paarung <b>9,80</b>. Hätte ich es gemeldet, wäre es ein erfundener Defekt in
+                            einer ausgelieferten Komponente gewesen.
+                        </td>
+                    </tr>
+                </table>
+            </div>
+            <div class="note">
+                Die gemeinsame Wurzel: ich habe jedes Mal eine <b>Darstellung</b> gemessen und nicht das
+                <b>Gezeichnete</b> — einen String, eine eigene Zeichnung, einen angenommenen Untergrund.
+                <code>packages/tokens/src/contrast.ts</code> warnt vor genau dem dritten Fall in seiner
+                eigenen Fehlermeldung. Was am Ende zählt, sind die Zahlen in Abschnitt 6, und die sind über
+                dem jeweils echten Untergrund genommen und gegen die Handmessungen des Repos gegengeprüft.
+            </div>
+        </div>
+
+        <script>
+            const html = document.documentElement;
+            for (const b of document.querySelectorAll('[data-theme-btn]')) {
+                b.addEventListener('click', () => {
+                    html.dataset.brixTheme = b.dataset.themeBtn;
+                    for (const o of document.querySelectorAll('[data-theme-btn]')) {
+                        o.setAttribute('aria-pressed', String(o === b));
+                    }
+                });
+            }
+            const mode = document.getElementById('mode');
+            mode.addEventListener('click', () => {
+                const dark = html.classList.toggle('dark');
+                mode.setAttribute('aria-pressed', String(dark));
+                mode.textContent = dark ? 'hell' : 'dunkel';
+            });
+        </script>
+    </body>
+</html>

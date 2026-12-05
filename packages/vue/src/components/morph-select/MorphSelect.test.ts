@@ -1,0 +1,348 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { provideUiLabels } from '@noix/brix-core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h } from 'vue';
+import Combobox from '../combobox/Combobox.vue';
+import MorphSelect from './MorphSelect.vue';
+
+const types = [
+    { value: 'customer', label: 'Customer' },
+    { value: 'job', label: 'Repair job' },
+];
+
+const mounted: ReturnType<typeof mount>[] = [];
+
+function mountInDocument(props: Record<string, unknown>) {
+    const wrapper = mount(MorphSelect, { props: props as never, attachTo: document.body });
+    mounted.push(wrapper);
+    return wrapper;
+}
+
+afterEach(() => {
+    while (mounted.length > 0) {
+        mounted.pop()?.unmount();
+    }
+    // The type select renders its list in a portal on `document.body`; `chooseType` looks the
+    // options up there, so a leftover list from one case must not be visible to the next.
+    document.body.innerHTML = '';
+});
+
+/** Reka's select opens asynchronously and its content is mounted by a `Presence`. */
+async function settle(): Promise<void> {
+    await flushPromises();
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    await flushPromises();
+}
+
+/**
+ * Picks a type the way a user does: open the select from its own trigger, then choose the
+ * option by its visible label. The list is portaled to `document.body` and reka selects on
+ * `pointerup`, so the option is looked up there and the event is dispatched on it.
+ *
+ * This is the only thing that makes the `@update:model-value` binding on the internal
+ * `Select` a tested line. The suite used to reach past it into an exposed `onTypeChange`,
+ * and deleting that binding left all fourteen cases green.
+ */
+async function chooseType(wrapper: ReturnType<typeof mount>, label: string): Promise<void> {
+    const trigger = wrapper.get('[data-testid="morph-type"]');
+    (trigger.element as HTMLElement).focus();
+    await trigger.trigger('keydown', { key: 'ArrowDown' });
+    await settle();
+
+    const option = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+        (el) => el.textContent?.trim() === label,
+    );
+    if (option === undefined) {
+        throw new Error(`the open type select offers no option labelled "${label}"`);
+    }
+    option.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }));
+    option.dispatchEvent(
+        new PointerEvent('pointerup', { bubbles: true, pointerType: 'mouse', button: 0 }),
+    );
+    await settle();
+}
+
+describe('MorphSelect', () => {
+    it('fetches options for the type chosen in the select, through the select', async () => {
+        const search = vi.fn().mockResolvedValue([{ id: 7, label: 'Marta Lindqvist' }]);
+        const wrapper = mountInDocument({ modelValue: null, types, search });
+
+        await chooseType(wrapper, 'Customer');
+
+        expect(search).toHaveBeenCalledWith('customer', '');
+        expect(wrapper.get('[data-testid="morph-type"]').text()).toContain('Customer');
+    });
+
+    it('shows an English type placeholder by default, not one language of the first consumer', () => {
+        const wrapper = mount(MorphSelect, { props: { modelValue: null, types, search: vi.fn() } });
+
+        expect(wrapper.get('[data-testid="morph-type"]').text()).toContain('Choose a type…');
+    });
+
+    it('lets a caller override the type placeholder', () => {
+        const wrapper = mount(MorphSelect, {
+            props: { modelValue: null, types, search: vi.fn(), placeholder: 'Related to…' },
+        });
+
+        expect(wrapper.get('[data-testid="morph-type"]').text()).toContain('Related to…');
+    });
+
+    it('defaults the entity Combobox placeholder to "Find an entry…"', async () => {
+        const search = vi.fn().mockResolvedValue([]);
+        const wrapper = mount(MorphSelect, { props: { modelValue: null, types, search } });
+        expect(wrapper.findComponent(Combobox).props('placeholder')).toBe('Find an entry…');
+    });
+
+    it('lets a caller override the entity Combobox placeholder', async () => {
+        const search = vi.fn().mockResolvedValue([]);
+        const wrapper = mount(MorphSelect, {
+            props: { modelValue: null, types, search, entityPlaceholder: 'Pick a customer…' },
+        });
+        expect(wrapper.findComponent(Combobox).props('placeholder')).toBe('Pick a customer…');
+    });
+
+    it('emits {type,id} when an entity is chosen', async () => {
+        const search = vi.fn().mockResolvedValue([{ id: 7, label: 'Marta Lindqvist' }]);
+        const wrapper = mountInDocument({ modelValue: null, types, search });
+        await chooseType(wrapper, 'Customer');
+
+        wrapper.findComponent(Combobox).vm.$emit('update:modelValue', 7);
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual({
+            type: 'customer',
+            id: 7,
+        });
+    });
+
+    it('emits null when the entity is cleared', async () => {
+        const search = vi.fn().mockResolvedValue([]);
+        const wrapper = mount(MorphSelect, {
+            props: { modelValue: { type: 'customer', id: 7 }, types, search },
+        });
+        wrapper.findComponent(Combobox).vm.$emit('update:modelValue', null);
+        await wrapper.vm.$nextTick();
+        expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toBeNull();
+    });
+
+    it('seeds the initial option label so the Combobox shows it without a search', async () => {
+        const search = vi.fn();
+        const wrapper = mount(MorphSelect, {
+            props: {
+                modelValue: { type: 'customer', id: 7 },
+                types,
+                search,
+                initialOption: { id: 7, label: 'Marta Lindqvist' },
+            },
+        });
+        await wrapper.vm.$nextTick();
+
+        expect(
+            (wrapper.get('[data-testid="combobox-input"]').element as HTMLInputElement).value,
+        ).toBe('Marta Lindqvist');
+        expect(search).not.toHaveBeenCalled();
+    });
+
+    it('seeds the label when modelValue and initialOption arrive after mount (async edit load)', async () => {
+        const search = vi.fn();
+        const wrapper = mount(MorphSelect, {
+            props: { modelValue: null, types, search },
+        });
+        await wrapper.vm.$nextTick();
+        const input = wrapper.get('[data-testid="combobox-input"]').element as HTMLInputElement;
+        expect(input.value).toBe('');
+
+        await wrapper.setProps({
+            modelValue: { type: 'customer', id: 7 },
+            initialOption: { id: 7, label: 'Marta Lindqvist' },
+        });
+        await wrapper.vm.$nextTick();
+
+        expect(input.value).toBe('Marta Lindqvist');
+        expect(search).not.toHaveBeenCalled();
+    });
+
+    it('keeps the newly chosen type after the emitted-null model round-trips back through the parent (regression)', async () => {
+        // onTypeChange emits `update:modelValue = null` by design (a type change clears the
+        // entity). A parent that binds the model round-trips that null straight back into
+        // `modelValue` — the watcher must not wipe the type the user just picked when that
+        // happens.
+        const search = vi.fn().mockResolvedValue([{ id: 9, label: 'Job 4821: brake service' }]);
+        const wrapper = mountInDocument({ modelValue: { type: 'customer', id: 7 }, types, search });
+
+        await chooseType(wrapper, 'Repair job');
+
+        const emittedNull = wrapper.emitted('update:modelValue')?.at(-1)?.[0];
+        expect(emittedNull).toBeNull();
+
+        // Simulate the parent's v-model binding round-tripping the emitted null back in.
+        await wrapper.setProps({ modelValue: emittedNull as { type: string; id: number } | null });
+        await wrapper.vm.$nextTick();
+
+        // The type survived, which is observable rather than read off the instance: the
+        // trigger still shows it, and the next entity is emitted under it.
+        expect(wrapper.get('[data-testid="morph-type"]').text()).toContain('Repair job');
+
+        wrapper.findComponent(Combobox).vm.$emit('update:modelValue', 9);
+        await wrapper.vm.$nextTick();
+
+        expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual({
+            type: 'job',
+            id: 9,
+        });
+    });
+
+    it('names the entry combobox, which the field label cannot also name', () => {
+        const search = vi.fn();
+        const named = mount(MorphSelect, {
+            props: { modelValue: null, types, search, entityLabel: 'Customer record' },
+        });
+        expect(named.get('[data-testid="combobox-input"]').attributes('aria-label')).toBe(
+            'Customer record',
+        );
+        const plain = mount(MorphSelect, { props: { modelValue: null, types, search } });
+        expect(plain.get('[data-testid="combobox-input"]').attributes('aria-label')).toBe('Entry');
+    });
+
+    // Mounted through MorphSelect, because that is what a consumer mounts: a slot that works on
+    // the bare combobox and never arrives through its wrapper is the defect this guards.
+    it('lets a consumer replace the entry clear glyph through MorphSelect', () => {
+        const search = vi.fn();
+        const props = {
+            modelValue: { type: 'customer', id: 7 },
+            types,
+            search,
+            initialOption: { id: 7, label: 'Marta Lindqvist' },
+        };
+        const plain = mount(MorphSelect, { props });
+        expect(plain.find('[aria-label="Clear selection"] svg').exists()).toBe(true);
+
+        const custom = mount(MorphSelect, {
+            props,
+            slots: { 'clear-icon': '<b data-testid="mine">x</b>' },
+        });
+        const button = custom.get('[aria-label="Clear selection"]');
+        expect(button.find('[data-testid="mine"]').exists()).toBe(true);
+        expect(button.find('svg').exists()).toBe(false);
+    });
+
+    describe('with the keyboard', () => {
+        it('chooses an entity with the arrow keys and Enter, once a type is set', async () => {
+            const search = vi.fn().mockResolvedValue([
+                { id: 7, label: 'Marta Lindqvist' },
+                { id: 8, label: 'Dev Patel' },
+            ]);
+            const wrapper = mountInDocument({ modelValue: null, types, search });
+            await chooseType(wrapper, 'Customer');
+
+            const input = wrapper.get('[data-testid="combobox-input"]');
+            await input.trigger('keydown', { key: 'ArrowDown' });
+            await input.trigger('keydown', { key: 'ArrowDown' });
+            await input.trigger('keydown', { key: 'Enter' });
+
+            expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual({
+                type: 'customer',
+                id: 8,
+            });
+        });
+
+        it('hands the id and the description a form field gives it to the type trigger', () => {
+            const wrapper = mount(MorphSelect, {
+                props: { modelValue: null, types, search: vi.fn() },
+                attrs: { id: 'related', 'aria-describedby': 'related-error', class: 'w-96' },
+            });
+            const trigger = wrapper.get('[data-testid="morph-type"]');
+            expect(trigger.attributes('id')).toBe('related');
+            expect(trigger.attributes('aria-describedby')).toBe('related-error');
+            expect(wrapper.classes()).toContain('w-96');
+            expect(trigger.classes()).not.toContain('w-96');
+        });
+
+        /**
+         * Two controls make one value, so one invalid field marks both halves. `id` and
+         * `aria-describedby` go to the type trigger alone because they name a single control,
+         * but `aria-invalid` is about the value: a red edge on the type with a plain edge on
+         * the entry beside it reads as "the type is wrong".
+         */
+        it('marks both halves invalid, not just the one the attributes land on', () => {
+            const wrapper = mount(MorphSelect, {
+                props: { modelValue: null, types, search: vi.fn() },
+                attrs: { 'aria-invalid': 'true' },
+            });
+
+            expect(wrapper.get('[data-testid="morph-type"]').attributes('aria-invalid')).toBe(
+                'true',
+            );
+            const entry = wrapper.get('[data-testid="combobox-input"]');
+            expect(entry.attributes('aria-invalid')).toBe('true');
+            // And on the element the entry's edge is drawn on, which is the input's parent.
+            expect(entry.element.parentElement!.getAttribute('aria-invalid')).toBe('true');
+        });
+
+        it('leaves both halves unmarked when the field is valid', () => {
+            const wrapper = mount(MorphSelect, {
+                props: { modelValue: null, types, search: vi.fn() },
+            });
+
+            expect(
+                wrapper.get('[data-testid="morph-type"]').attributes('aria-invalid'),
+            ).toBeUndefined();
+            expect(
+                wrapper.get('[data-testid="combobox-input"]').attributes('aria-invalid'),
+            ).toBeUndefined();
+        });
+
+        it('has a type trigger a keyboard can reach: a button, not a div with a handler', () => {
+            const wrapper = mount(MorphSelect, {
+                props: { modelValue: null, types, search: vi.fn() },
+            });
+            const trigger = wrapper.get('[data-testid="morph-type"]');
+            expect(trigger.element.tagName).toBe('BUTTON');
+            expect(trigger.attributes('tabindex')).not.toBe('-1');
+        });
+    });
+
+    describe('the label contract', () => {
+        it('names the entry field and its placeholder from the contract, props still win', () => {
+            const search = vi.fn().mockResolvedValue([]);
+            const Host = (extra: Record<string, unknown>) =>
+                defineComponent({
+                    setup() {
+                        provideUiLabels({
+                            entryLabel: 'Eintrag',
+                            entryPlaceholder: 'Eintrag suchen…',
+                        });
+                        return () => h(MorphSelect, { modelValue: null, types, search, ...extra });
+                    },
+                });
+            const contract = mount(Host({}));
+            const input = contract.get('[data-testid="combobox-input"]');
+            expect(input.attributes('aria-label')).toBe('Eintrag');
+            expect(input.attributes('placeholder')).toBe('Eintrag suchen…');
+            const override = mount(Host({ entityLabel: 'Customer', entityPlaceholder: 'Who?' }));
+            const named = override.get('[data-testid="combobox-input"]');
+            expect(named.attributes('aria-label')).toBe('Customer');
+            expect(named.attributes('placeholder')).toBe('Who?');
+        });
+
+        it('takes the type placeholder from the contract too, and the prop still wins', () => {
+            const search = vi.fn().mockResolvedValue([]);
+            const Host = (extra: Record<string, unknown>) =>
+                defineComponent({
+                    setup() {
+                        provideUiLabels({ typePlaceholder: 'Typ wählen…' });
+                        return () => h(MorphSelect, { modelValue: null, types, search, ...extra });
+                    },
+                });
+
+            expect(mount(Host({})).get('[data-testid="morph-type"]').text()).toContain(
+                'Typ wählen…',
+            );
+            expect(
+                mount(Host({ placeholder: 'Related to…' }))
+                    .get('[data-testid="morph-type"]')
+                    .text(),
+            ).toContain('Related to…');
+        });
+    });
+});

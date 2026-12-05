@@ -1,0 +1,561 @@
+import type { Editor } from '@tiptap/vue-3';
+import { DEFAULT_UI_LABELS, provideUiLabels, type UiLabels } from '@noix/brix-core';
+import { flushPromises, mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createSSRApp, defineComponent, h } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import RichEditor from './RichEditor.vue';
+
+/**
+ * Six of these cases came with the ported family and keep what they measured, with their German
+ * fixtures rewritten into this repository's own workshop world. The three the source had for
+ * `window.prompt` are gone: the prompt answered `null` for a cancel and for an empty field
+ * alike, so they stood for one branch, and the dialog's own suite now measures the two gestures
+ * apart. What is here instead is the editor's half of that flow — the selection the dialog must
+ * not lose, and the command that runs only after it returns.
+ */
+
+/**
+ * The real library, with one thing added: a count of the editors built. The guard this family
+ * keeps is that NOTHING CONSTRUCTS AN EDITOR where there is no document, and no markup can show
+ * that — measured, the library carries a `typeof document` check of its own and builds an
+ * editor that simply never mounts, so a construction moved out of `onMounted` leaves the
+ * server's markup identical. The count is what sees it. The subclass inherits everything the
+ * component uses, so nothing else about the suite changes.
+ */
+const { built } = vi.hoisted(() => ({ built: { count: 0 } }));
+vi.mock('@tiptap/vue-3', async (importOriginal) => {
+    const real = await importOriginal<typeof import('@tiptap/vue-3')>();
+    class CountingEditor extends real.Editor {
+        constructor(...args: ConstructorParameters<typeof real.Editor>) {
+            built.count += 1;
+            super(...args);
+        }
+    }
+    return { ...real, Editor: CountingEditor };
+});
+
+const mounted: VueWrapper[] = [];
+
+afterEach(() => {
+    // The globals go back first: one case takes `document` away, and everything below needs it.
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    document.body.innerHTML = '';
+});
+
+/** A hand-dispatched event in the render's own tick is dropped by Vue; everything waits a tick. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
+
+/** The editor is built in `onMounted` and its content element is moved in on the next tick. */
+async function mountEditor(
+    props: InstanceType<typeof RichEditor>['$props'] = { modelValue: '<p>Rear wheel truing</p>' },
+    slots?: Record<string, () => unknown>,
+): Promise<VueWrapper> {
+    const wrapper = mount(RichEditor, { props, slots, attachTo: document.body });
+    mounted.push(wrapper);
+    await flushPromises();
+    await settle();
+    return wrapper;
+}
+
+const editableArea = (wrapper: VueWrapper) => wrapper.get('[contenteditable="true"]');
+
+const editorOf = (wrapper: VueWrapper): Editor =>
+    (wrapper.vm as unknown as { editor: Editor }).editor;
+
+const TOOLS = [
+    ['bold', 'editorBold'],
+    ['italic', 'editorItalic'],
+    ['underline', 'editorUnderline'],
+    ['bullet-list', 'editorBulletList'],
+    ['ordered-list', 'editorOrderedList'],
+    ['link', 'editorLink'],
+] as const satisfies readonly (readonly [string, keyof UiLabels])[];
+
+const tool = (wrapper: VueWrapper, name: string) =>
+    wrapper.get<HTMLButtonElement>(`[data-testid="rich-editor-${name}"]`);
+
+/** The link dialog is portaled to the body, so it is read off the document. */
+const linkField = () => document.querySelector<HTMLInputElement>('[role="dialog"] input');
+const linkButton = (name: 'confirm' | 'cancel') =>
+    document.querySelector<HTMLButtonElement>(`[data-testid="rich-editor-link-${name}"]`);
+
+/** Open the dialog from the toolbar, type a URL into it, and answer it. */
+async function askForLink(
+    wrapper: VueWrapper,
+    answer: { url?: string; press: 'confirm' | 'cancel' },
+): Promise<void> {
+    await tool(wrapper, 'link').trigger('click');
+    await flushPromises();
+    await settle();
+    const field = linkField();
+    if (!field) throw new Error('the link button opened no dialog');
+    if (answer.url !== undefined) {
+        field.value = answer.url;
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        await flushPromises();
+    }
+    const button = linkButton(answer.press);
+    if (!button) throw new Error(`the dialog has no ${answer.press} button`);
+    button.click();
+    await flushPromises();
+    await settle();
+}
+
+describe('RichEditor', () => {
+    describe('what it renders', () => {
+        it('renders the toolbar and an editable area', async () => {
+            const wrapper = await mountEditor();
+
+            // `get` throws where it finds nothing, so reading each of the six is the assertion
+            // that it is there; `type="button"` is read because an editor inside a form is the
+            // ordinary case and a toolbar button without it submits that form.
+            for (const [name] of TOOLS) {
+                expect(tool(wrapper, name).attributes('type'), name).toBe('button');
+            }
+            expect(wrapper.get('[data-slot="rich-editor"]').element).toBeInstanceOf(HTMLElement);
+            expect(wrapper.get('[contenteditable="true"]').attributes('contenteditable')).toBe(
+                'true',
+            );
+            expect(wrapper.html()).toContain('Rear wheel truing');
+        });
+
+        it('names the toolbar as a group, so a reader is told what the six buttons are', async () => {
+            const wrapper = await mountEditor();
+            const toolbar = wrapper.get('[data-testid="rich-editor-toolbar"]');
+
+            // Read with `role` and the name together: a group without a name announces nothing,
+            // and a name on a bare `div` is ignored by most readers.
+            expect(toolbar.attributes('role')).toBe('group');
+            expect(toolbar.attributes('aria-label')).toBe('Formatting');
+        });
+
+        /**
+         * The source drew three of the six as letters (`B`, `I`, `U`), two as characters (`•`,
+         * `1.`) and the link as an emoji. The approved design is six drawn icons: an emoji is
+         * painted by the platform, so it ignores the theme, changes shape per operating system
+         * and cannot take a focus state.
+         */
+        it('draws the six actions as icons, with no letter and no character in the toolbar', async () => {
+            const wrapper = await mountEditor();
+            const toolbar = wrapper.get('[data-testid="rich-editor-toolbar"]');
+
+            expect(toolbar.findAll('svg')).toHaveLength(TOOLS.length);
+            // The glyphs carry the meaning and the labels carry the words, so the toolbar's own
+            // text is empty: a letter or an emoji put back in any button lands here.
+            expect(toolbar.text()).toBe('');
+        });
+
+        /**
+         * WHAT THIS MEASURES AND WHAT IT DOES NOT. The content styles are the one thing this
+         * port adds that the source never had: its editable area carried the class names of a
+         * typography plugin installed nowhere, so its lists had no markers and its headings
+         * were body-sized. What is read here is that brix's own rules reach the element the
+         * LIBRARY creates — nothing else in the suite can see that element's class, since the
+         * component never renders it.
+         *
+         * It is not a reading of what is drawn: jsdom compiles no Tailwind and resolves no
+         * `var()`, so no rule above exists as CSS here. The painted result is read in a real
+         * browser on the playground's page, which is where the cascade, the library's own
+         * markup and the roles meet.
+         */
+        it('hands the editable area brix’s own content styles, and no plugin’s', async () => {
+            const wrapper = await mountEditor();
+            // Tokenised rather than searched: `toContain` over a class string cannot tell
+            // `text-primary` from `text-primary/50`, and that exact blunder has shipped here.
+            const classes = new Set(
+                (wrapper.get('[contenteditable="true"]').attributes('class') ?? '').split(/\s+/),
+            );
+
+            for (const rule of [
+                '[&_:is(h1,h2,h3,h4,h5,h6)]:font-bold',
+                '[&_ul]:list-disc',
+                '[&_ol]:list-decimal',
+                '[&_li::marker]:text-muted-foreground',
+                '[&_a]:text-primary',
+                '[&_code]:bg-muted',
+                '[&_blockquote]:border-border',
+            ]) {
+                expect(classes.has(rule), rule).toBe(true);
+            }
+            // The plugin's own names, which the source carried and which resolve to nothing.
+            for (const inert of [...classes]) {
+                expect(inert, 'a typography plugin’s class is back').not.toMatch(/^(dark:)?prose/);
+            }
+        });
+
+        /**
+         * ADR 0013's price for drawing an icon: a slot, and a case that the slot overrides the
+         * default. The six names are this family's public surface and nothing else reads them,
+         * so a typo in one (`bold-ico`) is invisible to every other case here — the default
+         * glyph still draws, the toolbar still holds six `<svg>` and its text is still empty.
+         * `split-button/SplitButton.test.ts` is the house shape for this.
+         */
+        it.each(TOOLS.map(([name]) => name))(
+            'lets a consumer replace the %s glyph through its own slot',
+            async (name) => {
+                const wrapper = await mountEditor(
+                    { modelValue: '<p>Rear wheel truing</p>' },
+                    { [`${name}-icon`]: () => h('b', { 'data-testid': 'mine' }, 'v') },
+                );
+
+                const button = tool(wrapper, name);
+                expect(button.find('[data-testid="mine"]').exists()).toBe(true);
+                expect(button.find('svg').exists()).toBe(false);
+                // The other five keep the package's own glyph, so a slot that replaced all six
+                // at once — or a name bound to the wrong button — lands here.
+                expect(
+                    wrapper.get('[data-testid="rich-editor-toolbar"]').findAll('svg'),
+                ).toHaveLength(TOOLS.length - 1);
+            },
+        );
+
+        it('names every button from the label contract', async () => {
+            const wrapper = await mountEditor();
+
+            for (const [name, key] of TOOLS) {
+                expect(tool(wrapper, name).attributes('aria-label'), name).toBe(
+                    DEFAULT_UI_LABELS[key],
+                );
+            }
+        });
+
+        it('follows a catalogue the application provides', async () => {
+            // A hard-coded name passes the case above and fails this one.
+            const Host = defineComponent({
+                setup() {
+                    provideUiLabels({ editorBold: 'Heavy', editorLink: 'Attach a reference' });
+                    return () => h(RichEditor, { modelValue: '<p>Rear wheel truing</p>' });
+                },
+            });
+            const wrapper = mount(Host, { attachTo: document.body });
+            mounted.push(wrapper);
+            await flushPromises();
+            await settle();
+
+            expect(wrapper.get('[data-testid="rich-editor-bold"]').attributes('aria-label')).toBe(
+                'Heavy',
+            );
+            expect(wrapper.get('[data-testid="rich-editor-link"]').attributes('aria-label')).toBe(
+                'Attach a reference',
+            );
+        });
+    });
+
+    describe('the two-way binding', () => {
+        it('emits update:modelValue as HTML when the content changes', async () => {
+            const wrapper = await mountEditor({ modelValue: '' });
+
+            editorOf(wrapper).commands.setContent('<p>Bench 3</p>');
+            await settle();
+
+            expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toContain('Bench 3');
+        });
+
+        /**
+         * The whole of the loop guard is the comparison in the watch, and this is the case that
+         * holds it: under a plain `v-model` every keystroke emits and the parent writes the same
+         * HTML straight back. Without the comparison that write-back re-seeds the document in
+         * the middle of typing — with content identical to what is already there, so the
+         * DOCUMENT cannot tell the two apart. Only the selection can.
+         *
+         * **Two things about the shape of this case were measured rather than assumed, and both
+         * decide whether it can fail at all.**
+         *
+         * The caret must not already sit at the end. `setContent` replaces the whole document
+         * and ProseMirror maps the selection to the END of the replacement, so a caret that was
+         * at the end does not appear to move: written with the caret there first, this case
+         * stayed green with the comparison deleted. It is typed at the start instead, where the
+         * re-seed's jump is visible.
+         *
+         * And the settle is load-bearing: the echo is a prop change, so it reaches the watch on
+         * the scheduler and not inside the keystroke.
+         */
+        it('leaves the selection where it is when a parent echoes the HTML back verbatim', async () => {
+            const parent: { wrapper?: VueWrapper } = {};
+            parent.wrapper = await mountEditor({
+                modelValue: '<p>Rim tape</p>',
+                'onUpdate:modelValue': (html: string) => {
+                    void parent.wrapper?.setProps({ modelValue: html });
+                },
+            });
+            const wrapper = parent.wrapper;
+            const editor = editorOf(wrapper);
+
+            // The caret opens at the start of the text, which is where this types.
+            editor.commands.insertContent('X');
+            const typed = editor.state.selection.toJSON();
+            await settle();
+
+            expect(editor.getHTML()).toContain('<p>XRim tape</p>');
+            expect(editor.state.selection.toJSON()).toEqual(typed);
+            // Named rather than left to the comparison above: the caret is one past the X, and
+            // the end of this document is 11.
+            expect(editor.state.selection.from).toBe(2);
+        });
+
+        it('syncs when the parent resets modelValue without re-emitting', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Rear wheel truing</p>' });
+
+            await wrapper.setProps({ modelValue: '' });
+            await settle();
+
+            expect(editorOf(wrapper).getHTML()).not.toContain('Rear wheel truing');
+            // The parent already knows what it wrote. An echo would be a second round trip on
+            // every reset, and under a `v-model` that normalises its value, a loop.
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+        });
+    });
+
+    /**
+     * The editable area is the library's, and a field has to name it. The prop is the route that
+     * needs no library: `editorProps` is the only other way in, and reaching it means holding
+     * the editor and knowing the library's own shape.
+     */
+    describe('the consumer’s content attributes', () => {
+        it('puts them on the editable area the field has to name', async () => {
+            const wrapper = await mountEditor({
+                modelValue: '<p>Rim tape</p>',
+                contentAttributes: {
+                    id: 'job-notes',
+                    'aria-label': 'Job notes',
+                    'aria-describedby': 'job-notes-note',
+                },
+            });
+
+            const area = editableArea(wrapper);
+            expect(area.attributes('id')).toBe('job-notes');
+            expect(area.attributes('aria-label')).toBe('Job notes');
+            expect(area.attributes('aria-describedby')).toBe('job-notes-note');
+        });
+
+        it('applies a change to the running editor, and drops what is no longer named', async () => {
+            // Live rather than read once: a field that gains an error names a second element in
+            // `aria-describedby`, and one that loses it names none.
+            const wrapper = await mountEditor({
+                modelValue: '<p>Rim tape</p>',
+                contentAttributes: { id: 'job-notes', 'aria-describedby': 'job-notes-note' },
+            });
+
+            await wrapper.setProps({
+                contentAttributes: { id: 'job-notes', 'aria-label': 'Renamed' },
+            });
+            await settle();
+
+            const area = editableArea(wrapper);
+            expect(area.attributes('aria-label')).toBe('Renamed');
+            expect(area.attributes('aria-describedby')).toBeUndefined();
+        });
+
+        it('merges a consumer’s class into the content styles rather than over them', async () => {
+            const wrapper = await mountEditor({
+                modelValue: '<p>Rim tape</p>',
+                contentAttributes: { class: 'min-h-40' },
+            });
+
+            const classes = new Set((editableArea(wrapper).attributes('class') ?? '').split(/\s+/));
+            // Theirs wins where the two collide — `cn` is tailwind-merge — and the rest of the
+            // family's rules are still there. A plain spread would have dropped all of them.
+            expect(classes.has('min-h-40')).toBe(true);
+            expect(classes.has('min-h-14')).toBe(false);
+            expect(classes.has('[&_li::marker]:text-muted-foreground')).toBe(true);
+        });
+    });
+
+    describe('the toolbar', () => {
+        it('toggles bold over the selection', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Rear wheel truing</p>' });
+            const editor = editorOf(wrapper);
+
+            editor.commands.selectAll();
+            await tool(wrapper, 'bold').trigger('click');
+
+            expect(editor.getHTML()).toContain('<strong>Rear wheel truing</strong>');
+        });
+
+        it('toggles underline over the selection, which the kit brings with it', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Bench 3</p>' });
+            const editor = editorOf(wrapper);
+
+            editor.commands.selectAll();
+            await tool(wrapper, 'underline').trigger('click');
+
+            expect(editor.getHTML()).toContain('<u>Bench 3</u>');
+        });
+
+        it('reflects the active mark after toggling', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Rear wheel truing</p>' });
+            const editor = editorOf(wrapper);
+
+            expect(tool(wrapper, 'bold').attributes('data-active')).toBe('false');
+            expect(tool(wrapper, 'bold').attributes('aria-pressed')).toBe('false');
+
+            editor.commands.selectAll();
+            await tool(wrapper, 'bold').trigger('click');
+            await wrapper.vm.$nextTick();
+
+            // `data-active` is what the look keys on; `aria-pressed` is what a reader is told,
+            // and a toggle that shows its state only in colour tells them nothing.
+            expect(tool(wrapper, 'bold').attributes('data-active')).toBe('true');
+            expect(tool(wrapper, 'bold').attributes('aria-pressed')).toBe('true');
+        });
+    });
+
+    describe('the link flow', () => {
+        it('sets the dialog’s URL on the selection, with the configured attributes', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Rim tape</p>' });
+            const editor = editorOf(wrapper);
+            editor.commands.selectAll();
+
+            await askForLink(wrapper, { url: 'https://example.com/rim-tape', press: 'confirm' });
+
+            const html = editor.getHTML();
+            expect(html).toContain('href="https://example.com/rim-tape"');
+            // The source's two: a link that opens elsewhere, without handing the opener over.
+            expect(html).toContain('rel="noreferrer noopener"');
+            expect(html).toContain('target="_blank"');
+            expect(html).toContain('Rim tape</a>');
+        });
+
+        /**
+         * Review Focus 4, the editor's half. The chain runs when the dialog RETURNS and not
+         * before it opens, so the words the reader chose are still chosen while they type the
+         * URL — and a cancel leaves both the document and the selection exactly as they were.
+         */
+        it('leaves the document and the selection alone when the dialog is cancelled', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Rim tape</p>' });
+            const editor = editorOf(wrapper);
+            editor.commands.selectAll();
+            const before = { ...editor.state.selection.toJSON() };
+
+            await askForLink(wrapper, { url: 'https://example.com/rim-tape', press: 'cancel' });
+
+            expect(editor.getHTML()).not.toContain('<a ');
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            expect(editor.state.selection.toJSON()).toEqual(before);
+        });
+
+        it('keeps the selection while the dialog is open, before anything is answered', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Rim tape</p>' });
+            const editor = editorOf(wrapper);
+            editor.commands.selectAll();
+            const before = { ...editor.state.selection.toJSON() };
+
+            await tool(wrapper, 'link').trigger('click');
+            await flushPromises();
+            await settle();
+
+            expect(linkField()).not.toBeNull();
+            expect(editor.state.selection.toJSON()).toEqual(before);
+        });
+
+        /**
+         * The dialog has no reka trigger of its own, so without the handler the focus falls to
+         * the page and the reader's next keystroke goes nowhere. Measured for both answers,
+         * because a confirmation focuses through the command chain anyway and a cancel does not.
+         */
+        it.each(['confirm', 'cancel'] as const)(
+            'puts the focus back in the editor after a %s',
+            async (press) => {
+                const wrapper = await mountEditor({ modelValue: '<p>Rim tape</p>' });
+                editorOf(wrapper).commands.selectAll();
+
+                await askForLink(wrapper, { url: 'https://example.com/rim-tape', press });
+
+                expect(document.activeElement).toBe(
+                    wrapper.get('[contenteditable="true"]').element,
+                );
+            },
+        );
+
+        it('marks the link button active while the caret sits in a link', async () => {
+            const wrapper = await mountEditor({
+                modelValue: '<p><a href="https://example.com/rim-tape">Rim tape</a></p>',
+            });
+
+            editorOf(wrapper).commands.selectAll();
+            await wrapper.vm.$nextTick();
+
+            expect(tool(wrapper, 'link').attributes('data-active')).toBe('true');
+        });
+    });
+
+    /**
+     * Review Focus 5. A reader pastes from a web page or a word processor, and what arrives is
+     * HTML the toolbar could never produce. The schema keeps what it knows and drops the rest —
+     * the claim is that it does so without throwing and without carrying a foreign style in,
+     * because the content styles draw what survives and nothing else.
+     *
+     * **This is a fence, not a measurement of this family.** It holds what the editor library's
+     * schema does with pasted HTML, and nothing in this component's own code decides it: no
+     * change to `RichEditor.vue` reddens it. A future extension that widens the schema (a table,
+     * a font mark) is what it is there to catch. Do not trust it for more than that.
+     */
+    it('keeps what its schema allows from pasted HTML and drops the rest', async () => {
+        const wrapper = await mountEditor({ modelValue: '' });
+        const editor = editorOf(wrapper);
+
+        expect(() =>
+            editor.view.pasteHTML(
+                [
+                    '<h2 style="color:#ff00ff">Wheel build, rear</h2>',
+                    '<table><tbody><tr><td>Spoke tension</td><td>110 kgf</td></tr></tbody></table>',
+                    '<p style="font-family:Comic Sans MS">Rim tape last.</p>',
+                ].join(''),
+                // The library's own paste path, which the editor and its extensions see exactly
+                // as they see a real one. The event is handed over rather than left to default,
+                // because the default is `new ClipboardEvent('paste')` and jsdom implements no
+                // such constructor; nothing in the paste path reads a property of it that a
+                // plain event does not have.
+                new Event('paste') as ClipboardEvent,
+            ),
+        ).not.toThrow();
+        await settle();
+
+        const html = editor.getHTML();
+        // Kept: the heading is in the schema, and so is the text the table carried.
+        expect(html).toContain('Wheel build, rear');
+        expect(html).toContain('Spoke tension');
+        expect(html).toContain('Rim tape last.');
+        // Dropped: the table itself, and every colour and face the source document brought.
+        expect(html).not.toContain('<table');
+        expect(html).not.toContain('style=');
+    });
+
+    it('destroys the editor when it is unmounted', async () => {
+        const wrapper = await mountEditor();
+        const destroy = vi.spyOn(editorOf(wrapper), 'destroy');
+
+        wrapper.unmount();
+
+        expect(destroy).toHaveBeenCalledTimes(1);
+    });
+
+    /**
+     * The editor owns DOM, so it is built in `onMounted` and never on a server — the same guard
+     * the chart and the code editor keep, here in the library's own idiom (`useEditor` builds
+     * there for this reason). What a server renders is the box and the toolbar, which is real
+     * markup and is read as such; the count is what holds the guard, for the reason the mock at
+     * the top of this file gives.
+     *
+     * Known limit, stated here because nothing else can: the client then adds the editable area,
+     * so a server-rendered page logs a hydration mismatch. A consumer who minds wraps this in a
+     * client-only boundary.
+     */
+    it('builds no editor, and renders its box and toolbar, where there is no document', async () => {
+        vi.stubGlobal('document', undefined);
+        built.count = 0;
+
+        const markup = await renderToString(
+            createSSRApp({ render: () => h(RichEditor, { modelValue: '<p>Bench 3</p>' }) }),
+        );
+
+        expect(built.count).toBe(0);
+        expect(markup).toContain('data-slot="rich-editor"');
+        expect(markup).toContain('data-testid="rich-editor-toolbar"');
+        expect(markup).not.toContain('contenteditable');
+    });
+});

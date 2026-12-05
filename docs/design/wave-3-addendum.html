@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="de" data-brix-theme="kingfisher">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Welle 3, Ergänzung — Shell-Teile</title>
+        <link
+            rel="stylesheet"
+            href="https://fonts.bunny.net/css?family=figtree:300,400,500,600,700,800"
+        />
+        <link rel="stylesheet" href="tokens/kingfisher.css?v=2" id="theme-kingfisher" />
+        <link rel="stylesheet" href="tokens/graphite.css?v=2" id="theme-graphite" disabled />
+        <link rel="stylesheet" href="tokens/noix.css?v=2" id="theme-noix" disabled />
+        <style>
+            :root { color-scheme: light; }
+            html.dark { color-scheme: dark; }
+            * { box-sizing: border-box; }
+            body {
+                margin: 0;
+                background: var(--background);
+                color: var(--foreground);
+                font-family: var(--font-sans);
+                font-size: 15px;
+                line-height: 1.55;
+                -webkit-font-smoothing: antialiased;
+            }
+            .wrap { max-width: 1240px; margin: 0 auto; padding: 32px 24px 80px; }
+            .doc-head {
+                display: flex; gap: 24px; align-items: flex-start;
+                justify-content: space-between; flex-wrap: wrap; margin-bottom: 36px;
+            }
+            h1 {
+                font-family: var(--font-heading); font-size: 26px; font-weight: 800;
+                letter-spacing: -0.02em; margin: 0 0 6px;
+            }
+            .doc-head p { margin: 0; max-width: 64ch; font-size: 13.5px; color: var(--muted-foreground); }
+            .switches { display: flex; gap: 8px; flex-wrap: wrap; }
+            .sw {
+                font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+                padding: 6px 11px; border-radius: var(--radius-md);
+                border: 1px solid var(--border); background: var(--background);
+                color: var(--foreground);
+            }
+            .sw[aria-pressed='true'] { background: var(--primary); color: var(--primary-foreground); border-color: transparent; }
+
+            section { margin: 0 0 56px; }
+            h2 {
+                font-family: var(--font-heading); font-size: 12px; font-weight: 700;
+                text-transform: uppercase; letter-spacing: 0.09em;
+                color: var(--muted-foreground); margin: 0 0 4px;
+            }
+            .lead { margin: 0 0 20px; font-size: 13.5px; color: var(--muted-foreground); max-width: 78ch; }
+            .lead b { color: var(--foreground); font-weight: 600; }
+            .panel {
+                border: 1px solid var(--border); border-radius: var(--radius-lg);
+                background: var(--card); color: var(--card-foreground); padding: 22px;
+            }
+            .note {
+                margin-top: 12px; font-size: 12.5px; color: var(--muted-foreground);
+                border-left: 2px solid var(--accent-base); padding-left: 10px;
+            }
+            code {
+                font-family: var(--font-mono, ui-monospace, monospace);
+                font-size: 12px; background: var(--muted); color: var(--muted-foreground);
+                padding: 1px 5px; border-radius: 4px;
+            }
+
+            /* ---- 1. dialog sizes ------------------------------------------- */
+            .sizes { display: grid; gap: 10px; }
+            .size-row { display: grid; grid-template-columns: 86px minmax(0, 1fr) auto; gap: 14px; align-items: center; }
+            .size-name { font-size: 12.5px; font-weight: 700; font-family: var(--font-mono, monospace); }
+            .size-bar {
+                height: 34px; border-radius: var(--radius-md);
+                border: 1px solid var(--border); background: var(--popover);
+                display: flex; align-items: center; padding: 0 10px;
+                font-size: 11.5px; color: var(--muted-foreground);
+            }
+            .size-bar.is-default { border-color: var(--accent-base); border-width: 2px; }
+            .size-meta { font-size: 11.5px; color: var(--muted-foreground); white-space: nowrap; }
+
+            /* ---- 2. off-canvas --------------------------------------------- */
+            .stage {
+                position: relative; height: 330px; overflow: hidden;
+                border: 1px solid var(--border); border-radius: var(--radius-lg);
+                background: var(--background);
+            }
+            .stage-content { padding: 18px; font-size: 12.5px; color: var(--muted-foreground); }
+            .scrim { position: absolute; inset: 0; background: color-mix(in oklab, #000 45%, transparent); }
+            .offcanvas {
+                position: absolute; top: 0; bottom: 0; width: 320px;
+                background: var(--popover); color: var(--popover-foreground);
+                border-left: 1px solid var(--border);
+                display: flex; flex-direction: column;
+            }
+            .offcanvas.from-start { left: 0; right: auto; border-left: 0; border-right: 1px solid var(--border); width: 270px; }
+            .offcanvas.from-end { right: 0; }
+            .oc-head {
+                display: flex; align-items: center; justify-content: space-between;
+                gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border);
+            }
+            .oc-title { font-family: var(--font-heading); font-weight: 700; font-size: 14px; }
+            .oc-body { padding: 16px; font-size: 12.5px; color: var(--muted-foreground); flex: 1; }
+            .x {
+                width: 26px; height: 26px; border-radius: var(--radius-sm);
+                border: 1px solid var(--border); background: transparent; color: var(--foreground);
+                display: grid; place-items: center; font-size: 13px; cursor: pointer;
+            }
+            .two-up { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
+            .cap { font-size: 11.5px; font-weight: 700; margin: 0 0 7px; letter-spacing: 0.02em; }
+
+            /* ---- navigation inside the drawer ------------------------------ */
+            .nav-col { background: var(--sidebar); color: var(--sidebar-foreground); height: 100%; padding: 10px 0; }
+            .nav-row {
+                display: flex; align-items: center; gap: 9px;
+                padding: 7px 14px; font-size: 13px; position: relative;
+            }
+            .nav-row .bar { position: absolute; left: 0; top: 5px; bottom: 5px; width: 3px; border-radius: 0 2px 2px 0; background: var(--accent-base); }
+            .nav-row.is-active { background: var(--sidebar-accent); font-weight: 600; }
+            .nav-head {
+                padding: 12px 14px 5px; font-size: 10.5px; font-weight: 700;
+                text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted-foreground);
+            }
+            .glyph { width: 15px; height: 15px; border-radius: 4px; background: currentColor; opacity: 0.4; flex: none; }
+
+            /* ---- 3. dropdown ----------------------------------------------- */
+            .menu {
+                min-width: 232px; background: var(--popover); color: var(--popover-foreground);
+                border: 1px solid var(--border); border-radius: var(--radius-md);
+                padding: 5px; box-shadow: 0 10px 28px -8px color-mix(in oklab, #000 32%, transparent);
+            }
+            .mi {
+                display: flex; align-items: center; gap: 9px;
+                padding: 6px 8px; border-radius: var(--radius-sm); font-size: 13px;
+            }
+            .mi.is-hover { background: var(--accent); color: var(--accent-foreground); }
+            .mi .hint { margin-left: auto; font-size: 11px; color: var(--muted-foreground); font-family: var(--font-mono, monospace); }
+            .mi .chev { margin-left: auto; opacity: 0.5; font-size: 11px; }
+            .mi.is-danger { color: var(--destructive); }
+            .msep { height: 1px; background: var(--border); margin: 5px 3px; }
+            .mhead {
+                padding: 7px 8px 3px; font-size: 10.5px; font-weight: 700;
+                text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted-foreground);
+            }
+            .tick { width: 14px; font-size: 11px; opacity: 0.9; flex: none; text-align: center; }
+            .box {
+                width: 14px; height: 14px; border-radius: 3px; flex: none;
+                border: 1px solid var(--input); display: grid; place-items: center; font-size: 10px;
+            }
+            .box.on { background: var(--primary); border-color: transparent; color: var(--primary-foreground); }
+            .cascade { display: flex; align-items: flex-start; gap: 6px; }
+            .trigger {
+                display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 13px;
+                font-weight: 600; padding: 7px 12px; border-radius: var(--radius-md);
+                border: 1px solid var(--border); background: var(--background); color: var(--foreground);
+            }
+
+            /* ---- 4. playground switch strip -------------------------------- */
+            .demo {
+                border: 1px solid var(--border); border-radius: var(--radius-lg);
+                overflow: hidden; background: var(--card);
+            }
+            .demo-head { padding: 14px 18px 0; }
+            .demo-title {
+                font-family: var(--font-heading); font-size: 11.5px; font-weight: 700;
+                text-transform: uppercase; letter-spacing: 0.08em; margin: 0 0 3px;
+            }
+            .demo-note { margin: 0; font-size: 12.5px; color: var(--muted-foreground); max-width: 70ch; }
+            .strip {
+                display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px;
+                margin: 14px 0 0; padding: 10px 18px;
+                background: color-mix(in srgb, var(--accent-base) 6%, var(--card));
+                border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+            }
+            .strip-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted-foreground); }
+            .ctl { display: flex; align-items: center; gap: 7px; font-size: 12.5px; }
+            .toggle {
+                width: 32px; height: 18px; border-radius: 9px; background: var(--input);
+                position: relative; flex: none;
+            }
+            .toggle.on { background: var(--primary); }
+            .toggle i {
+                position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+                border-radius: 50%; background: var(--background);
+            }
+            .toggle.on i { left: auto; right: 2px; }
+            .seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
+            .seg span { padding: 3px 9px; font-size: 11.5px; font-weight: 600; }
+            .seg span.on { background: var(--primary); color: var(--primary-foreground); }
+            .demo-body { padding: 18px; }
+            /* ---- 6. user menu ---------------------------------------------- */
+            .avatar {
+                width: 30px; height: 30px; border-radius: 50%; flex: none;
+                background: var(--primary); color: var(--primary-foreground);
+                display: grid; place-items: center; font-size: 11.5px; font-weight: 700;
+            }
+            .id-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px 10px; }
+            .id-name { font-size: 13px; font-weight: 600; line-height: 1.25; }
+            .id-sub { font-size: 11.5px; color: var(--muted-foreground); line-height: 1.25; }
+
+            /* ---- 7. notifications ------------------------------------------ */
+            .bell-btn { position: relative; }
+            .count {
+                position: absolute; top: -5px; right: -6px; min-width: 18px; height: 18px;
+                padding: 0 4px; border-radius: 9px; background: var(--destructive);
+                color: var(--primary-foreground); font-size: 10.5px; font-weight: 700;
+                display: grid; place-items: center; line-height: 1;
+            }
+            .nrow { display: flex; gap: 9px; padding: 9px 10px; border-radius: var(--radius-sm); }
+            .nrow.unread { background: color-mix(in srgb, var(--primary) 7%, transparent); }
+            .ndot { width: 7px; height: 7px; border-radius: 50%; background: var(--primary); margin-top: 6px; flex: none; }
+            .ndot.read { background: transparent; }
+            .ntitle { font-size: 12.5px; line-height: 1.35; }
+            .nmeta { font-size: 11px; color: var(--muted-foreground); margin-top: 2px; }
+            .pan-head {
+                display: flex; align-items: center; justify-content: space-between;
+                gap: 10px; padding: 10px 10px 8px; border-bottom: 1px solid var(--border); margin-bottom: 4px;
+            }
+            .pan-title { font-size: 12.5px; font-weight: 700; }
+            .link { font-size: 11.5px; color: var(--primary); font-weight: 600; }
+            .chips { display: flex; gap: 6px; padding: 2px 10px 8px; }
+            .chip {
+                font-size: 11.5px; font-weight: 600; padding: 3px 10px;
+                border-radius: 999px; border: 1px solid var(--border);
+                background: transparent; color: var(--muted-foreground);
+            }
+            .chip[aria-pressed='true'] {
+                background: var(--primary); color: var(--primary-foreground); border-color: transparent;
+            }
+            .empty { padding: 26px 12px; text-align: center; font-size: 12.5px; color: var(--muted-foreground); }
+            .skel { height: 10px; border-radius: 5px; background: var(--muted); }
+
+            /* ---- 8. search window ------------------------------------------ */
+            .surface {
+                background: var(--popover); color: var(--popover-foreground);
+                border: 1px solid var(--border); border-radius: var(--radius-lg);
+                box-shadow: 0 18px 44px -14px color-mix(in oklab, #000 42%, transparent);
+                overflow: hidden; display: flex; flex-direction: column;
+            }
+            .sfield {
+                display: flex; align-items: center; gap: 10px;
+                padding: 13px 15px; border-bottom: 1px solid var(--border); font-size: 14px;
+            }
+            .sfield .caret { width: 1px; height: 17px; background: var(--foreground); }
+            .sbody { padding: 6px; max-height: 260px; overflow: auto; }
+            .srow {
+                display: flex; align-items: center; gap: 10px;
+                padding: 7px 9px; border-radius: var(--radius-sm); font-size: 13px;
+            }
+            .srow.sel { background: var(--accent); color: var(--accent-foreground); }
+            .srow .sub { font-size: 11.5px; color: var(--muted-foreground); margin-left: auto; }
+            mark { background: color-mix(in srgb, var(--accent-base) 30%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
+            .sfoot {
+                display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+                padding: 9px 13px; border-top: 1px solid var(--border);
+                background: color-mix(in srgb, var(--muted) 45%, var(--popover));
+                font-size: 11.5px; color: var(--muted-foreground);
+            }
+            kbd {
+                font-family: var(--font-mono, ui-monospace, monospace); font-size: 10.5px;
+                padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border);
+                border-bottom-width: 2px; background: var(--background); color: var(--foreground);
+                line-height: 1.3;
+            }
+            .trigger-field {
+                display: flex; align-items: center; gap: 9px; width: 260px;
+                padding: 7px 11px; border-radius: var(--radius-md);
+                border: 1px solid var(--input); background: var(--background);
+                color: var(--muted-foreground); font-size: 13px; cursor: text;
+            }
+            .warn {
+                margin: 6px; padding: 10px 12px; border-radius: var(--radius-sm);
+                background: color-mix(in srgb, var(--destructive) 10%, transparent);
+                color: var(--destructive); font-size: 12.5px;
+            }
+
+            .pending {
+                border: 1px dashed var(--border); border-radius: var(--radius-lg);
+                padding: 20px; font-size: 13px; color: var(--muted-foreground);
+            }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <div class="doc-head">
+                <div>
+                    <h1>Welle 3, Ergänzung — die Shell-Teile</h1>
+                    <p>
+                        Echte Token-Kopien, alle drei Themes und beide Modi. Die drei Familien nach
+                        den Vorlagen — Benutzermenü, Benachrichtigungen, Ergebnis-Fenster — sind aus
+                        den Dateien der Apps gezogen, nicht aus dem Gedächtnis entworfen: was sie
+                        zeigen, welche Daten sie brauchen, was an das Produkt gebunden ist und nicht
+                        mitreisen darf. Wo eine Vorlage einen Defekt hat, steht er dabei und wandert
+                        nicht mit.
+                    </p>
+                </div>
+                <div class="switches">
+                    <button class="sw" data-theme-btn="kingfisher" aria-pressed="true">kingfisher</button>
+                    <button class="sw" data-theme-btn="graphite" aria-pressed="false">graphite</button>
+                    <button class="sw" data-theme-btn="noix" aria-pressed="false">noix</button>
+                    <button class="sw" id="mode" aria-pressed="false">dunkel</button>
+                </div>
+            </div>
+
+            <!-- ============ 1. dialog sizes ============ -->
+            <section>
+                <h2>1 — Dialog-Größen</h2>
+                <p class="lead">
+                    Fünf benannte Stufen statt einer Breitenklasse, die man überschreibt. Die Skala
+                    ist aus dem abgeleitet, was das Repo heute zeichnet, nicht erfunden.
+                    <b>Die Vorgabe bleibt die heutige Breite</b> — sonst ändert ein neues Prop
+                    stillschweigend jeden ausgelieferten Dialog.
+                </p>
+                <div class="panel">
+                    <div class="sizes">
+                        <div class="size-row">
+                            <span class="size-name">sm</span>
+                            <div class="size-bar" style="max-width: 24rem">Bestätigung, ein Satz</div>
+                            <span class="size-meta">heute 1× gezeichnet</span>
+                        </div>
+                        <div class="size-row">
+                            <span class="size-name">md</span>
+                            <div class="size-bar" style="max-width: 28rem">Formular mit wenigen Feldern</div>
+                            <span class="size-meta">heute 5× gezeichnet</span>
+                        </div>
+                        <div class="size-row">
+                            <span class="size-name">lg</span>
+                            <div class="size-bar is-default" style="max-width: 42rem">
+                                Vorgabe — die heutige Breite des Dialogs
+                            </div>
+                            <span class="size-meta">unverändert</span>
+                        </div>
+                        <div class="size-row">
+                            <span class="size-name">xl</span>
+                            <div class="size-bar" style="max-width: 64rem">Werkzeug, Vorschau, Tabelle</div>
+                            <span class="size-meta">heute 1× gezeichnet</span>
+                        </div>
+                        <div class="size-row">
+                            <span class="size-name">full</span>
+                            <div class="size-bar">
+                                Volle Breite, aber mit Rand zum Viewport
+                            </div>
+                            <span class="size-meta">nicht randlos</span>
+                        </div>
+                    </div>
+                    <p class="note">
+                        <code>full</code> ist nicht <code>max-w-full</code> allein: ein Dialog bündig
+                        an der Viewport-Kante ist auf einem breiten Schirm ein Layout-Fehler. Er
+                        nimmt die eingefasste Form, die das Repo an drei Stellen schon benutzt. Höhe
+                        bleibt wie sie ist — die Komponente trägt bereits eine Maximalhöhe, und
+                        bevor etwas danach fragt, kommt kein Höhen-Prop dazu.
+                    </p>
+                </div>
+            </section>
+
+            <!-- ============ 2. off-canvas ============ -->
+            <section>
+                <h2>2 — Ein Off-Canvas-Mechanismus, zwei Nutzungen</h2>
+                <p class="lead">
+                    Links die Navigations-Schublade aus Scheibe E, rechts derselbe Mechanismus als
+                    Dialog-Modus. <b>Panel, Verdunkelung, Fokusfalle, Esc und Fokus-Rückgabe liegen
+                    einmal da.</b> Zwei Implementierungen davon wären der Fehler, den dieses Repo
+                    sonst vermeidet.
+                </p>
+                <div class="two-up">
+                    <div>
+                        <p class="cap">Scheibe E — die Navigations-Schublade, von der Startkante</p>
+                        <div class="stage">
+                            <div class="stage-content">Seiteninhalt, nicht bedienbar solange offen</div>
+                            <div class="scrim"></div>
+                            <div class="offcanvas from-start">
+                                <div class="nav-col">
+                                    <div class="nav-head">Arbeit</div>
+                                    <div class="nav-row is-active"><span class="bar"></span><span class="glyph"></span>Werkbank</div>
+                                    <div class="nav-row"><span class="glyph"></span>Aufträge</div>
+                                    <div class="nav-row"><span class="glyph"></span>Kunden</div>
+                                    <div class="nav-head">Lager</div>
+                                    <div class="nav-row"><span class="glyph"></span>Teile</div>
+                                    <div class="nav-row"><span class="glyph"></span>Lieferanten</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="cap">Derselbe Mechanismus — der Dialog als Panel von der Endkante</p>
+                        <div class="stage">
+                            <div class="stage-content">Seiteninhalt, nicht bedienbar solange offen</div>
+                            <div class="scrim"></div>
+                            <div class="offcanvas from-end">
+                                <div class="oc-head">
+                                    <span class="oc-title">Auftrag 4812 bearbeiten</span>
+                                    <button class="x" aria-label="Schließen">×</button>
+                                </div>
+                                <div class="oc-body">
+                                    Gleicher Inhalt, gleiche Props, gleiche Events wie im
+                                    mittigen Dialog. Nur die Darstellung wechselt.
+                                </div>
+                                <div class="oc-head" style="border-bottom: 0; border-top: 1px solid var(--border)">
+                                    <button class="trigger">Abbrechen</button>
+                                    <button class="trigger" style="background: var(--primary); color: var(--primary-foreground); border-color: transparent">Speichern</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p class="note">
+                    Die zwei Schalter des Dialogs behalten hier ihre Namen und ihre Bedeutung: der
+                    eine nimmt das Kreuz weg, der andere hält die Fläche gegen Esc und Außenklick
+                    offen und <b>lässt das Kreuz arbeiten</b> — deshalb schließt eine beharrliche
+                    Fläche niemanden ein. Sie zweimal zu lernen wäre der Defekt. Offen und hier
+                    nicht entschieden: die Schublade hat ihre eigene Stapel-Sprosse unter den
+                    Dialogen, ein Inhalts-Panel ist aber ein Dialog und gehört auf dessen Sprosse —
+                    derselbe Mechanismus liegt also je nach Nutzung auf zwei Sprossen, und das
+                    gehört ins Entscheidungs-Protokoll von Scheibe E.
+                </p>
+            </section>
+
+            <!-- ============ 3. dropdown ============ -->
+            <section>
+                <h2>3 — Dropdown: die Teile und die zusammengesetzte Familie</h2>
+                <p class="lead">
+                    Neun eigene Familien bauen heute auf dem internen Menü-Panel und der internen
+                    Popover-Hülle; <b>kein Konsument kann es.</b> Veröffentlicht werden die Teile —
+                    und die zusammengesetzte Familie wird aus genau diesen Teilen gebaut, ohne
+                    etwas Privates dazwischen. Sie ist damit zugleich der Beweis, dass die Exporte
+                    reichen.
+                </p>
+                <div class="two-up">
+                    <div>
+                        <p class="cap">Die Teile, einzeln benutzbar</p>
+                        <div class="panel">
+                            <button class="trigger">Auslöser <span style="opacity: 0.5">▾</span></button>
+                            <div style="height: 14px"></div>
+                            <div class="menu">
+                                <div class="mhead">Abschnitts-Überschrift</div>
+                                <div class="mi is-hover"><span class="glyph"></span>Zeile, überfahren</div>
+                                <div class="mi"><span class="glyph"></span>Zeile mit Kürzel<span class="hint">⌘K</span></div>
+                                <div class="msep"></div>
+                                <div class="mi"><span class="tick">✓</span>Radio-Zeile, gewählt</div>
+                                <div class="mi"><span class="tick"></span>Radio-Zeile</div>
+                                <div class="msep"></div>
+                                <div class="mi"><span class="box on">✓</span>Ankreuz-Zeile, an</div>
+                                <div class="mi"><span class="box"></span>Ankreuz-Zeile, aus</div>
+                                <div class="msep"></div>
+                                <div class="mi is-danger"><span class="glyph"></span>Zerstörende Zeile</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="cap">Untermenü — dieselben Teile, die auch die Navigation kaskadiert</p>
+                        <div class="panel">
+                            <div class="cascade">
+                                <div class="menu">
+                                    <div class="mi"><span class="glyph"></span>Öffnen</div>
+                                    <div class="mi"><span class="glyph"></span>Duplizieren</div>
+                                    <div class="mi is-hover"><span class="glyph"></span>Verschieben nach<span class="chev">▸</span></div>
+                                    <div class="msep"></div>
+                                    <div class="mi"><span class="glyph"></span>Archivieren</div>
+                                </div>
+                                <div class="menu" style="min-width: 190px; margin-top: 62px">
+                                    <div class="mi"><span class="glyph"></span>Werkbank</div>
+                                    <div class="mi is-hover"><span class="glyph"></span>Lager<span class="chev">▸</span></div>
+                                    <div class="mi"><span class="glyph"></span>Archiv</div>
+                                </div>
+                                <div class="menu" style="min-width: 160px; margin-top: 94px">
+                                    <div class="mi"><span class="glyph"></span>Regal A</div>
+                                    <div class="mi"><span class="glyph"></span>Regal B</div>
+                                </div>
+                            </div>
+                            <p class="note" style="border-left-color: var(--border)">
+                                Die Untermenü-Teile der zugrunde liegenden Bibliothek hat
+                                <b>in beiden Repos noch nie jemand benutzt</b> — nachgelaufen, nicht
+                                vermutet. Welle 3 braucht die Kaskade für die Navigation und ein
+                                Konsument für sein Dropdown: einmal gebaut, zweimal genutzt.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ 4. playground switch strip ============ -->
+            <section>
+                <h2>4 — Die Schalter-Leiste im Playground</h2>
+                <p class="lead">
+                    Gemessen: 330 Props über die 46 Familien, 246 davon schon gesetzt gezeigt, 26
+                    echte Lücken in 14 Familien. Zehn Seiten bauen heute eine eigene Schalter-Reihe,
+                    <b>keine zwei gleich.</b> Die Leiste ersetzt die zehn und macht die 26 ohne eine
+                    fünfzehnte Form ausdrückbar.
+                </p>
+                <div class="demo">
+                    <div class="demo-head">
+                        <p class="demo-title">Dialog — die zwei Schalter</p>
+                        <p class="demo-note">
+                            Ein statisches Beispiel „Dialog ohne Kreuz" erklärt nicht, dass Esc ihn
+                            trotzdem schließt. Umschalten erklärt es.
+                        </p>
+                    </div>
+                    <div class="strip">
+                        <span class="strip-label">Schalter</span>
+                        <span class="ctl"><span class="toggle"><i></i></span> ohne Kreuz</span>
+                        <span class="ctl"><span class="toggle on"><i></i></span> beharrlich</span>
+                        <span class="ctl">
+                            Größe
+                            <span class="seg"><span>sm</span><span>md</span><span class="on">lg</span><span>xl</span><span>full</span></span>
+                        </span>
+                        <span class="ctl">
+                            Darstellung
+                            <span class="seg"><span class="on">mittig</span><span>Panel</span></span>
+                        </span>
+                    </div>
+                    <div class="demo-body">
+                        <div class="panel" style="max-width: 42rem; background: var(--popover)">
+                            <div class="oc-head" style="padding: 0 0 12px">
+                                <span class="oc-title">Auftrag abschließen</span>
+                            </div>
+                            <p style="margin: 0 0 14px; font-size: 13px; color: var(--muted-foreground)">
+                                Kein Kreuz, weil der Dialog mit seinen eigenen Buttons beantwortet
+                                wird — und beharrlich, solange die Aktion läuft.
+                            </p>
+                            <div style="display: flex; gap: 8px; justify-content: flex-end">
+                                <button class="trigger">Abbrechen</button>
+                                <button class="trigger" style="background: var(--primary); color: var(--primary-foreground); border-color: transparent">Abschließen</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p class="note">
+                    Die Leiste sitzt auf einer 6-%-Tönung der Akzent-Rolle, damit sie sich vom
+                    Demo-Inhalt abhebt, ohne ein zweiter Kasten zu sein. Welcher der 26 Schalter
+                    eine Umschaltung bekommt und welcher ein statisches Beispiel bleibt, wird pro
+                    Schalter entschieden: ein Boolean, der Verhalten ändert, das ein Konsument
+                    kennen muss, verdient eine Umschaltung — eine kosmetische Aufzählung nicht.
+                </p>
+            </section>
+
+            <!-- ============ 5. dialog surface ============ -->
+            <section>
+                <h2>5 — Die unverpolsterte Dialog-Fläche</h2>
+                <p class="lead">
+                    Die Voraussetzung, die das Such-Fenster blockiert, gefunden durch Lesen statt
+                    durch Herumentwerfen. Der ausgelieferte Dialog verdrahtet Polsterung, Radius,
+                    Gitterabstand und Breite — und <b>seine Kopfzeile rendert bedingungslos.</b> Der
+                    Titel darin ist bedingt, der Container nicht. Ein Fenster ohne Titel und ohne
+                    Kreuz trägt also ein leeres Element und die Gitterzeile, die es kostet. Eine
+                    Klassen-Zusammenführung kann eine kollidierende Breite werfen; ein Element
+                    entfernen kann sie nicht.
+                </p>
+                <div class="two-up">
+                    <div>
+                        <p class="cap">Heute — der Dialog, korrekt für seine eigene Aufgabe</p>
+                        <div class="panel" style="background: var(--popover); padding: 24px">
+                            <div class="oc-head" style="padding: 0 0 14px; border: 0">
+                                <span class="oc-title">Auftrag bearbeiten</span>
+                                <button class="x" aria-label="Schließen">×</button>
+                            </div>
+                            <p style="margin: 0; font-size: 12.5px; color: var(--muted-foreground)">
+                                Polsterung, Radius und Kopfzeile gehören zu dieser Form und sind
+                                hier richtig.
+                            </p>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="cap">Die Fläche — veröffentlicht, und der Dialog baut auf ihr auf</p>
+                        <div class="surface">
+                            <div class="sfield">
+                                <span style="opacity: 0.45">⌕</span>
+                                <span style="color: var(--muted-foreground)">Kein Rand, keine Kopfzeile, nichts geschenkt</span>
+                            </div>
+                            <div class="sbody" style="max-height: none">
+                                <div class="srow">Der Inhalt bestimmt seine Form selbst.</div>
+                            </div>
+                        </div>
+                        <p class="note" style="border-left-color: var(--border)">
+                            Dieselbe Antwort wie beim Dropdown und aus demselben Grund: die Teile
+                            veröffentlicht <b>und</b> die fertige Komponente aus genau diesen Teilen
+                            gebaut, nichts Privates dazwischen. Die Breiten-Stufen aus Abschnitt 1
+                            wohnen hier.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ 6. user menu ============ -->
+            <section>
+                <h2>6 — Benutzermenü</h2>
+                <p class="lead">
+                    Die beste der drei Vorlagen: ihre Kopplung ist breit, aber flach. 174 Zeilen in
+                    der App, aus dem Design-System importiert sie <b>nichts</b>.
+                </p>
+                <div class="two-up">
+                    <div>
+                        <p class="cap">Auslöser und Panel</p>
+                        <div class="panel">
+                            <button class="trigger" style="gap: 10px">
+                                <span class="avatar">TR</span>
+                                <span style="text-align: left">
+                                    <span class="id-name" style="display: block">Tim Rösner</span>
+                                    <span class="id-sub" style="display: block">Werkstattleitung</span>
+                                </span>
+                                <span style="opacity: 0.5">▾</span>
+                            </button>
+                            <div style="height: 12px"></div>
+                            <div class="menu" style="min-width: 250px">
+                                <div class="id-row">
+                                    <span class="avatar">TR</span>
+                                    <span>
+                                        <span class="id-name" style="display: block">Tim Rösner</span>
+                                        <span class="id-sub" style="display: block">tim@werkstatt.example</span>
+                                    </span>
+                                </div>
+                                <div class="msep"></div>
+                                <div class="mi is-hover"><span class="glyph"></span>Konto</div>
+                                <div class="mi"><span class="glyph"></span>Darstellung<span class="chev">▸</span></div>
+                                <div class="mi"><span class="glyph"></span>Tastaturkürzel<span class="hint">?</span></div>
+                                <div class="msep"></div>
+                                <div class="mi is-danger"><span class="glyph"></span>Abmelden</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="cap">Wo es abweicht — und warum das Absicht ist</p>
+                        <div class="panel">
+                            <p style="margin: 0 0 12px; font-size: 13px">
+                                Die Vorlage kündigt sich der Hilfstechnik als Menü an und liefert
+                                dann <b>keine Pfeiltasten, kein Pos1/Ende, keinen Fokus beim
+                                Öffnen</b>. Aus den veröffentlichten Menü-Teilen gebaut, kommt all
+                                das mit. Die Kopie ist also nicht das Ziel — das Versprechen der
+                                Kopie ist es.
+                            </p>
+                            <p class="note" style="margin-top: 0">
+                                Zwei Defekte, die nicht mitwandern: der Schließ-Helfer der Vorlage
+                                holt den Fokus <b>bedingungslos</b> zum Auslöser zurück, also reißt
+                                ein Klick irgendwo anders auf der Seite den Fokus weg von dem, was
+                                man angeklickt hat. Und der runde Avatar — die Datensatz-Avatar-
+                                Familie dieses Pakets argumentiert im eigenen Kommentar gegen den
+                                Kreis, weil er „das Konto einer Person" liest. Hier <b>ist</b> es
+                                das Konto einer Person: der eine Fall, den der Kommentar meint,
+                                benannt statt stillschweigend angenommen.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ 7. notifications ============ -->
+            <section>
+                <h2>7 — Benachrichtigungen</h2>
+                <p class="lead">
+                    Der stärkste Fall, weil die Beweislage ein kontrollierter Versuch ist:
+                    <b>dieselbe Idee zweimal gebaut</b>, 310 und 236 Zeilen, von verschiedenen
+                    Händen — und alles, worin sich die beiden unterscheiden, ist ein Prop, ein Slot
+                    oder eine Entscheidung, die dieses Paket nach Sachlage treffen sollte statt sie
+                    zu erben.
+                </p>
+                <div class="two-up">
+                    <div>
+                        <p class="cap">Gefüllt — Filter, ungelesen, „alle gelesen"</p>
+                        <div class="panel">
+                            <button class="trigger bell-btn" style="padding: 8px 10px">
+                                <span class="glyph" style="opacity: 0.75"></span>
+                                <span class="count">7</span>
+                            </button>
+                            <div style="height: 12px"></div>
+                            <div class="menu" style="min-width: 320px; padding: 4px">
+                                <div class="pan-head">
+                                    <span class="pan-title">Benachrichtigungen</span>
+                                    <span class="link">Alle gelesen</span>
+                                </div>
+                                <div class="chips">
+                                    <button class="chip" aria-pressed="false">Alle</button>
+                                    <button class="chip" aria-pressed="true">Ungelesen (7)</button>
+                                </div>
+                                <div class="nrow unread">
+                                    <span class="ndot"></span>
+                                    <span>
+                                        <span class="ntitle">Auftrag 4812 wartet auf ein Teil</span>
+                                        <span class="nmeta" style="display: block">vor 12 Minuten</span>
+                                    </span>
+                                </div>
+                                <div class="nrow unread">
+                                    <span class="ndot"></span>
+                                    <span>
+                                        <span class="ntitle">Neue Anfrage von Rad &amp; Tat GmbH</span>
+                                        <span class="nmeta" style="display: block">vor 1 Stunde</span>
+                                    </span>
+                                </div>
+                                <div class="nrow unread">
+                                    <span class="ndot"></span>
+                                    <span>
+                                        <span class="ntitle">Lieferung 229 eingetroffen</span>
+                                        <span class="nmeta" style="display: block">gestern, 16:40</span>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <p class="cap">Die beiden Zustände, die keine der Vorlagen hat</p>
+                        <div class="panel">
+                            <p style="margin: 0 0 10px; font-size: 11.5px; font-weight: 700">Lädt</p>
+                            <div class="menu" style="min-width: 0; padding: 10px">
+                                <div style="display: grid; gap: 9px">
+                                    <div class="skel" style="width: 72%"></div>
+                                    <div class="skel" style="width: 54%"></div>
+                                    <div class="skel" style="width: 63%"></div>
+                                </div>
+                            </div>
+                            <div style="height: 14px"></div>
+                            <p style="margin: 0 0 10px; font-size: 11.5px; font-weight: 700">Leer</p>
+                            <div class="menu" style="min-width: 0">
+                                <div class="empty">Nichts Neues.</div>
+                            </div>
+                            <p class="note">
+                                <b>Keine</b> der beiden Vorlagen hat eine Lade-Anzeige, und eine hat
+                                einen Test, der diese Abwesenheit festnagelt. Diese Familie bekommt
+                                eine. Und der Zähler-Deckel ist ein Prop, weil die beiden Kopien
+                                sich unterschiedlich entschieden haben — genau die Form eines Props;
+                                die Zeile ist ein Slot, aus demselben Grund.
+                            </p>
+                            <p class="note" style="border-left-color: var(--border)">
+                                <b>Gelesen/ungelesen ist ein Filter, nicht nur eine Markierung.</b>
+                                Eine der beiden Glocken hat ihn, die andere nicht: zwei Chips,
+                                <i>Alle</i> und <i>Ungelesen</i> mit der Zahl darauf, mit gedrücktem
+                                Zustand für die Hilfstechnik. Die Familie besitzt die Chips, den
+                                Zustand und welcher aktiv ist; was ein Filter <i>bedeutet</i>,
+                                besitzt der Konsument — er holt nach, filtert sein eigenes Array oder
+                                tut keins von beidem. Und ungelesen ist <b>ein einziges nullbares
+                                Feld</b>, kein Flag neben einem Zeitstempel: beide Vorlagen prüfen
+                                genau das und sonst nichts.
+                            </p>
+                            <p class="note" style="border-left-color: var(--destructive)">
+                                <b>Korrektur an mir selbst:</b> hier stand eine Gruppierung nach Tag
+                                („Heute / Gestern"). <b>Keine</b> der beiden Vorlagen gruppiert —
+                                weder nach Tag noch nach Kategorie noch nach Lesezustand, beide sind
+                                eine flache Liste, neueste zuerst. Die Gruppierung war meine und
+                                niemand hat sie verlangt, also ist sie raus. Mit einem Filter im
+                                Panel wäre sie ohnehin das falsche Werkzeug: sie teilt eine kurze
+                                Liste ein zweites Mal, entlang einer Achse, die der Leser nicht
+                                gewählt hat.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ 8. search window ============ -->
+            <section>
+                <h2>8 — Ergebnis-Fenster, benannt nach dem, was es ist</h2>
+                <p class="lead">
+                    Die schwächste Vorlage, und der Grund entscheidet den Namen: das Produktwissen,
+                    das die Trefferliste erzeugt, ist <b>565 Zeilen über drei Dateien</b> — das
+                    Fenster, das sie anzeigt, ist 367. Eine Familie, die „Suche" heißt, verspricht
+                    Hilfe bei der ersten Zahl und liefert Hilfe bei der zweiten.
+                </p>
+                <div class="two-up">
+                    <div>
+                        <p class="cap">Das Fenster: Abschnitte rein, Auswahl raus</p>
+                        <div class="surface">
+                            <div class="sfield">
+                                <span style="opacity: 0.45">⌕</span>
+                                <span>rad<span class="caret"></span></span>
+                            </div>
+                            <div class="sbody">
+                                <div class="mhead">Kunden</div>
+                                <div class="srow sel">
+                                    <span class="glyph"></span><span><mark>Rad</mark> &amp; Tat GmbH</span>
+                                    <span class="sub">Köln</span>
+                                </div>
+                                <div class="srow">
+                                    <span class="glyph"></span><span>Fahr<mark>rad</mark>haus Nord</span>
+                                    <span class="sub">Hamburg</span>
+                                </div>
+                                <div class="mhead">Aufträge</div>
+                                <div class="srow">
+                                    <span class="glyph"></span><span>4812 — Lauf<mark>rad</mark> zentrieren</span>
+                                    <span class="sub">auf der Bank</span>
+                                </div>
+                            </div>
+                            <div class="sfoot">
+                                <span><kbd>↑</kbd><kbd>↓</kbd> wählen</span>
+                                <span><kbd>↵</kbd> öffnen</span>
+                                <span><kbd>Tab</kbd> Bereich</span>
+                                <span><kbd>Esc</kbd> schließen</span>
+                            </div>
+                        </div>
+                        <div style="height: 14px"></div>
+                        <p class="cap">Der Auslöser ist ein Knopf, der wie ein Feld aussieht</p>
+                        <div class="trigger-field"><span style="opacity: 0.45">⌕</span> Suchen <span style="margin-left: auto"><kbd>⌘</kbd><kbd>K</kbd></span></div>
+                    </div>
+                    <div>
+                        <p class="cap">Die Zustände und die eine Stelle, an der ADR 0017 wirklich beißt</p>
+                        <div class="surface" style="box-shadow: none">
+                            <div class="sfield"><span style="opacity: 0.45">⌕</span><span style="color: var(--muted-foreground)">zzz</span></div>
+                            <div class="empty">Nichts gefunden.</div>
+                        </div>
+                        <div style="height: 12px"></div>
+                        <div class="surface" style="box-shadow: none">
+                            <div class="sfield"><span style="opacity: 0.45">⌕</span><span style="color: var(--muted-foreground)">rad</span></div>
+                            <div class="warn">Die Suche ist gerade nicht erreichbar.</div>
+                        </div>
+                        <p class="note">
+                            Enter darf, solange eine Abfrage unterwegs ist, <b>nicht</b> die Zeile
+                            vom vorigen Ergebnis öffnen — ein schneller Tipper öffnet sonst den
+                            falschen Datensatz. Die Vorlage löst das, indem sie ihre eigene
+                            laufende Abfrage abwartet; das darf dieses Paket nicht, weil eine
+                            Abfrage zu besitzen genau das ist, was es nicht tun soll.
+                            <b>Also: ein `pending`-Prop, und die Komponente hält Enter zurück,
+                            solange es wahr ist.</b> Zustand kommt über Props herein, die
+                            Entscheidung bleibt in der Komponente, und das richtige Verhalten ist
+                            die Vorgabe statt etwas, woran jeder Konsument denken muss.
+                        </p>
+                        <p class="note" style="border-left-color: var(--border)">
+                            Drei Verhaltensweisen übernimmt das Paket, weil kein Konsument sie
+                            erfindet: eine Gruppe ohne Zeilen rendert <b>keine</b> Überschrift; die
+                            Auswahl übersteht eine Aktualisierung, indem sie sich merkt,
+                            <b>was die gewählte Zeile öffnet</b> statt ihren Index; und die
+                            Hervorhebung passiert am Client, längste Begriffe zuerst. Eine wird
+                            repariert statt kopiert: die Vorlage sucht in Beschriftung <b>und</b>
+                            Nebenzeile, hebt aber nur die Beschriftung hervor — eine Zeile kann also
+                            auf etwas treffen, das nie als Treffer zu sehen ist.
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <script>
+            const themes = ['kingfisher', 'graphite', 'noix'];
+            function setTheme(name) {
+                document.documentElement.dataset.brixTheme = name;
+                themes.forEach((t) => {
+                    document.getElementById('theme-' + t).disabled = t !== name;
+                });
+                document.querySelectorAll('[data-theme-btn]').forEach((b) => {
+                    b.setAttribute('aria-pressed', String(b.dataset.themeBtn === name));
+                });
+            }
+            document.querySelectorAll('[data-theme-btn]').forEach((b) => {
+                b.addEventListener('click', () => setTheme(b.dataset.themeBtn));
+            });
+            const mode = document.getElementById('mode');
+            mode.addEventListener('click', () => {
+                const dark = document.documentElement.classList.toggle('dark');
+                mode.setAttribute('aria-pressed', String(dark));
+                mode.textContent = dark ? 'hell' : 'dunkel';
+            });
+        </script>
+    </body>
+</html>

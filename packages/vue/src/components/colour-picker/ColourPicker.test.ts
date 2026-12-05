@@ -1,0 +1,530 @@
+import { PALETTE, provideUiLabels } from '@noix/brix-core';
+import { flushPromises, mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h } from 'vue';
+import * as barrel from '../../index';
+import ColourPicker from './ColourPicker.vue';
+
+const mounted: VueWrapper[] = [];
+
+afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    document.body.innerHTML = '';
+});
+
+/** Mounted to the document (the panel is portalled to <body>), with v-model wired back. */
+function mountPicker(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
+    const held: { wrapper?: VueWrapper } = {};
+    const wrapper: VueWrapper = mount(ColourPicker, {
+        props: {
+            modelValue: '',
+            ...props,
+            'onUpdate:modelValue': (value: string) => held.wrapper?.setProps({ modelValue: value }),
+        },
+        attrs,
+        attachTo: document.body,
+    });
+    held.wrapper = wrapper;
+    mounted.push(wrapper);
+    return wrapper;
+}
+
+const trigger = () => document.querySelector<HTMLButtonElement>('button[aria-expanded]')!;
+const panel = () => document.querySelector<HTMLElement>('[data-slot="popover-panel"]');
+const listbox = () => document.querySelector<HTMLElement>('[role="listbox"]')!;
+const swatches = () => [...listbox().querySelectorAll<HTMLElement>('[role="option"]')];
+const swatch = (hex: string) => swatches().find((s) => s.getAttribute('aria-label') === hex)!;
+const selectedSwatches = () =>
+    swatches()
+        .filter((s) => s.getAttribute('aria-selected') === 'true')
+        .map((s) => s.getAttribute('aria-label'));
+// The no-colour entry is the last button of the panel, so it is found by place, not by wording.
+const noneButton = () =>
+    [...document.querySelectorAll<HTMLButtonElement>('[data-slot="popover-panel"] button')].at(-1)!;
+const rgb = (hex: string) =>
+    `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+const disclosure = () =>
+    [...document.querySelectorAll<HTMLButtonElement>('[data-slot="popover-panel"] button')].find(
+        (b) => b.hasAttribute('aria-controls'),
+    )!;
+const hexInput = () =>
+    document.querySelector<HTMLInputElement>('[data-slot="popover-panel"] input')!;
+
+async function open() {
+    trigger().click();
+    await flushPromises();
+}
+
+const key = (el: Element, name: string) =>
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+
+/**
+ * Vue ignores an event stamped before its listener was attached, and a field rendered a
+ * moment ago can be younger than that stamp: a blur sent at once is dropped now and then.
+ * Waiting a tick first keeps the test about the component and not about the clock.
+ */
+async function blur(el: Element, relatedTarget: Element | null) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    el.dispatchEvent(new FocusEvent('blur', { relatedTarget }));
+}
+
+async function type(input: HTMLInputElement, value: string) {
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    await flushPromises();
+}
+
+describe('ColourPicker', () => {
+    describe('the field', () => {
+        it('shows the chosen colour as a swatch and its hex beside it', () => {
+            const wrapper = mountPicker({ modelValue: '#0d4f4f' });
+            expect(wrapper.text()).toContain('#0D4F4F');
+            const dot = wrapper.get('[data-testid="colour-dot"]').element as HTMLElement;
+            expect(dot.style.backgroundColor).toBe('rgb(13, 79, 79)');
+            expect(dot.className).not.toContain('border-dashed');
+        });
+
+        it('says no colour, and means it: empty is not black', () => {
+            const wrapper = mountPicker({ modelValue: '' });
+            expect(wrapper.text()).toContain('No colour');
+            expect(wrapper.text()).not.toContain('#000000');
+            const dot = wrapper.get('[data-testid="colour-dot"]').element as HTMLElement;
+            expect(dot.style.backgroundColor).toBe('');
+            expect(dot.className).toContain('border-dashed');
+        });
+
+        it('describes the trigger by the value it shows, so the value is announced', () => {
+            const wrapper = mountPicker({ modelValue: '#0d4f4f', hint: 'Pick one', error: 'Bad' });
+            const ids = trigger().getAttribute('aria-describedby')!.split(' ');
+            const described = ids.map((id) => document.getElementById(id)?.textContent?.trim());
+            expect(described).toEqual(['#0D4F4F', 'Pick one', 'Bad']);
+            expect(trigger().getAttribute('aria-invalid')).toBe('true');
+            expect(wrapper.find('[role="alert"]').text()).toBe('Bad');
+        });
+
+        it('points its label at the trigger, with an id of its own or one it was given', () => {
+            const own = mountPicker({ label: 'Category colour' });
+            expect(trigger().id).not.toBe('');
+            expect(own.get('label').attributes('for')).toBe(trigger().id);
+
+            document.body.innerHTML = '';
+            const given = mountPicker({ label: 'Category colour' }, { id: 'cat' });
+            expect(trigger().id).toBe('cat');
+            expect(given.get('label').attributes('for')).toBe('cat');
+        });
+    });
+
+    describe('what the page reaches it by', () => {
+        it('is exported from the root barrel, because it carries no optional peer', () => {
+            expect(barrel.ColourPicker).toBe(ColourPicker);
+        });
+
+        it('carries the form-field, label and input slots the page density settings address', () => {
+            const wrapper = mountPicker({ label: 'Colour' });
+            expect(wrapper.attributes('data-slot')).toBe('form-field');
+            expect(wrapper.get('label').attributes('data-slot')).toBe('label');
+            expect(wrapper.get('[data-slot="input"]').find('button').exists()).toBe(true);
+        });
+    });
+
+    describe('the trigger and the panel', () => {
+        it('lets every glyph be replaced through its slot, leaving no drawn one behind', async () => {
+            const wrapper = mount(ColourPicker, {
+                props: { modelValue: '' },
+                attachTo: document.body,
+                slots: {
+                    'chevron-icon': '<b data-testid="chevron">v</b>',
+                    'expand-icon': '<b data-testid="expand">+</b>',
+                    'collapse-icon': '<b data-testid="collapse">-</b>',
+                    'clear-icon': '<b data-testid="clear">x</b>',
+                },
+            });
+            mounted.push(wrapper);
+            expect(trigger().querySelector('[data-testid="chevron"]')).not.toBeNull();
+            expect(trigger().querySelector('svg')).toBeNull();
+
+            await open();
+            const inPanel = (id: string) => panel()!.querySelector(`[data-testid="${id}"]`);
+            expect(inPanel('expand')).not.toBeNull();
+            expect(inPanel('clear')).not.toBeNull();
+            expect(inPanel('collapse')).toBeNull();
+            disclosure().click();
+            await flushPromises();
+            expect(inPanel('collapse')).not.toBeNull();
+            expect(inPanel('expand')).toBeNull();
+            expect(panel()!.querySelector('svg')).toBeNull();
+        });
+
+        it('draws its own glyphs where no slot is given', async () => {
+            mountPicker({ modelValue: '' });
+            expect(trigger().querySelector('svg')).not.toBeNull();
+            await open();
+            // The closed disclosure's chevron and the "No colour" entry's cross.
+            expect(disclosure().querySelector('svg')).not.toBeNull();
+            expect(noneButton().querySelector('svg')).not.toBeNull();
+            disclosure().click();
+            await flushPromises();
+            expect(disclosure().querySelector('svg')).not.toBeNull();
+        });
+
+        it('announces a required field on the trigger, which is a button and has no native required', () => {
+            mountPicker({ label: 'Colour', required: true });
+            expect(trigger().getAttribute('aria-required')).toBe('true');
+            document.body.innerHTML = '';
+            mountPicker({ label: 'Colour' });
+            expect(trigger().hasAttribute('aria-required')).toBe(false);
+        });
+
+        it('draws the active swatch ring ungated, because a programmatic focus sets no focus-visible', async () => {
+            mountPicker({ modelValue: '' });
+            await open();
+            const classes = swatch(PALETTE[0]!).className;
+            expect(classes).toContain('data-active:ring-foreground');
+            expect(classes).not.toContain('group-focus-visible');
+        });
+
+        it('draws the custom row field with the resting field edge, not the faint input edge', async () => {
+            mountPicker({ modelValue: '#123456' });
+            await open();
+            const row = hexInput().parentElement!;
+            expect(row.classList.contains('border-muted-foreground')).toBe(true);
+            expect(row.classList.contains('border-input')).toBe(false);
+        });
+
+        it('names the trigger for the action, and that name is the panel’s name', async () => {
+            mountPicker();
+            expect(trigger().getAttribute('aria-label')).toBe('Choose a colour');
+            expect(trigger().getAttribute('aria-expanded')).toBe('false');
+            await open();
+            expect(panel()?.getAttribute('role')).toBe('dialog');
+            expect(panel()?.getAttribute('aria-labelledby')).toBe(trigger().id);
+        });
+
+        it('names the trigger, and so the panel, after its field as well as the action', async () => {
+            mountPicker({ label: 'Category colour' });
+            mountPicker({ label: 'Border colour' });
+            const [first, second] = [
+                ...document.querySelectorAll<HTMLButtonElement>('button[aria-expanded]'),
+            ];
+            expect(first!.getAttribute('aria-label')).toBe('Choose a colour, Category colour');
+            expect(second!.getAttribute('aria-label')).toBe('Choose a colour, Border colour');
+            expect(first!.getAttribute('aria-label')).not.toBe(second!.getAttribute('aria-label'));
+
+            first!.click();
+            await flushPromises();
+            expect(panel()?.getAttribute('aria-labelledby')).toBe(first!.id);
+        });
+
+        it('stays shut when disabled, whatever drives the trigger', async () => {
+            mountPicker({ disabled: true });
+            expect(trigger().disabled).toBe(true);
+            trigger().disabled = false;
+            await open();
+            expect(panel()).toBeNull();
+        });
+
+        it('keeps the contract’s wording for a member `labels` names as undefined', async () => {
+            mountPicker({
+                labels: {
+                    colourPickerChoose: undefined,
+                    colourPickerNone: undefined,
+                    colourPickerCustom: undefined,
+                },
+            });
+            expect(trigger().getAttribute('aria-label')).toBe('Choose a colour');
+            await open();
+            expect(noneButton().textContent?.trim()).toBe('No colour');
+            expect(disclosure().textContent).toContain('Custom colour');
+        });
+
+        it('lets `labels` replace the wording member by member', async () => {
+            mountPicker({ labels: { colourPickerNone: 'Transparent' } });
+            await open();
+            expect(trigger().getAttribute('aria-label')).toBe('Choose a colour');
+            expect(noneButton().textContent?.trim()).toBe('Transparent');
+            expect(disclosure().textContent).toContain('Custom colour');
+        });
+
+        it('takes its wording from a provider above it', async () => {
+            const host = defineComponent({
+                setup() {
+                    provideUiLabels({ colourPickerChoose: 'Farbe wählen' });
+                    return () => h(ColourPicker, { modelValue: '' });
+                },
+            });
+            mounted.push(mount(host, { attachTo: document.body }));
+            expect(trigger().getAttribute('aria-label')).toBe('Farbe wählen');
+        });
+    });
+
+    describe('the grid', () => {
+        it('offers every palette colour, once, as an option', async () => {
+            mountPicker();
+            await open();
+            expect(swatches().map((s) => s.getAttribute('aria-label'))).toEqual([...PALETTE]);
+        });
+
+        it('paints every swatch in the colour its own name gives', async () => {
+            mountPicker();
+            await open();
+            for (const el of swatches()) {
+                expect(el.style.backgroundColor, el.id).toBe(rgb(el.getAttribute('aria-label')!));
+            }
+        });
+
+        it('picks a colour from the grid, and closes', async () => {
+            const wrapper = mountPicker({ modelValue: '' });
+            await open();
+            swatch('#2A9D8F').click();
+            await flushPromises();
+            expect(wrapper.emitted('update:modelValue')).toEqual([['#2A9D8F']]);
+            expect(panel()).toBeNull();
+            expect(wrapper.text()).toContain('#2A9D8F');
+        });
+
+        it('marks the colour in force with aria-selected, and only that', async () => {
+            mountPicker({ modelValue: '#2a9d8f' });
+            await open();
+            expect(selectedSwatches()).toEqual(['#2A9D8F']);
+        });
+
+        it('picks no colour, and the field then says so', async () => {
+            const wrapper = mountPicker({ modelValue: '#2A9D8F' });
+            await open();
+            noneButton().click();
+            await flushPromises();
+            expect(wrapper.emitted('update:modelValue')).toEqual([['']]);
+            expect(wrapper.text()).toContain('No colour');
+        });
+
+        it('clears a stored value that is not a hex, which has no colour yet is not empty', async () => {
+            const wrapper = mountPicker({ modelValue: 'red' });
+            expect(wrapper.text()).toContain('red');
+            await open();
+            noneButton().click();
+            await flushPromises();
+            expect(wrapper.emitted('update:modelValue')).toEqual([['']]);
+        });
+
+        it('says on the no-colour entry whether it is the value in force', async () => {
+            mountPicker({ modelValue: '' });
+            await open();
+            expect(noneButton().getAttribute('aria-pressed')).toBe('true');
+        });
+
+        it('does not emit when the colour picked is the one already held', async () => {
+            const wrapper = mountPicker({ modelValue: '#2A9D8F' });
+            await open();
+            swatch('#2A9D8F').click();
+            await flushPromises();
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+        });
+    });
+
+    describe('the custom row', () => {
+        it('is closed for a palette colour and opens from the disclosure', async () => {
+            mountPicker({ modelValue: '#2A9D8F' });
+            await open();
+            expect(disclosure().getAttribute('aria-expanded')).toBe('false');
+            expect(hexInput()).toBeNull();
+            disclosure().click();
+            await flushPromises();
+            expect(disclosure().getAttribute('aria-expanded')).toBe('true');
+            expect(hexInput().getAttribute('aria-label')).toBe('Custom colour');
+        });
+
+        it('shows a stored colour outside the palette as chosen, through the custom row', async () => {
+            const wrapper = mountPicker({ modelValue: '#123456' });
+            expect(wrapper.text()).toContain('#123456');
+            await open();
+            expect(selectedSwatches()).toEqual([]);
+            expect(disclosure().getAttribute('aria-expanded')).toBe('true');
+            expect(hexInput().value).toBe('#123456');
+        });
+
+        it('commits a hex on Enter, in its normal form, and closes', async () => {
+            const wrapper = mountPicker({ modelValue: '' });
+            await open();
+            disclosure().click();
+            await flushPromises();
+            await type(hexInput(), 'abc');
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            key(hexInput(), 'Enter');
+            await flushPromises();
+            expect(wrapper.emitted('update:modelValue')).toEqual([['#AABBCC']]);
+            expect(panel()).toBeNull();
+        });
+
+        it('rejects a hex it cannot read, without committing it', async () => {
+            const wrapper = mountPicker({ modelValue: '#2A9D8F' });
+            await open();
+            disclosure().click();
+            await flushPromises();
+            await type(hexInput(), '#GGGGGG');
+            key(hexInput(), 'Enter');
+            await flushPromises();
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            expect(hexInput().getAttribute('aria-invalid')).toBe('true');
+            expect(panel()).not.toBeNull();
+        });
+
+        it('keeps the draft while the panel is open, however focus moves', async () => {
+            const wrapper = mountPicker({ modelValue: '#2A9D8F' });
+            await open();
+            disclosure().click();
+            await flushPromises();
+            await type(hexInput(), '#ff0000');
+            // A click on blank space in the panel blurs the field with no related target, and so
+            // does a button in a browser that does not focus buttons on click.
+            await blur(hexInput(), null);
+            await blur(hexInput(), document.body);
+            await blur(hexInput(), disclosure());
+            expect(panel()).not.toBeNull();
+            expect(hexInput().value).toBe('#ff0000');
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+        });
+
+        it('drops the draft when the panel closes without Enter, and reopens on the held colour', async () => {
+            const wrapper = mountPicker({ modelValue: '#2A9D8F' });
+            await open();
+            disclosure().click();
+            await flushPromises();
+            await type(hexInput(), '#ff0000');
+            key(hexInput(), 'Escape');
+            await flushPromises();
+            expect(panel()).toBeNull();
+
+            await open();
+            disclosure().click();
+            await flushPromises();
+            expect(hexInput().value).toBe('#2A9D8F');
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+        });
+
+        it('does not commit typed text when Escape dismisses the panel', async () => {
+            const wrapper = mountPicker({ modelValue: '#2A9D8F' });
+            await open();
+            disclosure().click();
+            await flushPromises();
+            const field = hexInput();
+            let blurred = false;
+            field.addEventListener('blur', () => (blurred = true));
+            field.focus();
+            await type(field, '#ff0000');
+            key(field, 'Escape');
+            await flushPromises();
+            // The blur is what once committed the draft. If it never arrives the test would pass
+            // for nothing, so its arrival is asserted.
+            await vi.waitFor(() => expect(blurred).toBe(true));
+            expect(panel()).toBeNull();
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            expect(document.activeElement).toBe(trigger());
+        });
+
+        it('emits once on Enter, though the unmounting input blurs before the model updates', async () => {
+            // Not wired back: the prop stays as it was, as it does until the parent re-renders.
+            const wrapper = mount(ColourPicker, {
+                props: { modelValue: '' },
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            await open();
+            disclosure().click();
+            await flushPromises();
+            const field = hexInput();
+            await type(field, '#ff0000');
+            key(field, 'Enter');
+            await flushPromises();
+            await blur(field, document.body);
+            await flushPromises();
+            expect(wrapper.emitted('update:modelValue')).toEqual([['#FF0000']]);
+        });
+    });
+
+    describe('the keyboard', () => {
+        it('holds the whole grid as one tab stop, and no swatch takes focus', async () => {
+            mountPicker({ modelValue: '#2A9D8F' });
+            await open();
+            const stops = [...listbox().querySelectorAll<HTMLElement>('*')].filter(
+                (el) => el.tabIndex >= 0,
+            );
+            expect(stops).toEqual([]);
+            expect(listbox().tabIndex).toBe(0);
+        });
+
+        it('puts focus on the listbox when the panel opens, active cell on the chosen colour', async () => {
+            mountPicker({ modelValue: '#2A9D8F' });
+            await open();
+            expect(document.activeElement).toBe(listbox());
+            expect(listbox().getAttribute('aria-activedescendant')).toBe(swatch('#2A9D8F').id);
+        });
+
+        it('starts on the first swatch when nothing in the palette is chosen', async () => {
+            mountPicker({ modelValue: '' });
+            await open();
+            expect(listbox().getAttribute('aria-activedescendant')).toBe(swatches()[0]!.id);
+        });
+
+        it('walks the grid by one swatch and by one row, picking nothing', async () => {
+            const wrapper = mountPicker({ modelValue: '' });
+            await open();
+            const active = () => listbox().getAttribute('aria-activedescendant');
+            key(listbox(), 'ArrowRight');
+            await flushPromises();
+            expect(active()).toBe(swatches()[1]!.id);
+            key(listbox(), 'ArrowDown');
+            await flushPromises();
+            expect(active()).toBe(swatches()[11]!.id);
+            key(listbox(), 'ArrowLeft');
+            key(listbox(), 'ArrowUp');
+            await flushPromises();
+            expect(active()).toBe(swatches()[0]!.id);
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+        });
+
+        it('stops at the ends of the grid, and Home and End jump to them', async () => {
+            mountPicker({ modelValue: '' });
+            await open();
+            const active = () => listbox().getAttribute('aria-activedescendant');
+            key(listbox(), 'ArrowLeft');
+            key(listbox(), 'ArrowUp');
+            await flushPromises();
+            expect(active()).toBe(swatches()[0]!.id);
+            key(listbox(), 'End');
+            await flushPromises();
+            expect(active()).toBe(swatches()[PALETTE.length - 1]!.id);
+            key(listbox(), 'ArrowDown');
+            key(listbox(), 'ArrowRight');
+            await flushPromises();
+            expect(active()).toBe(swatches()[PALETTE.length - 1]!.id);
+            key(listbox(), 'Home');
+            await flushPromises();
+            expect(active()).toBe(swatches()[0]!.id);
+        });
+
+        it('picks the active swatch on Enter, and on Space', async () => {
+            const wrapper = mountPicker({ modelValue: '' });
+            await open();
+            key(listbox(), 'ArrowRight');
+            key(listbox(), 'Enter');
+            await flushPromises();
+            expect(wrapper.emitted('update:modelValue')).toEqual([[PALETTE[1]]]);
+
+            await open();
+            key(listbox(), 'End');
+            key(listbox(), ' ');
+            await flushPromises();
+            expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([PALETTE.at(-1)]);
+        });
+
+        it('closes on Escape and gives the focus back to the trigger', async () => {
+            mountPicker({ modelValue: '#2A9D8F' });
+            await open();
+            key(listbox(), 'Escape');
+            await flushPromises();
+            expect(panel()).toBeNull();
+            expect(document.activeElement).toBe(trigger());
+        });
+    });
+});

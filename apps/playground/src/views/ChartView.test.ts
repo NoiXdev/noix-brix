@@ -1,0 +1,66 @@
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import FamilyPage from '../components/FamilyPage.vue';
+import { devView } from '../lib/devView';
+import ChartView from './ChartView.vue';
+
+/**
+ * The chart page paints to canvases the contrast walk cannot read. What is pinned here is the
+ * page's intent: it shows both charts, and it declares no open states, so the panel's canvas
+ * line is the one thing that speaks for what the walk cannot see.
+ */
+enableAutoUnmount((hook) => afterEach(hook));
+
+// jsdom cannot paint a canvas, so the charting wrapper is a bare `<canvas>`: what is under test
+// is the page around it, and the panel counts that element exactly as it would a painted one.
+vi.mock('vue-chartjs', () => ({
+    Bar: { name: 'BarStub', props: ['data', 'options'], template: '<canvas />' },
+}));
+
+const ROLES = [
+    '--background',
+    '--foreground',
+    '--card',
+    '--primary',
+    '--border',
+    '--muted-foreground',
+    '--series-1',
+    '--series-2',
+    '--series-3',
+    '--series-4',
+    '--series-5',
+];
+beforeEach(() => {
+    for (const role of ROLES) document.documentElement.style.setProperty(role, '#336699');
+    // The canvas line is in the contrast panel, and the panel is behind the dev view
+    // (`lib/devView.ts`). Armed here, because what this file is about is what the walk can
+    // and cannot see — the case below went red the hour that switch landed, which is the
+    // coupling working.
+    devView.value = true;
+});
+afterEach(() => {
+    for (const role of ROLES) document.documentElement.style.removeProperty(role);
+    devView.value = false;
+});
+
+describe('the chart page', () => {
+    it('shows the one-series chart and the stacked chart', async () => {
+        const page = mount(ChartView, { attachTo: document.body });
+        await flushPromises();
+
+        const text = page.text();
+        expect(text).toContain('Hours booked this week');
+        expect(text).toContain('Jobs by stage');
+        // One canvas per chart drawn: the card's two, the one on the page ground, the one by
+        // the form field.
+        expect(page.findAll('canvas')).toHaveLength(4);
+    });
+
+    it('declares no open states, so the canvas line speaks for it', async () => {
+        const page = mount(ChartView, { attachTo: document.body });
+        await flushPromises();
+
+        expect(page.findComponent(FamilyPage).props('openStates') ?? []).toEqual([]);
+        expect(page.find('[data-slot="contrast-canvas"]').text()).toContain('4 canvases');
+    });
+});

@@ -1,0 +1,302 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+/** Every TypeScript module and single-file component under `dir`, paths package-relative. */
+function sourceFiles(dir: string): string[] {
+    const found: string[] = [];
+    for (const entry of readdirSync(resolve(root, dir), { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) found.push(...sourceFiles(path));
+        else if (/\.(ts|vue)$/.test(entry.name)) found.push(path);
+    }
+    return found;
+}
+
+const read = (file: string): string => readFileSync(resolve(root, file), 'utf8');
+
+const manifest = JSON.parse(read('package.json')) as { exports: Record<string, string> };
+
+describe('portability', () => {
+    const files = sourceFiles('src');
+
+    // Without this, a walk that found nothing — a renamed folder, a typo in the glob —
+    // would make every loop below pass over an empty list. The count is of components,
+    // not of files: this very file is a `.ts` under `src` and would satisfy a bare
+    // "found something".
+    it('finds the components it is meant to be checking', () => {
+        expect(files.filter((file) => file.endsWith('.vue')).length).toBeGreaterThan(0);
+    });
+
+    // The one test that protects the whole reason this package exists. An `@/*` alias is
+    // a promise only the defining application's bundler keeps, so a package carrying one
+    // cannot be installed from anywhere else — it resolves in the repository that owns
+    // the alias and nowhere else. Internal imports are relative, always.
+    it('has no absolute internal imports left', () => {
+        for (const file of files) {
+            expect(read(file), file).not.toMatch(/from '@\//);
+        }
+    });
+
+    // A raw CSS value in a component names the role token (`var(--primary)`), never
+    // Tailwind's `--color-primary` alias. Both resolve today — the alias is emitted as
+    // soon as anything references it, measured — so this is not a correctness rule but a
+    // dependency rule: `inline` is documented as *not* emitting the alias, that
+    // behaviour has already moved inside Tailwind 4.x, and a value leaning on it would
+    // break on an upgrade with no error to say why. The role token is also what every
+    // theme file writes, so the two read alike. Only utility names use the shorthand
+    // (`bg-primary`, `text-brand-alt-dark`).
+    it('writes raw CSS values against the role tokens, not the inlined colour names', () => {
+        for (const file of files) {
+            expect(read(file), file).not.toMatch(/var\(\s*--color-/);
+        }
+    });
+
+    // The two rules below read the components, not the suites: a suite's own prose
+    // ("a raw value such as `var(--x)`") would otherwise be scanned as if it were
+    // markup. The suites pin the same strings by hand, which is the cross-check.
+    const componentFiles = files.filter((file) => !file.endsWith('.test.ts'));
+
+    /** Every `shadow-[…]` / `hover:shadow-[…]` arbitrary value in the components. */
+    const shadowValues = (): { file: string; value: string }[] =>
+        componentFiles.flatMap((file) =>
+            [...read(file).matchAll(/(?:[a-z-]+:)*shadow-\[[^\]]+\]/g)].map((match) => ({
+                file,
+                value: match[0],
+            })),
+        );
+
+    // A shadow is the one place a component states a colour outside the utility names,
+    // and a literal there is invisible to every other test: it renders, it just renders
+    // the wrong palette's hue under two of the three themes. Stated once for the whole
+    // package rather than per component, because the exact strings are pinned in three
+    // different suites and a fourth site would be pinned in none of them.
+    it('colours every shadow through a role token, never a literal', () => {
+        const shadows = shadowValues();
+        expect(shadows.length).toBeGreaterThan(0);
+        for (const { file, value } of shadows) {
+            if (!/(?:rgba?|hsla?|oklch|oklab|color-mix)\(|#[0-9a-f]{3,8}/i.test(value)) continue;
+            expect(value, `${file}: ${value}`).toMatch(/var\(--/);
+        }
+    });
+
+    // Wave 2 renames roles. A utility or a raw value naming a role that the contract
+    // does not define compiles to nothing — Tailwind drops the utility, CSS drops the
+    // declaration — so the screen loses a colour and no test says a word. This is the
+    // test that makes that sweep safe: every role these components name must be in
+    // `contract.json`.
+    //
+    // The contract is read across the package boundary by path. That is a
+    // workspace-only coupling and deliberate: the alternative is a dependency on the
+    // tokens package that the components do not otherwise need, and this assertion has
+    // no job outside this repository.
+    it('names only roles the token contract defines', () => {
+        const contract = JSON.parse(
+            readFileSync(resolve(root, '../tokens/src/contract.json'), 'utf8'),
+        ) as { roles: { token: string }[] };
+        const roles = new Set(contract.roles.map((role) => role.token));
+        // Derived by the token wiring rather than bound by a theme, so not contract
+        // roles — and spelled out here so a typo in one is still a failure.
+        const DERIVED = new Set(['--radius-sm', '--radius-md', '--radius-lg', '--radius-xl']);
+
+        const named = new Set<string>();
+        for (const file of componentFiles) {
+            const source = read(file);
+            // Raw values: `var(--x)`.
+            for (const match of source.matchAll(/var\((--[\w-]+)\)/g)) named.add(match[1]!);
+            // Utility names: the colour utilities of the brand ramp and the state roles.
+            const utility =
+                /(?:bg|text|border|ring|from|via|to|shadow|outline|decoration|divide|accent|caret|fill|stroke)-(brand(?:-[a-z]+)*|primary(?:-[a-z-]+)*)\b/g;
+            for (const match of source.matchAll(utility)) named.add(`--${match[1]}`);
+        }
+
+        expect(named.size).toBeGreaterThan(0);
+        for (const token of named) {
+            if (DERIVED.has(token)) continue;
+            expect(roles.has(token), `${token} is not a role in contract.json`).toBe(true);
+        }
+    });
+
+    /**
+     * CLAUDE.md's control-state recipe, read over the whole package rather than family by
+     * family. That is the point: the three fades that drifted in one slice — `opacity-40`,
+     * `-55`, `-60` — were each in a family whose own suite never mentioned the fade at all,
+     * and the halved rings and edges were each pinned by a `toContain` that could not tell
+     * `ring-ring` from `ring-ring/50`. Thirteen families are on the recipe today and
+     * twenty-eight more will copy it; this is what stops the fourteenth inventing a number.
+     */
+    describe('the control-state recipe', () => {
+        /**
+         * The markup of a component, with its prose taken out. These rules describe what a
+         * component *draws*, and the comments that explain them quote the very strings being
+         * ruled out — the comment above `buttonVariants` names `ring-ring/50` to say never
+         * again. Scanning prose as if it were markup would make a comment a defect.
+         */
+        const markup = (file: string): string =>
+            read(file)
+                .replace(/\/\*[\s\S]*?\*\//g, ' ')
+                .replace(/<!--[\s\S]*?-->/g, ' ')
+                .replace(/(^|[\s{(])\/\/[^\n]*/g, '$1 ');
+
+        /** Every whitespace-delimited class token, variant chain and all. */
+        const classTokens = (source: string): string[] =>
+            source.split(/[\s'"`]+/).filter((token) => token.length > 0);
+
+        /**
+         * The class strings of a component, approximately: the runs between quotes. A
+         * utility only means something together with the ones beside it — a ring with no
+         * gap is a defect, a ring with `ring-inset` is the listbox exception — and the
+         * string is the smallest unit that carries that.
+         */
+        const classStrings = (source: string): string[] => source.split(/['"`]/);
+
+        it('fades every disabled control to opacity-50', () => {
+            const fades: { file: string; token: string }[] = [];
+            for (const file of componentFiles) {
+                const source = markup(file);
+                // `disabled:opacity-…`, and the `data-[disabled]:` / `aria-disabled:` forms.
+                for (const token of classTokens(source)) {
+                    if (/disabled[^\s:]*:opacity-[\d.]+$/.test(token)) fades.push({ file, token });
+                }
+                // A plain `opacity-…` a component applies only while disabled sits in the
+                // same class string as `cursor-not-allowed`.
+                for (const string of classStrings(source)) {
+                    if (!string.includes('cursor-not-allowed')) continue;
+                    for (const match of string.matchAll(/(?:^|\s)(opacity-[\d.]+)/g)) {
+                        fades.push({ file, token: match[1]! });
+                    }
+                }
+            }
+
+            // A walk that found nothing would pass every assertion below it.
+            expect(fades.length).toBeGreaterThan(8);
+            for (const { file, token } of fades) {
+                expect(token, `${file}: ${token}`).toMatch(/opacity-50$/);
+            }
+        });
+
+        it('leaves no focus ring and no invalid edge at half strength', () => {
+            for (const file of componentFiles) {
+                const source = markup(file);
+                // `/50` on the ring was the whole of a button's focus indication at
+                // 1.79-3.92 against the page; `/50` on the edge measured 2.34-2.72.
+                expect(source, file).not.toMatch(/ring-ring\/\d/);
+                expect(source, file).not.toMatch(/border-destructive\/\d/);
+                expect(source, file).not.toMatch(/border-ring\/\d/);
+            }
+        });
+
+        it('draws every focus ring on a background gap, or inset inside a list', () => {
+            let checked = 0;
+            for (const file of componentFiles) {
+                for (const string of classStrings(markup(file))) {
+                    const tokens = classTokens(string);
+                    // A `ring-ring` that is a focus indication: behind a focus variant, or
+                    // bare because the component applies it conditionally to a highlighted
+                    // row. `aria-expanded:ring-ring` is an open-state hint, not focus — see
+                    // the deviation named in CLAUDE.md's recipe section.
+                    const rings = tokens.filter((token) => /(^|:)ring-ring$/.test(token));
+                    if (!rings.some((token) => !token.includes(':') || token.includes('focus'))) {
+                        continue;
+                    }
+                    checked += 1;
+
+                    // The one exception: a row highlighted inside a scrolling list, where an
+                    // outset ring clips at the list's edge and the row's wash is a second cue.
+                    if (/\bring-inset\b/.test(string)) {
+                        continue;
+                    }
+
+                    // Otherwise the recipe's gap, and **both** halves of it. The colour alone
+                    // is not a gap: Tailwind's default `--tw-ring-offset-width` is 0, so
+                    // `ring-offset-background` without a width draws the ring flush against
+                    // the element — exactly the 1.00-against-its-own-fill this gate exists to
+                    // stop. The width has to be a non-zero one.
+                    expect(
+                        /ring-offset-background/.test(string),
+                        `${file}: a focus ring with neither a --background gap nor ring-inset`,
+                    ).toBe(true);
+                    expect(
+                        tokens.filter((token) => /(^|:)ring-offset-[1-9]\d*$/.test(token)),
+                        `${file}: ring-offset-background with no non-zero ring-offset width`,
+                    ).not.toEqual([]);
+                }
+            }
+            expect(checked).toBeGreaterThan(8);
+        });
+
+        /**
+         * A focus ring is 2px. `ring-3` was the width the halved halo came with, and it is
+         * still the width of the *invalid* halo (`aria-invalid:ring-3`), which is why this is
+         * stated over focus variants rather than over the word `ring-3`: a thicker focus ring
+         * is a different indication from the one the recipe measured, and `Button`'s and
+         * `Input`'s own suites were the only places saying so.
+         *
+         * **One file may REMOVE a ring, and it is named here rather than allowed generally.**
+         * `ring-0` is not a width — it is the absence of one, which `cn`'s tailwind-merge needs
+         * in order to drop an inherited `focus-within:ring-2`. `CommentComposer` draws the
+         * approved record's single box around an editor plus a footer, so it takes `RichEditor`'s
+         * box over and the editor gives it up; the ring is not lost, it moves to the composer's
+         * root, and `CommentComposer.test.ts` asserts both halves against the merged class list.
+         * Allowing `ring-0` everywhere would let any future component strip a control's focus
+         * ring with nothing noticing, which is the regression this rule exists to catch (the
+         * owner's decision, 2026-12-02).
+         */
+        const MAY_REMOVE_A_RING = 'components/comments/CommentComposer.vue';
+
+        it('gives every focus ring the recipe width, and no other', () => {
+            let checked = 0;
+            let removals = 0;
+            for (const file of componentFiles) {
+                for (const token of classTokens(markup(file))) {
+                    const width = /focus[\w-]*:ring-(\d+)$/.exec(token);
+                    if (width === null) {
+                        continue;
+                    }
+                    if (width[1] === '0' && file.endsWith(MAY_REMOVE_A_RING)) {
+                        removals += 1;
+                        continue;
+                    }
+                    checked += 1;
+                    expect(width[1], `${file}: ${token}`).toBe('2');
+                }
+            }
+            expect(checked).toBeGreaterThan(8);
+            // The exemption is held to being USED. A composer that stops handing its box over
+            // leaves a carve-out behind that quietly covers the next component in that file.
+            expect(removals, `${MAY_REMOVE_A_RING}: the ring exemption is no longer used`).toBe(1);
+        });
+    });
+});
+
+describe('Tailwind source declaration', () => {
+    // Tailwind v4 scans the tree of the application it runs in and stops there, so a
+    // class that only a component of this package uses never compiles for a consumer
+    // unless the package declares its own sources. The declaration lives here, next to
+    // the components, and names them relative to itself: that one path is correct both
+    // in this workspace and under `node_modules/@noix/brix-vue`, which is why it cannot sit
+    // in the tokens package instead.
+    it('declares the component tree relative to the stylesheet itself', () => {
+        expect(read('src/styles.css')).toMatch(/@source '\.\/components';/);
+    });
+
+    it('points the declaration at a directory that is really there', () => {
+        expect(existsSync(resolve(root, 'src/components'))).toBe(true);
+    });
+
+    // The declaration above hands a whole directory to the scanner and the suites sit in
+    // it, so without this exclusion their fixture classes compile into the stylesheet of
+    // whoever imports the file. In this workspace that is the playground; the published
+    // tarball leaves the suites out through the package's `files` field, so there this is
+    // belt and braces — and it is what keeps the two layouts the same if that changes.
+    it('keeps the suites out of a consumer scan', () => {
+        expect(read('src/styles.css')).toMatch(/@source not '\.\/components\/\*\*\/\*\.test\.ts';/);
+    });
+
+    it('exports the stylesheet, so a consumer can import it at all', () => {
+        expect(manifest.exports['./styles.css']).toBe('./src/styles.css');
+    });
+});

@@ -1,0 +1,137 @@
+<script setup lang="ts">
+import { createReusableTemplate } from '@vueuse/core';
+import type { HTMLAttributes } from 'vue';
+import { computed, provide, reactive, useAttrs } from 'vue';
+import { cn } from '../../lib/cn';
+import { Dialog } from '../dialog';
+import { navSidebarClass, navSidebarDrawerClass, navSidebarRailClass } from './navClasses';
+import type { NavNode } from './navNode';
+import { NavNodes } from './NavNodes';
+import { NAV_COLLAPSED } from './navRegistry';
+
+/**
+ * The navigation column, in three widths: 216px in the page, the 56px rail, and a drawer over
+ * the page. It is written in one of two ways that draw the same menu: as markup (`NavSection`,
+ * `NavGroup` and `NavItem` in the default slot) or as an object (`items`, walked into those same
+ * three components). With `items` the default slot is not drawn.
+ *
+ * `collapsed` (the rail) and `open` (the drawer) belong to the consumer (ADR 0017); the column
+ * only asks for a change. Nothing inside it toggles the rail, so `update:collapsed` is asked
+ * for through the `toggle` the `#top` slot is given, for a consumer who wants the button there.
+ * The `#top` slot is handed `{ collapsed, toggle }` so a search field can shrink with the rail.
+ *
+ * THE DEFAULT SLOT IS HANDED `{ collapsed }`, AND FOR THE REASON THE COMPONENT DOOR EXISTS. The
+ * three components in it read the rail through `NAV_COLLAPSED`, which is not exported from the
+ * package barrel and is not meant to be — but the spec's own argument for preferring markup over
+ * an object is that an object door "breaks at the first row that is not a menu item: a separator
+ * carrying a count, a live status line", and those are exactly the rows that have to shrink when
+ * the column does. Without the scope a consumer's own row could not learn it was in a rail, so
+ * the door preferred for arbitrary content was the one that could not shape it. It is the same
+ * value the `#top` slot is given: `collapsed` is the RAIL, false in a drawer, which is always
+ * the expanded column.
+ *
+ * THE ONE ASYMMETRY BETWEEN THE DOORS. They draw the same rows, but not the same behaviour: a markup
+ * group's `open` is the consumer's (`:open` / `v-model:open`, ADR 0017), while an object group's is
+ * kept inside the column, because a `NavNode` carries no open state to own and the plan leaves how
+ * it is keyed to the builder. It opens by default when it holds the current page, and a press
+ * overrides that until the column unmounts. A consumer who must drive open state writes markup.
+ *
+ * THE WIDTHS. `w-54` is 216px and `w-14` is 56px: `--spacing` is 0.25rem and Tailwind 4 spaces
+ * are dynamic, so 54 steps are 13.5rem. A class name is not a drawn width, so what is drawn is
+ * read in the browser, not here.
+ *
+ * THE DRAWER is the shipped edge `Dialog` (`edge="start"`), which owns the scrim, the focus
+ * trap and dismissal; Escape and a press on the scrim arrive here as `update:open`. The panel
+ * takes `w-54 max-w-[85vw]` through the dialog's `class`, which merges after its edge map's
+ * `w-[95vw]`, and `p-0 gap-0` so the column, not the dialog's padding, is what fills it. The
+ * record draws no drawer, so it takes the menu's own width and invents no look. A drawer is
+ * always the expanded column; `collapsed` is ignored there. It has no close button of its own
+ * (`hide-close`): the scrim and Escape dismiss it.
+ *
+ * THE LANDMARK. The column is a `<nav>`. Several navigation landmarks on a page each need their
+ * own accessible name, so pass `aria-label` (or `aria-labelledby`): attributes land on the
+ * `<nav>`. In a drawer they also name the dialog, which has no heading: an `aria-label` is used
+ * as it stands, and an `aria-labelledby` is resolved to the text of the element it points at
+ * when the drawer is drawn (the `Dialog` itself reads only `aria-label`).
+ *
+ * A ROW IN THE RAIL NEEDS AN ICON (see `NavItem`): the rail prints no labels.
+ *
+ * `v-bind="$attrs"` comes before `data-slot` so a consumer attribute cannot overwrite the
+ * selector anchor.
+ */
+defineOptions({ inheritAttrs: false });
+
+const props = defineProps<{
+    /** The rail. The consumer owns it (ADR 0017). */
+    collapsed?: boolean;
+    /** The drawer. Absent means the column is in the page, not over it. */
+    drawer?: boolean;
+    open?: boolean;
+    /** The object door. Absent means the markup door. */
+    items?: NavNode[];
+    /** The object door's current page, matched against a node's `to`. */
+    current?: string;
+    class?: HTMLAttributes['class'];
+}>();
+const emit = defineEmits<{
+    'update:collapsed': [boolean];
+    'update:open': [boolean];
+}>();
+
+const attrs = useAttrs();
+
+// A function, called on every render: attrs are not reactive, and the element an
+// `aria-labelledby` points at is read from the document when the drawer is drawn.
+function dialogName(): string | undefined {
+    const label = attrs['aria-label'];
+    if (typeof label === 'string' && label.trim()) return label;
+    const ids = attrs['aria-labelledby'];
+    // No document in a server render: there is nothing to read the name from.
+    if (typeof ids !== 'string' || typeof document === 'undefined') return undefined;
+    const text = ids
+        .split(/\s+/)
+        .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+        .filter(Boolean)
+        .join(' ');
+    return text || undefined;
+}
+// The object door's groups' open state, keyed by node path (see NavNodes).
+const openState = reactive<Record<string, boolean>>({});
+const rail = computed(() => !props.drawer && !!props.collapsed);
+provide(NAV_COLLAPSED, rail);
+
+const [DefineColumn, ReuseColumn] = createReusableTemplate();
+</script>
+
+<template>
+    <DefineColumn>
+        <nav
+            v-bind="$attrs"
+            data-slot="nav-sidebar"
+            :class="
+                cn(
+                    navSidebarClass,
+                    rail && navSidebarRailClass,
+                    drawer && navSidebarDrawerClass,
+                    props.class,
+                )
+            "
+        >
+            <slot name="top" :collapsed="rail" :toggle="() => emit('update:collapsed', !rail)" />
+            <NavNodes v-if="items" :nodes="items" :current="current" :state="openState" />
+            <slot v-else :collapsed="rail" />
+        </nav>
+    </DefineColumn>
+    <Dialog
+        v-if="drawer"
+        :open="!!open"
+        edge="start"
+        hide-close
+        :aria-label="dialogName()"
+        class="max-w-[85vw] w-54 gap-0 p-0"
+        @update:open="(value: boolean) => emit('update:open', value)"
+    >
+        <ReuseColumn />
+    </Dialog>
+    <ReuseColumn v-else />
+</template>

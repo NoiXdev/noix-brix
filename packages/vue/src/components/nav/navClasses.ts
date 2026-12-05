@@ -1,0 +1,229 @@
+/**
+ * The class strings of one navigation row, read by `NavItem` and by the group's trigger row so
+ * the two cannot drift. It is also the one place to read the approved record's row values from.
+ *
+ * INK. A resting row is `--sidebar-foreground` on `--sidebar`; a current row is
+ * `--primary-on-wash` on `--sidebar-accent`. Both pairs are gated at 4.5:1 in
+ * `packages/tokens/src/contract.json` at THEME level only: a kingfisher accent set rebinds
+ * `--primary-on-wash` for its subtree and the gate does not walk accent sets (see `NavSection`
+ * for the figures). This module draws those role names and no fixed palette colour.
+ *
+ * OPACITY lives on the icon and never on the row. The contrast walk refuses a reading below
+ * opacity 1, so ink under an element opacity is ink no gate measures.
+ *
+ * THE FOCUS RING is `ring-ring`, deliberately NOT `ring-sidebar-ring`. The tidier-looking role
+ * reads 2.44 (graphite light, a hex value, so the same on both of the gate's paths) and 2.47
+ * (kingfisher light, on the indicator path, which is the one a focus ring travels; the pair path
+ * reads 2.48) against `--sidebar`, under the 3:1 a non-text indicator needs. `--ring` clears 3:1
+ * against `--sidebar`, the column itself, in all three themes and both modes (3.12 at worst, noix
+ * light). That holds for the UNFILLED row
+ * only: the ring is inset, so it is painted inside the border box and its ground is the row's
+ * own fill, and a hovered or current row is filled with `--sidebar-accent`, against which
+ * `--ring` reads 2.90 in noix light. That second ground is a recorded, unenforced entry in the
+ * contract (a palette decision, the owner's), not a claim that it clears. Swapping the role
+ * for `--sidebar-ring` would make the ring invisible in two themes' light mode, and no test
+ * can see a colour. `--sidebar-ring` stays unused for that recorded reason.
+ *
+ * THE BAR marking the current row is the row's `::before`, hung 8px outside its start edge
+ * (`-start-2` against the row's `px-2`), which is why the row is `relative`. A collapsed row
+ * hangs it 6px out instead (see `navRowCollapsedClass`).
+ *
+ * THE RADIUS IS A PAIR, NOT A FIGURE: `rounded-md` on the row against `rounded-lg` on the flyout
+ * panel, which is the shape `menuClasses.ts` already draws (`rounded-lg` panel, `rounded-md` rows).
+ * `--radius-md` is `calc(var(--radius) - 2px)` and `--radius-lg` is `var(--radius)`, so the pair
+ * draws 6/8 under graphite, **8/10 under kingfisher** and 10/12 under noix. The record draws rows
+ * at 8px (`.navitem` and `.railicon`) and its panel at 10px — the kingfisher pair exactly, which is
+ * the theme the record is drawn in. So the step reproduces the record's 2px relationship where the
+ * record was drawn and scales it in the other two. **The cost, stated rather than buried:** under
+ * graphite a row draws 6px where the record shows 8px. That is an absolute px match in one theme
+ * given up for the relationship in all three — a px value is one theme's instance of an intent, and
+ * the intent a designer drew is a row tighter than the panel around it.
+ *
+ * DEPTH has three steps, 0, 1 and 2-and-deeper, and not one per level: below the second group
+ * the rows stop shrinking.
+ */
+export const navRowClass =
+    'relative flex w-full min-w-0 cursor-default items-center gap-[9px] rounded-md px-2 font-medium text-sidebar-foreground no-underline outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+
+/** A row that can be pressed (a link, or a button trigger) takes the pointer a link does. */
+export const navRowInteractiveClass = 'cursor-pointer';
+
+/** The current row: wash, ink, weight and the bar. Replaces the resting ink. */
+export const navRowCurrentClass =
+    'bg-sidebar-accent text-primary-on-wash font-[650] before:absolute before:-start-2 before:inset-y-1.5 before:w-[3px] before:rounded-e-[3px] before:bg-accent-base before:content-[""]';
+
+/**
+ * A CURRENT ROW INSIDE A FLYOUT KEEPS ITS INK AND DROPS THE BAR. Read after the current classes,
+ * so `twMerge` replaces `before:content-[""]` with `content: none` and no pseudo-element is
+ * generated at all — the offset, width and ink left behind it draw nothing. It is a replacement
+ * and not a second rule in the cascade, so stylesheet order decides nothing here.
+ *
+ * WHY, and it is a decision and not a tidy-up: the bar is an EDGE MARKER AGAINST A COLUMN. It
+ * hugs the start edge of the 216px column or the 56px rail, which is why its offset is negative
+ * and why the rail needed its own −6px form. A panel is not a column and has no such edge, so
+ * there is nothing for the bar to mark — hung 8px outside a row whose panel pads it by 5px, it
+ * landed 2px OUTSIDE the panel, over its own border. Tuning the offset would keep a mark whose
+ * premise is absent, at a figure the record never draws: no row in the record's flyout is
+ * `.current`, so there is no figure to read.
+ *
+ * What carries it instead is the ink, `--primary-on-wash`, which the contract gates at 4.5:1 —
+ * and this is the case the family's note about two cues was written for. The argument there is
+ * that the bar can fail inside an accent set (amber's reads 2.91 in light mode) and the ink must
+ * be able to stand alone. In a panel it stands alone by design rather than by accident.
+ */
+export const navRowBarlessClass = 'before:content-none';
+
+/**
+ * A collapsed row is its icon alone, centred, in the record's `.railicon` box: 38px by 34px
+ * whatever the depth. The rail's gutter is 6px, so the current row's bar hangs 6px out
+ * (`before:-start-1.5`) instead of the open column's 8px, which would put two of its three
+ * pixels on or past the column's edge. Read after the depth and current classes, so twMerge
+ * keeps this one's height, width and bar offset.
+ */
+export const navRowCollapsedClass = 'h-[34px] w-[38px] justify-center px-0 before:-start-1.5';
+
+/** The row's height and type size at a depth. */
+export function navRowDepthClass(depth: number): string {
+    if (depth <= 0) return 'h-[31px] text-[13px]';
+    if (depth === 1) return 'h-[28px] text-[12.5px]';
+    return 'h-[27px] text-[12px]';
+}
+
+/**
+ * The icon's box. Dimmed at rest, opaque when its row is current. It sizes its DIRECT svg child
+ * (`[&>svg]`, the record's `.navitem svg`), so a size class a consumer puts on that svg does not
+ * win: it draws 15px open and 16px in the rail. An svg nested deeper is not reached.
+ */
+export const navIconClass =
+    'inline-flex size-[15px] shrink-0 items-center justify-center [&>svg]:size-[15px]';
+/** In the rail the record draws the icon at 16px (`.railicon svg`), a pixel over the open row's. */
+export const navIconRailClass = 'size-4 [&>svg]:size-4';
+export const navIconRestClass = 'opacity-[0.72]';
+export const navIconCurrentClass = 'opacity-100';
+
+/** The label, which truncates rather than wraps. */
+export const navLabelClass = 'min-w-0 flex-1 truncate text-start';
+
+/**
+ * The container of a group's children, one level in from the group's own row. `level` is the
+ * depth of the rows inside it (1 for the children of a top-level group).
+ *
+ * The indent grows for three levels and then stops: 22px, 15px, then 13px for the third and
+ * every one after. Unclamped, a fourth level leaves the label 90px inside a 216px column;
+ * clamped it loses the step and keeps the word. The guide line carries the nesting from there on.
+ * The line sits at 14px for the first level and 7px from the second on. Its ink is
+ * `--sidebar-border`, recorded in the contract as under 3:1 against the column, which is why
+ * it is never the only cue to anything.
+ */
+export function navKidsClass(level: number): string {
+    const pad = level <= 1 ? 'ps-[22px]' : level === 2 ? 'ps-[15px]' : 'ps-[13px]';
+    const line = level <= 1 ? 'before:start-[14px]' : 'before:start-[7px]';
+    return `relative mt-px mb-0.5 grid gap-px ${pad} before:absolute before:inset-y-[3px] before:w-px before:bg-sidebar-border before:content-[""] ${line}`;
+}
+
+/**
+ * The disclosure chevron at the end of a group's row: dimmed, and turned when the group is shut.
+ * 15px at every depth, the size of the row's leading icon. The record's markup carries
+ * `width="12"` and `width="11"` but `.navitem svg { width: 15px }` overrides a presentation
+ * attribute, and the rendered record draws all of them at 15px.
+ */
+export const navChevronClass =
+    'ms-auto size-[15px] shrink-0 opacity-50 transition-transform duration-150';
+
+export const navChevronShutClass = '-rotate-90';
+
+/**
+ * What a shut group prints after its label to name the current page it holds. Drawn on the
+ * row that is then drawn as the current row, so its ground is `--sidebar-accent`.
+ */
+export const navHoldsClass =
+    'min-w-0 flex-1 truncate text-[11.5px] font-medium text-primary-on-wash';
+
+/**
+ * A navigation section's band: the header, its title and the dot an accent draws before it.
+ *
+ * The title's ink is `--muted-foreground` on `--sidebar`, gated at 4.5:1 in the contract. The
+ * dot is `--accent-base`, which a theme binds to its brand and an accent set may rebind for the
+ * subtree; the contract gates the theme-level bindings only, so the dot, like the current row's
+ * bar, is never the only cue to anything (it is decoration, and `aria-hidden`).
+ */
+export const navSectionClass = 'grid shrink-0 gap-px';
+export const navSectionHeadClass = 'flex items-center gap-1.5 px-2 pt-[11px] pb-1';
+export const navSectionTitleClass =
+    'min-w-0 truncate text-[9.5px] font-extrabold tracking-[0.08em] text-muted-foreground uppercase';
+export const navSectionDotClass = 'size-[7px] flex-none rounded-[2px] bg-accent-base';
+
+/**
+ * The column itself. 216px is `w-54` (`--spacing` is 0.25rem, so 54 steps are 13.5rem) and the
+ * rail's 56px is `w-14`; both are the record's `.side` and `.side.rail` flex bases. The column
+ * is a flex column of 1px-gapped rows with the record's 8px / 12px padding; the rail narrows
+ * the gutter to 6px and centres its rows.
+ *
+ * A rail has no room for a band's header, so the section draws a separator in its place
+ * (`navSectionRailSepClass`); the first band's would sit above everything, and the
+ * record draws none there, so the rail hides the separator of the band that has no band before
+ * it. That is "the first band", not "the column's first child": a `#top` slot above it does
+ * not bring the separator back.
+ *
+ * NO SHRINK. The record pins `.side { flex: 0 0 216px }` and `.side.rail { flex-basis: 56px }`,
+ * so a column beside content wider than the remainder keeps its width. `w-54` alone leaves
+ * `flex-shrink: 1`, and measured at 420px the column collapsed to 17px. `shrink-0` is on both.
+ *
+ * IT SCROLLS ITSELF. `overflow-y-auto` does both jobs: it lets the column be shorter than its
+ * content and it keeps the overflow inside the column, because a non-visible overflow already
+ * suppresses the automatic minimum size (the rule `FrameSplit`'s docblock states for a grid item).
+ * `min-h-0` is deliberately absent: measured, it changes nothing in any host (see
+ * `docs/design/README.md`). The sections hold `shrink-0` so the rows keep their declared height
+ * when something resets a section's minimum. A drawer keeps the scroll and swaps nothing.
+ */
+export const navSidebarClass =
+    'flex w-54 shrink-0 flex-col gap-px overflow-y-auto border-e border-sidebar-border bg-sidebar px-2 pt-2 pb-3';
+export const navSidebarRailClass =
+    'w-14 items-center px-1.5 [&>[data-slot=nav-section]:not([data-slot=nav-section]~[data-slot=nav-section])>[data-slot=nav-section-rail-sep]]:hidden';
+/** In a drawer the column fills the panel, which is already the menu's own width. */
+export const navSidebarDrawerClass = 'min-h-full max-w-full';
+/** The record's `.railsep`: 22px by 1px with 6px above and below. */
+export const navSectionRailSepClass =
+    'my-1.5 h-px w-[22px] flex-none justify-self-center bg-sidebar-border';
+
+/**
+ * The flyout panel a rail's group opens, and the panel a panel's group opens after it. The
+ * record's `.flyout`: at least 178px wide, 5px of padding, a `--popover` ground with
+ * `--popover-foreground` ink and a `--border` edge. Those are the popover's roles and not the
+ * column's: the panel sits over the page, not in the column, so it takes the ground every other
+ * overlay in this system takes.
+ *
+ * THE RADIUS IS THE THEME'S, NOT THE RECORD'S 10px, and the two are the same thing where the
+ * record was drawn. `rounded-lg` resolves to `--radius`, which each theme sets: measured 10px
+ * under kingfisher — the record's own figure, because the record is drawn in kingfisher — 8px
+ * under graphite and 12px under noix. A fixed `rounded-[10px]` would be one theme's value frozen,
+ * which in a themeable system is the same category of mistake as a fixed colour, and it was also
+ * the only panel in this package not on the named scale: `menuClasses.ts` uses `rounded-lg` for
+ * its panel and `rounded-md` for its rows, and the dialog surface `rounded-2xl`.
+ *
+ * **It is the larger half of a pair.** The row is `rounded-md`, 2px tighter, so the record's own
+ * 8px row against its 10px panel is reproduced exactly under kingfisher and scaled in the other two
+ * themes; `navRowClass` carries the arithmetic and what it costs under graphite.
+ *
+ * TWO FIGURES ARE NOT THE RECORD'S. The record's own shadow is two fixed black layers, which a
+ * theme cannot follow; this one mixes `--foreground` into transparency instead, as the shipped
+ * popover does, so the lift survives a dark mode. **It is also one layer and not two**, as
+ * `PopoverPanel` is, and its offsets and blur are the record's first layer exactly; the second was
+ * a 2px/6px contact shadow that this system draws nowhere else. And the record stacks the flyout
+ * at `z-index: 5` inside its own demo page; `z-50` is the layer every overlay in this package
+ * takes, and a flyout that sat under a dialog would be a flyout nobody could press.
+ *
+ * `min-w-` and not `w-`: the panel grows with the longest label it holds, which is what
+ * `min-width` on the record's `.flyout` says and what `min-width: max-content` on the engine's
+ * own positioner does.
+ */
+export const navFlyoutClass =
+    'z-50 min-w-[178px] rounded-lg border border-border bg-popover p-[5px] text-popover-foreground shadow-[0_8px_24px_color-mix(in_oklab,var(--foreground)_14%,transparent)] outline-none';
+
+/**
+ * The record's `.ftitle`: the panel names the group it belongs to, at the band header's scale and
+ * ink (9.5px, 800, 0.08em, uppercase, `--muted-foreground`) with the record's 5px/8px/4px padding.
+ * It is the panel's accessible name as well as its heading, which is why it is not decoration.
+ */
+export const navFlyoutTitleClass =
+    'min-w-0 truncate px-2 pt-[5px] pb-1 text-[9.5px] font-extrabold tracking-[0.08em] text-muted-foreground uppercase';

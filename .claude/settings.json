@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && out=$(pnpm -s scrub:check 2>&1) || jq -n --arg o \"$out\" '{decision: \"block\", reason: (\"scrub:check failed after this write. The denylist walks the filesystem, not the git index, so a scratch file, a plan, a ledger or an agent report trips it exactly like shipped source \u2014 and a finding that quotes a forbidden word travels with it. Fix it in the source; never weaken the list:\\n\" + $o)}'",
+            "timeout": 30,
+            "statusMessage": "Checking the denylist"
+          }
+        ]
+      }
+    ]
+  }
+}

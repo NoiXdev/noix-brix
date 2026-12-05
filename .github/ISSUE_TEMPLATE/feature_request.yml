@@ -1,0 +1,50 @@
+name: Feature or change request
+description: A component, token or behaviour that is missing, or one that should work differently.
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read `CONTRIBUTING.md` first if this changes how something looks: the visual
+        direction and the token contract are held by the maintainers, so the discussion
+        belongs here rather than in a pull request.
+
+  - type: textarea
+    id: missing
+    attributes:
+      label: What is missing or wrong
+      description: Describe it in terms of what you are trying to build, not the API you want.
+    validations:
+      required: true
+
+  - type: textarea
+    id: today
+    attributes:
+      label: What you do today instead
+      description: >-
+        The workaround, if you have one, and what it costs you. This is usually the
+        strongest part of the case.
+    validations:
+      required: true
+
+  - type: textarea
+    id: prior-art
+    attributes:
+      label: Prior art
+      description: >-
+        Another design system that solved this, with a link, if you know one. Naming what
+        you do and do not like about their answer helps more than the link alone.
+
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Where it belongs, as far as you can tell
+      options:
+        - A component
+        - A token or a theme role
+        - Density or appearance behaviour
+        - Labels and wording
+        - The documentation
+        - Not sure
+    validations:
+      required: true

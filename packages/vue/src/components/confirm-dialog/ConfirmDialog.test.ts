@@ -1,0 +1,281 @@
+import { provideUiLabels } from '@noix/brix-core';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h } from 'vue';
+// The package barrel, not `./ConfirmDialog.vue`: this has to be the component a consumer mounts.
+import { Button, ConfirmDialog } from '../../index';
+
+/** reka teleports the content to the body, so assertions read the document. */
+async function open(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
+    const wrapper = mount(ConfirmDialog, {
+        props: { open: true, title: 'Delete the repair job?', ...props },
+        attrs,
+        attachTo: document.body,
+    });
+    await flushPromises();
+
+    return wrapper;
+}
+
+const confirmButton = () =>
+    document.querySelector('[data-testid="confirm-dialog-confirm"]') as HTMLButtonElement;
+const cancelButton = () =>
+    document.querySelector('[data-testid="confirm-dialog-cancel"]') as HTMLButtonElement;
+
+function pressEscape(): void {
+    document.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+    );
+}
+
+describe('ConfirmDialog', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        document.body.innerHTML = '';
+    });
+
+    // The width moved from a `class` override onto the `md` step; this pins that it is the same
+    // width the dialog has always had.
+    it('draws at the md step, narrower than a plain dialog', async () => {
+        const wrapper = await open();
+
+        const tokens = document
+            .querySelector('[role="alertdialog"], [role="dialog"]')!
+            .className.split(/\s+/);
+        expect(tokens).toContain('max-w-md');
+        expect(tokens).not.toContain('max-w-2xl');
+        wrapper.unmount();
+    });
+
+    it('names what is about to happen, and to what', async () => {
+        const wrapper = await open({
+            subject: 'Job W-1042 · rear brake service · logged on 02.03.2026',
+            description: 'This cannot be undone.',
+        });
+
+        expect(document.body.textContent).toContain('Delete the repair job?');
+        expect(document.body.textContent).toContain('Job W-1042');
+        expect(document.body.textContent).toContain('This cannot be undone.');
+        wrapper.unmount();
+    });
+
+    /** A consequence the title cannot carry: what else goes with the record. */
+    it('shows the warning band only when there is a warning', async () => {
+        const without = await open();
+        expect(document.querySelector('[data-testid="confirm-dialog-warning"]')).toBeNull();
+        without.unmount();
+        document.body.innerHTML = '';
+
+        const withWarning = await open({ warning: 'The job notes are deleted with it.' });
+        expect(
+            document.querySelector('[data-testid="confirm-dialog-warning"]')?.textContent,
+        ).toContain('The job notes are deleted with it.');
+        withWarning.unmount();
+    });
+
+    /**
+     * The caller closes it, not the dialog: a server refusal has to be able to keep it open and
+     * say why, with the reader's decision still on screen.
+     */
+    it('asks the caller to act and leaves the closing to them', async () => {
+        const wrapper = await open();
+
+        confirmButton().click();
+        await flushPromises();
+
+        expect(wrapper.emitted('confirm')).toHaveLength(1);
+        expect(wrapper.emitted('update:open')).toBeUndefined();
+        wrapper.unmount();
+    });
+
+    it('closes on cancel without acting', async () => {
+        const wrapper = await open();
+
+        cancelButton().click();
+        await flushPromises();
+
+        expect(wrapper.emitted('update:open')).toEqual([[false]]);
+        expect(wrapper.emitted('confirm')).toBeUndefined();
+        wrapper.unmount();
+    });
+
+    it('says why the server refused, and stays open', async () => {
+        const wrapper = await open({
+            error: 'A job with parts on order cannot be deleted.',
+        });
+
+        const error = document.querySelector('[data-testid="confirm-dialog-error"]');
+        expect(error?.textContent).toContain('cannot be deleted');
+        // A refusal that appears while the dialog is open has to be announced, not just drawn.
+        expect(error?.getAttribute('role')).toBe('alert');
+        expect(wrapper.emitted('update:open')).toBeUndefined();
+        wrapper.unmount();
+    });
+
+    /** Both, so a second click cannot send a second delete. */
+    it('locks both buttons while the action runs', async () => {
+        const wrapper = await open({ busy: true });
+
+        expect(confirmButton().disabled).toBe(true);
+        expect(cancelButton().disabled).toBe(true);
+        wrapper.unmount();
+    });
+
+    it('does not let Escape or a press outside dismiss it while the action runs', async () => {
+        const wrapper = await open({ busy: true });
+
+        pressEscape();
+        document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+        await flushPromises();
+
+        expect(wrapper.emitted('update:open')).toBeUndefined();
+        wrapper.unmount();
+    });
+
+    it('lets Escape dismiss it when nothing is running', async () => {
+        const wrapper = await open();
+
+        pressEscape();
+        await flushPromises();
+
+        expect(wrapper.emitted('update:open')).toEqual([[false]]);
+        wrapper.unmount();
+    });
+
+    /**
+     * The one that matters: Enter must not delete. reka focuses the first focusable element of
+     * the content on its own, so the focus is placed explicitly and does not depend on where in
+     * the markup the buttons happen to sit.
+     */
+    it('starts with the focus on Cancel, never on the destructive button', async () => {
+        const wrapper = await open({ tone: 'danger', confirmLabel: 'Delete' });
+
+        expect(document.activeElement).toBe(cancelButton());
+        expect(document.activeElement).not.toBe(confirmButton());
+        wrapper.unmount();
+    });
+
+    it('does not make the destructive action the default focus', async () => {
+        // Both tones, with and without a description, and with the labels swapped for each
+        // other's wording: nothing about the content may move the focus onto the confirm button.
+        for (const props of [
+            { tone: 'danger' },
+            { tone: 'default' },
+            { tone: 'danger', description: 'Parts on order are released.', subject: 'Job W-1042' },
+            { tone: 'danger', confirmLabel: 'Cancel', cancelLabel: 'Delete' },
+        ]) {
+            const wrapper = await open(props);
+            expect(document.activeElement, JSON.stringify(props)).not.toBe(confirmButton());
+            expect(document.activeElement, JSON.stringify(props)).toBe(cancelButton());
+            wrapper.unmount();
+            document.body.innerHTML = '';
+        }
+    });
+
+    /**
+     * With no close cross, Cancel happens to be the first focusable element, so reka's own default
+     * would land there too, and the focus assertions above cannot tell the difference. This one
+     * can: the dialog has to take the opening focus itself, so that reordering the footer cannot
+     * hand it to the destructive button.
+     */
+    it('takes the opening focus itself instead of leaving it to the first focusable element', async () => {
+        let opening: Event | undefined;
+        const wrapper = await open(
+            { tone: 'danger' },
+            {
+                onOpenAutoFocus: (event: Event) => {
+                    opening = event;
+                },
+            },
+        );
+
+        expect(opening).toBeDefined();
+        expect(opening?.defaultPrevented).toBe(true);
+        wrapper.unmount();
+    });
+
+    it('does not draw the close cross: the dialog is answered with its own buttons', async () => {
+        const wrapper = await open();
+
+        expect(document.querySelector('[data-testid="dialog-close"]')).toBeNull();
+        expect(document.querySelectorAll('[data-testid="dialog-footer"] button')).toHaveLength(2);
+        wrapper.unmount();
+    });
+
+    /** The house's own destructive variant, not a colour invented here. */
+    it('marks the destructive button as destructive, and the neutral one not', async () => {
+        const danger = await open({ tone: 'danger' });
+        expect(confirmButton().getAttribute('data-variant')).toBe('destructive');
+        danger.unmount();
+        document.body.innerHTML = '';
+
+        const neutral = await open();
+        expect(confirmButton().getAttribute('data-variant')).toBe('default');
+        neutral.unmount();
+    });
+
+    /**
+     * A destructive button that looks one way in a dialog and another on a page is what the
+     * control-state recipe exists to prevent, so the confirm button is the house variant with
+     * nothing added to it: its classes are exactly a bare destructive `Button`'s.
+     */
+    it('draws the destructive button exactly as the variant does, with no colour of its own', async () => {
+        const bare = mount(Button, { props: { variant: 'destructive' }, attrs: {} });
+        const danger = await open({ tone: 'danger' });
+        const sorted = (list: string[]) => [...list].sort();
+        expect(sorted(confirmButton().className.split(/\s+/).filter(Boolean))).toEqual(
+            sorted(bare.classes()),
+        );
+        danger.unmount();
+    });
+
+    it('is an alert dialog when it is destructive, and a plain dialog when it is not', async () => {
+        const danger = await open({ tone: 'danger' });
+        expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
+        danger.unmount();
+        document.body.innerHTML = '';
+
+        const neutral = await open();
+        expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        neutral.unmount();
+    });
+
+    it('is named by its title', async () => {
+        const wrapper = await open({ tone: 'danger' });
+
+        const dialog = document.querySelector('[role="alertdialog"]') as HTMLElement;
+        const titleId = dialog.getAttribute('aria-labelledby') as string;
+        expect(document.getElementById(titleId)?.textContent).toContain('Delete the repair job?');
+        wrapper.unmount();
+    });
+
+    it('lets the caller word both buttons', async () => {
+        const wrapper = await open({ confirmLabel: 'Switch', cancelLabel: 'Go back' });
+
+        expect(confirmButton().textContent).toContain('Switch');
+        expect(cancelButton().textContent).toContain('Go back');
+        wrapper.unmount();
+    });
+
+    it('words both buttons from the label contract when the caller does not', async () => {
+        const wrapper = await open();
+        expect(confirmButton().textContent?.trim()).toBe('Confirm');
+        expect(cancelButton().textContent?.trim()).toBe('Cancel');
+        wrapper.unmount();
+        document.body.innerHTML = '';
+
+        // An application that supplies its own wording gets it without passing a prop.
+        const Host = defineComponent({
+            setup() {
+                provideUiLabels({ confirm: 'Yes, delete it', cancel: 'Keep it' });
+                return () => h(ConfirmDialog, { open: true, title: 'Delete?' });
+            },
+        });
+        const hosted = mount(Host, { attachTo: document.body });
+        await flushPromises();
+        expect(confirmButton().textContent?.trim()).toBe('Yes, delete it');
+        expect(cancelButton().textContent?.trim()).toBe('Keep it');
+        hosted.unmount();
+    });
+});

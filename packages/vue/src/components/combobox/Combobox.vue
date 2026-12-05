@@ -1,0 +1,337 @@
+<script setup lang="ts">
+import { useUiLabels } from '@noix/brix-core';
+import { onClickOutside, useDebounceFn } from '@vueuse/core';
+import { computed, nextTick, ref, useAttrs, useId, watch } from 'vue';
+import type { HTMLAttributes } from 'vue';
+import { cn } from '../../lib/cn';
+import { XIcon } from '../icon';
+
+/**
+ * A text field that searches a list and picks one entry from it. The list is the caller's:
+ * typing emits a debounced `search`, and `options` is whatever the caller answers with.
+ *
+ * It builds its own listbox rather than leaning on a headless library, so the keyboard is
+ * written out here: ArrowDown opens and moves down, ArrowUp moves up, Home and End jump,
+ * Enter chooses the highlighted option, Escape closes, and leaving the field closes. The
+ * field is always an `<input role="combobox">`, also while a value is chosen, so a keyboard
+ * can reach it and change the value without clearing it first.
+ *
+ * `id` and `aria-describedby` land on the input — which is what a `FormField` hands its
+ * control — and `class` on the outer box.
+ */
+defineOptions({ inheritAttrs: false });
+
+interface Option {
+    id: number;
+    label: string;
+}
+
+const props = withDefaults(
+    defineProps<{
+        modelValue: number | null;
+        options: Option[];
+        /**
+         * A short caption inside the field, also its accessible name when it has no
+         * `FormField`.
+         *
+         * Read that second half as a warning, not a condition the component checks: it sets
+         * `aria-label` from this prop whenever it is given, and `aria-label` out-ranks a
+         * `<label for>`. So inside a `FormField` this silently replaces the field's visible
+         * label as the accessible name. Pass it only where there is no other label, or pass
+         * an `aria-label` of your own — that wins over this one.
+         */
+        label?: string;
+        placeholder?: string;
+        /** Overrides the label contract's `noMatches` for this field's empty list. */
+        emptyText?: string;
+        loading?: boolean;
+        disabled?: boolean;
+    }>(),
+    { placeholder: undefined, emptyText: undefined, loading: false, disabled: false },
+);
+const emit = defineEmits<{
+    (e: 'update:modelValue', id: number | null): void;
+    (e: 'search', term: string): void;
+}>();
+
+defineSlots<{
+    /** The glyph on the clear button. Defaults to the package's own cross. */
+    'clear-icon'?: () => unknown;
+}>();
+
+const labels = useUiLabels();
+const attrs = useAttrs();
+const rootAttrs = computed(() => ({ class: attrs.class, style: attrs.style }));
+const inputAttrs = computed(() =>
+    Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class' && key !== 'style')),
+);
+/**
+ * `aria-invalid` is the one attribute that goes to two places. It has to be on the `<input>`,
+ * because that is the control assistive technology reads the state from — `inputAttrs` above
+ * already takes it there — and it has to be on the bordered wrapper, because that is the
+ * element the invalid edge is drawn on. Routing it only to the input, which is what this
+ * component did, left a field inside a `FormField` printing a red message with no red edge.
+ */
+const ariaInvalid = computed(() => attrs['aria-invalid'] as HTMLAttributes['aria-invalid']);
+
+const listId = useId();
+const root = ref<HTMLElement | null>(null);
+const input = ref<HTMLInputElement | null>(null);
+const open = ref(false);
+const term = ref('');
+const activeIndex = ref(-1);
+
+const selectedLabel = computed(
+    () => props.options.find((o) => o.id === props.modelValue)?.label ?? '',
+);
+// While the list is open the field is for typing; closed, it shows what was chosen.
+const shownValue = computed(() =>
+    open.value && !props.disabled ? term.value : selectedLabel.value,
+);
+const shownPlaceholder = computed(() =>
+    open.value && selectedLabel.value !== ''
+        ? selectedLabel.value
+        : (props.placeholder ?? labels.value.search),
+);
+const showsList = computed(() => open.value && !props.disabled);
+
+function optionId(option: Option): string {
+    return `${listId}-option-${option.id}`;
+}
+const activeDescendant = computed(() => {
+    const option = props.options[activeIndex.value];
+    return showsList.value && option !== undefined ? optionId(option) : undefined;
+});
+
+const emitSearch = useDebounceFn((value: string) => emit('search', value), 250);
+function onInput(event: Event): void {
+    const typed = (event.target as HTMLInputElement).value;
+    // Closed over a chosen value, the field is showing that value's label, and typing extends
+    // it. What the user means is a new search, so the label is taken back off. Doing it here,
+    // rather than on the key, also covers paste, composition and virtual keyboards.
+    const label = selectedLabel.value;
+    term.value =
+        !open.value && label !== '' && typed.startsWith(label) ? typed.slice(label.length) : typed;
+    open.value = true;
+    activeIndex.value = -1;
+    void emitSearch(term.value);
+}
+function show(): void {
+    if (props.disabled) {
+        return;
+    }
+    open.value = true;
+}
+function close(): void {
+    open.value = false;
+    activeIndex.value = -1;
+}
+function pick(option: Option): void {
+    emit('update:modelValue', option.id);
+    close();
+    term.value = '';
+}
+function clear(): void {
+    emit('update:modelValue', null);
+    term.value = '';
+    // The button disappears with the value; keep the keyboard where it was.
+    input.value?.focus();
+}
+
+function move(to: number): void {
+    const last = props.options.length - 1;
+    if (last < 0) {
+        return;
+    }
+    activeIndex.value = Math.min(Math.max(to, 0), last);
+    void nextTick(() => {
+        const option = props.options[activeIndex.value];
+        const el = option === undefined ? null : document.getElementById(optionId(option));
+        el?.scrollIntoView?.({ block: 'nearest' });
+    });
+}
+
+function onKeydown(event: KeyboardEvent): void {
+    if (props.disabled) {
+        return;
+    }
+    switch (event.key) {
+        case 'ArrowDown':
+            event.preventDefault();
+            if (!open.value) {
+                show();
+                const chosen = props.options.findIndex((o) => o.id === props.modelValue);
+                move(chosen >= 0 ? chosen : 0);
+            } else {
+                move(activeIndex.value + 1);
+            }
+            break;
+        case 'ArrowUp':
+            event.preventDefault();
+            if (!open.value) {
+                show();
+                move(props.options.length - 1);
+            } else {
+                move(activeIndex.value < 0 ? props.options.length - 1 : activeIndex.value - 1);
+            }
+            break;
+        case 'Home':
+            if (open.value) {
+                event.preventDefault();
+                move(0);
+            }
+            break;
+        case 'End':
+            if (open.value) {
+                event.preventDefault();
+                move(props.options.length - 1);
+            }
+            break;
+        case 'Enter':
+            if (open.value) {
+                // An open list owns Enter, so it never submits the form around it by accident.
+                //
+                // And Enter acts on the **active** option and on nothing else, so on a list
+                // narrowed to one entry it does nothing until ArrowDown highlights it. That is
+                // the ARIA combobox pattern rather than an oversight: a list with no highlight
+                // has no selection to confirm, and autoselecting the sole match would commit a
+                // value the user has not looked at. `SearchSelect` agrees, and a user moves
+                // between the two. The cost is one ArrowDown.
+                event.preventDefault();
+                const option = props.options[activeIndex.value];
+                if (option !== undefined) {
+                    pick(option);
+                }
+            }
+            break;
+        case 'Escape':
+            if (open.value) {
+                event.preventDefault();
+                close();
+            }
+            break;
+    }
+}
+
+// Tab (or any focus move) out of the control closes the list. A move to the clear button stays
+// inside. The list itself never takes focus: `@mousedown.prevent` keeps a click from moving it,
+// and `tabindex="-1"` keeps Tab out of it — a scrolling list is otherwise a tab stop in Chrome.
+function onFocusout(event: FocusEvent): void {
+    const next = event.relatedTarget;
+    if (next instanceof Node && root.value?.contains(next)) {
+        return;
+    }
+    close();
+}
+
+onClickOutside(root, close);
+// New results arrive while the user may already be arrowing through the old ones: keep the
+// highlight on the same entry if it is still there, and drop it if it is not.
+watch(
+    () => props.options,
+    (next, previous) => {
+        const keptId = previous[activeIndex.value]?.id;
+        activeIndex.value = keptId === undefined ? -1 : next.findIndex((o) => o.id === keptId);
+    },
+);
+</script>
+
+<template>
+    <div ref="root" v-bind="rootAttrs" class="relative" @focusout="onFocusout">
+        <div
+            :aria-invalid="ariaInvalid"
+            class="border-muted-foreground bg-background focus-within:ring-ring focus-within:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:ring-3"
+            :class="{ 'cursor-not-allowed opacity-50': props.disabled }"
+        >
+            <span
+                v-if="props.label"
+                aria-hidden="true"
+                class="text-[10px] font-bold text-muted-foreground uppercase"
+                >{{ props.label }}</span
+            >
+            <!-- `aria-controls` is gated on the open state because the `<ul>` it names is
+                 `v-if`-gated: pointed at an absent id it is a dangling IDREF, which is
+                 invalid ARIA. -->
+            <input
+                ref="input"
+                v-bind="inputAttrs"
+                data-testid="combobox-input"
+                type="text"
+                role="combobox"
+                autocomplete="off"
+                aria-autocomplete="list"
+                :aria-expanded="showsList"
+                :aria-controls="showsList ? listId : undefined"
+                :aria-activedescendant="activeDescendant"
+                :aria-label="(inputAttrs['aria-label'] as string | undefined) ?? props.label"
+                :value="shownValue"
+                :placeholder="shownPlaceholder"
+                :disabled="props.disabled"
+                :class="
+                    cn(
+                        'min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed',
+                        !open && selectedLabel !== '' && 'truncate',
+                    )
+                "
+                @focus="show"
+                @click="show"
+                @input="onInput"
+                @keydown="onKeydown"
+            />
+            <button
+                v-if="props.modelValue !== null && !props.disabled"
+                type="button"
+                :aria-label="labels.clearSelection"
+                class="text-muted-foreground hover:text-foreground"
+                @click="clear"
+            >
+                <slot name="clear-icon">
+                    <XIcon />
+                </slot>
+            </button>
+        </div>
+        <ul
+            v-if="showsList"
+            :id="listId"
+            role="listbox"
+            tabindex="-1"
+            class="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-md border border-border bg-popover p-1 shadow-lg"
+            @mousedown.prevent
+        >
+            <li v-if="props.loading" class="px-2 py-1.5 text-xs text-muted-foreground">
+                {{ labels.loadingResults }}
+            </li>
+            <li
+                v-else-if="props.options.length === 0"
+                class="px-2 py-1.5 text-xs text-muted-foreground"
+            >
+                {{ props.emptyText ?? labels.noMatches }}
+            </li>
+            <template v-else>
+                <li
+                    v-for="(option, index) in props.options"
+                    :id="optionId(option)"
+                    :key="option.id"
+                    role="option"
+                    :aria-selected="option.id === props.modelValue"
+                    :data-active="index === activeIndex ? '' : undefined"
+                    :data-testid="`combobox-option-${option.id}`"
+                    :class="
+                        cn(
+                            'cursor-pointer rounded px-2 py-1.5 text-sm',
+                            option.id === props.modelValue && 'bg-muted font-semibold',
+                            // The wash alone is 1.1-1.3:1 against the list, too faint to be the only sign of
+                            // where the keyboard is, so the highlighted entry also takes the focus colour.
+                            index === activeIndex &&
+                                'bg-accent text-accent-foreground ring-2 ring-inset ring-ring',
+                        )
+                    "
+                    @mousemove="activeIndex = index"
+                    @click="pick(option)"
+                >
+                    {{ option.label }}
+                </li>
+            </template>
+        </ul>
+    </div>
+</template>

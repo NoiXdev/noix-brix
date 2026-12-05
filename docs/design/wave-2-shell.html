@@ -1,0 +1,866 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>brix playground — shell</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        />
+        <link rel="stylesheet" href="tokens/kingfisher.css?v=2" />
+        <link rel="stylesheet" href="tokens/graphite.css?v=2" />
+        <link rel="stylesheet" href="tokens/noix.css?v=2" />
+        <link rel="stylesheet" href="tokens/density.css?v=2" />
+        <style>
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+            body {
+                font-family: Figtree, system-ui, sans-serif;
+                background: var(--background);
+                color: var(--foreground);
+                font-size: 14px;
+                line-height: 1.5;
+                -webkit-font-smoothing: antialiased;
+            }
+            code,
+            .mono {
+                font-family: 'JetBrains Mono', ui-monospace, monospace;
+            }
+
+            /* ---------- shell ---------- */
+            .app {
+                display: grid;
+                grid-template-columns: 248px 1fr;
+                min-height: 100vh;
+            }
+            .head {
+                position: sticky;
+                top: 0;
+                z-index: 30;
+                grid-column: 1/-1;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                height: 48px;
+                padding: 0 14px;
+                background: var(--background);
+                border-bottom: 1px solid var(--border);
+            }
+            .wordmark {
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                font-weight: 800;
+                letter-spacing: -0.02em;
+            }
+            .wordmark b {
+                font-size: 15px;
+            }
+            .wordmark span {
+                font-weight: 500;
+                color: var(--muted-foreground);
+                font-size: 12px;
+            }
+            .spacer {
+                flex: 1;
+            }
+
+            /* ---------- sidebar ---------- */
+            .side {
+                position: sticky;
+                top: 48px;
+                align-self: start;
+                height: calc(100vh - 48px);
+                overflow: auto;
+                border-right: 1px solid var(--border);
+                padding: 10px 8px 32px;
+                background: var(--background);
+            }
+            .search {
+                width: 100%;
+                height: 30px;
+                padding: 0 9px;
+                font: inherit;
+                font-size: 12.5px;
+                color: var(--foreground);
+                background: var(--card);
+                border: 1px solid var(--border);
+                border-radius: 7px;
+                margin-bottom: 12px;
+            }
+            .search::placeholder {
+                color: var(--muted-foreground);
+            }
+            .grp {
+                margin-bottom: 11px;
+            }
+            .grp > h4 {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                padding: 0 8px;
+                margin-bottom: 3px;
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: var(--muted-foreground);
+            }
+            .grp > h4 i {
+                flex: 1;
+                height: 1px;
+                background: var(--border);
+                font-style: normal;
+            }
+            .grp > h4 u {
+                text-decoration: none;
+                font-weight: 600;
+                font-size: 10px;
+                color: var(--muted-foreground);
+                opacity: 0.75;
+            }
+            .nav a {
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                padding: 3.5px 8px;
+                border-radius: 6px;
+                color: var(--foreground);
+                text-decoration: none;
+                font-size: 13px;
+            }
+            .nav a:hover {
+                background: var(--muted);
+            }
+            .nav a[aria-current] {
+                background: var(--primary);
+                color: var(--primary-foreground);
+                font-weight: 600;
+            }
+            .dot {
+                width: 5px;
+                height: 5px;
+                border-radius: 50%;
+                flex: none;
+                background: var(--border);
+            }
+            .dot.done {
+                background: var(--primary);
+            }
+            .dot.port {
+                background: var(--brand-alt);
+            }
+            .nav a[aria-current] .dot {
+                background: var(--primary-foreground);
+                opacity: 0.8;
+            }
+
+            /* ---------- main ---------- */
+            .main {
+                padding: 22px 26px 80px;
+                max-width: 1080px;
+            }
+            .crumb {
+                font-size: 11.5px;
+                color: var(--muted-foreground);
+                margin-bottom: 5px;
+            }
+            h1 {
+                font-size: 25px;
+                font-weight: 800;
+                letter-spacing: -0.025em;
+                margin-bottom: 5px;
+            }
+            .lede {
+                color: var(--muted-foreground);
+                max-width: 66ch;
+                margin-bottom: 16px;
+            }
+
+            .facts {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0;
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                overflow: hidden;
+                margin-bottom: 22px;
+                background: var(--card);
+            }
+            .fact {
+                flex: 1;
+                min-width: 132px;
+                padding: 9px 12px;
+                border-right: 1px solid var(--border);
+            }
+            .fact:last-child {
+                border-right: 0;
+            }
+            .fact dt {
+                font-size: 9.5px;
+                font-weight: 700;
+                letter-spacing: 0.07em;
+                text-transform: uppercase;
+                color: var(--muted-foreground);
+                margin-bottom: 2px;
+            }
+            .fact dd {
+                font-size: 12.5px;
+                font-weight: 600;
+            }
+
+            .sec {
+                margin-bottom: 24px;
+            }
+            .sec > h2 {
+                font-size: 10.5px;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: var(--muted-foreground);
+                margin-bottom: 8px;
+            }
+            .sec > p {
+                color: var(--muted-foreground);
+                font-size: 13px;
+                margin: -4px 0 10px;
+                max-width: 68ch;
+            }
+            .block {
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                background: var(--card);
+                overflow: hidden;
+            }
+            .block .stage {
+                padding: 18px;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 14px;
+                align-items: flex-end;
+            }
+            .block .stage.col {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 12px;
+                max-width: 430px;
+            }
+            .block .note {
+                border-top: 1px solid var(--border);
+                padding: 8px 12px;
+                background: var(--muted);
+                font-size: 11.5px;
+                color: var(--muted-foreground);
+                display: flex;
+                gap: 7px;
+                align-items: baseline;
+            }
+            .block .note b {
+                color: var(--foreground);
+                font-weight: 600;
+            }
+
+            /* ---------- stand-in controls ---------- */
+            .f {
+                display: grid;
+                gap: 4px;
+            }
+            .f > label {
+                font-size: 12px;
+                font-weight: 600;
+            }
+            .f > small {
+                font-size: 11px;
+                color: var(--muted-foreground);
+            }
+            .ctl {
+                height: 30px;
+                min-width: 180px;
+                padding: 0 9px;
+                font: inherit;
+                font-size: 13px;
+                color: var(--foreground);
+                background: var(--background);
+                border: 1px solid var(--input);
+                border-radius: 7px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+            }
+            .ctl.lg {
+                height: 38px;
+                font-size: 14px;
+            }
+            .ctl.focus {
+                border-color: var(--ring);
+                box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 30%, transparent);
+            }
+            .ctl.bad {
+                border-color: var(--destructive);
+                box-shadow: 0 0 0 3px color-mix(in srgb, var(--destructive) 22%, transparent);
+            }
+            .ctl.off {
+                opacity: 0.5;
+            }
+            .ctl em {
+                font-style: normal;
+                color: var(--muted-foreground);
+            }
+            .chev {
+                color: var(--muted-foreground);
+                font-size: 10px;
+            }
+            .sw {
+                width: 34px;
+                height: 19px;
+                border-radius: 999px;
+                background: var(--primary);
+                position: relative;
+                flex: none;
+            }
+            .sw:after {
+                content: '';
+                position: absolute;
+                top: 2px;
+                right: 2px;
+                width: 15px;
+                height: 15px;
+                border-radius: 50%;
+                background: var(--primary-foreground);
+            }
+            .sw.o {
+                background: var(--muted);
+            }
+            .sw.o:after {
+                left: 2px;
+                right: auto;
+                background: var(--background);
+                border: 1px solid var(--border);
+            }
+            .cb {
+                width: 16px;
+                height: 16px;
+                border-radius: 4px;
+                border: 1px solid var(--input);
+                flex: none;
+                display: grid;
+                place-items: center;
+                background: var(--background);
+            }
+            .cb.on {
+                background: var(--primary);
+                border-color: var(--primary);
+                color: var(--primary-foreground);
+                font-size: 10px;
+                font-weight: 800;
+            }
+            .seg {
+                display: inline-flex;
+                background: var(--muted);
+                border-radius: 8px;
+                padding: 2px;
+                gap: 2px;
+            }
+            .seg button {
+                font: inherit;
+                font-size: 12px;
+                font-weight: 600;
+                border: 0;
+                background: none;
+                color: var(--muted-foreground);
+                padding: 4px 11px;
+                border-radius: 6px;
+                cursor: pointer;
+            }
+            .seg button[aria-pressed='true'] {
+                background: var(--background);
+                color: var(--foreground);
+                box-shadow: 0 1px 2px rgb(0 0 0/0.08);
+            }
+            .btn {
+                font: inherit;
+                font-size: 13px;
+                font-weight: 600;
+                height: 30px;
+                padding: 0 13px;
+                border-radius: 7px;
+                border: 1px solid transparent;
+                cursor: pointer;
+                background: var(--primary);
+                color: var(--primary-foreground);
+            }
+            .btn.sec {
+                background: var(--background);
+                border-color: var(--border);
+                color: var(--foreground);
+            }
+            .row {
+                display: flex;
+                gap: 9px;
+                align-items: center;
+            }
+            .inline {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 13px;
+            }
+
+            /* ---------- appearance picker (unchanged from today) ---------- */
+            .pick {
+                position: relative;
+            }
+            .pick > button {
+                font: inherit;
+                font-size: 12.5px;
+                font-weight: 600;
+                height: 28px;
+                padding: 0 10px;
+                border-radius: 7px;
+                border: 1px solid var(--border);
+                background: var(--card);
+                color: var(--foreground);
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .panel {
+                position: absolute;
+                right: 0;
+                top: 34px;
+                width: 258px;
+                background: var(--popover);
+                color: var(--popover-foreground);
+                border: 1px solid var(--border);
+                border-radius: 11px;
+                padding: 11px;
+                display: none;
+                box-shadow: 0 12px 32px rgb(0 0 0/0.16);
+            }
+            .panel.open {
+                display: block;
+            }
+            .panel h5 {
+                font-size: 9.5px;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: var(--muted-foreground);
+                margin: 9px 0 4px;
+            }
+            .panel h5:first-child {
+                margin-top: 0;
+            }
+            .panel .seg {
+                width: 100%;
+                display: grid;
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .panel .lblrow {
+                display: grid;
+                grid-template-columns: 46px 1fr;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 5px;
+            }
+            .panel .lblrow span {
+                font-size: 11.5px;
+                color: var(--muted-foreground);
+            }
+
+            /* ---------- progress strip ---------- */
+            .prog {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                font-size: 11.5px;
+                color: var(--muted-foreground);
+            }
+            .bar {
+                width: 104px;
+                height: 5px;
+                border-radius: 999px;
+                background: var(--muted);
+                overflow: hidden;
+            }
+            .bar i {
+                display: block;
+                height: 100%;
+                width: 13%;
+                background: var(--primary);
+            }
+            .tag {
+                font-size: 10px;
+                font-weight: 700;
+                letter-spacing: 0.04em;
+                text-transform: uppercase;
+                padding: 2px 7px;
+                border-radius: 999px;
+                background: var(--muted);
+                color: var(--muted-foreground);
+            }
+            .tag.port {
+                background: color-mix(in srgb, var(--brand-alt) 14%, transparent);
+                color: var(--brand-alt-dark);
+            }
+            .tag.done {
+                background: color-mix(in srgb, var(--primary) 12%, transparent);
+                color: var(--primary-on-wash);
+            }
+            .nav a.dis {
+                color: var(--muted-foreground);
+                cursor: default;
+            }
+            .nav a.dis:hover {
+                background: none;
+            }
+            @media (max-width: 900px) {
+                .app {
+                    grid-template-columns: 1fr;
+                }
+                .side {
+                    display: none;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="app">
+            <header class="head">
+                <div class="wordmark"><b>brix</b><span>playground</span></div>
+                <div class="prog">
+                    <div class="bar"><i id="bar"></i></div>
+                    <span id="progtext">5 of 46 families</span>
+                </div>
+                <div class="spacer"></div>
+                <div class="pick">
+                    <button onclick="document.getElementById('pnl').classList.toggle('open')">
+                        <span id="themelabel">Kingfisher</span><span class="chev">▾</span>
+                    </button>
+                    <div class="panel" id="pnl">
+                        <h5>Theme</h5>
+                        <div class="seg" data-axis="theme">
+                            <button aria-pressed="true" onclick="setTheme('kingfisher', this)">
+                                Kingfisher
+                            </button>
+                            <button aria-pressed="false" onclick="setTheme('graphite', this)">
+                                Graphite
+                            </button>
+                            <button aria-pressed="false" onclick="setTheme('noix', this)">
+                                Noix
+                            </button>
+                        </div>
+                        <h5>Mode</h5>
+                        <div class="seg" data-axis="mode">
+                            <button aria-pressed="true" onclick="setMode('light', this)">
+                                Light
+                            </button>
+                            <button aria-pressed="false" onclick="setMode('dark', this)">
+                                Dark
+                            </button>
+                            <button aria-pressed="false" onclick="setMode('system', this)">
+                                System
+                            </button>
+                        </div>
+                        <h5>Density</h5>
+                        <div class="lblrow">
+                            <span>Tables</span>
+                            <div class="seg" data-axis="density">
+                                <button aria-pressed="true" onclick="setD('brixTableDensity', '', this)">
+                                    Normal
+                                </button>
+                                <button
+                                    aria-pressed="false"
+                                    onclick="setD('brixTableDensity', 'compact', this)"
+                                >
+                                    Compact
+                                </button>
+                                <button
+                                    aria-pressed="false"
+                                    onclick="setD('brixTableDensity', 'dense', this)"
+                                >
+                                    Dense
+                                </button>
+                            </div>
+                        </div>
+                        <div class="lblrow">
+                            <span>Pages</span>
+                            <div class="seg" data-axis="page">
+                                <button aria-pressed="true" onclick="setD('brixPageDensity', '', this)">
+                                    Normal
+                                </button>
+                                <button
+                                    aria-pressed="false"
+                                    onclick="setD('brixPageDensity', 'compact', this)"
+                                >
+                                    Compact
+                                </button>
+                                <button
+                                    aria-pressed="false"
+                                    onclick="setD('brixPageDensity', 'dense', this)"
+                                >
+                                    Dense
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <aside class="side">
+                <input class="search" placeholder="Search …  ⌘K" />
+                <div id="nav"></div>
+            </aside>
+
+            <main class="main" id="main"></main>
+        </div>
+
+        <script>
+            /* ---- the catalogue: group -> [name, state] ; state: done | port | todo ----
+   `pages: true` marks a group of pages rather than component families: those do
+   not count towards the progress strip. An entry that is not `done` has no page
+   yet and is rendered as a disabled row — the registry is the single source for
+   both the sidebar and the router, so there are no placeholder routes. Select is
+   the one exception here, as the worked example of the page shape. */
+            const GROUPS = [
+                [
+                    'Foundations',
+                    [
+                        ['Overview', 'done'],
+                        ['Colour roles', 'done'],
+                        ['Brand ramp', 'done'],
+                        ['Density', 'done'],
+                    ],
+                    true,
+                ],
+                [
+                    'Controls',
+                    [
+                        ['Input', 'done'],
+                        ['Textarea', 'port'],
+                        ['Label', 'port'],
+                        ['Select', 'port'],
+                        ['Combobox', 'port'],
+                        ['Search select', 'port'],
+                        ['Morph select', 'port'],
+                        ['Checkbox', 'port'],
+                        ['Switch', 'port'],
+                        ['Segmented', 'port'],
+                        ['Rating', 'port'],
+                        ['File preview', 'port'],
+                        ['Form field', 'port'],
+                    ],
+                ],
+                [
+                    'Display',
+                    [
+                        ['Badge', 'done'],
+                        ['Button', 'done'],
+                        ['Card', 'done'],
+                        ['Avatar', 'port'],
+                    ],
+                ],
+                [
+                    'Structure &amp; overlays',
+                    [
+                        ['Dialog', 'port'],
+                        ['Confirm dialog', 'port'],
+                        ['Tabs', 'port'],
+                        ['Table', 'port'],
+                        ['Pagination', 'port'],
+                        ['Split button', 'port'],
+                        ['Toast', 'port'],
+                        ['Row actions', 'port'],
+                    ],
+                ],
+                [
+                    'Date &amp; time',
+                    [
+                        ['Date picker', 'port'],
+                        ['Date range', 'port'],
+                        ['Date + time', 'port'],
+                        ['Time picker', 'todo'],
+                    ],
+                ],
+                [
+                    'Files &amp; media',
+                    [
+                        ['File upload', 'port'],
+                        ['Image upload', 'port'],
+                        ['Image crop', 'port'],
+                    ],
+                ],
+                [
+                    'Editors',
+                    [
+                        ['Rich editor', 'port'],
+                        ['Code editor', 'todo'],
+                    ],
+                ],
+                [
+                    'More pickers',
+                    [
+                        ['Colour picker', 'todo'],
+                        ['Icon picker', 'todo'],
+                        ['PIN field', 'todo'],
+                        ['Address field', 'todo'],
+                    ],
+                ],
+                [
+                    'Data',
+                    [
+                        ['Data table', 'port'],
+                        ['Chart', 'port'],
+                        ['Filter menu', 'port'],
+                    ],
+                ],
+                [
+                    'Application',
+                    [
+                        ['Session', 'todo'],
+                        ['Build stamp', 'todo'],
+                        ['Update notice', 'todo'],
+                        ['Autofill', 'port'],
+                    ],
+                ],
+                ['Appearance', [['Appearance picker', 'done']]],
+                [
+                    'Patterns',
+                    [
+                        ['Jobs table', 'done'],
+                        ['Job record', 'done'],
+                    ],
+                    true,
+                ],
+            ];
+            const REACHABLE = (name, state) => state === 'done' || name === 'Select';
+            let current = 'Select';
+
+            function renderNav() {
+                const fams = GROUPS.filter(([, , pages]) => !pages);
+                const total = fams.reduce((n, [, items]) => n + items.length, 0);
+                const done = fams.reduce(
+                    (n, [, items]) => n + items.filter((i) => i[1] === 'done').length,
+                    0,
+                );
+                document.getElementById('bar').style.width = Math.round((done / total) * 100) + '%';
+                document.getElementById('progtext').textContent =
+                    done + ' of ' + total + ' families';
+                document.getElementById('nav').innerHTML = GROUPS.map(
+                    ([g, items, pages]) => `
+    <div class="grp"><h4>${g} <i></i><u>${pages ? '' : items.length}</u></h4>
+      <nav class="nav">${items
+          .map(([n, s]) => {
+              const live = REACHABLE(n, s);
+              return `<a href="#" class="${live ? '' : 'dis'}"${live ? ` onclick="go('${n}');return false"` : ' onclick="return false" aria-disabled="true"'}${n === current ? ' aria-current="page"' : ''}>
+          <span class="dot ${s}"></span>${n}</a>`;
+          })
+          .join('')}</nav></div>`,
+                ).join('');
+            }
+            function go(n) {
+                current = n;
+                renderNav();
+                renderMain();
+            }
+
+            /* ---- one representative component page ---- */
+            function renderMain() {
+                document.getElementById('main').innerHTML = PAGE_SELECT;
+            }
+            const PAGE_SELECT = `
+  <div class="crumb">Controls · Select <span class="tag port">to port</span></div>
+  <h1>Select</h1>
+  <p class="lede">A choice from a known, short list. Combobox stands next to it for long or
+     searchable lists, and Segmented for a choice that has to be visible at a glance.</p>
+
+  <dl class="facts">
+    <div class="fact"><dt>Source</dt><dd>upstream · ui/select</dd></div>
+    <div class="fact"><dt>Size</dt><dd>11 files · 330 lines</dd></div>
+    <div class="fact"><dt>Depends on</dt><dd>reka-ui <em>(already here)</em></dd></div>
+    <div class="fact"><dt>Roles</dt><dd>17 utilities · 0 fixed</dd></div>
+    <div class="fact"><dt>Tests</dt><dd>1 suite</dd></div>
+  </dl>
+
+  <section class="sec"><h2>Variants</h2>
+    <div class="block"><div class="stage">
+      <div class="f"><label>Default</label><div class="ctl"><em>Pick a workshop</em><span class="chev">▾</span></div></div>
+      <div class="f"><label>Chosen</label><div class="ctl">Main workshop<span class="chev">▾</span></div></div>
+      <div class="f"><label>Large</label><div class="ctl lg">Main workshop<span class="chev">▾</span></div></div>
+    </div>
+    <div class="note"><b>Note</b> <span>The large form changes geometry only — the focus, error and
+      disabled tokens stay the same. Same rule as Input.</span></div></div>
+  </section>
+
+  <section class="sec"><h2>States</h2>
+    <div class="block"><div class="stage">
+      <div class="f"><label>Focus</label><div class="ctl focus">Main workshop<span class="chev">▾</span></div></div>
+      <div class="f"><label>Invalid</label><div class="ctl bad">Main workshop<span class="chev">▾</span></div>
+        <small style="color:var(--destructive)">Pick a workshop.</small></div>
+      <div class="f"><label>Disabled</label><div class="ctl off">Main workshop<span class="chev">▾</span></div></div>
+    </div>
+    <div class="note"><b>Contrast</b> <span>Every state colour here is measured against the background it
+      actually sits on — the page prints the figure as soon as it falls below 4.5.</span></div></div>
+  </section>
+
+  <section class="sec"><h2>In a form</h2>
+    <p>The same component where it really stands, so spacing and labelling are judged against real
+       neighbours rather than against white space.</p>
+    <div class="block"><div class="stage col">
+      <div class="f"><label>Workshop</label><div class="ctl">Main workshop<span class="chev">▾</span></div></div>
+      <div class="f"><label>Mechanic</label><div class="ctl"><em>Nobody assigned</em><span class="chev">▾</span></div></div>
+      <div class="inline"><span class="cb on">✓</span> Tell the customer when it is done</div>
+      <div class="inline"><span class="sw"></span> Reorder parts automatically</div>
+      <div class="row" style="margin-top:4px"><button class="btn">Save</button><button class="btn sec">Cancel</button></div>
+    </div>
+    <div class="note"><b>Density</b> <span>This block follows the page axis: on “dense”, label and field
+      move side by side from 1280 px up.</span></div></div>
+  </section>
+
+  <section class="sec"><h2>Usage</h2>
+    <div class="block"><div class="stage col" style="max-width:none">
+<pre class="mono" style="font-size:12px;line-height:1.65;color:var(--foreground);overflow:auto"><code>&lt;Select v-model="workshop"&gt;
+  &lt;SelectItem value="main"&gt;Main workshop&lt;/SelectItem&gt;
+  &lt;SelectItem value="road"&gt;Road crew&lt;/SelectItem&gt;
+&lt;/Select&gt;</code></pre>
+    </div></div>
+  </section>`;
+
+            /* ---- appearance ---- */
+            const root = document.documentElement;
+            function press(axis, btn) {
+                [...btn.parentElement.children].forEach((b) =>
+                    b.setAttribute('aria-pressed', b === btn),
+                );
+            }
+            function setTheme(t, b) {
+                root.dataset.brixTheme = t;
+                press('theme', b);
+                document.getElementById('themelabel').textContent = b.textContent;
+            }
+            function setMode(m, b) {
+                press('mode', b);
+                const dark =
+                    m === 'dark' ||
+                    (m === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+                root.classList.toggle('dark', dark);
+            }
+            function setD(attr, v, b) {
+                press(attr, b);
+                if (v) root.dataset[attr] = v;
+                else delete root.dataset[attr];
+            }
+
+            renderNav();
+            renderMain();
+        </script>
+    </body>
+</html>

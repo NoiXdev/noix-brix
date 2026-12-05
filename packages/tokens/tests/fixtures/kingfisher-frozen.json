@@ -1,0 +1,286 @@
+{
+  "--background": {
+    "light": "oklch(1 0 0)",
+    "dark": "oklch(0.145 0 0)"
+  },
+  "--foreground": {
+    "light": "oklch(0.145 0 0)",
+    "dark": "oklch(0.985 0 0)"
+  },
+  "--card": {
+    "light": "oklch(1 0 0)",
+    "dark": "oklch(0.205 0 0)"
+  },
+  "--card-foreground": {
+    "light": "oklch(0.145 0 0)",
+    "dark": "oklch(0.985 0 0)"
+  },
+  "--popover": {
+    "light": "oklch(1 0 0)",
+    "dark": "oklch(0.205 0 0)"
+  },
+  "--popover-foreground": {
+    "light": "oklch(0.145 0 0)",
+    "dark": "oklch(0.985 0 0)"
+  },
+  "--muted": {
+    "light": "oklch(0.97 0 0)",
+    "dark": "oklch(0.269 0 0)"
+  },
+  "--muted-foreground": {
+    "light": "oklch(0.556 0 0)",
+    "dark": "oklch(0.708 0 0)"
+  },
+  "--secondary": {
+    "light": "oklch(0.97 0 0)",
+    "dark": "oklch(0.269 0 0)"
+  },
+  "--secondary-foreground": {
+    "light": "oklch(0.205 0 0)",
+    "dark": "oklch(0.985 0 0)"
+  },
+  "--accent": {
+    "light": "oklch(0.97 0 0)",
+    "dark": "oklch(0.269 0 0)"
+  },
+  "--accent-foreground": {
+    "light": "oklch(0.205 0 0)",
+    "dark": "oklch(0.985 0 0)"
+  },
+  "--border": {
+    "light": "oklch(0.922 0 0)",
+    "dark": "oklch(1 0 0 / 10%)"
+  },
+  "--input": {
+    "light": "oklch(0.922 0 0)",
+    "dark": "oklch(1 0 0 / 15%)"
+  },
+  "--brand": {
+    "light": "#0d4f4f",
+    "dark": "#0d4f4f"
+  },
+  "--brand-light": {
+    "light": "#5eead4",
+    "dark": "#5eead4"
+  },
+  "--brand-dark": {
+    "light": "#0a3d3d",
+    "dark": "#0a3d3d"
+  },
+  "--brand-deep": {
+    "light": "#073030",
+    "dark": "#073030"
+  },
+  "--brand-alt": {
+    "light": "#e8732a",
+    "dark": "#e8732a"
+  },
+  "--brand-alt-light": {
+    "light": "#fb923c",
+    "dark": "#fb923c"
+  },
+  "--brand-alt-dark": {
+    "light": "#d4621f",
+    "dark": "#d4621f"
+  },
+  "--brand-ink": {
+    "light": "#5b6b6b",
+    "dark": "#5b6b6b"
+  },
+  "--primary": {
+    "light": "#0d4f4f",
+    "dark": "#5eead4"
+  },
+  "--primary-foreground": {
+    "light": "#ffffff",
+    "dark": "#073030"
+  },
+  "--ring": {
+    "light": "#0d4f4f",
+    "dark": "#5eead4"
+  },
+  "--primary-on-wash": {
+    "light": "#0d4f4f",
+    "dark": "#5eead4"
+  },
+  "--destructive": {
+    "light": "#e30117",
+    "dark": "#ff6568"
+  },
+  "--destructive-on-wash": {
+    "light": "#d40014",
+    "dark": "#ff6568"
+  },
+  "--warning": {
+    "light": "#b45309",
+    "dark": "#f0b429"
+  },
+  "--warning-foreground": {
+    "light": "#ffffff",
+    "dark": "#1a1205"
+  },
+  "--warning-on-wash": {
+    "light": "#7c4206",
+    "dark": "#fbbf24"
+  },
+  "--success": {
+    "light": "#047857",
+    "dark": "#34d399"
+  },
+  "--success-foreground": {
+    "light": "#ffffff",
+    "dark": "#052e1f"
+  },
+  "--success-on-wash": {
+    "light": "#065f46",
+    "dark": "#6ee7b7"
+  },
+  "--progress-high": {
+    "light": "#0d4f4f",
+    "dark": "#5eead4"
+  },
+  "--progress-mid": {
+    "light": "#e8732a",
+    "dark": "#fb923c"
+  },
+  "--progress-low": {
+    "light": "#b91c1c",
+    "dark": "#f87171"
+  },
+  "--accent-base": {
+    "light": "#0d4f4f",
+    "dark": "#5eead4"
+  },
+  "--accent-tint": {
+    "light": "#eef2f2",
+    "dark": "color-mix(in oklab, #5eead4 10%, transparent)"
+  },
+  "--radius": {
+    "light": "0.625rem",
+    "dark": "0.625rem"
+  },
+  "--font-sans": {
+    "light": "'Figtree', ui-sans-serif, system-ui, sans-serif",
+    "dark": "'Figtree', ui-sans-serif, system-ui, sans-serif"
+  },
+  "--font-heading": {
+    "light": "'Figtree', ui-sans-serif, system-ui, sans-serif",
+    "dark": "'Figtree', ui-sans-serif, system-ui, sans-serif"
+  },
+  "--chart-1": {
+    "light": "oklch(0.87 0 0)",
+    "dark": "oklch(0.87 0 0)"
+  },
+  "--chart-2": {
+    "light": "oklch(0.556 0 0)",
+    "dark": "oklch(0.556 0 0)"
+  },
+  "--chart-3": {
+    "light": "oklch(0.439 0 0)",
+    "dark": "oklch(0.439 0 0)"
+  },
+  "--chart-4": {
+    "light": "oklch(0.371 0 0)",
+    "dark": "oklch(0.371 0 0)"
+  },
+  "--chart-5": {
+    "light": "oklch(0.269 0 0)",
+    "dark": "oklch(0.269 0 0)"
+  },
+  "--series-1": {
+    "light": "#460011",
+    "dark": "#916748"
+  },
+  "--series-2": {
+    "light": "#4d3a05",
+    "dark": "#82986a"
+  },
+  "--series-3": {
+    "light": "#096c45",
+    "dark": "#77bcc0"
+  },
+  "--series-4": {
+    "light": "#0985b2",
+    "dark": "#becbfc"
+  },
+  "--series-5": {
+    "light": "#b575ff",
+    "dark": "#fee7f3"
+  },
+  "--sidebar": {
+    "light": "oklch(0.985 0 0)",
+    "dark": "oklch(0.205 0 0)"
+  },
+  "--sidebar-foreground": {
+    "light": "oklch(0.145 0 0)",
+    "dark": "oklch(0.985 0 0)"
+  },
+  "--sidebar-primary": {
+    "light": "oklch(0.205 0 0)",
+    "dark": "oklch(0.488 0.243 264.376)"
+  },
+  "--sidebar-primary-foreground": {
+    "light": "oklch(0.985 0 0)",
+    "dark": "oklch(0.985 0 0)"
+  },
+  "--sidebar-accent": {
+    "light": "oklch(0.97 0 0)",
+    "dark": "oklch(0.269 0 0)"
+  },
+  "--sidebar-accent-foreground": {
+    "light": "oklch(0.205 0 0)",
+    "dark": "oklch(0.985 0 0)"
+  },
+  "--sidebar-border": {
+    "light": "oklch(0.922 0 0)",
+    "dark": "oklch(1 0 0 / 10%)"
+  },
+  "--sidebar-ring": {
+    "light": "oklch(0.708 0 0)",
+    "dark": "oklch(0.556 0 0)"
+  },
+  "--syntax-tag": {
+    "light": "oklch(0.7 0.15 278)",
+    "dark": "oklch(0.7 0.15 278)"
+  },
+  "--syntax-attribute": {
+    "light": "oklch(0.82 0.16 76)",
+    "dark": "oklch(0.82 0.16 76)"
+  },
+  "--syntax-string": {
+    "light": "oklch(0.84 0.19 154)",
+    "dark": "oklch(0.84 0.19 154)"
+  },
+  "--syntax-keyword": {
+    "light": "oklch(0.78 0.1 298)",
+    "dark": "oklch(0.78 0.1 298)"
+  },
+  "--syntax-number": {
+    "light": "oklch(0.7 0.11 62)",
+    "dark": "oklch(0.7 0.11 62)"
+  },
+  "--syntax-comment": {
+    "light": "oklch(0.62 0.025 60)",
+    "dark": "oklch(0.62 0.025 60)"
+  },
+  "--syntax-meta": {
+    "light": "oklch(0.74 0.13 178)",
+    "dark": "oklch(0.74 0.13 178)"
+  },
+  "--syntax-invalid": {
+    "light": "oklch(0.66 0.27 344)",
+    "dark": "oklch(0.66 0.27 344)"
+  },
+  "--code-surface": {
+    "light": "oklch(0.205 0 0)",
+    "dark": "oklch(0.205 0 0)"
+  },
+  "--code-foreground": {
+    "light": "oklch(0.985 0 0)",
+    "dark": "oklch(0.985 0 0)"
+  },
+  "--code-selection": {
+    "light": "#5eead466",
+    "dark": "#5eead466"
+  }
+}

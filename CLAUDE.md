@@ -1,0 +1,1255 @@
+# brix
+
+A design system for Vue 3 and Tailwind CSS 4 applications, in three published packages
+plus a demo application:
+
+| Path              | Package             | What it owns                                               |
+| ----------------- | ------------------- | ---------------------------------------------------------- |
+| `packages/tokens` | `@noix/brix-tokens` | CSS only: the role contract, the themes, the density rules |
+| `packages/core`   | `@noix/brix-core`   | Framework-free TypeScript: appearance, the label contract  |
+| `packages/vue`    | `@noix/brix-vue`    | Vue 3 components built on the roles                        |
+| `apps/playground` | —                   | The demo: every component, every theme, both modes         |
+
+`README.md` is the consumer's view and `docs/decisions/` records why the structure is what
+it is. This file is the contributor's view: the rules that are not visible from the code,
+and the handful of invariants that break **silently** — no error, no failing test, just a
+screen that is wrong somewhere nobody is looking.
+
+## Language
+
+Everything in the repository is **English**: code, comments, tests, fixtures, commit
+messages, documentation, branch names, file names. The chat language is free — this rule
+survives being addressed in another language, which is exactly when it gets broken.
+
+The carve-out is label **data**, and it is not confined to one file. The German catalogue
+(`packages/core/src/catalogues/de.json`) is data, not prose: its values are user-facing
+wording, while its keys and the code around it stay English. The same holds for the German
+label values inside `packages/vue/src/components/appearance-picker/AppearancePicker.test.ts`
+(the case "takes every word from the label contract"): they stand for an application's own
+wording, and a value in another language is the one kind that cannot satisfy that assertion
+by coincidence — translate them into English and the test still passes while proving
+nothing. Everything around them, names and comments included, is English.
+
+## No product and no domain words
+
+This repository is meant to be readable by people outside the team that started it, so no
+product or domain word from anywhere else appears in it — not in code, not in a test
+fixture, not in a comment, not in a commit message. Nine words are forbidden as a
+case-insensitive substring and two more wherever they are not part of a lowercase word; the
+list lives in `scripts/scrub-check.mjs`, and `pnpm scrub:check` fails the build on a hit in
+any file's contents **or** in its name.
+
+There is no escape hatch. A hit is fixed in the source; the denylist is never shortened to
+make a check pass, and the skip list in the script is not a place to add your file. If you
+need a name, take it from the demo world (below) — never from the application a pattern
+came from, not even in a comment saying where it came from.
+
+`scrub:check` walks the **filesystem**, not the git index, so it also reads whatever happens
+to be lying in the tree: a plan, a scratch file, an agent's report. Two reports in one run
+tripped it, both while _describing_ the gate catching a word — quoting the word in order to
+say it was caught is itself a hit. Name the gate, not the word.
+
+## The invariants that break silently
+
+### 1. Every theme declares all 71 roles, in both modes, and the dark rule carries both preludes
+
+`packages/tokens/src/contract.json` lists 71 roles, each required in `light` and `dark`. A
+theme's dark rule is written under two selectors:
+
+```css
+.dark [data-brix-theme='harbor'],
+[data-brix-theme='harbor'].dark {
+}
+```
+
+Both are needed because the mode class and `data-brix-theme` normally land on the same element
+(the document root), while a preview can put the theme on a subtree under a dark page.
+
+A role declared in the light block and forgotten in the dark one keeps its **light** value,
+and nothing rescues it. The light selector is satisfied in dark mode too — `[data-brix-theme='x']`
+matches that element whether or not `.dark` is also on it — so the light value is declared
+right there on the element, and a declaration on the element beats anything that could be
+inherited from an ancestor, whatever the specificity. The result is one light colour on a
+dark ground: a white card in the middle of a dark page, or ink nobody can read on it, with
+everything around it correct. `pnpm theme:check` checks each mode separately, which is the
+only reason this is ever caught.
+
+Accent sets are the same rule one level down: each set restates its whole token list in
+dark, and lists every way its three attributes can be arranged (four combinations in dark,
+two in light), because a descendant-only rule gives no accent at all to an application that
+puts `data-brix-accent` on the root beside `data-brix-theme`.
+
+### 2. A `var()` inside a custom property is substituted on the element that declares it
+
+`--primary-on-wash: var(--primary)` written on the theme element resolves **there**, and
+the resolved colour is what inherits. Rebinding `--primary` further down the tree does not
+change it. So a token that points at another token has to be restated in every block that
+rebinds what it points at — which is why every accent set repeats
+`--primary-on-wash`, in both modes, even where it is simply its own `--primary`.
+
+Getting this wrong is not theoretical: with `--primary` rebound to the indigo set on a
+child, the inherited `--primary-on-wash` still computed to the theme's teal, so an active
+filter chip inside an indigo section drew indigo-tinted with teal ink. The note above the
+accent sets in `packages/tokens/src/themes/kingfisher.css` records the measurement.
+
+### 3. Of a theme's colours, components name roles, never ramp rungs — and only a declared `pairs` entry is a promise about readability
+
+Anything that carries text, or is carried on, names a role: `--primary`,
+`--primary-foreground`, `--primary-on-wash`. The brand ramp (`--brand`, `--brand-light`, …)
+is one palette's ladder.
+
+A role is a **name every theme binds**. That is what makes themes interchangeable, and it
+is all that naming a role buys. Readability is a second, separate promise, and it is made
+in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
+theme, in light and under both dark preludes. It holds **four** kinds of entry — **nineteen**
+`pairs`, ink on a ground at 4.5:1, **23** `indicators`, a shape against what surrounds
+it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
+line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
+apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
+all (ADR 0015), and one `syntax`, the eight code-editor colours (ADR 0016), which are held 4.5:1 off
+`--code-surface` and apart from one another under the same simulations:
+
+```
+--primary-on-wash     on a 10% wash of --primary      over --background
+--primary-foreground  on --primary
+--warning-on-wash     on a 10% wash of --warning      over --background
+--warning-on-wash     on a 10% wash of --warning      over --card
+--warning-foreground  on --warning
+--success-on-wash     on a 10% wash of --success      over --background
+--success-foreground  on --success
+--destructive-on-wash on a 10% wash of --destructive  over --background
+--primary-on-wash     on a 5%  wash of --primary      over --popover
+--primary-on-wash     on --sidebar-accent
+--destructive-on-wash on a 10% wash of --destructive  over --card
+--destructive-on-wash on a 20/30% wash of --destructive over --background   (recorded)
+--destructive-on-wash on a 20/30% wash of --destructive over --card         (recorded)
+--muted-foreground    on a 40% wash of --muted        over --sidebar        (recorded)
+--muted-foreground    on --sidebar
+--sidebar-foreground  on --sidebar
+--primary-on-wash     on --sidebar
+--sidebar-foreground  on --sidebar-accent
+--sidebar-accent-foreground on --sidebar-accent
+```
+
+**Three fields make an entry say more than a single figure could.** `modes` gives a pairing
+per-mode values, because several of them have them: the destructive button hovers at `/20`
+in light and `/30` in dark (the two rows written `20/30%` above), the field's disabled fill
+is `/50` against `dark:/80`, and the field's dark fill has no light counterpart at all. A
+single share per entry measured one of the two and reported a pass for the other — with the
+override removed, the gate reads the dark hover at `5.34` where the button draws `4.38`.
+`null` for a mode says the pairing is not drawn there and must not be measured.
+
+`enforced: false` with a `why` and a `recorded` range is the **register**, and it is not the
+same as unchecked. An entry the palette does not clear is held to the range it was last
+measured at rather than to its floor, so a role that drifts further under it fails the gate
+— and a palette that _clears_ the floor fails it too, which is the signal to promote the
+entry. Every unenforced entry carries its reason in the contract, because a gate that can be
+switched off without saying why is a gate nobody can read.
+
+Three arrived with the warning family and the washed-destructive ink — the
+**third, fifth and eighth** rows above — the **sixth and seventh** with the success family
+(the toast's emerald, which forced it), and the **ninth** with the quick-create row of
+`SearchSelect` — the first row's ink on a second surface,
+measured separately because `--popover` is not `--background` in dark and the share is half
+that row's. (These ordinals are positions in `contract.json`'s `pairs`, which is the order
+the block above prints; they are not arrival order, and an earlier revision of this sentence
+numbered them as though they were. Re-derive them from the file rather than adjusting
+them.) The **fourth** and the **fourteenth** arrived with the idle-timer chip: the
+warning ink on a card, because a chip a consumer puts in a top bar sits on whichever surface
+that bar is, and the resting chip's ink on a sidebar, which is recorded rather than enforced
+because it reads 4.46 in one theme and mode and darkening an ink is a palette decision with an
+owner of its own. The **tenth, fifteenth, sixteenth and eighteenth** arrived ahead of
+the component that draws them: four of the five labels a navigation column prints — a resting
+row's and a hovered row's (`--sidebar-foreground` on the column and on `--sidebar-accent`), the
+active row's (`--primary-on-wash` on that same hover ground) and a section heading's
+(`--muted-foreground` on the column) — so that `nav-sidebar` is measured from its first commit
+rather than afterwards. The **nineteenth** is the fifth, and it closes a gap the four left:
+`--sidebar-accent-foreground` on `--sidebar-accent`. Those two names are the hover pair of the
+vocabulary they come from, so a theme that re-inks a hovered row binds that token, and nothing
+measured it. The **eighteenth** stays beside it, because a theme that leaves a hovered row's
+ink unchanged is a real case and is exactly what all three do in dark, where the two tokens
+are one value; each of the two carries a `site` saying which of the two cases it is. All five
+clear 4.5:1 in every theme and both modes, the heading's narrowly at 4.53 and the nineteenth's
+worst reading at 12.18. Those are the five labels this count names; the sixth, which a shut
+group prints, is counted apart from them.
+
+The **seventeenth** is that sixth label: `--primary-on-wash` on bare `--sidebar`, the name a
+shut group prints on the column itself rather than on a row tint. It reads 5.51 at worst,
+which is the thinnest of its nine readings (three themes by three mode selectors), against the
+same 4.5 floor.
+
+Three `indicators` entries arrived with the five labels: the active row's bar and the
+section dot (`--accent-base`, enforced, 3.12 at worst **of the theme-level bindings** — the
+accent sets are a separate matter, below), the nesting guide line against the column
+(`--sidebar-border`, recorded at 1.20-1.43), and the fill of a hovered or active
+row read against the column (`--sidebar-accent`, recorded at 1.04-1.18). The last is the one
+worth explaining: a faint tint is what that fill is **for**, so the figure is not a defect, and
+the enforced bar beside it is what carries the cue. It is measured because nothing else would
+notice a theme that bound the fill to the column's own value — such a theme reads 1.00, falls
+out of the recorded range and is named by the gate, instead of shipping an active row whose
+ground had gone flat.
+
+**Three more arrived with the component that draws them**, and this paragraph named none of
+them until the fix wave, while counting them. All three are read on the figures the gate's
+INDICATOR path produces, which washes the ink over its ground and reads the ground raw — not
+the pair path, which washes the ground as well; the two differ in the third decimal wherever a
+theme writes a value in `oklch`, and the difference has now cost two documents a wrong digit.
+A navigation row's focus ring against the column it sits in (`--ring`, enforced, 3.12 at worst
+in noix light to 12.11 in kingfisher dark — and deliberately not `--sidebar-ring`, which reads
+2.44 (graphite light, a hex value, so the same on both paths) and 2.47 (kingfisher light, on the
+indicator path; the pair path reads 2.48) against the same column); **the same ring against the
+fill a hovered or active row takes** (`--sidebar-accent` is then its ground, because an inset
+ring is painted inside the border box: recorded at 2.90-10.22, and the 2.90 is noix light,
+**under the 3:1 a non-text indicator needs** — it is in the decision bundle below); and the
+column's own outer edge against the page (`--sidebar-border` again, recorded at 1.26-1.57,
+the other side of the guide line's 1.20-1.43).
+
+The **ninth** row is `v-if`-gated, so the playground's own instrument never
+reads it
+(see the note in `FamilyPage.vue`) and the gate entry is the only thing that measures it at
+all. The closing paragraph of this section says which pairings the system still draws that
+none of them measures.
+
+Naming `--brand` in a component carries one palette's assumptions into all three themes,
+and it is measurably not safe: the badge's `teal` tone bound to the raw rung measured
+**2.93:1** under one of the shipped themes, and the brand button's gradient drew white ink
+on a mid-brand fill, a pairing no theme promises. Both now bind a gated pair.
+
+A ramp rung is still right where nothing has to be read on it: a tint, a border, a bar.
+
+#### Six pairings this system draws that nothing measures
+
+The rung half of the rule is broken in exactly one place. Its **purpose** — never draw text
+on a surface no theme promised was readable under it — is broken in six, and all six are
+below AA somewhere. The button's entry is now its hover state only; its resting
+state was fixed (item 3).
+
+Two of them pair a ramp rung — the first in a component, where the rule binds, and the
+fifth in the theme file itself, where naming a rung is the theme's own job. The other
+four pair ordinary roles, which keeps the letter of the rule above and misses its point — and in all six cases **both** tokens
+are listed in `contract.json`, which is exactly why nothing in the repository objects. A
+token in the contract is a promise that every theme binds it, never a promise that anything
+is readable on it.
+
+Every figure below was measured over the pairing's own ground with
+`packages/tokens/src/contrast.ts`, in all three themes and both modes, and reproduced
+independently from the WCAG 2.1 definition. Re-derive them before trusting them.
+
+| the pairing                                              | where it is written                                           | kingfisher          | graphite / noix |
+| -------------------------------------------------------- | ------------------------------------------------------------- | ------------------- | --------------- |
+| badge `orange`: rung ink on a rung's wash                | `packages/vue/src/components/badge/index.ts`                  | **3.40** light      | 6.99 / 7.84     |
+| badge `neutral` and the column menu's `off` tag          | `badge/index.ts`, `data-table/ColumnMenu.vue`                 | **4.34** light      | 5.13 / 5.09     |
+| button `variant="destructive"` — **hover only**          | `packages/vue/src/components/button/index.ts`                 | **3.83** light      | 4.68 / 4.14     |
+| the demo's table head on an accent tint                  | `apps/playground/src/views/JobsView.vue`, `JobRecordView.vue` | **4.05–4.20** light | 4.76 / 4.96     |
+| kingfisher dark `--brand-ink` on `--background`          | `packages/tokens/src/themes/kingfisher.css`                   | **3.54** dark       | both restated   |
+| the code editor's selection band under the comment token | `packages/vue/src/components/code-editor/CodeEditor.vue`      | **1.67** both modes | 2.12 / 2.06     |
+
+1. **badge `orange`** — `--brand-alt-dark` / `--brand-alt-light` on a wash of `--brand-alt`.
+   The one rung pairing **with text on it**, and the rule's cost rather than a precedent: the
+   alternate ramp has rungs and no role pair to bind. All three themes are above 7 in dark, and
+   the comment above the `brand` variant in `components/button/index.ts` says why that button
+   names `--primary` instead.
+
+   **Five production sites bind a rung, not two**, and the command has to be able to find
+   them: `grep -rnE -- '--brand|brand-alt' packages/vue/src` reaches all five. A bare `--brand`
+   does **not** — a utility is written `text-brand-alt`, with no `--` in it, so the family whose
+   figures this paragraph adds is absent from that output altogether. Two earlier revisions
+   named the bare form, the second of them while correcting the first for the same species of
+   error. Beside the badge's tone:
+
+   - `components/rating/Rating.vue` draws a given star in `text-brand-alt`. Measured against
+     the page: **3.04** kingfisher light, 6.52 kingfisher dark, 5.69 graphite light, **3.19**
+     graphite dark, 6.08 noix light, **3.09** noix dark — below 4.5 in three of the six pairs,
+     and the playground's walk reports all three on every run, because the walk applies 4.5 to
+     anything carrying a text node. It is **not** in the table above and the judgement is
+     deliberate: a star is a graphic, WCAG asks 3:1 of a graphic, and all six figures clear it
+     — the floor is 3.04 — while the component also differs the two states in **shape** (filled
+     against outline), which its docblock records. A reader of that table should know the
+     figures all the same, which is why they are here.
+   - `components/record-avatar/RecordAvatar.vue` uses `var(--brand-alt)` as the far stop of a
+     gradient, and `components/input/Input.vue` a 4% tint of `--brand` as a shadow. Nothing is
+     read on either, which is the case the last line of this section allows.
+   - `components/date-picker/CalendarPanel.vue` draws today's day with an inset 1.5px shadow of
+     `--brand-alt` (`--brand-alt-light` in dark). It is a ring, not ink: no text is read on
+     it, and the day's own number is `--foreground`. That makes the badge's `orange` the
+     one site where a rung carries **text** again — `UntilDatePicker`'s open-end label named
+     `text-brand` until the date-component fix wave, measured **2.93** in noix light, and now
+     names `text-primary`, which `noix` binds to `--brand-dark` for exactly this reason.
+
+2. **badge `neutral`** — `bg-muted text-muted-foreground`, and the tone a badge gets when
+   the caller names none. Slice G gave the pairing a second site: the column menu's `off`
+   tag, at 10px, where the playground's walk found it again at the same 4.34. Two sites is
+   not a new decision, but it is more weight on the parked one.
+
+   **Same pairing and same figure is not the same exposure, and the tag is the worse of the
+   two sites.** Both sit well under WCAG's large-text threshold, so both are held to 4.5 and
+   neither has an allowance to argue for — but the tag draws its 10px at `font-medium` and
+   `uppercase` (`ColumnMenu.vue`), where the badge draws 10.5px at `font-bold` in mixed case
+   (`badge/index.ts`). The same 4.34 is therefore carried by a lighter stroke, half a pixel
+   smaller, in all caps. The owner's palette decision should see that asymmetry: the figure
+   it turns on is the badge's, and the site that reads worst at that figure is the tag's.
+
+   Both sides are contract
+   roles, so nothing in the repository objects. It is also one of the ten tiles on the
+   playground's own token page, whose note
+   says unreadable text there is a theme bug: of those ten pairings in three themes and two
+   modes, this is the only one below 4.5. All three themes are above 5.8 in dark.
+
+3. **button `variant="destructive"`** — resting state fixed, **hover still fails**. The
+   variant now names `text-destructive-on-wash` on `bg-destructive/10` in both modes.
+   `--destructive-on-wash` differs from `--destructive` in exactly one place (kingfisher
+   light, `#d40014` against `#e30117`), so the swap moves one rendered colour, and it took the
+   resting figure from 4.11 to 4.63. The dark wash went from 20% to 10% because a button on a
+   dialog's panel (lighter than the page in dark) measured 4.29 in graphite dark at 20%; at
+   10% the resting state is 4.63-6.53 over the page and 4.63-5.88 over a panel, in all six
+   pairs. What remains is hover: `hover:bg-destructive/20` (`dark:hover:...30`) deepens the
+   wash under an unchanged ink, so pointing at the button makes its label less readable:
+   3.83 in kingfisher light, 4.14 noix light, and 3.58-3.96 over a panel in dark. No alpha
+   closes it, because walking it down returns toward the resting figure and erases the cue.
+   It needs a different hover treatment (a darker ink, or an inversion to a filled button),
+   which is a design decision and is with the owner. Parked, not fixed.
+
+4. **the demo's table head** — `<thead class="bg-accent-tint">` with
+   `class="text-muted-foreground …"`. 4.196 with no accent, then 4.054 / 4.198 / 4.083
+   under the teal, amber and indigo sets; graphite and noix pass at 4.76 and 4.96, with no
+   headroom. `themes/kingfisher.css` identifies this exact problem and ships the cure —
+   `--accent-head-ink: #5a5a5a`, which restores 5.909 — but that token is dormant and
+   unreachable (invariant 11), so the demo cannot use it. The demo is a wave's acceptance
+   gate and doubles as the mockup a later UI approval is checked against, which is why it
+   is on this list rather than filed as demo polish.
+
+5. **kingfisher's dark `--brand-ink`** — `#5b6b6b`, restated unchanged from the light
+   block under the comment "same rungs, same values". For this one rung that is
+   substantively wrong: it is the rung the themes describe as ink, there is no second rung
+   for a utility to pick in dark, and graphite and noix both change it in their dark blocks
+   and say why in terms that apply here verbatim. The value is frozen by
+   `tests/kingfisher.test.ts` because this theme carries an existing look over, so it is
+   inherited rather than introduced — but a later wave moves utility sites onto
+   `text-brand-ink`, and nothing else in the repository said so.
+
+**Still five after the overlay slice, and that is a re-derivation rather than an assumption.**
+At the close of the overlay slice, all 26 shipped families were walked in the browser in three themes, both modes and three
+densities — 468 pages — and the eight overlay families produced no reading below 4.5 at all:
+every finding was one of the four above, in kingfisher light, plus the rating glyph item 1
+accounts for. No new rung use arrived with them. The list is the same list; nothing was
+incremented.
+
+6. **the code editor's selection band under the comment token** — `--syntax-comment` read over
+   `--code-selection`, which is the band the editor paints behind selected text. The eight
+   syntax roles are gated 4.5:1 against `--code-surface`, and the band is a second ground that
+   nothing measures: the comment reads **1.67 / 2.12 / 2.06** over it in kingfisher, graphite and
+   noix, the same in both modes because the surface does not follow the mode, and worse than
+   any row above. It is a choice rather than an oversight. A share that clears 3:1 as a band
+   (60%) takes the comment to 1.04 / 1.43 / 1.34, and the band the editor first drew, 35% of
+   `--primary`, left it at 3.37 to 4.07 in light mode only because nobody could see that band
+   there. In dark mode, where that band could be seen, it left the comment at 1.92 / 2.36 /
+   2.31, so the new band is **worse** than the old one in dark mode in every theme: kingfisher
+   reads 1.67 against 1.92, graphite 2.12 against 2.36, noix 2.06 against 2.31. The band's own figures are recorded in `contract.json` (`--code-selection`, an
+   unenforced `indicators` entry). **This commit removes one ground and adds another, and what
+   separates them is when each is painted.** The active line's 8% wash was always under the
+   text and cost the comment 0.84 to 0.92, so it is removed; the selection band is transient
+   and user-initiated, appears over the one span a person has chosen, and is the only cue that
+   marks it, so it is kept at a share that can be seen.
+
+**Two new text-on-tint surfaces did arrive, and an earlier revision of this paragraph said
+none had.** `Tabs` draws `--primary-on-wash` on `--accent-tint` twice — the **selected pill
+tab** (`tabs/Tabs.vue:109`) and the count tag inside a tab (`:118`) — which is the exact
+pairing the second limit below singles out as the one the gate **refuses** rather than
+measures. That paragraph named one site, `SegmentedChoice`; there are three, and
+`grep -rn accent-tint packages/vue/src` is the whole list. The figures do not change, because
+the tokens and the grounds do not: 8.28 / 8.21 / 6.04 / 5.18 / 7.08 in the five theme/mode
+pairs with a flat value, re-derived. What changes is the exposure. The selected tab is the
+most-used control the slice shipped, and in **kingfisher dark** its label sits on a tint
+nothing in this repository can evaluate.
+
+**One more goes to the owner with them, and it is deliberately not a seventh row: it is
+measured.** The navigation row's focus ring, read against the fill a hovered or active row
+takes — `--ring` on `--sidebar-accent`, `nav/navClasses.ts`, recorded in `contract.json` at
+**2.90-10.22**. The floor is 3:1 rather than 4.5, because a focus ring is a non-text indicator,
+and the 2.90 is **noix light**: under it there and nowhere else. Why it belongs in this bundle
+although the gate holds it: on a filled row the ring is the ONLY thing that says where focus is.
+The ink is gated at 4.5 and the active row carries its bar, but neither of those moves when
+focus arrives, so in that one theme and mode a keyboard user tabbing onto the current row, or
+onto the row the pointer is over, gets the cue at 2.90 against the surface it sits on. The ring
+stays inset on purpose (an outset ring clips at the list's edge, and the active row's bar hangs
+outside its start edge), and it is `--ring` rather than `--sidebar-ring`, which reads 2.44
+(graphite light) and 2.47 (kingfisher light, indicator path; 2.48 on the pair path) against the
+column itself. Closing it means darkening `--ring` or lightening noix's
+`--sidebar-accent`, in one theme and one mode — a palette decision like the six above, which is
+why it travels with them rather than in a note of its own. The unfilled row's ring, against the
+column, is the enforced entry beside it: 3.12 at worst, also noix light.
+
+Closing any of these is a palette decision across three themes, not a code fix, and the
+remaining four, with the hover state and that ring, go to the human partner as **one** decision
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures nineteen pairings
+over ten inks (`--primary-on-wash` four times — on its own 10% wash over `--background`, on a
+5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active, and
+plain on `--sidebar`, where a shut group names its page —
+`--warning-on-wash` twice, over the page and over a card, `--sidebar-foreground` twice, a
+resting row's label and a hovered row's where the theme leaves that ink unchanged,
+`--sidebar-accent-foreground` once, a hovered row's label where the theme re-inks it, plus
+`--primary-foreground`, `--warning-foreground`, `--success-on-wash`, `--success-foreground`,
+`--muted-foreground`, whose two entries are the idle chip's resting ink over a sidebar,
+recorded at 4.46 rather than enforced, and a navigation section heading on the column itself, and
+`--destructive-on-wash`, which carries four of the nineteen: the resting wash over the page and
+over a card, and the hover wash over each), but the system still draws four more
+that it does not, and one hover state that fails, because no component names the new ink yet
+(the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
+one in dark, while graphite and noix clear them, the table head by 0.26.
+
+**One more the navigation ground adds, and it is not a pairing**, which is why the six above
+stay six. It is a mark rather than an edge, and it is named here because the entry in
+`contract.json` does not reach it. The second thing this paragraph used to list — the rail's
+outer edge — is now an entry, closed below.
+
+- **The column's outer edge is measured now**, and the sentence that said "nothing draws it
+  today" was false from the commit that drew it: `navSidebarClass` carries
+  `border-e border-sidebar-border` (`nav/navClasses.ts`), on the 216px column and the 56px rail
+  both, so this branch draws the role against the content area beside it. The contract's older
+  entry for that role measures the **guide-line** side, against `--sidebar`, which is a
+  different colour from `--background` in all three themes and both modes, so its 1.20-1.43
+  said nothing about the outer side. An edge with two sides is two entries rather than one
+  figure that is wrong on one of them (`tests/contrast.test.ts`), and the second entry is now
+  in the file: **1.26 to 1.57** on the gate's indicator path, 1.26 at worst in noix light, under
+  3:1 everywhere and so recorded and unenforced, in the shape the guide line's range already
+  had. Worth knowing before a theme moves on the strength of it: every shipped theme binds
+  `--sidebar-border` and `--border` to one value today, which is why that range equals the
+  `--border` against `--background` entry's — two roles all the same, and a theme may part them.
+- **`--accent-base` under an accent set.** The role is enforced at 3:1 against `--sidebar`,
+  and that holds for every **theme-level** binding: 8.95 / 12.11 / 9.07 / 6.46 / 3.12 / 7.51
+  in the six theme/mode pairs, noix light setting the floor. But the accent sets rebind the
+  role, and `pnpm theme:check` walks theme-and-mode selectors only, so no accent-set binding
+  is measured anywhere. Five of kingfisher's six read 7.17 to 12.11 against the column;
+  `[data-brix-accent='amber']` in light binds `#e8732a` and reads **2.91:1**, under the floor the
+  entry enforces, on the one thing `kingfisher.css` reserves that orange for — "the bar and
+  the group dot", which is verbatim what the entry's own site names. The entry is true of
+  what the gate walks; this is the hole in what it walks. Closing it is either a gate that
+  walks the accent sets or a palette decision, and both have an owner.
+
+One more thing worth knowing before reading this rule as absolute: the badge's `gray`,
+`blue`, `purple`, `green` and `red` tones name Tailwind's fixed palette (`bg-blue-50
+text-blue-700`), which is neither a role nor a rung of a theme — deliberately
+theme-independent status colour, and outside the gates because no `pairs` entry
+measures it in any theme.
+
+**"Not listed" is the weaker half of it, and an earlier revision of this paragraph stopped
+there.** Four of those five tones hold at least one value this repository cannot evaluate
+**at all**: Tailwind 4 writes its palette in `oklch()`, several of those rungs are outside
+sRGB, and `src/contrast.ts` refuses an out-of-gamut colour outright rather than clipping it —
+a clipped colour is not the one the value names, so a figure for it would describe a different
+screen. Adding a `pairs` entry would not measure these; it would make the gate throw. Put
+through `parseColor`, with the channel each one comes out at (re-derived here against
+`tailwindcss@4.3.5`, which is what the lockfile holds — a palette revision moves them):
+
+```
+blue    dark  blue-500   1.023      purple  light purple-700  -0.026
+blue    dark  blue-300   1.015      purple  dark  purple-500   1.027
+green   light green-700 -0.111      purple  dark  purple-300   1.017
+green   dark  green-500 -0.404      red     light red-700     -0.066
+                                    red     dark  red-300      1.010
+```
+
+`gray` is the only one that parses throughout, in both modes. Nine values across four tones do
+not, so **which colour a reader sees depends on their display's gamut and their browser's
+mapping**, and no number in this repository describes it. That is a different kind of gap from
+the six pairings above: those are measured and below AA, these cannot be measured here at all.
+
+#### A parked finding that is not about colour
+
+This is where the file parks what it knows and has not fixed, so the one finding of another
+kind sits here rather than in a section of its own.
+
+**`PopoverPanel` lets a consumer overwrite the shell's own state attributes.** The trigger is
+rendered `as-child`, and reka's `mergeProps(shell, child)` lets the child win, so an
+`aria-expanded`, `aria-controls` or `data-state` passed into a consuming family lands on the
+trigger in place of the one the popover engine writes — a trigger that says it is collapsed
+while its panel is open. Four shipped families forward a consumer's attributes onto that
+trigger (`ColourPicker`, `TimePicker`, `IconPicker`, `FilterCheckMenu`); verified, and out of
+scope for the slice that found it. The fix belongs in `PopoverPanel` — reserve those three
+names, or merge rather than overwrite — and not in a consumer, because a consumer that
+defended itself would leave the next family to find it again. It is a shipped family with four
+in-house callers, so the reservation is a slice of its own.
+
+Until then the rule is written where a consumer of the **shell** meets it: `PopoverPanel`'s own
+docblock and the usage note on its playground page, both in the shell's own words, with
+`FilterCheckMenu`'s docblock restating it for the family that forwards attributes onto that
+trigger. This paragraph used to end "the rule is written in `FilterCheckMenu`'s docblock, which
+is the only place a consumer would meet it", and that was true for exactly as long as
+`popover-panel/` was an internal directory. Slice H published the shell, and the first consumer
+to hit this is a notification bell wiring its own `aria-expanded` onto its own button, which
+never reads a filter menu's source.
+
+#### `pairs` carries a mode now, and what that cost to find out
+
+This section used to say a `pairs` entry carries no mode, so the gate could only describe a
+pairing whose tokens and shares are the same in light and in dark — which is not the normal
+shape of a themed component here. It carries one: `modes` gives an entry per-mode values and
+`null` says it is not drawn in that mode at all.
+
+What the change bought is not coverage of one more entry, it is the end of a false pass. The
+destructive button hovers at `/20` in light and `/30` in dark. With one share per entry the
+gate measured the light share in both modes and reported **5.34** for a dark state the
+button actually draws at **4.38** — a pass, in the one place a reader is told the ink is
+readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
+ink token itself differs by mode, and `modes` holds that too.
+
+Knowing this is the difference between a gate with nineteen entries and a gate that is
+believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
+a component invents a new text-on-tint surface" — can now be followed for the normal shape.
+
+There is a **second** limit, and it is the one that stopped the obvious seventh entry. A
+pair's `over` has to be an opaque colour the gate can parse: `src/contrast.ts` refuses a
+translucent surface rather than guessing what is behind it, and it reads hex, `oklch()`,
+`oklab()` and `rgb()` and nothing else. **Three sites** draw `--primary-on-wash` on
+`--accent-tint` — `SegmentedChoice.vue:126`, and, new in the overlay slice, the selected pill
+tab and the count tag inside a tab (`Tabs.vue:109` and `:118`) — which clears AA everywhere it
+can be measured by hand — 8.28 / 8.21 / 6.04
+/ 5.18 / 7.08 in the five theme/mode pairs that have a flat value — but kingfisher's **dark**
+`--accent-tint` is `color-mix(in oklab, var(--brand-light) 10%, transparent)`, a translucent
+value by design, so that it reads as a tint over a card and over the page alike. Pointed at
+it the gate does not fail the pairing, it refuses the measurement, which is a louder failure
+than the one being prevented. Nor can the pairing be restated as a wash of `--accent-base`:
+that is what the dark value is, and the light value is a flat hex that is **not** 10% of
+`--accent-base` over anything. So `--accent-tint` is a token whose _kind_ changes by mode,
+not just its value, and one entry cannot describe both.
+
+**This limit is not the schema's, and an earlier revision of this paragraph said it was** —
+"taken together with the mode limitation above, that is the schema change this needs". The
+mode limitation is closed and this one did not move with it, because the two have nothing in
+common. An entry can already name the opaque surface a translucent value sits on, which is
+how kingfisher's dark `--border` and `--input` are measured: those are written
+`oklch(1 0 0 / 10%)`, and `src/contrast.ts` reads an oklch alpha. `--accent-tint`'s dark
+value is a **`color-mix()`**, and the maths has no branch for that function at all — so it
+is refused one step earlier, before any ground could help. Closing it means teaching
+`parseColor` to read `color-mix(in oklab, <colour> <share>, transparent)`, which is a change
+to the shipped colour maths and its own decision, not a by-product of a schema change. Until
+then the five flat values are measured by hand and the sixth is not measured.
+
+A **third** limit stood here, and it is now **closed**. Every entry used to be ink on a ground
+at 4.5:1, so the schema had no shape for a filled indicator measured against what surrounds it
+— the 3:1 of WCAG 1.4.11, which a border, a divider or a resting pill edge has to clear.
+`contract.json` has `indicators` for exactly that, and the edge pairings below are entries in
+it, measured by `pnpm theme:check` and held to their recorded ranges rather than typed out
+here. Re-derive them from the contract, not from this file.
+
+Two consequences. The four figures this block used to describe as "composited by hand" are
+machine-measured now: an indicator names the ground a translucent role composites over, so
+kingfisher's dark `--border` and `--input` — declared `oklch(1 0 0 / 10%)` and `/ 15%`, which
+the maths refuses on their own — go through the same path as everything else and come out at
+**1.26**, **1.32**, **1.48** and **1.57**, which is what this file had written by hand. And
+the register is what keeps them honest: a palette change that drags one of these further down
+fails the gate, and one that lifts it over 3:1 fails too, with the message saying to enforce
+the entry.
+
+**Four** tokens draw the edges that do not clear it — `--input`,
+`--border`, `--primary-foreground` and `--foreground`, the last at three alphas — over **nine**
+pairings, and the figures are not a near miss — they are an order of magnitude out:
+
+```
+--input   against the page     —  1.48    —  1.63    —  1.82   (dark only: the outline button's
+--input   against a card       —  1.57    —  1.50    —  1.66    dark:border-input; see below)
+--border  against the page   1.26 1.26 1.28 1.44 1.26 1.57     (the tabs pill's resting edge,
+                                                                the toast's container)
+--border  against a card     1.26 1.32 1.28 1.33 1.26 1.43     (a row rule: the appearance
+                                                                picker's, a row-actions row)
+split-button join divider    2.54 1.93 2.63 1.80 1.98 1.74     (`primary-foreground/35`)
+--foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (six sites, below — a card's
+--foreground/10 vs the page  1.24 1.24 1.23 1.28 1.23 1.27      own edge is this, not --border)
+--foreground/25 vs the group 1.78 2.23 1.71 2.11 1.70 2.10     (the appearance swatch's ring,
+                                                                over the --muted behind it)
+--foreground/15 vs a popover 1.40 1.55 1.37 1.53 1.36 1.52     (a colour swatch's own edge,
+                                                                `ColourPicker.vue`: decoration on a
+                                                                filled swatch, recorded not raised)
+```
+
+Order: kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark.
+The dashes are not missing figures. `grep -rn border-input packages/vue/src` prints test lines
+and one comment in `button/index.ts` as well as **four declarations**, in three files: the
+outline button writes `dark:border-input`, so in light mode that edge is not drawn at all and a
+figure for it would be of nothing. `UntilDatePicker.vue` draws `border-input` in both modes, on
+the open-end label and on the toggle at rest, and `PinField.vue`'s read-only readout box
+(`BOX_READOUT`) draws it too; **those three edges have no row here and no measured figure**, and
+the dashes mean "not drawn" for the button only. (The colour picker's custom-hex field and the
+icon picker's search field drew `--input` as well, over `--popover` at **1.26 1.57 1.28 1.50 1.26
+1.66**, and were moved to `--muted-foreground`, **4.73 6.91 5.60 7.20 5.54 7.61**, which is the
+rule for any active text field: its resting edge is `--muted-foreground`, never `--input`.) (`--input` is drawn in light as a _fill_ —
+`disabled:bg-input/50` — which is a surface and not the indicator this block is about.)
+kingfisher's dark `--border` and `--input` are translucent white (`oklch(1 0 0 / 10%)` and
+`/ 15%`), so the gate refuses them outright and **all four** of their figures in that column are
+composited by hand over the ground named — the same refusal `--accent-tint` gets above.
+
+**`--foreground/10` is the edge of every panel and card in the catalogue, and six sites draw
+it** (re-derived on 2026-11-27; this paragraph said five and had missed the sixth, which the
+date slice added): `card/Card.vue:22`, `appearance-picker/AppearancePicker.vue:375`,
+`select/SelectContent.vue:44`, `dialog/Dialog.vue:211`, `menu/menuClasses.ts` and
+`date-picker/DateField.vue:270`, the small-screen sheet, which is a `--popover` panel like the
+Dialog's and so reads on the same pair. `grep -rn 'ring-foreground/10' packages/vue/src` is the
+whole list; it prints a seventh line, `menuClasses.ts:6`, which is a comment. It
+has **two** rows because it is a `ring-1`, which Tailwind paints as a box-shadow _outside_ the
+border box: the translucent ink therefore composites over whatever is behind the panel rather
+than over the panel, and is then read on both of its sides. In light mode `--background`,
+`--card` and `--popover` are the same colour in all three themes, so the two rows agree; in
+dark the panel is lighter than the page and the edge reads **lower** against the panel it rings
+(1.13–1.18) than against the page beyond it. A single figure of 1.23–1.32 is what an _inset_
+ring would measure, which is not what any of the six sites draws.
+
+**The appearance swatch's ring is the same shape, and the edit that added the row above got it
+wrong first.** `appearance-picker/AppearanceSegment.vue:145` is `ring-foreground/25 … ring-1` on
+a `size-3.5` circle filled `bg-[var(--primary)]`, inside a `ghost` `Button` — which has no
+resting background — inside the group's `bg-muted` container (`:119`). So the outset ink
+composites over `--muted`, not over the fill it circles, and the row above reads that side:
+**1.78 2.23 1.71 2.11 1.70 2.10**, under 3:1 in all six. Against the `--primary` fill it rings
+it is **4.81 4.59 5.18 2.65 3.13 3.08**, which clears in five pairs of six and is in the closing
+paragraph with its one miss. The figures first shipped here — 1.27 1.08 1.19 1.24 1.34 1.15 —
+were the ink composited over the fill and read against the fill, which is the inset reading this
+very paragraph was written to correct, made two rows down from it.
+
+One thing the two rows do not say, because the block has no column for it: the swatch carries
+`:data-brix-theme="option.value"`, so its ink and its fill are the **offered** theme's and the
+`--muted` behind it is the **current** theme's. The diagonal is what the six figures read. Off
+it the numbers barely move — kingfisher's swatch reads 4.81 / 4.82 / 4.82 against its own fill
+in the three light modes and 4.59 / 4.41 / 4.51 in the three dark ones — but they move enough to
+change the sentence: **graphite's swatch misses 3:1 in every dark mode** (2.76 kingfisher, 2.65
+graphite, 2.71 noix), not only on its own theme, and noix's sits on the bar in graphite dark at
+3.00. So the near miss belongs to a swatch, not to a theme.
+
+That row also **corrects an attribution**: a card's own edge is this ring, not `--border`.
+`components/card/Card.vue` carries no border class at all, and an earlier revision of the
+`--border`-against-a-card row named one. What that row actually describes is a row rule drawn
+on a card — the appearance picker's `divide-border`, a row-actions row's `border-b`.
+
+**None of these is a gate failure, because none of them is gateable**, and none is a finding
+either: the playground's instrument reads ink, not edges. Whether a 1.26 edge is acceptable (it
+is decoration beside a cue that carries the state) or whether these want a 3:1 role of their own
+is one palette decision with all nine rows above, not nine oddities — and it is the same
+schema change as the mode dimension.
+
+What is deliberately **not** in the block. A figure here needs its ground named or it is not a
+figure, so each of these carries every ground it is drawn on:
+
+- `--muted-foreground`, the resting edge of every field (`Input`, `Textarea`, `SelectTrigger`,
+  `Combobox`, `Checkbox`, `SegmentedChoice`, `SearchSelect`, `FilePreview`, and the field boxes
+  of `TimePicker`, `ColourPicker` and `IconPicker`): **4.73–8.32**
+  against the page, **4.73–7.61** against a card.
+- `--primary` as a checked or active edge (`Checkbox`'s checked box, the active pill in `Tabs`,
+  the chosen option in `SegmentedChoice`): **5.79–13.38** against the page, **5.79–12.11**
+  against a card or a popover, and **5.18–8.28** against the `--accent-tint` it fills on the two
+  active sites, in the five theme/mode pairs with a flat value — kingfisher dark's is the
+  translucent `color-mix` the gate refuses. Across every other surface role the contract
+  defines, the worst is **4.31** on `--input` in graphite dark; no site puts this edge there, so
+  that figure is a floor rather than a reading.
+- `--warning`, the textarea's limit edge: **5.02–10.62** against the page, 5.02–9.61 against a
+  card, and **4.38–9.18** against the `bg-warning/10` it encloses.
+
+The appearance swatch's ring, read against the `--primary` fill it circles, is the one entry
+here that does not simply clear: **4.81 4.59 5.18 2.65 3.13 3.08**, where **graphite dark's
+2.65 misses**, and off the diagonal graphite's swatch misses in all three dark modes (the
+paragraph above has those). It sits here rather than in the block because the block's premise is
+that its rows are an order of magnitude out and this is a near miss — but it is a real miss, and
+the palette decision the block asks for should carry it.
+
+One ground the contract cannot yet express: the calendar's today ring read against a day inside
+a range, which sits on `bg-primary/20` (`date-picker/CalendarPanel.vue:212`). An indicator's
+`against` is a bare role, and only its ink side carries `alpha` and `over`, so a translucent
+ground has no spelling; measuring the ring against full `--primary` would report a pairing the
+component never draws. The ring's other two grounds are registered. A ground share with its
+own backdrop (the ground read as `wash(against, againstOver, againstMix)`) would close it.
+
+The focus ring, the invalid border and `SearchSelect`'s halved quick-create edge are measured in
+"The control-state recipe" below rather than here.
+
+`packages/vue/src/portability.test.ts` additionally rejects any role a component names that
+the contract does not define — a utility naming a role that does not exist compiles to
+nothing at all.
+
+### 4. In raw CSS, write `var(--brand)`, not `var(--color-brand)`
+
+`--color-*` are Tailwind's `@theme inline` aliases in `packages/tokens/src/index.css`. They
+exist so that `bg-primary` and `text-brand-alt-dark` resolve; the **utility** names are
+fine and expected. But a raw CSS value — a gradient stop, a `color-mix()`, a shadow — names
+the role token, because the alias is an implementation detail of `@theme inline` that has
+already moved once inside Tailwind 4.x, and a value leaning on it breaks on an upgrade with
+nothing to say why. The role token is also what every theme file writes, so the two read
+alike. Enforced by `portability.test.ts`.
+
+### 5. `normal` deletes the density attribute
+
+Both density axes are user preferences written to the document root, and `normal` writes
+**no attribute at all** — never `data-brix-table-density="normal"`. `applyTableDensity` and
+`applyPageDensity` in `packages/core/src/appearance.ts` delete the attribute for that value.
+
+Every rule in `packages/tokens/src/density.css` is built on it, including one selector that
+tests the attribute's mere presence (`[data-brix-table-density] [data-slot='table-cell']
+[data-slot='row-actions']`): write the attribute with the value `normal` and that rule fires
+on a page whose owner chose the default. Both halves are pinned, and it is worth knowing
+exactly what to: `tokens/tests/density-css.test.ts` holds every **table** rule to
+`[data-brix-table-density]` or `[data-brix-table-density='compact'|'dense']` — the bare form is the presence
+selector above, and the pattern is what keeps the value `normal` out of the file — and
+every **page** rule to `[data-brix-page-density='compact'] [data-brix-page-shape]` or its `dense`
+twin. `core/src/appearance.test.ts` asserts that `normal` leaves no attribute behind. Keep
+both sides that way rather than "simplifying" either.
+
+### 6. The appearance storage keys cross over
+
+```
+<prefix>.theme        the theme NAME         applyThemeName    / initThemeName
+<prefix>.mode         light | dark | system  applyTheme         / initTheme
+<prefix>.tableDensity the table axis         applyTableDensity / initTableDensity
+<prefix>.pageDensity  the page axis          applyPageDensity  / initPageDensity
+```
+
+The function names read backwards and are inherited: `initTheme` applies the colour
+**mode**, `initThemeName` applies the **theme**. Read the key, not the name. Point
+`initThemeName` at the mode key and the page gets `data-brix-theme="dark"` — an attribute no
+theme stylesheet matches, so all 71 roles are unbound at once and every utility built on
+them resolves to nothing.
+
+### 7. The label injection key is `Symbol.for`, deliberately
+
+`packages/core/src/labels.ts` takes the key from the global symbol registry. The contract
+only works if the provider and the consumer — which live in different packages — hold the
+same key. If the dependency tree ever resolves two copies of the package (two versions
+hoisted differently, a `link:` beside a registry install), a module-level `Symbol()` gives
+each copy its own key, `inject` falls back to the English defaults, and the application's
+own wording disappears with no error anywhere. Do not "modernise" it.
+
+### 8. `@source` lives in the package that owns the components, relative to itself
+
+Tailwind 4 scans the tree of the application it runs in and stops there — it never reaches
+`node_modules`. A class that only a component here uses therefore never compiles for a
+consumer unless the package declares its own sources. That declaration is
+`@source './components';` in `packages/vue/src/styles.css`, beside the components, and it is
+written relative to itself because that is the only path that is correct both in this
+workspace and under `node_modules/@noix/brix-vue`. A declaration in the tokens package would
+have to name the distance between two packages, and that distance differs between the two
+layouts — so one of them would be wrong, and **a wrong `@source` path fails exactly as
+quietly as a missing one**: the markup ships, the rule does not.
+
+The same stylesheet excludes the suites (`@source not './components/**/*.test.ts'`), so a
+fixture class in a test cannot compile into a consuming application.
+
+Two consequences worth knowing: the declaration makes that directory a build input for
+every consumer, so anything dropped in `src/components/` is scanned (an `.html` file there
+is, measurably, picked up) — and a consumer who forgets to import
+`@noix/brix-vue/styles.css` gets part-styled components with no error.
+
+There is a third, and it is the one consumers actually hit: `styles.css` holds no
+`@import 'tailwindcss'`, so `@source` binds to the Tailwind root the file is imported
+**into**. All three stylesheet lines must therefore sit in **one CSS file**. Three
+separate imports from a bundler entry such as `main.ts` is three roots, not one, and the
+component stylesheet then compiles to nothing: measured in a real application, 16 kB of
+component CSS silently gone with a green build. Giving `styles.css` its own
+`@import 'tailwindcss'` to make the standalone case merely fat instead of empty was
+measured and rejected — in the one-file layout it duplicates the preflight and the layer
+declaration for +4,094 bytes and not one new selector. The README carries the warning;
+that is the whole defence, so do not quietly reword it away.
+
+### 9. The packages ship source, not a build
+
+There is no compile step and no `dist`. Each package's `files` names `src` and nothing
+else — the two packages whose suites live inside `src` exclude them there — and the
+`exports` map points straight at source: `.css` in the tokens package, `.ts` and `.css` in
+the components package, and in `core` both `.ts` and the label catalogues as
+`./catalogues/*.json` (`de.json` and `en.json` are public API, not internals), plus
+`./package.json` in all three. So the consuming application's own bundler compiles the
+components and its own Tailwind compiles the classes. That is what lets a theme, a mode and
+an accent set all change the same utility at runtime.
+
+It also means the `exports` map **is** the public API, that a syntax a consumer's toolchain
+cannot read is a breaking change, and that `src/index.ts` is the only door for the families in the barrel and **not** for
+nine — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
+from the number written here before, because it was stale by three the first time anyone checked.
+`DatePicker`, `DateRangePicker` and `DateTimePicker` ship as `@noix/brix-vue/date-picker`,
+`@noix/brix-vue/date-range-picker` and `@noix/brix-vue/date-time-picker`, and carry
+`@internationalized/date`, declared as an optional peer; `ImageCropDialog` and `ImageUpload` ship
+as `@noix/brix-vue/image-crop-dialog` and `@noix/brix-vue/image-upload`, and carry `cropperjs` (`^2.3.1`),
+declared the same way. `ImageUpload` carries no import of the library itself: it statically
+imports the crop dialog, which is why it is behind a door (the ADR's amendment of 2026-11-27).
+`FileUpload`, the plain dropzone of the same slice, needs no library and is in the barrel.
+`RichEditor`, `CodeEditor` and the two bar charts ship as `@noix/brix-vue/rich-editor`,
+`@noix/brix-vue/code-editor` and `@noix/brix-vue/chart`, and carry the eight editor packages and
+`chart.js` with `vue-chartjs`. `CommentComposer` ships as `@noix/brix-vue/comment-composer` and is
+the second door of `ImageUpload`'s kind and the first one step further out: it carries no library
+and does not import a library-bearing family's library either — it statically imports
+`rich-editor`, whose own optional peers are the three tiptap packages. Proven, not argued:
+exporting it from `src/index.ts` on purpose reddens `pnpm proof` (measured 2026-12-02).
+`CommentMessage` and `CommentThread`, its siblings, reach no library and are in the barrel. ADR 0014 decides this and its
+"Measured afterwards" note records what the split does and does not buy: `reka-ui` depends on the
+library directly, so it is in every consumer's tree, and a barrel that reached it would still
+build (the package manager links it beside `@noix/brix-vue`). What the split gives is the declared
+peer contract and an invariant: **no module of `@noix/brix-vue` outside the three subpaths may import
+the library.** `pnpm proof` holds that on the module graph, in a third application that imports
+`Button` from the barrel (regression-checked by exporting `DatePicker` from the barrel on
+purpose; the build and the bundle both stay green then, only the graph check fails).
+
+`cropperjs` is the other kind of peer: unlike the date library it is in nobody's tree unless
+they ask for it, so the same third application installs the packages **without** it (asserted
+absent from the install, not assumed) and builds against the barrel. Two things are proven there
+and the proof's summary names them separately. **The install** shows the barrel builds with the
+cropper absent, which is what a consumer who never renders one gets; it does **not** catch a
+regression, because a barrel that exported the crop dialog on purpose still built (measured, as
+with the date library: nothing renders it, and the bundle held no trace of it). **The module
+graph** (neither cropper family nor `cropperjs` is in it) is the check that failed on that
+regression. A first application, with `cropperjs`
+installed, renders both cropper subpaths and asserts the bundle carries them. The three families
+once listed here as planned — `rich-editor`, `code-editor`, `chart` — have all landed, and
+`comment-composer` with them.
+Outside the barrel and those subpaths a component is private (see `AppearanceSegment`). The suites are the one thing
+deliberately left out of the tarball. Each package also ships a `README.md` of its own —
+npm renders the package-local one, so without it the registry page is blank for a package
+whose whole premise is that another team installs it.
+
+### 10. The popover panel is clipped by any `overflow: hidden` ancestor
+
+`AppearancePicker`'s `popover` layout positions its panel `absolute` inside the component
+and does **not** teleport it to the body. Any ancestor with `overflow: hidden` clips it —
+`Card` is one, it carries `overflow-hidden` in its base classes — and the symptom is not a
+broken layout but a dead control: pressing the trigger looks like nothing happening. Pass
+`overflow-visible` on the ancestor (a consumer class wins: both are in `tailwind-merge`'s
+`overflow` group) or use `layout="rows"`, which has no panel. Teleporting it, with the
+positioning that then has to be computed rather than inherited, is the real fix and is
+deliberately not in this version.
+
+### 11. `--accent-head-ink` is declared, dormant, and unreachable by anything
+
+kingfisher's three accent sets declare it, in light and in dark. Nothing can read it, for
+three reasons at once:
+
+- it is **not a role**. `contract.json` does not list it, so no theme is required to bind
+  it — and graphite and noix do not, not even as a theme-level fallback. Under either of
+  them `var(--accent-head-ink)` resolves to nothing.
+- it has **no `@theme inline` alias**. `packages/tokens/src/index.css` carries
+  `--color-accent-base` and `--color-accent-tint` and no counterpart for this one, so
+  `text-accent-head-ink` does not compile at all (invariant 3's last paragraph: a utility
+  naming a token the wiring does not alias compiles to nothing).
+- **nothing reads it.** `grep -rn accent-head-ink` finds the theme file, the vendored copy
+  under `docs/design/tokens/`, `tests/kingfisher.test.ts`, which pins its value, and one
+  comment in `apps/playground/src/views/JobsView.vue` that points back here. Every hit is
+  a definition, a pin or prose — no declaration anywhere resolves it.
+
+It exists because kingfisher measured a real problem and shipped the cure in a form nothing
+can use: `#5a5a5a` restores **5.909:1** where `--muted-foreground` on an accent tint
+measures 4.05–4.20 (invariant 3, pairing 4). The cure is unreachable, so the demo draws the
+failing pairing instead.
+
+It stays as it is on purpose, and the reason is not a technical one: the spec lists the
+accent-set tokens — this one included — as contract surface, while the plan says accent sets
+are **not** in `roles`. `--accent-base` and `--accent-tint` were promoted to roles with a
+theme-level fallback; this one fell into the gap between the two documents. Which of them is
+right is a planning decision, not something to settle inside a fix round, so this is
+recorded rather than promoted or deleted.
+
+Making it work takes all three of these, together:
+
+1. an entry in `contract.json`'s `roles` for both modes — which makes `theme:check` demand
+   it from graphite and noix as well, and is the point of doing it;
+2. a theme-level fallback in every theme, so `var()` resolves outside `[data-brix-accent]`;
+3. `--color-accent-head-ink: var(--accent-head-ink)` in `index.css`'s `@theme inline`.
+
+Doing one or two of them is worse than doing none: a role in the contract with no alias is a
+token the gate demands and no utility can use, and an alias with no contract entry compiles
+a class that silently resolves to nothing under two themes out of three. Until all three
+land, **do not reach for this token.** A theme-private token with no contract entry is the
+state it is in, and it is the state that fails silently later — which is why it has an
+invariant of its own instead of a comment.
+
+## The control-state recipe
+
+How a control draws **focus**, **disabled** and **invalid**, and what it does at the ends of
+a keyboard list. Thirteen families set three different precedents for the first three in one
+slice, because nothing in the spec, the plan, this file or any ADR said what the recipe was.
+Eight more have followed since and copied this; **twenty of the catalogue's 46 are still to
+come**, and every one of them will copy whatever is already here, so this is it. A control
+that deviates says why in a comment, with a number.
+
+Every figure below was measured over the pairing's own ground with
+`packages/tokens/src/contrast.ts`, in all three themes and both modes — six theme/mode pairs.
+
+### Focus
+
+```
+outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2
+focus-visible:ring-offset-background
+```
+
+Full strength, always with the gap. It is the only form that survives `--ring` being the
+same colour as `--primary`, which it is in **five of the six** theme/mode pairs — noix light
+is the single exception, and even there the two are 1.77 apart. Without the gap, a ring on a
+`bg-primary` button measures **1.00** against the button's own fill. A halved ring is not an
+indicator either: `ring-ring/50` measures **1.79–3.92** against the page and **1.79–3.91**
+against a card, under the 3:1 a non-text indicator needs. At full strength the same ring
+measures **3.28–13.38** against the page and **3.28–12.11** against a card; the 3.28 is noix
+light, which clears 3:1 with nothing to spare and is the number to re-measure if a theme is
+recoloured.
+
+A control that already draws a resting edge may recolour it as a second cue —
+`focus-visible:border-ring`, which `Input`, `Textarea` and `SelectTrigger` carry. A control
+whose edge is transparent must not rely on that: `border-ring` over `border-transparent` on
+`bg-primary` was `Button`'s whole focus indication, and it is the 1.00 above.
+
+**The gap costs 4px of room, and a clipping ancestor takes it away.** The ring is 2px of width
+outside a 2px gap, so a container that clips — `overflow` of any kind, in either axis, because
+a scrolling axis clips the other one too — cuts the indicator off. `Tabs` is where this first
+cost a round, and its answer is the pattern: the scrolling tab list extends 4px past the
+triggers with `py-1 -my-1` (padding for the ring, an equal negative margin so nothing moves),
+and the 1px rule underneath is the border of a **non-scrolling** parent, because a border on
+the scroller would sit outside its own clip. Three residuals came with it and are recorded in
+`docs/design/README.md`. A family that puts a focusable control inside anything scrollable owes
+the same 4px.
+
+**Three families pay it, and `grep -rnE -- "[^-a-z]-my?-1( |\"|')" packages/vue/src` is the whole
+list** — three declarations and the three assertions that pin them, and nothing else. (A bare
+`-m` also reaches the `-mx-1` a menu and a select separator use to cancel a panel's padding,
+which is a different thing entirely.)
+`Tabs`'s list, `Table`'s container (`overflow-x-auto`, with checkboxes and row-actions kebabs
+in its cells) and `Dialog`'s scrolling body (`p-1 -m-1`, because a vertical scroller clips the
+inline axis too and a field in a dialog is full width). Two of them were shipped without it and
+measured in the browser before and after: the header checkbox's halo was cut **2.3px** of its 4
+at the top and the kebab in a density table's last row **2.9px** at the foot, and a field in the
+dialog's body lost **4px on both sides** — the whole ring, gap included. Afterwards: 1.8px and
+1.1px of room, and exactly 0 in the dialog, whose body pays precisely what a full-width field
+asks for and no more. Their residuals are in the same record.
+
+Where focus lands on an inner element, the same recipe behind `focus-within:` is the same
+recipe (`Combobox`).
+
+**The known deviation.** The gap is `--background` even when the control sits on a card, so a
+control inside a card shows a page-coloured seam. A component cannot know its host's surface
+and a visible seam beats an invisible ring. The cost is measured and small: in light mode
+`--background` and `--card` are the same colour in all three themes (1.00), and in dark they
+are **1.08–1.10** apart.
+
+**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Five kinds of
+site keep `ring-2 ring-inset`, with no offset and no gap — **twenty-eight declarations**, out of
+the **thirty-eight** lines that grep prints. The other ten are not declarations: eight
+assertions and comments in the suites (`portability.test.ts` three, and one each in
+`SplitButton`, `Menu`, `Select`, `ColumnMenu` and `AutoFillDialog`) and two comments in production source,
+`menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
+is why this sentence's own figures were wrong once already**: writing a comment that names the
+utility adds a line to the grep it is describing, so these three numbers have to be re-derived
+after the edit that prompted them and not before. Re-derive each kind's count the same way;
+every count below was wrong at least once from being carried forward instead.
+
+**The first kind is the date components' controls, and it is eight declarations across five
+families.** They draw it as a `focus-visible` ring (`CalendarPanel.vue`: the day cells, the month
+buttons, the month and year selects and the footer buttons; `DateField.vue`: its two icon buttons;
+`DateRangePicker.vue`: the preset rows; `DateTimePicker.vue`: the time rows;
+`UntilDatePicker.vue`: the open-end button), inside a grid with `border-spacing-0.5` or a list
+that scrolls, where an offset ring would clip or collide with the next cell. On a selected
+day, a selected time row and a pressed open-end button the fill is `--primary` and `--ring` is
+the same token in five of six theme/mode pairs (**1.00**) and 1.77 in noix light, so those
+three branches name `focus-visible:ring-primary-foreground`, a gated 4.5 pair. The second kind
+is a highlighted row inside a listbox, `ring-2 ring-inset ring-ring`.
+Five declarations of that second kind, across the rows of five families: `SelectItem`, the option row of
+`Combobox`, the option row and the quick-create row of `SearchSelect`, and `menu/menuClasses.ts`,
+whose one declaration is drawn by both the split button's menu and row actions (the overlay
+slice added that last one, and the recount with it). An outset ring inside
+a scrolling list clips at the list's edge, and the ring is a second cue there rather than the
+only one — the row also takes a wash, and the wash alone is **1.09–1.27** against the popover,
+which is exactly why the ring is there. Measured inset against the row's own wash:
+**2.90–10.22** for the three option rows, **2.85–9.80** for the create row and **2.89–10.21**
+for the menu row, all three of them noix light at the bottom; against the popover beyond the
+row, **3.28–12.11**.
+
+**The third kind is a control inside a popover panel, and it is thirteen declarations in five
+families** (the slice that added the colour, icon and time pickers, slice G's column menu, and
+the notification list's panel):
+`ColourPicker.vue`'s
+listbox, its "Custom" disclosure and its "No colour" entry;
+`TimePicker.vue`'s option rows; `IconPicker.vue`'s search field, which draws it behind
+`focus-within:`, its active cell and its "No symbol" entry;
+`data-table/ColumnMenu.vue`'s search field, behind `focus-within:` on the wrapper because the
+input draws no edge of its own;
+`notification-list/NotificationList.vue`'s filter chips, its mark-all button, its row buttons and
+its mark-one-read buttons, four declarations in a panel that is `p-0`, where an outset ring clips
+harder than at any other site; and
+`TimePicker.vue`'s clock button, which is the one with a reason of its own, below. The
+panel (`PopoverPanel`) is `overflow-y-auto` with `p-2`, and a scrolling axis clips the other one
+too; inside it the time columns (`overflow-auto`, no padding) and the symbol list (`p-0.5`, 2px)
+are tighter than the 4px an outset ring and its gap need, and the rest take the same ring so
+the panel reads as one thing. The ring is `--ring` over `--popover` (**9.34 12.11 9.65 6.46 3.28
+7.51**, the six pairs in the usual order) and the active cell's is `--foreground` over it
+(**14.11–19.79**), every one over 3:1. **The clock button deviates for a different reason:** it is
+not in a scroller at all. It sits flush on the right edge of the field box, which draws its own
+outset focus ring (2px, with a 2px offset) the moment the input or the button holds focus, so the
+button's outset ring would land on those same 4px; the inset ring says which of the two holds
+focus, inside the box.
+
+**The pressed filter chip in the notification list carries the first kind's collision, and names
+the same fix.** An inset ring is drawn on the chip's own fill, and a pressed chip's fill is
+`--primary`, so `--ring` over it is the one colour over itself: **1.00** in five of the six
+pairs and 1.77 in noix light, which is a focus indicator nobody can see on the control the
+keyboard lands on first (the current filter). The pressed branch names
+`focus-visible:ring-primary-foreground`, the pair the chip's own label already clears at 4.5.
+Measured over the chip's own fill, in the usual order: **9.34 9.63 9.65 6.23 5.79 6.05**, and in
+kingfisher's two accent sets **9.34 9.63** (teal, light and dark) and **4.94 6.29** (amber, light
+and dark). The inset form is kept over the outset one the chip row's `p-2` would allow, so that
+every control in the panel draws the same ring.
+
+**The fourth kind arrived with slice G and is one declaration in one family**: the table's sort
+head (`data-table/SortableHead.vue`), a button that fills its whole cell. The number is 4px,
+and only on one axis. An outset ring is `ring-2` outside `ring-offset-2`, so it asks for 4px on
+every side; the table's own box is `overflow-x-auto` (`table/Table.vue`), which clips the inline
+axis at the first and last column, and a scrolling axis clips the other one too. The vertical
+axis is already paid for — that box carries `py-1 -my-1`, the pattern recorded above — so the
+head could have taken an outset ring in that direction and in no other, and a ring that is
+drawn on two sides out of four is not an indicator. The ink is `--ring`, whose figures against
+the page (**3.28–13.38**) and against a card (**3.28–12.11**) are in "Focus" above; the head
+takes no fill of its own unless the table is `flush`, where the header row is `bg-muted/50`. It
+stays inset, by ruling 31.
+
+**The fifth kind is one declaration in one family**: the single-mode entry row of
+`autofill/AutoFillDialog.vue`, a real `<button>` inside the dialog's `overflow-y-auto` list,
+where an outset ring and its gap would be clipped at the list's edge. It draws the inset form
+(`outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring`) and the
+disabled treatment every other control draws, `disabled:opacity-50 disabled:cursor-not-allowed`.
+It is the same `opacity-50` the multiple mode's `Checkbox` fades with, so one dialog no longer
+ships two different "unavailable" looks; an earlier port carried upstream's
+`disabled:text-muted-foreground` and no focus style across untouched.
+
+Worth knowing about every one of those rows, because it cost the overlay slice a blind spot
+rather than a figure: **a highlighted row is only on the page while something highlights it**,
+and until that slice's closing task nothing in the playground did. A keyboard-driven open
+cannot do it in a browser pane — see "Measuring this system in a browser" below — so each of
+these pages now drives its highlight by pointer and refuses the reading when the row does not
+light up (`apps/playground/src/lib/pointerHighlight.ts`).
+
+**Two sites deviate, and here is the whole list.** The rule above says a deviating site says
+why in a comment with a number; these two also say it here, because a reader auditing the
+recipe should not have to find them.
+
+- `AppearancePicker`'s trigger carries `aria-expanded:border-ring aria-expanded:ring-ring
+aria-expanded:ring-1` — a 1px ring with no offset. It is **not** a focus indication: focus
+  still comes from `Button`'s own recipe ring, which that class string does not touch. It says
+  "the panel below me is open" by lifting the trigger's resting `--border` (**1.26–1.57**
+  against the page) to `--ring` (**3.28–13.38** against the page, **3.28–12.11** against a
+  card). An outset gap here would read as a second focus ring beside the real one.
+- `SearchSelect`'s quick-create row carries `border-primary/35`, which is a halved edge, the
+  one thing **Invalid** below forbids. Measured against the row's own wash it is
+  **1.69–2.53** (1.65–1.99 on the 10% highlight wash, 1.81–2.80 against the popover beyond the
+  row). It stays because it is decoration on a row whose _text_ carries the state at
+  **5.40–10.94**, and because it is dashed, which is a shape cue. An edge anything depended on
+  would be at full strength.
+
+### Disabled
+
+`opacity-50`. Every family, every variant, no exceptions — a variant that fades further or
+less is a variant that reads as a different kind of unavailable.
+
+### Invalid
+
+`aria-invalid:border-destructive` at **full strength**, on the element that draws the border,
+plus the halo pair `aria-invalid:ring-3 aria-invalid:ring-destructive/20
+dark:aria-invalid:ring-destructive/40`. Where a `dark:` border utility would outrank the bare
+one, `dark:aria-invalid:border-destructive` restates it — the comment above `buttonVariants`
+says which variant needs that and why.
+
+**No halved edges.** This is the slice's most expensive lesson. `border-destructive/50`
+measures **2.34–2.72** against the page and **2.34–2.65** against a card, under the 3:1 an
+edge needs; at full strength the same edge is **4.90–7.50** against the page and
+**4.90–6.86** against a card. And the halo is not a substitute: `ring-destructive/20`
+measures **1.38–1.44** against the page and the dark `/40` **1.95–2.15**. The halo is weight,
+the border is the state.
+
+`aria-invalid` has to reach the element the border is on. In a component that routes its
+attributes to an inner control, it goes on **both** — the inner control, because that is where
+assistive technology reads it, and the bordered wrapper, because that is where it is drawn.
+
+### Keyboard ends
+
+Three patterns, and which one a control takes follows from its shape rather than from taste.
+The first two move **inside one list**, and the end of that list is the whole question. The
+third has a second axis that moves **between lists**, and that axis has no end to reach:
+
+- **A listbox-shaped control clamps.** At the last row ArrowDown stays put; at the first,
+  ArrowUp does. `Combobox` and `SearchSelect` both clamp, because a user moves between the
+  two interchangeably and a list that wraps under one of them is a list that loses its place.
+  Arriving from no highlight at all is not an end: ArrowUp with nothing highlighted goes to
+  the last row in both.
+- **A radio-group-shaped control wraps**, which is what the ARIA radio group pattern asks
+  for. `SegmentedChoice` wraps.
+- **A navigation tree's chain nests: its own axis neither wraps nor clamps.** `ArrowRight` on a
+  row that has children opens its panel and enters it; `ArrowLeft` closes one link and returns
+  to the trigger that opened it; `Escape` closes every link at once, never one of them, and
+  returns to the row the chain started from; `Enter` (or a press) **follows** a link and closes
+  the whole chain with it, and on a row that has children opens that row's panel instead;
+  `ArrowUp` and `ArrowDown` clamp **within** a panel, by the listbox rule above, and never step
+  into another link. `NavGroup` and `NavFlyout` are the first of these. What makes it a third
+  pattern and not a variant of the other two is that second axis: there, the arrows walk one
+  list and the argument is what happens at its ends. Here one axis walks a list, by the listbox
+  rule unchanged, and the other walks the tree — where the question is not what happens at an
+  end but which link you are in, so the key that leaves a list is not the key that ends it.
+  It governs the **flyout** shape only: a tree that draws its children in place is a column of
+  ordinary rows and a stack of disclosures, the arrows are the browser's, and `ArrowRight` does
+  nothing there. A flyout chain is a disclosure and not a menu: the rows in it are links, each
+  trigger carries `aria-expanded` and names its panel while that panel is open, and no row takes
+  a `menuitem` role — a menu role would make every page of the application a command.
+
+  **`Tab` IS NOT THE WAY IN, AND THE ROWS ARE STILL IN THE SEQUENCE.** Both halves have to be
+  written down, because each on its own is misleading. The panel is portalled to the end of
+  `body`, so tab order follows DOM order and its rows sit at the end of the document rather than
+  after the trigger: `Tab` from the trigger does not reach them, and `ArrowRight` is the designed
+  entry. But the rows are links, and a region an `aria-controls` names that holds no tab stop at
+  all is a broken contract — so the overlay engine's blanket `tabindex="-1"` over everything
+  tabbable in a hover card (`HoverCardContentImpl`'s `onMounted`) has to be taken back off, which
+  `NavFlyout` does. A later engine that stops writing it costs nothing; one that writes it
+  somewhere else is what the family's own test would catch.
+
+  **A dismissal returns focus to the row only if the chain was holding it.** `ArrowLeft` and
+  `Escape` from inside the chain put it back on the trigger, as the pattern says. Escape and a
+  press outside reach the engine's layer wherever the user is, and a chain the pointer opened
+  asked for no focus at all — so focusing the trigger unconditionally took the caret out of the
+  field being typed in. The question is asked at the link the dismissal arrives at, which is the
+  innermost open one, and the answer travels up to the root with the request.
+
+## Measuring this system in a browser
+
+Every colour decision in this repository is settled by a number, because reasoning from what
+a utility is _for_ has given the wrong answer four times — a switch track that made the
+control invisible, a listbox highlight at 1.1:1, a resting input border at 1.26:1, and a
+focus border measuring 1.00 against its own button, because `--ring` and `--primary` are the
+same token value in five of six theme/mode pairs. Compute figures with
+`packages/tokens/src/contrast.ts` over the pairing's **own** ground, in every theme and mode.
+
+**The playground's instrument is behind `?dev`.** `apps/playground/src/lib/devView.ts`: with
+the switch off the facts bar and the contrast panel are not on the page **and no reading is
+taken at all**, so a sweep that forgets the query walks a site that looks clean and has
+measured nothing. Arm it once — `?dev` on any page, kept in `sessionStorage` for the tab, so
+it survives the router links that carry no query — and `?dev=off` to put it away.
+
+When a figure has to come from a real browser instead, seven traps have each already produced
+a wrong measurement here:
+
+- **An off-screen element does not tick its transition.** `getComputedStyle` right after
+  setting an attribute returns the colour from before the change until the element is
+  scrolled into view. It reads exactly like a cascade that did not apply.
+- **A reload via `location.href` restores the stored appearance**, so a "switch" against an
+  already-settled panel is a no-op measured twice. Switch in place instead — and either route
+  does it: the picker the page offers, or `@noix/brix-core`'s `apply*` helpers, which notify
+  every `subscribeAppearance` listener. This line used to say the helpers notified nothing.
+  Measured from the console on the running playground: a direct `applyThemeName` moved
+  `data-brix-theme`, fired an injected subscriber once, and carried the picker's own label from
+  Kingfisher to Graphite — which only the picker's own subscription does. The listener set is
+  module state, so a script that loads a SECOND copy of the module has its own empty one and
+  would see exactly the silence this line recorded; under vite the import URL is the app's, so
+  it lands on the app's instance. What genuinely notifies nobody is writing `data-brix-theme` or the
+  `dark` class onto the document by hand. But see the hidden-pane trap below for how far
+  in-place switching can be trusted: a fresh load per combination is the recipe that has held.
+- **A programmatic `.focus()` sets no `:focus-visible`.** A focus ring measured that way is
+  the resting state with extra steps; the keyboard path is the only one that proves it.
+- **In a browser pane the document has no focus at all, so a programmatic `.focus()` fires no
+  `focus` event either** — and that is worse, because nothing on screen says so.
+  `document.hasFocus()` is `false` there, and a navigation loses focus again, so a walk that
+  runs on mount is always unfocused. Reka takes `SelectItem`'s `data-highlighted` from a real
+  `focus` event, so a keyboard-driven open leaves the row **unhighlighted** and the page
+  reports a clean panel about a surface it never read. Six families were measured that way and
+  three were approved on it. Drive a highlight by **pointer** instead: a `pointermove` with
+  `pointerType: 'mouse'` sets reka's `highlightedElement` outright, needs no focus, and is
+  also the only way to reach the hover highlight — a pointer user's highlight and a keyboard
+  user's are different surfaces. Where only focus will do, click into the page first and then
+  navigate by clicking links rather than by loading a URL.
+- **A hidden browser pane cannot settle.** With the pane not on screen the playground's
+  contrast instrument ends in "Nothing measured — still moving after 15000ms": a hidden page is
+  a background page, its frames are throttled, and the settle check never sees the page stop. It
+  reads like a broken instrument or a page that never rests, and is neither. Show the pane
+  before a sweep. A visible pane is necessary and has not been shown to be enough: on the upload
+  page a single theme switch through the picker settled, but a burst of four 150 ms apart did
+  not, and two density switches with a full settle wait between them did not either, all with
+  the pane on screen. The cause is not established. Treat in-place switching as a convenience
+  that has been seen to abandon, and take a fresh load per combination when a figure matters.
+  An abandoned panel is **zero readings, not a clean result**: "Nothing measured" is an
+  absent measurement and must never be read as a pass. The same throttling stops a DRIVING
+  script dead, which looks like nothing else: `requestAnimationFrame` does not fire at all in a
+  hidden pane, so a wait written as a frame poll never resolves and the tool call times out at
+  its own limit — while the page has in fact already done the thing. Measured: a 90-frame poll
+  for `cropper-canvas` timed out at 45s on a dialog that was open, with the canvas present, the
+  whole time. Where the pane may be hidden, wait with `setTimeout`.
+- **Reading a property on the frame it changes returns the prior value**, which is how three
+  of this instrument's five timing defects presented. `FamilyPage`'s settle window exists for
+  this reason; do not read on the frame a transition starts.
+- **A synthetic event dispatched in the render's own tick is dropped.** Vue ignores an event
+  whose `timeStamp` is not later than the moment its listener was attached, so a
+  `dispatchEvent` fired straight after a mount or a re-render reaches no handler at all. The
+  probe then reports that nothing happened, which is indistinguishable from a missing
+  listener or a broken binding — and the handler is fine. Let a few milliseconds pass on a
+  real timer first; and since the pane may be hidden, that timer is `setTimeout`, never a
+  frame poll.
+
+A silence is not a pass, and it is two different things. Before accepting a clean reading,
+lower one pairing deliberately and confirm the line fires — an instrument that has never
+failed is not known to work, and a false all-clear is worse than no instrument. And make the
+instrument **say** it read something: `FamilyPage`'s panel used to be rendered only when it
+had a finding to print, so a clean page rendered nothing at all and two readers took absence
+for a pass. A finished walk states how many readings it took and over what, which is the same
+rule applied to the report rather than to the measurement. The `?dev` switch above is not that
+same hole from the other side: with it off there is no walk whose result could go unreported.
+
+## House rules
+
+- **Conventional Commits**, checked by commitlint in CI — a step in both `ci.yml` and
+  `release.yml`, over the range the event carries, because the shared release workflow
+  derives the version and the changelog from these messages. There is no git hook on
+  purpose: a hook holds on one machine, and this has to hold for every push. Locally:
+  `pnpm exec commitlint --from <base> --to HEAD`. Commit and push **only when asked** —
+  never automatically after an edit.
+- **Every component ships a test.** `pnpm components:check` enforces it: a `.vue` file under
+  `packages/*/src/components/` needs a suite in its own directory that **declares at least
+  one case** and either is named after it or imports `./<Name>.vue` — matched as an import,
+  so a comment naming the path does not count, and an empty `Chip.test.ts` does not either.
+  The exceptions are listed in the script, with their reason and the suite that covers them,
+  they must be private — a part exported from `src/index.ts` loses the exception — and the
+  list is pinned by name in the script's suite, so adding one is a visible edit.
+- **A hand-written total standing beside a generated one is checked.** `pnpm numbers:check`
+  derives the family count and the line total from `facts.generated.json`, and the role count
+  and the pair count from `contract.json`, then requires this file and the catalogue spec to
+  agree. It exists because four record errors in one slice were that one shape, and the thing
+  it really guards is the _sentence_: each claim is a pattern anchored on the words around the
+  figure, and a claim that **matches nothing** fails exactly as loudly as a wrong number. When
+  a sentence legitimately moves, move its pattern with it — never delete the entry, which
+  would leave a number reading as guarded while nothing guards it.
+- **Density is a user preference, never a theme property.** A theme says what the
+  application looks like; density says how much of it fits on a screen. No theme file
+  touches `data-brix-table-density` or `data-brix-page-density`.
+- **One invented world for demos and fixtures**: a bicycle workshop, its customers, the
+  repair jobs on the bench, the parts on the shelf (`apps/playground/src/fixtures/`). It is
+  not decoration — it is what keeps real domain language out of the repository.
+- **Internal imports are relative.** There is no `@/*` alias and no `resolve.alias` in any
+  config; an alias is a promise only the defining application's bundler keeps.
+- **Before implementing user-facing UI that gives a component a look it does not have
+  today**, show a mockup and get it approved. The gate does not bind a port onto an existing
+  page shape (a family page, a form field, a dialog already specified), where the shape is the
+  approval; four slices have proceeded on that reading. Approved
+  designs are recorded under `docs/design/`, together with the deviations the shipped
+  component makes, because the record is the only thing a reviewer can check the component
+  against afterwards.
+- **A layer comes from the scale in ADR 0018, never from what sits nearby.** The `z-` values
+  are 10, 20, 30, 40, 45, 50 and 55, each with the part that belongs there, and
+  `packages/vue/src/stacking.test.ts` fails on any other. Read the ADR before giving a shell
+  part a layer; a layer declared in CSS escapes the test.
+- **A decision that would surprise the next reader gets a file in `docs/decisions/`** —
+  context, decision, consequence, and what it costs if it turns out wrong.
+
+## Commands
+
+```bash
+pnpm lint             # ESLint over the packages, the apps and scripts/
+pnpm typecheck        # tsc / vue-tsc per workspace
+pnpm test             # Vitest per workspace + node:test over scripts/
+pnpm build            # the playground; the packages have no build step
+pnpm format:check     # Prettier over the repository (`pnpm format` writes)
+pnpm theme:check      # every role in both modes, every contrast pair at 4.5:1
+pnpm scrub:check      # the denylist, over contents and file names
+pnpm components:check # every component has a test
+pnpm commits:check    # Conventional Commits over what a push would send
+pnpm facts:check      # the playground's generated facts bar, against the source
+pnpm records:check    # the design records: token copies byte-identical, no unkeyed attribute write
+pnpm proof            # packs the three packages and builds a stranger's app from the tarballs
+pnpm numbers:check    # the counted figures in this file and the spec, against the generated sources
+pnpm census           # not a gate: per family, which props the playground pages set (exit 0)
+```
+
+Every lint script carries `--max-warnings 0`, so a **warning** fails the build like an
+error, and a local `pnpm lint` gives the same verdict as CI. That is deliberate: a warning
+nobody is required to fix is a rule that is off, with extra noise attached. If a rule is
+wrong for this repository, turn it off in `eslint.config.mjs` with the reason written
+beside it — do not leave it warning.

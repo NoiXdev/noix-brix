@@ -1,0 +1,887 @@
+import { enableAutoUnmount, mount, type VueWrapper } from '@vue/test-utils';
+import {
+    applyTableDensity,
+    applyThemeName,
+    initAppearance,
+    provideUiLabels,
+} from '@noix/brix-core';
+import { defineComponent, h, nextTick } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import AppearancePicker from './AppearancePicker.vue';
+
+const THEMES = ['graphite', 'kingfisher'];
+const root = () => document.documentElement;
+
+/** Everything the component reads at setup and writes on a pick, back to nothing. */
+function clearAppearance(): void {
+    delete root().dataset.brixTheme;
+    delete root().dataset.brixTableDensity;
+    delete root().dataset.brixPageDensity;
+    root().classList.remove('dark');
+    localStorage.clear();
+}
+
+/**
+ * jsdom has no `matchMedia`, which core's 'system' branch needs to resolve a colour.
+ * This stand-in behaves like a real `MediaQueryList` where it matters: a listener is
+ * registered and really removed again.
+ */
+function stubMatchMedia(matches: boolean) {
+    const listeners = new Set<(event: MediaQueryListEvent) => void>();
+    const mql = {
+        matches,
+        media: '(prefers-color-scheme: dark)',
+        addEventListener: (type: string, listener: (event: MediaQueryListEvent) => void) => {
+            if (type === 'change') listeners.add(listener);
+        },
+        removeEventListener: (type: string, listener: (event: MediaQueryListEvent) => void) => {
+            listeners.delete(listener);
+        },
+    };
+    vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => mql as unknown as MediaQueryList),
+    );
+
+    return {
+        /** The OS flips its colour scheme. */
+        dispatch(next: boolean) {
+            mql.matches = next;
+            for (const listener of [...listeners])
+                listener({ matches: next } as MediaQueryListEvent);
+        },
+        listenerCount: () => listeners.size,
+    };
+}
+
+function mountPicker(
+    props: Record<string, unknown> = {},
+    options: Record<string, unknown> = {},
+): VueWrapper {
+    return mount(AppearancePicker, {
+        props: { themes: THEMES, storagePrefix: 'k', ...props },
+        ...options,
+    });
+}
+
+/** Opens the popover and returns the picker, attached so that focus is real. */
+async function mountOpen(): Promise<VueWrapper> {
+    const picker = mountPicker({ layout: 'popover' }, { attachTo: document.body });
+    await picker.find('[data-testid="appearance-trigger"]').trigger('click');
+
+    return picker;
+}
+
+const checked = (picker: VueWrapper, group: string): string[] =>
+    picker
+        .findAll(`[data-testid^="appearance-${group}-"]`)
+        .filter((option) => option.attributes('aria-checked') === 'true')
+        .map((option) => option.attributes('data-testid')!);
+
+// Several tests mount with `attachTo: document.body` so that focus is real. Without this,
+// each of those leaves its tree in the document and `document.activeElement` carries over
+// into the next test — which is exactly the kind of leak the focus assertions below would
+// read as a pass.
+enableAutoUnmount(afterEach);
+
+beforeEach(clearAppearance);
+afterEach(() => {
+    vi.unstubAllGlobals();
+    clearAppearance();
+});
+
+describe('AppearancePicker', () => {
+    // The test this component was written against.
+    it('applies and persists each choice', async () => {
+        const picker = mount(AppearancePicker, {
+            props: { themes: ['graphite', 'kingfisher'], storagePrefix: 'k' },
+        });
+        await picker.find('[data-testid="appearance-density-compact"]').trigger('click');
+        expect(document.documentElement.dataset.brixTableDensity).toBe('compact');
+        expect(localStorage.getItem('k.tableDensity')).toBe('compact');
+    });
+
+    describe('writing through core', () => {
+        it('writes the theme NAME under <prefix>.theme, and the attribute', async () => {
+            const picker = mountPicker();
+            await picker.find('[data-testid="appearance-theme-kingfisher"]').trigger('click');
+
+            expect(root().dataset.brixTheme).toBe('kingfisher');
+            expect(localStorage.getItem('k.theme')).toBe('kingfisher');
+        });
+
+        // The keys cross over: the light/dark preference is `.mode`, never `.theme`.
+        it('writes the colour MODE under <prefix>.mode, and leaves .theme alone', async () => {
+            const picker = mountPicker();
+            await picker.find('[data-testid="appearance-mode-dark"]').trigger('click');
+
+            expect(root().classList.contains('dark')).toBe(true);
+            expect(localStorage.getItem('k.mode')).toBe('dark');
+            expect(localStorage.getItem('k.theme')).toBeNull();
+            expect(root().dataset.brixTheme).toBeUndefined();
+        });
+
+        it('stores "system" itself, not the colour it resolves to', async () => {
+            const os = stubMatchMedia(true);
+            const picker = mountPicker();
+            await picker.find('[data-testid="appearance-mode-system"]').trigger('click');
+
+            expect(localStorage.getItem('k.mode')).toBe('system');
+            expect(root().classList.contains('dark')).toBe(true);
+
+            os.dispatch(false);
+            expect(root().classList.contains('dark')).toBe(false);
+            expect(localStorage.getItem('k.mode')).toBe('system');
+
+            // Core keeps its OS-scheme listener at module level, where `clearAppearance`
+            // cannot reach it. Leaving it attached to a stub that dies with this test
+            // would hand the next test that picks 'system' a dead `matches` to read, so
+            // this test puts it back by coming off 'system' the way a person would.
+            await picker.find('[data-testid="appearance-mode-light"]').trigger('click');
+            expect(os.listenerCount()).toBe(0);
+            expect(localStorage.getItem('k.mode')).toBe('light');
+        });
+
+        it('writes the page axis under <prefix>.pageDensity, separate from the table axis', async () => {
+            const picker = mountPicker();
+            await picker.find('[data-testid="appearance-page-density-dense"]').trigger('click');
+
+            expect(root().dataset.brixPageDensity).toBe('dense');
+            expect(root().dataset.brixTableDensity).toBeUndefined();
+            expect(localStorage.getItem('k.pageDensity')).toBe('dense');
+            expect(localStorage.getItem('k.tableDensity')).toBeNull();
+        });
+
+        it('leaves no attribute behind for "normal", which every density rule is keyed off', async () => {
+            const picker = mountPicker();
+            await picker.find('[data-testid="appearance-density-dense"]').trigger('click');
+            expect(root().dataset.brixTableDensity).toBe('dense');
+
+            await picker.find('[data-testid="appearance-density-normal"]').trigger('click');
+            expect(root().dataset.brixTableDensity).toBeUndefined();
+            expect(localStorage.getItem('k.tableDensity')).toBe('normal');
+        });
+
+        it('derives the storage keys from the prefix it was given', async () => {
+            const picker = mountPicker({ storagePrefix: 'brix' });
+            await picker.find('[data-testid="appearance-density-compact"]').trigger('click');
+
+            expect(localStorage.getItem('brix.tableDensity')).toBe('compact');
+            expect(localStorage.getItem('k.tableDensity')).toBeNull();
+        });
+
+        // The picker writes the key and `initAppearance` reads it at the next boot; the other
+        // tests seed or read storage directly, so none of them would notice the two drifting.
+        it('stores a table density where initAppearance reads it back on the next load', async () => {
+            const picker = mountPicker();
+            await picker.find('[data-testid="appearance-density-compact"]').trigger('click');
+            picker.unmount();
+            delete root().dataset.brixTableDensity;
+
+            initAppearance('k');
+
+            expect(root().dataset.brixTableDensity).toBe('compact');
+        });
+
+        it('applies the pick even when storage refuses to be written', async () => {
+            const real = Object.getOwnPropertyDescriptor(window, 'localStorage')!;
+            Object.defineProperty(window, 'localStorage', {
+                configurable: true,
+                value: {
+                    getItem() {
+                        throw new Error('storage disabled');
+                    },
+                    setItem() {
+                        throw new Error('storage disabled');
+                    },
+                },
+            });
+            try {
+                const picker = mountPicker();
+                await picker.find('[data-testid="appearance-density-compact"]').trigger('click');
+                expect(root().dataset.brixTableDensity).toBe('compact');
+            } finally {
+                Object.defineProperty(window, 'localStorage', real);
+            }
+        });
+    });
+
+    describe('the state it opens on', () => {
+        it('shows what the document already has applied', () => {
+            root().dataset.brixTheme = 'kingfisher';
+            root().dataset.brixTableDensity = 'dense';
+            root().dataset.brixPageDensity = 'compact';
+            root().classList.add('dark');
+            localStorage.setItem('k.mode', 'dark');
+
+            const picker = mountPicker();
+
+            expect(checked(picker, 'theme')).toEqual(['appearance-theme-kingfisher']);
+            expect(checked(picker, 'mode')).toEqual(['appearance-mode-dark']);
+            expect(checked(picker, 'density')).toEqual(['appearance-density-dense']);
+            expect(checked(picker, 'page-density')).toEqual(['appearance-page-density-compact']);
+        });
+
+        it('shows "system" when that is the stored preference, whatever colour it resolved to', () => {
+            localStorage.setItem('k.mode', 'system');
+
+            expect(checked(mountPicker(), 'mode')).toEqual(['appearance-mode-system']);
+        });
+
+        // Nothing stored: the `dark` class is what is in force, and showing it is honest
+        // where showing 'system' would not be.
+        it('falls back to the mode the dark class says, not to a default', () => {
+            expect(checked(mountPicker(), 'mode')).toEqual(['appearance-mode-light']);
+
+            root().classList.add('dark');
+            expect(checked(mountPicker(), 'mode')).toEqual(['appearance-mode-dark']);
+        });
+
+        it('ignores an unrecognised stored mode', () => {
+            localStorage.setItem('k.mode', 'sepia');
+            root().classList.add('dark');
+
+            expect(checked(mountPicker(), 'mode')).toEqual(['appearance-mode-dark']);
+        });
+
+        it('falls back to the stored theme name when the document has none applied', () => {
+            localStorage.setItem('k.theme', 'kingfisher');
+
+            expect(checked(mountPicker(), 'theme')).toEqual(['appearance-theme-kingfisher']);
+        });
+
+        it('falls back to the first theme on offer when nothing is applied or stored', () => {
+            expect(checked(mountPicker(), 'theme')).toEqual(['appearance-theme-graphite']);
+        });
+
+        // It shows what is in force, which can be a theme this picker does not list.
+        it('checks nothing when the applied theme is not on offer, and writes nothing', () => {
+            root().dataset.brixTheme = 'noix';
+
+            const picker = mountPicker();
+
+            expect(checked(picker, 'theme')).toEqual([]);
+            expect(root().dataset.brixTheme).toBe('noix');
+            expect(localStorage.getItem('k.theme')).toBeNull();
+        });
+
+        it('reads the live state without writing anything to storage', () => {
+            root().dataset.brixTableDensity = 'compact';
+            mountPicker();
+
+            expect(localStorage.length).toBe(0);
+        });
+    });
+
+    // Core announces every change it applies, and a mounted picker follows it. This is
+    // the deployment the two layouts exist for: a popover in the application chrome and a
+    // rows card on a settings page, neither of which remounts in a single-page
+    // application when the other one writes.
+    describe('two pickers on one page', () => {
+        const Pair = defineComponent({
+            setup() {
+                return () => [
+                    h(AppearancePicker, { themes: THEMES, storagePrefix: 'k' }),
+                    h(AppearancePicker, {
+                        themes: THEMES,
+                        storagePrefix: 'k',
+                        layout: 'popover',
+                    }),
+                ];
+            },
+        });
+
+        it('follows a change the other one applied', async () => {
+            const pair = mount(Pair, { attachTo: document.body });
+            // Open the panel, so the popover instance is showing its groups too.
+            await pair.find('[data-testid="appearance-trigger"]').trigger('click');
+            const rows = pair.get('[data-layout="rows"]');
+            const panel = pair.get('[data-testid="appearance-panel"]');
+
+            await rows.get('[data-testid="appearance-density-dense"]').trigger('click');
+
+            expect(
+                panel.get('[data-testid="appearance-density-dense"]').attributes('aria-checked'),
+            ).toBe('true');
+            expect(
+                panel.get('[data-testid="appearance-density-normal"]').attributes('aria-checked'),
+            ).toBe('false');
+
+            await rows.get('[data-testid="appearance-mode-dark"]').trigger('click');
+
+            expect(
+                panel.get('[data-testid="appearance-mode-dark"]').attributes('aria-checked'),
+            ).toBe('true');
+
+            await rows.get('[data-testid="appearance-theme-kingfisher"]').trigger('click');
+
+            expect(
+                panel.get('[data-testid="appearance-theme-kingfisher"]').attributes('aria-checked'),
+            ).toBe('true');
+            expect(pair.get('[data-testid="appearance-trigger"]').text()).toBe('Kingfisher');
+        });
+
+        it('follows a change applied by something that is not a picker at all', async () => {
+            const picker = mountPicker();
+
+            applyTableDensity('compact', 'k.tableDensity');
+            applyThemeName('kingfisher', 'k.theme');
+            await nextTick();
+
+            expect(checked(picker, 'density')).toEqual(['appearance-density-compact']);
+            expect(checked(picker, 'theme')).toEqual(['appearance-theme-kingfisher']);
+        });
+
+        // Honest about its reach: this is a smoke test. A picker that forgot to
+        // unsubscribe would keep re-reading into refs nobody renders, which raises
+        // nothing and shows nothing — so what is asserted here is only that a change
+        // after unmount still applies and goes through quietly. The unsubscribe itself is
+        // pinned where it is observable, in core's suite ('stops on unsubscribe').
+        it('stays quiet about a change that arrives after it is unmounted', async () => {
+            const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const picker = mountPicker();
+            picker.unmount();
+
+            applyTableDensity('dense', 'k.tableDensity');
+            await nextTick();
+
+            expect(root().dataset.brixTableDensity).toBe('dense');
+            expect(error).not.toHaveBeenCalled();
+            error.mockRestore();
+        });
+    });
+
+    describe('the themes it is given', () => {
+        // A radiogroup owning no radio is an ARIA violation, and a row whose heading
+        // explains an empty box is worse than no row.
+        it('leaves the theme group out when nothing is left to offer', () => {
+            for (const themes of [[], ['', '   ']]) {
+                const picker = mountPicker({ themes });
+
+                expect(
+                    picker
+                        .findAll('[role="radiogroup"]')
+                        .map((group) => group.attributes('aria-label')),
+                ).toEqual(['Mode', 'Table density', 'Page density']);
+                expect(picker.find('[data-testid="appearance-theme"]').exists()).toBe(false);
+                expect(picker.findAll('p').map((line) => line.text())).not.toContain(
+                    'The colour palette used across the whole application.',
+                );
+            }
+        });
+
+        it('names the panel on the trigger when there is no theme to name', () => {
+            const trigger = mountPicker({ themes: [], layout: 'popover' }).get(
+                '[data-testid="appearance-trigger"]',
+            );
+
+            // Not "Appearance settings: " with a stranded colon, and no aria-label at
+            // all, so the accessible name is the visible word.
+            expect(trigger.text()).toBe('Appearance');
+            expect(trigger.attributes('aria-label')).toBeUndefined();
+        });
+
+        it('trims the names, drops the blanks and offers each one once', () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const picker = mountPicker({
+                themes: ['graphite', '  ', 'graphite', ' kingfisher '],
+            });
+
+            expect(
+                picker
+                    .findAll('[data-testid^="appearance-theme-"]')
+                    .map((option) => option.attributes('data-testid')),
+            ).toEqual(['appearance-theme-graphite', 'appearance-theme-kingfisher']);
+            // A repeated name would be a repeated `data-testid` and a duplicate v-for key.
+            expect(warn).not.toHaveBeenCalled();
+            warn.mockRestore();
+        });
+    });
+
+    describe('labels and theme names', () => {
+        it('takes every word from the label contract', () => {
+            const Host = defineComponent({
+                setup() {
+                    provideUiLabels({
+                        appearanceTheme: 'Farbthema',
+                        appearanceTableDensityText: 'Wie viel Platz eine Tabellenzeile einnimmt.',
+                        appearanceDensityCompact: 'Kompakt',
+                    });
+
+                    return () => h(AppearancePicker, { themes: THEMES, storagePrefix: 'k' });
+                },
+            });
+            const text = mount(Host).text();
+
+            expect(text).toContain('Farbthema');
+            expect(text).toContain('Wie viel Platz eine Tabellenzeile einnimmt.');
+            expect(text).toContain('Kompakt');
+        });
+
+        it('ships the English defaults when nothing is provided', () => {
+            const text = mountPicker().text();
+
+            expect(text).toContain('Table density');
+            expect(text).toContain('How much room each table row takes.');
+            expect(text).toContain('Light');
+        });
+
+        // A theme name is the consumer's data, so it is derived, not translated.
+        it('derives a theme name from the name itself, past the label contract', () => {
+            const Host = defineComponent({
+                setup() {
+                    provideUiLabels({ appearanceTheme: 'Thema' });
+
+                    return () =>
+                        h(AppearancePicker, { themes: ['midnight-oil'], storagePrefix: 'k' });
+                },
+            });
+
+            expect(mount(Host).find('[data-testid="appearance-theme-midnight-oil"]').text()).toBe(
+                'Midnight-oil',
+            );
+        });
+
+        it('paints each theme swatch in the theme it offers, from the role token', () => {
+            const swatch = mountPicker()
+                .find('[data-testid="appearance-theme-kingfisher"]')
+                .find('[data-brix-theme]');
+
+            expect(swatch.attributes('data-brix-theme')).toBe('kingfisher');
+            expect(swatch.classes()).toContain('bg-[var(--primary)]');
+        });
+    });
+
+    describe('the controls', () => {
+        it('gives every control the appearance-<group>-<value> test id', () => {
+            const ids = mountPicker()
+                .findAll('[role="radio"]')
+                .map((option) => option.attributes('data-testid'));
+
+            expect(ids).toEqual([
+                'appearance-theme-graphite',
+                'appearance-theme-kingfisher',
+                'appearance-mode-light',
+                'appearance-mode-dark',
+                'appearance-mode-system',
+                'appearance-density-normal',
+                'appearance-density-compact',
+                'appearance-density-dense',
+                'appearance-page-density-normal',
+                'appearance-page-density-compact',
+                'appearance-page-density-dense',
+            ]);
+        });
+
+        it('names each group as a radiogroup', () => {
+            const groups = mountPicker().findAll('[role="radiogroup"]');
+
+            expect(groups.map((group) => group.attributes('aria-label'))).toEqual([
+                'Theme',
+                'Mode',
+                'Table density',
+                'Page density',
+            ]);
+        });
+
+        it('marks the unselected options aria-checked="false", not absent', () => {
+            const states = mountPicker()
+                .findAll('[data-testid^="appearance-density-"]')
+                .map((option) => option.attributes('aria-checked'));
+
+            expect(states).toEqual(['true', 'false', 'false']);
+        });
+
+        it('fills the selected segment and mutes the rest', async () => {
+            const picker = mountPicker();
+            const normal = picker.find('[data-testid="appearance-density-normal"]');
+            const dense = picker.find('[data-testid="appearance-density-dense"]');
+
+            expect(normal.classes()).toContain('bg-primary');
+            expect(normal.classes()).toContain('text-primary-foreground');
+            expect(dense.classes()).toContain('text-muted-foreground');
+
+            await dense.trigger('click');
+
+            expect(dense.classes()).toContain('bg-primary');
+            expect(normal.classes()).toContain('text-muted-foreground');
+        });
+
+        it('keeps one tab stop per group, on the checked option', async () => {
+            const picker = mountPicker();
+            const stops = () =>
+                picker
+                    .findAll('[data-testid^="appearance-density-"]')
+                    .map((option) => option.attributes('tabindex'));
+
+            expect(stops()).toEqual(['0', '-1', '-1']);
+
+            await picker.find('[data-testid="appearance-density-dense"]').trigger('click');
+
+            expect(stops()).toEqual(['-1', '-1', '0']);
+        });
+
+        it('keeps the group reachable when nothing in it is checked', () => {
+            root().dataset.brixTheme = 'noix';
+            const stops = mountPicker()
+                .findAll('[data-testid^="appearance-theme-"]')
+                .map((option) => option.attributes('tabindex'));
+
+            expect(stops).toEqual(['0', '-1']);
+        });
+    });
+
+    describe('the keyboard', () => {
+        it('moves the selection with the arrow keys, and wraps', async () => {
+            const picker = mountPicker({}, { attachTo: document.body });
+            const group = picker.find('[data-testid="appearance-density"]');
+
+            await group.trigger('keydown', { key: 'ArrowRight' });
+            expect(root().dataset.brixTableDensity).toBe('compact');
+            expect(document.activeElement).toBe(
+                picker.find('[data-testid="appearance-density-compact"]').element,
+            );
+
+            await group.trigger('keydown', { key: 'ArrowRight' });
+            await group.trigger('keydown', { key: 'ArrowRight' });
+            expect(root().dataset.brixTableDensity).toBeUndefined();
+            expect(localStorage.getItem('k.tableDensity')).toBe('normal');
+
+            await group.trigger('keydown', { key: 'ArrowLeft' });
+            expect(root().dataset.brixTableDensity).toBe('dense');
+        });
+
+        it('jumps to the ends with Home and End', async () => {
+            const picker = mountPicker();
+            const group = picker.find('[data-testid="appearance-page-density"]');
+
+            await group.trigger('keydown', { key: 'End' });
+            expect(root().dataset.brixPageDensity).toBe('dense');
+
+            await group.trigger('keydown', { key: 'Home' });
+            expect(root().dataset.brixPageDensity).toBeUndefined();
+        });
+
+        it('leaves other keys to the page', async () => {
+            const picker = mountPicker();
+            await picker
+                .find('[data-testid="appearance-density"]')
+                .trigger('keydown', { key: 'Tab' });
+
+            expect(root().dataset.brixTableDensity).toBeUndefined();
+            expect(localStorage.length).toBe(0);
+        });
+    });
+
+    describe('the layouts', () => {
+        it('is the rows layout unless asked otherwise', () => {
+            const picker = mountPicker();
+
+            expect(picker.attributes('data-layout')).toBe('rows');
+            expect(picker.find('[data-testid="appearance-trigger"]').exists()).toBe(false);
+            expect(picker.findAll('[role="radiogroup"]')).toHaveLength(4);
+        });
+
+        // A comment between the two layout branches would make the root a fragment, and a
+        // fragment root drops every attribute a consumer passes with only a dev warning.
+        it('has one root element in either layout, which takes what a consumer passes', () => {
+            for (const layout of ['rows', 'popover']) {
+                const picker = mountPicker({ layout }, { attrs: { id: 'look', class: 'mt-4' } });
+
+                expect(picker.attributes('data-layout')).toBe(layout);
+                expect(picker.attributes('id')).toBe('look');
+                expect(picker.classes()).toContain('mt-4');
+            }
+        });
+
+        it('explains every row in the rows layout', () => {
+            const picker = mountPicker();
+
+            expect(picker.findAll('p').map((line) => line.text())).toEqual([
+                'The colour palette used across the whole application.',
+                'Follow the system setting, or pin light or dark.',
+                'How much room each table row takes.',
+                'How tightly record and form pages are packed.',
+            ]);
+        });
+
+        it('shows only the trigger in the popover layout, naming the current theme', () => {
+            root().dataset.brixTheme = 'kingfisher';
+            const picker = mountPicker({ layout: 'popover' });
+            const trigger = picker.find('[data-testid="appearance-trigger"]');
+
+            expect(trigger.text()).toBe('Kingfisher');
+            // The visible text is the theme name, so the accessible name has to contain
+            // it (WCAG 2.5.3) — hence a template, not a plain name.
+            expect(trigger.attributes('aria-label')).toBe('Appearance settings: Kingfisher');
+            expect(trigger.attributes('aria-label')).toContain(trigger.text());
+            expect(trigger.attributes('aria-haspopup')).toBe('dialog');
+            expect(trigger.attributes('aria-expanded')).toBe('false');
+            expect(picker.find('[data-testid="appearance-panel"]').exists()).toBe(false);
+        });
+
+        it('opens a named panel with the same four groups, densities under one heading', async () => {
+            const picker = await mountOpen();
+            const panel = picker.find('[data-testid="appearance-panel"]');
+
+            expect(panel.attributes('role')).toBe('dialog');
+            expect(panel.attributes('aria-label')).toBe('Appearance');
+            expect(
+                picker.find('[data-testid="appearance-trigger"]').attributes('aria-expanded'),
+            ).toBe('true');
+            expect(panel.findAll('[role="radiogroup"]')).toHaveLength(4);
+            expect(panel.text()).toContain('Density');
+            expect(panel.text()).toContain('Tables');
+            expect(panel.text()).toContain('Pages');
+            // The one-line explanations belong to the rows layout.
+            expect(panel.text()).not.toContain('How much room each table row takes.');
+        });
+
+        it('applies a pick made in the panel', async () => {
+            const picker = await mountOpen();
+            await picker.find('[data-testid="appearance-density-compact"]').trigger('click');
+
+            expect(root().dataset.brixTableDensity).toBe('compact');
+            expect(picker.find('[data-testid="appearance-panel"]').exists()).toBe(true);
+        });
+
+        it('follows the theme on the trigger as it changes', async () => {
+            const picker = await mountOpen();
+            await picker.find('[data-testid="appearance-theme-kingfisher"]').trigger('click');
+
+            expect(picker.find('[data-testid="appearance-trigger"]').text()).toBe('Kingfisher');
+        });
+    });
+
+    // A panel pinned to the trigger's left edge runs off the right of the window when the
+    // trigger sits at the right-hand end of a header, which is where an application's
+    // appearance control lives — 123px over, and a horizontal scrollbar on the whole
+    // document, measured at 1280px. The alignment is therefore a prop, not something a
+    // consumer reaches in and overrides.
+    describe('the panel alignment', () => {
+        it('lines the panel up with the start edge unless asked otherwise', async () => {
+            const picker = await mountOpen();
+            const panel = picker.get('[data-testid="appearance-panel"]');
+
+            expect(panel.attributes('data-align')).toBe('start');
+            expect(panel.classes()).toContain('left-0');
+            expect(panel.classes()).not.toContain('right-0');
+        });
+
+        it('lines it up with the end edge on align="end"', async () => {
+            const picker = mountPicker(
+                { layout: 'popover', align: 'end' },
+                { attachTo: document.body },
+            );
+            await picker.find('[data-testid="appearance-trigger"]').trigger('click');
+            const panel = picker.get('[data-testid="appearance-panel"]');
+
+            expect(panel.attributes('data-align')).toBe('end');
+            expect(panel.classes()).toContain('right-0');
+            expect(panel.classes()).not.toContain('left-0');
+        });
+    });
+
+    // A `full` group splits its row evenly, so each option gets the same width whatever
+    // its label needs. In the panel that is 73px, and a glyph plus its gap took 18 of
+    // them — enough to leave "Compact" rendered as "Comp…" at every window size, which
+    // tells a reader nothing if they do not already know the three steps.
+    describe('the density labels', () => {
+        it('draws no glyph in the panel density rows, so the words have the room', async () => {
+            const picker = await mountOpen();
+            const panel = picker.get('[data-testid="appearance-panel"]');
+            const glyphs = (group: string) =>
+                panel.get(`[data-testid="appearance-${group}"]`).findAll('svg').length;
+
+            expect(glyphs('density')).toBe(0);
+            expect(glyphs('page-density')).toBe(0);
+            // The mode glyphs are three different pictures and stay.
+            expect(glyphs('mode')).toBeGreaterThan(0);
+            expect(panel.get('[data-testid="appearance-density-compact"]').text()).toBe('Compact');
+        });
+
+        it('keeps them in the rows layout, which has the room', () => {
+            const picker = mountPicker();
+
+            expect(
+                picker.get('[data-testid="appearance-density"]').findAll('svg').length,
+            ).toBeGreaterThan(0);
+        });
+
+        // Three theme names side by side are wider than a settings card on a 375px
+        // screen. Wrapping keeps every label whole; `w-fit` alone pushed the page out to
+        // 403px and gave it a horizontal scrollbar.
+        it('wraps a group that does not fit rather than pushing the page sideways', () => {
+            const picker = mountPicker();
+
+            expect(picker.get('[data-testid="appearance-theme"]').classes()).toContain('flex-wrap');
+        });
+    });
+
+    // The last 18 pixels the theme names needed. The selected segment is already filled,
+    // and `aria-checked` carries the same fact to assistive technology, so the check in
+    // the panel was a third telling of it — and it was the one costing "Kingfisher" its
+    // last three letters.
+    describe('the selected theme', () => {
+        const checkMarks = (scope: ReturnType<VueWrapper['get']>) =>
+            scope.findAll('[data-testid^="appearance-theme-"] svg').length;
+
+        it('is told by the fill alone in the panel, with no check beside the name', async () => {
+            root().dataset.brixTheme = 'kingfisher';
+            const picker = await mountOpen();
+            const panel = picker.get('[data-testid="appearance-panel"]');
+
+            expect(checkMarks(panel)).toBe(0);
+            expect(panel.get('[data-testid="appearance-theme-kingfisher"]').text()).toBe(
+                'Kingfisher',
+            );
+            // Dropping the picture must not drop the fact: both signals that remain are
+            // still there.
+            expect(
+                panel.get('[data-testid="appearance-theme-kingfisher"]').attributes('aria-checked'),
+            ).toBe('true');
+            expect(panel.get('[data-testid="appearance-theme-kingfisher"]').classes()).toContain(
+                'font-semibold',
+            );
+        });
+
+        it('keeps its check in the rows layout, which has the room', () => {
+            root().dataset.brixTheme = 'kingfisher';
+            const picker = mountPicker();
+
+            expect(checkMarks(picker.get('[data-testid="appearance-theme"]'))).toBeGreaterThan(0);
+        });
+    });
+
+    describe('the popover', () => {
+        it('closes on a second press of the trigger', async () => {
+            const picker = await mountOpen();
+            await picker.find('[data-testid="appearance-trigger"]').trigger('click');
+
+            expect(picker.find('[data-testid="appearance-panel"]').exists()).toBe(false);
+        });
+
+        it('closes on Escape and gives focus back to the trigger', async () => {
+            const picker = await mountOpen();
+            const option = picker.find('[data-testid="appearance-theme-graphite"]');
+            (option.element as HTMLElement).focus();
+
+            await option.trigger('keydown', { key: 'Escape' });
+
+            expect(picker.find('[data-testid="appearance-panel"]').exists()).toBe(false);
+            expect(document.activeElement).toBe(
+                picker.find('[data-testid="appearance-trigger"]').element,
+            );
+        });
+
+        it('closes on a press outside', async () => {
+            const picker = await mountOpen();
+            document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+            await nextTick();
+
+            expect(picker.find('[data-testid="appearance-panel"]').exists()).toBe(false);
+        });
+
+        // jsdom does not perform the browser's own focus-on-mousedown, so the order is
+        // modelled by hand, and in the real order: `pointerdown` first, which is where
+        // this component listens, and the focus move after it. The assertion between the
+        // two is the one that bites — a close that grabbed focus would be holding it.
+        it('keeps focus where the outside press landed', async () => {
+            const picker = await mountOpen();
+            const outside = document.createElement('button');
+            document.body.append(outside);
+
+            outside.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+            expect(document.activeElement).toBe(document.body);
+
+            outside.focus();
+            await nextTick();
+
+            expect(picker.find('[data-testid="appearance-panel"]').exists()).toBe(false);
+            expect(document.activeElement).toBe(outside);
+            outside.remove();
+        });
+
+        // The real order needs no modelling here: the press lands on something that takes
+        // no focus, so focus is still inside the panel when `pointerdown` arrives and the
+        // panel is about to be removed from under it. The trigger is where focus belongs.
+        it('rescues focus from the panel it closes', async () => {
+            const picker = await mountOpen();
+            (
+                picker.find('[data-testid="appearance-theme-graphite"]').element as HTMLElement
+            ).focus();
+
+            document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+            await nextTick();
+
+            expect(document.activeElement).toBe(
+                picker.find('[data-testid="appearance-trigger"]').element,
+            );
+        });
+
+        it('keeps the Escape that closed it from reaching an enclosing dialog', async () => {
+            const outer = vi.fn();
+            const Host = defineComponent({
+                setup() {
+                    return () =>
+                        h('div', { onKeydown: outer }, [
+                            h(AppearancePicker, {
+                                themes: THEMES,
+                                storagePrefix: 'k',
+                                layout: 'popover',
+                            }),
+                        ]);
+                },
+            });
+            const host = mount(Host, { attachTo: document.body });
+            const trigger = host.get('[data-testid="appearance-trigger"]');
+
+            await trigger.trigger('click');
+            await trigger.trigger('keydown', { key: 'Escape' });
+
+            expect(host.find('[data-testid="appearance-panel"]').exists()).toBe(false);
+            expect(outer).not.toHaveBeenCalled();
+
+            // A closed picker has no business swallowing Escape.
+            await trigger.trigger('keydown', { key: 'Escape' });
+
+            expect(outer).toHaveBeenCalledTimes(1);
+        });
+
+        it('stays open for a press inside it', async () => {
+            const picker = await mountOpen();
+            picker
+                .find('[data-testid="appearance-panel"]')
+                .element.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+            await nextTick();
+
+            expect(picker.find('[data-testid="appearance-panel"]').exists()).toBe(true);
+        });
+
+        it('stops listening for outside presses once it is closed', async () => {
+            const picker = await mountOpen();
+            const add = vi.spyOn(document, 'addEventListener');
+            const remove = vi.spyOn(document, 'removeEventListener');
+
+            await picker.find('[data-testid="appearance-trigger"]').trigger('click');
+            expect(remove).toHaveBeenCalledWith('pointerdown', expect.any(Function), true);
+
+            // And a press after closing cannot reach a stale handler that re-closes or
+            // reopens anything.
+            document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+            await nextTick();
+            expect(picker.find('[data-testid="appearance-panel"]').exists()).toBe(false);
+            add.mockRestore();
+            remove.mockRestore();
+        });
+
+        it('takes its listener with it when unmounted while open', async () => {
+            const remove = vi.spyOn(document, 'removeEventListener');
+            const picker = await mountOpen();
+            picker.unmount();
+
+            expect(remove).toHaveBeenCalledWith('pointerdown', expect.any(Function), true);
+            remove.mockRestore();
+        });
+    });
+});

@@ -1,0 +1,112 @@
+<script setup lang="ts">
+import { Button, FormField, Input, Label, Switch } from '@noix/brix-vue';
+import { ref } from 'vue';
+import DemoBlock from '../components/DemoBlock.vue';
+import FamilyPage from '../components/FamilyPage.vue';
+
+const off = ref(false);
+const on = ref(true);
+const focusOn = ref(true);
+const small = ref(true);
+
+const remind = ref(true);
+const express = ref(false);
+const note = ref('');
+</script>
+
+<template>
+    <FamilyPage
+        family="switch"
+        crumb="Controls · Switch"
+        title="Switch"
+        lead="An on-or-off setting that takes effect as it is flipped. Picking items from a list, or
+              agreeing to something, stays a checkbox; a switch is for a single setting."
+    >
+        <template #variants>
+            <DemoBlock
+                title="Off and on, in both sizes"
+                note="The on track is `--primary`; the thumb on it is `--primary-foreground`, so in
+                      dark mode it is a light track with a dark thumb. The off track is
+                      `--muted-foreground`, and the off thumb is `--background`."
+            >
+                <div class="grid gap-4">
+                    <div class="flex items-center gap-6">
+                        <Switch v-model="off" aria-label="Off" />
+                        <Switch v-model="on" aria-label="On" />
+                        <span class="text-muted-foreground text-xs">size="default" — 36 by 20</span>
+                    </div>
+                    <div class="flex items-center gap-6">
+                        <Switch v-model="off" size="sm" aria-label="Off, small" />
+                        <Switch v-model="small" size="sm" aria-label="On, small" />
+                        <span class="text-muted-foreground text-xs">size="sm" — 28 by 16</span>
+                    </div>
+                </div>
+            </DemoBlock>
+        </template>
+
+        <template #states>
+            <DemoBlock
+                title="Focus, disabled, and disabled and on"
+                note="Tab to the first two switches to see the ring. `--ring` is the same colour as the on
+                      track in most themes, so the ring sits 2px off the switch, on a gap of
+                      `--background`; the second switch is on so you can see it hold. A disabled switch
+                      fades to about half strength in either position."
+            >
+                <div class="grid max-w-sm gap-3">
+                    <Label>
+                        <Switch v-model="off" />
+                        Focus me with the Tab key
+                    </Label>
+                    <Label>
+                        <Switch v-model="focusOn" />
+                        Focus me too, I am already on
+                    </Label>
+                    <div class="flex items-center gap-2">
+                        <Switch id="switch-locked" :model-value="false" disabled class="peer" />
+                        <Label for="switch-locked">Workshop closed on Mondays</Label>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <Switch id="switch-locked-on" :model-value="true" disabled class="peer" />
+                        <Label for="switch-locked-on">Always remind on the day</Label>
+                    </div>
+                </div>
+            </DemoBlock>
+        </template>
+
+        <template #form>
+            <DemoBlock
+                title="A switch inside its label, among fields"
+                note="Wrapped by its label, the whole line toggles it. The second pairing is a form
+                      field that hands the switch its `id`, with the label above."
+            >
+                <div class="grid max-w-xl gap-3">
+                    <FormField v-slot="{ id }" label="Pick-up note">
+                        <Input :id="id" v-model="note" placeholder="Call before noon" />
+                    </FormField>
+                    <Label>
+                        <Switch v-model="remind" />
+                        Text the customer the day before
+                    </Label>
+                    <FormField v-slot="{ id }" label="Express service">
+                        <Switch :id="id" v-model="express" />
+                    </FormField>
+                    <div class="flex items-center gap-2">
+                        <Button>Save</Button>
+                        <Button variant="outline">Cancel</Button>
+                    </div>
+                </div>
+            </DemoBlock>
+        </template>
+
+        <template #usage>
+            <DemoBlock title="Usage">
+                <pre
+                    class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
+                ><code>&lt;Label&gt;
+    &lt;Switch v-model="remind" /&gt;
+    Text the customer the day before
+&lt;/Label&gt;</code></pre>
+            </DemoBlock>
+        </template>
+    </FamilyPage>
+</template>

@@ -1,0 +1,357 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import * as chart from './components/chart';
+import * as codeEditor from './components/code-editor';
+import * as commentComposer from './components/comments/composer';
+import * as datePicker from './components/date-picker';
+import * as dateRangePicker from './components/date-range-picker';
+import * as dateTimePicker from './components/date-time-picker';
+import * as imageCropDialog from './components/image-crop-dialog';
+import * as imageUpload from './components/image-upload';
+import * as richEditor from './components/rich-editor';
+import * as barrel from './index';
+
+// ADR 0014: a bundler resolves every import in the root barrel whether or not the consumer
+// renders the component, so a family behind an optional peer must stay off it.
+describe('the date picker door', () => {
+    it('exports exactly the three runtime names on its subpath, and the type is checked below', () => {
+        expect(Object.keys(datePicker).sort()).toEqual([
+            'DatePicker',
+            'UntilDatePicker',
+            'provideDateFieldGuard',
+        ]);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        expect(pkg.exports['./date-picker']).toBe('./src/components/date-picker/index.ts');
+    });
+
+    it('names the DateFieldGuard type in the door source', () => {
+        const source = readFileSync(resolve(__dirname, 'components/date-picker/index.ts'), 'utf8');
+        expect(source).toMatch(/export type \{ DateFieldGuard \}/);
+    });
+
+    it('is not reachable from the root barrel', () => {
+        const barrel = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        expect(barrel).not.toMatch(/date-?picker|date-?field|calendar-?panel|DatePicker/i);
+    });
+});
+
+describe('the date range picker door', () => {
+    it('exports exactly DateRangePicker on its subpath', () => {
+        expect(Object.keys(dateRangePicker)).toEqual(['DateRangePicker']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        expect(pkg.exports['./date-range-picker']).toBe(
+            './src/components/date-range-picker/index.ts',
+        );
+    });
+
+    it('is not reachable from the root barrel', () => {
+        const barrel = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        expect(barrel).not.toMatch(/date-?range-?picker/i);
+    });
+});
+
+describe('the date time picker door', () => {
+    it('exports exactly DateTimePicker on its subpath', () => {
+        expect(Object.keys(dateTimePicker)).toEqual(['DateTimePicker']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        expect(pkg.exports['./date-time-picker']).toBe(
+            './src/components/date-time-picker/index.ts',
+        );
+    });
+
+    it('is not reachable from the root barrel', () => {
+        const barrel = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        expect(barrel).not.toMatch(/date-?time-?picker/i);
+    });
+});
+
+// Unlike the date library, nothing else in the dependency tree pulls `cropperjs` in, so for
+// this family the optional peer means what it says: a consumer who never renders a cropper
+// installs none, and that only holds while the root barrel never names the family.
+describe('the image crop dialog door', () => {
+    it('exports exactly ImageCropDialog on its subpath', () => {
+        expect(Object.keys(imageCropDialog)).toEqual(['ImageCropDialog']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        expect(pkg.exports['./image-crop-dialog']).toBe(
+            './src/components/image-crop-dialog/index.ts',
+        );
+    });
+
+    // The spec: the crop types live in core and are re-exported here for convenience. As types
+    // only — a value re-exported from this door would pull `cropperjs` into a consumer that has
+    // none, which is the whole reason the family sits behind a door.
+    it('names the crop types in the door source, and re-exports no value from core', () => {
+        const source = readFileSync(
+            resolve(__dirname, 'components/image-crop-dialog/index.ts'),
+            'utf8',
+        );
+        for (const name of [
+            'CropRatio',
+            'CropRect',
+            'CropResult',
+            'CropSelection',
+            'CropVariant',
+        ]) {
+            expect(source).toMatch(new RegExp(`^\\s*${name},$`, 'm'));
+        }
+        expect(source).toMatch(/export type \{[^}]*\} from '@noix\/brix-core'/);
+        expect(source).not.toMatch(/^export \{[^}]*\} from '@noix\/brix-core'/m);
+    });
+
+    it('declares the cropper as an optional peer, and as a dev dependency for the suites', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        expect(pkg.peerDependencies.cropperjs).toBe('^2.3.1');
+        expect(pkg.peerDependenciesMeta.cropperjs).toEqual({ optional: true });
+        expect(pkg.devDependencies.cropperjs).toBeDefined();
+        // And nowhere a consumer would have to install it.
+        expect(pkg.dependencies.cropperjs).toBeUndefined();
+    });
+
+    it('is not reachable from the root barrel', () => {
+        const barrel = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        expect(barrel).not.toMatch(/image-?crop-?dialog|cropperjs/i);
+    });
+});
+
+// The eighth door (ADR 0014, amended 2026-11-27). The upload carries no library of its own, but
+// it statically imports the crop dialog, so a consumer who reached it through the barrel would
+// pull `cropperjs` into their build anyway.
+describe('the image upload door', () => {
+    it('exports exactly ImageUpload on its subpath', () => {
+        expect(Object.keys(imageUpload)).toEqual(['ImageUpload']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        expect(pkg.exports['./image-upload']).toBe('./src/components/image-upload/index.ts');
+    });
+
+    it('imports the crop dialog by relative path, which is why it is behind a door', () => {
+        const source = readFileSync(
+            resolve(__dirname, 'components/image-upload/ImageUpload.vue'),
+            'utf8',
+        );
+        expect(source).toMatch(/from '\.\.\/image-crop-dialog'/);
+    });
+
+    it('is not reachable from the root barrel', () => {
+        const barrel = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        expect(barrel).not.toMatch(/image-?upload|image-?crop-?dialog|cropperjs/i);
+    });
+});
+
+// The chart door carries `chart.js` and `vue-chartjs`, and one thing the others do not: a value
+// that is not a component. `SERIES_ROLES` is the five categorical role names, and a consumer
+// drawing a legend swatch outside the canvas needs them — retyping them one package out is the
+// drift the contract check inside this package exists to stop.
+describe('the chart door', () => {
+    it('exports the two charts and the series role names, and nothing else', () => {
+        expect(Object.keys(chart).sort()).toEqual(['BarChart', 'SERIES_ROLES', 'StackedBarChart']);
+    });
+
+    it("lets the five role names out in the contract's own order", () => {
+        expect([...chart.SERIES_ROLES]).toEqual([
+            '--series-1',
+            '--series-2',
+            '--series-3',
+            '--series-4',
+            '--series-5',
+        ]);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        expect(pkg.exports['./chart']).toBe('./src/components/chart/index.ts');
+    });
+
+    it('declares both chart libraries as optional peers', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        for (const name of ['chart.js', 'vue-chartjs']) {
+            expect(pkg.peerDependencies[name]).toBeDefined();
+            expect(pkg.peerDependenciesMeta[name]).toEqual({ optional: true });
+            expect(pkg.dependencies[name]).toBeUndefined();
+        }
+    });
+
+    it('is not reachable from the root barrel', () => {
+        const barrel = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        expect(barrel).not.toMatch(/chart|series/i);
+    });
+});
+
+// The code editor's door carries five libraries, and lets out two values that are not
+// components: the eight syntax role names and the extension built from them, for the reason the
+// chart door lets out `SERIES_ROLES` — a consumer colouring a legend, a diff or a token chip to
+// match otherwise retypes the eight one package out.
+describe('the code editor door', () => {
+    it('exports the editor, the role names and the extension, and nothing else', () => {
+        // `SyntaxRoleNames` is a type and leaves no runtime name behind.
+        expect(Object.keys(codeEditor).sort()).toEqual([
+            'CodeEditor',
+            'SYNTAX_ROLES',
+            'syntaxHighlighting',
+        ]);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        expect(pkg.exports['./code-editor']).toBe('./src/components/code-editor/index.ts');
+    });
+
+    it('declares all five editor libraries as optional peers, and as dev dependencies', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        for (const name of [
+            'codemirror',
+            '@codemirror/state',
+            '@codemirror/view',
+            '@codemirror/language',
+            '@lezer/highlight',
+        ]) {
+            expect(pkg.peerDependencies[name], name).toBeDefined();
+            expect(pkg.peerDependenciesMeta[name], name).toEqual({ optional: true });
+            // The suites need them, and a consumer who renders no editor must not.
+            expect(pkg.devDependencies[name], name).toBeDefined();
+            expect(pkg.dependencies[name], name).toBeUndefined();
+        }
+    });
+
+    // A grammar is a development dependency of this package and nothing else: the component
+    // takes its languages through `extensions`, which is what keeps every grammar out of a
+    // consumer's install. A grammar that reached `peerDependencies` would undo the prop.
+    it('keeps the suite’s grammar out of the peers', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        expect(pkg.devDependencies['@codemirror/lang-html']).toBeDefined();
+        expect(pkg.peerDependencies['@codemirror/lang-html']).toBeUndefined();
+        expect(pkg.dependencies['@codemirror/lang-html']).toBeUndefined();
+    });
+
+    it('is not reachable from the root barrel', () => {
+        const barrel = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        // Not a pattern built on "syntax": it would read as if it were about the roles, and it
+        // would miss a bare `codemirror` import.
+        expect(barrel).not.toMatch(/code-?editor|codemirror|@lezer/i);
+    });
+});
+
+// The rich editor's door carries three libraries, and nothing but the editor leaves through it:
+// the link dialog is how this family asks for a URL and reaches the libraries through its
+// sibling, so publishing it would publish a second way in.
+describe('the rich editor door', () => {
+    it('exports exactly RichEditor on its subpath', () => {
+        expect(Object.keys(richEditor)).toEqual(['RichEditor']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        expect(pkg.exports['./rich-editor']).toBe('./src/components/rich-editor/index.ts');
+    });
+
+    it('declares all three editor libraries as optional peers, and as dev dependencies', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        for (const name of ['@tiptap/vue-3', '@tiptap/starter-kit', '@tiptap/extension-link']) {
+            expect(pkg.peerDependencies[name], name).toBeDefined();
+            expect(pkg.peerDependenciesMeta[name], name).toEqual({ optional: true });
+            // The suites need them, and a consumer who renders no editor must not.
+            expect(pkg.devDependencies[name], name).toBeDefined();
+            expect(pkg.dependencies[name], name).toBeUndefined();
+        }
+    });
+
+    it('is not reachable from the root barrel', () => {
+        const barrel = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        expect(barrel).not.toMatch(/rich-?editor|tiptap/i);
+    });
+});
+
+describe('the comment composer door', () => {
+    it('exports exactly CommentComposer on its subpath', () => {
+        expect(Object.keys(commentComposer)).toEqual(['CommentComposer']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        expect(pkg.exports['./comment-composer']).toBe('./src/components/comments/composer.ts');
+    });
+
+    /**
+     * The one door that declares NO optional peer of its own. It is behind a door for what it
+     * IMPORTS — a family whose peers are the three editor packages — so a `peerDependencies`
+     * entry here would claim a dependency this module does not have. The door's necessity is
+     * proven on the module graph by `pnpm proof` instead, and measured: exporting the composer
+     * from the root barrel reddens that gate.
+     */
+    it('declares no optional peer of its own, because it carries no library', () => {
+        const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8'));
+        const source = readFileSync(
+            resolve(__dirname, 'components/comments/CommentComposer.vue'),
+            'utf8',
+        );
+
+        // What makes the door necessary: it reaches the editor family, and nothing else.
+        expect(source).toMatch(/from '\.\.\/rich-editor'/);
+
+        // The optional-peer set, frozen whole. "This door declares no peer of its own" is not
+        // expressible per door — `package.json` is package-wide, and the three tiptap packages
+        // this composer reaches transitively are already declared by the editor's door. What IS
+        // expressible is that opening this door added NOTHING to the set, and only an exact set
+        // says it: a loop asking that no peer name contains "comment" could not fail, since no
+        // library this family could plausibly declare is named that, so the mistake it was
+        // written to catch passed it.
+        expect(Object.keys(pkg.peerDependenciesMeta ?? {}).sort()).toEqual([
+            '@codemirror/language',
+            '@codemirror/state',
+            '@codemirror/view',
+            '@internationalized/date',
+            '@lezer/highlight',
+            '@tiptap/extension-link',
+            '@tiptap/starter-kit',
+            '@tiptap/vue-3',
+            'chart.js',
+            'codemirror',
+            'cropperjs',
+            'vue-chartjs',
+        ]);
+    });
+
+    /**
+     * By KEY, not by grepping `index.ts` as text. The text check is kept below because it names
+     * the mistake precisely, but it only reads one file: adding
+     * `export { default as CommentComposer } from './CommentComposer.vue'` to
+     * `components/comments/index.ts` re-opens the door — the root barrel then reaches the editor
+     * family and its three peers — while `index.ts`'s own text is untouched. Every step CI runs
+     * stays green on that; only `pnpm proof`'s module graph sees it, and that runs on release.
+     * This assertion sees it, because it asks the built namespace what it actually exports.
+     */
+    it('is not reachable from the root barrel, by key', () => {
+        expect(Object.keys(barrel)).not.toContain('CommentComposer');
+        expect('CommentComposer' in barrel).toBe(false);
+    });
+
+    it('is not named in the root barrel’s own source either', () => {
+        const source = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        expect(source).not.toMatch(/comment-?composer|CommentComposer/i);
+    });
+
+    /**
+     * Its two siblings ARE in the barrel, which is the other half of the rule: a family is
+     * behind a door only for what its own graph reaches, never because a neighbour is.
+     */
+    it('leaves the message and the thread in the root barrel', () => {
+        const barrel = readFileSync(resolve(__dirname, 'index.ts'), 'utf8');
+        expect(barrel).toMatch(/CommentMessage/);
+        expect(barrel).toMatch(/CommentThread/);
+    });
+});

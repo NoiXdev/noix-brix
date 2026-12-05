@@ -1,0 +1,212 @@
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
+import { Comment, h } from 'vue';
+import FrameSidebar from './FrameSidebar.vue';
+
+const ROOT = '[data-slot="frame-sidebar"]';
+const BAR = '[data-slot="frame-bar"]';
+const NAV = '[data-slot="frame-nav"]';
+const CONTENT = '[data-slot="frame-content"]';
+const FOOTER = '[data-slot="frame-footer"]';
+
+const full = () =>
+    mount(FrameSidebar, {
+        slots: {
+            bar: () => h('p', 'Bar'),
+            nav: () => h('p', 'Nav'),
+            default: () => h('p', 'Content'),
+            footer: () => h('p', 'Footer'),
+        },
+    });
+
+const el = (wrapper: ReturnType<typeof full>, selector: string) =>
+    wrapper.find(selector).element as HTMLElement;
+
+describe('FrameSidebar', () => {
+    // Class-name assertions, not measurements: jsdom resolves no flex, overflow or percentage
+    // basis. What measures the layout is the browser reading recorded in docs/design/README.md,
+    // section "what the shipped `FrameSidebar` is measured to do".
+    it('renders the three regions in order, each with its content', () => {
+        // Reddened by: dropping a slot outlet, or reordering the regions.
+        const wrapper = full();
+        const root = el(wrapper, ROOT);
+        expect(root.firstElementChild?.matches(BAR)).toBe(true);
+        expect(el(wrapper, BAR).textContent).toBe('Bar');
+        expect(el(wrapper, NAV).textContent).toBe('Nav');
+        expect(el(wrapper, CONTENT).textContent).toBe('Content');
+        expect(el(wrapper, NAV).nextElementSibling).toBe(el(wrapper, CONTENT));
+    });
+
+    it('renders the footer as the last child of the root, outside the body row', () => {
+        // Reddened by: moving the footer inside the body row, or ahead of it.
+        const wrapper = full();
+        const root = el(wrapper, ROOT);
+        const body = el(wrapper, NAV).parentElement as HTMLElement;
+        expect(el(wrapper, FOOTER).textContent).toBe('Footer');
+        expect(root.lastElementChild).toBe(el(wrapper, FOOTER));
+        expect(el(wrapper, FOOTER).parentElement).toBe(root);
+        expect(body.contains(el(wrapper, FOOTER))).toBe(false);
+        expect(body.nextElementSibling).toBe(el(wrapper, FOOTER));
+    });
+
+    it('renders no footer element at all when the footer slot is absent', () => {
+        // Reddened by: rendering the footer wrapper unconditionally.
+        const wrapper = mount(FrameSidebar, {
+            slots: { bar: () => h('p', 'Bar'), default: () => h('p', 'Content') },
+        });
+        expect(wrapper.find(FOOTER).exists()).toBe(false);
+        expect(wrapper.find(CONTENT).exists()).toBe(true);
+    });
+
+    it('treats a footer slot that renders nothing as absent', () => {
+        // Reddened by: replacing hasContent(slots.footer) with a bare slots.footer check.
+        const wrapper = mount(FrameSidebar, {
+            slots: { default: () => h('p', 'Content'), footer: () => [h(Comment), ' '] },
+        });
+        expect(wrapper.find(FOOTER).exists()).toBe(false);
+    });
+
+    it('gives the footer the record’s top border, ground, padding and type, and keeps it', () => {
+        // Reddened by: changing 9px/14px/11px, the border or ground role, the 14px gap
+        // (gap-3.5), flex, text-muted-foreground, or dropping shrink-0.
+        const footer = el(full(), FOOTER);
+        expect(footer.className).toMatch(/(^|\s)border-t(\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)border-border(\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)bg-card(\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)py-\[9px\](\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)px-3\.5(\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)text-\[11px\](\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)flex(\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)gap-3\.5(\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)text-muted-foreground(\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)shrink-0(\s|$)/);
+    });
+
+    it('renders no content element at all when the default slot is absent', () => {
+        // Reddened by: rendering the content wrapper unconditionally.
+        const wrapper = mount(FrameSidebar, {
+            slots: { bar: () => h('p', 'Bar'), nav: () => h('p', 'Nav') },
+        });
+        expect(wrapper.find(CONTENT).exists()).toBe(false);
+        expect(wrapper.find(NAV).exists()).toBe(true);
+    });
+
+    it('renders no bar element at all when the bar slot is absent', () => {
+        // Reddened by: rendering the bar wrapper unconditionally.
+        const wrapper = mount(FrameSidebar, {
+            slots: { nav: () => h('p', 'Nav'), default: () => h('p', 'Content') },
+        });
+        expect(wrapper.find(BAR).exists()).toBe(false);
+        expect(wrapper.find(NAV).exists()).toBe(true);
+    });
+
+    it('renders no nav element at all when the nav slot is absent', () => {
+        // Reddened by: rendering the nav wrapper unconditionally.
+        const wrapper = mount(FrameSidebar, {
+            slots: { bar: () => h('p', 'Bar'), default: () => h('p', 'Content') },
+        });
+        expect(wrapper.find(NAV).exists()).toBe(false);
+        expect(wrapper.find(BAR).exists()).toBe(true);
+        expect(wrapper.find(CONTENT).text()).toBe('Content');
+    });
+
+    it('treats a bar slot that renders nothing as absent', () => {
+        // "Renders nothing" means a slot whose vnodes are only comments or whitespace, which
+        // is what a false v-if inside the slot yields. A component that renders nothing is NOT
+        // covered: hasContent judges vnodes before any component has rendered.
+        // Reddened by: replacing hasContent(slots.bar) with a bare slots.bar check.
+        const wrapper = mount(FrameSidebar, {
+            slots: {
+                bar: () => [h(Comment), ' '],
+                nav: () => h('p', 'Nav'),
+                default: () => h('p', 'Content'),
+            },
+        });
+        expect(wrapper.find(BAR).exists()).toBe(false);
+    });
+
+    it('gives the content region the only scroll, and clips the frame', () => {
+        const wrapper = full();
+        const root = el(wrapper, ROOT);
+        const content = el(wrapper, CONTENT);
+        expect(root.className).toMatch(/(^|\s)overflow-hidden(\s|$)/);
+        expect(content.className).toMatch(/(^|\s)overflow-y-auto(\s|$)/);
+        expect(el(wrapper, BAR).className).not.toMatch(/overflow-y-auto/);
+        // The column owns its scroll (navSidebarClass), so the frame must not add one here.
+        expect(el(wrapper, NAV).className).not.toMatch(/overflow-y-auto/);
+    });
+
+    it('lets the body shrink below its content so the content region can scroll', () => {
+        // Reddened by: removing min-h-0 from the body, a flex item of a column root.
+        const wrapper = full();
+        const body = el(wrapper, NAV).parentElement as HTMLElement;
+        expect(body).not.toBe(el(wrapper, ROOT));
+        expect(body.className).toMatch(/(^|\s)min-h-0(\s|$)/);
+        expect(body.className).toMatch(/(^|\s)flex-1(\s|$)/);
+        expect(body.contains(el(wrapper, CONTENT))).toBe(true);
+    });
+
+    it('lays the nav region out as a grid so its column gets a definite height', () => {
+        // Reddened by: removing grid from the nav region (a long column then keeps its natural
+        // height, spills past the region and never scrolls), or turning it back into flex,
+        // which lays several root nodes of the slot side by side.
+        const className = el(full(), NAV).className;
+        expect(className).toMatch(/(^|\s)grid(\s|$)/);
+        expect(className).not.toMatch(/(^|[\s:])(inline-)?flex(\s|$)/);
+    });
+
+    it('lets the content region take the width the nav leaves', () => {
+        // Reddened by: removing flex-1 from the content region, which then hugs its content.
+        expect(el(full(), CONTENT).className).toMatch(/(^|\s)flex-1(\s|$)/);
+    });
+
+    it('keeps the bar and the nav from shrinking', () => {
+        // Reddened by: removing shrink-0 from either region.
+        const wrapper = full();
+        expect(el(wrapper, BAR).className).toMatch(/(^|\s)shrink-0(\s|$)/);
+        expect(el(wrapper, NAV).className).toMatch(/(^|\s)shrink-0(\s|$)/);
+    });
+
+    it('declares no width on the nav region, because the column owns it', () => {
+        // Reddened by: adding w-*, min-w-*, max-w-*, basis-* or size-* to the nav region.
+        const nav = el(full(), NAV);
+        expect(nav.className).not.toMatch(/(^|[\s:])(w|min-w|max-w|basis|size)-/);
+    });
+
+    it("takes the height it is given rather than the viewport's", () => {
+        const root = el(full(), ROOT);
+        expect(root.className).toMatch(/(^|\s)h-full(\s|$)/);
+        expect(root.className).not.toMatch(/h-dvh|h-screen/);
+    });
+
+    it('carries the record padding on the content region only', () => {
+        // Reddened by: changing any of 18/20/24, or moving the padding to the body.
+        const wrapper = full();
+        const content = el(wrapper, CONTENT);
+        expect(content.className).toMatch(/(^|\s)pt-\[18px\](\s|$)/);
+        expect(content.className).toMatch(/(^|\s)px-5(\s|$)/);
+        expect(content.className).toMatch(/(^|\s)pb-6(\s|$)/);
+        expect(el(wrapper, NAV).className).not.toMatch(/(^|\s)p[xytb]?-/);
+    });
+
+    it('uses logical padding and no physical edge', () => {
+        // Reddened by: adding pl-/pr-/ml-/mr-/left-/right-/border-l/border-r to any region.
+        const wrapper = full();
+        for (const selector of [ROOT, BAR, NAV, CONTENT]) {
+            expect(el(wrapper, selector).className).not.toMatch(
+                /(^|[\s:])(-?)(pl|pr|ml|mr|left|right|border-l|border-r|text-left|text-right)(-|\s|$)/,
+            );
+        }
+    });
+
+    it('merges a consumer class onto the root', () => {
+        // Reddened by: ignoring the class prop, or letting it replace the base classes.
+        const wrapper = mount(FrameSidebar, {
+            props: { class: 'bg-surface' },
+            slots: { default: () => h('p', 'Content') },
+        });
+        const root = wrapper.find(ROOT).element as HTMLElement;
+        expect(root.className).toMatch(/(^|\s)bg-surface(\s|$)/);
+        expect(root.className).toMatch(/(^|\s)h-full(\s|$)/);
+    });
+});

@@ -1,0 +1,82 @@
+/* The Tailwind source declaration for this package.
+
+   Tailwind v4 scans the tree of the application it runs in and stops there, so it never
+   reaches an installed package. Any class that exists only inside a component here — a
+   dialog overlay's `fixed`/`z-50`, the brand button's gradient — would therefore never
+   compile in a consuming application, silently: the markup ships, the rule does not, and
+   nothing reports it.
+
+   The path below is relative to this file, which is the only form that holds in both
+   layouts. In this repository the components sit beside this stylesheet; under
+   `node_modules/@noix/brix-vue` they still do. A declaration in the tokens package instead
+   would have to name the distance between two packages, and that distance is not the
+   same in a workspace as it is in an install, so one of the two would be wrong — and a
+   wrong `@source` path fails as quietly as a missing one.
+
+   A consuming application imports this once, in the SAME stylesheet as the tokens and
+   a theme — all three lines in one file:
+
+       @import '@noix/brix-tokens';
+       @import '@noix/brix-tokens/themes/kingfisher.css';
+       @import '@noix/brix-vue/styles.css';
+
+   "Same file" is the part that is easy to get wrong, and getting it wrong fails exactly
+   as quietly as a missing declaration. This file holds no `@import 'tailwindcss'` of its
+   own, so `@source` below binds to the ONE compilation this file is imported into — and
+   that compilation is rooted at the APPLICATION'S entry stylesheet, the file handed to
+   Tailwind, not at the tokens package. The tokens package is where the recipe's
+   `@import 'tailwindcss'` happens to live, but it is an imported chunk like this one:
+   every import is flattened into the entry before anything compiles.
+
+   The measurement that shows this is the documented three-line layout itself, 57,808
+   bytes with every component class present: there the `@import 'tailwindcss'` sits
+   INSIDE the tokens chunk, this file is a sibling import in the same entry, and the
+   classes compile anyway — so the root is the entry that was handed to Tailwind and not
+   whichever imported file holds the tailwind import. A second row, an entry of
+   `@import 'tailwindcss'` plus this file alone with no tokens package in the graph at
+   all (29,644 bytes, the brand gradient and `group/button` present), shows the weaker
+   thing: what `@source` needs is a Tailwind compilation to join rather than that
+   particular package. On its own that row cannot separate the two claims, because in it
+   the entry IS the file holding the import.
+
+   Imported as its own root instead (three separate `import` lines in a bundler entry
+   such as `main.ts`, say, which is three CSS roots and not one), this file compiles to
+   nothing at all: the tokens and the theme still load, the page still has colours, and
+   every class that exists only inside a component here is silently dropped. Measured in
+   a real application: 16 kB of component CSS gone, the brand button left with no
+   gradient and no shadow, and a green build.
+
+   The obvious guard — starting this file with its own `@import 'tailwindcss'`, so that
+   importing it alone produced a fat stylesheet rather than an empty one — was measured
+   and rejected: in the documented one-file layout it emits the preflight and the layer
+   declaration a second time, +4,094 bytes for 399 selectors before and 399 after — not
+   one new selector. The rejection is that byte count and nothing more.
+   Trading a silent loss for an unconditional duplication, in the configuration
+   everybody uses, is the worse deal. The documentation is the guard.
+*/
+@source './components';
+
+/* The declaration above hands a whole directory to the scanner, and the suites sit in it:
+   a fixture class in a test — `h-14`, a caller-override string — would compile into the
+   stylesheet of whoever imports this file, where nothing uses it. In this workspace that
+   is the playground, measurably (any file in `./components`, test or not, is scanned);
+   the published tarball leaves the suites out through the package's `files` field, so
+   there the exclusion is belt and braces — and it is what keeps the two layouts the same
+   if that ever changes. */
+@source not './components/**/*.test.ts';
+
+/* The data table's reload bar: a third-width bar sweeps across its track. Declared here, with
+   the `@source` above, because the class that uses it lives only inside a component and a
+   consuming application's own theme cannot be expected to carry it. */
+@theme {
+    --animate-table-progress: table-progress 1.1s ease-in-out infinite;
+
+    @keyframes table-progress {
+        from {
+            transform: translateX(-100%);
+        }
+        to {
+            transform: translateX(300%);
+        }
+    }
+}

@@ -1,0 +1,25 @@
+/* The whole stylesheet of this application. It is the README's own snippet, which is one
+   of the things the playground exists to prove:
+
+   - `@noix/brix-tokens` brings Tailwind itself, the token contract, the density rules and
+     the Tailwind wiring. It ships no theme, on purpose.
+   - one import per theme offered in the appearance picker. All three are imported because
+     the picker offers all three; an application that only ever uses one imports one.
+   - `@noix/brix-vue/styles.css` is what makes the component package's classes compile: it
+     carries the `@source` declaration that points Tailwind's scanner at the components,
+     which the scanner would otherwise never reach inside node_modules.
+
+   `fonts.css` is a fourth line the README calls a shortcut rather than part of the
+   contract: the themes name Figtree in `--font-sans` and delivering it is the
+   application's job. Without it every theme falls back to the system sans and the type
+   on screen is not the type the themes describe — which would make this a poor place to
+   judge them. It is the only line here that reaches the network, and it has to come
+   FIRST: it contains a plain `@import url(…)`, and an `@import` is only valid before any
+   rule, so placed after the token package its one line is dropped and the webfont never
+   arrives (the build says so, but only as a warning). */
+@import '@noix/brix-tokens/fonts.css';
+@import '@noix/brix-tokens';
+@import '@noix/brix-tokens/themes/kingfisher.css';
+@import '@noix/brix-tokens/themes/graphite.css';
+@import '@noix/brix-tokens/themes/noix.css';
+@import '@noix/brix-vue/styles.css';

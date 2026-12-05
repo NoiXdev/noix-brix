@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import type { DropdownMenuGroupProps } from 'reka-ui';
+import { DropdownMenuGroup, useForwardProps } from 'reka-ui';
+
+/**
+ * A group of rows inside a `MenuContent`. Put a `MenuLabel` first inside it and the group is
+ * named by that heading (`role="group"`, `aria-labelledby`); a `MenuLabel` outside a group has
+ * no id and labels nothing, so the two are used together.
+ *
+ * This is a thin wrapper over the underlying library's group and exists so the package owns its
+ * own surface. It adds no styling and no behaviour; every prop passes through.
+ */
+const props = defineProps<DropdownMenuGroupProps>();
+
+const forwarded = useForwardProps(props);
+</script>
+
+<template>
+    <DropdownMenuGroup v-bind="forwarded">
+        <slot />
+    </DropdownMenuGroup>
+</template>

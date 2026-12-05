@@ -1,0 +1,468 @@
+import type { Extension } from '@codemirror/state';
+import { html } from '@codemirror/lang-html';
+import { EditorView, ViewPlugin } from '@codemirror/view';
+import { mount } from '@vue/test-utils';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createSSRApp, h } from 'vue';
+import { renderToString } from 'vue/server-renderer';
+import CodeEditor from './CodeEditor.vue';
+
+/**
+ * The grammar is a development dependency of this package and nothing else: the component takes
+ * its languages through the `extensions` prop, which is the reason no grammar is a peer. A suite
+ * still needs one to have a mark to measure.
+ */
+
+/**
+ * The real library, with one thing added: a count of the views built. Two cases turn on whether a
+ * view was CONSTRUCTED rather than on what it drew — a view built after the component went away
+ * is detached, so it appends nothing to the document and the DOM cannot tell. The subclass
+ * inherits every static the component uses (`theme`, `updateListener`, `lineWrapping`,
+ * `editable`), so nothing else about the suite changes.
+ */
+const { built } = vi.hoisted(() => ({ built: { count: 0 } }));
+vi.mock('codemirror', async (importOriginal) => {
+    const real = await importOriginal<typeof import('codemirror')>();
+    class CountingView extends real.EditorView {
+        constructor(...args: ConstructorParameters<typeof real.EditorView>) {
+            built.count += 1;
+            super(...args);
+        }
+    }
+    return { ...real, EditorView: CountingView };
+});
+
+const mounted: ReturnType<typeof mount>[] = [];
+function mountEditor(props: InstanceType<typeof CodeEditor>['$props']): ReturnType<typeof mount> {
+    const wrapper = mount(CodeEditor, { props, attachTo: document.body });
+    mounted.push(wrapper);
+    return wrapper;
+}
+
+/**
+ * The library is imported dynamically inside `onMounted`, so the view exists a few microtasks
+ * after `mount` returns. Waiting on a real timer rather than on `nextTick` is what lets those
+ * imports settle; polling for the content element is what keeps the wait from being a guess.
+ */
+async function flush(wrapper: ReturnType<typeof mount>): Promise<void> {
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+        if (wrapper.element.querySelector('.cm-content')) return;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    throw new Error('the editor never rendered its content element');
+}
+
+/** Drain the scheduler: a prop written from inside an event reaches the watch on a microtask. */
+function settle(): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+function contentElement(wrapper: ReturnType<typeof mount>): HTMLElement {
+    const content = wrapper.element.querySelector('.cm-content');
+    if (!(content instanceof HTMLElement)) throw new Error('the editor rendered no content');
+    return content;
+}
+
+function documentText(wrapper: ReturnType<typeof mount>): string {
+    return contentElement(wrapper).textContent ?? '';
+}
+
+/** The colour declared on every mark reading `text` — one value, or a throw if they disagree. */
+function colourOf(wrapper: ReturnType<typeof mount>, text: string): string {
+    const marks = [...contentElement(wrapper).querySelectorAll('span')].filter(
+        (span) => span.textContent === text,
+    );
+    if (marks.length === 0) {
+        throw new Error(
+            `no mark reads ${JSON.stringify(text)}: nothing parsed the document, or the grammar ` +
+                'tagged it differently',
+        );
+    }
+    const colours = new Set(marks.map((mark) => getComputedStyle(mark).color));
+    if (colours.size !== 1) {
+        throw new Error(
+            `the ${marks.length} marks reading ${JSON.stringify(text)} disagree: ` +
+                [...colours].join(', '),
+        );
+    }
+    return [...colours][0]!;
+}
+
+/** The font style of the first mark reading `text`, which only one group sets. */
+function fontStyleOf(wrapper: ReturnType<typeof mount>, text: string): string {
+    const mark = [...contentElement(wrapper).querySelectorAll('span')].find(
+        (span) => span.textContent === text,
+    );
+    if (!mark) throw new Error(`no mark reads ${JSON.stringify(text)}`);
+    return getComputedStyle(mark).fontStyle;
+}
+
+function insertAtCursor(wrapper: ReturnType<typeof mount>, text: string): void {
+    (wrapper.vm as unknown as { insertAtCursor: (value: string) => void }).insertAtCursor(text);
+}
+
+/**
+ * The view, reached the way the library means an extension to reach it. The suite needs it to
+ * put a selection in place, which no prop of this component does — and a plugin through the
+ * `extensions` prop is the public road to it, not a back door into private state.
+ */
+function captureView(into: { view?: EditorView }): Extension {
+    return ViewPlugin.define((view) => {
+        into.view = view;
+        return {};
+    });
+}
+
+afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+});
+
+describe('CodeEditor', () => {
+    describe('colour', () => {
+        /*
+         * WHAT THESE TWO CASES MEASURE, AND WHAT THEY DO NOT.
+         *
+         * The claim this family rests on is that the library's `HighlightStyle` GENERATES A
+         * STYLESHEET rather than painting a canvas: the role string goes into it verbatim and the
+         * rule reaches the rendered mark, so the cascade is what resolves the colour and no
+         * component here reads, converts or subscribes to a role. That is what is measured below
+         * — the declaration a mark is handed, read off the mark itself.
+         *
+         * The last step, a browser substituting the custom property into that declaration, is NOT
+         * measured here and cannot be: jsdom does not implement `var()` at all. Measured in
+         * isolation on jsdom 27.4.0, with no library in the picture, a rule declaring a hex
+         * computes to `rgb(…)` while the same rule declaring `var(--x)` comes back as the literal
+         * string, through a stylesheet and through an inline style alike — while
+         * `getPropertyValue('--x')` answers the hex. So a reader must not take these cases for
+         * proof of the colour on the screen. The PAINTED colours are read in a real browser on the
+         * playground's page, which is the one place the cascade, the library's injected rules and
+         * the roles meet.
+         */
+
+        it('hands the mark its role rather than a resolved colour', async () => {
+            const wrapper = mountEditor({
+                modelValue: '<section class="lede">1</section>',
+                extensions: [html()],
+            });
+            await flush(wrapper);
+
+            // A tag name is read rather than a keyword because the grammar maps it to `tagName`
+            // directly, with no parent-tag inheritance in between. The opening and the closing tag
+            // are two marks of one kind, and `colourOf` refuses to answer if they differ.
+            expect(colourOf(wrapper, 'section')).toBe('var(--syntax-tag)');
+        });
+
+        it('hands each kind of mark the role for its own group', async () => {
+            const wrapper = mountEditor({
+                modelValue: [
+                    '<!doctype html>',
+                    '<style>a{width:3px}</style>',
+                    '<section class="lede">',
+                    '<!-- note -->',
+                ].join('\n'),
+                extensions: [html()],
+            });
+            await flush(wrapper);
+
+            // Seven of the eight roles, through one grammar: a group pointed at the wrong role, or
+            // a tag dropped from a group, lands here. `--syntax-invalid` has no mark in this
+            // fragment — the grammar reports no error node for it — and is covered by
+            // `syntaxTheme.test.ts`, which reads all eight out of the generated stylesheet.
+            const expected = [
+                ['<!doctype html>', 'var(--syntax-meta)'],
+                ['section', 'var(--syntax-tag)'],
+                ['class', 'var(--syntax-attribute)'],
+                ['"lede"', 'var(--syntax-string)'],
+                ['width', 'var(--syntax-keyword)'],
+                ['3px', 'var(--syntax-number)'],
+                ['<!-- note -->', 'var(--syntax-comment)'],
+            ];
+
+            expect(expected.map(([text]) => [text, colourOf(wrapper, text!)])).toEqual(expected);
+            // The comment's second cue, which is the one group that carries one, beside a mark
+            // that must not have picked it up.
+            expect(fontStyleOf(wrapper, '<!-- note -->')).toBe('italic');
+            expect(fontStyleOf(wrapper, 'section')).not.toBe('italic');
+        });
+    });
+
+    describe('chrome', () => {
+        /*
+         * The gutter, the selection and the active line are measured by the contract and by the
+         * playground in a real browser, where `var()` resolves. What a stylesheet-reading suite
+         * can still pin is which roles and shares the editor hands the library, because each of
+         * these three was changed after a measurement and a revert would pass every other case.
+         * Read off the generated stylesheet as text, since jsdom resolves no `var()`.
+         */
+        function editorSheet(): string {
+            return [...document.querySelectorAll('style')]
+                .map((style) => style.textContent ?? '')
+                .join('\n');
+        }
+
+        /**
+         * The contract's entries for the two chrome values it holds, read from the file the gate
+         * reads. The share the gutter is painted at is DERIVED from the entry rather than typed
+         * here: a second literal beside the component's and the contract's would be a third
+         * number coupled to the others by nothing.
+         */
+        const indicators = (
+            JSON.parse(
+                readFileSync(
+                    resolve(
+                        dirname(fileURLToPath(import.meta.url)),
+                        '../../../../tokens/src/contract.json',
+                    ),
+                    'utf8',
+                ),
+            ) as {
+                indicators: { ink: string; alpha?: number; over?: string; enforced?: boolean }[];
+            }
+        ).indicators;
+
+        it('paints the gutter at the share the contract measures', async () => {
+            const entry = indicators.find(
+                (indicator) =>
+                    indicator.ink === '--code-foreground' &&
+                    indicator.over === '--code-surface' &&
+                    indicator.enforced !== false,
+            );
+            if (entry?.alpha === undefined) throw new Error('the contract has no gutter entry');
+            const wrapper = mountEditor({ modelValue: 'a' });
+            await flush(wrapper);
+
+            const rule = editorSheet().match(/[^{}]*\.cm-gutters[^{}]*\{[^{}]*color-mix[^{}]*\}/);
+            expect(rule?.[0]).toContain(
+                `color-mix(in oklab, var(--code-foreground) ${Math.round(entry.alpha * 100)}%, transparent)`,
+            );
+        });
+
+        it('paints the selection from its own role, which the contract records', async () => {
+            expect(indicators.some((indicator) => indicator.ink === '--code-selection')).toBe(true);
+            const wrapper = mountEditor({ modelValue: 'a' });
+            await flush(wrapper);
+
+            // One rule carries the three selectors it is written under, so none of them can fall
+            // back to the library's own colour; this reads that rule's declaration.
+            const rule = editorSheet().match(
+                /[^{}]*\.cm-selectionBackground[^{}]*\{[^{}]*code-selection[^{}]*\}/,
+            );
+            expect(rule?.[0]).toContain('::selection');
+            expect(rule?.[0]).toContain('background: var(--code-selection)');
+            expect(rule?.[0]).not.toContain('--primary');
+        });
+
+        it('puts no ground behind the active line, whatever the library would draw', async () => {
+            const wrapper = mountEditor({ modelValue: 'one\ntwo' });
+            await flush(wrapper);
+
+            const line = wrapper.element.querySelector('.cm-activeLine');
+            if (!(line instanceof HTMLElement)) throw new Error('no active line was drawn');
+            // The library's own dark fallback is a translucent blue, so a rule removed rather
+            // than set to transparent answers with that colour and not with this.
+            expect(['transparent', 'rgba(0, 0, 0, 0)']).toContain(
+                getComputedStyle(line).backgroundColor,
+            );
+        });
+    });
+
+    describe('the two-way binding', () => {
+        it('emits the document when it is edited', async () => {
+            const wrapper = mountEditor({ modelValue: 'a' });
+            await flush(wrapper);
+
+            insertAtCursor(wrapper, 'b');
+
+            expect(wrapper.emitted('update:modelValue')).toEqual([['ba']]);
+        });
+
+        it('re-seeds the document when the value arrives from outside', async () => {
+            const wrapper = mountEditor({ modelValue: 'first' });
+            await flush(wrapper);
+
+            await wrapper.setProps({ modelValue: 'second' });
+
+            expect(documentText(wrapper)).toBe('second');
+            // Pinned rather than left to be discovered: the event says the document CHANGED, not
+            // that a person typed, so an external value is echoed straight back. It terminates —
+            // the watch compares the document before it dispatches — and under `v-model` the echo
+            // writes the same string the parent just wrote, so nothing moves. A parent that reads
+            // the event as "the user edited this" has to compare for itself.
+            expect(wrapper.emitted('update:modelValue')).toEqual([['second']]);
+        });
+
+        it('keeps the caret where it is when a parent writes back while typing', async () => {
+            /*
+             * The flag the update listener sets, measured by where the next character lands.
+             *
+             * An identical write-back is already harmless: the watch compares the document first.
+             * What needs the flag is a parent that writes back something it has CHANGED — a trim,
+             * a normalisation, an upper-casing as here — because the watch would then re-seed the
+             * whole document in the middle of a keystroke, and a caret inside a replaced range
+             * maps to the start of it. The next character typed would land in front of what came
+             * before, and the document would read backwards.
+             */
+            const parent: { wrapper?: ReturnType<typeof mount> } = {};
+            parent.wrapper = mountEditor({
+                modelValue: '',
+                'onUpdate:modelValue': (value: string) => {
+                    void parent.wrapper?.setProps({ modelValue: value.toUpperCase() });
+                },
+            });
+            const wrapper = parent.wrapper;
+            await flush(wrapper);
+
+            insertAtCursor(wrapper, 'a');
+            // The settle is what makes this case measure anything: the parent's write-back is a
+            // prop change, so the watch runs on the scheduler rather than inside the keystroke.
+            // Two inserts with nothing in between both land before any re-seed could, and the
+            // case then passes with the guard taken out — measured, before this line existed.
+            await settle();
+            expect(documentText(wrapper)).toBe('a');
+
+            insertAtCursor(wrapper, 'b');
+
+            expect(documentText(wrapper)).toBe('ab');
+        });
+    });
+
+    it('replaces the selection with the inserted text and takes focus back', async () => {
+        const held: { view?: EditorView } = {};
+        const wrapper = mountEditor({ modelValue: 'abcdef', extensions: [captureView(held)] });
+        await flush(wrapper);
+
+        held.view!.dispatch({ selection: { anchor: 1, head: 4 } });
+        insertAtCursor(wrapper, 'X');
+
+        expect(documentText(wrapper)).toBe('aXef');
+        expect(document.activeElement).toBe(contentElement(wrapper));
+    });
+
+    it('takes the content out of contenteditable while readonly, and puts it back', async () => {
+        // `readonly` is live, so a consumer toggling it sees the editor change. The round trip is
+        // part of the case: a compartment that was swapped once and never swapped back would pass
+        // the first half of it.
+        const wrapper = mountEditor({ modelValue: 'a' });
+        await flush(wrapper);
+        expect(contentElement(wrapper).getAttribute('contenteditable')).toBe('true');
+
+        await wrapper.setProps({ readonly: true });
+        expect(contentElement(wrapper).getAttribute('contenteditable')).toBe('false');
+
+        await wrapper.setProps({ readonly: false });
+        expect(contentElement(wrapper).getAttribute('contenteditable')).toBe('true');
+    });
+
+    it('starts readonly when the prop says so', async () => {
+        const wrapper = mountEditor({ modelValue: 'a', readonly: true });
+        await flush(wrapper);
+
+        expect(contentElement(wrapper).getAttribute('contenteditable')).toBe('false');
+    });
+
+    /**
+     * The content element is the library's, and a field has to name it. The prop is the route
+     * that needs no library: the same thing is reachable through `extensions` as
+     * `EditorView.contentAttributes.of(…)`, and a page that did it that way imported
+     * `@codemirror/view` to put an id on a field.
+     */
+    describe('the consumer’s content attributes', () => {
+        it('puts them on the content element the field has to name', async () => {
+            const wrapper = mountEditor({
+                modelValue: 'a',
+                contentAttributes: {
+                    id: 'job-sheet',
+                    'aria-label': 'Job sheet template',
+                    'aria-describedby': 'job-sheet-note',
+                },
+            });
+            await flush(wrapper);
+
+            const content = contentElement(wrapper);
+            expect(content.id).toBe('job-sheet');
+            expect(content.getAttribute('aria-label')).toBe('Job sheet template');
+            expect(content.getAttribute('aria-describedby')).toBe('job-sheet-note');
+        });
+
+        it('applies a change to the running editor, and drops what is no longer named', async () => {
+            // Live rather than read once: a field that gains an error names a second element in
+            // `aria-describedby`, and one that loses it names none.
+            const wrapper = mountEditor({
+                modelValue: 'a',
+                contentAttributes: { id: 'job-sheet', 'aria-describedby': 'job-sheet-note' },
+            });
+            await flush(wrapper);
+
+            await wrapper.setProps({
+                contentAttributes: { id: 'job-sheet', 'aria-label': 'Renamed' },
+            });
+
+            const content = contentElement(wrapper);
+            expect(content.getAttribute('aria-label')).toBe('Renamed');
+            expect(content.getAttribute('aria-describedby')).toBeNull();
+        });
+    });
+
+    // The library owns DOM, listeners and an injected stylesheet, and `destroy` is what releases
+    // them. Vue removes the host element whether or not that happened, so the element's absence
+    // cannot show it — the call is what the case reads, the way the chart's suite counts its
+    // subscriptions through the real function.
+    it('destroys the view when it is unmounted', async () => {
+        const destroy = vi.spyOn(EditorView.prototype, 'destroy');
+        const wrapper = mountEditor({ modelValue: 'a' });
+        await flush(wrapper);
+        expect(destroy).not.toHaveBeenCalled();
+
+        wrapper.unmount();
+
+        expect(destroy).toHaveBeenCalledTimes(1);
+    });
+
+    // The library arrives in a chunk of its own, a tick or more after mount, and a mount followed
+    // by a navigation is an ordinary gesture. Unmounting inside that window runs the teardown
+    // against a view that does not exist yet; without the flag the import's continuation then
+    // builds one with a null parent — a detached editor, listeners and all, that nothing will
+    // ever destroy. It appends nothing, so the DOM cannot see it: the count of views built is
+    // what this case reads.
+    it('builds no view at all when it is unmounted before the library settles', async () => {
+        built.count = 0;
+        const destroy = vi.spyOn(EditorView.prototype, 'destroy');
+        const wrapper = mountEditor({ modelValue: 'a' });
+
+        wrapper.unmount();
+        await settle();
+        await settle();
+
+        expect(built.count).toBe(0);
+        expect(destroy).not.toHaveBeenCalled();
+    });
+
+    /*
+     * The guard, and what it takes to make this case bite.
+     *
+     * Asserting that the markup carries no `cm-` class proves nothing: `onMounted` does not run
+     * on the server at all, so nothing builds a view either way, and the box's own `data-slot` is
+     * outside the guard. Removing `v-if="hasDocument"` left an earlier version of this case green
+     * — measured, after the same shape had already been found in the caret case.
+     *
+     * What the guard decides is whether the HOST ELEMENT is rendered, so the host is what is read:
+     * its class is written at exactly one place in the component, and with the guard gone it is in
+     * the markup.
+     */
+    it('renders its box without the host the library would own, where there is no document', async () => {
+        vi.stubGlobal('document', undefined);
+
+        const markup = await renderToString(
+            createSSRApp({ render: () => h(CodeEditor, { modelValue: '<p>1</p>' }) }),
+        );
+
+        expect(markup).toContain('data-slot="code-editor"');
+        expect(markup).not.toContain('min-height:inherit');
+        expect(markup).toContain('<!--v-if-->');
+    });
+});

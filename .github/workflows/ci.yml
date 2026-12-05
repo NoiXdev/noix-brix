@@ -1,0 +1,92 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The commit-message check below needs the history the range names; the
+          # default shallow clone has one commit and no base to measure from.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Conventional Commits, checked rather than hoped for: the shared release workflow
+      # derives the version and the changelog from these messages, so a message that does
+      # not parse misshapes a release that cannot be withdrawn. `commitlint.config.mjs`
+      # sat here unrun before this step existed — there is no hook, by design: a hook
+      # lives on one machine and this has to hold for every push.
+      #
+      # The range is per event, because no single pair of shas is right for all of them:
+      #   - pull_request: the base the branch will merge into, so the range is what the
+      #     merge would add. Merge commits are ignored by commitlint's own defaults.
+      #   - push: `github.event.before` — except on a branch's FIRST push, where it is
+      #     the all-zeros sha, which names no object: `--from` dies there with
+      #     `fatal: Invalid revision range`. The default branch's merge base stands in,
+      #     and the tip's own message alone when there is no base to be had (the first
+      #     push of the first branch) — which this step says by handing the head sha over
+      #     as the base, since a range of nothing is what "check the tip alone" means.
+      #
+      # A **force-push** lands in that same last case, and it is the one worth knowing
+      # about: `github.event.before` then names the replaced tip, which a fresh clone of
+      # the rewritten history does not contain, so `git cat-file -e` fails on it and the
+      # merge base with the default branch is the head itself. The run checks one message
+      # and prints that it did. So a green run after a force-push says nothing about the
+      # commits below the tip — `pnpm commits:check` over the full range before pushing is
+      # what covers those, and it is the reason that script exists.
+      #
+      # Resolving the range needs the `github` context and so belongs here; the check
+      # itself does not, and used to live here too. That is why a 103-character header
+      # reached the remote: every other gate is a `package.json` script a person can run,
+      # and this one could only run on a push. `pnpm commits:check` is now that script —
+      # locally it measures `@{upstream}..HEAD`, which is what a push would send — and
+      # this step hands it the event's range instead. It prints the range it checked, so a
+      # run that measured one message cannot be mistaken for one that measured twenty.
+      - name: Check the commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          from="$BASE_SHA"
+          if [ -z "$from" ] && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            from="$BEFORE_SHA"
+          fi
+          if [ -z "$from" ]; then
+            from="$(git merge-base "origin/$DEFAULT_BRANCH" "$HEAD_SHA" 2>/dev/null || true)"
+          fi
+          COMMITLINT_FROM="${from:-$HEAD_SHA}" COMMITLINT_TO="$HEAD_SHA" exec pnpm commits:check
+      # Every lint script carries `--max-warnings 0`, so this fails on a warning too: a
+      # warning nobody has to fix is a rule that is off, with extra noise. Keeping the
+      # flag in the scripts rather than here is what makes a local `pnpm lint` give the
+      # same verdict as CI.
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm format:check
+      - run: pnpm scrub:check
+      # The approved design records are read by no other gate; see scripts/design-record-check.mjs.
+      - run: pnpm records:check
+      - run: pnpm components:check
+      # A hand-written total beside a generated one. `pnpm test` reaches this script's own
+      # suite, which includes a clean run over the repository, but it is named here as well:
+      # a figure in the owner's packet going stale should fail under its own name rather than
+      # inside a count of 1,200 passing cases.
+      - run: pnpm numbers:check

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<link rel="stylesheet" href="https://fonts.example.invalid/css2?family=Figtree">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/density.css?v=2">
+<style>
+  [data-brix-accent='warm'] { color: red; }
+</style>
+</head>
+<body>
+<div class="card" data-brix-page-shape>
+  <button data-brix-theme-btn="graphite">pick</button>
+  <span data-measure>ruler</span>
+</div>
+<code>data-brix-ignored-prose</code>
+<script>
+  const root = document.documentElement;
+  root.setAttribute('data-brix-theme', 'kingfisher');
+  root.dataset.brixTableDensity = 'compact';
+  root.setAttribute('data-brix-page-density', 'compact');
+  root.dataset.brixThemeBtn = 'x';
+  root.setAttribute('data-brix-accent', 'warm');
+</script>
+</body>
+</html>

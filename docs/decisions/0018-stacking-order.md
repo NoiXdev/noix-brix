@@ -1,0 +1,143 @@
+# 0018 — One stacking scale, recorded and pinned by a test over the sources
+
+## Context
+
+Brix draws its layers with Tailwind's `z-` utilities, and until now the scale existed only as a
+habit: each component picked the number its neighbours had picked, and a docblock here and there
+(`ToastHost`, `UpdateNotice`, the pinned-column note) explained one rung. That works while every
+layer is a floating thing that portals to the body. The application shell brings parts that sit
+in the page flow and still have to rank against those floating things: a sticky top bar, a
+navigation column, a drawer that slides over both. Each slice that builds one would otherwise
+choose a number by looking at what is nearby, and two such choices that disagree show up as a
+menu opening under a bar, not as a failing test.
+
+Two ways to keep the scale were weighed:
+
+1. **Leave it a habit**, with a sentence in the shell's spec. Nothing fails when a slice
+   invents `z-35`.
+2. **Write it down once and pin it**: a table in this file, and a test that walks the sources
+   and fails on any layer outside it.
+
+## Decision
+
+The second. The scale is this table, and a layer is chosen by what the part does, not by what
+sits near it.
+
+| layer | what sits there                                                                               | today                         |
+| ----- | --------------------------------------------------------------------------------------------- | ----------------------------- |
+| 10    | layering inside one component (a focus ring lifted clear of the control beside it)            | shipped                       |
+| 20    | a panel anchored inside the page (the appearance picker's, the combobox's listbox)            | shipped                       |
+| 30    | application chrome: a sticky top bar, a navigation column                                     | shipped                       |
+| 40    | a page-level notice (the update notice)                                                       | shipped                       |
+| 45    | the navigation drawer and its scrim                                                           | slice E of the shell          |
+| 50    | anything that must cover the page: dialog and scrim, menu, popover, select, the rail's flyout | shipped (the flyout: slice D) |
+| 55    | the toast viewport                                                                            | shipped                       |
+
+Both spellings are in use, `z-50` and `z-[55]`, and both are the same layer.
+
+**Why the neighbours do not take a part's place.** Within-component layering (10) is relative to
+its own parent and must not outrank anything the page draws: the three sites are the split
+button's `focus-visible:z-10`, which keeps a focus ring from being painted under the half beside
+it, and the two select scroll buttons, which stay over the list that scrolls behind them. (A
+pinned table column stood here as the example and draws no layer at all — `PINNED` in
+`data-table/pinned.ts` is a sticky position and an opaque fill, nothing more.) A panel drawn in
+place (20) stacks against the cells and rows around it, which is why a pinned cell is not a safe
+host for one.
+Chrome (30) sits above the panels of the page it frames, so a listbox that opens near a bar
+scrolls under it instead of over it. The update notice (40) is above the chrome, because it
+must be seen on any screen, and below everything that takes the page over.
+
+**The drawer is 45.** It is above the chrome it covers: a drawer that opened under the top bar
+would show the bar across its own face. It is below 50 because the menus, popovers and
+selects that open from inside it are drawn at 50, and a drawer above them would hide the list
+a reader just asked for. A dialog opened from the drawer is at 50 as well and covers it, which
+is what a dialog is for. The scrim shares the drawer's layer, as the dialog's scrim shares the
+dialog's.
+
+**One primitive, two rungs: the panel from an edge.** The dialog's surface can be drawn from an
+edge (`edge` on `DialogSurface`), and the part it becomes sits on one of two rungs, chosen by what
+the part does and not by how it is drawn. The navigation drawer and its scrim are 45, as above. A
+content panel from the edge (a slide-over holding a form or a detail) is **50**, because it _is_ a
+dialog: it takes the page over, it has to cover the chrome and a drawer, and a menu or select
+opened from inside it is drawn at 50 and portaled after it. That is the table's existing rule
+applied, not an exception to it. The surface names `z-50` today and that 50 is pinned by two things:
+`ToastHost.test.ts` asserts both the panel and the overlay at 50 (lowering only the overlay reddens
+that case and nothing else), and `Dialog.test.ts`'s exact-set guards pin `z-50` on the panel.
+`stacking.test.ts` only checks that a named layer is a member of the scale, so it would pass a
+`z-45` surface and is not the gate for this. **The 45 rung is not reachable through this primitive as it
+stands**: the surface draws its scrim at a hardcoded `z-50` and no class reaches it (`class` is the
+panel's only), so a drawer built on it would sit at 45 beneath its own scrim, which contradicts the
+rule that a scrim shares its surface's layer. The surface always draws a scrim and offers
+no way to suppress or restyle it, so a drawer that wants none, or wants it on 45, needs a change
+to the surface. Slice E decides which change (a scrim pass-through, a switch to drop it, or its own
+surface) with the drawer in front of it, and no API is shaped in advance for a consumer not yet seen.
+
+**The rail's flyout is 50.** It is a menu in everything but name: it opens from a collapsed
+navigation entry, it floats beside the column and it has to cover the page and the chrome.
+
+This **departs from the wave's spec**, which asks for the flyout "above the bar, below dialogs"
+and so for a rung of its own between 45 and 50; it is recorded here rather than silently taken.
+At 50 the flyout is level with dialogs, and that is the better of the two: the panels are
+portaled siblings, so a dialog opened after the flyout still draws over it, while a strictly
+lower rung would have to be 45, where it would tie with the drawer — and a flyout opening from a
+rail inside the drawer is exactly the case that tie gets wrong. The spec's sentence is with the
+owner; this table is what slices C to G read.
+
+**The toast is 55.** A toast raised by a dialog's own action (a save that confirms) has to be
+readable while the dialog is still open, so it sits above the dialog's panel and scrim. The
+viewport is teleported to the body, a sibling of the dialog portals, so no stacking context
+of a dialog can trap it. `ToastHost`'s docblock makes the same argument; this is the one
+place the number is recorded.
+
+A layer is added to the scale by editing this table and the test's set together, in the same
+change; the test fails if they disagree.
+
+## Consequence
+
+`packages/vue/src/stacking.test.ts` walks every `.vue` and `.ts` under `packages/vue/src` and
+fails on a `z-` layer, in either spelling, that is not in the table. It also reads this table
+and requires the layers listed here to be exactly the layers the test allows, so the record
+and the check cannot drift apart.
+
+**It reads what a source names, not only what it draws.** The text is scanned raw, so a
+docblock naming `z-[55]` matches exactly like a class that draws it. A comment that names an
+off-scale layer therefore fails the suite: a false alarm, not a false pass, and the right fix
+is to rewrite the comment or put the layer on the scale. Scanning class strings alone would
+need a second parser and would miss a layer written into a `cva` variant.
+
+**What escapes it.**
+
+- **A layer declared in CSS.** The walker reads `.vue` and `.ts` only. No stylesheet declares
+  a `z-index` today (`styles.css` and `data-table/pinned.ts` mention the word in prose only),
+  so the scan is complete now; the first `z-index` added to a `.css` file is invisible to it.
+  Whoever adds one must put the layer on this scale by hand, or widen the walker.
+- **Anything outside `packages/vue/src`.** The playground draws its own header at 30 and a
+  `z-20` in `apps/playground/src/App.vue`; both are on the scale, and neither is checked.
+- **A layer a consumer passes in.** `ToastHost` and `UpdateNotice` take a position from their
+  caller's `class`, and that class goes through `cn()`, where `z-` is one of `tailwind-merge`'s
+  groups — so a `z-` utility handed to either family **replaces** the layer the component draws
+  rather than losing to it. That is the merge working as designed, and it is the price of
+  letting a caller place these two: the layer is the consumer's to break, and no walk over this
+  repository's sources can see the class that breaks it. The two docblocks deliberately do not
+  repeat this, because a layer named in one of them is a name this walker matches.
+- **A layer that is not a `z-` utility**: an inline `style="z-index: …"` or a computed class
+  assembled from parts. The `z-` utility itself is read in every spelling Tailwind accepts:
+  `z-50`, `z-[55]`, `!z-70`, `z-70!` and a layer followed by punctuation. The repository is on
+  Tailwind 4, where the important modifier trails (`z-70!`, `-z-70!`); the Tailwind 3 order
+  (`!-z-70`) is read as well, because the test reads what a source names, not what it draws,
+  and a spelling pasted in from older code is still a name. A negative layer
+  (`-z-70`) is reported as negative and so is off the scale, never as its absolute value.
+
+Today's sources agree with the table: the layers named under `packages/vue/src` are 10, 20, 30,
+40, 50 and 55. The 30 is drawn once, by the centred frame's sticky bar, and the 45 is not drawn
+yet.
+
+## If this turns out wrong
+
+If a layer is needed between two rungs, add it to the table: the cost is one row and one
+number in the test, and the test makes the edit visible. If the raw scan produces false alarms
+often enough that people stop reading it, the answer is a narrower walker over class strings
+and `cva` variants, which costs a second parser; the ADR then changes, this file does not
+get rewritten. What is expensive is the habit this replaces: a layer chosen by proximity looks
+right until two such choices meet in a screen nobody tested, and the fix is then a renumbering
+across every component that took a neighbour's number.

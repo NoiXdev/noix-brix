@@ -1,0 +1,49 @@
+import { describe, expect, test } from 'vitest';
+import { catalogue, familyCount, shippedCount } from './catalogue';
+import facts from './facts.generated.json';
+import { routes } from './routes';
+
+const allEntries = () => catalogue.flatMap((group) => group.entries);
+
+describe('the catalogue', () => {
+    test('holds every family in the catalogue', () => {
+        expect(familyCount).toBe(57);
+        expect(shippedCount).toBe(57);
+    });
+
+    test('has a page for each of the three data families', () => {
+        const data = catalogue.find((group) => group.title === 'Data');
+        expect(data?.entries).toEqual([
+            { name: 'Data table', status: 'shipped', route: 'data-table' },
+            { name: 'Chart', status: 'shipped', route: 'chart' },
+            { name: 'Filter menu', status: 'shipped', route: 'filter-check-menu' },
+        ]);
+    });
+
+    test('shipped entries number the families that have generated facts', () => {
+        // The spec's sentence "the catalogue's shipped entries also number" is this equality.
+        expect(shippedCount).toBe(Object.keys(facts).length);
+    });
+
+    test('gives a route to every shipped entry and to nothing else', () => {
+        for (const { name, status, route } of allEntries()) {
+            expect(Boolean(route), `${name} is ${status}`).toBe(status === 'shipped');
+        }
+    });
+
+    test('names only routes that exist, and leaves no route unlisted', () => {
+        const declared = new Set(routes.map((route) => route.name));
+        const listed = new Set(allEntries().flatMap((entry) => (entry.route ? [entry.route] : [])));
+        expect([...listed].filter((name) => !declared.has(name))).toEqual([]);
+        expect([...declared].filter((name) => !listed.has(name))).toEqual([]);
+    });
+
+    test('lists twelve groups, and only the page groups stay out of the family count', () => {
+        expect(catalogue).toHaveLength(12);
+        expect(catalogue.filter((group) => group.pages).map((group) => group.title)).toEqual([
+            'Foundations',
+            'Patterns',
+        ]);
+        expect(allEntries()).toHaveLength(62);
+    });
+});

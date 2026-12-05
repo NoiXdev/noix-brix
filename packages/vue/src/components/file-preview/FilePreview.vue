@@ -1,0 +1,78 @@
+<script setup lang="ts">
+import type { HTMLAttributes } from 'vue';
+import { computed, ref, watch } from 'vue';
+import { cn } from '../../lib/cn';
+
+/**
+ * The thumbnail of an uploaded file, or a frame saying it is on its way. Presentational:
+ * it takes no focus and no input.
+ *
+ * It renders nothing without a file. With a file and no picture, or a picture that fails to
+ * load, it shows the pending frame; a fresh `previewUrl` gets a fresh chance.
+ *
+ * Every colour is a role, the picture's well included: the well is what shows through a
+ * transparent image, and it is a surface (`muted`) rather than a chequerboard because this
+ * component never promised to show transparency, only to hold a place.
+ */
+const props = withDefaults(
+    defineProps<{
+        previewUrl: string | null;
+        hasFile?: boolean;
+        /** Circular avatar-style preview (e.g. profile images) instead of the default rectangular thumbnail. */
+        round?: boolean;
+        alt?: string;
+        /** The words in the pending frame. */
+        label?: string;
+        class?: HTMLAttributes['class'];
+    }>(),
+    {
+        hasFile: false,
+        round: false,
+        alt: '',
+        label: 'Preview is being created…',
+    },
+);
+
+// A freshly-signed preview URL can 404 until the async thumbnail job writes
+// it, so an image load failure falls back to the same pending placeholder.
+const errored = ref(false);
+watch(
+    () => props.previewUrl,
+    () => {
+        errored.value = false;
+    },
+);
+
+const showImage = computed(() => props.previewUrl !== null && !errored.value);
+const showPending = computed(() => props.hasFile && !showImage.value);
+</script>
+
+<template>
+    <div
+        v-if="hasFile"
+        :class="
+            cn(
+                'bg-muted relative shrink-0 overflow-hidden',
+                round ? 'h-20 w-20 rounded-full' : 'h-40 w-[120px] rounded-lg',
+                props.class,
+            )
+        "
+    >
+        <img
+            v-if="showImage"
+            :src="previewUrl!"
+            :alt="alt"
+            class="h-full w-full object-cover"
+            @error="errored = true"
+        />
+        <div
+            v-else-if="showPending"
+            class="text-muted-foreground border-muted-foreground flex h-full w-full flex-col items-center justify-center gap-2.5 border border-dashed px-2 text-center text-[11px]"
+        >
+            <span
+                class="border-border border-t-primary h-6 w-6 animate-spin rounded-full border-2 motion-reduce:animate-none"
+            />
+            <span>{{ label }}</span>
+        </div>
+    </div>
+</template>

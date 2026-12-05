@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — slice E</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tokens/density.css?v=2">
+<style>
+/* ---------------------------------------------------------------------------
+   slice E mockup only — the two editors.
+
+   Role tokens throughout, with ONE deliberate exception: the eight syntax
+   colours and, in proposal B, the code surface. Those are the subject of this
+   page. They are written here as the oklch values the search produced, because
+   a swatch of a colour taken from elsewhere proves nothing about the colour
+   being proposed.
+
+   Where the two proposals differ is the ground the colours stand on:
+     A — the code surface is `--card`, so it follows the theme and the mode,
+         and the eight colours come in a light set and a dark set.
+     B — the code surface is the theme's OWN dark card in both modes, so one
+         set of eight serves everything, the way a documentation site keeps its
+         code blocks dark on a light page.
+   --------------------------------------------------------------------------- */
+
+/* The light set: every colour at least 4.5:1 over white, floor 0.077 ΔEok. */
+.pal-light {
+    --syntax-tag: oklch(0.4 0.25 270);
+    --syntax-attribute: oklch(0.38 0.09 52);
+    --syntax-string: oklch(0.46 0.09 170);
+    --syntax-keyword: oklch(0.38 0.1 302);
+    --syntax-number: oklch(0.46 0.1 62);
+    --syntax-comment: oklch(0.54 0.03 270);
+    --syntax-meta: oklch(0.38 0.06 178);
+    --syntax-invalid: oklch(0.58 0.23 0);
+}
+/* The dark set: at least 4.5:1 over all three dark cards, floor 0.085 ΔEok. */
+.pal-dark {
+    --syntax-tag: oklch(0.7 0.15 278);
+    --syntax-attribute: oklch(0.82 0.16 76);
+    --syntax-string: oklch(0.84 0.19 154);
+    --syntax-keyword: oklch(0.78 0.1 298);
+    --syntax-number: oklch(0.7 0.11 62);
+    --syntax-comment: oklch(0.62 0.025 60);
+    --syntax-meta: oklch(0.74 0.13 178);
+    --syntax-invalid: oklch(0.66 0.27 344);
+}
+
+/* Proposal A: the surface is the card, the set follows the mode. */
+.surface-theme { --code-surface: var(--card); --code-ink: var(--card-foreground); }
+
+/* Proposal B: each theme's own dark card and dark ink, in both modes. These are
+   the declared values out of the theme files, not conversions of them. */
+[data-brix-theme='kingfisher'] .surface-dark { --code-surface: oklch(0.205 0 0); --code-ink: oklch(0.985 0 0); }
+[data-brix-theme='graphite'] .surface-dark { --code-surface: #1b1e21; --code-ink: #e9ecee; }
+[data-brix-theme='noix'] .surface-dark { --code-surface: #121d21; --code-ink: #e6eef0; }
+
+/* ---- the editor box, shared by both editors ---- */
+.ed {
+    border: 1px solid var(--input);
+    border-radius: var(--radius);
+    background: var(--background);
+    overflow: hidden;
+}
+/* The house recipe: 2px ring, 2px gap, `--ring` over `--background`. Not a
+   proposal — it is the mandatory form, drawn here so the box is not shown in a
+   state it never has. */
+.ed.focus { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring); border-color: var(--ring); }
+.ed > .bar-tools {
+    display: flex; align-items: center; gap: 2px;
+    padding: 5px 6px;
+    border-bottom: 1px solid var(--input);
+    background: color-mix(in oklab, var(--muted) 50%, transparent);
+}
+.tool {
+    display: grid; place-items: center;
+    width: 28px; height: 28px;
+    border: 0; border-radius: calc(var(--radius) - 6px);
+    background: transparent; color: var(--muted-foreground);
+    font-size: var(--t-sm); cursor: pointer;
+}
+.tool:hover { background: var(--muted); color: var(--foreground); }
+.tool[data-active='true'] { background: var(--muted); color: var(--foreground); }
+.tool svg { width: 16px; height: 16px; }
+.tool-sep { width: 1px; height: 16px; margin: 0 5px; background: var(--input); }
+
+/* ---- the code editor ---- */
+.code {
+    margin: 0; padding: var(--s3) 0;
+    background: var(--code-surface); color: var(--code-ink);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px; line-height: 1.6;
+    overflow-x: auto;
+}
+.code .ln { display: grid; grid-template-columns: 40px 1fr; }
+.code .ln > .no {
+    padding-right: var(--s3); text-align: right;
+    color: color-mix(in oklab, var(--code-ink) 45%, transparent);
+    user-select: none;
+}
+.code .ln > .src { padding-right: var(--s4); white-space: pre; }
+/* The active line and the gutter mark that goes with it: `--code-ink` at a low
+   share, so they survive a theme change without a rule of their own. */
+.code .ln.on { background: color-mix(in oklab, var(--code-ink) 8%, transparent); }
+.code .ln.on > .no { color: var(--code-ink); }
+.code .sel { background: color-mix(in oklab, var(--primary) 35%, transparent); border-radius: 2px; }
+.code .caret { display: inline-block; width: 0; border-left: 2px solid var(--code-ink); margin: 0 -1px; height: 1.15em; vertical-align: text-bottom; }
+
+.t { color: var(--syntax-tag); }
+.a { color: var(--syntax-attribute); }
+.s { color: var(--syntax-string); }
+.k { color: var(--syntax-keyword); }
+.n { color: var(--syntax-number); }
+.c { color: var(--syntax-comment); font-style: italic; }
+.m { color: var(--syntax-meta); }
+.x { color: var(--syntax-invalid); text-decoration: underline wavy currentColor 1px; text-underline-offset: 3px; }
+
+/* ---- the rich editor's content, brix's own rather than a plugin's ---- */
+.rich { padding: var(--s3) var(--s4); min-height: 56px; }
+.rich > :first-child { margin-top: 0; }
+.rich h2 { font-size: var(--t-lg); margin: var(--s5) 0 var(--s2); }
+.rich h3 { font-size: var(--t-md); margin: var(--s4) 0 var(--s1); }
+.rich p { margin: var(--s3) 0; }
+.rich ul, .rich ol { margin: var(--s3) 0; padding-left: var(--s5); }
+.rich ul { list-style: disc; }
+.rich ol { list-style: decimal; }
+.rich li { margin: 2px 0; }
+.rich li::marker { color: var(--muted-foreground); }
+.rich a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; }
+.rich code {
+    padding: 1px 5px; border-radius: calc(var(--radius) - 6px);
+    background: var(--muted); color: var(--foreground);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em;
+}
+.rich blockquote {
+    margin: var(--s3) 0; padding: 2px 0 2px var(--s3);
+    border-left: 2px solid var(--border); color: var(--muted-foreground);
+}
+.rich hr { margin: var(--s4) 0; border: 0; border-top: 1px solid var(--border); }
+
+/* ---- the link dialog, in place of the browser's own prompt ---- */
+.dlg {
+    width: 360px; padding: var(--s4);
+    background: var(--popover); color: var(--popover-foreground);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: 0 16px 40px color-mix(in oklab, var(--foreground) 18%, transparent);
+}
+.dlg h3 { font-size: var(--t-md); }
+.dlg p { margin-top: var(--s1); font-size: var(--t-xs); color: var(--muted-foreground); }
+.dlg .field { margin-top: var(--s3); }
+.dlg label { display: block; font-size: var(--t-sm); font-weight: 500; margin-bottom: 6px; }
+.dlg input {
+    width: 100%; height: 36px; padding: 0 var(--s3);
+    border: 1px solid var(--input); border-radius: calc(var(--radius) - 2px);
+    background: var(--background); color: var(--foreground); font-size: var(--t-sm);
+}
+.dlg .row { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s4); }
+.btn {
+    height: 36px; padding: 0 var(--s4); border-radius: calc(var(--radius) - 2px);
+    border: 1px solid var(--input); background: var(--background); color: var(--foreground);
+    font-size: var(--t-sm); font-weight: 500; cursor: pointer;
+}
+.btn.primary { border-color: transparent; background: var(--primary); color: var(--primary-foreground); }
+
+/* ---- the swatch table ---- */
+.roles { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.roles th, .roles td { text-align: left; padding: 7px var(--s3) 7px 0; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.roles th { font-size: var(--t-xs); text-transform: uppercase; letter-spacing: .06em; color: var(--muted-foreground); font-weight: 600; }
+.roles td.num { font-variant-numeric: tabular-nums; text-align: right; padding-right: 0; }
+.chip { display: inline-grid; place-items: center; width: 92px; height: 26px; border-radius: calc(var(--radius) - 6px); font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+.tok { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+.sbs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5); align-items: start; }
+@media (max-width: 1000px) { .sbs { grid-template-columns: 1fr; } }
+.lede { font-size: var(--t-xs); color: var(--muted-foreground); margin-bottom: var(--s2); }
+.lede b { color: var(--foreground); font-weight: 600; font-size: var(--t-sm); }
+</style>
+</head>
+<body>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Appearance switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>Mode</span><div class="opts" data-bar="mode"></div></div>
+  <div class="grp"><span>Page density</span><div class="opts" data-bar="pd"></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<section class="sec">
+  <header>
+    <p class="n">Slice E · proposal</p>
+    <h2>The two editors</h2>
+    <p>
+      Two families: a rich text editor and a code editor. The look of both is ported, but the code
+      editor arrives with eight syntax colours out of its source's own palette, and those cannot
+      come across — they have to become roles in the contract, measured like every other colour
+      here. This page is what there is to approve: the eight colours, the ground they stand on, and
+      the four pieces of the rich editor that have no record yet.
+    </p>
+  </header>
+
+  <article class="block">
+    <h3>Where the eight colours come from</h3>
+    <p class="lede" style="max-width:76ch;margin-top:var(--s2)">
+      A syntax token is text, so the bar is 4.5:1 over the editor's ground — not the 3:1 the chart
+      series clear as graphical objects. Each colour also has to stay tellable apart from the other
+      seven <em>and</em> from unstyled text, in normal vision and in the three dichromacies, which
+      is the same measurement the series roles pass. The figure for a set is its floor: the
+      smallest OKLab distance over all four visions, across every pair. The search ran over an
+      OKLCH grid inside conventional hue families, with a contrast band per role so the comment
+      recedes and the rest does not — maximising distance alone put the comment at 12.58:1 and the
+      string at 4.58:1, which is how code does not read.
+    </p>
+  </article>
+
+  <div class="block sbs">
+    <div>
+      <p class="lede"><b>Proposal A — the surface follows the theme.</b> Two sets of eight, sixteen colours to approve. Floor 0.077 light, 0.085 dark.</p>
+      <div class="ed surface-theme" data-pal="A">
+        <pre class="code" id="code-a"></pre>
+      </div>
+    </div>
+    <div>
+      <p class="lede"><b>Proposal B — one dark code surface in both modes.</b> One set of eight. Floor 0.085, and nothing changes when the mode does.</p>
+      <div class="ed surface-dark pal-dark">
+        <pre class="code" id="code-b"></pre>
+      </div>
+    </div>
+  </div>
+  <p class="cap">
+    <b>Flip the mode in the bar.</b>
+    <span>A changes its colours with the mode; B keeps them. Both keep the theme's ring, border and
+    selection, so a code panel still belongs to the theme around it.</span>
+  </p>
+
+  <article class="block">
+    <h3>The eight roles</h3>
+    <p class="lede" style="margin-top:var(--s2)">
+      Contrast is the worst of the three grounds in that mode, measured with the repository's own
+      `contrast.ts` over the declared values. The chip shows the colour on the ground it is for.
+    </p>
+    <table class="roles" id="role-table"></table>
+  </article>
+
+  <article class="block">
+    <h3>The chrome around the colours</h3>
+    <p class="lede" style="margin-top:var(--s2)">
+      Line numbers, the active line, the selection and the caret are not syntax: they are the
+      editor's own furniture, and they take existing roles rather than new ones — the ink at a low
+      share for the gutter and the active line, `--primary` for the selection, the ink itself for
+      the caret. The source carries four hand-written dark-mode overrides for exactly these,
+      because its library paints them for a light page; a share of a role needs no such rule.
+    </p>
+    <div class="ed surface-dark pal-dark" style="max-width:560px;margin-top:var(--s4)">
+      <pre class="code" id="code-chrome"></pre>
+    </div>
+  </article>
+</section>
+
+<section class="sec">
+  <header>
+    <p class="n">Slice E · proposal</p>
+    <h2>The rich editor</h2>
+    <p>
+      The port is mechanical except in four places, each of which is a look with no record. The
+      source's content classes name a typography plugin that is installed nowhere — not in its
+      package, not in its lockfile, not as a CSS import — so its lists and headings are drawn by
+      the reset today. brix therefore needs content styles of its own, which is the first of the
+      four.
+    </p>
+  </header>
+
+  <article class="block">
+    <h3>1 · The toolbar</h3>
+    <p class="lede" style="margin-top:var(--s2)">Three ways to draw the same six actions.</p>
+    <div style="display:flex;flex-direction:column;gap:var(--s4);margin-top:var(--s4);max-width:420px">
+      <div>
+        <p class="lede">As the source draws it: letters, and an emoji for the link.</p>
+        <div class="ed"><div class="bar-tools" id="tb-a"></div><div class="rich" style="color:var(--muted-foreground)">…</div></div>
+      </div>
+      <div>
+        <p class="lede">Letters for the three marks, a drawn icon for the link.</p>
+        <div class="ed"><div class="bar-tools" id="tb-b"></div><div class="rich" style="color:var(--muted-foreground)">…</div></div>
+      </div>
+      <div>
+        <p class="lede">All six drawn, the way every other family in brix carries its icons.</p>
+        <div class="ed"><div class="bar-tools" id="tb-c"></div><div class="rich" style="color:var(--muted-foreground)">…</div></div>
+      </div>
+    </div>
+    <p class="cap"><b>My pick: the third.</b> <span>An emoji is drawn by the platform, not by us: it ignores the theme, changes shape per operating system and cannot take a focus state. Mixing one icon into five letters reads as unfinished.</span></p>
+  </article>
+
+  <article class="block">
+    <h3>2 · The content styles</h3>
+    <p class="lede" style="margin-top:var(--s2)">What the editable area draws, in roles: headings, both lists, a link, inline code, a quote.</p>
+    <div class="ed focus" style="max-width:640px;margin-top:var(--s4)">
+      <div class="bar-tools" id="tb-d"></div>
+      <div class="rich">
+        <h2>Wheel build, rear</h2>
+        <p>Spokes are cut to length <strong>before</strong> lacing, and the <em>nipples</em> go in dry.</p>
+        <h3>Order of work</h3>
+        <ol><li>Lace the first side.</li><li>Bring every nipple to the same thread.</li><li>Tension in quarter turns.</li></ol>
+        <ul><li>Rim tape last.</li><li>Check the dish twice.</li></ul>
+        <p>The tension meter reads in <code>kgf</code>, and the target is on the <a href="#">rim's own sticker</a>.</p>
+        <blockquote>A wheel that is true and untensioned is a wheel that will not stay true.</blockquote>
+      </div>
+    </div>
+    <p class="cap"><b>Roles only.</b> <span>The marker takes `--muted-foreground`, the link `--primary`, inline code `--muted` with `--foreground` on it, the quote's rule `--border`. No new role, and no plugin.</span></p>
+  </article>
+
+  <article class="block">
+    <h3>3 · The link, without the browser's prompt</h3>
+    <p class="lede" style="margin-top:var(--s2)">
+      The source asks for the URL with `window.prompt`: a native modal that cannot be themed, cannot
+      be reached by a test without a stub, and blocks the whole page. brix has a dialog already.
+    </p>
+    <div style="margin-top:var(--s4)"><div class="dlg">
+      <h3>Add a link</h3>
+      <p>Applies to the selected text.</p>
+      <div class="field">
+        <label for="lnk">Link target</label>
+        <input id="lnk" type="url" value="https://" spellcheck="false">
+      </div>
+      <div class="row"><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Add link</button></div>
+    </div></div>
+    <p class="cap"><b>The strings come from the labels contract</b> <span>like every other piece of text in brix, so an application can replace them without reaching into the component.</span></p>
+  </article>
+
+  <article class="block">
+    <h3>4 · The focus ring</h3>
+    <p class="lede" style="margin-top:var(--s2)">
+      The source rings the box with a fixed brand colour, named after the product it came from. Here
+      it is the mandatory recipe — 2px of `--ring` with a 2px gap over `--background` — drawn on the
+      box the moment anything inside it holds focus. It is shown above on the filled editor; it is
+      not a proposal, only a thing that had to change.
+    </p>
+  </article>
+</section>
+
+<section class="sec">
+  <header>
+    <p class="n">Slice E · decided without asking</p>
+    <h2>Three calls I made</h2>
+    <p>Each is a decision a reviewer can overturn in one line. They are here so the record carries them.</p>
+  </header>
+  <article class="block">
+    <p><b>The content styles are brix's own, not a plugin's.</b> The plugin would arrive with a whole typographic scale whose every colour I would then bind back to a role, and the source does not have it installed either — so nothing is lost by not matching it. Cost if wrong: about forty lines of CSS to throw away.</p>
+    <p style="margin-top:var(--s3)"><b>The code editor takes its language extensions as a prop.</b> The catalogue says so and the source does not: it hardwires two languages and imports both grammars. As a prop, the package needs neither grammar as a dependency and a consumer can bring any language. Cost if wrong: one prop, and two imports moving back inside.</p>
+    <p style="margin-top:var(--s3)"><b>Both editors keep their library behind the subpath door</b> (ADR 0014), as the chart and the cropper do, so an application that imports a button does not install an editor. Cost if wrong: nothing that is not already the house pattern.</p>
+  </article>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var DENS=[['normal','Normal'],['compact','Compact'],['dense','Dense']];
+  var state={theme:'kingfisher',mode:'light',pd:'normal'};
+  var q=new URLSearchParams(location.search);
+  ['theme','mode','pd'].forEach(function(k){if(q.get(k))state[k]=q.get(k)});
+
+  function bar(name,items){
+    document.querySelector('[data-bar='+name+']').innerHTML=items.map(function(it){
+      return '<button type="button" data-bar-k="'+name+'" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+    }).join('');
+  }
+  bar('theme',THEMES);bar('mode',[['light','Light'],['dark','Dark']]);bar('pd',DENS);
+  var mq=window.matchMedia('(prefers-color-scheme: dark)');
+
+  // ---- the code sample: one bicycle-workshop fragment, carrying all eight roles ----
+  var HTML_LINES=[
+    ['m','&lt;!doctype html&gt;'],
+    ['','&lt;<span class="t">section</span> <span class="a">class</span>=<span class="s">"rack"</span> <span class="a">data-rows</span>=<span class="s">"</span><span class="n">12</span><span class="s">"</span>&gt;'],
+    ['c','  &lt;!-- the frame hangs on the top rack --&gt;'],
+    ['','  &lt;<span class="t">h2</span>&gt;Wheel build&lt;/<span class="t">h2</span>&gt;'],
+    ['','  &lt;<span class="t">img</span> <span class="a">src</span>=<span class="s">"rim-700c.avif"</span> <span class="a">width</span>=<span class="s">"</span><span class="n">640</span><span class="s">"</span>&gt;'],
+    ['','  &lt;<span class="t">p</span> <span class="a">hidden</span>=<span class="x">&gt;</span>'],
+    ['','&lt;/<span class="t">section</span>&gt;']
+  ];
+  var CSS_LINES=[
+    ['','<span class="m">@media</span> (<span class="k">min-width</span>: <span class="n">48rem</span>) {'],
+    ['','  <span class="t">.rack__row</span> {'],
+    ['','    <span class="k">grid-template-columns</span>: <span class="t">repeat</span>(<span class="n">3</span>, <span class="t">minmax</span>(<span class="n">0</span>, <span class="n">1fr</span>));'],
+    ['c','    /* one rung above the bench */'],
+    ['','    <span class="k">color</span>: <span class="t">var</span>(<span class="a">--foreground</span>);'],
+    ['','    <span class="x">paddin</span>: <span class="n">4px</span>;'],
+    ['','  }'],
+    ['','}']
+  ];
+  function render(target,lines,opts){
+    opts=opts||{};
+    document.getElementById(target).innerHTML=lines.map(function(l,i){
+      var cls=l[0]?' class="'+l[0]+'"':'';
+      var on=opts.active===i+1?' on':'';
+      return '<div class="ln'+on+'"><span class="no">'+(i+1)+'</span><span class="src"'+cls+'>'+l[1]+'</span></div>';
+    }).join('');
+  }
+  render('code-a',HTML_LINES.concat(CSS_LINES));
+  render('code-b',HTML_LINES.concat(CSS_LINES));
+  // The chrome sample: an active line, a selection and a caret, on three lines of CSS.
+  render('code-chrome',[
+    ['','  <span class="t">.rack__row</span> {'],
+    ['','    <span class="k">gap</span>: <span class="sel"><span class="n">12px</span> <span class="n">16px</span></span>;'],
+    ['','    <span class="k">padding</span>: <span class="n">8px</span><span class="caret"></span>'],
+    ['c','    /* the caret sits on the active line */']
+  ],{active:3});
+
+  // ---- the eight roles, with the figures the search reported ----
+  var ROLES=[
+    ['--syntax-tag','element and tag names, brackets','#2513cb','10.32','#8a93fa','6.09','t'],
+    ['--syntax-attribute','attribute and argument names','#67320a','10.31','#ffb42f','9.43','a'],
+    ['--syntax-string','strings and attribute values','#046850','6.77','#44ed8f','10.97','s'],
+    ['--syntax-keyword','keywords and declaration names','#4d336e','10.43','#bfaaef','8.14','k'],
+    ['--syntax-number','numbers, units, atoms','#7f490c','7.34','#cf8e52','6.09','n'],
+    ['--syntax-comment','comments, drawn in italic','#686e81','5.08','#928377','4.57','c'],
+    ['--syntax-meta','doctype, at-rules, directives','#154d42','9.67','#24c5ab','7.69','m'],
+    ['--syntax-invalid','what the parser could not read','#db0f75','4.84','#f71eba','4.66','x']
+  ];
+  document.getElementById('role-table').innerHTML=
+    '<thead><tr><th>role</th><th>what it marks</th><th>light on white</th><th class="num">ratio</th><th>dark on the card</th><th class="num">ratio</th></tr></thead><tbody>'+
+    ROLES.map(function(r){
+      return '<tr><td class="tok">'+r[0]+'</td><td>'+r[1]+'</td>'+
+        '<td><span class="chip" style="background:#fff;color:'+r[2]+'">'+r[2]+'</span></td><td class="num">'+r[3]+':1</td>'+
+        '<td><span class="chip" style="background:#171717;color:'+r[4]+'">'+r[4]+'</span></td><td class="num">'+r[5]+':1</td></tr>';
+    }).join('')+'</tbody>';
+
+  // ---- the three toolbars ----
+  var ICONS={
+    bold:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7z"/><path d="M7 12h7a3.5 3.5 0 0 1 0 7H7z"/></svg>',
+    italic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5h-5"/><path d="M14 19H9"/><path d="M14.5 5 10 19"/></svg>',
+    underline:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v6a5 5 0 0 0 10 0V4"/><path d="M6 20h12"/></svg>',
+    bullet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.5" fill="currentColor" stroke="none"/><circle cx="4.5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="4.5" cy="18" r="1.5" fill="currentColor" stroke="none"/></svg>',
+    ordered:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 5.5 5.5 4.6V9"/><path d="M3.4 14.2c.1-.8.8-1.3 1.6-1.2.7.1 1.2.7 1.1 1.4-.1.9-2.3 1.8-2.7 3.4h2.9"/></svg>',
+    link:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1.2 1.2"/><path d="M13.5 10.5a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1.2-1.2"/></svg>'
+  };
+  function tool(inner,active){return '<button class="tool" type="button" data-active="'+(active?'true':'false')+'">'+inner+'</button>';}
+  var SEP='<span class="tool-sep"></span>';
+  document.getElementById('tb-a').innerHTML=
+    tool('<b>B</b>',true)+tool('<i>I</i>')+tool('<u>U</u>')+SEP+tool('&bull;')+tool('1.')+SEP+tool('&#128279;');
+  document.getElementById('tb-b').innerHTML=
+    tool('<b>B</b>',true)+tool('<i>I</i>')+tool('<u>U</u>')+SEP+tool('&bull;')+tool('1.')+SEP+tool(ICONS.link);
+  var drawn=tool(ICONS.bold,true)+tool(ICONS.italic)+tool(ICONS.underline)+SEP+tool(ICONS.bullet)+tool(ICONS.ordered)+SEP+tool(ICONS.link);
+  document.getElementById('tb-c').innerHTML=drawn;
+  document.getElementById('tb-d').innerHTML=drawn;
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    var dark=state.mode==='dark';
+    root.classList.toggle('dark',dark);
+    if(state.pd==='normal')root.removeAttribute('data-brix-page-density');else root.setAttribute('data-brix-page-density',state.pd);
+    // Proposal A's set follows the mode; proposal B's never does.
+    var a=document.querySelector('[data-pal=A]');
+    a.classList.toggle('pal-dark',dark);
+    a.classList.toggle('pal-light',!dark);
+    document.querySelectorAll('[data-bar-k]').forEach(function(b){b.setAttribute('aria-pressed',String(state[b.dataset.barK]===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'"'+(dark?' · .dark':'')+(state.pd!=='normal'?' · data-brix-page-density="'+state.pd+'"':'');
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-bar-k]');if(!b)return;
+    state[b.dataset.barK]=b.dataset.barV;apply();
+  });
+  mq.addEventListener&&mq.addEventListener('change',apply);
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

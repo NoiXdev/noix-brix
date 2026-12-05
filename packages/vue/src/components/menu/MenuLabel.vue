@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import type { DropdownMenuLabelProps } from 'reka-ui';
+import { DropdownMenuLabel, useForwardProps } from 'reka-ui';
+
+/**
+ * A heading for a group of rows inside a `MenuContent`. It is not a row: the arrow keys skip it
+ * and it is never chosen. It carries no styling of its own, so give it a `class` for the type
+ * and spacing a heading needs in your menu.
+ *
+ * This is a thin wrapper over the underlying library's label and exists so the package owns its
+ * own surface. It adds no styling and no behaviour; every prop passes through.
+ */
+const props = defineProps<DropdownMenuLabelProps>();
+
+const forwarded = useForwardProps(props);
+</script>
+
+<template>
+    <DropdownMenuLabel v-bind="forwarded">
+        <slot />
+    </DropdownMenuLabel>
+</template>

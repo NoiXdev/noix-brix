@@ -1,0 +1,265 @@
+import { provideUiLabels } from '@noix/brix-core';
+import { mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h } from 'vue';
+import CalendarPanel from './CalendarPanel.vue';
+
+const mounted: VueWrapper[] = [];
+
+beforeEach(() => {
+    // Only Date is faked: reka's focus handling runs on real timers, and the clock keeps moving.
+    vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 10, 3, 12));
+});
+
+afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    document.body.innerHTML = '';
+    vi.useRealTimers();
+});
+
+function mountPanel(props: Record<string, unknown> = {}) {
+    const wrapper = mount(CalendarPanel, {
+        props: { selected: '', ...props },
+        attachTo: document.body,
+    });
+    mounted.push(wrapper);
+    return wrapper;
+}
+
+/** Mounted under a provider whose labels are distinct from the defaults. */
+function mountLabelled(props: Record<string, unknown> = {}) {
+    const Host = defineComponent({
+        setup() {
+            provideUiLabels({
+                dateCalendar: 'Pick a day',
+                datePrevMonth: 'Back one month',
+                dateNextMonth: 'Forward one month',
+                dateToday: 'Right now',
+            });
+            return () => h(CalendarPanel, { selected: '', ...props });
+        },
+    });
+    const wrapper = mount(Host, { attachTo: document.body });
+    mounted.push(wrapper);
+    return wrapper;
+}
+
+function day(iso: string): HTMLButtonElement {
+    const cell = document.body.querySelector<HTMLButtonElement>(`[data-date="${iso}"]`);
+    if (cell === null) {
+        throw new Error(`no day cell for ${iso}`);
+    }
+    return cell;
+}
+
+function select(testid: string): HTMLSelectElement {
+    return document.body.querySelector<HTMLSelectElement>(`[data-testid="${testid}"]`)!;
+}
+
+describe('CalendarPanel grid', () => {
+    it('shows the month of the seeded value', () => {
+        mountPanel({ selected: '2026-03-10' });
+
+        expect(select('date-picker-month').value).toBe('3');
+        expect(select('date-picker-year').value).toBe('2026');
+        expect(day('2026-03-15').hasAttribute('data-outside-view')).toBe(false);
+        expect(document.body.querySelector('[data-date="2026-11-15"]')).toBeNull();
+    });
+
+    it('opens on today when nothing is selected', () => {
+        mountPanel();
+
+        expect(select('date-picker-month').value).toBe('11');
+        expect(day('2026-11-03').getAttribute('aria-current')).toBe('date');
+    });
+
+    it('keeps aria-current on today when today is also the selected day', () => {
+        mountPanel({ selected: '2026-11-03' });
+
+        expect(day('2026-11-03').getAttribute('aria-current')).toBe('date');
+        expect(day('2026-11-03').hasAttribute('data-selected')).toBe(true);
+    });
+
+    // The contract's today-ring entries rest on this class string, not on the cell's mark.
+    it('draws the today ring on today only', () => {
+        mountPanel({ selected: '2026-11-10' });
+
+        const ring = 'shadow-[inset_0_0_0_1.5px_var(--brand-alt)]';
+        expect(day('2026-11-03').className).toContain(ring);
+        expect(day('2026-11-03').className).toContain(
+            'dark:shadow-[inset_0_0_0_1.5px_var(--brand-alt-light)]',
+        );
+        expect(day('2026-11-04').className).not.toContain('var(--brand-alt)');
+        expect(day('2026-11-10').className).not.toContain('var(--brand-alt)');
+    });
+
+    // A selected day takes the primary fill, and a ring in --ring over it measured 1.00:1 in
+    // five of six theme/mode pairs, so the focus ring on that branch is the fill's own ink.
+    it('draws the focus ring of a selected day in the fill ink, and of any other in --ring', () => {
+        mountPanel({ selected: '2026-11-10' });
+
+        expect(day('2026-11-10').className).toContain('focus-visible:ring-primary-foreground');
+        expect(day('2026-11-11').className).not.toContain('focus-visible:ring-primary-foreground');
+        expect(day('2026-11-11').className).toContain('focus-visible:ring-ring');
+    });
+
+    it('starts the week on Monday', () => {
+        mountPanel({ selected: '2026-11-10' });
+
+        const weekdays = [...document.body.querySelectorAll('th')].map((th) =>
+            th.textContent?.trim(),
+        );
+        expect(weekdays).toHaveLength(7);
+        expect(weekdays[0]).toMatch(/^Mo/);
+    });
+
+    it('disables a day outside min and max, and a click on it emits nothing', async () => {
+        const wrapper = mountPanel({
+            selected: '2026-11-10',
+            min: '2026-11-05',
+            max: '2026-11-20',
+        });
+
+        expect(day('2026-11-04').disabled).toBe(true);
+        expect(day('2026-11-21').disabled).toBe(true);
+        expect(day('2026-11-05').disabled).toBe(false);
+        expect(day('2026-11-20').disabled).toBe(false);
+
+        await wrapper.get('[data-date="2026-11-04"]').trigger('click');
+        await wrapper.get('[data-date="2026-11-21"]').trigger('click');
+        expect(wrapper.emitted('pick')).toBeUndefined();
+
+        await wrapper.get('[data-date="2026-11-12"]').trigger('click');
+        expect(wrapper.emitted('pick')).toEqual([['2026-11-12']]);
+    });
+
+    it('emits pick with the ISO date, and today / clear from the footer', async () => {
+        const wrapper = mountPanel({ selected: '2026-11-10' });
+
+        await wrapper.get('[data-date="2026-11-12"]').trigger('click');
+        await wrapper.get('[data-testid="date-picker-today"]').trigger('click');
+        await wrapper.get('[data-testid="date-picker-reset"]').trigger('click');
+
+        expect(wrapper.emitted('pick')).toEqual([['2026-11-12']]);
+        expect(wrapper.emitted('today')).toEqual([[]]);
+        expect(wrapper.emitted('clear')).toEqual([[]]);
+    });
+
+    it('re-emits pick for the day that is already selected', async () => {
+        const wrapper = mountPanel({ selected: '2026-11-10' });
+        await wrapper.get('[data-date="2026-11-10"]').trigger('click');
+
+        expect(wrapper.emitted('pick')).toEqual([['2026-11-10']]);
+    });
+});
+
+describe('CalendarPanel locale', () => {
+    afterEach(() => {
+        document.documentElement.lang = '';
+        vi.resetModules();
+    });
+
+    // The locale is read once, when the module loads, so each case imports a fresh copy.
+    async function monthNamesWith(lang: string): Promise<string[]> {
+        document.documentElement.lang = lang;
+        vi.resetModules();
+        const { default: Fresh } = await import('./CalendarPanel.vue');
+        const wrapper = mount(Fresh, { props: { selected: '' }, attachTo: document.body });
+        mounted.push(wrapper);
+        return Array.from(select('date-picker-month').options).map((o) => o.textContent!.trim());
+    }
+
+    it('names the months after <html lang> when it is set', async () => {
+        expect((await monthNamesWith('en'))[2]).toBe('March');
+    });
+
+    it('falls back to German month names when <html lang> is empty', async () => {
+        expect((await monthNamesWith(''))[2]).toBe('März');
+    });
+});
+
+describe('CalendarPanel labels', () => {
+    it('names the calendar after labels.dateCalendar, followed by the month on show', () => {
+        mountLabelled({ selected: '2026-11-10' });
+
+        const grid = document.body.querySelector('table');
+        expect(grid?.closest('[aria-label]')?.getAttribute('aria-label')).toMatch(/^Pick a day, /);
+    });
+
+    it('names the month buttons after labels.datePrevMonth and dateNextMonth', () => {
+        mountLabelled({ selected: '2026-11-10' });
+
+        expect(document.body.querySelector('[aria-label="Back one month"]')).not.toBeNull();
+        expect(document.body.querySelector('[aria-label="Forward one month"]')).not.toBeNull();
+    });
+
+    it('names the footer button after labels.dateToday', () => {
+        mountLabelled({ selected: '2026-11-10' });
+
+        expect(
+            document.body.querySelector('[data-testid="date-picker-today"]')?.textContent?.trim(),
+        ).toBe('Right now');
+    });
+});
+
+describe('CalendarPanel paging', () => {
+    // Seeded on the 31st: a month later has no 31st (30 days, 28 in February). The panel must
+    // show the month the user asked for, and stepping is not a pick.
+    it('steps from the 31st to the month asked for and emits no value', async () => {
+        const wrapper = mountPanel({ selected: '2026-10-31' });
+        expect(select('date-picker-month').value).toBe('10');
+
+        await wrapper.get('[aria-label="Next month"]').trigger('click');
+        expect(select('date-picker-month').value).toBe('11');
+        expect(select('date-picker-year').value).toBe('2026');
+
+        await wrapper.get('[aria-label="Next month"]').trigger('click');
+        expect(select('date-picker-month').value).toBe('12');
+
+        await wrapper.get('[aria-label="Previous month"]').trigger('click');
+        await wrapper.get('[aria-label="Previous month"]').trigger('click');
+        expect(select('date-picker-month').value).toBe('10');
+        expect(wrapper.emitted('pick')).toBeUndefined();
+    });
+
+    it('steps from 31 January into February, not March', async () => {
+        const wrapper = mountPanel({ selected: '2027-01-31' });
+
+        await wrapper.get('[aria-label="Next month"]').trigger('click');
+
+        expect(select('date-picker-month').value).toBe('2');
+        expect(day('2027-02-15').hasAttribute('data-outside-view')).toBe(false);
+        expect(wrapper.emitted('pick')).toBeUndefined();
+    });
+});
+
+describe('CalendarPanel range', () => {
+    it('marks both range ends, and only them, as selected, also after a click', async () => {
+        const wrapper = mountPanel({ range: { from: '2026-11-10', to: '2026-11-13' } });
+        const selected = () => ({
+            cells: wrapper
+                .findAll('[aria-selected="true"]')
+                .map((cell) => cell.get('[data-date]').attributes('data-date')),
+            days: wrapper.findAll('[data-selected]').map((cell) => cell.attributes('data-date')),
+        });
+        const ends = { cells: ['2026-11-10', '2026-11-13'], days: ['2026-11-10', '2026-11-13'] };
+
+        expect(selected()).toEqual(ends);
+
+        // The field owns the range: a click reports the day and leaves the marks to the range.
+        await wrapper.get('[data-date="2026-11-20"]').trigger('click');
+        expect(wrapper.emitted('pick')).toEqual([['2026-11-20']]);
+        expect(selected()).toEqual(ends);
+    });
+
+    it('shows a given range: both ends selected, the days between marked', () => {
+        const wrapper = mountPanel({ range: { from: '2026-11-10', to: '2026-11-13' } });
+
+        expect(wrapper.get('[data-date="2026-11-10"]').attributes('data-range-start')).toBe('');
+        expect(wrapper.get('[data-date="2026-11-13"]').attributes('data-range-end')).toBe('');
+        expect(wrapper.get('[data-date="2026-11-11"]').attributes('data-in-range')).toBe('');
+        expect(wrapper.get('[data-date="2026-11-14"]').attributes('data-in-range')).toBeUndefined();
+    });
+});

@@ -1,0 +1,73 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * brix ships source, not a build (ADR 0002), so nothing it ships may lean on one bundler: no
+ * `import.meta`, no constant a bundler injects, no `vite:` virtual module. Application state
+ * enters a component by props (ADR 0017). This walks every shipped source file in the ui,
+ * core and tokens packages, tests excluded, and names the file and the token it found.
+ *
+ * The text is scanned raw, comments included. Stripping comments first would need a lexer that
+ * knows string literals: a string such as '**\/*.vue' opens a pseudo-comment and hides a real
+ * `import.meta` after it. So prose that names a forbidden token to explain why it is refused is
+ * allow-listed below, by exact file and token. A new comment that mentions one fails here, and
+ * that is the point: it becomes a deliberate entry, not an accident.
+ */
+const here = dirname(fileURLToPath(import.meta.url));
+const packages = resolve(here, '../..');
+const roots = [here, resolve(packages, 'core/src'), resolve(packages, 'tokens/src')];
+const forbidden = ['import.meta', '__APP_BUILD__', 'vite:'];
+
+/** `file contains token` lines that are prose in a comment, not a use. Each is exact. */
+const PROSE_MENTIONS = new Set([
+    'vue/src/components/dialog/Dialog.vue contains import.meta',
+    'core/src/appearance.ts contains import.meta',
+]);
+
+/** Every forbidden token `text` contains, named with `file`. */
+function findings(file: string, text: string): string[] {
+    return forbidden
+        .filter((token) => text.includes(token))
+        .map((token) => `${file} contains ${token}`);
+}
+
+function sources(dir: string): string[] {
+    return readdirSync(dir).flatMap((name) => {
+        const path = join(dir, name);
+        if (statSync(path).isDirectory()) return sources(path);
+        const shipped =
+            (name.endsWith('.ts') || name.endsWith('.vue')) && !name.endsWith('.test.ts');
+
+        return shipped ? [path] : [];
+    });
+}
+
+describe('shipped source and the bundler', () => {
+    it('reads files to check', () => {
+        expect(roots.flatMap(sources).length).toBeGreaterThan(50);
+    });
+
+    it('sees a use of import.meta after a string that looks like a comment opener', () => {
+        const fixture = "const glob = '**/*.vue'; const x = import.meta.env; /* closing */";
+        expect(findings('fixture.ts', fixture)).toEqual(['fixture.ts contains import.meta']);
+    });
+
+    it('names no bundler global, no import.meta and no vite: module', () => {
+        const found = roots
+            .flatMap((root) => sources(root))
+            .flatMap((file) => findings(relative(packages, file), readFileSync(file, 'utf8')))
+            .filter((line) => !PROSE_MENTIONS.has(line));
+        expect(found).toEqual([]);
+    });
+
+    it('keeps no allow-list entry that no longer matches anything', () => {
+        const live = new Set(
+            roots
+                .flatMap((root) => sources(root))
+                .flatMap((file) => findings(relative(packages, file), readFileSync(file, 'utf8'))),
+        );
+        expect([...PROSE_MENTIONS].filter((line) => !live.has(line))).toEqual([]);
+    });
+});

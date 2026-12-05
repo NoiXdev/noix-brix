@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import de from './catalogues/de.json';
+import en from './catalogues/en.json';
+import { DEFAULT_UI_LABELS, type UiLabels } from './labels';
+
+const german: Record<string, string> = de;
+const english: Record<string, string> = en;
+
+/**
+ * Keys whose German and English wording genuinely coincide. Every entry needs a reason:
+ * this list is how an untranslated key would otherwise hide, so it stays short and
+ * explained.
+ */
+const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
+    idleTimerMinutes: 'The unit abbreviation "min" is the same in German and English.',
+    idleTimerSeconds: 'The unit symbol "s" is the same in German and English.',
+    appearanceModeSystem: 'The option "System" is the same word in German and in English.',
+    appearanceDensityNormal: 'The density step "Normal" is the same word in German and English.',
+    timePickerMinute: 'The column heading "Minute" is the same word in German and English.',
+    tableSortAscending: 'The sort menu\'s "A–Z" is the same notation in German and English.',
+    tableSortDescending: 'The sort menu\'s "Z–A" is the same notation in German and English.',
+    iconPickerGroupSport: 'The group heading "Sport" is the same word in German and English.',
+};
+
+const placeholders = (text: string): string[] => (text.match(/\{\w+\}/g) ?? []).sort();
+
+describe('label catalogues', () => {
+    it('covers every contract key in both languages', () => {
+        const keys = Object.keys(DEFAULT_UI_LABELS).sort();
+        expect(Object.keys(en).sort()).toEqual(keys);
+        expect(Object.keys(de).sort()).toEqual(keys);
+    });
+
+    it('leaves no English string in the German catalogue', () => {
+        for (const key of Object.keys(de)) {
+            if (key in SAME_IN_BOTH_LANGUAGES) continue;
+            expect(german[key], key).not.toBe(english[key]);
+        }
+    });
+
+    it('gives every allow-set entry a reason and keeps it free of stale keys', () => {
+        for (const [key, reason] of Object.entries(SAME_IN_BOTH_LANGUAGES)) {
+            expect(reason.length, `${key} has a reason`).toBeGreaterThan(20);
+            expect(german[key], `${key} really coincides`).toBe(english[key]);
+        }
+    });
+
+    it('mirrors the English defaults exactly', () => {
+        expect(en).toEqual(DEFAULT_UI_LABELS);
+    });
+
+    it('keeps the same placeholders in both languages', () => {
+        for (const key of Object.keys(DEFAULT_UI_LABELS) as (keyof UiLabels)[]) {
+            expect(placeholders(german[key] ?? ''), key).toEqual(placeholders(english[key] ?? ''));
+        }
+    });
+
+    it('has no empty string in either catalogue', () => {
+        for (const catalogue of [german, english]) {
+            for (const [key, value] of Object.entries(catalogue)) {
+                expect(value.trim(), key).not.toBe('');
+            }
+        }
+    });
+});

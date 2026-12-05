@@ -1,0 +1,177 @@
+# Open residuals
+
+Things that are known, were left open on purpose, and are held by **no gate and no other
+document**. Each entry names the anchor it lives at, why it was left, and what would close it.
+
+Two rules keep this file worth reading. An entry whose anchor no longer matches is a defect in
+this file, not a residual: every anchor below was verified against the tree on 2026-12-03. And a
+residual already recorded elsewhere is not restated here — a design departure belongs in
+`docs/design/README.md`, a measured reading in `packages/tokens/src/contract.json`; those appear
+only as pointers under "Recorded elsewhere".
+
+This file exists because the alternative was a per-task scratch ledger under `.superpowers/`,
+which `.gitignore` excludes and which therefore lives in exactly one working tree. Removing that
+tree removes the record.
+
+## Components
+
+### A counter carries its original host's spacing
+
+`packages/vue/src/components/textarea/TextLimitCounter.vue:83` puts `mt-1` on its own root. That
+is the gap it needs under a textarea, which is where it was written. Any `items-center` row that
+composes it inherits the margin and sits the counter low.
+
+**Repair:** `cn('mt-1 …', props.class)` on that component, so a host can cancel it. That is a new
+public API in the `textarea` family plus regenerated figures for it, which is why the comment
+family worked around it by grouping rather than by cancelling it.
+
+### A title is drawn as a `div`, not a heading
+
+`packages/vue/src/components/card/CardTitle.vue:22` and
+`packages/vue/src/components/containers/SectionTitle.vue:11` both render a `div`. A page built from
+cards and sections therefore has no heading outline, and a screen reader's heading navigation
+finds nothing.
+
+**Repair:** a level, as a prop with no default that a consumer must choose, or a rendered `h2`
+with the consumer able to override the tag. Both change the rendered element of a shipped
+component, so both want a mockup-gate pass for the type scale and a sweep of the pages that
+compose them.
+
+### The toast host resolves a component that may not exist
+
+`packages/vue/src/components/toast/ToastHost.vue:66` calls `resolveComponent('RouterLink')`. In an
+application with no router registered, Vue's resolver returns the name string and warns. The
+component then works, but the console carries a warning that the consumer cannot act on.
+
+**Repair:** resolve it only where a link is actually rendered, or accept the link component
+through a prop the way the navigation family accepts its own.
+
+### A docblock claims a focus behaviour the component does not have
+
+`packages/vue/src/components/popover-panel/PopoverPanel.vue:60` says "and Tab then leaves it". The
+panel wraps `PopoverContentImpl`, which installs a looped `FocusScope`: Tab cycles inside the
+panel rather than leaving it. The sentence describes the intent of a different overlay.
+
+**Repair:** correct the sentence, or add a case that pins whichever behaviour is wanted. The
+sentence is the only thing wrong; nothing in the rendered panel depends on it.
+
+### A dialog's name check arms a timer that a server never disarms
+
+`packages/vue/src/components/dialog/Dialog.vue` arms a `NAME_GRACE_MS = 1500` timer from a watcher
+declared `{ immediate: true }` (lines 152 and 179) and clears it in `onBeforeUnmount` (line 181).
+On the client that pairs correctly. A server render never unmounts, so the hook never runs and
+the timer is armed once per rendered dialog.
+
+**Repair:** guard the arming on a client check, the way any other browser-only effect in this
+package is guarded. The package ships no SSR entry today, which is why it has cost nothing yet.
+
+### The centred frame's bar has an offset no consumer can set
+
+`packages/vue/src/components/frames/FrameCentred.vue:80` wraps the `bar` slot in
+`<div data-slot="frame-bar" class="sticky top-0 z-30">`. A consumer owns only the bar's content,
+through the slot; the wrapper's offset is the frame's and no prop or class reaches it. An
+application whose own header is `fixed`, and so still covers the top of the viewport while the
+document scrolls, therefore cannot tell the bar to stick below it, short of reaching in from
+outside through `data-slot="frame-bar"`, which is reaching into the component's internals and a
+consumer defect. The playground did exactly that until `ade00e3`, which removed it by unsticking
+the playground header on the frame routes instead. That answer is the playground's own and is not
+available to an application whose header has to stay fixed. The two chromes also share rung 30,
+because `docs/decisions/0018-stacking-order.md` gives application chrome one rung, so when an
+application has its own chrome and a frame draws a bar, DOM order decides which paints over the
+other. The ADR is sound while one chrome exists and says nothing about two.
+
+**Repair:** an offset prop on `FrameCentred`, or a documented rule that an application with a fixed
+header unsticks it on frame routes, as the playground does. The prop costs API surface, and the
+frame would carry a number it cannot check against the header it sits under; it is the only
+answer for a header that must stay fixed. The rule costs nothing in the package and is wrong for
+exactly that header. The owner's decision, today, is neither: no prop is added until a real
+consuming application needs one, so that the API does not grow ahead of a need.
+
+## Tokens and themes
+
+### Accent sets are measured by no gate
+
+Only `kingfisher` ships accent sets; `graphite` and `noix` state in as many words that they ship
+none, and `docs/specs/2026-11-30-wave-3-layout-and-navigation.md` records that an accented section
+therefore renders identically to an unaccented one under those two. Nothing measures the sets that
+do exist, so a kingfisher accent set could become unreadable without a gate noticing.
+
+**Repair:** an entry kind in the contract for a `data-brix-accent` subtree, measured per set.
+
+### Nothing holds the current and resting inks apart
+
+The contract pairs an ink with its ground and measures that. It has no entry kind that holds two
+**inks** distinct from each other, so a theme in which a navigation row's current ink and its
+resting ink converge would pass every gate while the menu stopped showing where you are. The
+arithmetic for a perceptual distance already exists in `packages/tokens/src/perceptual.ts`.
+
+**Repair:** a third entry kind, ink-versus-ink with a floor, and a decision about what the floor is.
+
+## Tooling and gates
+
+### A red package suite hides the scripts suites entirely
+
+The root `test` script is `pnpm -r --if-present run test && node --test "scripts/**/*.test.mjs"`.
+The `&&` means that one failing package suite skips every suite under `scripts/`, so a real
+failure there can sit unseen through many runs — it has already done so once.
+
+**Repair:** run both legs and combine their statuses, so a red leg never hides the other.
+
+### A peer dependency no module imports
+
+`packages/vue/package.json` lists `codemirror` in `peerDependenciesMeta` beside
+`@codemirror/language`, `@codemirror/state` and `@codemirror/view`. No module under
+`packages/vue/src` imports the bare `codemirror` meta package; only the scoped ones are imported.
+It may be there to pin resolution.
+
+**Repair:** establish whether a consumer's resolution needs it. It is now frozen into
+`packages/vue/src/entry.test.ts`'s exact set, so removing it is a two-place change rather than
+silent drift.
+
+### No gated claim anchors the number of subpath doors
+
+The package's subpath exports are counted in prose, and the counts were made auditable by writing
+their lists out beside them. Prose discipline is not a gate: a door added or removed without
+touching the prose leaves the count wrong and everything green.
+
+**Repair:** a derived claim computed from the exports map, checked the way the catalogue figures
+are checked in `scripts/derived-numbers-check.mjs`.
+
+### A playground measurement hangs against a hidden pane
+
+`apps/playground/src/components/FamilyPage.vue` wraps its interactions in `withDeadline`
+(line 544), but awaits `nextFrame()` outside it (lines 475, 499 and 536). A browser that is not
+painting — a hidden pane, a backgrounded tab — never fires the frame, so the measurement waits
+forever instead of failing with the deadline's message.
+
+**Repair:** put `nextFrame()` inside the deadline, or race it against a timeout of its own.
+
+### Two flaky suites, one diagnosed and one not
+
+`apps/playground/src/routes.test.ts` is diagnosed and handled: its two cases walk every route —
+one importing each component, the other mounting every view under the router and flushing it,
+for which importing is only the first step. That walk took 2,902ms before the comment family's
+page and 3,202ms after, against a default 5,000ms budget. Raising one case moved the failure to
+its sibling at 5,009ms, because whichever runs first pays the shared import cost; but the budget
+is tight because of the mounting, so a faster module graph alone would not settle it. Both cases
+now carry explicit 30,000ms timeouts with that measurement as the stated reason.
+
+The `CodeEditor` colour case is **not** fixed: its `flush` helper waits for the content element
+rather than for a highlighted mark, so it can read colours before highlighting has run. A
+`RichEditor` case has also been seen to fail and recover without being diagnosed at all.
+
+**Repair:** for the first, wait on a highlighted mark. For the second, catch it under a repeated
+run before guessing.
+
+## Recorded elsewhere
+
+Listed only so this file is not read as the whole picture.
+
+- Departures of shipped components from an approved design record, including the chevron's
+  rendered size and the row radius that holds only under one theme, are in `docs/design/README.md`
+  under the heading of the record they depart from.
+- The focus ring's reading on a filled sidebar row, which falls below the 3:1 floor in one theme
+  and mode, is in `packages/tokens/src/contract.json` as a recorded, deliberately unenforced
+  indicator, with its range.
+- The global attribute names that were unnamespaced, now `data-brix-`-prefixed, are decided in
+  `docs/decisions/0019-namespaced-dom-attributes.md`, with the full old-to-new table.

@@ -1,0 +1,68 @@
+# Brix
+
+A small design system for Vue 3 and Tailwind CSS 4 applications: a CSS token package, a
+framework-free TypeScript package, and a Vue component package. You import one stylesheet,
+pick a theme, and build screens on the same tokens everywhere.
+
+- **Documentation** — [docs.noix.dev/brix](https://docs.noix.dev/brix). Publishes with the
+  first release; until then [`docs/usage.md`](docs/usage.md) in this repository is the
+  reference.
+- **Component reference** — [brix.noix.dev](https://brix.noix.dev). The playground renders
+  every component in every theme, mode and density. Deploys with the first release; until
+  then run it locally (see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
+
+| Package             | What it is                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `@noix/brix-tokens` | CSS only: the token contract, light and dark modes, density rules, themes and the Tailwind wiring                  |
+| `@noix/brix-core`   | Framework-free TypeScript: applies a theme, a colour mode and the two density axes, and defines the label contract |
+| `@noix/brix-vue`    | Vue 3 components built on the tokens                                                                               |
+
+## Requirements
+
+- Node 22 or newer
+- Vue 3.5 and Tailwind CSS 4 in the consuming application
+
+## Install
+
+```bash
+pnpm add @noix/brix-tokens @noix/brix-core @noix/brix-vue
+```
+
+Install only what you need: the tokens package works without the other two.
+
+## Quick start
+
+Three lines of CSS, **all three in the same file**, and one attribute on the root element:
+
+```css
+/* src/app.css — one file, imported once from your entry point */
+@import '@noix/brix-tokens';
+@import '@noix/brix-tokens/themes/kingfisher.css';
+@import '@noix/brix-vue/styles.css';
+```
+
+```html
+<html data-brix-theme="kingfisher" class="dark"></html>
+```
+
+```ts
+import { Button, Dialog, Tabs } from '@noix/brix-vue';
+```
+
+That is the whole of it for most applications. Splitting those three imports across
+separate files, or leaving the third one out, drops every component class without an error
+anywhere to say why — [`docs/usage.md`](docs/usage.md) explains why and what else bites.
+
+## Read next
+
+- [`docs/usage.md`](docs/usage.md) — the consumer reference: imports and the components
+  behind their own subpaths, the stylesheet, themes and accent sets, density, and writing
+  a theme of your own.
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — working on Brix itself: setup, the gates, commit
+  messages, adding a theme or a component.
+- [`docs/decisions/`](docs/decisions/) — the decisions behind the structure, one record
+  each.
+
+## License
+
+MIT — see [`LICENSE`](LICENSE).

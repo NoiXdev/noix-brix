@@ -1,0 +1,214 @@
+<script setup lang="ts">
+import type { ButtonVariants } from '@noix/brix-vue';
+import { Button, FormField, Input } from '@noix/brix-vue';
+import DemoBlock from '../components/DemoBlock.vue';
+import FamilyPage from '../components/FamilyPage.vue';
+
+type Variant = NonNullable<ButtonVariants['variant']>;
+type Size = NonNullable<ButtonVariants['size']>;
+
+const variants: Variant[] = [
+    'default',
+    'outline',
+    'secondary',
+    'ghost',
+    'destructive',
+    'link',
+    'brand',
+];
+
+const textSizes: Size[] = ['xs', 'sm', 'default', 'lg', 'xl'];
+const iconSizes: Size[] = ['icon-xs', 'icon-sm', 'icon', 'icon-lg'];
+
+/** A 24×24 stroke glyph, as the `d` of each path — a spanner, for a workshop. */
+const SPANNER = [
+    'M14.7 6.3a4 4 0 1 0 3 6.9l4.3 4.3-2.8 2.8-4.3-4.3a4 4 0 1 1-6.9-3',
+    'M9.5 14.5 3 21',
+];
+const PLUS = ['M12 5v14', 'M5 12h14'];
+const KEBAB = ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'];
+</script>
+
+<template>
+    <FamilyPage
+        family="button"
+        crumb="Display · Button"
+        title="Button"
+        lead="Seven variants and nine sizes on the role tokens, so every one of them follows the
+              theme and the colour mode. Only the `brand` variant carries a gradient, and it is
+              built from the gated primary pair rather than from a palette value."
+    >
+        <template #variants>
+            <DemoBlock
+                title="Every variant"
+                note="Each variant, plain and with a glyph. `link` has no fill by design;
+                      `destructive` is a tinted wash, not a solid red."
+            >
+                <div class="grid gap-3">
+                    <div
+                        v-for="variant in variants"
+                        :key="variant"
+                        class="grid items-center gap-2 sm:grid-cols-[7rem_minmax(0,1fr)]"
+                    >
+                        <code class="text-muted-foreground text-xs">{{ variant }}</code>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <Button :variant="variant">Book the bench</Button>
+                            <Button :variant="variant">
+                                <svg
+                                    data-icon="inline-start"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path v-for="d in SPANNER" :key="d" :d="d" />
+                                </svg>
+                                With a glyph
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Sizes"
+                note="`xs` through `lg` are the dense-screen sizes; `xl` pairs with the `brand` variant
+                      on a full-width entry surface and nowhere else."
+            >
+                <div class="flex flex-wrap items-end gap-2">
+                    <div
+                        v-for="size in textSizes"
+                        :key="size"
+                        class="grid justify-items-center gap-1"
+                    >
+                        <Button :size="size">Collect</Button>
+                        <code class="text-muted-foreground text-[11px]">{{ size }}</code>
+                    </div>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Icon sizes"
+                note="A square button with one glyph and no text, so it needs an accessible name of its
+                      own."
+            >
+                <div class="flex flex-wrap items-end gap-2">
+                    <div
+                        v-for="size in iconSizes"
+                        :key="size"
+                        class="grid justify-items-center gap-1"
+                    >
+                        <Button :size="size" variant="outline" aria-label="Add a part">
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path v-for="d in PLUS" :key="d" :d="d" />
+                            </svg>
+                        </Button>
+                        <code class="text-muted-foreground text-[11px]">{{ size }}</code>
+                    </div>
+                    <div class="grid justify-items-center gap-1">
+                        <Button size="icon-sm" variant="ghost" aria-label="More actions">
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.5"
+                                stroke-linecap="round"
+                                aria-hidden="true"
+                            >
+                                <path v-for="d in KEBAB" :key="d" :d="d" />
+                            </svg>
+                        </Button>
+                        <code class="text-muted-foreground text-[11px]">ghost kebab</code>
+                    </div>
+                </div>
+            </DemoBlock>
+        </template>
+
+        <template #states>
+            <DemoBlock
+                title="Disabled and invalid"
+                note="Every variant disabled, and flagged invalid. Hover and focus are yours to try."
+            >
+                <div class="grid gap-3">
+                    <div
+                        v-for="variant in variants"
+                        :key="variant"
+                        class="grid items-center gap-2 sm:grid-cols-[7rem_minmax(0,1fr)]"
+                    >
+                        <code class="text-muted-foreground text-xs">{{ variant }}</code>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <Button :variant="variant" disabled>Disabled</Button>
+                            <Button :variant="variant" aria-invalid="true">Invalid</Button>
+                        </div>
+                    </div>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="The entry surface"
+                note="`brand` at size `xl`, full width: the one marketing-weight pairing. Its gradient
+                      and both of its shadows are mixed from the theme's own primary, so it is a
+                      different colour in each theme and keeps its contrast in both modes."
+            >
+                <div class="grid max-w-sm gap-3">
+                    <Button variant="brand" size="xl" class="w-full"
+                        >Sign in to the workshop</Button
+                    >
+                    <Button variant="brand" size="xl" class="w-full" disabled>
+                        Waiting for the form
+                    </Button>
+                </div>
+            </DemoBlock>
+        </template>
+
+        <template #form>
+            <DemoBlock
+                title="Beside a field, a checkbox and a pair of buttons"
+                note="The button where it really stands: the default action next to its
+                      alternative, under the fields it submits."
+            >
+                <div class="grid max-w-md gap-3">
+                    <FormField v-slot="{ id }" label="Bike">
+                        <Input :id="id" model-value="Gravel 700c, frame 54" />
+                    </FormField>
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="checkbox" checked />
+                        Tell the customer when it is done
+                    </label>
+                    <div class="flex items-center gap-2">
+                        <Button>Save</Button>
+                        <Button variant="outline">Cancel</Button>
+                    </div>
+                </div>
+            </DemoBlock>
+        </template>
+
+        <template #usage>
+            <DemoBlock
+                title="Rendered as something else"
+                note="`as` changes the element without changing the look: a link that reads as a button,
+                      and a button that reads as a link."
+            >
+                <div class="flex flex-wrap items-center gap-2">
+                    <Button as="a" href="#/" variant="default">An anchor</Button>
+                    <Button as="a" href="#/" variant="outline">An outlined anchor</Button>
+                    <Button variant="link">A button that looks like a link</Button>
+                </div>
+            </DemoBlock>
+            <pre
+                class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
+            ><code>&lt;Button variant="outline" size="sm"&gt;Cancel&lt;/Button&gt;</code></pre>
+        </template>
+    </FamilyPage>
+</template>

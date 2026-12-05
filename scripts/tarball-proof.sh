@@ -1,0 +1,707 @@
+#!/usr/bin/env bash
+# The tarball proof: can a stranger consume the packed packages?
+#
+# This design system ships source, not a build (ADR 0002), so the `exports` map and each
+# package's `files` ARE the public API. Nothing inside the workspace can check that, because
+# the workspace resolves everything through links. This script leaves the workspace on
+# purpose: it packs the three packages, installs the TARBALLS into a throwaway Vite + Vue
+# + Tailwind application in the system temp area, and builds it.
+#
+# It opens every door the three `exports` maps declare, which is what "the public surface"
+# means when a package ships source:
+#   @noix/brix-vue                           the component barrel (a Button, a Badge, a Dialog, a TimePicker)
+#   @noix/brix-vue/date-picker              the three date families, one subpath each: the doors that
+#   @noix/brix-vue/date-range-picker        carry `@internationalized/date` (ADR 0014)
+#   @noix/brix-vue/date-time-picker
+#   @noix/brix-vue/image-crop-dialog        the cropper dialog and the image field built on it: the
+#   @noix/brix-vue/image-upload             doors that carry `cropperjs` (ADR 0014)
+#   @noix/brix-vue/chart                    the two bar charts: the door that carries `chart.js` and
+#                                        `vue-chartjs`, and the one that reaches `@noix/brix-tokens`
+#                                        at run time through its `dependencies` entry
+#   @noix/brix-vue/code-editor              the two editors, one subpath each: the doors that carry the
+#   @noix/brix-vue/rich-editor              eight editor packages (five CodeMirror, three tiptap),
+#   @noix/brix-vue/comment-composer         the comment composer: behind a door because it IMPORTS
+#                                       the rich editor's family, not because it carries a
+#                                       library itself — as ImageUpload does for the cropper
+#                                        every one of them an optional peer (ADR 0014)
+#   @noix/brix-vue/styles.css                the Tailwind source declaration
+#   @noix/brix-core                      the barrel (through ./appearance's twin below)
+#   @noix/brix-core/appearance           the appearance helpers
+#   @noix/brix-core/catalogues/*.json    a label catalogue — a glob, and the one kind of entry
+#                                        a `files` list drops without anything else noticing
+#   @noix/brix-tokens                    the token CSS
+#   @noix/brix-tokens/themes/*.css       a theme stylesheet
+#   @noix/brix-tokens/fonts.css          the optional font shortcut
+#   @noix/brix-tokens/contrast           the shared colour maths
+# The one entry left: `./package.json`, in all three. Nothing imports it — a resolver reads it
+# — so there is no door here to open.
+#
+# A build that succeeds while emitting no utility CSS would pass and still fail a user, so
+# it also asserts that the built CSS holds utilities only a brix component could have put
+# there. Exit 0 means all of that held. Anything else is a failure and the directory is
+# kept, with its path printed, so the failure can be inspected.
+#
+# A SECOND application then installs `@noix/brix-tokens` alone, with no `typescript`
+# anywhere, and imports `./contrast` from it. That scenario exists to answer one question
+# with a build rather than with an argument: @noix/brix-vue declares `typescript` as a peer
+# because @vue/compiler-sfc resolves the components' imported prop types through it, and
+# every package here ships `.ts` through its `exports` map, so it is not obvious whether a
+# plain `.ts` module needs the same declaration. It does not — esbuild transpiles it — and
+# this scenario is what keeps that answer true.
+#
+# A THIRD application is the one ADR 0014's whole argument rests on: it installs the packages
+# WITHOUT `cropperjs`, imports `Button` from the root barrel and no subpath door, and proves two
+# different things, which the summary at the end names separately:
+#   - THE INSTALL: `cropperjs` is genuinely not in that application (asserted, in the install and
+#     in the store), and the build passes. That is what a consumer who never renders a cropper
+#     gets, and it is the half the date library could not give: `reka-ui` depends on
+#     `@internationalized/date`, so it is always installed, and `cropperjs` is in nobody's tree
+#     unless they ask for it. It is NOT what catches a barrel that reaches the cropper: measured by
+#     exporting `image-crop-dialog` from the barrel on purpose, this build still PASSED (nothing
+#     renders the dialog, and the bundle held no trace of it), exactly as the date
+#     measurement in section 7 found.
+#   - THE MODULE GRAPH: no module of @noix/brix-vue imports `@internationalized/date`, and no module
+#     of either cropper family, nor `cropperjs`, is in the graph at all. This is the check that
+#     fails on that same regression, for the date library and for the cropper alike.
+# Section 7 says what the date measurement showed and why that check is on the module graph.
+#
+# Not part of `pnpm test`: it installs and builds a whole application. Run it with
+# `pnpm proof` at the end of every slice.
+set -euo pipefail
+
+REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/brix-proof.XXXXXX")"
+OK=0
+
+cleanup() {
+    if [ "$OK" = 1 ]; then
+        rm -rf "$WORK"
+    else
+        echo "" >&2
+        echo "PROOF FAILED. The throwaway application is kept for inspection:" >&2
+        echo "  $WORK" >&2
+    fi
+}
+trap cleanup EXIT
+
+fail() {
+    echo "PROOF FAILED: $*" >&2
+    exit 1
+}
+
+step() { echo "==> $*"; }
+
+TARBALLS="$WORK/tarballs"
+APP="$WORK/app"
+mkdir -p "$TARBALLS" "$APP/src"
+
+# 1. Pack. `pnpm pack` rewrites `workspace:*` to the real version, as a publish would.
+step "packing the three packages"
+for dir in core tokens vue; do
+    (cd "$REPO/packages/$dir" && pnpm pack --pack-destination "$TARBALLS" >/dev/null) ||
+        fail "pnpm pack failed in packages/$dir"
+done
+CORE_TGZ="$(ls "$TARBALLS"/noix-brix-core-*.tgz)"
+TOKENS_TGZ="$(ls "$TARBALLS"/noix-brix-tokens-*.tgz)"
+VUE_TGZ="$(ls "$TARBALLS"/noix-brix-vue-*.tgz)"
+ls -l "$TARBALLS"
+
+# The override below would swallow an unrewritten `workspace:*` in a packed manifest, so
+# check the manifests themselves.
+for tgz in "$CORE_TGZ" "$TOKENS_TGZ" "$VUE_TGZ"; do
+    if tar -xOzf "$tgz" package/package.json | python3 -c '
+import json, sys
+m = json.load(sys.stdin)
+bad = [f"{k}: {n}@{v}" for k in ("dependencies", "devDependencies", "peerDependencies", "optionalDependencies")
+       for n, v in m.get(k, {}).items() if v.startswith(("workspace:", "link:"))]
+print("\n".join(bad)); sys.exit(1 if bad else 0)'; then :; else
+        fail "$(basename "$tgz") has an unrewritten workspace:/link: specifier (listed above)"
+    fi
+done
+
+# The chart door imports `@noix/brix-tokens/canvasColor` at run time, and the install below
+# cannot tell whether the package declared that: the application names tokens itself and the
+# package manager hoists it where the package can find it (measured: removing the entry left the
+# build green). So the declaration is asserted on the packed manifest, where it can be seen.
+tar -xOzf "$VUE_TGZ" package/package.json | python3 -c '
+import json, sys
+m = json.load(sys.stdin)
+sys.exit(0 if "@noix/brix-tokens" in m.get("dependencies", {}) else 1)' ||
+    fail "the packed @noix/brix-vue does not declare @noix/brix-tokens in dependencies, and its chart door imports it"
+
+# The suites live in `src` but must not ship.
+for tgz in "$CORE_TGZ" "$TOKENS_TGZ" "$VUE_TGZ"; do
+    if tar -tzf "$tgz" | grep -E '\.test\.(ts|tsx|js)$' >/dev/null; then
+        fail "$(basename "$tgz") contains test files"
+    fi
+done
+
+# 2. Scaffold. Versions follow the playground's, which is what the repository tests with.
+# `typescript` is deliberately NOT listed: @noix/brix-vue declares it as a peer dependency
+# (the Vue compiler resolves the components' imported prop types through it), and the
+# install must pull it in from that declaration or the build fails. Listing it here would
+# mask the declaration. Step 6 below is the other half of that: the same door opened
+# without any Vue component in the way, to show where the declaration is and is not needed.
+cat >"$APP/package.json" <<JSON
+{
+  "name": "brix-proof-app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "vite build" },
+  "dependencies": {
+    "@noix/brix-vue": "file:$VUE_TGZ",
+    "@noix/brix-core": "file:$CORE_TGZ",
+    "@noix/brix-tokens": "file:$TOKENS_TGZ",
+    "@internationalized/date": "^3.12.4",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@lezer/highlight": "^1.2.5",
+    "@tiptap/extension-link": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
+    "@tiptap/vue-3": "^3.35.1",
+    "chart.js": "^4.6.1",
+    "codemirror": "^6.0.2",
+    "cropperjs": "^2.3.1",
+    "vue-chartjs": "^5.3.4",
+    "vue": "^3.5.44"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.4",
+    "@vitejs/plugin-vue": "^6.0.10",
+    "tailwindcss": "^4.3.4",
+    "vite": "^7.3.7"
+  },
+  "pnpm": {
+    "overrides": { "@noix/brix-core": "file:$CORE_TGZ", "@noix/brix-tokens": "file:$TOKENS_TGZ" }
+  }
+}
+JSON
+
+cat >"$APP/vite.config.js" <<'JS'
+import tailwindcss from '@tailwindcss/vite';
+import vue from '@vitejs/plugin-vue';
+import { defineConfig } from 'vite';
+
+export default defineConfig({ plugins: [vue(), tailwindcss()] });
+JS
+
+cat >"$APP/index.html" <<'HTML'
+<!doctype html>
+<html lang="en">
+    <head><meta charset="UTF-8" /><title>proof</title></head>
+    <body><div id="app"></div><script type="module" src="/src/main.js"></script></body>
+</html>
+HTML
+
+# All three stylesheet lines in ONE file: see the header of @noix/brix-vue/styles.css.
+cat >"$APP/src/styles.css" <<'CSS'
+@import '@noix/brix-tokens';
+@import '@noix/brix-tokens/themes/kingfisher.css';
+@import '@noix/brix-vue/styles.css';
+/* The optional font shortcut, which no other line pulls in: index.css deliberately does not
+   import it (see its own header), so this subpath is only ever reached by name. */
+@import '@noix/brix-tokens/fonts.css';
+CSS
+
+cat >"$APP/src/main.js" <<'JS'
+import { createApp, h } from 'vue';
+import { Badge, Button, Dialog, SearchSelect, Switch, Tabs, TimePicker } from '@noix/brix-vue';
+// The three date families, through their own subpaths: the one place the proof opens ADR 0014's
+// doors. `@internationalized/date` is installed in this application (it is a declared
+// dependency above); the scenario at the end does not declare it.
+import { DatePicker } from '@noix/brix-vue/date-picker';
+import { DateRangePicker } from '@noix/brix-vue/date-range-picker';
+import { DateTimePicker } from '@noix/brix-vue/date-time-picker';
+// The two cropper families, through their own subpaths: the doors that carry `cropperjs`, which
+// is installed in this application (a declared dependency above); the scenario at the end does not
+// declare it.
+import { ImageCropDialog } from '@noix/brix-vue/image-crop-dialog';
+import { ImageUpload } from '@noix/brix-vue/image-upload';
+// The two bar charts, through their own subpath: the door that carries `chart.js` and
+// `vue-chartjs`, installed in this application (declared above); the scenario at the end does not
+// declare them. It also reaches `@noix/brix-tokens/canvasColor` from inside the packed package, so
+// a `dependencies` entry that did not survive `pnpm pack` fails this build and names the import.
+import { BarChart, StackedBarChart } from '@noix/brix-vue/chart';
+// Both editors, through their own subpaths: the doors that carry the eight editor packages,
+// installed in this application (declared above); the scenario at the end declares none of them.
+// The code editor's door also lets out two values that are not components — the eight syntax role
+// names and the extension built from them — so a `files` list that dropped `syntaxTheme.ts` would
+// fail this build rather than a consumer's.
+import { CodeEditor, SYNTAX_ROLES } from '@noix/brix-vue/code-editor';
+import { RichEditor } from '@noix/brix-vue/rich-editor';
+// The one door that carries no library of its own: it reaches tiptap only through the rich
+// editor's family, which is exactly why exporting it from the barrel reddens `pnpm proof`.
+import { CommentComposer } from '@noix/brix-vue/comment-composer';
+import { applyTableDensity } from '@noix/brix-core/appearance';
+// The label catalogue, through the ONE exports entry that is a glob. A glob is the entry a
+// `files` list drops silently: `files: ["src"]` happens to carry it, and a narrower list that
+// named the two `.ts` entry points would leave `exports` pointing at a file that is not in the
+// tarball — which resolves to nothing and fails only in a consumer's build. German below
+// because this is label *data*, the one carve-out in the repository's English rule.
+import labels from '@noix/brix-core/catalogues/de.json';
+import { contrastRatio } from '@noix/brix-tokens/contrast';
+import './styles.css';
+
+// Each door is used, not just imported, so a bundler cannot drop it before resolving it.
+const ratio = contrastRatio('#000000', '#ffffff').toFixed(1);
+createApp({
+    render: () =>
+        h('div', [
+            h(Button, { variant: 'brand', onClick: () => applyTableDensity('compact', 'proof') }, () => 'Go'),
+            h(Badge, null, () => `contrast ${ratio}`),
+            h('span', labels.close),
+            // Two families ported in wave 2: a switch, and a search select that draws the
+            // package's own internal glyphs. Used, not only imported, for the same reason as
+            // the Button above — nothing in this file is ever run.
+            h(Switch, { modelValue: true, 'aria-label': 'Collection' }),
+            h(SearchSelect, { modelValue: null, options: [{ value: 1, label: 'Wheel truing' }] }),
+            // And two from the overlay slice, one of each kind. `Dialog` is the first
+            // **portaled** family the proof has carried: it teleports its scrim and panel to
+            // the body through reka's own portal, and it reaches reka through two more hops
+            // than anything above (`DialogRoot`, `DialogPortal`, `DialogOverlay`,
+            // `DialogContent`, `DialogTitle`, `DialogDescription`) plus a module of its own
+            // (`TOAST_HOST_ATTRIBUTE`). `Tabs` is the plain one beside it, with its own item
+            // type. Each is used in the render function for the reason the Button above is: a
+            // bundler cannot drop what is used before it has resolved it, so a hole in the
+            // packed `exports` map or a missing `files` entry fails the build and names it.
+            // Nothing here is *run* — see the note at the end of step 5.
+            h(Dialog, { open: true, title: 'Book the bench', 'onUpdate:open': () => {} }, () => 'Thursday'),
+            h(DatePicker, { modelValue: '2026-11-27', 'aria-label': 'Due date' }),
+            h(DateRangePicker, { from: '2026-11-01', to: '2026-11-30', 'aria-label': 'Period' }),
+            h(DateTimePicker, { modelValue: '2026-11-27T09:30', 'aria-label': 'Appointment' }),
+            // Both cropper doors, rendered for the reason the date fields are: used, so a bundler
+            // resolves them. `src: null` keeps the dialog from touching the cropper at run time.
+            h(ImageCropDialog, { open: false, src: null, onApply: () => {}, onCancel: () => {} }),
+            h(ImageUpload, {
+                previewUrl: null,
+                recropUrl: null,
+                hasFile: false,
+                convertPdf: async (file) => file,
+            }),
+            // Both charts, used so a bundler resolves them. Nothing runs, so no colour is read here.
+            h(BarChart, { labels: ['A'], values: [1] }),
+            h(StackedBarChart, { labels: ['A'], datasets: [{ label: 'S', values: [1] }] }),
+            // One of slice F's five, through the ROOT barrel with no subpath: the family hangs its
+            // panel on the shared popover shell, which brings reka's popover with it, and none
+            // of that is optional, so the slice needed no door of its own (compare the three
+            // date and two cropper families above).
+            h(TimePicker, { modelValue: '09:30', label: 'Arrival' }),
+            // Both editors, used so a bundler resolves them. Each owns DOM and neither is ever
+            // mounted here — `vite build` compiles, it does not run — so nothing constructs an
+            // editor; what this proves is that the door resolves and the family compiles.
+            h(CodeEditor, { modelValue: '<p>1</p>' }),
+            h(RichEditor, { modelValue: '<p>Rear wheel truing</p>' }),
+            h(CommentComposer, {
+                modelValue: '<p>The rear hub needs new bearings</p>',
+                levels: [
+                    { key: 'private', label: 'My team only', reach: 0 },
+                    { key: 'shared', label: 'Shared inside', reach: 1 },
+                ],
+            }),
+            h('span', SYNTAX_ROLES.length),
+            h(Tabs, {
+                modelValue: 'parts',
+                listLabel: 'Job sections',
+                items: [
+                    { value: 'parts', label: 'Parts', count: 2 },
+                    { value: 'notes', label: 'Notes', tag: 'new' },
+                ],
+            }),
+        ]),
+}).mount('#app');
+JS
+
+# 3. Install the tarballs, with no link back to the repository.
+step "installing"
+(cd "$APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
+    fail "install failed"
+
+# 4. Build. An unresolvable subpath fails here, naming the subpath.
+step "building"
+(cd "$APP" && pnpm exec vite build) || fail "vite build failed (see the build output above)"
+
+# 5. Assert on the output.
+step "asserting on the bundle"
+DIST="$APP/dist"
+#
+# Every assertion below reads ALL the chunks of its kind, never one. A bundler may split the
+# output (a dependency's newer version code-splits a popover's content into its own chunks,
+# measured), and "the first file by name" is then an arbitrary chunk that holds none of what
+# the assertions look for. `grep -q` over several files succeeds when any one of them matches,
+# which is the claim: the string is somewhere in this bundle's JavaScript (or CSS).
+CSS_FILES=("$DIST"/assets/*.css)
+[ -e "${CSS_FILES[0]}" ] || fail "the build emitted no CSS"
+JS_FILES=("$DIST"/assets/*.js)
+[ -e "${JS_FILES[0]}" ] || fail "the build emitted no JavaScript"
+
+# The brand button's gradient exists only inside the component package. If Tailwind never
+# scanned the package's src, the markup would ship and these rules would not.
+grep -q 'linear-gradient(135deg' "${CSS_FILES[@]}" ||
+    fail "built CSS has no brand-button gradient: Tailwind did not compile the package's classes"
+grep -q 'group\\/button' "${CSS_FILES[@]}" ||
+    fail "built CSS has no group/button rule: Tailwind did not compile the package's classes"
+# The ported families came through the barrel into the bundle, not only the wave-1 pair.
+grep -q 'search-select-panel' "${JS_FILES[@]}" ||
+    fail "built JS has no search select: the barrel did not carry the ported families"
+# The overlay slice, one portaled family and one plain one. The CSS assertions above cannot
+# stand in for these — Tailwind scans the package's whole `./components` directory, so a
+# utility appears in the built CSS whether or not the component was ever imported, and only the
+# JS says what the barrel actually carried.
+#
+# Both are scoped the same way, and the scope is the claim: nothing **else that compiles into
+# this bundle's JavaScript** writes either string.
+#
+# `w-[95vw]` is the dialog panel's own width, written in `Dialog.vue` and nowhere else in the
+# repository. `data-toast-host` is deliberately not the witness: it lives in
+# `dialog/toastHost.ts`, is read by `Dialog.vue` *and* by `toast/ToastHost.vue`, and is
+# re-exported from the barrel — so the day this proof imports the toast host, that string would
+# pass with no Dialog in the bundle at all. `tabs-list` is the Tabs list marker, and it is
+# **not** unwritten elsewhere: the packed `@noix/brix-tokens/src/density.css` keys four rules on
+# it and the playground's own record page writes it. Neither reaches JavaScript — one is CSS,
+# the other is not in this application — which is why the assertion below is on the JS file and
+# would be worthless on the CSS one.
+grep -q 'w-\[95vw\]' "${JS_FILES[@]}" ||
+    fail "built JS has no dialog panel: the barrel did not carry the portaled overlay family"
+grep -q 'tabs-list' "${JS_FILES[@]}" ||
+    fail "built JS has no tabs: the barrel did not carry the plain overlay-slice family"
+# Slice F's time picker, through the root barrel. `popover-panel` is the shell's own `data-slot`,
+# written in `PopoverPanel.vue` and nowhere else, and nothing else this application imports
+# reaches that shell, so the string is in the bundle only if the barrel carried the picker AND the
+# shell under it. It proves the family resolves with no subpath; it says nothing of the other four.
+grep -q 'popover-panel' "${JS_FILES[@]}" ||
+    fail "built JS has no popover shell: the barrel did not carry the time picker"
+# What this does NOT prove, said plainly: `vite build` compiles and bundles, it never runs the
+# application. So every family above is proven to resolve through the packed `exports` map and
+# to compile in a stranger's own toolchain — and nothing here is rendered, mounted or
+# portaled. The portal's behaviour is `Dialog.test.ts`'s job inside the workspace.
+# The two cropper subpaths, which carry strings that survive minification: a test id from each
+# component, and the custom-element name the cropper library registers. The third proves the
+# library itself reached the bundle through the door, rather than only the component around it.
+grep -q 'image-upload-recrop' "${JS_FILES[@]}" ||
+    fail "built JS has no image upload: @noix/brix-vue/image-upload did not carry the family"
+grep -q 'crop-stage' "${JS_FILES[@]}" ||
+    fail "built JS has no crop dialog: @noix/brix-vue/image-crop-dialog did not carry the family"
+grep -q 'cropper-canvas' "${JS_FILES[@]}" ||
+    fail "built JS has no cropper library: cropperjs did not reach the bundle through its door"
+# The chart door: `maxBarThickness` is a chart.js option name the component writes and the
+# minifier cannot rename, so it is in the bundle only if the door carried a chart family.
+grep -q 'maxBarThickness' "${JS_FILES[@]}" ||
+    fail "built JS has no bar chart: @noix/brix-vue/chart did not carry the family"
+# The two editor doors, each with a witness from the component and one from its library, the way
+# the cropper's three read. The component's is its own `data-slot`, written in one file each; the
+# library's is a class name only that library writes, which is the half that shows the optional
+# peer resolved through the door rather than only the component around it. The code editor's
+# library arrives in a chunk of its own (it is imported inside `onMounted`), which is why every
+# emitted chunk is read and not the entry alone.
+grep -q 'syntax-keyword' "${JS_FILES[@]}" ||
+    fail "built JS has no code editor: @noix/brix-vue/code-editor did not carry the family"
+grep -q 'cm-editor\|cm-content' "${JS_FILES[@]}" ||
+    fail "built JS has no editor library: codemirror did not reach the bundle through its door"
+grep -q 'rich-editor' "${JS_FILES[@]}" ||
+    fail "built JS has no rich editor: @noix/brix-vue/rich-editor did not carry the family"
+grep -q 'ProseMirror' "${JS_FILES[@]}" ||
+    fail "built JS has no editor library: the tiptap packages did not reach the bundle through their door"
+grep -q 'comment-composer' "${JS_FILES[@]}" ||
+    fail "built JS has no comment composer: @noix/brix-vue/comment-composer did not carry the family"
+# No grep for the three date subpaths, for the reason the font shortcut has none: each is used in
+# the render function above, so a missing `exports` entry or `files` path fails the build and names
+# it, and the minifier renames every class a grep could have looked for (`CalendarDate` is not in
+# the output, measured).
+# The theme stylesheet arrived.
+grep -q 'data-brix-theme=kingfisher\|data-brix-theme="kingfisher"' "${CSS_FILES[@]}" ||
+    fail "built CSS has no kingfisher theme rule"
+# The component stylesheet's own `@theme` arrived, which is a different claim from the theme
+# above: `styles.css` declares `--animate-table-progress` and the keyframes behind it, and
+# Tailwind only emits keyframes when something uses the animation — here the data table's reload
+# bar, found by the `@source` scan inside the installed package. So this one string proves the
+# `@theme` block, the `@source` declaration and the keyframes emission together.
+# Checked both ways: with the name changed to one that is not there, the proof fails here and
+# names this line, so a pass is a reading rather than a grep that could not miss.
+grep -q '@keyframes table-progress' "${CSS_FILES[@]}" ||
+    fail "built CSS has no table-progress keyframes: the component @theme block did not arrive"
+# The glob entry resolved and the catalogue is in the bundle, not merely importable.
+grep -q 'Schlie' "${JS_FILES[@]}" ||
+    fail "built JS has no label catalogue: @noix/brix-core/catalogues/*.json did not resolve"
+# No grep for the font shortcut, and the absence is the measurement rather than an omission:
+# `fonts.css` is one remote `@import url(...)`, and the bundler emits neither the import nor the
+# URL — the built CSS holds **zero** `@import` statements and zero `https`. So this door's
+# witness is the build itself. That is not nothing: point the import at a subpath the `exports`
+# map does not declare, or at a file a narrower `files` list would have dropped, and `vite build`
+# fails with "Failed to resolve import" and names it (checked both ways).
+
+# Nothing in the output may point back at the repository or a workspace layout.
+if grep -rIl -e "$REPO" -e 'workspace:' -e '/packages/vue/' "$DIST" >/dev/null; then
+    grep -rIn -e "$REPO" -e 'workspace:' -e '/packages/vue/' "$DIST" | head >&2
+    fail "the bundle references a dev-only path"
+fi
+
+# Totals across every emitted chunk, not one file's size.
+echo "css: $(cat "${CSS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#CSS_FILES[@]} file(s), js: $(cat "${JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#JS_FILES[@]} file(s), totals across chunks"
+
+# 6. The tokens package on its own, with no TypeScript anywhere.
+#
+# `@noix/brix-tokens/contrast` is a `.ts` file served straight out of `exports`, and it is
+# the subpath ADR 0014 cites as the precedent for the subpaths it adds. The
+# package declares no `typescript` peer. Whether that is right is not a matter of opinion:
+# this application installs the tokens tarball and nothing else that could drag a compiler
+# in, asserts that `typescript` is genuinely absent from the install, and builds. A bundler
+# transpiles a lone `.ts` module with esbuild and never loads the `typescript` package;
+# what needs it is `@vue/compiler-sfc` resolving an imported type for `defineProps`, which
+# is why the declaration belongs on @noix/brix-vue and not here. If this step ever fails, the
+# answer is to add the peer to this package, not to install a compiler up here.
+step "building the tokens package alone, with no typescript"
+TOKENS_APP="$WORK/tokens-app"
+mkdir -p "$TOKENS_APP/src"
+
+# `tailwindcss` is tokens' own declared peer, so a consumer installs it regardless; it is
+# here to keep the install quiet and brings no compiler of its own.
+cat >"$TOKENS_APP/package.json" <<JSON
+{
+  "name": "brix-tokens-only-proof",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "vite build" },
+  "dependencies": {
+    "@noix/brix-tokens": "file:$TOKENS_TGZ"
+  },
+  "devDependencies": {
+    "tailwindcss": "^4.3.4",
+    "vite": "^7.3.7"
+  }
+}
+JSON
+
+cat >"$TOKENS_APP/index.html" <<'HTML'
+<!doctype html>
+<html lang="en">
+    <head><meta charset="UTF-8" /><title>tokens only</title></head>
+    <body><div id="app"></div><script type="module" src="/src/main.js"></script></body>
+</html>
+HTML
+
+# Plain JavaScript on purpose: the only TypeScript in this application is the module that
+# arrived inside the tarball.
+cat >"$TOKENS_APP/src/main.js" <<'JS'
+import { contrastRatio, parseColor, wash } from '@noix/brix-tokens/contrast';
+
+const over = wash('#e30117', '#ffffff', 0.1);
+document.getElementById('app').textContent =
+    `${parseColor(over).alpha} ${contrastRatio('#e30117', over).toFixed(2)}`;
+JS
+
+(cd "$TOKENS_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
+    fail "the tokens-only install failed"
+
+if [ -e "$TOKENS_APP/node_modules/typescript" ] ||
+    compgen -G "$TOKENS_APP/node_modules/.pnpm/typescript@*" >/dev/null; then
+    fail "the tokens-only application has typescript installed: the scenario proves nothing"
+fi
+
+(cd "$TOKENS_APP" && pnpm exec vite build) ||
+    fail "the tokens-only build failed: @noix/brix-tokens/contrast needs a typescript peer"
+
+# The union of the chunks, as in step 5: a bundler may split the output, and one chunk by name
+# is an arbitrary one.
+TOKENS_JS_FILES=("$TOKENS_APP"/dist/assets/*.js)
+[ -e "${TOKENS_JS_FILES[0]}" ] || fail "the tokens-only build emitted no JavaScript"
+grep -q 'contrast' "${TOKENS_JS_FILES[@]}" >/dev/null 2>&1 ||
+    grep -q '4\.5\|0\.1\|wash' "${TOKENS_JS_FILES[@]}" >/dev/null 2>&1 ||
+    fail "the tokens-only bundle does not look like it holds the colour maths"
+echo "tokens-only js: $(cat "${TOKENS_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#TOKENS_JS_FILES[@]} file(s), totals across chunks, typescript not installed"
+
+# 7. The optional half: nothing in the root barrel may import `@internationalized/date`,
+# `cropperjs`, `chart.js`, or any of the eight editor packages.
+#
+# ADR 0014 moves the three date families out of the root barrel so that `@internationalized/date`
+# can be an optional peer. That is a claim until a build shows it: a consumer who never renders a
+# date field and does not install the library themselves must still get a barrel import that is
+# free of it. This application is exactly that consumer: it imports `Button` from the barrel,
+# nothing from the three date subpaths, and does not name the library.
+#
+# Measured while writing this: the library is NOT absent from such an install, because reka-ui
+# depends on it directly, and it is NOT unresolvable from @noix/brix-vue either (the package manager
+# links it beside the package), so a barrel that reached a date family would still build, and
+# tree-shaking would leave no trace of it in the bundle. Neither a failing build nor the bundle can
+# see that regression, so the only assertion here is on the module graph (below); the build is
+# there to produce the graph.
+step "building against the root barrel and checking its module graph for the date library"
+BARE_APP="$WORK/bare-app"
+mkdir -p "$BARE_APP/src"
+
+# Same dependency set as the first application, without the date library or the cropper declared.
+sed -e '/"@internationalized\/date"/d' -e '/"cropperjs"/d' -e '/"chart.js"/d' -e '/"vue-chartjs"/d' \
+    -e '/"codemirror"/d' -e '/"@codemirror\//d' -e '/"@lezer\//d' -e '/"@tiptap\//d' "$APP/package.json" |
+    sed 's/"name": "brix-proof-app"/"name": "brix-proof-bare-app"/' >"$BARE_APP/package.json"
+grep -q 'internationalized' "$BARE_APP/package.json" &&
+    fail "the bare application's manifest still names @internationalized/date"
+grep -q 'cropperjs' "$BARE_APP/package.json" &&
+    fail "the bare application's manifest still names cropperjs"
+grep -q 'chart' "$BARE_APP/package.json" &&
+    fail "the bare application's manifest still names chart.js or vue-chartjs"
+grep -q 'codemirror\|@lezer/\|@tiptap/' "$BARE_APP/package.json" &&
+    fail "the bare application's manifest still names one of the eight editor packages"
+cp "$APP/index.html" "$BARE_APP/"
+cp "$APP/src/styles.css" "$BARE_APP/src/styles.css"
+
+cat >"$BARE_APP/src/main.js" <<'JS'
+import { createApp, h } from 'vue';
+import { Button } from '@noix/brix-vue';
+import './styles.css';
+
+createApp({ render: () => h(Button, { variant: 'brand' }, () => 'Go') }).mount('#app');
+JS
+
+(cd "$BARE_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
+    fail "the bare install failed"
+
+# Why the assertion is on the module GRAPH and nowhere else, measured by exporting DatePicker from
+# the barrel on purpose: the build still resolved and compiled the calendar (820 modules) and the
+# bundle held no trace of it. The graph, before tree-shaking, is what shows it: the plugin below fails the build if any module of @noix/brix-vue imports the
+# library, which is exactly what reaching it from the barrel means.
+if [ -e "$BARE_APP/node_modules/@internationalized" ]; then
+    fail "the bare application links @internationalized/date at its top level: the scenario proves nothing"
+fi
+# THE INSTALL HALF for the cropper, which `cropperjs` allows and the date library does not: an
+# optional peer is installed by nobody, so it is absent here in fact, anywhere in the store. If it
+# were present, the build below would say nothing about a consumer who did not ask for it.
+# The chart libraries are the same case: optional peers, so nobody installs them unasked.
+if [ -e "$BARE_APP/node_modules/chart.js" ] || [ -e "$BARE_APP/node_modules/vue-chartjs" ] ||
+    compgen -G "$BARE_APP/node_modules/.pnpm/chart.js@*" >/dev/null ||
+    compgen -G "$BARE_APP/node_modules/.pnpm/vue-chartjs@*" >/dev/null; then
+    fail "the bare application has chart.js or vue-chartjs installed: the scenario proves nothing"
+fi
+if [ -e "$BARE_APP/node_modules/cropperjs" ] || compgen -G "$BARE_APP/node_modules/.pnpm/cropperjs@*" >/dev/null; then
+    fail "the bare application has cropperjs installed: the scenario proves nothing"
+fi
+# The eight editor packages, the same case: every one of them is an optional peer, so nobody
+# installs them unasked, and the build below would say nothing about a consumer who did not.
+for editor_package in codemirror @codemirror/state @codemirror/view @codemirror/language \
+    @lezer/highlight @tiptap/vue-3 @tiptap/starter-kit @tiptap/extension-link; do
+    if [ -e "$BARE_APP/node_modules/$editor_package" ] ||
+        compgen -G "$BARE_APP/node_modules/.pnpm/${editor_package/\//+}@*" >/dev/null; then
+        fail "the bare application has $editor_package installed: the scenario proves nothing"
+    fi
+done
+
+cat >"$BARE_APP/vite.config.js" <<'JS'
+import tailwindcss from '@tailwindcss/vite';
+import vue from '@vitejs/plugin-vue';
+import { defineConfig } from 'vite';
+
+// Fails the build when a module of @noix/brix-vue is among the importers of the date library, or when
+// a module of either cropper family is in the graph at all. reka-ui imports the date library too,
+// and is allowed to: only the root barrel's reach is in question.
+const noDateLibraryFromBrix = {
+    name: 'brix-proof-no-date-library',
+    buildEnd() {
+        const isBrix = (id) => /[\/]@noix[\/]brix-vue[\/]/.test(id);
+        const offenders = [];
+        let sawLibrary = false;
+        let sawBrix = false;
+        for (const id of this.getModuleIds()) {
+            if (isBrix(id)) sawBrix = true;
+            if (!/@internationalized[\/]date[\/]/.test(id)) continue;
+            sawLibrary = true;
+            for (const importer of this.getModuleInfo(id).importers) {
+                if (isBrix(importer)) offenders.push(importer);
+            }
+        }
+        // A check that saw nothing would pass vacuously, in either direction.
+        if (!sawLibrary) {
+            throw new Error(
+                'proof is vacuous: the date library is not in the module graph (reka-ui may have moved it to a peer)',
+            );
+        }
+        if (!sawBrix) {
+            throw new Error(
+                'proof is vacuous: no @noix/brix-vue module is in the module graph (the install layout may have changed, so isBrix matches nothing)',
+            );
+        }
+        if (offenders.length > 0) {
+            throw new Error(
+                'the root barrel reaches @internationalized/date (ADR 0014), through:\n  ' +
+                    [...new Set(offenders)].join('\n  '),
+            );
+        }
+        // The cropper half. The library is not installed here, and the build does NOT fail when a
+        // barrel reaches it (measured: it passes, and the bundle holds no trace of it), so this graph check is what fails, and it names the family that leaked.
+        // Unlike the date library there is no library to see, so no `sawLibrary` guard applies:
+        // the `sawBrix` guard above is what keeps a pattern that matches nothing from passing.
+        // The library half has to match the shapes an ABSENT library and a PRESENT one leave, and
+        // neither has a slash on both sides of the name. Absent (this scenario): a barrel module
+        // that imports `cropperjs` resolves to no file, and Vite stands in a virtual module whose
+        // id is `__vite-optional-peer-dep:cropperjs:@noix/brix-vue:false` (measured, not assumed).
+        // Present: the library is `cropperjs/` plus nine `@cropper/*` packages.
+        const croppers = [...this.getModuleIds()].filter((id) =>
+            /[\/]@noix[\/]brix-vue[\/].*[\/](image-crop-dialog|image-upload)[\/]|(^|[\/\0:])(cropperjs([\/?:]|$)|@cropper[\/])/.test(id),
+        );
+        // The chart half, with the same shape of check: the libraries are not installed here, so a
+        // barrel module importing either leaves a virtual optional-peer id, and the family's own
+        // directory would be in the graph if the barrel exported it.
+        const charts = [...this.getModuleIds()].filter((id) =>
+            /[\/]@noix[\/]brix-vue[\/].*[\/]chart[\/]|(^|[\/\0:])(chart\.js|vue-chartjs)([\/?:]|$)/.test(id),
+        );
+        if (charts.length > 0) {
+            throw new Error(
+                'the root barrel reaches the chart family, chart.js or vue-chartjs (ADR 0014):\n  ' + charts.join('\n  '),
+            );
+        }
+        if (croppers.length > 0) {
+            throw new Error(
+                'the root barrel reaches the cropper families or cropperjs (ADR 0014):\n  ' + croppers.join('\n  '),
+            );
+        }
+        // The two editors, with the same shape of check and for the same reason: none of the
+        // eight packages is installed here, so a barrel module importing one leaves a virtual
+        // optional-peer id rather than a file, and the family's own directory would be in the
+        // graph if the barrel exported it. The code editor imports its library inside
+        // `onMounted`, which is a dynamic import — a dynamically imported module is in this
+        // graph like any other, so the family's directory is what catches it either way.
+        const editors = [...this.getModuleIds()].filter((id) =>
+            /[\/]@noix[\/]brix-vue[\/].*[\/](code-editor|rich-editor)[\/]|(^|[\/\0:])(codemirror([\/?:]|$)|@codemirror[\/]|@lezer[\/]highlight|@tiptap[\/])/.test(id),
+        );
+        if (editors.length > 0) {
+            throw new Error(
+                'the root barrel reaches an editor family or one of the eight editor packages (ADR 0014):\n  ' +
+                    editors.join('\n  '),
+            );
+        }
+    },
+};
+
+export default defineConfig({ plugins: [vue(), tailwindcss(), noDateLibraryFromBrix] });
+JS
+
+(cd "$BARE_APP" && pnpm exec vite build) ||
+    fail "the bare build failed (see the build output above)"
+
+BARE_JS_FILES=("$BARE_APP"/dist/assets/*.js)
+[ -e "${BARE_JS_FILES[0]}" ] || fail "the bare build emitted no JavaScript"
+echo "bare js: $(cat "${BARE_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#BARE_JS_FILES[@]} file(s), totals across chunks; no module of @noix/brix-vue reaches the date library or the cropper"
+
+OK=1
+echo "PROOF PASSED:"
+echo "  1. a throwaway application builds against the three packed packages, its date subpaths and"
+echo "     both cropper subpaths included, with cropperjs installed (PROVES: every door resolves and"
+echo "     compiles in a stranger's toolchain, and the bundle carries both cropper families)."
+echo "     The chart door is in that application too, so a chart family's own dependency on"
+echo "     @noix/brix-tokens must survive the pack (PROVES: it resolves from the tarball alone)."
+echo "     Both editor doors are there as well, with their eight packages installed (PROVES: each"
+echo "     door resolves, and both libraries reach the bundle through it and not around it)."
+echo "     The comment composer's door is there too (PROVES: a door that carries NO library of its"
+echo "     own, only a static import of the rich editor's family, resolves and reaches the bundle)."
+echo "  2. a second builds against @noix/brix-tokens alone with no typescript (PROVES: a lone .ts"
+echo "     export needs no typescript peer)."
+echo "  3. a third installs WITHOUT cropperjs and imports the root barrel. By the INSTALL it PROVES that"
+echo "     the barrel builds with the cropper absent (what a consumer who never renders one gets); it"
+echo "     would NOT catch the barrel reaching the cropper, which still builds. By the MODULE GRAPH it"
+echo "     PROVES that no module of @noix/brix-vue reaches @internationalized/date and that neither cropper"
+echo "     family nor cropperjs is in the graph, and that is the half that fails on such a regression."
+echo "     The same graph check holds for the chart family, chart.js and vue-chartjs, and the install"
+echo "     half asserts neither library is installed there."
+echo "     The same again for both editor families and all eight editor packages, which is what"
+echo "     makes ADR 0014's invariant proven for them rather than declared."
+echo "     The date library itself is installed there, via reka-ui, so for it only the graph speaks."

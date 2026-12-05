@@ -1,0 +1,562 @@
+import { provideUiLabels } from '@noix/brix-core';
+import { flushPromises, mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import { defineComponent, h } from 'vue';
+import * as barrel from '../../index';
+import TimePicker from './TimePicker.vue';
+
+const mounted: VueWrapper[] = [];
+
+afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    document.body.innerHTML = '';
+});
+
+/** Mounted to the document (the panel is portalled to <body>), with v-model wired back. */
+function mountPicker(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
+    // Unset while `mount` runs: a model with seconds is shortened during setup, before the
+    // wrapper exists, and there is nothing to hand the short form back to yet.
+    const held: { wrapper?: VueWrapper } = {};
+    const mountedWrapper: VueWrapper = mount(TimePicker, {
+        props: {
+            modelValue: '',
+            ...props,
+            'onUpdate:modelValue': (value: string) => held.wrapper?.setProps({ modelValue: value }),
+        },
+        attrs,
+        attachTo: document.body,
+    });
+    held.wrapper = mountedWrapper;
+    mounted.push(mountedWrapper);
+    return mountedWrapper;
+}
+
+const input = (wrapper: VueWrapper) => wrapper.get('input');
+const trigger = () => document.querySelector<HTMLButtonElement>('button[aria-expanded]')!;
+const panel = () => document.querySelector<HTMLElement>('[data-slot="popover-panel"]');
+const column = (name: 'hour' | 'minute') =>
+    [...document.querySelectorAll<HTMLElement>('[role="listbox"]')][name === 'hour' ? 0 : 1]!;
+const options = (name: 'hour' | 'minute') => [
+    ...column(name).querySelectorAll<HTMLElement>('[role="option"]'),
+];
+const optionText = (name: 'hour' | 'minute') => options(name).map((o) => o.textContent?.trim());
+const selected = (name: 'hour' | 'minute') =>
+    options(name)
+        .filter((o) => o.getAttribute('aria-selected') === 'true')
+        .map((o) => o.textContent?.trim());
+const option = (name: 'hour' | 'minute', text: string) =>
+    options(name).find((o) => o.textContent?.trim() === text)!;
+
+async function open() {
+    trigger().click();
+    await flushPromises();
+}
+
+/** What the accessibility tree calls this element: its `aria-labelledby` text, else `aria-label`. */
+function nameOf(el: HTMLElement): string | null {
+    const ids = el.getAttribute('aria-labelledby');
+    if (ids) {
+        return ids
+            .split(' ')
+            .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+            .join(' ');
+    }
+    return el.getAttribute('aria-label');
+}
+
+const key = (el: Element, name: string) =>
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+
+describe('TimePicker', () => {
+    describe('the field', () => {
+        it('shows the model as hh:mm, shortening one that carries seconds', () => {
+            expect(input(mountPicker({ modelValue: '09:30' })).element.value).toBe('09:30');
+            expect(input(mountPicker({ modelValue: '09:30:00' })).element.value).toBe('09:30');
+        });
+
+        it('is a text field with the numeric keyboard, and names its label', () => {
+            const wrapper = mountPicker({ label: 'Start time' });
+            expect(input(wrapper).attributes('type')).toBe('text');
+            expect(input(wrapper).attributes('inputmode')).toBe('numeric');
+            const label = wrapper.get('label');
+            expect(label.text()).toContain('Start time');
+            expect(label.attributes('for')).toBe(input(wrapper).attributes('id'));
+        });
+
+        it('commits a whole time as it is typed', async () => {
+            const wrapper = mountPicker({ modelValue: '' });
+            await input(wrapper).setValue('14:45');
+            expect(wrapper.emitted('update:modelValue')).toEqual([['14:45']]);
+
+            await input(wrapper).setValue('9:30');
+            expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['09:30']);
+        });
+
+        it('does not commit while the text is not yet a whole time', async () => {
+            const wrapper = mountPicker({ modelValue: '09:30' });
+            for (const partial of ['1', '14', '14:', '14:4', '25:00', 'abc']) {
+                await input(wrapper).setValue(partial);
+            }
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            // The text stays what was typed: the field is not rewritten under the fingers.
+            expect(input(wrapper).element.value).toBe('abc');
+        });
+
+        it('puts the last committed time back when the field is left unfinished', async () => {
+            const wrapper = mountPicker({ modelValue: '09:30' });
+            await input(wrapper).setValue('14:4');
+            await input(wrapper).trigger('blur');
+            expect(input(wrapper).element.value).toBe('09:30');
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+        });
+
+        it.each([
+            ['1430', '14:30'],
+            ['1000', '10:00'],
+            ['1230', '12:30'],
+            ['2015', '20:15'],
+            ['0930', '09:30'],
+        ])(
+            'reads %s digit by digit and ends on %s, committing only at the fourth',
+            async (digits, shown) => {
+                const wrapper = mountPicker({ modelValue: '' });
+                for (let n = 1; n <= digits.length; n += 1) {
+                    await input(wrapper).setValue(digits.slice(0, n));
+                    if (n < 4) {
+                        // Not a commit, and not a rewrite: `143` must not become `01:43` under the fingers.
+                        expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+                        expect(input(wrapper).element.value).toBe(digits.slice(0, n));
+                    }
+                }
+                expect(wrapper.emitted('update:modelValue')).toEqual([[shown]]);
+                expect(input(wrapper).element.value).toBe(shown);
+                await input(wrapper).trigger('blur');
+                expect(input(wrapper).element.value).toBe(shown);
+                expect(wrapper.emitted('update:modelValue')).toEqual([[shown]]);
+            },
+        );
+
+        it('reads three digits on blur, and on Enter, and not before', async () => {
+            const wrapper = mountPicker({ modelValue: '' });
+            for (const prefix of ['9', '93', '930']) {
+                await input(wrapper).setValue(prefix);
+            }
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            await input(wrapper).trigger('blur');
+            expect(wrapper.emitted('update:modelValue')).toEqual([['09:30']]);
+            expect(input(wrapper).element.value).toBe('09:30');
+
+            await wrapper.setProps({ modelValue: '' });
+            await input(wrapper).setValue('143');
+            expect(wrapper.emitted('update:modelValue')).toHaveLength(1);
+            await input(wrapper).trigger('keydown', { key: 'Enter' });
+            expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['01:43']);
+            expect(input(wrapper).element.value).toBe('01:43');
+        });
+
+        it('treats an empty value as empty rather than as midnight', async () => {
+            const wrapper = mountPicker({ modelValue: '', placeholder: 'hh:mm' });
+            expect(input(wrapper).element.value).toBe('');
+            expect(input(wrapper).attributes('placeholder')).toBe('hh:mm');
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+
+            await open();
+            expect(selected('hour')).toEqual([]);
+            expect(selected('minute')).toEqual([]);
+        });
+
+        it('empties the model when the text is cleared', async () => {
+            const wrapper = mountPicker({ modelValue: '09:30' });
+            await input(wrapper).setValue('');
+            expect(wrapper.emitted('update:modelValue')).toEqual([['']]);
+        });
+
+        it('follows the model when the parent replaces it', async () => {
+            const wrapper = mountPicker({ modelValue: '09:30' });
+            await wrapper.setProps({ modelValue: '17:00' });
+            expect(input(wrapper).element.value).toBe('17:00');
+        });
+
+        it('shortens a model that carries seconds, once, so the form never holds the long one', () => {
+            const long = mountPicker({ modelValue: '09:30:00' });
+            expect(long.emitted('update:modelValue')).toEqual([['09:30']]);
+            const short = mountPicker({ modelValue: '09:30' });
+            expect(short.emitted('update:modelValue')).toBeUndefined();
+            const empty = mountPicker({ modelValue: '' });
+            expect(empty.emitted('update:modelValue')).toBeUndefined();
+        });
+
+        it('passes required, disabled and the caller attributes to the input', () => {
+            const wrapper = mountPicker(
+                { required: true, disabled: true },
+                { id: 'start', name: 'start', 'data-testid': 'start-time' },
+            );
+            expect(input(wrapper).attributes('required')).toBeDefined();
+            expect(input(wrapper).attributes('disabled')).toBeDefined();
+            expect(input(wrapper).attributes('id')).toBe('start');
+            expect(input(wrapper).attributes('name')).toBe('start');
+            expect(input(wrapper).attributes('data-testid')).toBe('start-time');
+        });
+
+        it('says what is wrong, and ties the hint and the error to the input', () => {
+            const wrapper = mountPicker({ error: 'Must be in opening hours', hint: 'Local time' });
+            expect(input(wrapper).attributes('aria-invalid')).toBe('true');
+            const alert = wrapper.get('[role="alert"]');
+            expect(alert.text()).toBe('Must be in opening hours');
+            const described = input(wrapper).attributes('aria-describedby')!.split(' ');
+            expect(described).toContain(alert.attributes('id'));
+            expect(described).toContain(
+                wrapper.get('[data-testid="time-picker-hint"]').attributes('id'),
+            );
+        });
+
+        it('has no aria-invalid and no alert without an error', () => {
+            const wrapper = mountPicker({ hint: 'Local time' });
+            expect(input(wrapper).attributes('aria-invalid')).toBeUndefined();
+            expect(wrapper.find('[role="alert"]').exists()).toBe(false);
+        });
+    });
+
+    describe('what the page reaches it by', () => {
+        it('is exported from the root barrel, because it carries no optional peer', () => {
+            expect(barrel.TimePicker).toBe(TimePicker);
+        });
+
+        it('carries the form-field, label and input slots the page density settings address', () => {
+            const wrapper = mountPicker({ label: 'Start time' });
+            expect(wrapper.attributes('data-slot')).toBe('form-field');
+            expect(wrapper.get('label').attributes('data-slot')).toBe('label');
+            // The box the input sits in, trigger included, is what a density setting sizes.
+            const box = wrapper.get('[data-slot="input"]');
+            expect(box.find('input').exists()).toBe(true);
+            expect(box.find('button').exists()).toBe(true);
+        });
+
+        it('marks a required field in the label, hidden from the accessibility tree', () => {
+            const wrapper = mountPicker({ label: 'Start time', required: true });
+            const marker = wrapper.get('label span');
+            expect(marker.text()).toBe('*');
+            expect(marker.attributes('aria-hidden')).toBe('true');
+        });
+    });
+
+    describe('the trigger and the panel', () => {
+        it('lets the clock glyph be replaced through the clock-icon slot', () => {
+            const wrapper = mount(TimePicker, {
+                props: { modelValue: '' },
+                slots: { 'clock-icon': '<b data-testid="mine">c</b>' },
+            });
+            mounted.push(wrapper);
+            const button = wrapper.get('button[aria-expanded]');
+            expect(button.find('[data-testid="mine"]').exists()).toBe(true);
+            expect(button.find('svg').exists()).toBe(false);
+            // And without the slot the drawn glyph is there: an emptied fallback fails here.
+            const plain = mount(TimePicker, { props: { modelValue: '' } });
+            mounted.push(plain);
+            expect(plain.get('button[aria-expanded]').find('svg').exists()).toBe(true);
+        });
+
+        it('centres the minute column on a stored minute a fine raster puts out of sight', async () => {
+            // jsdom has no layout, so the measures the centring reads are given: 30px cells, a 176px
+            // window. WHAT THIS DOES NOT PROVE: with the measures stubbed they are available at once,
+            // so this cannot tell a first opening from a later one, or a list that mounts late from
+            // one that is there. That was checked in a browser, on a fresh load.
+            const defs: [string, PropertyDescriptor][] = [
+                [
+                    'offsetTop',
+                    {
+                        get() {
+                            return (this as HTMLElement).dataset.value
+                                ? Number((this as HTMLElement).dataset.value) * 30
+                                : 0;
+                        },
+                    },
+                ],
+                [
+                    'clientHeight',
+                    {
+                        get() {
+                            return (this as HTMLElement).getAttribute('role') === 'listbox'
+                                ? 176
+                                : 30;
+                        },
+                    },
+                ],
+            ];
+            // What jsdom defined is put back afterwards, not deleted: later tests read it too.
+            const originals = defs.map(
+                ([name]) =>
+                    [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)] as const,
+            );
+            defs.forEach(([name, desc]) =>
+                Object.defineProperty(HTMLElement.prototype, name, { ...desc, configurable: true }),
+            );
+            try {
+                mountPicker({ modelValue: '09:50', minuteStep: 5 });
+                await open();
+                await flushPromises();
+                // Minute 50 is the eleventh entry (index 10); centring it asks for a scroll.
+                expect(column('minute').scrollTop).not.toBe(0);
+            } finally {
+                originals.forEach(([name, original]) => {
+                    if (original) {
+                        Object.defineProperty(HTMLElement.prototype, name, original);
+                    } else {
+                        delete (HTMLElement.prototype as never)[name];
+                    }
+                });
+            }
+        });
+
+        it('positions both columns, so the open-time centring measures from the list', async () => {
+            mountPicker({ modelValue: '09:30' });
+            await open();
+            expect(column('hour').classList.contains('relative')).toBe(true);
+            expect(column('minute').classList.contains('relative')).toBe(true);
+        });
+
+        it('is named for what it does, and that name is the panel’s name', async () => {
+            mountPicker();
+            expect(trigger().getAttribute('aria-label')).toBe('Choose a time');
+            expect(trigger().getAttribute('aria-expanded')).toBe('false');
+
+            await open();
+            expect(trigger().getAttribute('aria-expanded')).toBe('true');
+            expect(panel()?.getAttribute('role')).toBe('dialog');
+            expect(panel()?.getAttribute('aria-labelledby')).toBe(trigger().id);
+            expect(trigger().id).not.toBe('');
+        });
+
+        it('opens inward, its right edge held to the trigger’s, so it does not hang off the field', async () => {
+            mountPicker();
+            await open();
+            expect(panel()?.getAttribute('data-align')).toBe('end');
+        });
+
+        it('stays shut when disabled, whatever drives the trigger', async () => {
+            mountPicker({ disabled: true });
+            expect(trigger().disabled).toBe(true);
+            // A native disabled button swallows the click by itself, which would pass this test
+            // with the shell never told. Enabling the element leaves only the shell to refuse.
+            trigger().disabled = false;
+            await open();
+            expect(panel()).toBeNull();
+        });
+
+        it('names the trigger, and so the panel, after its field as well as the action', async () => {
+            mountPicker({ label: 'Start time' });
+            mountPicker({ label: 'End time' });
+            const [start, end] = [
+                ...document.querySelectorAll<HTMLButtonElement>('button[aria-expanded]'),
+            ];
+            expect(start!.getAttribute('aria-label')).toBe('Choose a time, Start time');
+            expect(end!.getAttribute('aria-label')).toBe('Choose a time, End time');
+            expect(start!.getAttribute('aria-label')).not.toBe(end!.getAttribute('aria-label'));
+
+            start!.click();
+            await flushPromises();
+            expect(panel()?.getAttribute('aria-labelledby')).toBe(start!.id);
+        });
+
+        it('keeps a bare action name where there is no label', () => {
+            mountPicker();
+            expect(trigger().getAttribute('aria-label')).toBe('Choose a time');
+        });
+
+        it('keeps the contract’s wording for a member `labels` names as undefined', async () => {
+            mountPicker({ labels: { timePickerHour: undefined, timePickerChoose: undefined } });
+            expect(trigger().getAttribute('aria-label')).toBe('Choose a time');
+            await open();
+            expect(nameOf(column('hour'))).toBe('Hour');
+        });
+
+        it('names the two columns from the contract, and lets `labels` replace them', async () => {
+            mountPicker();
+            await open();
+            expect(nameOf(column('hour'))).toBe('Hour');
+            expect(nameOf(column('minute'))).toBe('Minute');
+            mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+            document.body.innerHTML = '';
+
+            mountPicker({ labels: { timePickerHour: 'Stunde', timePickerChoose: 'Zeit' } });
+            expect(trigger().getAttribute('aria-label')).toBe('Zeit');
+            await open();
+            expect(nameOf(column('hour'))).toBe('Stunde');
+            // A member `labels` leaves out keeps the contract's wording.
+            expect(nameOf(column('minute'))).toBe('Minute');
+        });
+
+        it('takes its wording from a provider above it', async () => {
+            const host = defineComponent({
+                setup() {
+                    provideUiLabels({ timePickerChoose: 'Uhrzeit wählen' });
+                    return () => h(TimePicker, { modelValue: '' });
+                },
+            });
+            mounted.push(mount(host, { attachTo: document.body }));
+            expect(trigger().getAttribute('aria-label')).toBe('Uhrzeit wählen');
+        });
+
+        it('lists the twenty-four hours and, by default, the quarter hours', async () => {
+            mountPicker();
+            await open();
+            expect(options('hour')).toHaveLength(24);
+            expect(optionText('minute')).toEqual(['00', '15', '30', '45']);
+        });
+
+        it('takes its minute raster from `minuteStep`', async () => {
+            mountPicker({ minuteStep: 5 });
+            await open();
+            expect(options('minute')).toHaveLength(12);
+        });
+
+        it('picks an hour and a minute from the two columns, and stays open for the second', async () => {
+            const wrapper = mountPicker({ modelValue: '09:30' });
+            await open();
+
+            option('hour', '14').click();
+            await flushPromises();
+            expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['14:30']);
+
+            option('minute', '45').click();
+            await flushPromises();
+            expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['14:45']);
+            expect(input(wrapper).element.value).toBe('14:45');
+            expect(panel()).not.toBeNull();
+        });
+
+        it('completes an empty field with 00 for the half not picked yet', async () => {
+            const wrapper = mountPicker({ modelValue: '' });
+            await open();
+            option('hour', '08').click();
+            await flushPromises();
+            expect(wrapper.emitted('update:modelValue')).toEqual([['08:00']]);
+        });
+
+        it('marks the hour and the minute in force with aria-selected, and only those', async () => {
+            mountPicker({ modelValue: '09:30' });
+            await open();
+            expect(selected('hour')).toEqual(['09']);
+            expect(selected('minute')).toEqual(['30']);
+            expect(option('hour', '10').getAttribute('aria-selected')).toBe('false');
+        });
+
+        it('keeps an off-raster minute selectable by showing it as chosen', async () => {
+            const wrapper = mountPicker({ modelValue: '09:07' });
+            await open();
+            // In its place in the column, not at the end, and the raster is otherwise intact.
+            expect(optionText('minute')).toEqual(['00', '07', '15', '30', '45']);
+            expect(selected('minute')).toEqual(['07']);
+            expect(input(wrapper).element.value).toBe('09:07');
+
+            // Picking an hour must not round the minute onto the raster.
+            option('hour', '10').click();
+            await flushPromises();
+            expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['10:07']);
+        });
+
+        it('drops the off-raster entry once another minute is chosen', async () => {
+            mountPicker({ modelValue: '09:07' });
+            await open();
+            option('minute', '15').click();
+            await flushPromises();
+            expect(optionText('minute')).toEqual(['00', '15', '30', '45']);
+        });
+    });
+
+    describe('the keyboard', () => {
+        it('holds one tab stop between both columns, on the hour in force', async () => {
+            mountPicker({ modelValue: '09:30' });
+            await open();
+            const stops = [...document.querySelectorAll<HTMLElement>('[role="option"]')].filter(
+                (o) => o.tabIndex >= 0,
+            );
+            expect(stops).toHaveLength(1);
+            expect(stops[0]).toBe(option('hour', '09'));
+            expect(document.activeElement).toBe(option('hour', '09'));
+        });
+
+        it('starts the stop on the morning when nothing is chosen, not on midnight', async () => {
+            mountPicker({ modelValue: '' });
+            await open();
+            const stops = [...document.querySelectorAll<HTMLElement>('[role="option"]')].filter(
+                (o) => o.tabIndex >= 0,
+            );
+            expect(stops).toEqual([option('hour', '08')]);
+        });
+
+        it('walks a column with the arrow keys without choosing anything', async () => {
+            const wrapper = mountPicker({ modelValue: '09:30' });
+            await open();
+
+            key(option('hour', '09'), 'ArrowDown');
+            await flushPromises();
+            expect(document.activeElement).toBe(option('hour', '10'));
+            key(option('hour', '10'), 'ArrowUp');
+            key(option('hour', '09'), 'ArrowUp');
+            await flushPromises();
+            expect(document.activeElement).toBe(option('hour', '08'));
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            // Still exactly one tab stop, and it followed the focus.
+            const stops = [...document.querySelectorAll<HTMLElement>('[role="option"]')].filter(
+                (o) => o.tabIndex >= 0,
+            );
+            expect(stops).toEqual([option('hour', '08')]);
+        });
+
+        it('stops at the ends of a column, and Home and End jump to them', async () => {
+            mountPicker({ modelValue: '00:00' });
+            await open();
+            key(option('hour', '00'), 'ArrowUp');
+            await flushPromises();
+            expect(document.activeElement).toBe(option('hour', '00'));
+            key(option('hour', '00'), 'End');
+            await flushPromises();
+            expect(document.activeElement).toBe(option('hour', '23'));
+            key(option('hour', '23'), 'Home');
+            await flushPromises();
+            expect(document.activeElement).toBe(option('hour', '00'));
+        });
+
+        it('crosses between the columns with the left and right arrows', async () => {
+            mountPicker({ modelValue: '09:30' });
+            await open();
+            key(option('hour', '09'), 'ArrowRight');
+            await flushPromises();
+            expect(document.activeElement).toBe(option('minute', '30'));
+            key(option('minute', '30'), 'ArrowLeft');
+            await flushPromises();
+            expect(document.activeElement).toBe(option('hour', '09'));
+        });
+
+        it('resets the tab stop on every open, not only the first', async () => {
+            mountPicker({ modelValue: '09:30' });
+            await open();
+            key(option('hour', '09'), 'ArrowRight');
+            await flushPromises();
+            key(option('minute', '30'), 'ArrowDown');
+            await flushPromises();
+            expect(option('minute', '45').tabIndex).toBe(0);
+
+            key(option('minute', '45'), 'Escape');
+            await flushPromises();
+            expect(panel()).toBeNull();
+
+            await open();
+            const stops = [...document.querySelectorAll<HTMLElement>('[role="option"]')].filter(
+                (o) => o.tabIndex >= 0,
+            );
+            expect(stops).toEqual([option('hour', '09')]);
+        });
+
+        it('closes on Escape and gives the focus back to the trigger', async () => {
+            mountPicker({ modelValue: '09:30' });
+            await open();
+            key(option('hour', '09'), 'Escape');
+            await flushPromises();
+            expect(panel()).toBeNull();
+            expect(document.activeElement).toBe(trigger());
+        });
+    });
+});

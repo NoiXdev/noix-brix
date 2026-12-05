@@ -1,0 +1,154 @@
+/**
+ * Every component family the playground will demonstrate, and every page, in one list.
+ *
+ * The sidebar and the router must read one list, or a family marked shipped renders a dead
+ * link. `route` is the route NAME in `routes.ts` (not a path), and is present exactly when
+ * the entry is `shipped`; `catalogue.test.ts` holds both directions of that to the router.
+ *
+ * Groups marked `pages: true` hold pages rather than component families, so they do not
+ * count towards `familyCount`. The group titles and entry names are the labels a reader sees.
+ */
+export type FamilyStatus = 'shipped' | 'to-port' | 'to-build';
+
+export interface CatalogueEntry {
+    name: string;
+    status: FamilyStatus;
+    route?: string;
+}
+
+export interface CatalogueGroup {
+    title: string;
+    pages?: true;
+    entries: CatalogueEntry[];
+}
+
+const shipped = (name: string, route: string): CatalogueEntry => ({
+    name,
+    status: 'shipped',
+    route,
+});
+
+export const catalogue: CatalogueGroup[] = [
+    {
+        title: 'Foundations',
+        pages: true,
+        entries: [shipped('Overview', 'overview')],
+    },
+    {
+        title: 'Controls',
+        entries: [
+            shipped('Input', 'input'),
+            shipped('Textarea', 'textarea'),
+            shipped('Label', 'label'),
+            shipped('Select', 'select'),
+            shipped('Combobox', 'combobox'),
+            shipped('Search select', 'search-select'),
+            shipped('Morph select', 'morph-select'),
+            shipped('Checkbox', 'checkbox'),
+            shipped('Switch', 'switch'),
+            shipped('Segmented choice', 'segmented-choice'),
+            shipped('Rating', 'rating'),
+            shipped('File preview', 'file-preview'),
+            shipped('Form field', 'form-field'),
+        ],
+    },
+    {
+        title: 'Display',
+        entries: [
+            shipped('Badge', 'badge'),
+            shipped('Button', 'button'),
+            shipped('Card', 'card'),
+            shipped('Record avatar', 'record-avatar'),
+            shipped('Keycap', 'keycap'),
+        ],
+    },
+    {
+        title: 'Structure & overlays',
+        entries: [
+            shipped('Dialog', 'dialog'),
+            shipped('Confirm dialog', 'confirm-dialog'),
+            shipped('Tabs', 'tabs'),
+            shipped('Table', 'table'),
+            shipped('Pagination', 'pagination'),
+            shipped('Split button', 'split-button'),
+            shipped('Toast', 'toast'),
+            shipped('Popover panel', 'popover-panel'),
+            shipped('Menu', 'menu'),
+            shipped('Dropdown', 'dropdown'),
+            shipped('Row actions', 'row-actions'),
+            shipped('Frames', 'frames'),
+            shipped('Containers', 'containers'),
+            shipped('Navigation', 'nav'),
+        ],
+    },
+    {
+        title: 'Date & time',
+        entries: [
+            shipped('Date picker', 'date-picker'),
+            shipped('Date range', 'date-range-picker'),
+            shipped('Date + time', 'date-time-picker'),
+            shipped('Time picker', 'time-picker'),
+        ],
+    },
+    {
+        title: 'Files & media',
+        entries: [
+            shipped('File upload', 'file-upload'),
+            shipped('Image upload', 'image-upload'),
+            shipped('Image crop', 'image-crop-dialog'),
+        ],
+    },
+    {
+        title: 'Editors',
+        entries: [shipped('Rich editor', 'rich-editor'), shipped('Code editor', 'code-editor')],
+    },
+    {
+        title: 'More pickers',
+        entries: [
+            shipped('Colour picker', 'colour-picker'),
+            shipped('Icon picker', 'icon-picker'),
+            shipped('PIN field', 'pin-field'),
+            shipped('Address field', 'address-field'),
+        ],
+    },
+    {
+        title: 'Data',
+        entries: [
+            shipped('Data table', 'data-table'),
+            shipped('Chart', 'chart'),
+            shipped('Filter menu', 'filter-check-menu'),
+        ],
+    },
+    {
+        title: 'Application',
+        entries: [
+            shipped('Session', 'session'),
+            shipped('User menu', 'user-menu'),
+            shipped('Notification list', 'notification-list'),
+            shipped('Comments', 'comments'),
+            shipped('Result window', 'result-window'),
+            shipped('Build stamp', 'build-stamp'),
+            shipped('Update notice', 'update-notice'),
+            shipped('Autofill', 'autofill'),
+        ],
+    },
+    {
+        title: 'Appearance',
+        entries: [shipped('Appearance picker', 'appearance')],
+    },
+    {
+        title: 'Patterns',
+        pages: true,
+        entries: [
+            shipped('Jobs table', 'jobs'),
+            shipped('Job record', 'job'),
+            shipped('Frame sidebar', 'frame-sidebar'),
+            shipped('Frame centred', 'frame-centred'),
+        ],
+    },
+];
+
+const families = catalogue.filter((group) => !group.pages).flatMap((group) => group.entries);
+
+export const familyCount = families.length;
+export const shippedCount = families.filter((entry) => entry.status === 'shipped').length;

@@ -1,0 +1,447 @@
+<script setup lang="ts" generic="T">
+import { useUiLabels } from '@noix/brix-core';
+import { computed, type FunctionalComponent, h } from 'vue';
+import { cn } from '../../lib/cn';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableEmpty,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '../table';
+import ColumnMenu from './ColumnMenu.vue';
+import ExpandCaret from './ExpandCaret.vue';
+import { defaultVisibleKeys } from './columns';
+import { PINNED, PINNED_HOVER_WASH, PINNED_WASH } from './pinned';
+import { isRowActivationTarget } from './rowActivation';
+import { nextSort } from './sort';
+import SortableHead from './SortableHead.vue';
+import TableLoadingRow from './TableLoadingRow.vue';
+import TableProgressRow from './TableProgressRow.vue';
+import type { DataTableColumn, TableSort } from './types';
+
+/**
+ * A table that sorts, hides and shows columns, activates rows, opens a panel under a row,
+ * folds rows under group headers, and pins a trailing actions cell against the right edge
+ * while wide columns scroll. It composes the `table` primitives and draws nothing they
+ * already draw: the empty and the first-load state are `TableEmpty`, and `aria-busy` is the
+ * `Table`'s own.
+ *
+ * WHAT THE CALLER OWNS. Everything that changes is the caller's: `visibleKeys`, `sort`,
+ * `expandedKeys` and `collapsedGroups` come in as props and go out as `update:*` events; the
+ * table asks for a change and draws what it is given back.
+ *
+ * EVERY COLUMN HIDDEN. `visibleKeys` is the caller's, so it can name nothing that exists (a
+ * stored preference outliving a column). The column menu never offers that state, but the
+ * prop can still be there, and rows with no cells would collapse the table to nothing with no
+ * way to say why. Instead the table keeps its head, its toolbar and its column menu, and
+ * draws the empty state across what is left — so the way back is still on screen.
+ *
+ * WORDING comes from the label contract (`tableEmpty`, `tableLoading`, `tableExpandRow`,
+ * `tableCollapseRow`, `tableExpandGroup`, `tableCollapseGroup`, `tableActions`, and the column
+ * menu's and the sort menu's). `emptyText` and `loadingText` beat it for one call site.
+ *
+ * THE GLYPHS are slots (ADR 0013): `expand-icon` for every row caret and group caret, and
+ * `columns-icon`, `chevron-icon` and `search-icon` for the column menu.
+ */
+const props = withDefaults(
+    defineProps<{
+        columns: DataTableColumn[];
+        rows: T[];
+        rowKey: (row: T) => string | number;
+        visibleKeys: string[];
+        sort: TableSort;
+        loading?: boolean;
+        // Announced while loading, on the first-load spinner and as the reload bar's label.
+        // Defaults to the contract's `tableLoading`.
+        loadingText?: string;
+        // Said when there is nothing to show. Defaults to the contract's `tableEmpty`.
+        emptyText?: string;
+        // When true, a click on a row's data cells emits `rowActivate` and rows show a
+        // pointer cursor; what that means — opening the record, expanding the row — is the
+        // caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form
+        // fields), on the trailing actions cell and inside an expanded panel keep their own
+        // behaviour.
+        rowActivatable?: boolean;
+        // Row keys whose `expanded` slot is rendered. Owned by the caller, like
+        // `visibleKeys`: the table asks for a change and renders what it is given back.
+        // A key for a row that is not on this page is kept as it is, so paging away and
+        // back does not quietly discard it.
+        expandedKeys?: (string | number)[];
+        // The table runs to its container's edges: the toolbar keeps the container's gutter,
+        // while the rows and the pinned actions cell reach the edge, under a line, and the
+        // actions cell stays pinned to the right edge while wide columns scroll sideways.
+        flush?: boolean;
+        // Folds each run of rows with the same key under one header row (the `group` slot).
+        // The caller orders the rows so a group is one run; the table draws what it gets.
+        groupKey?: (row: T) => string | number;
+        // Group keys whose rows are hidden under their header. Owned by the caller, like
+        // `expandedKeys`.
+        collapsedGroups?: (string | number)[];
+    }>(),
+    {
+        loading: false,
+        loadingText: undefined,
+        emptyText: undefined,
+        rowActivatable: false,
+        expandedKeys: () => [],
+        flush: false,
+        groupKey: undefined,
+        collapsedGroups: () => [],
+    },
+);
+
+const emit = defineEmits<{
+    (e: 'update:visibleKeys', keys: string[]): void;
+    (e: 'update:sort', sort: TableSort): void;
+    (e: 'rowActivate', row: T): void;
+    (e: 'update:expandedKeys', keys: (string | number)[]): void;
+    (e: 'update:collapsedGroups', keys: (string | number)[]): void;
+}>();
+
+// One `cell:<key>` slot per column renders that column's cell body; `actions` renders the
+// trailing per-row actions cell (not a DataTableColumn, so the ColumnMenu never lists it).
+// `toolbar` lets the caller own the toolbar row (its filters etc.) and place the table's
+// column menu in it via the `columnMenu` component; unused, the control renders alone,
+// right-aligned.
+// `expanded` renders a full-width panel under its row; providing it is what turns the
+// whole feature on, including the leading caret column.
+const slots = defineSlots<
+    {
+        actions?(props: { row: T }): unknown;
+        toolbar?(props: { columnMenu: FunctionalComponent }): unknown;
+        expanded?(props: { row: T }): unknown;
+        /**
+         * The header row of one group. A LINK, A FIELD OR A LABEL IN HERE KEEPS ITS OWN CLICK;
+         * A BUTTON DOES NOT. The whole header toggles the group, and `onGroupClick` excludes
+         * `a, input, select, textarea, label` from that — deliberately not `button`, because
+         * the group's own caret is a button with no click of its own and folds the group by
+         * bubbling into this handler. So a consumer's action button placed here fires its own
+         * handler AND folds the group. Put such an action in the row's `actions` cell, or in a
+         * link, or accept the fold.
+         */
+        group?(props: { groupKey: string | number; rows: T[]; collapsed: boolean }): unknown;
+        /** The glyph of every row caret and group caret. Defaults to a chevron. */
+        'expand-icon'?(): unknown;
+        /** The column menu trigger's leading glyph. */
+        'columns-icon'?(): unknown;
+        /** The column menu trigger's trailing glyph. */
+        'chevron-icon'?(): unknown;
+        /** The column menu's search glyph. */
+        'search-icon'?(): unknown;
+    } & {
+        [K in `cell:${string}`]?: (props: { row: T }) => unknown;
+    }
+>();
+
+const labels = useUiLabels();
+const loadingLabel = computed(() => props.loadingText ?? labels.value.tableLoading);
+const emptyLabel = computed(() => props.emptyText ?? labels.value.tableEmpty);
+
+const hasActions = computed(() => slots.actions !== undefined);
+const hasExpansion = computed(() => slots.expanded !== undefined);
+
+const expanded = computed(() => new Set(props.expandedKeys));
+
+function isExpanded(row: T): boolean {
+    return expanded.value.has(props.rowKey(row));
+}
+
+// Stable per row, so the caret can point at the panel it opens.
+function panelId(row: T): string {
+    return `data-table-panel-${String(props.rowKey(row))}`;
+}
+
+function toggleRow(row: T): void {
+    const key = props.rowKey(row);
+    emit(
+        'update:expandedKeys',
+        isExpanded(row)
+            ? props.expandedKeys.filter((k) => k !== key)
+            : [...props.expandedKeys, key],
+    );
+}
+
+// The rows as the body draws them: one section per group, or a single headless section
+// holding every row when the table does not group.
+const sections = computed<{ key: string | number | null; rows: T[] }[]>(() => {
+    const groupKey = props.groupKey;
+    if (groupKey === undefined) {
+        return [{ key: null, rows: props.rows }];
+    }
+    const out: { key: string | number; rows: T[] }[] = [];
+    for (const row of props.rows) {
+        const key = groupKey(row);
+        const last = out.at(-1);
+        if (last !== undefined && last.key === key) {
+            last.rows.push(row);
+        } else {
+            out.push({ key, rows: [row] });
+        }
+    }
+    return out;
+});
+
+const collapsed = computed(() => new Set(props.collapsedGroups));
+
+function toggleGroup(key: string | number): void {
+    emit(
+        'update:collapsedGroups',
+        collapsed.value.has(key)
+            ? props.collapsedGroups.filter((k) => k !== key)
+            : [...props.collapsedGroups, key],
+    );
+}
+
+// The whole header toggles its group, except the controls inside it (a link to the
+// group's record keeps its own click).
+function onGroupClick(event: MouseEvent, key: string | number): void {
+    const target = event.target;
+    if (target instanceof Element && target.closest('a, input, select, textarea, label')) {
+        return;
+    }
+    toggleGroup(key);
+}
+
+// Escape closes what is open, from anywhere in the table — including from inside a panel,
+// which is where focus usually is by then. Silent when nothing is open, so the key stays
+// available to whatever encloses the table — and, on the path where it is NOT silent, it stops
+// there: a table inside a Dialog otherwise collapsed its rows and closed the dialog on one
+// key. The two halves are the same rule, which is that one Escape does one thing.
+function onEscape(event: KeyboardEvent): void {
+    if (!hasExpansion.value || props.expandedKeys.length === 0) {
+        return;
+    }
+    emit('update:expandedKeys', []);
+    event.stopPropagation();
+}
+
+// Visibility is presentational only: hidden columns are simply not rendered.
+const visibleColumns = computed(() => {
+    const visible = new Set(props.visibleKeys);
+    return props.columns.filter((c) => c.alwaysVisible === true || visible.has(c.key));
+});
+
+// A `colspan` of 0 is read as 1 by the browser; say 1, so the number the table states is the
+// number it means when no column is left.
+const colspan = computed(() =>
+    Math.max(
+        1,
+        visibleColumns.value.length + (hasActions.value ? 1 : 0) + (hasExpansion.value ? 1 : 0),
+    ),
+);
+
+// No column to draw means no row to draw: a row of no cells is nothing, not a record.
+const showsRows = computed(() => props.rows.length > 0 && visibleColumns.value.length > 0);
+
+function cycleSort(key: string): void {
+    emit('update:sort', nextSort(props.sort, key));
+}
+
+// Reset restores the default-visible set; always-visible columns stay in it.
+function resetColumns(): void {
+    emit('update:visibleKeys', defaultVisibleKeys(props.columns));
+}
+
+// A click on a row's data cells opens the record. Genuine controls (links, the kebab
+// button + its menu items, form fields) and the trailing actions cell keep their own
+// click, so only a click on the plain cells activates the row.
+function onRowClick(event: MouseEvent, row: T): void {
+    if (props.rowActivatable && isRowActivationTarget(event)) {
+        emit('rowActivate', row);
+    }
+}
+
+// The ColumnMenu bound to this table. Created once so its identity is stable across
+// re-renders: a fresh component per render would remount the menu and close its panel. The
+// glyph slots are read when it renders, not when it is made, so a caller's glyph follows.
+const BoundColumnMenu: FunctionalComponent = () =>
+    h(
+        ColumnMenu,
+        {
+            columns: props.columns,
+            visibleKeys: props.visibleKeys,
+            'onUpdate:visibleKeys': (keys: string[]) => emit('update:visibleKeys', keys),
+            onReset: resetColumns,
+        },
+        {
+            'columns-icon': slots['columns-icon'],
+            'chevron-icon': slots['chevron-icon'],
+            'search-icon': slots['search-icon'],
+        },
+    );
+</script>
+
+<template>
+    <div
+        data-testid="data-table"
+        :class="cn('flex flex-col', flush ? 'gap-0' : 'gap-3')"
+        @keydown.escape="onEscape"
+    >
+        <div
+            data-testid="data-table-toolbar"
+            :class="
+                cn(
+                    'flex flex-wrap items-center gap-2',
+                    !$slots.toolbar && 'justify-end',
+                    flush && 'px-4 pb-3',
+                )
+            "
+        >
+            <slot name="toolbar" :column-menu="BoundColumnMenu">
+                <BoundColumnMenu />
+            </slot>
+        </div>
+
+        <Table
+            :loading="loading"
+            :container-class="flush ? 'border-t border-border' : undefined"
+            :class="
+                flush
+                    ? '[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4'
+                    : undefined
+            "
+        >
+            <TableHeader>
+                <TableRow :class="cn(flush && 'bg-muted/50 hover:bg-muted/50')">
+                    <TableHead v-if="hasExpansion" class="w-px">
+                        <span class="sr-only">{{ labels.tableExpandRow }}</span>
+                    </TableHead>
+                    <SortableHead
+                        v-for="column in visibleColumns"
+                        :key="column.key"
+                        :column="column"
+                        :sort="sort"
+                        @cycle="cycleSort"
+                        @choose="(next) => emit('update:sort', next)"
+                    />
+                    <TableHead
+                        v-if="hasActions"
+                        data-testid="data-table-actions-head"
+                        :class="cn('w-px', flush && [PINNED, PINNED_WASH])"
+                    >
+                        <span class="sr-only">{{ labels.tableActions }}</span>
+                    </TableHead>
+                </TableRow>
+                <!-- Reload: stale rows stay (dimmed) and a 2px bar runs right under the header. -->
+                <TableProgressRow
+                    v-if="loading && rows.length > 0"
+                    :colspan="colspan"
+                    :label="loadingLabel"
+                />
+            </TableHeader>
+            <TableBody :class="cn(loading && 'opacity-60 transition-opacity')">
+                <TableLoadingRow
+                    v-if="loading && rows.length === 0"
+                    :colspan="colspan"
+                    :label="loadingLabel"
+                />
+                <TableEmpty
+                    v-else-if="!showsRows"
+                    data-testid="data-table-empty"
+                    :colspan="colspan"
+                >
+                    <span class="text-muted-foreground">{{ emptyLabel }}</span>
+                </TableEmpty>
+                <template v-if="showsRows">
+                    <template v-for="section in sections" :key="section.key ?? '__all__'">
+                        <TableRow
+                            v-if="section.key !== null"
+                            data-testid="data-table-group"
+                            :data-group-key="section.key"
+                            class="bg-primary/5 hover:bg-primary/10 cursor-pointer"
+                            @click="onGroupClick($event, section.key)"
+                        >
+                            <TableCell :colspan="colspan" class="py-2">
+                                <div class="flex items-center gap-2">
+                                    <ExpandCaret
+                                        :expanded="!collapsed.has(section.key)"
+                                        :aria-label="
+                                            collapsed.has(section.key)
+                                                ? labels.tableExpandGroup
+                                                : labels.tableCollapseGroup
+                                        "
+                                    >
+                                        <template v-if="$slots['expand-icon']" #icon>
+                                            <slot name="expand-icon" />
+                                        </template>
+                                    </ExpandCaret>
+                                    <slot
+                                        name="group"
+                                        :group-key="section.key"
+                                        :rows="section.rows"
+                                        :collapsed="collapsed.has(section.key)"
+                                    />
+                                </div>
+                            </TableCell>
+                        </TableRow>
+                        <template v-if="section.key === null || !collapsed.has(section.key)">
+                            <template v-for="row in section.rows" :key="rowKey(row)">
+                                <TableRow
+                                    data-testid="data-table-row"
+                                    :data-row-key="rowKey(row)"
+                                    :class="
+                                        cn(
+                                            rowActivatable && 'cursor-pointer',
+                                            hasExpansion && isExpanded(row) && 'border-b-0',
+                                        )
+                                    "
+                                    @click="onRowClick($event, row)"
+                                >
+                                    <TableCell v-if="hasExpansion" class="w-px pr-0">
+                                        <ExpandCaret
+                                            :data-testid="`data-table-expand-${rowKey(row)}`"
+                                            :expanded="isExpanded(row)"
+                                            :aria-controls="
+                                                isExpanded(row) ? panelId(row) : undefined
+                                            "
+                                            :aria-label="
+                                                isExpanded(row)
+                                                    ? labels.tableCollapseRow
+                                                    : labels.tableExpandRow
+                                            "
+                                            @click="toggleRow(row)"
+                                        >
+                                            <template v-if="$slots['expand-icon']" #icon>
+                                                <slot name="expand-icon" />
+                                            </template>
+                                        </ExpandCaret>
+                                    </TableCell>
+                                    <TableCell
+                                        v-for="column in visibleColumns"
+                                        :key="column.key"
+                                        :class="cn(column.align === 'right' && 'text-right')"
+                                    >
+                                        <slot :name="`cell:${column.key}`" :row="row" />
+                                    </TableCell>
+                                    <TableCell
+                                        v-if="hasActions"
+                                        :class="
+                                            cn('text-right', flush && [PINNED, PINNED_HOVER_WASH])
+                                        "
+                                        data-actions-cell
+                                    >
+                                        <slot name="actions" :row="row" />
+                                    </TableCell>
+                                </TableRow>
+                                <TableRow
+                                    v-if="hasExpansion && isExpanded(row)"
+                                    :id="panelId(row)"
+                                    data-testid="data-table-expanded"
+                                    :data-row-key="rowKey(row)"
+                                    class="hover:bg-transparent"
+                                >
+                                    <TableCell :colspan="colspan" class="bg-muted/40 p-0 pb-3">
+                                        <slot name="expanded" :row="row" />
+                                    </TableCell>
+                                </TableRow>
+                            </template>
+                        </template>
+                    </template>
+                </template>
+            </TableBody>
+        </Table>
+    </div>
+</template>

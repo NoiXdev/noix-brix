@@ -1,0 +1,122 @@
+<script setup lang="ts">
+import { useUiLabels } from '@noix/brix-core';
+import { cn } from '../../lib/cn';
+import { Button } from '../button';
+import { ChevronDownIcon } from '../icon';
+import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
+import type { SplitButtonItem } from './splitButtonItem';
+
+/**
+ * A filled primary pill with an arrow joined to it: the main part runs `primary`, the arrow
+ * opens a menu of the alternatives. With no `items` it is one plain button.
+ *
+ * It only reports what was chosen (`select` with the entry's value); what each value does is
+ * the caller's business.
+ *
+ * **This is the menu composition the package's other menus copy**: the menu family's `MenuRoot`
+ * around a `MenuTrigger` (as-child, so the trigger is a real `Button`) and the
+ * `../menu` family's `MenuContent` and `MenuItem`. Those carry the portal (no `to`,
+ * so the panel lands on `document.body`, the only place the playground's contrast walk can
+ * see it), the alignment, the offset, the look and the `data-slot` names; this file only
+ * decides what the rows say.
+ *
+ * KEYBOARD, which `SplitButton.test.ts` drives rather than assumes. The arrow is a tab stop; ArrowDown,
+ * Enter or Space opens the menu with focus on the first item; ArrowDown and ArrowUp move
+ * between items and **stop at the ends** (reka's `loop` is off, so this is the listbox shape in
+ * CLAUDE.md's "Keyboard ends", not the radio-group one); Enter or Space chooses; Escape closes
+ * and returns focus to the arrow. No item is a tab stop (every row is `tabindex=-1`, the
+ * focused one included) and Tab is held inside the open menu, so the arrows are the only way
+ * between rows; that is reka's modal menu, verified in the suite. That the screen reader announces this as a menu is
+ * reasoned from the roles reka sets (`menu`, `menuitem`, `aria-haspopup`, `aria-expanded`), not
+ * heard: there is no screen reader here.
+ *
+ * THE JOIN. Both parts are `Button`s. The main part drops its right corners and the arrow its
+ * left ones, and the arrow carries a light divider on its left edge. `Button` clips its
+ * background to the padding box (`bg-clip-padding`, so a transparent border shows the page),
+ * which would leave that divider painted over the page and not over the fill, and would
+ * inset the fill by the border's 1px on every side; both parts take `bg-clip-border`, so the
+ * fills meet and are the same height. The focused part is lifted (`relative
+ * focus-visible:z-10`) so its ring is not painted under its neighbour. The ring is `Button`'s
+ * own recipe, not restated.
+ *
+ * The divider is `primary-foreground/35` over `--primary`, a halved edge, and it is
+ * decoration: **1.74-2.63** against the fill across the six theme/mode pairs, under the 3:1 an
+ * edge something depends on needs (graphite 2.63 / 1.80, noix 1.98 / 1.74, kingfisher 2.54 /
+ * 1.93, light then dark). Nothing depends on it: each part is named by its own text or label,
+ * and each draws its own focus ring. A full-strength line would measure 5.79-9.65 and read as
+ * a hard rule down the middle of a pill.
+ *
+ * COLOUR. The fill and ink are `Button`'s `default` variant, so nothing here names a ramp
+ * rung. The panel is `--popover` (see `menu/menuClasses.ts`).
+ *
+ * The arrow's glyph is `trigger-icon`, a named slot (ADR 0013), and its accessible name is
+ * `menuLabel`, falling back to the contract's `moreActions`.
+ */
+const props = withDefaults(
+    defineProps<{
+        primary: SplitButtonItem;
+        items: SplitButtonItem[];
+        disabled?: boolean;
+        /** Prefix of the test ids: `{testid}`, `{testid}-menu`, `{testid}-item-{value}`. */
+        testid: string;
+        /** Accessible name of the arrow, which has no text of its own. Defaults to the contract's `moreActions`. */
+        menuLabel?: string;
+    }>(),
+    { disabled: false, menuLabel: undefined },
+);
+
+const emit = defineEmits<{ (e: 'select', value: string): void }>();
+
+defineSlots<{
+    /** The glyph on the arrow. Defaults to the package's own chevron. */
+    'trigger-icon'?: () => unknown;
+}>();
+
+const labels = useUiLabels();
+</script>
+
+<template>
+    <div data-slot="split-button" class="inline-flex">
+        <Button
+            type="button"
+            :data-testid="props.testid"
+            :disabled="props.disabled"
+            :class="
+                cn(
+                    'relative bg-clip-border px-3 text-xs font-semibold focus-visible:z-10',
+                    props.items.length > 0 && 'rounded-r-none',
+                )
+            "
+            @click="emit('select', props.primary.value)"
+        >
+            {{ props.primary.label }}
+        </Button>
+        <MenuRoot v-if="props.items.length > 0">
+            <MenuTrigger as-child>
+                <Button
+                    type="button"
+                    data-slot="split-button-trigger"
+                    :data-testid="`${props.testid}-menu`"
+                    :disabled="props.disabled"
+                    :aria-label="props.menuLabel ?? labels.moreActions"
+                    class="border-l-primary-foreground/35 relative rounded-l-none bg-clip-border px-2 focus-visible:z-10"
+                >
+                    <slot name="trigger-icon">
+                        <ChevronDownIcon class="size-3.5" />
+                    </slot>
+                </Button>
+            </MenuTrigger>
+            <MenuContent>
+                <MenuItem
+                    v-for="item in props.items"
+                    :key="item.value"
+                    :data-testid="`${props.testid}-item-${item.value}`"
+                    @select="emit('select', item.value)"
+                >
+                    <span>{{ item.label }}</span>
+                    <span v-if="item.hint" :class="menuItemHintClass">{{ item.hint }}</span>
+                </MenuItem>
+            </MenuContent>
+        </MenuRoot>
+    </div>
+</template>

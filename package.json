@@ -1,0 +1,40 @@
+{
+  "name": "noix-brix",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "eslint scripts *.mjs --max-warnings 0 && pnpm -r --if-present run lint",
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "test": "pnpm -r --if-present run test && node --test \"scripts/**/*.test.mjs\"",
+    "build": "pnpm -r --if-present run build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "theme:check": "pnpm --filter @noix/brix-tokens exec vitest run tests/contract.test.ts tests/contrast.test.ts",
+    "records:check": "node scripts/design-record-check.mjs",
+    "scrub:check": "node scripts/scrub-check.mjs",
+    "components:check": "node scripts/component-test-check.mjs",
+    "commits:check": "bash scripts/commits-check.sh",
+    "numbers:check": "node scripts/derived-numbers-check.mjs",
+    "facts": "node scripts/family-facts.mjs",
+    "facts:check": "node scripts/family-facts.mjs --check",
+    "census": "node scripts/prop-census.mjs",
+    "proof": "bash scripts/tarball-proof.sh"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^19.8.1",
+    "@commitlint/config-conventional": "^19.8.1",
+    "@eslint/js": "^9.39.5",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-vue": "^10.12.0",
+    "prettier": "^3.9.10",
+    "typescript": "~5.8.3",
+    "typescript-eslint": "^8.72.1",
+    "vue-eslint-parser": "^10.4.1"
+  },
+  "packageManager": "pnpm@10.34.3"
+}

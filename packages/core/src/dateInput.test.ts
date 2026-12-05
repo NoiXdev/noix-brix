@@ -1,0 +1,350 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_UI_LABELS } from './labels';
+import {
+    RANGE_PRESETS,
+    formatIsoDate,
+    formatRange,
+    isWithin,
+    maskDateTyping,
+    parseDateInput,
+    parseDateTimeInput,
+    parseRangeInput,
+    rangePreset,
+} from './dateInput';
+
+/** Tuesday 03.11.2026. */
+const today = new Date(2026, 10, 3);
+
+describe('parseDateInput', () => {
+    it.each([
+        ['3.4.25', '2025-04-03'],
+        ['03.04.2025', '2025-04-03'],
+        ['030425', '2025-04-03'],
+        ['03042025', '2025-04-03'],
+        ['3-4-2025', '2025-04-03'],
+        ['3/4/2025', '2025-04-03'],
+        ['3 4 2025', '2025-04-03'],
+        ['  03.04.2025  ', '2025-04-03'],
+        ['29.02.2028', '2028-02-29'],
+        // Whitespace around a separator, and repeated spaces, are tolerated.
+        ['03. 04. 2025', '2025-04-03'],
+        ['03 .04 .2025', '2025-04-03'],
+        ['3.  4.  25', '2025-04-03'],
+        ['3  4  2025', '2025-04-03'],
+    ])('reads %j as %s', (text, iso) => {
+        expect(parseDateInput(text, today)).toEqual({ kind: 'date', iso });
+    });
+
+    it('maps two-digit years to 20xx up to the current year plus ten, else 19xx', () => {
+        expect(parseDateInput('1.1.36', today)).toEqual({ kind: 'date', iso: '2036-01-01' });
+        expect(parseDateInput('1.1.37', today)).toEqual({ kind: 'date', iso: '1937-01-01' });
+        expect(parseDateInput('1.1.00', today)).toEqual({ kind: 'date', iso: '2000-01-01' });
+        expect(parseDateInput('1.1.99', today)).toEqual({ kind: 'date', iso: '1999-01-01' });
+        // The window moves with the year passed in.
+        expect(parseDateInput('1.1.37', new Date(2027, 0, 1))).toEqual({
+            kind: 'date',
+            iso: '2037-01-01',
+        });
+    });
+
+    it.each([
+        '31.02.2026',
+        'abc',
+        '12.13.2026',
+        '29.02.2026',
+        '0.1.2026',
+        '1.0.2026',
+        '1.1.202',
+        '3..4.2025',
+        '3. 4 .. 2025',
+    ])('rejects %j', (text) => {
+        expect(parseDateInput(text, today)).toEqual({ kind: 'invalid' });
+    });
+
+    it('treats blank input as empty', () => {
+        expect(parseDateInput('', today)).toEqual({ kind: 'empty' });
+        expect(parseDateInput('  ', today)).toEqual({ kind: 'empty' });
+    });
+
+    it('keeps the day across daylight-saving changes', () => {
+        expect(parseDateInput('29.03.2026', today)).toEqual({ kind: 'date', iso: '2026-03-29' });
+        expect(parseDateInput('25.10.2026', today)).toEqual({ kind: 'date', iso: '2026-10-25' });
+    });
+
+    it('defaults today to the current date', () => {
+        expect(parseDateInput('1.1.00')).toEqual({ kind: 'date', iso: '2000-01-01' });
+    });
+});
+
+describe('maskDateTyping', () => {
+    it.each([
+        // A day digit 4-9 and a month digit 2-9 can only stand alone: the dot follows at once.
+        ['9', '9.'],
+        ['99', '9.9.'],
+        ['9999', '9.9.99'],
+        ['10920', '10.9.20'],
+        ['1092026', '10.9.2026'],
+        ['01011990', '01.01.1990'],
+        ['3512', '3.5.12'],
+        // 0-3 and 0-1 wait for the next digit; a pair that is no day or month splits.
+        ['3', '3'],
+        ['31', '31.'],
+        ['35', '3.5.'],
+        ['1', '1'],
+        ['1.1', '1.1'],
+        ['1.12', '1.12.'],
+        ['1.13', '1.1.3'],
+        ['311226', '31.12.26'],
+        // A typed dot ends a part, and one right after an automatic dot is absorbed.
+        ['1.', '1.'],
+        ['9.', '9.'],
+        ['9..', '9.'],
+        ['10.9', '10.9.'],
+        ['10.9.2026', '10.9.2026'],
+    ])('turns %j into %j', (text, masked) => {
+        expect(maskDateTyping(text)).toBe(masked);
+    });
+
+    it.each(['', '5 11 2026', '3-4-2025', '01.01.2026 09:00', 'abc'])(
+        'leaves %j alone: only digits and dots are masked',
+        (text) => {
+            expect(maskDateTyping(text)).toBe(text);
+        },
+    );
+});
+
+describe('formatIsoDate', () => {
+    it('writes day.month.year', () => {
+        expect(formatIsoDate('2027-03-31')).toBe('31.03.2027');
+        expect(formatIsoDate('2026-10-25')).toBe('25.10.2026');
+    });
+
+    it('returns an empty string for an empty or malformed value', () => {
+        expect(formatIsoDate('')).toBe('');
+        expect(formatIsoDate('nonsense')).toBe('');
+    });
+});
+
+describe('parseDateTimeInput', () => {
+    it('reads a date and a time', () => {
+        expect(parseDateTimeInput('05.11.2026 14:07', today)).toEqual({
+            kind: 'datetime',
+            date: '2026-11-05',
+            time: '14:07',
+        });
+        expect(parseDateTimeInput('05.11.2026 1407', today)).toEqual({
+            kind: 'datetime',
+            date: '2026-11-05',
+            time: '14:07',
+        });
+        expect(parseDateTimeInput('5.11.26 9:05', today)).toEqual({
+            kind: 'datetime',
+            date: '2026-11-05',
+            time: '09:05',
+        });
+    });
+
+    it('defaults a bare date to 09:00, like picking a day', () => {
+        expect(parseDateTimeInput('05.11.2026', today)).toEqual({
+            kind: 'datetime',
+            date: '2026-11-05',
+            time: '09:00',
+        });
+        // A space-separated date is still a date, not a date plus a time.
+        expect(parseDateTimeInput('5 11 2026', today)).toEqual({
+            kind: 'datetime',
+            date: '2026-11-05',
+            time: '09:00',
+        });
+    });
+
+    it('rejects an out-of-range time or an invalid date', () => {
+        expect(parseDateTimeInput('05.11.2026 25:00', today)).toEqual({ kind: 'invalid' });
+        expect(parseDateTimeInput('05.11.2026 12:60', today)).toEqual({ kind: 'invalid' });
+        expect(parseDateTimeInput('31.02.2026 10:00', today)).toEqual({ kind: 'invalid' });
+        expect(parseDateTimeInput('abc', today)).toEqual({ kind: 'invalid' });
+    });
+
+    it('treats blank input as empty', () => {
+        expect(parseDateTimeInput(' ', today)).toEqual({ kind: 'empty' });
+    });
+});
+
+describe('parseRangeInput', () => {
+    it('reads both sides around a dash', () => {
+        const expected = { kind: 'range', from: '2026-10-01', to: '2026-10-31' };
+
+        expect(parseRangeInput('01.10.2026 – 31.10.2026', today)).toEqual(expected);
+        expect(parseRangeInput('1.10.26 - 31.10.26', today)).toEqual(expected);
+        expect(parseRangeInput('01.10.2026–31.10.2026', today)).toEqual(expected);
+    });
+
+    it('treats a bare hyphen as a date separator, not a range separator', () => {
+        expect(parseRangeInput('1-10-2026', today)).toEqual({
+            kind: 'range',
+            from: '2026-10-01',
+            to: '2026-10-01',
+        });
+        expect(parseRangeInput('1-10-2026 - 31-10-2026', today)).toEqual({
+            kind: 'range',
+            from: '2026-10-01',
+            to: '2026-10-31',
+        });
+    });
+
+    it('reads a start alone after ab/from, case-insensitively', () => {
+        const expected = { kind: 'range', from: '2026-10-01', to: '' };
+
+        expect(parseRangeInput('ab 01.10.2026', today)).toEqual(expected);
+        expect(parseRangeInput('from 01.10.2026', today)).toEqual(expected);
+        expect(parseRangeInput('AB 1.10.26', today)).toEqual(expected);
+        expect(parseRangeInput('From 1.10.26', today)).toEqual(expected);
+    });
+
+    it('reads an end alone after bis/until, case-insensitively', () => {
+        const expected = { kind: 'range', from: '', to: '2026-10-31' };
+
+        expect(parseRangeInput('bis 31.10.2026', today)).toEqual(expected);
+        expect(parseRangeInput('until 31.10.2026', today)).toEqual(expected);
+        expect(parseRangeInput('BIS 31.10.26', today)).toEqual(expected);
+        expect(parseRangeInput('Until 31.10.26', today)).toEqual(expected);
+    });
+
+    it('reads a single date as from = to', () => {
+        expect(parseRangeInput('15.10.2026', today)).toEqual({
+            kind: 'range',
+            from: '2026-10-15',
+            to: '2026-10-15',
+        });
+    });
+
+    it('swaps an end that lies before the start', () => {
+        expect(parseRangeInput('31.10.2026 – 01.10.2026', today)).toEqual({
+            kind: 'range',
+            from: '2026-10-01',
+            to: '2026-10-31',
+        });
+    });
+
+    it('rejects anything it cannot read', () => {
+        expect(parseRangeInput('abc', today)).toEqual({ kind: 'invalid' });
+        expect(parseRangeInput('ab', today)).toEqual({ kind: 'invalid' });
+        expect(parseRangeInput('ab abc', today)).toEqual({ kind: 'invalid' });
+        expect(parseRangeInput('01.10.2026 – abc', today)).toEqual({ kind: 'invalid' });
+        expect(parseRangeInput('01.10.2026 – 02.10.2026 – 03.10.2026', today)).toEqual({
+            kind: 'invalid',
+        });
+        expect(parseRangeInput('31.02.2026 – 01.03.2026', today)).toEqual({ kind: 'invalid' });
+    });
+
+    it('treats blank input as empty', () => {
+        expect(parseRangeInput('', today)).toEqual({ kind: 'empty' });
+        expect(parseRangeInput('   ', today)).toEqual({ kind: 'empty' });
+    });
+});
+
+describe('formatRange', () => {
+    const labels = DEFAULT_UI_LABELS;
+
+    it('joins both sides with an en dash', () => {
+        expect(formatRange('2026-10-01', '2026-10-31', labels)).toBe('01.10.2026 – 31.10.2026');
+    });
+
+    it('labels a lone start or end', () => {
+        expect(formatRange('2026-10-01', '', labels)).toBe('from 01.10.2026');
+        expect(formatRange('', '2026-10-31', labels)).toBe('to 31.10.2026');
+    });
+
+    it('uses the provided labels', () => {
+        expect(
+            formatRange('2026-10-01', '', {
+                dateRangeFrom: 'since {date}',
+                dateRangeTo: 'until {date}',
+            }),
+        ).toBe('since 01.10.2026');
+    });
+
+    it('is empty with neither side', () => {
+        expect(formatRange('', '', labels)).toBe('');
+    });
+});
+
+describe('isWithin', () => {
+    it('checks both bounds inclusively', () => {
+        expect(isWithin('2026-01-01', '2026-01-02')).toBe(false);
+        expect(isWithin('2026-01-02', '2026-01-02')).toBe(true);
+        expect(isWithin('2026-01-03', undefined, '2026-01-02')).toBe(false);
+        expect(isWithin('2026-01-02', undefined, '2026-01-02')).toBe(true);
+        expect(isWithin('2026-01-05', '2026-01-02', '2026-01-10')).toBe(true);
+    });
+
+    it('treats an empty or missing bound as open', () => {
+        expect(isWithin('2026-01-01')).toBe(true);
+        expect(isWithin('2026-01-01', '', '')).toBe(true);
+        expect(isWithin('1900-01-01', '', '2026-01-01')).toBe(true);
+    });
+});
+
+describe('rangePreset', () => {
+    it('lists the presets in display order', () => {
+        expect(RANGE_PRESETS).toEqual([
+            'today',
+            'thisWeek',
+            'thisMonth',
+            'lastMonth',
+            'last30Days',
+            'thisYear',
+            'lastYear',
+        ]);
+    });
+
+    it('computes every preset for Tuesday 03.11.2026', () => {
+        expect(rangePreset('today', today)).toEqual({ from: '2026-11-03', to: '2026-11-03' });
+        expect(rangePreset('thisWeek', today)).toEqual({ from: '2026-11-02', to: '2026-11-08' });
+        expect(rangePreset('thisMonth', today)).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+        expect(rangePreset('lastMonth', today)).toEqual({ from: '2026-10-01', to: '2026-10-31' });
+        expect(rangePreset('last30Days', today)).toEqual({ from: '2026-10-05', to: '2026-11-03' });
+        expect(rangePreset('thisYear', today)).toEqual({ from: '2026-01-01', to: '2026-12-31' });
+        expect(rangePreset('lastYear', today)).toEqual({ from: '2025-01-01', to: '2025-12-31' });
+    });
+
+    it('starts the week on Monday, also when today is Sunday or Monday', () => {
+        expect(rangePreset('thisWeek', new Date(2026, 10, 8))).toEqual({
+            from: '2026-11-02',
+            to: '2026-11-08',
+        });
+        expect(rangePreset('thisWeek', new Date(2026, 10, 2))).toEqual({
+            from: '2026-11-02',
+            to: '2026-11-08',
+        });
+    });
+
+    it('crosses month and year boundaries', () => {
+        const newYear = new Date(2027, 0, 5);
+
+        expect(rangePreset('lastMonth', newYear)).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+        expect(rangePreset('last30Days', newYear)).toEqual({
+            from: '2026-12-07',
+            to: '2027-01-05',
+        });
+        expect(rangePreset('thisWeek', new Date(2026, 11, 31))).toEqual({
+            from: '2026-12-28',
+            to: '2027-01-03',
+        });
+        expect(rangePreset('thisMonth', new Date(2028, 1, 10))).toEqual({
+            from: '2028-02-01',
+            to: '2028-02-29',
+        });
+    });
+
+    it('keeps the exact days across daylight-saving changes', () => {
+        expect(rangePreset('today', new Date(2026, 2, 29))).toEqual({
+            from: '2026-03-29',
+            to: '2026-03-29',
+        });
+        expect(rangePreset('thisWeek', new Date(2026, 9, 25))).toEqual({
+            from: '2026-10-19',
+            to: '2026-10-25',
+        });
+    });
+});

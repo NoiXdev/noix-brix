@@ -1,0 +1,41 @@
+:80 {
+	root * /srv
+	encode gzip
+
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	# A file under /assets/ that really exists carries a content hash in its name, so
+	# its contents can never change — a new build writes a new name. That is exactly
+	# what `immutable` is for, and it is worth saying out loud: leaving the header off
+	# only hands the decision to the browser's heuristics.
+	#
+	# Everything else must be revalidated, because index.html — which is also served
+	# for every client-side route — points at the hashed files of the build it came
+	# from. A request for a hashed file that is NO LONGER there (a stale tab asking for
+	# an old hash) fails the `file` matcher, falls through to index.html, and so takes
+	# `no-cache` with the rest, which is what it must do.
+	#
+	# The two matchers are written as a pair rather than as a blanket rule with an
+	# exception, because two `header` directives both setting Cache-Control in one site
+	# block are a contest over the same field and the blanket one can win it. Here
+	# every request matches exactly one of them, so there is no contest to lose.
+	@hashed {
+		path /assets/*
+		file
+	}
+	@revalidate {
+		not {
+			path /assets/*
+			file
+		}
+	}
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	header @revalidate Cache-Control "no-cache"
+
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}

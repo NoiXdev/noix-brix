@@ -1,0 +1,399 @@
+<script setup lang="ts">
+import { formatLabel, useUiLabels } from '@noix/brix-core';
+import { computed, ref, useId, watch } from 'vue';
+import { DialogSurface } from '../dialog';
+import { SearchIcon } from '../icon';
+import { Input } from '../input';
+import { Keycap } from '../keycap';
+import { splitMatches, type ResultRow, type ResultSection } from './results';
+
+/**
+ * The window a product opens to search and jump: a field, grouped rows with the match
+ * highlighted, an empty state, a failure state and a keyboard contract, on the published
+ * `DialogSurface`. Sections arrive as a prop; a selection leaves as `select`, carrying what the
+ * row opens. Nothing here ranks, filters or knows what a record is.
+ *
+ * - **It is a result window and not a search**, by name, because of two numbers: the product
+ *   knowledge that produces a result list is 565 lines across three files in the model this
+ *   replaces, and the window that displays it is 367. A family called "search" promises help with
+ *   the first number and delivers help with the second.
+ * - **`pending` exists because of one keystroke.** Enter while a query is still in flight must not
+ *   open the row on screen from the previous answer: a fast typist would open the wrong record.
+ *   The model awaits its own request, which this package cannot, because owning a request is what
+ *   it must not do. So Enter is held while `pending` is true and the selection is emitted once it
+ *   clears. A callback prop returning a promise was rejected: it type-checks, and it is the
+ *   component reaching into the application's transport through a side door (decision 0017).
+ *   A held Enter does not open anything if the answer failed.
+ * - **The selection is remembered by what the row opens** (`ResultRow.opens`), not by its index,
+ *   so a refreshed answer that still holds the target keeps it selected. Rows that open the same
+ *   thing are told apart by the position the selection held: the nearest one wins. When the
+ *   target is gone it falls to the first row of the first section that has rows. A section with no
+ *   rows draws no heading and is skipped by the selection. Arrow keys wrap.
+ * - **The match is highlighted from `query`, longest term first, in the label and in the
+ *   secondary line.** The model matches on both and highlights only the label, so a row could match
+ *   on something never shown as matching. The highlight is built from text segments rendered as
+ *   nodes: there is no `v-html`, so a query containing markup is drawn as the characters typed.
+ *   The mark is bold and underlined and names no colour, so it holds on the selected row's wash.
+ * - **The expanded state is derived**, from whether there are rows to show, not hardcoded (the
+ *   model's was). The field is a combobox over a listbox with grouped options.
+ * - **One polite `role="status"` element changes its text**: the result count, the headings when
+ *   they changed since the last answer (a scope change), the empty state, or the failure. The
+ *   window renders only while it is open, so the element is inserted already holding text at open,
+ *   which is announced unreliably; what a screen reader reliably gets is a CHANGE while the window
+ *   stays open, such as a new count or a failure, and that is the valuable half. Two answers with
+ *   the same count and the same scope announce nothing, because the text does not change. Nothing
+ *   is announced while `pending`, so a stale answer is not repeated.
+ * - **Choosing a row closes the window.** A selection emits `select` and `update:open` with
+ *   `false` together, as Escape and an outside press already emit `update:open`, so a consumer that
+ *   binds `v-model:open` is correct without handling the selection to close. The component is
+ *   controlled: a consumer that wants it to stay open does not act on that event.
+ * - **Row and heading ids are built from position, never from `ResultRow.id`.** An id is a
+ *   consumer's string and need not be unique across sections or free of whitespace, and
+ *   `aria-activedescendant` is one IDREF: a duplicate resolves to the first element and a space
+ *   names none. `id` stays the render key only.
+ * - **The only slot is `magnifier`**, with a drawn default (decision 0013). There is no row slot:
+ *   highlighting both lines is this family's job and a row slot would hand it to the caller.
+ *
+ * COPY comes from the label contract (`resultWindow*`) and none of it is a prop.
+ */
+const props = withDefaults(
+    defineProps<{
+        open: boolean;
+        sections: ResultSection[];
+        query: string;
+        /** While true, Enter is held: it must not open a row from the previous answer. */
+        pending?: boolean;
+        failed?: boolean;
+    }>(),
+    { pending: false, failed: false },
+);
+
+const emit = defineEmits<{
+    (e: 'update:open', open: boolean): void;
+    (e: 'update:query', query: string): void;
+    (e: 'select', opens: string): void;
+}>();
+
+defineSlots<{ magnifier?: () => unknown }>();
+
+const labels = useUiLabels();
+const uid = useId();
+const listId = `${uid}-list`;
+// Built from position, never from a consumer string (see the docblock).
+const rowId = (sectionIndex: number, rowIndex: number): string =>
+    `${uid}-row-${sectionIndex}-${rowIndex}`;
+const headingId = (sectionIndex: number): string => `${uid}-heading-${sectionIndex}`;
+
+/** Only the sections with rows: an empty one has no heading and no place in the selection. */
+const visible = computed(() => props.sections.filter((section) => section.rows.length > 0));
+const flat = computed(() => visible.value.flatMap((section) => section.rows));
+/** Where each flat row sits: its section and its position inside it, for ids. */
+const places = computed(() =>
+    visible.value.flatMap((section, sectionIndex) =>
+        section.rows.map((_, rowIndex) => ({ sectionIndex, rowIndex })),
+    ),
+);
+/** The flat index of each visible section's first row, so a row in the template can name its own. */
+const starts = computed(() => {
+    let next = 0;
+    return visible.value.map((section) => {
+        const start = next;
+        next += section.rows.length;
+        return start;
+    });
+});
+function flatIndex(sectionIndex: number, rowIndex: number): number {
+    return (starts.value[sectionIndex] ?? 0) + rowIndex;
+}
+function idAt(index: number): string | undefined {
+    const place = places.value[index];
+    return place === undefined ? undefined : rowId(place.sectionIndex, place.rowIndex);
+}
+const total = computed(() => flat.value.length);
+const expanded = computed(() => total.value > 0 && !props.failed);
+
+const remembered = ref<string | null>(null);
+/** The flat position the remembered row held: it picks between rows that open the same thing. */
+const rememberedAt = ref(0);
+const currentIndex = computed<number>(() => {
+    let best = -1;
+    flat.value.forEach((row, index) => {
+        if (
+            row.opens === remembered.value &&
+            (best === -1 ||
+                Math.abs(index - rememberedAt.value) < Math.abs(best - rememberedAt.value))
+        ) {
+            best = index;
+        }
+    });
+    return best === -1 && flat.value.length > 0 ? 0 : best;
+});
+const current = computed<ResultRow | null>(() => flat.value[currentIndex.value] ?? null);
+// Settle the memory on what is actually selected, so a target that returns later does not pull
+// the selection back from where the fallback put it. An empty answer keeps the memory.
+watch(
+    [current, currentIndex],
+    ([row, index]) => {
+        if (row !== null) {
+            remembered.value = row.opens;
+            rememberedAt.value = index;
+        }
+    },
+    { immediate: true },
+);
+
+function select(index: number): void {
+    const row = flat.value[index];
+    if (row !== undefined) {
+        remembered.value = row.opens;
+        rememberedAt.value = index;
+    }
+}
+
+function move(step: 1 | -1): void {
+    const count = flat.value.length;
+    if (count === 0) {
+        return;
+    }
+    const next = (Math.max(currentIndex.value, 0) + step + count) % count;
+    select(next);
+    const id = idAt(next);
+    if (id !== undefined) {
+        // Focus stays in the field, so nothing else scrolls the row into view.
+        document.getElementById(id)?.scrollIntoView?.({ block: 'nearest' });
+    }
+}
+
+const enterHeld = ref(false);
+
+function choose(): void {
+    if (current.value !== null) {
+        emit('select', current.value.opens);
+        emit('update:open', false);
+    }
+}
+
+/** A pointer choice: the same emission as Enter, for the row under the pointer. */
+function choosePointed(index: number): void {
+    select(index);
+    choose();
+}
+
+function onKeydown(event: KeyboardEvent): void {
+    // Enter that commits an IME composition belongs to the composition, not to the list.
+    if (event.isComposing) {
+        return;
+    }
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        event.preventDefault();
+        move(event.key === 'ArrowDown' ? 1 : -1);
+    } else if (event.key === 'Enter') {
+        event.preventDefault();
+        if (props.pending) {
+            enterHeld.value = true;
+        } else {
+            choose();
+        }
+    }
+}
+
+watch(
+    () => props.pending,
+    (pending) => {
+        if (!pending && enterHeld.value) {
+            enterHeld.value = false;
+            if (!props.failed) {
+                choose();
+            }
+        }
+    },
+);
+
+watch(
+    () => props.open,
+    (open) => {
+        if (!open) {
+            enterHeld.value = false;
+            lastScope = null;
+        }
+    },
+);
+
+const scope = computed(() => visible.value.map((section) => section.heading).join(', '));
+let lastScope: string | null = null;
+const announcement = ref('');
+
+watch(
+    [() => props.failed, () => props.pending, total, scope],
+    () => {
+        if (props.failed) {
+            announcement.value = labels.value.resultWindowFailed;
+        } else if (props.pending) {
+            return;
+        } else if (total.value === 0) {
+            announcement.value = labels.value.resultWindowEmpty;
+        } else {
+            const count = formatLabel(labels.value.resultWindowCount, { count: total.value });
+            announcement.value =
+                lastScope !== null && lastScope !== scope.value
+                    ? `${count}. ${formatLabel(labels.value.resultWindowScope, { scope: scope.value })}`
+                    : count;
+            lastScope = scope.value;
+        }
+    },
+    { immediate: true },
+);
+
+function onInput(value: string | number): void {
+    emit('update:query', String(value));
+}
+</script>
+
+<template>
+    <DialogSurface
+        :open="open"
+        :label="labels.resultWindowName"
+        :described="false"
+        class="flex flex-col overflow-hidden p-0"
+        @update:open="emit('update:open', $event)"
+    >
+        <div class="border-border flex items-center gap-2 border-b px-3 py-2">
+            <span data-testid="result-magnifier" class="text-muted-foreground inline-flex shrink-0">
+                <slot name="magnifier"><SearchIcon class="size-4" /></slot>
+            </span>
+            <Input
+                :model-value="query"
+                role="combobox"
+                autocomplete="off"
+                :placeholder="labels.resultWindowPlaceholder"
+                :aria-label="labels.resultWindowField"
+                :aria-expanded="expanded ? 'true' : 'false'"
+                :aria-controls="expanded ? listId : undefined"
+                :aria-activedescendant="expanded ? idAt(currentIndex) : undefined"
+                aria-autocomplete="list"
+                aria-haspopup="listbox"
+                @update:model-value="onInput"
+                @keydown="onKeydown"
+            />
+        </div>
+
+        <p role="status" aria-live="polite" data-testid="result-status" class="sr-only">
+            {{ announcement }}
+        </p>
+
+        <div class="min-h-0 flex-1 overflow-y-auto">
+            <p
+                v-if="failed"
+                data-testid="result-failed"
+                aria-hidden="true"
+                class="text-destructive px-4 py-6 text-center text-sm"
+            >
+                {{ labels.resultWindowFailed }}
+            </p>
+            <p
+                v-else-if="total === 0"
+                data-testid="result-empty"
+                aria-hidden="true"
+                class="text-muted-foreground px-4 py-6 text-center text-sm"
+            >
+                {{ labels.resultWindowEmpty }}
+            </p>
+            <div
+                v-else
+                :id="listId"
+                role="listbox"
+                :aria-label="labels.resultWindowField"
+                :aria-busy="pending ? 'true' : undefined"
+                class="p-1"
+            >
+                <div
+                    v-for="(section, sectionIndex) in visible"
+                    :key="section.key"
+                    role="group"
+                    :aria-labelledby="headingId(sectionIndex)"
+                >
+                    <div
+                        :id="headingId(sectionIndex)"
+                        data-slot="result-heading"
+                        class="text-muted-foreground px-3 pt-2 pb-1 text-xs font-semibold"
+                    >
+                        {{ section.heading }}
+                    </div>
+                    <div
+                        v-for="(row, rowIndex) in section.rows"
+                        :id="rowId(sectionIndex, rowIndex)"
+                        :key="row.id"
+                        role="option"
+                        data-slot="result-row"
+                        :aria-selected="
+                            flatIndex(sectionIndex, rowIndex) === currentIndex ? 'true' : 'false'
+                        "
+                        :class="[
+                            'flex min-w-0 cursor-pointer flex-col rounded-md px-3 py-1.5 text-sm',
+                            flatIndex(sectionIndex, rowIndex) === currentIndex
+                                ? 'bg-accent text-accent-foreground'
+                                : 'text-popover-foreground',
+                        ]"
+                        @pointermove="select(flatIndex(sectionIndex, rowIndex))"
+                        @click="choosePointed(flatIndex(sectionIndex, rowIndex))"
+                    >
+                        <span data-slot="result-label" class="truncate">
+                            <template
+                                v-for="(part, index) in splitMatches(row.label, query)"
+                                :key="index"
+                            >
+                                <mark
+                                    v-if="part.match"
+                                    class="bg-transparent font-bold text-inherit underline"
+                                    >{{ part.text }}</mark><template v-else>{{
+                                    part.text
+                                }}</template>
+                            </template>
+                        </span>
+                        <span
+                            v-if="row.secondary"
+                            data-slot="result-secondary"
+                            :class="[
+                                'truncate text-xs',
+                                flatIndex(sectionIndex, rowIndex) === currentIndex
+                                    ? 'text-accent-foreground'
+                                    : 'text-muted-foreground',
+                            ]"
+                        >
+                            <template
+                                v-for="(part, index) in splitMatches(row.secondary, query)"
+                                :key="index"
+                            >
+                                <mark
+                                    v-if="part.match"
+                                    class="bg-transparent font-bold text-inherit underline"
+                                    >{{ part.text }}</mark><template v-else>{{
+                                    part.text
+                                }}</template>
+                            </template>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div
+            data-testid="result-hints"
+            class="border-border text-muted-foreground flex items-center gap-4 border-t px-3 py-2 text-xs"
+        >
+            <span class="inline-flex items-center gap-1.5">
+                <Keycap :keys="['↑']" />
+                <Keycap :keys="['↓']" />
+                {{ labels.resultWindowHintMove }}
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+                <Keycap :keys="['↵']" />
+                {{ labels.resultWindowHintOpen }}
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+                <Keycap :keys="['Esc']" />
+                {{ labels.resultWindowHintClose }}
+            </span>
+        </div>
+    </DialogSurface>
+</template>

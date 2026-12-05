@@ -1,0 +1,121 @@
+name: Release
+run-name: Create Release for ${{ github.event.repository.name }} ${{ github.ref_name }}
+
+# A release happens ONLY when somebody dispatches this workflow and clears the
+# checkbox. There is deliberately no `push` trigger.
+#
+# The house blueprint releases on a push to `main`, which works where `main` is
+# a release branch distinct from the integration branch. Here `main` IS the
+# working branch and the only branch, so that trigger would turn every push
+# into a release: with `push` as the event the `dry_run` expression below is
+# false, and the shared workflow then pushes a `chore(release)` commit and a
+# tag and creates a GitHub release before it ever reaches the publish. A
+# dispatch is what the house rule means by a deliberate release window — a
+# person, a branch and a checkbox — so the dispatch is the only way in.
+#
+# A dispatch defaults to a rehearsal: it runs everything up to the publish and
+# prints, per package, the files it would ship. A dispatch from any branch
+# other than `main` is a rehearsal whatever the checkbox says.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Run everything up to the publish and print what each package would ship'
+        type: boolean
+        default: true
+
+concurrency: release
+
+permissions:
+  contents: write
+
+jobs:
+  # A publish cannot be taken back, so the commit being released has to pass
+  # the same checks CI runs first. The shared release workflow this calls
+  # installs and builds but runs none of them, and the house npm workflow
+  # does not either: this gate is deliberately local to this repository.
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The commit-message check below measures a range; a shallow clone has none.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The same step as in ci.yml, duplicated for the same reason the rest of this job
+      # is: the release must not depend on another workflow having run. It matters most
+      # here — the shared workflow turns exactly these messages into the version and the
+      # changelog, and a release cannot be withdrawn. A `workflow_dispatch` carries no
+      # commit range, so the step falls back to the merge base with the default branch:
+      # dispatched from `main` that base IS the tip, so it checks the tip's own message
+      # alone, while from any other branch it checks the commits since the fork point.
+      # Either way it prints the range it used, so a run that measured one message cannot
+      # be read as one that measured ten. The two range variables above are empty on a
+      # dispatch and are kept so this stays the same step as in `ci.yml`, where the
+      # events that carry a range are the ones that fire.
+      - name: Check the commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          from="$BASE_SHA"
+          if [ -z "$from" ] && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+            from="$BEFORE_SHA"
+          fi
+          if [ -z "$from" ]; then
+            from="$(git merge-base "origin/$DEFAULT_BRANCH" "$HEAD_SHA" 2>/dev/null || true)"
+          fi
+          if [ -z "$from" ] || [ "$from" = "$(git rev-parse "$HEAD_SHA")" ]; then
+            echo "no commit range for $HEAD_SHA: checking its own message only"
+            exec pnpm exec commitlint --last --verbose
+          fi
+          echo "checking $from..$HEAD_SHA"
+          exec pnpm exec commitlint --from "$from" --to "$HEAD_SHA" --verbose
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm format:check
+      - run: pnpm scrub:check
+      - run: pnpm components:check
+      - run: pnpm numbers:check
+      # Here and NOT in ci.yml. This design system ships source rather than a build
+      # (ADR 0002), so the `exports` map and each package's `files` are the public API, and
+      # nothing inside the workspace can check them: the workspace resolves everything
+      # through links. ADR 0002's "Verifying it" names this the standing check on that, and
+      # ADR 0011 is "the release runs the checks itself, and nothing ships unexercised" —
+      # which is exactly a publish that packs a broken `exports` map. On every push it
+      # would instead install and build two whole applications from tarballs, for a surface
+      # that changes a few times a release at most.
+      - run: pnpm proof
+
+  release:
+    needs: gates
+    uses: NoiXdev/github-workflows/.github/workflows/create_pnpm_monorepo_changelog_version_release_publish.yaml@main
+    with:
+      # Dependencies first: the components package is installed with the
+      # logic package resolved from the registry, so that one has to be
+      # there already.
+      packages: '@noix/brix-tokens @noix/brix-core @noix/brix-vue'
+      # The second gate on the same window, and the only one that lives outside
+      # this file: the shared workflow runs its single job in this environment,
+      # so a protection rule on `release` — required reviewers above all — holds
+      # the run at the door before the version is written or the tag is pushed.
+      # Setting the rule is a repository-settings action and has not been taken
+      # yet; until it is, the environment only labels the run, and the trigger
+      # above is the whole of what makes an accidental release impossible.
+      environment: release
+      # A dispatch is the only event that reaches this, so: a rehearsal unless
+      # the person who dispatched it cleared the box, and a rehearsal regardless
+      # from any branch that is not `main`.
+      dry_run: ${{ inputs.dry_run || github.ref != 'refs/heads/main' }}
+    secrets: inherit

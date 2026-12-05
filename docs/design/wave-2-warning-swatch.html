@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en" data-brix-theme="graphite">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>brix — the proposed warning family</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        />
+        <link rel="stylesheet" href="tokens/kingfisher.css?v=2" />
+        <link rel="stylesheet" href="tokens/graphite.css?v=2" />
+        <link rel="stylesheet" href="tokens/noix.css?v=2" />
+        <style>
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+            body {
+                font-family: Figtree, system-ui, sans-serif;
+                font-size: 14px;
+                line-height: 1.5;
+                -webkit-font-smoothing: antialiased;
+                background: var(--background);
+                color: var(--foreground);
+                padding: 26px;
+            }
+            .mono {
+                font-family: 'JetBrains Mono', ui-monospace, monospace;
+            }
+            h1 {
+                font-size: 23px;
+                font-weight: 800;
+                letter-spacing: -0.025em;
+                margin-bottom: 4px;
+            }
+            .lede {
+                color: var(--muted-foreground);
+                max-width: 72ch;
+                margin-bottom: 20px;
+            }
+            h2 {
+                font-size: 10.5px;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: var(--muted-foreground);
+                margin: 26px 0 9px;
+            }
+            /* the proposed values, not yet in any theme file */
+            .pane {
+                --warning: #b45309;
+                --warning-foreground: #ffffff;
+                --warning-on-wash: #7c4206;
+            }
+            .pane.dark {
+                --warning: #f0b429;
+                --warning-foreground: #1a1205;
+                --warning-on-wash: #fbbf24;
+            }
+            .grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+                gap: 14px;
+            }
+            .pane {
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                overflow: hidden;
+                background: var(--background);
+                color: var(--foreground);
+            }
+            .pane > header {
+                display: flex;
+                align-items: baseline;
+                gap: 8px;
+                padding: 9px 13px;
+                border-bottom: 1px solid var(--border);
+                background: var(--card);
+                color: var(--card-foreground);
+            }
+            .pane > header b {
+                font-size: 12.5px;
+                font-weight: 700;
+            }
+            .pane > header span {
+                font-size: 10.5px;
+                color: var(--muted-foreground);
+                text-transform: uppercase;
+                letter-spacing: 0.07em;
+            }
+            .body {
+                padding: 13px;
+                display: grid;
+                gap: 11px;
+                background: var(--background);
+            }
+            .field {
+                display: grid;
+                gap: 4px;
+            }
+            .field label {
+                font-size: 12px;
+                font-weight: 600;
+            }
+            .ctl {
+                min-height: 30px;
+                padding: 5px 9px;
+                font-size: 13px;
+                border-radius: 7px;
+                border: 1px solid var(--input);
+                background: var(--background);
+                display: flex;
+                align-items: center;
+            }
+            .ctl.reached {
+                background: color-mix(in srgb, var(--warning) 10%, transparent);
+                border-color: var(--warning);
+            }
+            .ctl.over {
+                background: color-mix(in srgb, var(--warning) 10%, transparent);
+                border-color: var(--destructive);
+            }
+            .meta {
+                display: flex;
+                justify-content: space-between;
+                gap: 9px;
+                font-size: 11.5px;
+                margin-top: 3px;
+            }
+            .meta .warn {
+                color: var(--warning-on-wash);
+                font-weight: 600;
+            }
+            .meta .bad {
+                color: var(--destructive-on-wash, var(--destructive));
+                font-weight: 600;
+            }
+            .solid {
+                display: inline-flex;
+                align-items: center;
+                height: 28px;
+                padding: 0 12px;
+                border-radius: 7px;
+                font-size: 12.5px;
+                font-weight: 600;
+                background: var(--warning);
+                color: var(--warning-foreground);
+            }
+            .destr {
+                display: inline-flex;
+                align-items: center;
+                height: 28px;
+                padding: 0 12px;
+                border-radius: 7px;
+                font-size: 12.5px;
+                font-weight: 600;
+                background: color-mix(in srgb, var(--destructive) 10%, transparent);
+                color: var(--destructive-on-wash, var(--destructive));
+            }
+            .row {
+                display: flex;
+                gap: 9px;
+                flex-wrap: wrap;
+                align-items: center;
+            }
+            .nums {
+                border-top: 1px solid var(--border);
+                background: var(--muted);
+                color: var(--muted-foreground);
+                padding: 7px 13px;
+                font-size: 11px;
+                display: grid;
+                gap: 2px;
+            }
+            .nums b {
+                color: var(--foreground);
+                font-weight: 600;
+            }
+            /* kingfisher's destructive, proposed in-gamut replacements */
+            .pane.kf {
+                --destructive: #e30117;
+                --destructive-on-wash: #d40014;
+            }
+            .pane.kf.dark {
+                --destructive: #ff6568;
+                --destructive-on-wash: #ff6568;
+            }
+            .pane.gr,
+            .pane.nx {
+                --destructive-on-wash: var(--destructive);
+            }
+        </style>
+    </head>
+    <body>
+        <h1>The proposed warning family</h1>
+        <p class="lede">
+            Four roles the catalogue needs and the contract does not have. The warning hue is the
+            same in all three themes on purpose: a warning that changes meaning with the brand is
+            not a warning. Every figure below was measured with the repository's own gate before it
+            was written here.
+        </p>
+
+        <h2>Light</h2>
+        <div class="grid" id="light"></div>
+        <h2>Dark</h2>
+        <div class="grid" id="dark"></div>
+
+        <script>
+            const THEMES = [
+                [
+                    'graphite',
+                    'gr',
+                    { light: ['6.96', '5.02', '5.58'], dark: ['9.05', '9.95', '5.56'] },
+                ],
+                ['noix', 'nx', { light: ['6.96', '5.02', '4.87'], dark: ['9.52', '9.95', '6.53'] }],
+                [
+                    'kingfisher',
+                    'kf',
+                    { light: ['6.96', '5.02', '4.63'], dark: ['9.43', '9.95', '6.23'] },
+                ],
+            ];
+            const pane = (theme, cls, mode, n) => `
+        <div class="pane ${cls} ${mode === 'dark' ? 'dark' : ''}" data-brix-theme="${theme}">
+          <header><b>${theme}</b><span>${mode}</span></header>
+          <div class="body">
+            <div class="field">
+              <label>Notes</label>
+              <div class="ctl reached">The bench is booked until Thursday.</div>
+              <div class="meta"><span class="warn">Limit reached.</span><span class="warn">240 / 240</span></div>
+            </div>
+            <div class="field">
+              <label>Notes</label>
+              <div class="ctl over">The bench is booked until Thursday, and the lift as well.</div>
+              <div class="meta"><span class="bad">12 characters too many.</span><span class="bad">252 / 240</span></div>
+            </div>
+            <div class="row">
+              <span class="solid">Warning</span>
+              <span class="destr">Delete</span>
+            </div>
+          </div>
+          <div class="nums mono">
+            <div><b>--warning-on-wash</b> on --warning/10 over --background &nbsp;${n[0]}</div>
+            <div><b>--warning-foreground</b> on --warning &nbsp;${n[1]}</div>
+            <div><b>--destructive-on-wash</b> on --destructive/10 over --background &nbsp;${n[2]}</div>
+          </div>
+        </div>`;
+            for (const mode of ['light', 'dark']) {
+                document.getElementById(mode).innerHTML = THEMES.map(([t, c, n]) =>
+                    pane(t, c, mode, n[mode]),
+                ).join('');
+            }
+        </script>
+    </body>
+</html>

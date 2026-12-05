@@ -1,0 +1,66 @@
+name: Bug report
+description: Something draws, behaves or types differently than documented.
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Appearance bugs are usually specific to a theme, a colour mode or a density, so the
+        fields below are the difference between a fix and a round of questions.
+
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - '@noix/brix-vue (components)'
+        - '@noix/brix-tokens (CSS, themes, density)'
+        - '@noix/brix-core (theme, mode and density logic, labels)'
+        - The playground
+        - The documentation
+        - Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The version of that package, or the commit if you built from source.
+      placeholder: '0.0.0'
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happens
+    attributes:
+      label: What happens
+      description: What you see, and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: How to reproduce
+      description: |
+        The smallest thing that shows it — a component with its props, a snippet, or a link
+        to a reproduction. If it only happens in one theme or mode, say so here.
+    validations:
+      required: true
+
+  - type: input
+    id: appearance
+    attributes:
+      label: Theme, mode and density
+      description: >-
+        The values on the root element, if the bug is visual: data-brix-theme, the dark
+        class, data-brix-page-density and data-brix-table-density.
+      placeholder: 'kingfisher, dark, page density compact, table density normal'
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser and version, Vue and Tailwind versions, Node version.
+      placeholder: 'Firefox 141, Vue 3.5.13, Tailwind 4.1.2, Node 22.14'

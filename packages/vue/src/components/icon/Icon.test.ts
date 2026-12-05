@@ -1,0 +1,147 @@
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
+import CalendarDaysIcon from './CalendarDaysIcon.vue';
+import CheckIcon from './CheckIcon.vue';
+import ChevronDownIcon from './ChevronDownIcon.vue';
+import ChevronLeftIcon from './ChevronLeftIcon.vue';
+import ChevronRightIcon from './ChevronRightIcon.vue';
+import ChevronUpIcon from './ChevronUpIcon.vue';
+import PlusIcon from './PlusIcon.vue';
+import SearchIcon from './SearchIcon.vue';
+import StarIcon from './StarIcon.vue';
+import TriangleAlertIcon from './TriangleAlertIcon.vue';
+import XIcon from './XIcon.vue';
+import ZoomInIcon from './ZoomInIcon.vue';
+import ZoomOutIcon from './ZoomOutIcon.vue';
+import RotateCcwIcon from './RotateCcwIcon.vue';
+import RotateCwIcon from './RotateCwIcon.vue';
+import FlipHorizontalIcon from './FlipHorizontalIcon.vue';
+import Undo2Icon from './Undo2Icon.vue';
+import CircleAlertIcon from './CircleAlertIcon.vue';
+import ClockIcon from './ClockIcon.vue';
+import Columns3Icon from './Columns3Icon.vue';
+import PenLineIcon from './PenLineIcon.vue';
+import BellIcon from './BellIcon.vue';
+import BoldIcon from './BoldIcon.vue';
+import ItalicIcon from './ItalicIcon.vue';
+import UnderlineIcon from './UnderlineIcon.vue';
+import ListIcon from './ListIcon.vue';
+import ListOrderedIcon from './ListOrderedIcon.vue';
+import LinkIcon from './LinkIcon.vue';
+
+const ICONS = [
+    ['ChevronDownIcon', ChevronDownIcon],
+    ['ChevronUpIcon', ChevronUpIcon],
+    ['ChevronLeftIcon', ChevronLeftIcon],
+    ['ChevronRightIcon', ChevronRightIcon],
+    ['CalendarDaysIcon', CalendarDaysIcon],
+    ['CheckIcon', CheckIcon],
+    ['SearchIcon', SearchIcon],
+    ['StarIcon', StarIcon],
+    ['XIcon', XIcon],
+    ['PlusIcon', PlusIcon],
+    ['TriangleAlertIcon', TriangleAlertIcon],
+    ['ZoomInIcon', ZoomInIcon],
+    ['ZoomOutIcon', ZoomOutIcon],
+    ['RotateCcwIcon', RotateCcwIcon],
+    ['RotateCwIcon', RotateCwIcon],
+    ['FlipHorizontalIcon', FlipHorizontalIcon],
+    ['Undo2Icon', Undo2Icon],
+    ['CircleAlertIcon', CircleAlertIcon],
+    ['ClockIcon', ClockIcon],
+    ['Columns3Icon', Columns3Icon],
+    ['PenLineIcon', PenLineIcon],
+    ['BoldIcon', BoldIcon],
+    ['ItalicIcon', ItalicIcon],
+    ['UnderlineIcon', UnderlineIcon],
+    ['ListIcon', ListIcon],
+    ['ListOrderedIcon', ListOrderedIcon],
+    ['LinkIcon', LinkIcon],
+    ['BellIcon', BellIcon],
+] as const;
+
+describe('icons', () => {
+    it.each(ICONS)(
+        '%s draws in currentColor and is hidden from the accessibility tree',
+        (_name, component) => {
+            const svg = mount(component).find('svg');
+            expect(svg.attributes('stroke')).toBe('currentColor');
+            expect(svg.attributes('aria-hidden')).toBe('true');
+            expect(svg.attributes('focusable')).toBe('false');
+            expect(svg.classes()).toContain('size-4');
+        },
+    );
+
+    it('takes a class that replaces the default size', () => {
+        const svg = mount(CheckIcon, { attrs: { class: 'size-3' } }).find('svg');
+        expect(svg.classes()).toContain('size-3');
+        expect(svg.classes()).not.toContain('size-4');
+    });
+
+    /**
+     * The attributes above are defaults, not fixtures. Written the other way round — the
+     * `v-bind` first and the static attributes after it — `mergeProps` gives the static
+     * ones the last word and a caller's weight is dropped with no error. The cost of that
+     * was already in this repository: `appearance-picker/AppearanceSegment.vue` needs this
+     * same check at weight 3 and keeps its own copy of the path, so the first consumer of
+     * `CheckIcon` here could not use it.
+     */
+    it.each(ICONS)('%s lets a caller replace a drawing attribute', (_name, component) => {
+        const svg = mount(component, { attrs: { 'stroke-width': '3' } }).find('svg');
+        expect(svg.attributes('stroke-width')).toBe('3');
+        // The rest of the defaults are untouched by overriding one of them.
+        expect(svg.attributes('stroke')).toBe('currentColor');
+        expect(svg.classes()).toContain('size-4');
+    });
+
+    // The rating fills this glyph to say "given" and leaves it as an outline for "not yet", so
+    // the fill has to be the caller's to set, and the default has to be the outline.
+    it('StarIcon is an outline until a caller fills it', () => {
+        expect(mount(StarIcon).find('svg').attributes('fill')).toBe('none');
+        expect(
+            mount(StarIcon, { attrs: { fill: 'currentColor' } })
+                .find('svg')
+                .attributes('fill'),
+        ).toBe('currentColor');
+    });
+
+    // The one deliberate departure from the shared contract in this directory: a bold glyph at
+    // the shared weight of 2 is hardly heavier than its neighbours in a 16px toolbar, and 2.4 is
+    // the weight the approved design draws. Every other icon draws at 2, so the loop above
+    // cannot hold this, and normalising the glyph would redden nothing without this case.
+    it('BoldIcon draws at 2.4, the approved weight, and the rest of the directory at 2', () => {
+        expect(mount(BoldIcon).find('svg').attributes('stroke-width')).toBe('2.4');
+        for (const [name, component] of ICONS) {
+            if (name === 'BoldIcon') continue;
+            expect(mount(component).find('svg').attributes('stroke-width'), name).toBe('2');
+        }
+    });
+
+    it('lets a caller take an icon out of hiding, and recolour it', () => {
+        const svg = mount(XIcon, {
+            attrs: { 'aria-hidden': 'false', stroke: '#e30117', 'aria-label': 'Close' },
+        }).find('svg');
+        expect(svg.attributes('aria-hidden')).toBe('false');
+        expect(svg.attributes('stroke')).toBe('#e30117');
+        expect(svg.attributes('aria-label')).toBe('Close');
+    });
+
+    /**
+     * ADR 0013 calls this assertion the enforcement of "the icons are an implementation
+     * detail". A name test alone is not: `export { CheckIcon as Check }` passes it
+     * untouched. So the barrel's VALUES are checked against the icon module, whatever the
+     * barrel calls them, and the names are checked as well — that half catches an icon
+     * added straight to the barrel without passing through this directory's own door.
+     */
+    it('keeps the icons out of the public surface, whatever they are named', async () => {
+        const barrel = await import('../../index');
+        const icons = await import('./index');
+        const internal = new Set<unknown>(Object.values(icons));
+        const leaked = Object.entries(barrel)
+            .filter(([, value]) => internal.has(value))
+            .map(([name]) => name);
+
+        expect(leaked).toEqual([]);
+        expect(Object.keys(barrel).filter((key) => key.endsWith('Icon'))).toEqual([]);
+    });
+});

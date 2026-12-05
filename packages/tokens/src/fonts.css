@@ -1,0 +1,10 @@
+/* Figtree, the family `kingfisher` names in --font-sans, in the weights the theme uses.
+   A convenience, not part of the contract: a theme only names a family, and delivering it
+   stays the application's choice — a <link rel="preconnect"> plus a stylesheet in the
+   document head is faster than an @import, and a self-hosted @font-face set avoids the
+   third party altogether.
+
+   index.css does not import this. A design-system stylesheet that reaches the network the
+   moment it is imported is a surprise, so an application that wants the shortcut asks for
+   it by name: @import '@noix/brix-tokens/fonts.css'. */
+@import url('https://fonts.bunny.net/css?family=figtree:300,400,500,600,700,800');

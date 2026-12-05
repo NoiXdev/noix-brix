@@ -1,0 +1,310 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { normalise, splitTopLevel } from './css';
+
+/**
+ * The density look lives in density.css, keyed on `data-brix-table-density` and
+ * `data-brix-page-density` on the document root, and the page rules are scoped to the opt-in
+ * `data-brix-page-shape` marker. Several promises hang on the selectors alone, so they are
+ * checked on the text:
+ *
+ * 1. With no density set (normal), nothing here may match: every rule mentioning the
+ *    marker starts at `data-brix-page-density='compact'` or `'dense'`, and every table rule
+ *    starts at `[data-brix-table-density='compact']`, `[data-brix-table-density='dense']` or
+ *    bare `[data-brix-table-density]` — the bare form tests the attribute's presence, which is
+ *    sound only because `normal` writes no attribute, and the value `normal` is the one the
+ *    pattern shuts out. (It used to be checked as `startsWith('[data-density')`,
+ *    which admitted `[data-brix-table-density='normal']` and so admitted a rule that styles
+ *    the default.)
+ * 2. Pages without the marker are out of reach: every rule that mentions a page-density
+ *    attribute also names `data-brix-page-shape`.
+ */
+// Comments out, whitespace collapsed: the formatter wraps long selectors over several lines.
+const css = normalise(readFileSync(resolve(import.meta.dirname, '../src/density.css'), 'utf8'));
+
+/** Every rule prelude (the text before a `{`), split on top-level commas. */
+function selectors(): string[] {
+    return [...css.matchAll(/([^{}]+)\{/g)]
+        .map((match) => match[1]!.trim())
+        .filter((prelude) => !prelude.startsWith('@'))
+        .flatMap((prelude) => splitTopLevel(prelude));
+}
+
+/** Every `@media` block that opens with `prelude`, each from its prelude to the matching brace. */
+function mediaBlocks(prelude: string): string[] {
+    const found: string[] = [];
+    let from = 0;
+    for (let start = css.indexOf(prelude, from); start > -1; start = css.indexOf(prelude, from)) {
+        let depth = 0;
+        let end = -1;
+        for (let i = css.indexOf('{', start); i < css.length; i++) {
+            if (css[i] === '{') depth++;
+            if (css[i] === '}' && --depth === 0) {
+                end = i;
+                break;
+            }
+        }
+        expect(end, `${prelude} is closed`).toBeGreaterThan(-1);
+        found.push(css.slice(start, end + 1));
+        from = end + 1;
+    }
+    return found;
+}
+
+/** The css with every block of that media query cut out. */
+function without(prelude: string): string {
+    return mediaBlocks(prelude).reduce((rest, block) => rest.replace(block, ''), css);
+}
+
+const shaped = selectors().filter((s) => s.includes('data-brix-page-shape'));
+const density = selectors().filter((s) => s.includes('data-brix-page-density'));
+const table = selectors().filter((s) => !s.includes('data-brix-page-density'));
+
+describe('density CSS', () => {
+    it('has rules for both denser settings', () => {
+        expect(shaped.some((s) => s.startsWith("[data-brix-page-density='compact']"))).toBe(true);
+        expect(shaped.some((s) => s.startsWith("[data-brix-page-density='dense']"))).toBe(true);
+    });
+
+    it('starts every page-shape rule at a density that is not normal', () => {
+        // Reddens when a rename leaves density.css with no `data-brix-page-shape` rule at all.
+        expect(shaped.length).toBeGreaterThan(0);
+        const stray = shaped.filter(
+            (s) =>
+                !s.startsWith("[data-brix-page-density='compact'] [data-brix-page-shape]") &&
+                !s.startsWith("[data-brix-page-density='dense'] [data-brix-page-shape]"),
+        );
+        expect(stray).toEqual([]);
+    });
+
+    it('never matches without the page-shape marker', () => {
+        // Reddens when a rename leaves density.css with no `data-brix-page-density` rule at all.
+        expect(density.length).toBeGreaterThan(0);
+        const unscoped = density.filter((s) => !s.includes('data-brix-page-shape'));
+        expect(unscoped).toEqual([]);
+    });
+
+    it('keeps every page-shape rule off a bare density selector', () => {
+        // `[data-brix-page-shape]` alone (no density) would also restyle the normal pages.
+        expect(shaped.length).toBeGreaterThan(0);
+        const bare = selectors().filter(
+            (s) => s.includes('data-brix-page-shape') && !s.includes('data-brix-page-density'),
+        );
+        expect(bare).toEqual([]);
+    });
+
+    it('starts every table rule at a density that is not normal', () => {
+        // Normal writes no attribute at all, so this is what keeps the file inert for an
+        // application that never offers the preference. Two forms are allowed and the
+        // difference matters: `[data-brix-table-density='compact'|'dense']` names a denser
+        // setting, while bare `[data-brix-table-density]` tests the attribute's mere PRESENCE
+        // and is correct only because `normal` never writes it. A rule naming the value
+        // `normal` would pass a `startsWith('[data-brix-table-density')` check while styling
+        // the default, so the value is spelled out here.
+        expect(table.length).toBeGreaterThan(0);
+        const stray = table.filter(
+            (s) => !/^\[data-brix-table-density(\]|='(compact|dense)')/.test(s),
+        );
+        expect(stray).toEqual([]);
+    });
+
+    it('puts every form field and control rule inside a form section', () => {
+        // Inline sections in a tab panel use the same field component and keep the normal size.
+        const control =
+            /data-slot='(form-field|input|select-trigger|search-select|date-picker|date-time-picker|date-range-picker)'/;
+        const loose = shaped.filter(
+            (s) => control.test(s) && !s.includes("[data-slot='form-section'] "),
+        );
+        expect(loose).toEqual([]);
+    });
+
+    it('lays the dense form out in two columns only from 1280px up', () => {
+        const [wide, ...more] = mediaBlocks('@media (min-width: 1280px) {');
+        expect(more).toEqual([]);
+        expect(wide).toContain("[data-slot='form-field']:has(");
+        expect(wide).toContain('grid-template-columns: 6.875rem');
+        // Outside that block heading and labels stay above their fields.
+        const outside = without('@media (min-width: 1280px) {');
+        expect(outside).not.toContain("[data-slot='form-field']:has(");
+        expect(outside).not.toContain('grid-template-columns: 6.875rem');
+        expect(css).not.toContain('@media (min-width: 1024px)');
+    });
+
+    it('keeps input text at its own size on phones', () => {
+        // Under 768px an input below 16px makes iOS zoom the page on focus.
+        expect(mediaBlocks('@media (min-width: 768px) {').join(' ')).toContain('font-size');
+        const outside = without('@media (min-width: 768px) {');
+        const fontRules = [...outside.matchAll(/([^{}]+)\{[^}]*font-size[^}]*\}/g)].filter((m) =>
+            /data-slot='(input|select-trigger|search-select|date-picker)'/.test(m[1]!),
+        );
+        expect(fontRules.map((m) => m[1]!.trim())).toEqual([]);
+    });
+
+    it('puts two label/value pairs in a dense overview row from 640px up', () => {
+        const blocks = mediaBlocks('@media (min-width: 640px) {').join(' ');
+        expect(blocks).toContain("[data-brix-page-density='dense']");
+        expect(blocks).toContain('repeat(2, minmax(0, 1fr))');
+    });
+
+    it('lets a wide dense overview entry span the whole row instead of adding a track', () => {
+        // A `col-span-2/3` pair would otherwise open a third column in the two-column dense
+        // grid and squeeze every value beside it.
+        const span = selectors().filter((s) => s.includes("> [class*='col-span-']"));
+        expect(span).toEqual([
+            "[data-brix-page-density='dense'] [data-brix-page-shape] [data-slot='record-fields']:has(> div) > [class*='col-span-']",
+        ]);
+        expect(css).toMatch(/> \[class\*='col-span-'\] \{\s*grid-column: 1 \/ -1;/);
+    });
+
+    it('tightens the gap between field rows of a form section', () => {
+        // Pages lay their fields out in `grid gap-3` blocks under the section heading.
+        const levels: Array<[string, string]> = [
+            ['compact', '0.5rem'],
+            ['dense', '0.375rem'],
+        ];
+        for (const [level, gap] of levels) {
+            const rule = new RegExp(
+                `\\[data-brix-page-density='${level}'\\]\\s+\\[data-brix-page-shape\\]\\s+\\[data-slot='form-section'\\]\\s+> :not\\(h2, \\[data-slot='form-field'\\]\\) \\{\\s*row-gap: ${gap.replace('.', '\\.')};`,
+            );
+            expect(css).toMatch(rule);
+        }
+    });
+
+    it('shrinks head buttons that sit in a wrapper of the head as well', () => {
+        // Some pages group their head actions in a plain div rather than placing them directly.
+        for (const level of ['compact', 'dense']) {
+            expect(
+                selectors().some(
+                    (s) =>
+                        s.startsWith(`[data-brix-page-density='${level}']`) &&
+                        s.endsWith(
+                            "[data-slot='page-head'] > div:not([data-slot]) > :is(button, a)",
+                        ),
+                ),
+            ).toBe(true);
+        }
+    });
+
+    it('wraps long labels in the dense label column', () => {
+        const [wide] = mediaBlocks('@media (min-width: 1280px) {');
+        expect(wide).toContain('overflow-wrap: anywhere');
+    });
+
+    it('declares each dense record-fields label rule once', () => {
+        const dt = selectors().filter(
+            (s) =>
+                s.startsWith("[data-brix-page-density='dense']") && /record-fields.* dt$/.test(s),
+        );
+        expect(dt).toHaveLength(1);
+    });
+
+    /**
+     * `[data-slot='search-select'] > button` reaches TWO buttons: the trigger and the clear
+     * button, which is a sibling of the trigger rather than inside it, because the trigger is
+     * a `button` and may not contain one. For `height` that is harmless and arguably right —
+     * the clear button keeps a matching hit area and focus ring as the field shrinks — and it
+     * is what the component's shape gives, since the slot element is the one the density
+     * contract addresses. For a rule about the field's own box it is not what an author means.
+     *
+     * So the selector's reach is pinned here rather than left to be rediscovered: every rule
+     * on this combinator today sets `height` or `font-size` and nothing else. A rule that sets
+     * padding, width or a border fails this and has to say which button it means
+     * (`> button:not([aria-label])`) or give the trigger a slot of its own.
+     */
+    it('keeps the search select combinator to rules both of its buttons can take', () => {
+        const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].filter((match) =>
+            /\[data-slot='search-select'\]\s*>\s*button/.test(match[1]!),
+        );
+        // A filter that matched nothing would make the loop below vacuous.
+        expect(rules.length).toBeGreaterThan(0);
+
+        const SAFE_ON_BOTH = /^(height|font-size)$/;
+        for (const [, prelude, body] of rules) {
+            const properties = body!
+                .split(';')
+                .map((declaration) => declaration.split(':')[0]!.trim())
+                .filter((name) => name.length > 0);
+            expect(properties.length, prelude!.trim()).toBeGreaterThan(0);
+            for (const property of properties) {
+                expect(property, `${prelude!.trim()} sets ${property}`).toMatch(SAFE_ON_BOTH);
+            }
+        }
+    });
+
+    /**
+     * The table rules address `<td>` and `<th>` through a DESCENDANT combinator. A child
+     * combinator on a table slot is how four page rules once shipped dead (a wrapper sat
+     * between the slot and the element), and removing the wrapper is how one of them then
+     * reached two elements. So the reach is pinned from both sides: no table slot is followed
+     * by `>`, each slot names one element's rule, and each rule sets only what that element
+     * takes. `table/Table.test.ts` runs these same selectors over the real components.
+     */
+    describe('the table slots', () => {
+        const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, prelude, body]) => ({
+            selectors: splitTopLevel(prelude!.trim()),
+            properties: body!
+                .split(';')
+                .map((declaration) => declaration.split(':')[0]!.trim())
+                .filter((name) => name.length > 0),
+        }));
+        const subject = (selector: string) =>
+            /\[data-slot='(table-[a-z-]+)'\]$/.exec(selector)?.[1];
+
+        it('never reaches a table slot through a child combinator', () => {
+            const tableSlotThenChild = selectors().filter((s) =>
+                /\[data-slot='table-[a-z-]+'\]\s*>/.test(s),
+            );
+            expect(tableSlotThenChild).toEqual([]);
+        });
+
+        it('keeps every table rule on the axis that is not the page shape', () => {
+            const marked = selectors().filter(
+                (s) => s.includes("data-slot='table-") && s.includes('data-brix-page-shape'),
+            );
+            expect(marked).toEqual([]);
+        });
+
+        it('addresses exactly two table elements: the cell and the head', () => {
+            const subjects = new Set(
+                selectors()
+                    .map(subject)
+                    .filter((name) => name !== undefined),
+            );
+            expect([...subjects].sort()).toEqual(['table-cell', 'table-head']);
+        });
+
+        it('sets on each only what that element takes', () => {
+            const forSlot = (slot: string) =>
+                rules
+                    .filter((rule) => rule.selectors.some((s) => subject(s) === slot))
+                    .flatMap((rule) => {
+                        // A rule that also lists another subject would apply the same
+                        // declarations to a second element.
+                        expect(rule.selectors.map(subject), slot).toEqual(
+                            rule.selectors.map(() => slot),
+                        );
+                        return rule.properties;
+                    });
+            const cell = forSlot('table-cell');
+            const head = forSlot('table-head');
+
+            expect(cell.length).toBeGreaterThan(0);
+            expect(head.length).toBeGreaterThan(0);
+            for (const property of cell) {
+                expect(property).toMatch(/^(padding-block|font-size|line-height)$/);
+            }
+            for (const property of head) expect(property).toBe('height');
+        });
+    });
+
+    it('hits the first child of the collaboration block, whatever it is', () => {
+        const sel = selectors().filter((s) => s.includes("[data-slot='collab-block'] >"));
+        expect(sel.length).toBeGreaterThan(0);
+        for (const s of sel) {
+            expect(s.endsWith('> :first-child')).toBe(true);
+        }
+        expect(css).toMatch(/collab-block'\] \{ border-top-width: 0\.375rem/);
+        expect(css).toMatch(/collab-block'\] \{ border-top-width: 0\.25rem/);
+    });
+});

@@ -1,0 +1,75 @@
+# @noix/brix-vue
+
+The Vue components of Brix, a small design system for Vue 3 and Tailwind CSS 4
+applications: button, card, badge, input and an appearance picker, each written
+against the token roles rather than against colours, so a theme, a colour mode
+and a section accent can all change the same utility at runtime.
+
+Shipped as single-file components, not as a build: your bundler compiles them
+and your Tailwind compiles their classes.
+
+## Install
+
+```bash
+pnpm add @noix/brix-vue @noix/brix-core @noix/brix-tokens
+```
+
+All three: the components are drawn with the roles `@noix/brix-tokens` binds and
+use `@noix/brix-core` for appearance and labels.
+
+## Use
+
+**The stylesheet first, and all three lines in ONE CSS file.** This is the step
+that fails silently when it is done differently:
+
+```css
+/* src/app.css — one file, imported once from your entry point */
+@import '@noix/brix-tokens';
+@import '@noix/brix-tokens/themes/kingfisher.css';
+@import '@noix/brix-vue/styles.css';
+```
+
+The third line is what makes the components' classes compile. Tailwind scans the
+application it runs in and stops there, so a class only a Brix component uses
+would never reach your stylesheet. `@noix/brix-vue/styles.css` carries no
+`@import 'tailwindcss'` of its own — it only tells Tailwind where the components
+are, and it can only tell the Tailwind root it is imported into. Import these
+files separately from your JavaScript entry point and each becomes its own root:
+the colours still load, the page still looks themed, and every component class
+is dropped, with nothing in the build output to say so.
+
+Then the components:
+
+```vue
+<script setup lang="ts">
+import { Button, Badge, Card, CardHeader, CardTitle, CardContent } from '@noix/brix-vue';
+</script>
+
+<template>
+  <Card>
+    <CardHeader>
+      <CardTitle>Workshop</CardTitle>
+    </CardHeader>
+    <CardContent class="flex items-center gap-2">
+      <Badge tone="teal">open</Badge>
+      <Button variant="brand" size="xl">Sign in</Button>
+    </CardContent>
+  </Card>
+</template>
+```
+
+`AppearancePicker` is the ready-made control for theme, mode and density; give
+it the themes your application imports and the storage prefix you passed to
+`initAppearance`:
+
+```vue
+<AppearancePicker :themes="['kingfisher', 'graphite', 'noix']" storage-prefix="myapp" />
+```
+
+Its panel is positioned inside the component rather than teleported, so an
+ancestor with `overflow: hidden` clips it — `Card` is one. Pass
+`overflow-visible` on the ancestor, or use `layout="rows"`, which has no panel.
+
+## Repository
+
+<https://github.com/NoiXdev/noix-brix> — MIT.

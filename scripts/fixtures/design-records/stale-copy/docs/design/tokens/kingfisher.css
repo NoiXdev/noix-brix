@@ -1,0 +1,7 @@
+/* stand-in theme */
+[data-brix-theme='kingfisher'] {
+    --color-primary: #0d4f4e;
+}
+[data-brix-accent='warm'] {
+    --color-accent: #e8732a;
+}

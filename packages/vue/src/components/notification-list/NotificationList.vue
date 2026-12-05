@@ -1,0 +1,314 @@
+<script setup lang="ts">
+import { formatLabel, useUiLabels } from '@noix/brix-core';
+import { computed, useAttrs, useId, useSlots, watch } from 'vue';
+import { cn } from '../../lib/cn';
+import { Badge } from '../badge';
+import { BellIcon, CheckIcon } from '../icon';
+import { PopoverPanel } from '../popover-panel';
+import type { Notification, NotificationFilter } from './notifications';
+
+/**
+ * The notification bell and the panel it opens: a trigger carrying an unread count, a row of
+ * filter chips, the rows, a status line, a mark-one-read affordance and a mark-all. Items arrive
+ * as a prop; opening, reading, reading all and filtering leave as events. Nothing polls, nothing
+ * subscribes, nothing knows an endpoint. The panel IS the published `PopoverPanel`, so its
+ * focus, Escape and outside-click behaviour is that shell's.
+ *
+ * - **Unread is one nullable field** (`Notification.readAt`, `null` for unread), not a flag beside
+ *   a timestamp: two fields can disagree.
+ * - **Marking read is a consequence of opening.** One gesture on an unread row emits `open` and
+ *   then `read`, and does not wait for the mark; a row that is already read emits `open` alone,
+ *   so a consumer is never asked to mark a row twice. A small button on an unread row marks it
+ *   read without opening it, and is described by that row's own open control.
+ * - **The family owns the chips, not the filtering.** It draws `filters`, presses the one whose
+ *   key is `activeFilter` (`aria-pressed`), and emits `filter` with the key chosen. It never
+ *   filters `items`: what a filter means is the consumer's, which refetches or filters its own
+ *   array.
+ * - **The trigger's count is the unread items among the `items` it is given**, and nothing more.
+ *   A consumer whose filter leaves unread rows out of `items` sees a smaller count than the
+ *   truth: there is no separate count prop, by decision. Keep the unread rows in `items`, or
+ *   draw the count yourself in the `bell` slot.
+ * - **`read-all` is not gated on that count.** It is an instruction the consumer fulfils against
+ *   its own full data, not an operation on the list this family was handed; disabling it on the
+ *   family's partial view would make it vanish exactly when a filter shows only read rows.
+ * - **There is no grouping.** Not by day, category or read state: neither source this family
+ *   replaces groups, both are one flat list, newest first. A grouping by day also splits a short
+ *   list a second time along an axis the reader did not choose, now that a read filter exists.
+ * - **It has a loading state, which neither source had** (and one of them had a test pinning the
+ *   absence). One `role="status"` element carries the loading label, then the empty label or the
+ *   number of rows, and only its TEXT changes. It lives in the panel, which the popover renders
+ *   only while it is open, so it is inserted already holding text at open, which is the
+ *   unreliable case: what a screen reader reliably gets is the CHANGE while the panel stays open
+ *   (a filter changing the count, a load finishing). That is the valuable half and the
+ *   arrangement is right for it. Two answers with the same count and the same scope announce
+ *   nothing, because the text does not change. Rows already given stay while it loads. The line
+ *   is only shown when loading or empty and is visually hidden otherwise.
+ * - **`cap` has no default.** The two sources chose different caps, which is why it is a prop;
+ *   without it the count reads in full, and with it an unread count above `cap` reads `cap+`.
+ * - **The row slot is how a row gets its content.** `Notification` carries only `id` and
+ *   `readAt`, so the family has nothing of its own to show: without the slot a row draws nothing
+ *   visible, and development warns.
+ * - The bell and the read-one glyph are slots (`bell`, `check`) with drawn defaults (decision
+ *   0013), and the row is a slot (`row`) because the sources show different things in it.
+ *
+ * COPY comes from the label contract (`notificationsName`, `notificationsNameUnread`,
+ * `notificationsReadAll`, `notificationsReadOne`, `notificationsEmpty`, `notificationsLoading`,
+ * `notificationsCount`). The props `label`, `readAllLabel`, `readOneLabel`, `emptyLabel` and
+ * `loadingLabel` override ONE instance over the registry value and never replace the registry;
+ * `label` replaces the trigger's whole accessible name, count included.
+ *
+ * DO NOT WRITE `aria-expanded`, `aria-controls` OR `data-state` ON THE TRIGGER: the popover shell
+ * writes them and a copy of yours would replace its.
+ *
+ * ATTRIBUTES go to the trigger, where the person finds the control: `class`, `id`, `data-*` and
+ * `aria-*` land on the bell button, and `class` merges with its own through `cn`. The panel is
+ * not reachable by `class` (it is portalled and exists only while open), and the family draws
+ * its own. This is the split `FilterCheckMenu` and `IconPicker` make.
+ *
+ * FOCUS RING ON THE PRESSED CHIP. The chip's ring is inset (the panel is `p-0`, so an outset
+ * ring would clip at the panel's edge) and an inset ring is drawn ON the chip's fill. On the
+ * pressed chip the fill is `--primary`, and `--ring` is the same colour as `--primary` in five of
+ * the six theme and mode pairs, so the pressed chip names `focus-visible:ring-primary-foreground`,
+ * the pair this system gates at 4.5 for the chip's own label (see `CLAUDE.md`, "The first kind").
+ * A chip that is current is where focus lands first, so it is the one that must show it.
+ */
+defineOptions({ inheritAttrs: false });
+
+const props = withDefaults(
+    defineProps<{
+        items: Notification[];
+        /**
+         * The chips. The family owns the row and the pressed state; the consumer owns the
+         * meaning.
+         */
+        filters: NotificationFilter[];
+        activeFilter: string;
+        /**
+         * How high the trigger's count may read before it caps: the two sources chose
+         * differently.
+         */
+        cap?: number;
+        loading?: boolean;
+        /** Replaces the trigger's whole accessible name for this instance. */
+        label?: string;
+        readAllLabel?: string;
+        readOneLabel?: string;
+        emptyLabel?: string;
+        loadingLabel?: string;
+    }>(),
+    {
+        cap: undefined,
+        loading: false,
+        label: undefined,
+        readAllLabel: undefined,
+        readOneLabel: undefined,
+        emptyLabel: undefined,
+        loadingLabel: undefined,
+    },
+);
+
+const emit = defineEmits<{
+    (e: 'open', id: string): void;
+    (e: 'read', id: string): void;
+    (e: 'read-all'): void;
+    (e: 'filter', key: string): void;
+}>();
+
+defineSlots<{
+    row?: (props: { item: Notification }) => unknown;
+    bell?: () => unknown;
+    check?: () => unknown;
+}>();
+
+const labels = useUiLabels();
+const slots = useSlots();
+const attrs = useAttrs();
+const uid = useId();
+
+const open = defineModel<boolean>('open', { default: false });
+
+// A plain function, not a `computed`: enumerating `useAttrs()` depends on the values of the
+// attributes present when it runs and not on the key set, so a computed would never see a consumer
+// add one later. Measured on Vue 3.5.46, identical in the development and the production build.
+function triggerAttrs(): Record<string, unknown> {
+    return Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class'));
+}
+
+const unread = computed(() => props.items.filter((item) => item.readAt === null).length);
+
+const shown = computed(() =>
+    props.cap !== undefined && unread.value > props.cap ? `${props.cap}+` : String(unread.value),
+);
+
+const name = computed(
+    () =>
+        props.label ??
+        (unread.value > 0
+            ? formatLabel(labels.value.notificationsNameUnread, { count: unread.value })
+            : labels.value.notificationsName),
+);
+
+const readAllText = computed(() => props.readAllLabel ?? labels.value.notificationsReadAll);
+const readOneText = computed(() => props.readOneLabel ?? labels.value.notificationsReadOne);
+
+const state = computed<'loading' | 'empty' | 'ready'>(() =>
+    props.loading ? 'loading' : props.items.length === 0 ? 'empty' : 'ready',
+);
+
+const statusText = computed(() => {
+    if (state.value === 'loading') {
+        return props.loadingLabel ?? labels.value.notificationsLoading;
+    }
+    if (state.value === 'empty') {
+        return props.emptyLabel ?? labels.value.notificationsEmpty;
+    }
+    return formatLabel(labels.value.notificationsCount, { count: props.items.length });
+});
+
+const openId = (item: Notification): string => `${uid}-open-${item.id}`;
+
+const rowMissing = computed(() => slots.row === undefined && props.items.length > 0);
+watch(
+    rowMissing,
+    (missing) => {
+        if (missing && process.env.NODE_ENV !== 'production') {
+            console.warn(
+                'Warning: `NotificationList` draws nothing for a row without a `row` slot, ' +
+                    'because a notification carries only an id and a read time. ' +
+                    'Give it a `row` slot.',
+            );
+        }
+    },
+    { immediate: true },
+);
+
+function openRow(item: Notification): void {
+    emit('open', item.id);
+    if (item.readAt === null) {
+        emit('read', item.id);
+    }
+}
+</script>
+
+<template>
+    <PopoverPanel v-model:open="open" align="end" class="w-96 p-0">
+        <template #trigger>
+            <button
+                type="button"
+                data-slot="notification-list-trigger"
+                v-bind="triggerAttrs()"
+                :aria-label="name"
+                :class="
+                    cn(
+                        'text-foreground hover:bg-accent focus-visible:ring-ring relative inline-flex size-9 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+                        attrs.class as string | undefined,
+                    )
+                "
+            >
+                <slot name="bell"><BellIcon class="size-5" /></slot>
+                <Badge
+                    v-if="unread > 0"
+                    tone="teal"
+                    class="absolute -top-1 -right-1 min-w-5 justify-center px-1"
+                >
+                    {{ shown }}
+                </Badge>
+            </button>
+        </template>
+        <template #panel>
+            <div class="flex items-center justify-between gap-2 border-b border-border p-2">
+                <div class="flex flex-wrap gap-1">
+                    <button
+                        v-for="filter in filters"
+                        :key="filter.key"
+                        type="button"
+                        data-slot="notification-chip"
+                        :data-testid="`notification-filter-${filter.key}`"
+                        :aria-pressed="activeFilter === filter.key ? 'true' : 'false'"
+                        :class="
+                            cn(
+                                'hover:bg-accent focus-visible:ring-ring inline-flex items-center gap-1.5 rounded-full border border-border px-2.5 py-1 text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset',
+                                activeFilter === filter.key &&
+                                    'bg-primary text-primary-foreground border-primary focus-visible:ring-primary-foreground font-semibold hover:bg-primary',
+                            )
+                        "
+                        @click="emit('filter', filter.key)"
+                    >
+                        {{ filter.label }}
+                        <span
+                            v-if="filter.count !== undefined"
+                            data-slot="notification-chip-count"
+                            class="tabular-nums"
+                        >
+                            {{ filter.count }}
+                        </span>
+                    </button>
+                </div>
+                <button
+                    type="button"
+                    data-testid="notification-read-all"
+                    class="text-primary hover:bg-accent focus-visible:ring-ring rounded-md px-2 py-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset"
+                    @click="emit('read-all')"
+                >
+                    {{ readAllText }}
+                </button>
+            </div>
+
+            <p
+                role="status"
+                data-testid="notification-status"
+                :data-state="state"
+                :class="
+                    state === 'ready'
+                        ? 'sr-only'
+                        : 'text-muted-foreground px-3 py-5 text-center text-sm'
+                "
+            >
+                {{ statusText }}
+            </p>
+
+            <ul v-if="items.length > 0" class="m-0 list-none p-0">
+                <li
+                    v-for="item in items"
+                    :key="item.id"
+                    data-slot="notification-row"
+                    :data-unread="item.readAt === null ? 'true' : 'false'"
+                    class="border-border flex items-stretch border-b last:border-b-0"
+                >
+                    <button
+                        :id="openId(item)"
+                        type="button"
+                        :data-testid="`notification-open-${item.id}`"
+                        class="hover:bg-accent focus-visible:ring-ring flex min-w-0 flex-1 items-start gap-2 px-3 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset"
+                        @click="openRow(item)"
+                    >
+                        <span
+                            aria-hidden="true"
+                            :class="
+                                cn(
+                                    'mt-1.5 size-2 shrink-0 rounded-full',
+                                    item.readAt === null ? 'bg-primary' : 'bg-transparent',
+                                )
+                            "
+                        />
+                        <span class="min-w-0 flex-1">
+                            <slot name="row" :item="item" />
+                        </span>
+                    </button>
+                    <button
+                        v-if="item.readAt === null"
+                        type="button"
+                        :data-testid="`notification-read-${item.id}`"
+                        :aria-label="readOneText"
+                        :aria-describedby="openId(item)"
+                        :title="readOneText"
+                        class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset"
+                        @click="emit('read', item.id)"
+                    >
+                        <slot name="check"><CheckIcon class="size-3.5" /></slot>
+                    </button>
+                </li>
+            </ul>
+        </template>
+    </PopoverPanel>
+</template>

@@ -1,0 +1,497 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h } from 'vue';
+import { Dialog } from '../dialog';
+import NavGroup from './NavGroup.vue';
+import NavItem from './NavItem.vue';
+import NavSection from './NavSection.vue';
+import NavSidebar from './NavSidebar.vue';
+import type { NavNode } from './navNode';
+
+const COLUMN = '[data-slot="nav-sidebar"]';
+const ITEM = '[data-slot="nav-item"]';
+
+const Icon = defineComponent({ render: () => h('svg', { 'data-testid': 'icon' }) });
+
+// One menu, twice: as an object and as the markup that object stands for.
+const MENU: NavNode[] = [
+    {
+        section: 'Master data',
+        accent: 'teal',
+        children: [
+            { label: 'Orders', to: '/orders', icon: Icon },
+            { label: 'Customers', to: '/customers', icon: Icon },
+            {
+                label: 'Admin',
+                icon: Icon,
+                children: [
+                    { label: 'Users', to: '/users' },
+                    { label: 'Roles', to: '/roles' },
+                ],
+            },
+        ],
+    },
+    {
+        section: 'Settings',
+        children: [{ label: 'Profile', to: '/profile' }],
+    },
+];
+
+const MarkupMenu = defineComponent({
+    components: { NavSidebar, NavSection, NavGroup, NavItem, Icon },
+    // `open` is the markup door's own state: the object door opens a group that holds the
+    // current page, and this group holds none, so it is shut here too.
+    template: `<NavSidebar>
+        <NavSection title="Master data" accent="teal">
+            <NavItem to="/orders" :current="false"><template #icon><Icon /></template>Orders</NavItem>
+            <NavItem to="/customers" current><template #icon><Icon /></template>Customers</NavItem>
+            <NavGroup label="Admin" :open="false">
+                <template #icon><Icon /></template>
+                <NavItem to="/users">Users</NavItem>
+                <NavItem to="/roles">Roles</NavItem>
+            </NavGroup>
+        </NavSection>
+        <NavSection title="Settings">
+            <NavItem to="/profile">Profile</NavItem>
+        </NavSection>
+    </NavSidebar>`,
+});
+
+/** The rendered column with the generated ids (`useId`) removed, which differ per mount. */
+const drawn = (w: VueWrapper): string =>
+    w
+        .get(COLUMN)
+        .html()
+        .replace(/ (id|aria-controls)="[^"]*"/g, '');
+
+afterEach(() => {
+    document.body.innerHTML = '';
+});
+
+describe('NavSidebar', () => {
+    // Fails if: either door's RENDERING drifts from the other's, in any row, band, group or class,
+    // for this one menu. The markup fixture is written to match the object door's policies
+    // (`:current`, `:open`), so this cannot catch a door whose policy is wrong; those are pinned by
+    // the current-row and open-group tests below. It compares what is drawn, not what is
+    // interactive: a markup group's open state is the consumer's and an object group's is
+    // internal (see NavSidebar's docblock).
+    it('renders the same menu from markup and from an object', () => {
+        const fromMarkup = mount(MarkupMenu);
+        const fromObject = mount(NavSidebar, { props: { items: MENU, current: '/customers' } });
+        const rows = (w: VueWrapper) =>
+            w.findAll(ITEM).map((r) => [r.text(), r.attributes('aria-current')]);
+        expect(rows(fromObject)).toEqual(rows(fromMarkup));
+        expect(rows(fromObject).length).toBe(5);
+        expect(drawn(fromObject)).toBe(drawn(fromMarkup));
+    });
+
+    // Fails if: the object door stops matching `current` by key, so an app driving it has no
+    // current row at all, or marks a prefix match.
+    it('marks the object door’s current row by matching `to`', () => {
+        const wrapper = mount(NavSidebar, { props: { items: MENU, current: '/customers' } });
+        const current = wrapper.findAll('[aria-current="page"]');
+        expect(current).toHaveLength(1);
+        expect(current[0]!.text()).toBe('Customers');
+        const none = mount(NavSidebar, { props: { items: MENU, current: '/custom' } });
+        expect(none.findAll('[aria-current]')).toHaveLength(0);
+    });
+
+    // Fails if: a group in the rail draws its kids IN THE COLUMN, 22px of indent in a 56px one.
+    // The rail hides that container whatever `open` says, because a rail group's children are
+    // drawn in a flyout instead; they stay mounted in it so the row can still name the page it
+    // holds. `NavFlyout.test.ts` holds the other half, that the panel is where they then appear.
+    it('hides a group’s kids in the rail even when the group is open', () => {
+        const kids = (collapsed: boolean) =>
+            mount(NavSidebar, {
+                props: { collapsed },
+                slots: {
+                    default:
+                        '<NavGroup label="G" :open="true"><NavItem to="/a">A</NavItem></NavGroup>',
+                },
+                global: { components: { NavGroup, NavItem } },
+                attachTo: document.body,
+            }).get('[data-slot="nav-group-kids"]');
+        expect(kids(false).isVisible()).toBe(true);
+        expect(kids(true).isVisible()).toBe(false);
+    });
+
+    // Fails if: a group stops opening for the current page it holds, or opens for every group.
+    it('opens the object door’s group that holds the current page, and presses toggle it', async () => {
+        const wrapper = mount(NavSidebar, {
+            props: { items: MENU, current: '/roles' },
+            attachTo: document.body,
+        });
+        const trigger = wrapper.get('[data-slot="nav-group-trigger"]');
+        expect(trigger.attributes('aria-expanded')).toBe('true');
+        await trigger.trigger('click');
+        expect(trigger.attributes('aria-expanded')).toBe('false');
+
+        const shut = mount(NavSidebar, {
+            props: { items: MENU, current: '/orders' },
+            attachTo: document.body,
+        });
+        const t = shut.get('[data-slot="nav-group-trigger"]');
+        expect(t.attributes('aria-expanded')).toBe('false');
+        await t.trigger('click');
+        expect(t.attributes('aria-expanded')).toBe('true');
+    });
+
+    // Fails if: `items` stops replacing the default slot, so a menu is drawn twice.
+    it('draws the object and not the slot when `items` is given', () => {
+        const wrapper = mount(NavSidebar, {
+            props: { items: [{ label: 'A', to: '/a' }] },
+            slots: { default: '<a data-testid="slotted">B</a>' },
+        });
+        expect(wrapper.findAll(ITEM)).toHaveLength(1);
+        expect(wrapper.find('[data-testid="slotted"]').exists()).toBe(false);
+    });
+
+    // Fails if: a width stops following the record (216px expanded, 56px rail). A class name is
+    // not a drawn width (jsdom has no cascade); the browser reading is the playground's.
+    it('draws the record’s two in-page widths', () => {
+        const open = mount(NavSidebar).get(COLUMN).classes();
+        expect(open).toContain('w-54');
+        expect(open).not.toContain('w-14');
+        const rail = mount(NavSidebar, { props: { collapsed: true } })
+            .get(COLUMN)
+            .classes();
+        expect(rail).toContain('w-14');
+        expect(rail).not.toContain('w-54');
+        expect(rail).toContain('px-1.5');
+    });
+
+    // Fails if: the rail state stops reaching the rows, so a collapsed column still prints labels.
+    it('tells its rows they are in a rail', () => {
+        const wrapper = mount(NavSidebar, {
+            props: { collapsed: true, items: MENU, current: '/customers' },
+        });
+        const row = wrapper.findAll(ITEM).find((r) => r.attributes('href') === '/customers')!;
+        expect(row.attributes('aria-label')).toBe('Customers');
+        expect(row.text()).not.toContain('Customers');
+        // The record's `.railicon`: 38 by 34 with a 16px icon, whatever the row's depth.
+        expect(row.classes()).toEqual(expect.arrayContaining(['h-[34px]', 'w-[38px]']));
+        expect(row.classes()).not.toContain('h-[31px]');
+        // The record sizes the svg itself (`.railicon svg`), so the wrapper sizes its svg child.
+        // Classes only; the drawn size is measured in the browser.
+        expect(row.get('[data-testid="icon"]').element.parentElement!.className).toContain(
+            '[&>svg]:size-4',
+        );
+        const nested = wrapper.findAll(ITEM).find((r) => r.attributes('href') === '/users')!;
+        expect(nested.classes()).toContain('h-[34px]');
+    });
+
+    // Fails if: the rail keeps a band's header, or the open column loses it. The rule that the first
+    // band's separator is hidden is a CSS selector jsdom cannot evaluate, so it is measured in the
+    // browser by task 7 (with and without a `#top`), not here. Until then nothing
+    // here notices the `:not(...)` clause being deleted from `navSidebarRailClass`; that gap is deliberate.
+    it('draws a band as a separator in the rail and as a header in the column', () => {
+        const rail = mount(NavSidebar, { props: { collapsed: true, items: MENU } });
+        expect(rail.findAll('[data-slot="nav-section-header"]')).toHaveLength(0);
+        expect(rail.findAll('[data-slot="nav-section-rail-sep"]')).toHaveLength(2);
+        const open = mount(NavSidebar, { props: { items: MENU } });
+        expect(open.findAll('[data-slot="nav-section-header"]')).toHaveLength(2);
+        expect(open.findAll('[data-slot="nav-section-rail-sep"]')).toHaveLength(0);
+    });
+
+    // Fails if: the separator loses the record's `.railsep` figures (22 by 1px, 6px above and
+    // below) or its centring in the band's grid. Classes only: the drawn position is measured.
+    it('gives the rail separator the record’s figures', () => {
+        const sep = mount(NavSidebar, { props: { collapsed: true, items: MENU } }).get(
+            '[data-slot="nav-section-rail-sep"]',
+        );
+        expect(sep.classes()).toEqual(
+            expect.arrayContaining(['w-[22px]', 'h-px', 'my-1.5', 'justify-self-center']),
+        );
+    });
+
+    // Fails if: the column can shrink below the record's `flex: 0 0 216px` / 56px basis. A class
+    // is not a measurement; the flex-row reading is in the report.
+    it('never shrinks, in either width', () => {
+        expect(mount(NavSidebar).get(COLUMN).classes()).toContain('shrink-0');
+        expect(
+            mount(NavSidebar, { props: { collapsed: true } })
+                .get(COLUMN)
+                .classes(),
+        ).toContain('shrink-0');
+    });
+
+    // Fails if: a rail group announces a disclosure over a region that is not there. It keeps
+    // `aria-expanded`, because its flyout is a real disclosure, and names the panel only while
+    // the panel stands open — shut, there is nothing in the document to name. This test used to
+    // hold that a rail trigger dropped BOTH attributes, which was the honest answer while a rail
+    // group's kids were hidden and nothing ever opened; `NavFlyout.test.ts` carries the open half.
+    it('keeps a rail group’s disclosure and names nothing while its flyout is shut', () => {
+        const trigger = (collapsed: boolean) =>
+            mount(NavSidebar, { props: { collapsed, items: MENU, current: '/roles' } }).get(
+                '[data-slot="nav-group-trigger"]',
+            );
+        expect(trigger(false).attributes('aria-expanded')).toBe('true');
+        expect(trigger(false).attributes('aria-controls')).toBeDefined();
+        expect(trigger(true).attributes('aria-expanded')).toBe('false');
+        expect(trigger(true).attributes('aria-controls')).toBeUndefined();
+    });
+
+    // Fails if: the `#top` slot loses its scope, so a consumer's search field cannot shrink with
+    // the rail. The host mounts the slot, since a host that omits it asserts nothing.
+    it('hands the collapsed state to the #top slot', () => {
+        let seen: unknown;
+        const render = (collapsed: boolean) =>
+            mount(NavSidebar, {
+                props: { collapsed },
+                slots: {
+                    top: (scope: { collapsed: boolean }) => {
+                        seen = scope.collapsed;
+                        return h('i', { 'data-testid': 'top' });
+                    },
+                },
+            });
+        const rail = render(true);
+        expect(rail.find('[data-testid="top"]').exists()).toBe(true);
+        expect(seen).toBe(true);
+        render(false);
+        expect(seen).toBe(false);
+    });
+
+    // Fails if: `overflow-y-auto` leaves `navSidebarClass`, so a column shorter than its content
+    // spills out of its host instead of scrolling.
+    it('scrolls its own overflow', () => {
+        const root = mount(NavSidebar, { attrs: { 'aria-label': 'Main' } }).get(COLUMN);
+        expect(root.element.className).toMatch(/(^|\s)overflow-y-auto(\s|$)/);
+    });
+
+    // Fails if: the drawer's `min-h-full` displaces the scroll in the merge.
+    it('keeps the scroll in a drawer too, where the column fills the panel', async () => {
+        const drawer = mount(NavSidebar, {
+            props: { drawer: true, open: true },
+            attrs: { 'aria-label': 'Main' },
+            attachTo: document.body,
+        });
+        await flushPromises();
+        const root = document.querySelector(COLUMN) as HTMLElement;
+        expect(root.className).toMatch(/(^|\s)overflow-y-auto(\s|$)/);
+        expect(root.className).toMatch(/(^|\s)min-h-full(\s|$)/);
+        drawer.unmount();
+    });
+
+    // Fix wave, I7. Fails if: the DEFAULT slot loses its scope. The three components in it read
+    // the rail through an injection key the barrel does not export, so a consumer's own row — a
+    // separator carrying a count, a live status line, the rows the spec names as the reason to
+    // prefer this door over `items` — had no way to learn that the column had narrowed. In a
+    // drawer it is false, because a drawer is always the expanded column.
+    it('hands the collapsed state to the default slot', async () => {
+        let seen: unknown;
+        const render = (props: Record<string, unknown>) =>
+            mount(NavSidebar, {
+                props,
+                attrs: { 'aria-label': 'Main' },
+                attachTo: document.body,
+                slots: {
+                    default: (scope: { collapsed: boolean }) => {
+                        seen = scope.collapsed;
+                        return h('i', { 'data-testid': 'own-row' });
+                    },
+                },
+            });
+        const rail = render({ collapsed: true });
+        expect(rail.find('[data-testid="own-row"]').exists()).toBe(true);
+        expect(seen).toBe(true);
+        render({ collapsed: false }).unmount();
+        expect(seen).toBe(false);
+        rail.unmount();
+
+        const drawer = render({ drawer: true, open: true, collapsed: true });
+        await flushPromises();
+        expect(document.querySelector('[data-testid="own-row"]')).not.toBeNull();
+        expect(seen).toBe(false);
+        drawer.unmount();
+    });
+
+    // Fails if: `update:collapsed` has no way out, so the emit is declared and nothing sends it.
+    it('asks for the opposite rail state through the slot’s `toggle`', () => {
+        const wrapper = mount(NavSidebar, {
+            props: { collapsed: true },
+            slots: {
+                top: (scope: { toggle: () => void }) =>
+                    h('button', { 'data-testid': 'btn', onClick: scope.toggle }),
+            },
+        });
+        wrapper.get('[data-testid="btn"]').trigger('click');
+        expect(wrapper.emitted('update:collapsed')).toEqual([[false]]);
+    });
+
+    // Fails if: the column stops being a landmark, or the consumer's name cannot reach it, or a
+    // consumer attribute can overwrite the selector anchor.
+    it('is a navigation landmark that takes its name from the consumer', () => {
+        const wrapper = mount(NavSidebar, {
+            props: { class: 'mine' },
+            attrs: { 'aria-label': 'Main', 'data-slot': 'other', id: 'x' },
+        });
+        const nav = wrapper.get('#x');
+        expect(nav.element.tagName).toBe('NAV');
+        expect(nav.attributes('aria-label')).toBe('Main');
+        expect(nav.attributes('data-slot')).toBe('nav-sidebar');
+        expect(nav.classes()).toContain('mine');
+    });
+
+    // Fails if: the drawer grows a second scrim, focus trap or dismissal of its own, or stops
+    // being the shipped edge dialog.
+    it('draws the drawer with the shipped edge dialog and nothing of its own', async () => {
+        const wrapper = mount(NavSidebar, {
+            props: { drawer: true, open: true, items: MENU },
+            attrs: { 'aria-label': 'Main' },
+            attachTo: document.body,
+        });
+        await flushPromises();
+        expect(wrapper.findComponent(Dialog).props()).toMatchObject({ open: true });
+        expect(wrapper.findComponent(Dialog).props('edge')).toBe('start');
+        expect(document.querySelectorAll('[data-slot="nav-scrim"]')).toHaveLength(0);
+        expect(document.querySelectorAll('[data-testid="dialog-overlay"]')).toHaveLength(1);
+        // The drawer has no close button of its own; the scrim and Escape dismiss it.
+        expect(document.querySelector('[data-testid="dialog-close"]')).toBeNull();
+        // The dialog is named by the consumer's `aria-label`, drawn as the dialog's hidden title.
+        const dialog = document.querySelector('[role="dialog"]')!;
+        const titleId = dialog.getAttribute('aria-labelledby')!;
+        expect(document.getElementById(titleId)?.textContent).toBe('Main');
+        const nav = document.querySelector('[role="dialog"] nav[data-slot="nav-sidebar"]');
+        expect(nav).not.toBeNull();
+        expect(nav!.getAttribute('aria-label')).toBe('Main');
+        // The column stays inside a panel narrower than 216px and fills its height.
+        expect(nav!.className.split(/\s+/)).toEqual(
+            expect.arrayContaining(['min-h-full', 'max-w-full']),
+        );
+        const page = mount(NavSidebar).get(COLUMN).classes();
+        expect(page).not.toContain('min-h-full');
+        expect(page).not.toContain('max-w-full');
+        wrapper.unmount();
+    });
+
+    // Fails if: a drawer named with `aria-labelledby` has no accessible name.
+    it('names the drawer’s dialog from an aria-labelledby element', async () => {
+        const heading = document.createElement('h2');
+        heading.id = 'menu-heading';
+        heading.textContent = 'Site menu';
+        document.body.append(heading);
+        const wrapper = mount(NavSidebar, {
+            props: { drawer: true, open: true },
+            attrs: { 'aria-labelledby': 'menu-heading' },
+            attachTo: document.body,
+        });
+        await flushPromises();
+        const dialog = document.querySelector('[role="dialog"]')!;
+        expect(document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent).toBe(
+            'Site menu',
+        );
+        wrapper.unmount();
+    });
+
+    // Fails if: a drawer named with `aria-labelledby` throws in a server render, where there is no
+    // document to read the name from.
+    it('renders a labelledby drawer on the server without a document', async () => {
+        const { renderToString } = await import('vue/server-renderer');
+        const { createSSRApp, h } = await import('vue');
+        vi.stubGlobal('document', undefined);
+        try {
+            const app = createSSRApp({
+                render: () =>
+                    h(NavSidebar, { drawer: true, open: true, 'aria-labelledby': 'nowhere' }),
+            });
+            await expect(renderToString(app)).resolves.toBeTypeOf('string');
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    // Fails if: the drawer is drawn while closed, or `open` stops reaching the dialog.
+    it('draws nothing of the column while the drawer is shut', async () => {
+        const wrapper = mount(NavSidebar, {
+            props: { drawer: true, open: false, items: MENU },
+            attrs: { 'aria-label': 'Main' },
+            attachTo: document.body,
+        });
+        await flushPromises();
+        expect(document.querySelector(COLUMN)).toBeNull();
+        wrapper.unmount();
+    });
+
+    // Fails if: the drawer forwards its dismissal nowhere, so Escape closes nothing for the consumer.
+    it('emits the drawer’s close instead of owning it', async () => {
+        const wrapper = mount(NavSidebar, {
+            props: { drawer: true, open: true },
+            attrs: { 'aria-label': 'Main' },
+            attachTo: document.body,
+        });
+        await flushPromises();
+        document.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
+        await flushPromises();
+        expect(wrapper.emitted('update:open')).toEqual([[false]]);
+        wrapper.unmount();
+    });
+
+    // Fails if: the drawer panel loses the record's menu width and spreads to the dialog's 95vw.
+    // This reads the panel the dialog actually drew, so it sees the `cn` merge and not only the
+    // class we handed over; it is still classes, not a measured width (jsdom has no cascade).
+    it('holds the drawer panel at the menu’s own width', async () => {
+        const wrapper = mount(NavSidebar, {
+            props: { drawer: true, open: true },
+            attrs: { 'aria-label': 'Main' },
+            attachTo: document.body,
+        });
+        await flushPromises();
+        const panel = document.querySelector<HTMLElement>('[role="dialog"]')!;
+        const classes = panel.className.split(/\s+/);
+        expect(classes).toEqual(expect.arrayContaining(['w-54', 'max-w-[85vw]', 'p-0']));
+        expect(classes).not.toContain('w-[95vw]');
+        expect(classes).not.toContain('max-w-2xl');
+        wrapper.unmount();
+    });
+
+    // Fails if: a drawer opened with `collapsed` set draws the rail, which has no room for labels
+    // in a panel the menu's own width.
+    it('is always the expanded column in a drawer', async () => {
+        const wrapper = mount(NavSidebar, {
+            props: {
+                drawer: true,
+                open: true,
+                collapsed: true,
+                items: MENU,
+                current: '/customers',
+            },
+            attrs: { 'aria-label': 'Main' },
+            attachTo: document.body,
+        });
+        await flushPromises();
+        const nav = document.querySelector(COLUMN)!;
+        expect(nav.className).toContain('w-54');
+        expect(nav.className).not.toContain('w-14');
+        expect(nav.textContent).toContain('Customers');
+        wrapper.unmount();
+    });
+
+    // Fails if: NavSidebar.vue's or NavNodes.ts's own source carries a colour utility, inline or
+    // inside an arbitrary variant. Every colour of this family lives in navClasses. Pattern copied
+    // from NavSection.test.ts, where it was verified against thirteen forms a colour can arrive in.
+    // Comments are stripped first; the source is read as written, not as rendered.
+    // The pattern is deliberately over-broad ("a false hit is the safe side"), and NavGroup's
+    // chevron svg carries two geometry attributes it matches. They name no colour; they are pinned
+    // here by value so a third hit, or a changed one, is still red.
+    const SVG_GEOMETRY: Record<string, string[]> = {
+        'NavGroup.vue': ['stroke-width="2.5"', 'stroke-linecap="round"'],
+    };
+    it('carries no colour utility in its own source', () => {
+        const dir = dirname(fileURLToPath(import.meta.url));
+        for (const file of ['NavSidebar.vue', 'NavNodes.ts', 'NavItem.vue', 'NavGroup.vue']) {
+            const source = readFileSync(join(dir, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+            const hits =
+                source.match(
+                    /(?<![\w-])(?:bg|text|border|ring|fill|stroke|outline|divide|decoration|accent|caret|placeholder|shadow|from|via|to)-[\w[#(]\S*/g,
+                ) ?? [];
+            expect({ file, hits }).toEqual({ file, hits: SVG_GEOMETRY[file] ?? [] });
+        }
+    });
+});

@@ -1,0 +1,182 @@
+export { AddressField } from './components/address-field';
+// `AppearanceGroup` and `AppearanceOption` are deliberately not re-exported: they describe
+// the props of a private child component, which a consumer can neither construct nor pass
+// anything to. `AppearanceLayout` is, because it types the `layout` prop.
+export {
+    AppearancePicker,
+    type AppearanceAlign,
+    type AppearanceLayout,
+} from './components/appearance-picker';
+export {
+    Badge,
+    badgeVariants,
+    toneClasses,
+    type BadgeVariants,
+    type Tone,
+} from './components/badge';
+export { BuildStamp } from './components/build-stamp';
+export { Button, buttonVariants, type ButtonVariants } from './components/button';
+export {
+    Card,
+    CardAction,
+    CardContent,
+    CardDescription,
+    CardFooter,
+    CardHeader,
+    CardTitle,
+    cardTitleVariants,
+    type CardTitleVariants,
+} from './components/card';
+export { Checkbox } from './components/checkbox';
+export { ColourPicker } from './components/colour-picker';
+export { Combobox } from './components/combobox';
+export { ConfirmDialog } from './components/confirm-dialog';
+export {
+    Box,
+    Section,
+    SectionAction,
+    SectionContent,
+    SectionDescription,
+    SectionHeader,
+    SectionTitle,
+} from './components/containers';
+export {
+    DataTable,
+    defaultVisibleKeys,
+    type DataTableColumn,
+    type DataTableSortChoice,
+    type TableSort,
+} from './components/data-table';
+export {
+    DEFAULT_DIALOG_EDGE,
+    DEFAULT_DIALOG_SIZE,
+    Dialog,
+    DIALOG_EDGES,
+    DIALOG_SIZES,
+    DialogSurface,
+    edgeTakesWidth,
+    TOAST_HOST_ATTRIBUTE,
+} from './components/dialog';
+export type { DialogEdge, DialogSize } from './components/dialog';
+export { Dropdown, type DropdownItem } from './components/dropdown';
+export { FilePreview } from './components/file-preview';
+export { FileUpload } from './components/file-upload';
+export { FilterCheckMenu, type FilterCheckOption } from './components/filter-check-menu';
+export { FormField, type FormFieldLabelVariant } from './components/form-field';
+export { FrameCentred, FrameSidebar, FrameSplit } from './components/frames';
+export { IconPicker } from './components/icon-picker';
+export { Input } from './components/input';
+export { Keycap } from './components/keycap';
+export { Label } from './components/label';
+export {
+    MenuCheckboxItem,
+    MenuContent,
+    MenuGroup,
+    MenuItem,
+    MenuLabel,
+    MenuRadioGroup,
+    MenuRadioItem,
+    MenuRoot,
+    MenuSeparator,
+    MenuSub,
+    MenuSubContent,
+    MenuSubTrigger,
+    MenuTrigger,
+    menuItemHintClass,
+    menuLabelClass,
+} from './components/menu';
+export { MorphSelect } from './components/morph-select';
+export { NavGroup, NavItem, NavSection, NavSidebar, type NavNode } from './components/nav';
+export { Pagination } from './components/pagination';
+export { PinField } from './components/pin-field';
+export { PopoverPanel } from './components/popover-panel';
+export { Rating } from './components/rating';
+export { RecordAvatar } from './components/record-avatar';
+export { RowActions, type RowAction } from './components/row-actions';
+export { SearchSelect, type SearchSelectOption } from './components/search-select';
+export { SegmentedChoice, type SegmentedOption } from './components/segmented-choice';
+export {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectItemText,
+    SelectLabel,
+    SelectScrollDownButton,
+    SelectScrollUpButton,
+    SelectSeparator,
+    SelectTrigger,
+    SelectValue,
+} from './components/select';
+export { SplitButton, type SplitButtonItem } from './components/split-button';
+export { Switch } from './components/switch';
+export { Tabs, type TabItem } from './components/tabs';
+export {
+    Table,
+    TableBody,
+    TableCaption,
+    TableCell,
+    TableEmpty,
+    TableFooter,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from './components/table';
+export {
+    LimitedTextarea,
+    Textarea,
+    TextLimitCounter,
+    textLength,
+    textLimitFieldClass,
+    textLimitState,
+    type TextLimitState,
+} from './components/textarea';
+export { TimePicker } from './components/time-picker';
+export { ToastHost } from './components/toast';
+export { IdleTimer, SessionDialogs } from './components/session';
+export { AutoFillDialog } from './components/autofill';
+export { UpdateNotice } from './components/update-notice';
+export { UserMenu } from './components/user-menu';
+// The comment family, less its composer, which ships from its own subpath because its module
+// graph reaches a family carrying optional peers (ADR 0014).
+//
+// `components/comments/index.ts` carries the whole reason and names the precedent. It is NOT
+// repeated here on purpose: `entry.test.ts` reads THIS FILE as text and refuses the name of any
+// door in it, comments included — which is the gate doing its job, since a barrel that mentions
+// a door is one edit away from exporting it.
+export {
+    CommentMessage,
+    CommentThread,
+    isBlankBody,
+    levelByKey,
+    levelOptions,
+    levelTone,
+    narrowestLevel,
+    toneInk,
+} from './components/comments';
+export type { CommentLevel, CommentNode } from './components/comments';
+export { NotificationList } from './components/notification-list';
+export type { Notification, NotificationFilter } from './components/notification-list';
+export { ResultWindow } from './components/result-window';
+export type { ResultRow, ResultSection } from './components/result-window';
+export {
+    UPDATE_POLL_MS,
+    createUpdateCheck,
+    type UpdateCheck,
+    type UpdateCheckOptions,
+} from './lib/updateCheck';
+export {
+    IDLE_TIMER_ORANGE_MS,
+    SESSION_KEEPALIVE_MS,
+    SESSION_MARGIN_MS,
+    SESSION_WARNING_MS,
+    createSessionMonitor,
+    formatIdleRemaining,
+    formatRemaining,
+    type KeepAliveResult,
+    type SessionEndReason,
+    type SessionMonitor,
+    type SessionMonitorOptions,
+    type SessionPhase,
+} from './lib/sessionMonitor';
+export { cn } from './lib/cn';

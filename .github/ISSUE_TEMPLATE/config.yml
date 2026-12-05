@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://docs.noix.dev/brix
+    about: How to install Brix, use the stylesheet, and write a theme.
+  - name: Component reference
+    url: https://brix.noix.dev
+    about: Every component in every theme, mode and density — check there first whether the behaviour is intended.

@@ -1,0 +1,268 @@
+import { mount } from '@vue/test-utils';
+import { describe, expect, it } from 'vitest';
+import Button from './Button.vue';
+
+describe('Button', () => {
+    it('renders slot content and emits click', async () => {
+        const wrapper = mount(Button, { slots: { default: 'Save' } });
+        expect(wrapper.text()).toContain('Save');
+        await wrapper.trigger('click');
+        expect(wrapper.emitted('click')).toHaveLength(1);
+    });
+
+    it('keeps the invalid edge at full strength in dark, outline variant included', () => {
+        // Halved, the edge measured 2.65-2.98:1 against the page, under the 3:1 an edge needs.
+        // The outline variant's `dark:border-input` outranks a bare `aria-invalid:` utility in
+        // dark (1.48-1.82:1 when measured), so the dark variant stays, at full strength.
+        for (const variant of ['default', 'outline'] as const) {
+            const html = mount(Button, { props: { variant } }).html();
+            expect(html).toContain('dark:aria-invalid:border-destructive');
+            expect(html).not.toContain('dark:aria-invalid:border-destructive/');
+        }
+    });
+
+    /**
+     * CLAUDE.md's control-state recipe, on the component the measurement was taken on. The
+     * old string was `focus-visible:border-ring` over `border-transparent` with a
+     * `ring-ring/50` halo: the border measured **1.00** against this button's own
+     * `bg-primary` fill (`--ring` is the same value as `--primary` in five of the six
+     * theme/mode pairs) and the halo 1.79-3.92 against the page, so there was no indication
+     * left. Every variant is checked, because a variant can override any of these.
+     */
+    it('focuses every variant with a full-strength ring on a background gap', () => {
+        for (const variant of [
+            'default',
+            'outline',
+            'secondary',
+            'ghost',
+            'destructive',
+            'link',
+            'brand',
+        ] as const) {
+            const classes = mount(Button, { props: { variant } }).classes();
+            const where = `variant="${variant}"`;
+
+            expect(classes, where).toContain('focus-visible:ring-ring');
+            expect(classes, where).toContain('focus-visible:ring-2');
+            expect(classes, where).toContain('focus-visible:ring-offset-2');
+            expect(classes, where).toContain('focus-visible:ring-offset-background');
+            // An alpha on any of the four, or a tint of the variant's own hue, is the defect
+            // this replaces. `ring-destructive/20` measured 1.38-1.44 against the page.
+            expect(
+                classes.filter((c) => c.startsWith('focus-visible:ring-') && c.includes('/')),
+                where,
+            ).toEqual([]);
+            expect(classes, where).not.toContain('focus-visible:ring-3');
+            // The edge is transparent here, so recolouring it buys nothing and hid the rest.
+            expect(classes, where).not.toContain('focus-visible:border-ring');
+        }
+    });
+
+    // The destructive variant's resting state, measured over both grounds a button sits on (the
+    // page, and a dialog's panel, which in dark is the lighter of the two). The ink is the
+    // contract's own `--destructive-on-wash`: it differs from `--destructive` in exactly one
+    // place, kingfisher light, where it takes 4.11 to 4.63. The dark wash is 10%: at 20% a
+    // button on a panel measured 4.29 in graphite dark, at 10% it is 5.09. Hover is not pinned
+    // here because it is known to fail and is parked.
+    it('inks the destructive variant with the gated wash ink on a 10% wash in both modes', () => {
+        const classes = mount(Button, { props: { variant: 'destructive' } }).classes();
+        expect(classes).toContain('text-destructive-on-wash');
+        expect(classes).not.toContain('text-destructive');
+        expect(classes).toContain('bg-destructive/10');
+        expect(classes).toContain('dark:bg-destructive/10');
+        expect(classes).not.toContain('dark:bg-destructive/20');
+    });
+
+    // PARKED, deliberately pinned. The destructive hover wash (20% light, 30% dark) deepens under
+    // an unchanged ink and is below 4.5 in five of six pairs: 3.83 in kingfisher light and 3.58
+    // in graphite dark on a panel. It needs a different hover treatment, which is a design
+    // decision that belongs to the owner. This pins the classes, not the figure, so that nudging
+    // an alpha in good faith cannot quietly turn one failing pairing into a differently failing
+    // one. When the owner decides, this is the test that has to change.
+    it('keeps the destructive hover classes exactly as they were, pending a design decision', () => {
+        const classes = mount(Button, { props: { variant: 'destructive' } }).classes();
+        expect(classes).toContain('hover:bg-destructive/20');
+        expect(classes).toContain('dark:hover:bg-destructive/30');
+        expect(
+            classes.filter((c) => c.includes('hover:') && c.includes('destructive')).sort(),
+        ).toEqual(['dark:hover:bg-destructive/30', 'hover:bg-destructive/20']);
+    });
+
+    it('respects the disabled attribute', async () => {
+        const wrapper = mount(Button, { attrs: { disabled: '' }, slots: { default: 'X' } });
+        expect(wrapper.attributes('disabled')).toBeDefined();
+    });
+
+    // Fill and ink together, not the fill alone: the ink was pinned by nothing, so a
+    // default button could have been given `text-white` — unreadable on the light
+    // `--primary` every theme binds in dark mode — with this suite still green. This is
+    // the most-used variant, and `--primary-foreground` on `--primary` is the pair
+    // `contract.json` gates, which is what makes the two safe together.
+    it('fills and inks the default variant from the gated primary pair', () => {
+        const classes = mount(Button, { slots: { default: 'X' } }).classes();
+        expect(classes).toContain('bg-primary');
+        expect(classes).toContain('text-primary-foreground');
+        expect(classes).not.toContain('text-white');
+    });
+
+    describe('variant="brand"', () => {
+        // Both stops name the role token (`var(--primary)`) rather than Tailwind's
+        // `--color-primary` alias: `inline` is documented as not emitting the alias, so a
+        // value that leant on it would depend on an implementation detail that has moved
+        // inside 4.x. Pinning the exact string is how the role reference stays.
+        //
+        // The dark arm exists because the second stop moves away from the ink, and which
+        // way that is depends on the mode: light modes ink in white and darken, dark modes
+        // ink in a deep hue and lighten. Mixed the wrong way, the far corner of the
+        // gradient drops below AA — measured at 4.00 and 3.84 in two of the three themes.
+        const gradient =
+            'bg-[linear-gradient(135deg,var(--primary)_0%,color-mix(in_oklab,var(--primary)_84%,black)_100%)]';
+        const darkGradient =
+            'dark:bg-[linear-gradient(135deg,var(--primary)_0%,color-mix(in_oklab,var(--primary)_84%,white)_100%)]';
+
+        it('renders the brand gradient with the primary ink and a lifted shadow', () => {
+            const wrapper = mount(Button, {
+                props: { variant: 'brand' },
+                slots: { default: 'Sign in' },
+            });
+            expect(wrapper.classes()).toEqual(
+                expect.arrayContaining([
+                    gradient,
+                    darkGradient,
+                    'text-primary-foreground',
+                    'shadow-[0_8px_18px_-8px_color-mix(in_srgb,var(--primary)_55%,transparent)]',
+                ]),
+            );
+            expect(wrapper.attributes('data-variant')).toBe('brand');
+        });
+
+        // Fill and ink come from the pair `contract.json` gates, so a theme cannot put
+        // unreadable ink on this button without `pnpm theme:check` failing. White ink on
+        // a mid-brand hue is exactly what that gate exists to stop: it measured 3.28 in
+        // one of the three shipped themes.
+        it('fills and inks from the gated primary pair, never from a brand rung', () => {
+            const classes = mount(Button, { props: { variant: 'brand' } }).classes();
+            expect(classes).toContain('text-primary-foreground');
+            expect(classes).not.toContain('text-white');
+            const fills = classes.filter((c) => c.includes('linear-gradient'));
+            // Without this the loop below passes on a variant that lost its gradient.
+            expect(fills).toHaveLength(2);
+            for (const cls of fills) {
+                expect(cls, cls).toContain('var(--primary)');
+                expect(cls, cls).not.toContain('var(--brand');
+            }
+        });
+
+        it('drops the shadow when disabled so the button reads as waiting, not broken', () => {
+            const wrapper = mount(Button, {
+                props: { variant: 'brand' },
+                attrs: { disabled: '' },
+                slots: { default: 'Sign in' },
+            });
+            expect(wrapper.classes()).toContain('disabled:shadow-none');
+        });
+
+        // Dropping the shadow is this variant's own disabled treatment; the fade is the
+        // recipe's shared `opacity-50`. It used to fade further, at `opacity-40`, which made
+        // one variant read as a different kind of unavailable from every other control.
+        it('fades at the shared disabled opacity, like every other control', () => {
+            const classes = mount(Button, { props: { variant: 'brand' } }).classes();
+            expect(classes).toContain('disabled:opacity-50');
+            expect(classes.filter((c) => c.startsWith('disabled:opacity-'))).toEqual([
+                'disabled:opacity-50',
+            ]);
+        });
+
+        it('grows the shadow on hover', () => {
+            const classes = mount(Button, { props: { variant: 'brand' } }).classes();
+            expect(classes).toContain(
+                'hover:shadow-[0_10px_22px_-8px_color-mix(in_srgb,var(--primary)_65%,transparent)]',
+            );
+        });
+
+        // The shadow is elevation under this button's own fill, so it tints from the same
+        // role the fill does. `--brand` would be a different hue wherever a theme binds
+        // `--primary` to another rung — under one of the three shipped themes the glow
+        // would be a brighter cyan than the button casting it. A literal colour would be
+        // worse again: one palette's hue in every theme.
+        it('tints the shadow from the same role as the fill', () => {
+            const shadows = mount(Button, { props: { variant: 'brand' } })
+                .classes()
+                .filter((cls) => cls.includes('shadow-['));
+            // Collected first and counted: a loop over an empty list proves nothing, and
+            // this variant's shadows are the two the rule is about.
+            expect(shadows).toHaveLength(2);
+            for (const cls of shadows) {
+                expect(cls, cls).toContain('var(--primary)');
+            }
+        });
+
+        it('leaves the default variant solid, shadowless and at the shared disabled opacity', () => {
+            const classes = mount(Button, { slots: { default: 'X' } }).classes();
+            expect(classes).toContain('bg-primary');
+            expect(classes).toContain('disabled:opacity-50');
+            expect(classes).not.toContain(gradient);
+            expect(classes).not.toContain('disabled:shadow-none');
+            expect(classes.some((c) => c.startsWith('shadow-'))).toBe(false);
+        });
+    });
+
+    describe('size="xl"', () => {
+        it('renders the tall, bold entry-surface geometry', () => {
+            const wrapper = mount(Button, { props: { size: 'xl' }, slots: { default: 'X' } });
+            expect(wrapper.classes()).toEqual(
+                expect.arrayContaining([
+                    'h-13',
+                    'px-5',
+                    'text-[15px]',
+                    'font-bold',
+                    'rounded-xl',
+                    'gap-2.5',
+                    '[&_svg:not([class*=size-])]:size-[18px]',
+                ]),
+            );
+            expect(wrapper.attributes('data-size')).toBe('xl');
+        });
+
+        it('replaces the compact geometry instead of fighting it', () => {
+            const classes = mount(Button, { props: { size: 'xl' } }).classes();
+            for (const compactClass of [
+                'h-8',
+                'gap-1.5',
+                'px-2.5',
+                'rounded-lg',
+                'text-sm',
+                'font-medium',
+                '[&_svg:not([class*=size-])]:size-4',
+            ]) {
+                expect(classes).not.toContain(compactClass);
+            }
+        });
+
+        it('keeps the default size compact', () => {
+            const classes = mount(Button, { slots: { default: 'X' } }).classes();
+            expect(classes).toEqual(
+                expect.arrayContaining(['h-8', 'px-2.5', 'rounded-lg', 'text-sm', 'font-medium']),
+            );
+            expect(classes).not.toContain('h-13');
+            expect(classes).not.toContain('font-bold');
+        });
+
+        it('combines with the outline variant', () => {
+            const classes = mount(Button, { props: { variant: 'outline', size: 'xl' } }).classes();
+            expect(classes).toEqual(
+                expect.arrayContaining(['border-border', 'bg-background', 'h-13', 'rounded-xl']),
+            );
+        });
+
+        it('lets a caller class override the xl height', () => {
+            const classes = mount(Button, {
+                props: { size: 'xl', class: 'h-12 text-sm' },
+            }).classes();
+            expect(classes).toContain('h-12');
+            expect(classes).not.toContain('h-13');
+            expect(classes).toContain('text-sm');
+            expect(classes).not.toContain('text-[15px]');
+        });
+    });
+});

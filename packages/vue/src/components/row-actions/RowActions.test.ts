@@ -1,0 +1,778 @@
+import { provideUiLabels } from '@noix/brix-core';
+import { flushPromises, mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h } from 'vue';
+// The package barrel, not `./RowActions.vue`: the slot test below has to mount what a consumer
+// mounts. A slot that is tested through an inner file and never reaches the public export is
+// the one Critical the previous slice shipped.
+import { RowActions, type RowAction } from '../../index';
+
+const mounted: VueWrapper[] = [];
+
+afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    document.body.innerHTML = '';
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+});
+
+const actions: RowAction[] = [
+    { label: 'Rename', handler: vi.fn(), testid: 'rename' },
+    { label: 'Revoke', handler: vi.fn(), danger: true, testid: 'revoke' },
+];
+
+// Attached to the document: reka-ui portals the open menu to <body>, and focus only moves
+// between elements that are in the document.
+function mountRow(rowActions: RowAction[] = actions, props: Record<string, unknown> = {}) {
+    const wrapper = mount(RowActions, {
+        props: { actions: rowActions, ...props },
+        slots: { default: '<span data-testid="row-content">Courier bike</span>' },
+        attachTo: document.body,
+    });
+    mounted.push(wrapper);
+    return wrapper;
+}
+
+const kebabOf = (wrapper: VueWrapper, testid = 'kebab') =>
+    wrapper.get<HTMLButtonElement>(`[data-testid="${testid}"]`);
+
+const menuOf = (): HTMLElement | null => document.body.querySelector<HTMLElement>('[role="menu"]');
+
+const itemsOf = (): HTMLElement[] => [
+    ...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+];
+
+const labels = (): string[] => itemsOf().map((item) => item.textContent?.trim() ?? '');
+
+const item = (testid: string): HTMLElement =>
+    document.body.querySelector<HTMLElement>(`[data-testid="${testid}"]`) as HTMLElement;
+
+async function openKebab(wrapper: VueWrapper): Promise<void> {
+    await kebabOf(wrapper).trigger('click');
+    await flushPromises();
+}
+
+async function rightClick(wrapper: VueWrapper, clientX = 40, clientY = 30): Promise<void> {
+    await wrapper.trigger('contextmenu', { clientX, clientY });
+    await flushPromises();
+}
+
+/** A key pressed on the element that holds focus, the way a keyboard delivers it. */
+async function press(target: Element | null, key: string): Promise<void> {
+    target?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    await flushPromises();
+}
+
+/** Reka hands focus back on a zero-delay timer once the menu is gone. */
+const afterFocusReturn = async (): Promise<void> => {
+    await flushPromises();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    await flushPromises();
+};
+
+const focusedTestid = (): string | undefined =>
+    (document.activeElement as HTMLElement).dataset.testid;
+
+describe('RowActions', () => {
+    it('renders the row content with a visible kebab and no open menu', () => {
+        const wrapper = mountRow();
+        expect(wrapper.find('[data-testid="row-content"]').exists()).toBe(true);
+        expect(kebabOf(wrapper).isVisible()).toBe(true);
+        expect(menuOf()).toBeNull();
+    });
+
+    it('names its slot, so a table density can drop the list padding inside a table cell', () => {
+        const wrapper = mountRow();
+        expect(wrapper.attributes('data-slot')).toBe('row-actions');
+        // The density rule reaches the kebab as the row's direct child button.
+        expect(kebabOf(wrapper).element.parentElement).toBe(wrapper.element);
+    });
+
+    it('names the kebab from the label contract by default', () => {
+        const wrapper = mountRow();
+        expect(kebabOf(wrapper).attributes('aria-label')).toBe('More actions');
+    });
+
+    it('takes the kebab label from a host that provides the contract', () => {
+        const host = defineComponent({
+            setup() {
+                provideUiLabels({ moreActions: 'Actions supplémentaires' });
+                return () => h(RowActions, { actions });
+            },
+        });
+        const wrapper = mount(host, { attachTo: document.body });
+        mounted.push(wrapper);
+        expect(kebabOf(wrapper).attributes('aria-label')).toBe('Actions supplémentaires');
+    });
+
+    it('renders a caller-supplied menuLabel as the kebab aria-label', () => {
+        const wrapper = mountRow(actions, { menuLabel: 'Bike actions' });
+        expect(kebabOf(wrapper).attributes('aria-label')).toBe('Bike actions');
+    });
+
+    it('marks the kebab as a menu trigger', async () => {
+        const wrapper = mountRow();
+        const kebab = kebabOf(wrapper);
+        expect(kebab.attributes('aria-haspopup')).toBe('menu');
+        expect(kebab.attributes('aria-expanded')).toBe('false');
+        await openKebab(wrapper);
+        expect(kebab.attributes('aria-expanded')).toBe('true');
+    });
+
+    it('opens the menu with all actions from the kebab button', async () => {
+        const wrapper = mountRow();
+        await openKebab(wrapper);
+        expect(labels()).toEqual(['Rename', 'Revoke']);
+    });
+
+    it('opens the same menu from a right-click on the row', async () => {
+        const wrapper = mountRow();
+        await rightClick(wrapper);
+        expect(labels()).toEqual(['Rename', 'Revoke']);
+    });
+
+    it('takes over the browser menu on a right-click', async () => {
+        const wrapper = mountRow();
+        const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+        wrapper.element.dispatchEvent(event);
+        await flushPromises();
+        expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('offers identical actions on both triggers (kebab and context menu)', async () => {
+        const wrapper = mountRow();
+        await openKebab(wrapper);
+        const kebabMenu = labels();
+        await openKebab(wrapper);
+        await afterFocusReturn();
+        expect(menuOf()).toBeNull();
+
+        await rightClick(wrapper);
+        expect(labels()).toEqual(kebabMenu);
+    });
+
+    it('runs the handler and closes the menu when an action is clicked', async () => {
+        const handler = vi.fn();
+        const wrapper = mountRow([{ label: 'Delete', handler, danger: true }]);
+        await openKebab(wrapper);
+        itemsOf()[0]?.click();
+        await flushPromises();
+        expect(handler).toHaveBeenCalledOnce();
+        expect(menuOf()).toBeNull();
+    });
+
+    it('runs the handler of an action chosen from the right-click menu too', async () => {
+        const handler = vi.fn();
+        const wrapper = mountRow([{ label: 'Delete', handler }]);
+        await rightClick(wrapper);
+        itemsOf()[0]?.click();
+        await flushPromises();
+        expect(handler).toHaveBeenCalledOnce();
+        expect(menuOf()).toBeNull();
+    });
+
+    it('closes the menu on Escape, from either path', async () => {
+        const wrapper = mountRow();
+        await openKebab(wrapper);
+        expect(menuOf()).not.toBeNull();
+        await press(document.activeElement, 'Escape');
+        await afterFocusReturn();
+        expect(menuOf()).toBeNull();
+
+        await rightClick(wrapper);
+        expect(menuOf()).not.toBeNull();
+        await press(document.activeElement, 'Escape');
+        await afterFocusReturn();
+        expect(menuOf()).toBeNull();
+    });
+
+    it('closes on an outside click without running anything', async () => {
+        const handler = vi.fn();
+        const wrapper = mountRow([{ label: 'Rename', handler }]);
+        await openKebab(wrapper);
+        // jsdom has no PointerEvent; reka-ui only reads the event's target and type.
+        document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+        await flushPromises();
+        expect(menuOf()).toBeNull();
+        expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('closes any other open row menu when a second one opens', async () => {
+        const rowA = mountRow();
+        const rowB = mountRow();
+        await openKebab(rowA);
+        expect(menuOf()).not.toBeNull();
+        expect(kebabOf(rowA).attributes('aria-expanded')).toBe('true');
+
+        await openKebab(rowB);
+        expect(document.body.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        expect(kebabOf(rowA).attributes('aria-expanded')).toBe('false');
+        expect(kebabOf(rowB).attributes('aria-expanded')).toBe('true');
+    });
+
+    it('moves focus to the first menu item when the menu opens, by either path', async () => {
+        const wrapper = mountRow();
+        await openKebab(wrapper);
+        expect(document.activeElement).toBe(itemsOf()[0]);
+        await press(document.activeElement, 'Escape');
+        await afterFocusReturn();
+
+        await rightClick(wrapper);
+        expect(document.activeElement).toBe(itemsOf()[0]);
+    });
+
+    it('returns focus to the kebab when the menu closes via Escape', async () => {
+        const wrapper = mountRow();
+        await openKebab(wrapper);
+        await press(document.activeElement, 'Escape');
+        await afterFocusReturn();
+        expect(menuOf()).toBeNull();
+        expect(document.activeElement).toBe(kebabOf(wrapper).element);
+    });
+
+    it('returns focus to the kebab after an action is selected', async () => {
+        const wrapper = mountRow();
+        await openKebab(wrapper);
+        itemsOf()[0]?.click();
+        await afterFocusReturn();
+        expect(document.activeElement).toBe(kebabOf(wrapper).element);
+    });
+
+    it('returns focus to the kebab after a right-click menu closes', async () => {
+        const wrapper = mountRow();
+        await rightClick(wrapper);
+        await press(document.activeElement, 'Escape');
+        await afterFocusReturn();
+        expect(document.activeElement).toBe(kebabOf(wrapper).element);
+    });
+
+    it('moves focus between menu items with the arrow keys, and stops at the ends', async () => {
+        const wrapper = mountRow();
+        await openKebab(wrapper);
+        const [first, second] = itemsOf();
+
+        await press(first ?? null, 'ArrowDown');
+        expect(document.activeElement).toBe(second);
+
+        // The source wrapped from the last row to the first. A menu is the listbox shape in
+        // CLAUDE.md's "Keyboard ends", and the split button's menu clamps: past the last row
+        // the focus stays. Rows + 1 presses, because a count that is a multiple of the rows
+        // would land back on the last row after a wrap and hide it.
+        for (let i = 0; i < actions.length + 1; i += 1) {
+            await press(document.activeElement, 'ArrowDown');
+        }
+        expect(document.activeElement).toBe(second);
+
+        for (let i = 0; i < actions.length + 1; i += 1) {
+            await press(document.activeElement, 'ArrowUp');
+        }
+        expect(document.activeElement).toBe(first);
+    });
+
+    describe('by keyboard', () => {
+        const three: RowAction[] = [
+            { label: 'Rename', handler: vi.fn(), testid: 'a' },
+            { label: 'Duplicate', handler: vi.fn(), testid: 'b' },
+            { label: 'Revoke', handler: vi.fn(), danger: true, testid: 'c' },
+        ];
+
+        // Nothing here clicks: the kebab is focused and keys are pressed, because a menu a
+        // pointer can open and a keyboard cannot is the failure this describe exists to catch.
+        it('reaches every item from the kebab, and Escape returns focus to it', async () => {
+            const wrapper = mountRow(three);
+            const kebab = kebabOf(wrapper).element;
+            kebab.focus();
+            expect(document.activeElement).toBe(kebab);
+
+            await press(kebab, 'ArrowDown');
+            expect(menuOf()).not.toBeNull();
+
+            // Opened by keyboard, focus is already on the first item.
+            const visited: (string | undefined)[] = [];
+            for (const expected of three) {
+                visited.push(focusedTestid());
+                expect(focusedTestid(), expected.label).toBe(expected.testid);
+                await press(document.activeElement, 'ArrowDown');
+            }
+            expect(visited).toEqual(['a', 'b', 'c']);
+
+            await press(document.activeElement, 'Escape');
+            await afterFocusReturn();
+            expect(menuOf()).toBeNull();
+            expect(document.activeElement).toBe(kebab);
+        });
+
+        it('opens from Enter and from Space as well as the arrow key', async () => {
+            for (const key of ['Enter', ' ']) {
+                const wrapper = mountRow(three);
+                const kebab = kebabOf(wrapper).element;
+                kebab.focus();
+                await press(kebab, key);
+                expect(menuOf(), JSON.stringify(key)).not.toBeNull();
+                wrapper.unmount();
+                mounted.length = 0;
+                document.body.innerHTML = '';
+            }
+        });
+
+        // Containment has three parts and this case used to assert one. `defaultPrevented` on the
+        // Tab keydown is the mechanism, not the outcome: it says reka asked the browser not to
+        // move focus, and `docs/design/README.md` cited that single assertion as the gate that
+        // would go red if the menu were made non-modal. The outcome is that there is nowhere
+        // outside to go — the modal menu locks the body and marks everything outside the panel
+        // `aria-hidden` — and that is what the two blocks below read. Asserting `activeElement`
+        // after a synthetic Tab would prove nothing: jsdom implements no tab navigation, so the
+        // focus never moves whatever the component does.
+        it('keeps focus inside the open menu: Tab is held, and no item is a tab stop', async () => {
+            const outside = document.createElement('button');
+            outside.setAttribute('data-testid', 'outside-the-menu');
+            document.body.appendChild(outside);
+
+            const wrapper = mountRow(three);
+            const kebab = kebabOf(wrapper).element;
+            kebab.focus();
+            await press(kebab, 'ArrowDown');
+
+            // The source drew plain buttons, every one a tab stop. The ARIA menu pattern the
+            // port follows is arrows, not Tab: every row is -1, the focused one included.
+            expect(itemsOf()).toHaveLength(three.length);
+            expect(itemsOf().map((row) => row.tabIndex)).toEqual([-1, -1, -1]);
+
+            const tab = new KeyboardEvent('keydown', {
+                key: 'Tab',
+                bubbles: true,
+                cancelable: true,
+            });
+            document.activeElement?.dispatchEvent(tab);
+            expect(tab.defaultPrevented).toBe(true);
+
+            // And the page outside the panel is not somewhere focus could land: the menu is
+            // reka's modal one, so the body takes `pointer-events: none` and everything beside
+            // the panel is hidden from assistive technology. The pager's menu, which is
+            // `:modal="false"`, asserts the opposite of both.
+            expect(document.body.style.pointerEvents).toBe('none');
+            expect(outside.getAttribute('aria-hidden')).toBe('true');
+            expect(menuOf()?.getAttribute('aria-hidden')).not.toBe('true');
+            outside.remove();
+        });
+
+        it('chooses the focused item with Enter and hands focus back to the kebab', async () => {
+            const handler = vi.fn();
+            const wrapper = mountRow([
+                { label: 'Rename', handler: vi.fn(), testid: 'a' },
+                { label: 'Duplicate', handler, testid: 'b' },
+            ]);
+            const kebab = kebabOf(wrapper).element;
+            kebab.focus();
+            await press(kebab, 'ArrowDown');
+            await press(document.activeElement, 'ArrowDown');
+            await press(document.activeElement, 'Enter');
+            await afterFocusReturn();
+
+            expect(handler).toHaveBeenCalledOnce();
+            expect(menuOf()).toBeNull();
+            expect(document.activeElement).toBe(kebab);
+        });
+    });
+
+    describe('viewport position', () => {
+        // The one the Review Focus names. jsdom has no layout, so the menu's collision logic is
+        // fed a layout: a 400 x 300 window, a 150 x 80 menu, and a cursor in the corner. What
+        // that proves is that the menu is placed against the cursor and decided by the
+        // collision logic; that it also holds in a real window is measured in the playground.
+        const MENU = { width: 150, height: 80 };
+
+        function stubViewport(): void {
+            vi.stubGlobal('innerWidth', 400);
+            vi.stubGlobal('innerHeight', 300);
+            Object.defineProperty(document.documentElement, 'clientWidth', {
+                configurable: true,
+                value: 400,
+            });
+            Object.defineProperty(document.documentElement, 'clientHeight', {
+                configurable: true,
+                value: 300,
+            });
+            // floating-ui sizes the floating element from its offset size, and the anchor
+            // from its bounding box; jsdom answers zero to both.
+            const isMenu = (el: HTMLElement): boolean =>
+                el.getAttribute('role') === 'menu' ||
+                el.hasAttribute('data-reka-popper-content-wrapper');
+            vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+                this: HTMLElement,
+            ) {
+                return isMenu(this) ? MENU.width : 0;
+            });
+            vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+                this: HTMLElement,
+            ) {
+                return isMenu(this) ? MENU.height : 0;
+            });
+            vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+                this: HTMLElement,
+            ) {
+                const width = isMenu(this) ? MENU.width : 0;
+                const height = isMenu(this) ? MENU.height : 0;
+                return {
+                    x: 0,
+                    y: 0,
+                    left: 0,
+                    top: 0,
+                    right: width,
+                    bottom: height,
+                    width,
+                    height,
+                    toJSON: () => ({}),
+                } as DOMRect;
+            });
+        }
+
+        const landed = () => {
+            const wrapperEl = document.body.querySelector<HTMLElement>(
+                '[data-reka-popper-content-wrapper]',
+            );
+            const match = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(
+                wrapperEl?.style.transform ?? '',
+            );
+            return {
+                side: menuOf()?.getAttribute('data-side'),
+                x: Number(match?.[1]),
+                y: Number(match?.[2]),
+            };
+        };
+
+        it('opens below and right of the cursor when there is room', async () => {
+            stubViewport();
+            const wrapper = mountRow();
+            await rightClick(wrapper, 20, 20);
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            expect(landed().side).toBe('bottom');
+            expect(landed().x).toBe(20);
+        });
+
+        it('flips the menu rather than overflowing the viewport edge', async () => {
+            stubViewport();
+            const wrapper = mountRow();
+            // The cursor sits 10 px from the right and bottom edges of a 400 x 300 window.
+            await rightClick(wrapper, 390, 290);
+            await new Promise((resolve) => setTimeout(resolve, 20));
+
+            const { side, x, y } = landed();
+            // Flipped: the menu is above the cursor, not below it, and it was pulled left, so
+            // its right edge and its bottom edge are inside the window.
+            expect(side).toBe('top');
+            expect(x + MENU.width).toBeLessThanOrEqual(400);
+            expect(y + MENU.height).toBeLessThanOrEqual(300);
+            expect(x).toBeGreaterThanOrEqual(0);
+            expect(y).toBeGreaterThanOrEqual(0);
+        });
+
+        it('draws the menu fixed to the viewport, not inside a row that may clip', async () => {
+            const host = document.createElement('div');
+            host.className = 'overflow-hidden';
+            document.body.appendChild(host);
+            const wrapper = mount(RowActions, {
+                props: { actions },
+                attachTo: host,
+            });
+            mounted.push(wrapper);
+            await openKebab(wrapper);
+            expect(menuOf()).not.toBeNull();
+            expect(host.contains(menuOf())).toBe(false);
+        });
+
+        it('closes when the page scrolls, since it would not follow its row', async () => {
+            const wrapper = mountRow();
+            await rightClick(wrapper);
+            expect(menuOf()).not.toBeNull();
+
+            window.dispatchEvent(new Event('scroll'));
+            await flushPromises();
+            await afterFocusReturn();
+
+            expect(menuOf()).toBeNull();
+        });
+
+        // The listener above is in the capture phase, so it sees a scroll on any element — the
+        // panel included. Since the panel caps its height and scrolls inside that cap, closing on
+        // its own scroll puts the capped rows back out of reach: measured in a browser, the first
+        // ArrowDown past the cap dismissed the menu. A scroll on anything else still closes it.
+        it('stays open when the panel itself scrolls, and closes for a scroll outside it', async () => {
+            const wrapper = mountRow();
+            await rightClick(wrapper);
+            const panel = menuOf();
+            expect(panel).not.toBeNull();
+
+            panel?.dispatchEvent(new Event('scroll', { bubbles: false }));
+            await flushPromises();
+            expect(menuOf()).not.toBeNull();
+
+            // A row inside the panel is still inside the panel.
+            itemsOf()[0]?.dispatchEvent(new Event('scroll', { bubbles: false }));
+            await flushPromises();
+            expect(menuOf()).not.toBeNull();
+
+            const elsewhere = document.createElement('div');
+            document.body.appendChild(elsewhere);
+            elsewhere.dispatchEvent(new Event('scroll', { bubbles: false }));
+            await flushPromises();
+            await afterFocusReturn();
+            expect(menuOf()).toBeNull();
+            elsewhere.remove();
+        });
+
+        it('anchors the kebab path to the kebab and the right-click path to the cursor', async () => {
+            const wrapper = mountRow();
+            await openKebab(wrapper);
+            expect(menuOf()?.getAttribute('data-align')).toBe('end');
+            await press(document.activeElement, 'Escape');
+            await afterFocusReturn();
+
+            await rightClick(wrapper);
+            expect(menuOf()?.getAttribute('data-align')).toBe('start');
+        });
+    });
+
+    describe('the actions', () => {
+        it('marks danger actions for destructive styling', async () => {
+            const wrapper = mountRow();
+            await rightClick(wrapper);
+            const [rename, revoke] = itemsOf();
+            expect(rename?.classList.contains('text-destructive')).toBe(false);
+            expect(revoke?.classList.contains('text-destructive')).toBe(true);
+            // Highlighted, it takes the shared ink: destructive on the highlight wash is 4.495 in
+            // kingfisher light, under 4.5.
+            expect([...(revoke?.classList ?? [])]).not.toContain(
+                'data-highlighted:text-destructive',
+            );
+        });
+
+        it('defaults the kebab testid to "kebab" when none is given', () => {
+            expect(mountRow().find('[data-testid="kebab"]').exists()).toBe(true);
+        });
+
+        it('renders a custom kebab testid when provided', () => {
+            const wrapper = mountRow(actions, { kebabTestid: 'row-kebab-42' });
+            expect(wrapper.find('[data-testid="row-kebab-42"]').exists()).toBe(true);
+            expect(wrapper.find('[data-testid="kebab"]').exists()).toBe(false);
+        });
+
+        it('renders per-action testids on the menu items when provided', async () => {
+            const wrapper = mountRow([
+                { label: 'In progress', handler: vi.fn(), testid: 'transition-1-in-progress' },
+                { label: 'Delete', handler: vi.fn(), danger: true },
+            ]);
+            await openKebab(wrapper);
+            expect(item('transition-1-in-progress').textContent?.trim()).toBe('In progress');
+        });
+
+        it('renders a disabled action with its hint and does not fire the handler on click', async () => {
+            const handler = vi.fn();
+            const wrapper = mountRow([
+                {
+                    label: 'Delete',
+                    danger: true,
+                    disabled: true,
+                    hint: 'last admin',
+                    handler,
+                    testid: 'del',
+                },
+            ]);
+            await openKebab(wrapper);
+            const row = item('del');
+            expect(row.getAttribute('aria-disabled')).toBe('true');
+            expect(row.textContent).toContain('last admin');
+
+            row.click();
+            await flushPromises();
+            expect(handler).not.toHaveBeenCalled();
+            // Disabled items don't close the menu either, since nothing ran.
+            expect(menuOf()).not.toBeNull();
+        });
+
+        // The hint was a `title`. Reka marks a disabled row `aria-disabled` and skips it in arrow
+        // navigation, so it is never focusable and a tooltip on it reaches a pointer and nobody
+        // else — on exactly the rows whose reason matters. It is drawn on the row now, and
+        // `aria-describedby` says it describes the action rather than naming it.
+        it('draws a disabled action’s reason on the row, described rather than titled', async () => {
+            const wrapper = mountRow([
+                {
+                    label: 'Delete',
+                    disabled: true,
+                    hint: 'last admin',
+                    handler: vi.fn(),
+                    testid: 'del',
+                },
+            ]);
+            await openKebab(wrapper);
+            const row = item('del');
+
+            expect(row.hasAttribute('title')).toBe(false);
+            const describedBy = row.getAttribute('aria-describedby');
+            expect(describedBy).not.toBeNull();
+            const hint = menuOf()?.querySelector(`[id="${describedBy!}"]`);
+            expect(hint?.textContent?.trim()).toBe('last admin');
+            expect(row.contains(hint ?? null)).toBe(true);
+
+            // The pointer override went with the tooltip: the shared row's own
+            // `pointer-events-none` is what a disabled row takes now.
+            expect(row.classList.contains('data-disabled:pointer-events-auto')).toBe(false);
+            expect(row.classList.contains('data-disabled:pointer-events-none')).toBe(true);
+            expect(row.classList.contains('cursor-not-allowed')).toBe(false);
+        });
+
+        it('leaves an action with no hint undescribed', async () => {
+            const wrapper = mountRow([
+                { label: 'Delete', handler: vi.fn(), disabled: true, testid: 'del' },
+            ]);
+            await openKebab(wrapper);
+            expect(item('del').hasAttribute('aria-describedby')).toBe(false);
+            expect(menuOf()?.querySelectorAll('[id*="-hint-"]')).toHaveLength(0);
+        });
+
+        // CLAUDE.md's recipe: `opacity-50`, every family, every variant. An ink on top of that
+        // opacity is a second fade, and it halved a disabled label against the panel — 1.96-2.92
+        // where the shared form reads 3.33-5.12 over the six theme/mode pairs. `portability.test.ts`
+        // checks the opacity token and cannot see an ink change, which is how it shipped.
+        it('takes the shared disabled form and no ink of its own, danger included', async () => {
+            const wrapper = mountRow([
+                { label: 'Delete', handler: vi.fn(), danger: true, disabled: true, testid: 'del' },
+                { label: 'Rename', handler: vi.fn(), disabled: true, testid: 'ren' },
+            ]);
+            await openKebab(wrapper);
+            for (const testid of ['del', 'ren']) {
+                const classes = item(testid).classList;
+                expect(classes.contains('text-muted-foreground'), testid).toBe(false);
+                expect(classes.contains('text-destructive'), testid).toBe(false);
+                expect(classes.contains('data-disabled:opacity-50'), testid).toBe(true);
+            }
+        });
+
+        // Two rows labelled the same — an ordinary "Delete" in two groups — collided on the
+        // render key, which was `action.label`. A fresh mount does not show it: Vue patches the
+        // rows in place and every attribute is bound, so the first shape this was written with
+        // passed with the defect present. What shows it is a list that is *reordered* around the
+        // duplicates, where reka's keyed patch maps both old rows onto one new index: measured
+        // here, reversing the outer two rows of a four-action list rendered **five** rows, the
+        // disabled one appearing twice. Whether a reorder closes the menu is not the point —
+        // the row count and the states are.
+        it('keeps identically labelled actions apart when the list is reordered', async () => {
+            const open = { label: 'Open', handler: vi.fn(), testid: 'open' };
+            const close = { label: 'Close', handler: vi.fn(), testid: 'close' };
+            const part: RowAction = { label: 'Delete', handler: vi.fn(), testid: 'delete-part' };
+            const job: RowAction = {
+                label: 'Delete',
+                handler: vi.fn(),
+                danger: true,
+                disabled: true,
+                hint: 'the job still has parts',
+                testid: 'delete-job',
+            };
+
+            const wrapper = mountRow([open, part, job, close]);
+            await openKebab(wrapper);
+            expect(itemsOf()).toHaveLength(4);
+
+            await wrapper.setProps({ actions: [close, part, job, open] });
+            await flushPromises();
+
+            expect(itemsOf()).toHaveLength(4);
+            expect(labels()).toEqual(['Close', 'Delete', 'Deletethe job still has parts', 'Open']);
+            expect(item('delete-part').hasAttribute('data-disabled')).toBe(false);
+            expect(item('delete-part').hasAttribute('aria-describedby')).toBe(false);
+            expect(item('delete-job').hasAttribute('data-disabled')).toBe(true);
+        });
+
+        // The same reordering with no `testid` anywhere, which is the index fallback. It renders
+        // five rows keyed by label too.
+        it('keeps them apart with no testid to key on', async () => {
+            const open = { label: 'Open', handler: vi.fn() };
+            const close = { label: 'Close', handler: vi.fn() };
+            const part: RowAction = { label: 'Delete', handler: vi.fn() };
+            const job: RowAction = {
+                label: 'Delete',
+                handler: vi.fn(),
+                disabled: true,
+                hint: 'the job still has parts',
+            };
+
+            const wrapper = mountRow([open, part, job, close]);
+            await openKebab(wrapper);
+            await wrapper.setProps({ actions: [close, part, job, open] });
+            await flushPromises();
+
+            expect(itemsOf()).toHaveLength(4);
+            expect(itemsOf().filter((row) => row.hasAttribute('data-disabled'))).toHaveLength(1);
+        });
+
+        it('does not autofocus a disabled first item when the menu opens', async () => {
+            const wrapper = mountRow([
+                { label: 'A', handler: vi.fn(), testid: 'a', disabled: true },
+                { label: 'B', handler: vi.fn(), testid: 'b' },
+            ]);
+            await openKebab(wrapper);
+            expect(document.activeElement).toBe(item('b'));
+        });
+
+        it('skips disabled items when moving focus with the arrow keys', async () => {
+            const wrapper = mountRow([
+                { label: 'A', handler: vi.fn(), testid: 'a' },
+                { label: 'B', handler: vi.fn(), testid: 'b', disabled: true },
+                { label: 'C', handler: vi.fn(), testid: 'c' },
+            ]);
+            await openKebab(wrapper);
+            expect(document.activeElement).toBe(item('a'));
+
+            await press(item('a'), 'ArrowDown');
+            expect(document.activeElement).toBe(item('c'));
+
+            await press(item('c'), 'ArrowUp');
+            expect(document.activeElement).toBe(item('a'));
+        });
+    });
+
+    describe('the kebab-icon slot', () => {
+        // Mounts `RowActions` as the barrel exports it, the way a consumer does.
+        it('draws the character by default, a glyph the package does not draw', () => {
+            const wrapper = mountRow();
+            const kebab = kebabOf(wrapper);
+            expect(kebab.text()).toBe('⋮');
+            expect(kebab.find('svg').exists()).toBe(false);
+        });
+
+        it("passes a consumer's own icon through RowActions itself", () => {
+            const wrapper = mount(RowActions, {
+                props: { actions },
+                slots: { 'kebab-icon': () => h('b', { 'data-testid': 'mine' }, 'v') },
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            const kebab = kebabOf(wrapper);
+            expect(kebab.find('[data-testid="mine"]').exists()).toBe(true);
+            expect(kebab.text()).not.toContain('⋮');
+            expect(kebab.attributes('aria-label')).toBe('More actions');
+        });
+    });
+
+    describe('what it draws', () => {
+        it('marks the menu and its rows, so a page style or a test can find them', async () => {
+            const wrapper = mountRow();
+            await openKebab(wrapper);
+            expect(menuOf()?.getAttribute('data-slot')).toBe('menu-content');
+            expect(item('rename').getAttribute('data-slot')).toBe('menu-item');
+        });
+
+        it('draws the kebab with the control-state recipe', () => {
+            const classes = kebabOf(mountRow()).classes();
+            for (const required of [
+                'focus-visible:ring-2',
+                'focus-visible:ring-ring',
+                'focus-visible:ring-offset-2',
+                'focus-visible:ring-offset-background',
+            ]) {
+                expect(classes, required).toContain(required);
+            }
+        });
+    });
+});

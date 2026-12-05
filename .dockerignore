@@ -1,0 +1,16 @@
+# The image is built from the repository root (see apps/playground/Dockerfile), so
+# everything here would otherwise travel into the build context. Installed
+# dependencies and build output are the two that matter: the image installs from the
+# lockfile itself, and a host `node_modules` carrying platform-specific binaries is
+# both useless and large inside it.
+node_modules
+**/node_modules
+dist
+**/dist
+coverage
+**/coverage
+.turbo
+**/.turbo
+.git
+.github
+.DS_Store

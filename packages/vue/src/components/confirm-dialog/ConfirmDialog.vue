@@ -1,0 +1,153 @@
+<script setup lang="ts">
+import { useUiLabels } from '@noix/brix-core';
+import { type ComponentPublicInstance, ref } from 'vue';
+import { Button } from '../button';
+import { Dialog } from '../dialog';
+
+/**
+ * The one question asked before something that is hard to take back.
+ *
+ * Deleting and changing a record's state both go through it, which is why the tone is a prop
+ * rather than two components: the shape of the question is the same, only the colour of the
+ * answer differs.
+ *
+ * It does not close itself on confirm. The caller does, once the server has agreed: a refusal
+ * ("this job still has parts on order") has to be able to keep the dialog open and say so,
+ * with the reader's decision still on screen. `error` is where that refusal is shown.
+ *
+ * COMPOSITION. This is `Dialog` and nothing else: the overlay, the portal, the focus trap and
+ * the stacking are its, and a class passed here reaches its panel. Three of its props are used
+ * on purpose.
+ *
+ * - `hideClose` — the dialog is answered with its own two buttons, so there is no cross.
+ * - `persistent`, **while `busy`** — Escape and a press outside must not dismiss a dialog whose
+ *   action is in flight, because the refusal that might come back would have nowhere to show.
+ *   When nothing is running they still dismiss it, which is the same as Cancel.
+ * - `role="alertdialog"` when `tone` is `danger`: a destructive confirmation interrupts, and an
+ *   alert dialog is announced as one. It rides in as an attribute (`Dialog` has no `role`
+ *   prop; reka binds its own `dialog` before the consumer's attributes, so this wins). A
+ *   neutral confirmation keeps reka's `dialog`.
+ *
+ * FOCUS. Enter must not delete. reka hands the focus to the first focusable element of the
+ * content when it opens, and `Dialog` forwards that event; here it is cancelled and the focus
+ * goes to Cancel, the way out. That does not depend on where the buttons sit in the markup:
+ * reordering the footer cannot make the destructive button the default.
+ *
+ * COLOUR. Everything here is a role, measured against the panel (`--popover`), which in dark is
+ * *lighter* than the page, so no figure taken against `--background` applies:
+ * - the warning band is `--destructive` at full strength as its edge (4.90-6.86:1 against the
+ *   panel; the source's pale edge, and a halved one, measure 1.5-2.1:1) around a 10% wash of the
+ *   same role carrying `--destructive-on-wash` ink (4.63-5.88:1). The wash is 10% in both
+ *   modes: 20% would pull the ink to 3.83-4.91:1 in dark;
+ * - the refusal is `--destructive` text on the bare panel (4.90-6.86:1);
+ * - the subject sits in a `--muted` tint inside a `--border` hairline, which is decoration
+ *   (1.23-1.37:1) around text that carries the information (`--foreground`, 13.5-19.3:1).
+ * - the destructive button is `Button`'s own `destructive` variant with no colour of its own,
+ *   so it looks the same here as on a page. Its resting ink is 4.63-5.88:1 over the panel
+ *   (hover is the variant's known-failing, parked state).
+ * No `dark:` utility is written in this file; the roles already flip.
+ */
+const props = withDefaults(
+    defineProps<{
+        open: boolean;
+        /** The question, as a question: "Delete the repair job?" */
+        title: string;
+        /** What is acted on, named. Never "this item". */
+        subject?: string;
+        /** One line on what happens. */
+        description?: string;
+        /** A consequence the title cannot carry, set off in its own band. */
+        warning?: string;
+        /** Defaults to the `confirm` label of the contract. */
+        confirmLabel?: string;
+        /** Defaults to the `cancel` label of the contract. */
+        cancelLabel?: string;
+        /** `danger` paints the confirm button destructive and makes the dialog an alert dialog. */
+        tone?: 'default' | 'danger';
+        /** Locks both buttons so a second click cannot send a second request. */
+        busy?: boolean;
+        /** A refusal from the server. Shown in place; the dialog stays open. */
+        error?: string | null;
+    }>(),
+    { tone: 'default' },
+);
+
+const emit = defineEmits<{
+    (e: 'update:open', value: boolean): void;
+    (e: 'confirm'): void;
+}>();
+
+const labels = useUiLabels();
+
+/** A component ref, so the element is behind `$el`. */
+const cancel = ref<ComponentPublicInstance | null>(null);
+
+function focusTheWayOut(event: Event): void {
+    event.preventDefault();
+    (cancel.value?.$el as HTMLElement | undefined)?.focus();
+}
+</script>
+
+<template>
+    <Dialog
+        :open="props.open"
+        :title="props.title"
+        :description="props.description ?? props.title"
+        :persistent="props.busy"
+        hide-close
+        size="md"
+        v-bind="props.tone === 'danger' ? { role: 'alertdialog' } : {}"
+        @update:open="(v: boolean) => emit('update:open', v)"
+        @open-auto-focus="focusTheWayOut"
+    >
+        <div class="flex flex-col gap-2.5">
+            <p v-if="props.description" class="text-muted-foreground text-sm">
+                {{ props.description }}
+            </p>
+            <p
+                v-if="props.subject"
+                data-testid="confirm-dialog-subject"
+                class="border-border bg-muted/30 rounded-[10px] border px-2.5 py-2 text-sm font-semibold"
+            >
+                {{ props.subject }}
+            </p>
+            <p
+                v-if="props.warning"
+                data-testid="confirm-dialog-warning"
+                class="border-destructive bg-destructive/10 text-destructive-on-wash rounded-[10px] border px-2.5 py-1.5 text-xs"
+            >
+                {{ props.warning }}
+            </p>
+            <p
+                v-if="props.error"
+                role="alert"
+                data-testid="confirm-dialog-error"
+                class="text-destructive text-xs"
+            >
+                {{ props.error }}
+            </p>
+        </div>
+
+        <template #footer>
+            <Button
+                ref="cancel"
+                type="button"
+                variant="outline"
+                data-testid="confirm-dialog-cancel"
+                :disabled="props.busy"
+                @click="emit('update:open', false)"
+            >
+                {{ props.cancelLabel ?? labels.cancel }}
+            </Button>
+            <Button
+                type="button"
+                :variant="props.tone === 'danger' ? 'destructive' : 'default'"
+                data-testid="confirm-dialog-confirm"
+                :disabled="props.busy"
+                @click="emit('confirm')"
+            >
+                {{ props.confirmLabel ?? labels.confirm }}
+            </Button>
+        </template>
+    </Dialog>
+</template>

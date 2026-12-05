@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — slice H</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tokens/density.css?v=2">
+<style>
+/* ---------------------------------------------------------------------------
+   slice H mockup only — the four application-shaped families.
+
+   Every colour on this page is a role. There is no fixed-palette utility and
+   no hex anywhere in this stylesheet, with one inherited exception: the
+   dialog scrim is `color-mix` over black, which is what the dialog family
+   already ships and reasons about in its own docblock.
+
+   The one colour question this slice actually asks is in section 3: how much
+   hierarchy a notice can have when its ground is solid `--primary`. Both
+   answers are drawn, with the measured figures under each.
+   --------------------------------------------------------------------------- */
+
+/* ---- 1. the two session dialogs ---------------------------------------- */
+.stage{position:relative;min-height:330px;border:1px dashed var(--border);border-radius:var(--radius);background:var(--muted);overflow:hidden}
+.stage.tall{min-height:430px}
+.stage .scrim{position:absolute;inset:0;background:color-mix(in srgb,#000 40%,transparent);backdrop-filter:blur(4px)}
+.dlg{position:absolute;top:50%;left:50%;width:min(400px,calc(100% - 32px));transform:translate(-50%,-50%);
+     background:var(--popover);color:var(--popover-foreground);border-radius:1rem;
+     box-shadow:0 20px 40px color-mix(in oklab,var(--foreground) 22%,transparent);
+     outline:1px solid color-mix(in oklab,var(--foreground) 10%,transparent);
+     padding:22px 22px 18px}
+.tile{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;margin-bottom:12px}
+.tile svg{width:20px;height:20px}
+.tile.warn{background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+.tile.lock{background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary-on-wash)}
+.dlg h3{font-size:17px;font-weight:700;letter-spacing:-.01em;color:var(--popover-foreground)}
+.dlg p.t{margin-top:6px;font-size:13px;line-height:1.45;color:var(--muted-foreground)}
+.count{margin:16px 0 4px;text-align:center;font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--popover-foreground)}
+.track{height:4px;border-radius:2px;overflow:hidden;background:color-mix(in oklab,var(--warning) 15%,transparent)}
+.track>i{display:block;height:100%;background:var(--warning)}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.b{display:inline-flex;align-items:center;justify-content:center;height:36px;padding:0 14px;border-radius:calc(var(--radius) - 2px);
+   font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent;white-space:nowrap}
+.b.solid{background:var(--primary);color:var(--primary-foreground)}
+.b.outline{background:transparent;color:var(--foreground);border-color:var(--input)}
+.b.ring{box-shadow:0 0 0 2px var(--ring),0 0 0 4px var(--background)}
+
+/* ---- 2. the idle timer -------------------------------------------------- */
+.timers{display:flex;flex-wrap:wrap;gap:var(--s5);align-items:flex-start}
+.tm{display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border-radius:.5rem;
+    border:1px solid var(--border);background:color-mix(in oklab,var(--muted) 40%,transparent);
+    color:var(--muted-foreground);font-size:12px}
+.tm svg{width:14px;height:14px;flex:none}
+.tm b{font-weight:600;color:var(--foreground);font-variant-numeric:tabular-nums}
+.tm.warn{border-color:color-mix(in oklab,var(--warning) 40%,transparent);
+         background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+.tm.warn b{color:var(--warning-on-wash)}
+.tm.rail{flex-direction:column;gap:2px;width:44px;padding:6px 4px;text-align:center;font-size:10px}
+.tmlab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground)}
+
+/* ---- 3. the update notice ---------------------------------------------- */
+.notice{display:inline-flex;align-items:center;gap:12px;max-width:420px;padding:10px 12px 10px 14px;
+        border-radius:10px;background:var(--primary);color:var(--primary-foreground);
+        box-shadow:0 8px 24px color-mix(in oklab,var(--primary) 35%,transparent)}
+.notice .txt{min-width:0}
+.notice .ti{display:block;font-size:13px;font-weight:700}
+.notice .su{display:block;font-size:12px;margin-top:1px}
+.notice.two .su{color:color-mix(in srgb,var(--primary-foreground) 85%,transparent)}
+.notice .re{flex:none;height:30px;padding:0 12px;border:0;border-radius:6px;
+            background:var(--primary-foreground);color:var(--primary);font-size:13px;font-weight:600;cursor:pointer}
+.notice .di{flex:none;display:grid;place-items:center;width:26px;height:26px;border:0;border-radius:6px;
+            background:transparent;color:var(--primary-foreground);cursor:pointer}
+.notice.two .di{color:color-mix(in srgb,var(--primary-foreground) 85%,transparent)}
+.notice .di:hover{color:var(--primary-foreground);background:color-mix(in oklab,var(--primary-foreground) 15%,transparent)}
+.notice .di svg{width:14px;height:14px}
+
+/* ---- 4. the build stamp ------------------------------------------------ */
+.rail-foot{width:220px;padding:var(--s3);border:1px solid var(--border);border-radius:var(--radius);background:var(--card)}
+.stamp{padding:6px 10px;font-size:10px;color:var(--muted-foreground)}
+.stamp .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.stamp .dev{display:inline-block;padding:2px 6px;border-radius:4px;font-weight:700;letter-spacing:.08em;
+            background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+
+/* ---- 5. the pick dialog ------------------------------------------------ */
+.pick{display:grid;gap:10px}
+.inp{height:36px;padding:0 10px;border:1px solid var(--input);border-radius:calc(var(--radius) - 2px);
+     background:var(--background);color:var(--foreground);font:inherit;font-size:13px;width:100%;box-sizing:border-box}
+.list{display:grid;gap:2px;max-height:168px;overflow:auto}
+.it{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:.5rem;font-size:13px;
+    border:0;background:transparent;color:var(--foreground);text-align:left;cursor:pointer;width:100%}
+.it:hover{background:var(--muted)}
+.it.off{color:var(--muted-foreground);cursor:default}
+.it.off:hover{background:transparent}
+.it .taken{font-size:11px;color:var(--muted-foreground)}
+.bx{flex:none;display:grid;place-items:center;width:16px;height:16px;border-radius:4px;border:1px solid var(--input);background:var(--background)}
+.bx.on{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.bx.on svg{width:11px;height:11px}
+.bx svg{display:none}.bx.on svg{display:block}
+.err{font-size:12px;color:var(--destructive)}
+
+/* ---- the change table -------------------------------------------------- */
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4)}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
+table.ch td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.gone{color:var(--muted-foreground);text-decoration:line-through}
+.tok{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--primary-on-wash)}
+.fig{font-variant-numeric:tabular-nums}
+.bad{color:var(--destructive);font-weight:600}
+.ok{font-weight:600}
+.note{margin-top:var(--s4);padding:var(--s4);border-left:3px solid var(--primary);background:var(--muted);border-radius:0 var(--radius) var(--radius) 0}
+.note p{margin:0;max-width:78ch}
+.note p+p{margin-top:var(--s3)}
+.mine{margin-top:var(--s5);display:grid;gap:var(--s3)}
+.mine>div{padding:var(--s3) var(--s4);border:1px solid var(--border);border-radius:var(--radius);background:var(--card)}
+.mine b{display:block;font-size:var(--t-sm)}
+.mine span{display:block;margin-top:2px;font-size:var(--t-xs);color:var(--muted-foreground)}
+main{max-width:1180px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:var(--t-2xl);letter-spacing:-.015em}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:76ch}
+</style>
+</head>
+<body>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Appearance switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>Mode</span><div class="opts" data-bar="mode"></div></div>
+  <div class="grp"><span>Page density</span><div class="opts" data-bar="pd"></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Slice H — the four application-shaped families</h1>
+<p class="lede">The last slice of the catalogue: <b>session</b> (an idle countdown and two
+modals), <b>build-stamp</b>, <b>update-notice</b> and <b>autofill</b> (a pick-from-a-list
+dialog). Three of them read application state today; by the chosen approach each one takes it
+as plain props and sends events back, and the three modules ship beside them as the thing the
+application wires up. Nothing here reaches for a bundler.</p>
+
+<section class="sec">
+  <header>
+    <p class="n">Slice H · 1 of 5</p>
+    <h2>The session dialogs</h2>
+    <p>Two modals driven by one <code>phase</code> prop. Neither closes by Escape or by a press
+    outside — the warning ends by its buttons or by activity in another tab, the ended one only
+    by signing in again. That is <code>Dialog</code> with <code>persistent</code>,
+    <code>hideClose</code> and <code>role="alertdialog"</code>, which is exactly how
+    <code>ConfirmDialog</code> is already built, so this family composes the same way and
+    invents no overlay of its own.</p>
+  </header>
+
+  <div class="two">
+    <div>
+      <div class="stage">
+        <div class="scrim"></div>
+        <div class="dlg" role="alertdialog" aria-labelledby="w-t">
+          <div class="tile warn" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 3 5"/><path d="m19 3 2 2"/></svg>
+          </div>
+          <h3 id="w-t">About to be signed out</h3>
+          <p class="t">You have not done anything for a while. Stay signed in, or sign out now.</p>
+          <div class="count">1:43</div>
+          <div class="track" aria-hidden="true"><i style="width:86%"></i></div>
+          <div class="acts">
+            <button class="b outline" type="button">Sign out now</button>
+            <button class="b solid ring" type="button">Stay signed in</button>
+          </div>
+        </div>
+      </div>
+      <div class="cap"><b>phase="warning"</b><span>The focus starts on <i>Stay signed in</i>, not on the
+      first button in the markup — the same ruling ConfirmDialog makes about Cancel.</span></div>
+    </div>
+
+    <div>
+      <div class="stage">
+        <div class="scrim"></div>
+        <div class="dlg" role="alertdialog" aria-labelledby="e-t">
+          <div class="tile lock" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          </div>
+          <h3 id="e-t">Signed out</h3>
+          <p class="t" id="ended-text">You were signed out because you had not done anything for a while.</p>
+          <div class="acts"><button class="b solid" type="button">Sign in again</button></div>
+        </div>
+      </div>
+      <div class="cap"><b>phase="ended"</b><span>One dialog, three texts, picked by the
+      <code>reason</code> prop:
+      <button class="link" type="button" data-reason="idle">idle</button> ·
+      <button class="link" type="button" data-reason="expired">expired</button> ·
+      <button class="link" type="button" data-reason="elsewhere">elsewhere</button></span></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <p><b>Why the icon tile and not ConfirmDialog's band.</b> ConfirmDialog sets a consequence
+    off in a coloured band because the consequence is a sentence. Here the consequence is a
+    number counting down, and it has the middle of the dialog. The tile carries the tone instead:
+    a 10&nbsp;% wash of <span class="tok">--warning</span> with
+    <span class="tok">--warning-on-wash</span> ink for the warning, the same shape in
+    <span class="tok">--primary</span> for the ended dialog. Both washes and both inks are
+    already gated pairs, so the tone costs no new promise.</p>
+  </div>
+</section>
+
+<section class="sec">
+  <header>
+    <p class="n">Slice H · 2 of 5</p>
+    <h2>The idle countdown</h2>
+    <p>A chip in an application's top bar. It takes one number and draws it: whole minutes while
+    a minute or more is left, seconds in the last minute, and from five minutes on it turns to
+    the warning tone. The collapsed form is the same chip in a narrow rail, with the unit under
+    the number.</p>
+  </header>
+
+  <div class="timers">
+    <div>
+      <span class="tm">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span>Signed out in <b>112 minutes</b></span>
+      </span>
+      <p class="tmlab">resting · <span class="tok">--muted-foreground</span> on a 40&nbsp;% <span class="tok">--muted</span> wash</p>
+    </div>
+    <div>
+      <span class="tm warn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span>Signed out in <b>4 minutes</b></span>
+      </span>
+      <p class="tmlab">last five minutes · <span class="tok">--warning-on-wash</span> on a 10&nbsp;% wash</p>
+    </div>
+    <div>
+      <span class="tm warn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span>Signed out in <b>38 seconds</b></span>
+      </span>
+      <p class="tmlab">last minute · seconds, same tone</p>
+    </div>
+    <div>
+      <span class="tm rail">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <b>112</b><span>min</span>
+      </span>
+      <p class="tmlab">collapsed rail</p>
+    </div>
+    <div>
+      <span class="tm rail warn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <b>4</b><span>min</span>
+      </span>
+      <p class="tmlab">collapsed, warning</p>
+    </div>
+  </div>
+
+  <div class="note">
+    <p><b>One thing this slice has to measure, not assume.</b> The gated warning pair reads the
+    ink over the <i>page</i>. This chip sits in a top bar, and the playground will have to put it
+    somewhere — if that somewhere is a card, the reading changes: in dark the card is lighter
+    than the page, which is the harder ground for a light ink, and no figure taken against the
+    page carries over. Either the page hosts it bare, or the slice adds a
+    <span class="tok">--warning-on-wash</span>-over-<span class="tok">--card</span> pair and
+    measures it. That is a task's job, not a decision for this record.</p>
+  </div>
+</section>
+
+<section class="sec">
+  <header>
+    <p class="n">Slice H · 3 of 5 · the one open question</p>
+    <h2>The update notice</h2>
+    <p>A newer build is deployed. It only ever reports — reloading stays the reader's call,
+    because the page may hold unsaved input. Its ground is solid <span class="tok">--primary</span>,
+    and that is where the only real colour question in this slice lives: <b>how much hierarchy
+    can two lines have on a solid brand ground?</b></p>
+  </header>
+
+  <div class="two">
+    <div>
+      <div style="padding:var(--s5);border:1px dashed var(--border);border-radius:var(--radius);background:var(--muted)">
+        <div class="notice two">
+          <div class="txt">
+            <b class="ti">A newer version is available</b>
+            <span class="su">Reload to get it. Nothing you typed is lost.</span>
+          </div>
+          <button class="re" type="button">Reload</button>
+          <button class="di" type="button" aria-label="Dismiss">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="cap"><b>A — two inks</b><span>The second line and the dismiss glyph at
+      <b>85&nbsp;%</b>, which is the measured floor: <span class="fig">7.27 6.57 7.50 4.78 4.67
+      <b>4.54</b></span>. One step further down and it fails.</span></div>
+    </div>
+    <div>
+      <div style="padding:var(--s5);border:1px dashed var(--border);border-radius:var(--radius);background:var(--muted)">
+        <div class="notice">
+          <div class="txt">
+            <b class="ti">A newer version is available</b>
+            <span class="su">Reload to get it. Nothing you typed is lost.</span>
+          </div>
+          <button class="re" type="button">Reload</button>
+          <button class="di" type="button" aria-label="Dismiss">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="cap"><b>B — one ink</b><span>Everything at full strength,
+      <span class="fig">9.34 9.63 9.65 6.23 5.79 6.05</span>; the hierarchy comes from size and
+      weight alone. No alpha, no new contract entry.</span></div>
+    </div>
+  </div>
+
+  <table class="ch">
+    <thead><tr><th>ink on solid <code>--primary</code></th><th class="num">kf light</th><th class="num">kf dark</th><th class="num">gr light</th><th class="num">gr dark</th><th class="num">nx light</th><th class="num">nx dark</th><th>verdict</th></tr></thead>
+    <tbody>
+      <tr><td>full strength</td><td class="num">9.34</td><td class="num">9.63</td><td class="num">9.65</td><td class="num">6.23</td><td class="num">5.79</td><td class="num">6.05</td><td class="ok">passes AA — already a gated pair</td></tr>
+      <tr><td>85&nbsp;% — the AA floor</td><td class="num">7.27</td><td class="num">6.57</td><td class="num">7.50</td><td class="num">4.78</td><td class="num">4.67</td><td class="num">4.54</td><td class="ok">passes AA everywhere, barely</td></tr>
+      <tr><td>75&nbsp;% — what the source uses</td><td class="num">6.04</td><td class="num">5.01</td><td class="num">6.27</td><td class="num bad">3.93</td><td class="num bad">3.98</td><td class="num bad">3.71</td><td class="bad">fails AA in three of six</td></tr>
+      <tr><td>60&nbsp;% — the source's dismiss glyph</td><td class="num bad">4.49</td><td class="num bad">3.89</td><td class="num bad">5.18</td><td class="num bad">2.92</td><td class="num bad">3.39</td><td class="num bad">2.79</td><td class="bad">fails AA in all six, and 3:1 in two</td></tr>
+    </tbody>
+  </table>
+  <div class="cap"><span>The figures above are the <b>declared-value</b> readings, which is what
+  <code>theme:check</code> will compute; measuring over an 8-bit hex instead cost slice E a
+  correction. This page was then read back from its own painted pixels, and the two agree: the
+  85&nbsp;% row paints <span class="fig">7.26 6.57 7.50 4.85 4.67 4.55</span>, the same claim with
+  the compositor's rounding, furthest apart in graphite dark at 0.07. The reload button paints
+  <span class="fig">9.34 9.63 9.65 6.23 5.79 6.05</span> — the full-strength row exactly, which is
+  the symmetry argument below, measured rather than asserted. Order throughout: kingfisher light,
+  kingfisher dark, graphite light, graphite dark, noix light, noix dark.</span></div>
+
+  <div class="note">
+    <p><b>What the numbers decide and what they leave open.</b> They kill the source outright:
+    both of its translucent inks fail, and the dismiss glyph fails even the 3:1 a non-text
+    control gets. They do not choose between A and B — both are honest. <b>I propose A</b>, for
+    one reason: the catalogue's non-goal is "no redesign", and the notice has a quiet second line
+    today. 85&nbsp;% keeps it and costs one gated entry. <b>B</b> is the cheaper system: no alpha
+    anywhere, no entry to maintain, and a notice that reads as one voice.</p>
+    <p>The reload button needs nothing either way. It inverts the pair —
+    <span class="tok">--primary</span> ink on a <span class="tok">--primary-foreground</span>
+    ground — and contrast is symmetric, so the gated figures above <i>are</i> its figures. A
+    second contract entry for the inverted direction would restate a number the gate already
+    holds.</p>
+  </div>
+</section>
+
+<section class="sec">
+  <header>
+    <p class="n">Slice H · 4 of 5</p>
+    <h2>The build stamp</h2>
+    <p>Which build is on screen, at the foot of a navigation rail. A version with no build behind
+    it would be a lie, so no build means <b>DEV</b> rather than a number borrowed from a
+    manifest. Today it reads that from a value its bundler froze in; here it is two props, and an
+    application with nothing to say passes nothing.</p>
+  </header>
+
+  <div class="timers">
+    <div>
+      <div class="rail-foot">
+        <p class="stamp">1.4.0<span class="mono"> · 9c7faf4</span></p>
+      </div>
+      <p class="tmlab">a built release · <span class="tok">--muted-foreground</span>, commit in mono</p>
+    </div>
+    <div>
+      <div class="rail-foot">
+        <p class="stamp"><span class="dev">DEV</span></p>
+      </div>
+      <p class="tmlab">no build · the warning wash at 10&nbsp;%, not the source's 15&nbsp;%</p>
+    </div>
+    <div>
+      <div class="rail-foot">
+        <p class="stamp">1.4.0</p>
+      </div>
+      <p class="tmlab">a build with no commit to name</p>
+    </div>
+  </div>
+
+  <div class="note">
+    <p><b>Two small corrections ride along.</b> The source's pill uses a 15&nbsp;% wash; the gate
+    holds 10&nbsp;%, and a share that differs by five points from a measured one is a second
+    promise for no gain, so it becomes 10&nbsp;%. And the source's tooltip is a hard-coded German
+    sentence, in a component whose every other string goes through the label contract — here it
+    goes through the contract too.</p>
+  </div>
+</section>
+
+<section class="sec">
+  <header>
+    <p class="n">Slice H · 5 of 5</p>
+    <h2>The pick dialog</h2>
+    <p>The straight port of the four: a searchable list someone picks from, in two shapes — one
+    pick that closes, or several that are confirmed. It already takes every string as a prop,
+    including the confirm label as a function of the count, and it already knows nothing about
+    where the entries come from. Only its colours change.</p>
+  </header>
+
+  <div class="two">
+    <div>
+      <div class="stage tall">
+        <div class="scrim"></div>
+        <div class="dlg">
+          <h3>Take over a saved text</h3>
+          <p class="t">Pick one. It is inserted where the cursor is.</p>
+          <div class="pick" style="margin-top:14px">
+            <input class="inp" placeholder="Search" value="">
+            <div class="list">
+              <button class="it" type="button">Standard greeting</button>
+              <button class="it" type="button">Interview invitation</button>
+              <button class="it off" type="button">Closing note <span class="taken">already used</span></button>
+              <button class="it" type="button">Reminder, first</button>
+              <button class="it" type="button">Reminder, second</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cap"><b>one pick</b><span>A click hands the label back and asks to close.</span></div>
+    </div>
+    <div>
+      <div class="stage tall">
+        <div class="scrim"></div>
+        <div class="dlg">
+          <h3>Take over saved texts</h3>
+          <p class="t">Tick what you want. Four more fit.</p>
+          <div class="pick" style="margin-top:14px">
+            <input class="inp" placeholder="Search" value="">
+            <div class="list">
+              <span class="it"><span class="bx on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></span>Standard greeting</span>
+              <span class="it"><span class="bx"><svg viewBox="0 0 24 24"></svg></span>Interview invitation</span>
+              <span class="it off"><span class="bx"><svg viewBox="0 0 24 24"></svg></span>Closing note <span class="taken">already used</span></span>
+              <span class="it"><span class="bx on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></span>Reminder, first</span>
+              <span class="it"><span class="bx"><svg viewBox="0 0 24 24"></svg></span>Reminder, second</span>
+            </div>
+            <p class="err" role="alert">One of the two could not be taken over. The other is still ticked.</p>
+          </div>
+          <div class="acts">
+            <button class="b outline" type="button">Cancel</button>
+            <button class="b solid" type="button">Take over 2</button>
+          </div>
+        </div>
+      </div>
+      <div class="cap"><b>several picks</b><span>The caller closes it, so a refusal can keep it
+      open with the rest still ticked — the error line is where that refusal lands.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec">
+  <header>
+    <p class="n">Slice H</p>
+    <h2>Every fixed colour that dies</h2>
+    <p>What the four families name today, and what each becomes. This is the table the slice is
+    checked against: a surviving hex or palette utility in any of the four is a defect.</p>
+  </header>
+
+  <table class="ch">
+    <thead><tr><th>family</th><th>today</th><th>becomes</th><th>already gated?</th></tr></thead>
+    <tbody>
+      <tr><td>session</td><td><code class="gone">bg-white dark:bg-gray-900</code></td><td><span class="tok">--popover</span> / <span class="tok">--popover-foreground</span></td><td>the dialog family's own composition</td></tr>
+      <tr><td>session</td><td><code class="gone">ring-gray-200 dark:ring-white/10</code></td><td><span class="tok">--foreground</span> at 10&nbsp;%</td><td>decoration, no ink on it</td></tr>
+      <tr><td>session</td><td><code class="gone">bg-black/40</code> (scrim)</td><td>unchanged, deliberately</td><td>the one fixed swatch the dialog family keeps</td></tr>
+      <tr><td>session</td><td>the brand-orange tile, edge and bar</td><td><span class="tok">--warning</span> washes + <span class="tok">--warning-on-wash</span></td><td class="ok">yes, a gated pair</td></tr>
+      <tr><td>session</td><td>the brand-teal tile</td><td><span class="tok">--primary</span> wash + <span class="tok">--primary-on-wash</span></td><td class="ok">yes, a gated pair</td></tr>
+      <tr><td>idle timer</td><td><code class="gone">bg-muted/40</code> + <code class="gone">border-border</code></td><td>unchanged — both are roles</td><td>the shape pagination already ships</td></tr>
+      <tr><td>update notice</td><td>the brand-teal fill, <code class="gone">text-white</code></td><td><span class="tok">--primary</span> / <span class="tok">--primary-foreground</span></td><td class="ok">yes, a gated pair</td></tr>
+      <tr><td>update notice</td><td><code class="gone">text-white/75</code>, <code class="gone">text-white/60</code></td><td>85&nbsp;% (A) or full strength (B)</td><td class="bad">no — this record decides it</td></tr>
+      <tr><td>update notice</td><td><code class="gone">shadow-[0_8px_24px_rgba(13,79,79,.3)]</code></td><td>a <code>color-mix</code> of <span class="tok">--primary</span></td><td>decoration, no ink on it</td></tr>
+      <tr><td>update notice</td><td>a literal <code class="gone">&#10005;</code> glyph</td><td>a drawn icon in a slot (ADR 0013)</td><td>the mechanism the catalogue ships</td></tr>
+      <tr><td>build stamp</td><td><code class="gone">text-gray-400 dark:text-white/35</code></td><td><span class="tok">--muted-foreground</span></td><td class="ok">yes, measured over the page</td></tr>
+      <tr><td>build stamp</td><td>the brand-orange pill at 15&nbsp;%</td><td>the warning wash at 10&nbsp;%</td><td class="ok">yes, once the share matches</td></tr>
+      <tr><td>pick dialog</td><td><code class="gone">text-red-600</code></td><td><span class="tok">--destructive</span></td><td>what FormField already does for an error</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="sec">
+  <header>
+    <p class="n">Slice H</p>
+    <h2>Calls I made, so you can overturn them</h2>
+  </header>
+  <div class="mine">
+    <div><b>The four take props, not context.</b><span>Your choice. The three modules stay
+    composables the application wires up; brix ships no provide/inject contract of its own for
+    them, so there is no second global key to keep alive.</span></div>
+    <div><b>Nothing reaches for a bundler.</b><span>The build value, the deployed-version fetch
+    and the chunk-load event are all Vite today. brix has refused <code>import.meta.env</code>
+    twice in writing because it ships source. So the build is a prop, the fetcher is a required
+    option with no default, and the chunk-load event is an event name the application supplies
+    or a method it calls.</span></div>
+    <div><b>The session dialogs compose <code>Dialog</code>, like ConfirmDialog.</b><span>They
+    cannot <i>be</i> ConfirmDialog: it has no slots and no way to be persistent when nothing is
+    running, and the warning's body is a countdown. But the overlay, the trap and the stacking
+    are not reinvented.</span></div>
+    <div><b>The tone rides in a tile, not a band.</b><span>The middle of the warning dialog
+    belongs to the number. Both tile washes are gated pairs already.</span></div>
+    <div><b>The DEV pill drops from 15&nbsp;% to 10&nbsp;%.</b><span>A share five points off a
+    measured one is a second promise for nothing.</span></div>
+    <div><b>The build stamp's tooltip joins the label contract.</b><span>It is the one string in
+    these four that is hard-coded German today.</span></div>
+    <div><b>The catalogue spec's prose gets corrected.</b><span>It says in one place that
+    <code>autofill</code> is the generalisation and the other three are ports, and in another the
+    exact opposite. The source settles it: the pick dialog is already entirely prop-driven, the
+    other three read application state. The second passage is right.</span></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var DENS=[['normal','Normal'],['compact','Compact'],['dense','Dense']];
+  var state={theme:'kingfisher',mode:'light',pd:'normal'};
+  var q=new URLSearchParams(location.search);
+  ['theme','mode','pd'].forEach(function(k){if(q.get(k))state[k]=q.get(k)});
+
+  function bar(name,items){
+    document.querySelector('[data-bar='+name+']').innerHTML=items.map(function(it){
+      return '<button type="button" data-bar-k="'+name+'" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+    }).join('');
+  }
+  bar('theme',THEMES);bar('mode',[['light','Light'],['dark','Dark']]);bar('pd',DENS);
+  var mq=window.matchMedia('(prefers-color-scheme: dark)');
+
+  // The ended dialog's three texts, one per reason the monitor reports.
+  var ENDED={
+    idle:'You were signed out because you had not done anything for a while.',
+    expired:'Your session is over. Sign in again to carry on.',
+    elsewhere:'You signed out in another tab.'
+  };
+  document.addEventListener('click',function(e){
+    var r=e.target.closest('[data-reason]');
+    if(r){document.getElementById('ended-text').textContent=ENDED[r.dataset.reason];return;}
+    var b=e.target.closest('[data-bar-k]');if(!b)return;
+    state[b.dataset.barK]=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    var dark=state.mode==='dark';
+    root.classList.toggle('dark',dark);
+    if(state.pd==='normal')root.removeAttribute('data-brix-page-density');else root.setAttribute('data-brix-page-density',state.pd);
+    document.querySelectorAll('[data-bar-k]').forEach(function(b){b.setAttribute('aria-pressed',String(state[b.dataset.barK]===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'"'+(dark?' · .dark':'')+(state.pd!=='normal'?' · data-brix-page-density="'+state.pd+'"':'');
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  mq.addEventListener&&mq.addEventListener('change',apply);
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

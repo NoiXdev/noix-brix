@@ -1,0 +1,1481 @@
+<!doctype html>
+<html lang="de" data-brix-theme="kingfisher">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Welle 3 — Layout und Navigation</title>
+        <link
+            rel="stylesheet"
+            href="https://fonts.bunny.net/css?family=figtree:300,400,500,600,700,800"
+        />
+        <link rel="stylesheet" href="tokens/kingfisher.css?v=1" id="theme-kingfisher" />
+        <link rel="stylesheet" href="tokens/graphite.css?v=1" id="theme-graphite" />
+        <link rel="stylesheet" href="tokens/noix.css?v=1" id="theme-noix" />
+        <style>
+            :root {
+                color-scheme: light;
+            }
+            html.dark {
+                color-scheme: dark;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                background: var(--background);
+                color: var(--foreground);
+                font-family: var(--font-sans);
+                font-size: 15px;
+                line-height: 1.55;
+                -webkit-font-smoothing: antialiased;
+            }
+            .wrap {
+                max-width: 1240px;
+                margin: 0 auto;
+                padding: 32px 24px 80px;
+            }
+
+            /* ---- document chrome ------------------------------------------- */
+            .doc-head {
+                display: flex;
+                gap: 24px;
+                align-items: flex-start;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                margin-bottom: 36px;
+            }
+            h1 {
+                font-family: var(--font-heading);
+                font-size: 26px;
+                font-weight: 800;
+                letter-spacing: -0.02em;
+                margin: 0 0 6px;
+            }
+            .doc-head p {
+                margin: 0;
+                max-width: 64ch;
+                font-size: 13.5px;
+                color: var(--muted-foreground);
+            }
+            .switches {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            .switches button {
+                font: inherit;
+                font-size: 12px;
+                font-weight: 600;
+                padding: 5px 11px;
+                border-radius: 999px;
+                border: 1px solid var(--border);
+                background: var(--card);
+                color: var(--muted-foreground);
+                cursor: pointer;
+            }
+            .switches button[aria-pressed='true'] {
+                background: var(--primary);
+                border-color: var(--primary);
+                color: var(--primary-foreground);
+            }
+
+            section.block {
+                margin-bottom: 44px;
+            }
+            section.block > h2 {
+                font-family: var(--font-heading);
+                font-size: 11px;
+                font-weight: 800;
+                letter-spacing: 0.09em;
+                text-transform: uppercase;
+                color: var(--muted-foreground);
+                margin: 0 0 6px;
+            }
+            section.block > .claim {
+                margin: 0 0 4px;
+                font-size: 16px;
+                font-weight: 700;
+                letter-spacing: -0.01em;
+            }
+            section.block > .why {
+                margin: 0 0 16px;
+                max-width: 70ch;
+                font-size: 13px;
+                color: var(--muted-foreground);
+            }
+            code {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 0.9em;
+                background: var(--muted);
+                border-radius: 4px;
+                padding: 1px 4px;
+            }
+
+            /* ---- the fake application --------------------------------------- */
+            .app {
+                border: 1px solid var(--border);
+                border-radius: 12px;
+                overflow: hidden;
+                background: var(--background);
+                box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+            }
+            .topbar {
+                height: 46px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                padding: 0 12px;
+                border-bottom: 1px solid var(--border);
+                background: var(--card);
+            }
+            .brandmark {
+                display: inline-grid;
+                grid-template-columns: repeat(2, 5px);
+                gap: 2px;
+            }
+            .brandmark i {
+                width: 5px;
+                height: 5px;
+                border-radius: 1px;
+                background: var(--primary);
+                display: block;
+            }
+            .brandmark i:nth-child(2) {
+                background: var(--accent-base);
+            }
+            .brandword {
+                font-family: var(--font-heading);
+                font-weight: 800;
+                font-size: 14px;
+                letter-spacing: -0.02em;
+            }
+            .topbar .spacer {
+                flex: 1;
+            }
+            .searchbox {
+                flex: 0 1 300px;
+                height: 28px;
+                border: 1px solid var(--input);
+                border-radius: 7px;
+                background: var(--background);
+                display: flex;
+                align-items: center;
+                gap: 7px;
+                padding: 0 9px;
+                font-size: 12.5px;
+                color: var(--muted-foreground);
+            }
+            .chipbtn {
+                height: 28px;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                padding: 0 9px;
+                border-radius: 7px;
+                font-size: 12.5px;
+                font-weight: 600;
+                color: var(--muted-foreground);
+            }
+            .avatar {
+                width: 22px;
+                height: 22px;
+                border-radius: 999px;
+                background: var(--primary);
+                color: var(--primary-foreground);
+                display: grid;
+                place-items: center;
+                font-size: 10px;
+                font-weight: 700;
+            }
+
+            .body {
+                display: flex;
+                min-height: 330px;
+            }
+            .side {
+                border-right: 1px solid var(--sidebar-border);
+                background: var(--sidebar);
+                padding: 8px 8px 12px;
+                display: flex;
+                flex-direction: column;
+                gap: 1px;
+                flex: 0 0 216px;
+            }
+            .side.rail {
+                flex-basis: 56px;
+                align-items: center;
+                padding: 8px 6px 12px;
+            }
+            .navhead {
+                font-size: 9.5px;
+                font-weight: 800;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: var(--muted-foreground);
+                padding: 11px 8px 4px;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .navdot {
+                width: 7px;
+                height: 7px;
+                border-radius: 2px;
+                background: var(--accent-base);
+                flex: none;
+            }
+            .navitem {
+                display: flex;
+                align-items: center;
+                gap: 9px;
+                height: 31px;
+                padding: 0 8px;
+                border-radius: 8px;
+                font-size: 13px;
+                font-weight: 500;
+                color: var(--sidebar-foreground);
+                position: relative;
+                cursor: default;
+            }
+            .navitem svg {
+                width: 15px;
+                height: 15px;
+                flex: none;
+                opacity: 0.72;
+            }
+            .navitem.hover {
+                background: var(--sidebar-accent);
+            }
+            .navitem.current {
+                background: var(--sidebar-accent);
+                color: var(--primary-on-wash);
+                font-weight: 650;
+            }
+            .navitem.current::before {
+                content: '';
+                position: absolute;
+                left: -8px;
+                top: 6px;
+                bottom: 6px;
+                width: 3px;
+                border-radius: 0 3px 3px 0;
+                background: var(--accent-base);
+            }
+            .side.rail .navitem.current::before {
+                left: -6px;
+            }
+            .navitem.current svg {
+                opacity: 1;
+            }
+            .navgroup > .navitem .chev {
+                margin-left: auto;
+                opacity: 0.5;
+                transition: transform 0.15s;
+            }
+            .navgroup.shut > .navitem .chev {
+                transform: rotate(-90deg);
+            }
+            .navkids {
+                display: grid;
+                gap: 1px;
+                margin: 1px 0 2px 0;
+                padding-left: 22px;
+                position: relative;
+            }
+            .navkids::before {
+                content: '';
+                position: absolute;
+                left: 14px;
+                top: 3px;
+                bottom: 3px;
+                width: 1px;
+                background: var(--sidebar-border);
+            }
+            .navkids .navitem {
+                height: 28px;
+                font-size: 12.5px;
+            }
+            .navgroup.shut .navkids {
+                display: none;
+            }
+            /* The indent grows for three levels and then stops. Unclamped, a fourth level
+               leaves the label 90px in a 216px rail; clamped, it loses the step but keeps
+               the word. The guide lines carry the nesting from there on. */
+            .navkids .navkids {
+                padding-left: 15px;
+                margin-left: 0;
+            }
+            .navkids .navkids::before {
+                left: 7px;
+            }
+            .navkids .navkids .navkids {
+                padding-left: 13px;
+            }
+            .navkids .navkids .navkids .navkids {
+                padding-left: 13px;
+            }
+            .navkids .navkids .navitem {
+                height: 27px;
+                font-size: 12px;
+            }
+            .holds {
+                font-weight: 500;
+                font-size: 11.5px;
+                color: var(--primary-on-wash);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .railicon {
+                width: 38px;
+                height: 34px;
+                border-radius: 8px;
+                display: grid;
+                place-items: center;
+                color: var(--sidebar-foreground);
+                position: relative;
+            }
+            .railicon svg {
+                width: 16px;
+                height: 16px;
+                opacity: 0.72;
+            }
+            .railicon.current {
+                background: var(--sidebar-accent);
+                color: var(--primary-on-wash);
+            }
+            .railicon.current svg {
+                opacity: 1;
+            }
+            .railicon.current::before {
+                content: '';
+                position: absolute;
+                left: -6px;
+                top: 6px;
+                bottom: 6px;
+                width: 3px;
+                border-radius: 0 3px 3px 0;
+                background: var(--accent-base);
+            }
+            .railsep {
+                width: 22px;
+                height: 1px;
+                background: var(--sidebar-border);
+                margin: 6px 0;
+            }
+
+            .flyout {
+                position: absolute;
+                left: 54px;
+                top: 92px;
+                min-width: 178px;
+                background: var(--popover);
+                color: var(--popover-foreground);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 5px;
+                box-shadow:
+                    0 8px 24px rgb(0 0 0 / 0.14),
+                    0 2px 6px rgb(0 0 0 / 0.08);
+                z-index: 5;
+            }
+            .flyout.second {
+                left: 236px;
+                top: 128px;
+            }
+            .flyout .chev-right {
+                margin-left: auto;
+                opacity: 0.5;
+            }
+            .flyout .ftitle {
+                font-size: 9.5px;
+                font-weight: 800;
+                letter-spacing: 0.08em;
+                text-transform: uppercase;
+                color: var(--muted-foreground);
+                padding: 5px 8px 4px;
+            }
+
+            .main {
+                flex: 1;
+                min-width: 0;
+                padding: 18px 20px 24px;
+                background: var(--background);
+                position: relative;
+            }
+            .pagehead {
+                display: flex;
+                align-items: flex-end;
+                justify-content: space-between;
+                gap: 16px;
+                margin-bottom: 14px;
+            }
+            .pagehead h3 {
+                font-family: var(--font-heading);
+                font-size: 20px;
+                font-weight: 800;
+                letter-spacing: -0.02em;
+                margin: 0;
+            }
+            .crumb {
+                font-size: 11px;
+                color: var(--muted-foreground);
+                margin-bottom: 2px;
+            }
+            .btn {
+                height: 30px;
+                padding: 0 12px;
+                border-radius: 8px;
+                background: var(--primary);
+                color: var(--primary-foreground);
+                font-size: 12.5px;
+                font-weight: 650;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .btn.ghost {
+                background: transparent;
+                color: var(--muted-foreground);
+                border: 1px solid var(--border);
+            }
+
+            .uisection {
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                background: var(--card);
+                color: var(--card-foreground);
+                margin-bottom: 12px;
+                overflow: hidden;
+            }
+            .uisection > header {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                padding: 10px 13px;
+                border-bottom: 1px solid var(--border);
+            }
+            .uisection > header .bar {
+                width: 3px;
+                align-self: stretch;
+                border-radius: 2px;
+                background: var(--accent-base);
+            }
+            .uisection h4 {
+                margin: 0;
+                font-size: 12.5px;
+                font-weight: 700;
+            }
+            .uisection .sub {
+                margin: 1px 0 0;
+                font-size: 11.5px;
+                color: var(--muted-foreground);
+            }
+            .uisection > .inner {
+                padding: 13px;
+            }
+            .uibox {
+                border: 1px solid var(--border);
+                border-radius: 9px;
+                padding: 11px 12px;
+                background: var(--background);
+                font-size: 12.5px;
+            }
+            .grid2 {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+            .uicard {
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                background: var(--card);
+                padding: 13px;
+            }
+            .uicard .k {
+                font-size: 10px;
+                font-weight: 800;
+                letter-spacing: 0.07em;
+                text-transform: uppercase;
+                color: var(--muted-foreground);
+            }
+            .uicard .v {
+                font-family: var(--font-heading);
+                font-size: 21px;
+                font-weight: 800;
+                letter-spacing: -0.02em;
+                margin-top: 2px;
+            }
+            .foot {
+                border-top: 1px solid var(--border);
+                background: var(--card);
+                padding: 9px 14px;
+                font-size: 11px;
+                color: var(--muted-foreground);
+                display: flex;
+                gap: 14px;
+            }
+
+            /* ---- centred and split frames ----------------------------------- */
+            .centred .main {
+                max-width: 560px;
+                margin: 0 auto;
+                width: 100%;
+            }
+            .split {
+                display: flex;
+                min-height: 300px;
+            }
+            .split .pane-brand {
+                /* 55/45 — the figure the approved wave 1 record fixes, not a fresh choice. */
+                flex: 0 0 55%;
+                background: var(--primary);
+                color: var(--primary-foreground);
+                padding: 26px 24px;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+            }
+            .split .pane-brand h3 {
+                font-family: var(--font-heading);
+                font-size: 22px;
+                font-weight: 800;
+                letter-spacing: -0.02em;
+                margin: 22px 0 10px;
+                line-height: 1.2;
+            }
+            .split .pane-brand p {
+                margin: 0;
+                font-size: 12.5px;
+                opacity: 0.72;
+                max-width: 34ch;
+            }
+            .split .pane-form {
+                flex: 1;
+                display: grid;
+                place-items: center;
+                padding: 26px;
+                background: var(--background);
+            }
+            .field {
+                height: 32px;
+                border: 1px solid var(--input);
+                border-radius: 8px;
+                background: var(--background);
+                display: flex;
+                align-items: center;
+                padding: 0 10px;
+                font-size: 12.5px;
+                color: var(--muted-foreground);
+            }
+            .lbl {
+                font-size: 11.5px;
+                font-weight: 650;
+                margin-bottom: 4px;
+                display: block;
+            }
+
+            .note {
+                border: 1px solid var(--border);
+                border-left: 3px solid var(--accent-base);
+                border-radius: 8px;
+                background: var(--muted);
+                padding: 11px 13px;
+                font-size: 12.5px;
+                margin-top: 14px;
+            }
+            .note strong {
+                font-weight: 700;
+            }
+            .cols2 {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 16px;
+            }
+            pre {
+                margin: 0;
+                background: var(--card);
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 12px 13px;
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 11.5px;
+                line-height: 1.6;
+                overflow-x: auto;
+                color: var(--card-foreground);
+            }
+            pre .t {
+                color: var(--primary-on-wash);
+                font-weight: 600;
+            }
+            pre .m {
+                color: var(--muted-foreground);
+            }
+            .caption {
+                font-size: 11.5px;
+                color: var(--muted-foreground);
+                margin: 7px 2px 0;
+            }
+            @media (max-width: 860px) {
+                .cols2,
+                .grid2 {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <div class="doc-head">
+                <div>
+                    <h1>Welle 3 — Layout und Navigation</h1>
+                    <p>
+                        Alles, was im Entwurf steht, einmal gezeichnet: drei Gerippe, das Menü
+                        aufgeklappt und als Icon-Leiste mit Flyout, die Behälter. Echte Tokens aus
+                        <code>packages/tokens/src</code> — Theme und Modus oben rechts umschaltbar,
+                        weil jedes Teil in allen drei Themes und beiden Modi halten muss.
+                    </p>
+                </div>
+                <div class="switches">
+                    <button type="button" data-theme-pick="kingfisher" aria-pressed="true">
+                        Kingfisher
+                    </button>
+                    <button type="button" data-theme-pick="graphite" aria-pressed="false">
+                        Graphite
+                    </button>
+                    <button type="button" data-theme-pick="noix" aria-pressed="false">Noix</button>
+                    <button type="button" data-mode="light" aria-pressed="true">Hell</button>
+                    <button type="button" data-mode="dark" aria-pressed="false">Dunkel</button>
+                </div>
+            </div>
+
+            <!-- 1 -->
+            <section class="block">
+                <h2>Gerippe 1 von 3</h2>
+                <p class="claim">FrameSidebar — Leiste oben, Menü links, Inhalt daneben.</p>
+                <p class="why">
+                    Jede Region ist ein Slot und keine ist Pflicht. Hier sind alle besetzt; lässt du
+                    den Footer weg, entsteht keine leere Leiste, sondern gar keine Zeile. Im Menü
+                    steckt alles, was du genannt hast: Abschnitte, Icons, Verschachtelung bis in die
+                    dritte Ebene (<em>Katalog → Baugruppen → Laufräder</em>).
+                </p>
+                <div class="app">
+                    <div class="topbar">
+                        <span class="brandmark"><i></i><i></i><i></i><i></i></span>
+                        <span class="brandword">Werkstatt</span>
+                        <span class="spacer"></span>
+                        <span class="searchbox">
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                width="13"
+                                height="13"
+                            >
+                                <circle cx="11" cy="11" r="7" />
+                                <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+                            </svg>
+                            Suchen…
+                        </span>
+                        <span class="spacer"></span>
+                        <span class="chipbtn">
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                width="15"
+                                height="15"
+                            >
+                                <path
+                                    d="M18 8a6 6 0 1 0-12 0c0 7-2 8-2 8h16s-2-1-2-8"
+                                    stroke-linejoin="round"
+                                />
+                                <path d="M10.5 20a2 2 0 0 0 3 0" stroke-linecap="round" />
+                            </svg>
+                        </span>
+                        <span class="chipbtn"
+                            ><span class="avatar">TR</span> Tim
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2.5"
+                                width="11"
+                                height="11"
+                            >
+                                <path d="m6 9 6 6 6-6" stroke-linecap="round" />
+                            </svg>
+                        </span>
+                    </div>
+                    <div class="body">
+                        <nav class="side">
+                            <div class="navitem current">
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <path
+                                        d="M3 10.5 12 3l9 7.5V21H3z"
+                                        stroke-linejoin="round"
+                                    /></svg
+                                >Übersicht
+                            </div>
+                            <div class="navitem hover">
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <rect x="3" y="5" width="18" height="15" rx="2" />
+                                    <path d="M3 10h18" /></svg
+                                >Aufträge
+                            </div>
+
+                            <div class="navhead"><span class="navdot"></span>Stammdaten</div>
+                            <div class="navitem">
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <circle cx="12" cy="8" r="3.5" />
+                                    <path
+                                        d="M4.5 20c0-4 3.5-6 7.5-6s7.5 2 7.5 6"
+                                        stroke-linecap="round"
+                                    /></svg
+                                >Kunden
+                            </div>
+                            <div class="navitem">
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <path
+                                        d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"
+                                        stroke-linejoin="round"
+                                    />
+                                    <path d="M3 7.5 12 12l9-4.5M12 12v9" /></svg
+                                >Teile
+                            </div>
+
+                            <div class="navgroup">
+                                <div class="navitem">
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    >
+                                        <path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round" />
+                                    </svg>
+                                    Katalog
+                                    <svg
+                                        class="chev"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2.5"
+                                        width="12"
+                                        height="12"
+                                    >
+                                        <path d="m6 9 6 6 6-6" stroke-linecap="round" />
+                                    </svg>
+                                </div>
+                                <div class="navkids">
+                                    <div class="navitem">Hersteller</div>
+                                    <div class="navgroup">
+                                        <div class="navitem">
+                                            Baugruppen
+                                            <svg
+                                                class="chev"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                stroke-width="2.5"
+                                                width="11"
+                                                height="11"
+                                            >
+                                                <path d="m6 9 6 6 6-6" stroke-linecap="round" />
+                                            </svg>
+                                        </div>
+                                        <div class="navkids">
+                                            <div class="navitem">Laufräder</div>
+                                            <div class="navitem">Antrieb</div>
+                                            <div class="navitem">Bremsen</div>
+                                        </div>
+                                    </div>
+                                    <div class="navitem">Preislisten</div>
+                                </div>
+                            </div>
+
+                            <div class="navhead">System</div>
+                            <div class="navgroup shut">
+                                <div class="navitem">
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    >
+                                        <circle cx="12" cy="12" r="3" />
+                                        <path
+                                            d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"
+                                            stroke-linecap="round"
+                                        />
+                                    </svg>
+                                    Verwaltung
+                                    <svg
+                                        class="chev"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2.5"
+                                        width="12"
+                                        height="12"
+                                    >
+                                        <path d="m6 9 6 6 6-6" stroke-linecap="round" />
+                                    </svg>
+                                </div>
+                                <div class="navkids">
+                                    <div class="navitem">Nutzer</div>
+                                    <div class="navitem">Rollen</div>
+                                </div>
+                            </div>
+                        </nav>
+
+                        <div class="main">
+                            <div class="pagehead">
+                                <div>
+                                    <div class="crumb">Werkstatt · Übersicht</div>
+                                    <h3>Heute auf der Bank</h3>
+                                </div>
+                                <div style="display: flex; gap: 8px">
+                                    <span class="btn ghost">Tagesliste</span>
+                                    <span class="btn">Auftrag anlegen</span>
+                                </div>
+                            </div>
+
+                            <div class="grid2" style="margin-bottom: 12px">
+                                <div class="uicard">
+                                    <div class="k">Auf den Ständern</div>
+                                    <div class="v">4</div>
+                                </div>
+                                <div class="uicard">
+                                    <div class="k">Wartet auf Teil</div>
+                                    <div class="v">2</div>
+                                </div>
+                            </div>
+
+                            <div class="uisection">
+                                <header>
+                                    <span class="bar"></span>
+                                    <div style="flex: 1">
+                                        <h4>Offene Aufträge</h4>
+                                        <p class="sub">Elf Teilegruppen, drei Räder gleichzeitig</p>
+                                    </div>
+                                    <span class="btn ghost" style="height: 26px; font-size: 12px"
+                                        >Alle</span
+                                    >
+                                </header>
+                                <div class="inner">
+                                    <div class="uibox">
+                                        Eine <code>Box</code> — Rahmen, Radius, Polsterung, sonst
+                                        nichts. Was hineinkommt, bestimmt die App.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="foot">
+                        <span>v1.5.0</span><span>Stand 30.11.</span
+                        ><span style="margin-left: auto">Werkstatt</span>
+                    </div>
+                </div>
+                <p class="caption">
+                    Der aktuelle Eintrag: getönte Fläche, Tinte auf <code>--primary-on-wash</code>,
+                    und ein 3-px-Balken in <code>--accent-base</code> am linken Rand. Der Punkt
+                    neben „Stammdaten" ist derselbe Akzent — ein Abschnitt setzt den vorhandenen
+                    <code>data-brix-accent</code>-Teilbaum, keine eigene Farbe.
+                </p>
+                <div class="note">
+                    <strong>Drei Ebenen, und dann hört die Einrückung auf zu wachsen.</strong>
+                    Jede Ebene rückt ein, aber nur bis zur dritten: ungebremst bliebe einem vierten
+                    Eintrag in einer 216-px-Leiste noch rund 90 px für sein Wort. Ab da trägt die
+                    Hilfslinie die Schachtelung weiter, nicht der Abstand. Das Bauteil selbst
+                    rekursiert ohne Grenze — die Grenze ist die Breite, nicht der Code.
+                </div>
+                <div class="note">
+                    <strong>Gemessen, hier, in allen sechs Kombinationen.</strong> Die getönte
+                    Fläche allein markiert den aktuellen Eintrag <em>nicht</em>: sie steht nur
+                    1,04 bis 1,18 gegen die Seitenleiste, also weit unter den 3,0, die ein
+                    nicht-textlicher Hinweis braucht. Was ihn markiert, ist der Balken — 8,95 /
+                    12,12 / 9,07 / 6,46 / <strong>3,12</strong> / 7,51 über denselben Untergrund.
+                    Der dünnste Wert ist Noix hell und liegt 0,12 über der Schwelle. Die Tinte
+                    selbst liegt bei 5,11 bis 10,23 auf ihrer Tönung, überall über 4,5. Der Balken
+                    ist damit kein Schmuck, sondern das tragende Teil — wer ihn beim Bauen wegnimmt,
+                    nimmt die Markierung mit.
+                </div>
+            </section>
+
+            <!-- 2 -->
+            <section class="block">
+                <h2>Dasselbe Menü, zusammengeklappt</h2>
+                <p class="claim">
+                    Als Icon-Leiste wird aus dem Aufklapp-Menü zwingend ein Flyout.
+                </p>
+                <p class="why">
+                    Ausgeklappt öffnet eine Gruppe an Ort und Stelle. In einer 56-px-Leiste ist
+                    dafür kein Platz — ohne Flyout wären die Kinder schlicht unerreichbar, und das
+                    ist im Entwurf ein Anti-Goal. Ein Bauteil, das einen Prop liest, nicht zwei
+                    Bauteile. Die dritte Ebene hängt sich hier als zweites Flyout an das erste:
+                    <em>Katalog → Baugruppen → Laufräder</em>.
+                </p>
+                <div class="app">
+                    <div class="topbar">
+                        <span class="chipbtn" style="padding-left: 4px">
+                            <svg
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                width="16"
+                                height="16"
+                            >
+                                <path d="M4 6h16M4 12h16M4 18h16" stroke-linecap="round" />
+                            </svg>
+                        </span>
+                        <span class="brandmark"><i></i><i></i><i></i><i></i></span>
+                        <span class="brandword">Werkstatt</span>
+                        <span class="spacer"></span>
+                        <span class="chipbtn"><span class="avatar">TR</span></span>
+                    </div>
+                    <div class="body" style="position: relative; min-height: 290px">
+                        <nav class="side rail">
+                            <div class="railicon current">
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <path d="M3 10.5 12 3l9 7.5V21H3z" stroke-linejoin="round" />
+                                </svg>
+                            </div>
+                            <div class="railicon">
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <rect x="3" y="5" width="18" height="15" rx="2" />
+                                    <path d="M3 10h18" />
+                                </svg>
+                            </div>
+                            <div class="railsep"></div>
+                            <div class="railicon">
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <circle cx="12" cy="8" r="3.5" />
+                                    <path
+                                        d="M4.5 20c0-4 3.5-6 7.5-6s7.5 2 7.5 6"
+                                        stroke-linecap="round"
+                                    />
+                                </svg>
+                            </div>
+                            <div class="railicon" style="background: var(--sidebar-accent)">
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <path d="M4 6h16M4 12h16M4 18h10" stroke-linecap="round" />
+                                </svg>
+                            </div>
+                            <div class="railsep"></div>
+                            <div class="railicon">
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
+                                    <circle cx="12" cy="12" r="3" />
+                                    <path
+                                        d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"
+                                        stroke-linecap="round"
+                                    />
+                                </svg>
+                            </div>
+                        </nav>
+                        <div class="flyout">
+                            <div class="ftitle">Katalog</div>
+                            <div class="navitem">Hersteller</div>
+                            <div class="navitem hover">
+                                Baugruppen
+                                <svg
+                                    class="chev-right"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2.5"
+                                    width="11"
+                                    height="11"
+                                >
+                                    <path d="m9 6 6 6-6 6" stroke-linecap="round" />
+                                </svg>
+                            </div>
+                            <div class="navitem">Preislisten</div>
+                        </div>
+                        <div class="flyout second">
+                            <div class="ftitle">Baugruppen</div>
+                            <div class="navitem">Laufräder</div>
+                            <div class="navitem">Antrieb</div>
+                            <div class="navitem">Bremsen</div>
+                        </div>
+                        <div class="main">
+                            <div class="pagehead">
+                                <div>
+                                    <div class="crumb">Werkstatt · Übersicht</div>
+                                    <h3>Heute auf der Bank</h3>
+                                </div>
+                            </div>
+                            <div class="uibox">
+                                Der Inhalt rückt nach, die Leiste animiert ihre Breite. Welcher
+                                Eintrag der aktuelle ist, sagt weiterhin die App — brix importiert
+                                keinen Router und kann es nicht wissen.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3 -->
+            <section class="block">
+                <h2>Die Gruppe, die zu hat</h2>
+                <p class="claim">Eine geschlossene Gruppe, die die aktuelle Seite enthält, sagt es.</p>
+                <p class="why">
+                    Das steht heute schon in deiner Seitenleiste und ist das Detail, das bei einem
+                    Nachbau als Erstes als Deko wegfällt. Ohne diese Zeile klappst du eine Gruppe zu
+                    und weißt nicht mehr, wo du bist.
+                </p>
+                <div class="cols2">
+                    <div>
+                        <div
+                            class="app"
+                            style="background: var(--sidebar); padding: 8px; max-width: 280px"
+                        >
+                            <div class="navgroup shut" style="padding: 0 2px">
+                                <div class="navitem current">
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    >
+                                        <circle cx="12" cy="12" r="3" />
+                                        <path
+                                            d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"
+                                            stroke-linecap="round"
+                                        />
+                                    </svg>
+                                    <span>Verwaltung</span>
+                                    <span class="holds">· Nutzer</span>
+                                    <svg
+                                        class="chev"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2.5"
+                                        width="12"
+                                        height="12"
+                                    >
+                                        <path d="m6 9 6 6 6-6" stroke-linecap="round" />
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="caption">Zu, enthält aber die offene Seite.</p>
+                    </div>
+                    <div>
+                        <div
+                            class="app"
+                            style="background: var(--sidebar); padding: 8px; max-width: 280px"
+                        >
+                            <div class="navgroup" style="padding: 0 2px">
+                                <div class="navitem">
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                    >
+                                        <circle cx="12" cy="12" r="3" />
+                                        <path
+                                            d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21"
+                                            stroke-linecap="round"
+                                        />
+                                    </svg>
+                                    <span>Verwaltung</span>
+                                    <svg
+                                        class="chev"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2.5"
+                                        width="12"
+                                        height="12"
+                                    >
+                                        <path d="m6 9 6 6 6-6" stroke-linecap="round" />
+                                    </svg>
+                                </div>
+                                <div class="navkids">
+                                    <div class="navitem current">Nutzer</div>
+                                    <div class="navitem">Rollen</div>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="caption">Offen — dieselbe Gruppe, derselbe Zustand.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4 -->
+            <section class="block">
+                <h2>Gerippe 2 von 3</h2>
+                <p class="claim">FrameCentred — Leiste, eine Spalte in Maximalbreite, Footer.</p>
+                <p class="why">
+                    Kein Menü, keine Pflichtteile. Für öffentliche Seiten und alles, was eine Spalte
+                    ist. Nimmst du den Footer-Slot nicht, endet die Karte am Inhalt.
+                </p>
+                <div class="app centred">
+                    <div class="topbar">
+                        <span class="brandmark"><i></i><i></i><i></i><i></i></span>
+                        <span class="brandword">Werkstatt</span>
+                        <span class="spacer"></span>
+                        <span class="chipbtn">Deutsch ⌄</span>
+                    </div>
+                    <div class="body" style="min-height: 210px">
+                        <div class="main">
+                            <div class="pagehead" style="justify-content: flex-start">
+                                <div>
+                                    <h3>Rad zur Reparatur anmelden</h3>
+                                </div>
+                            </div>
+                            <div class="uisection">
+                                <header>
+                                    <span class="bar"></span>
+                                    <div style="flex: 1">
+                                        <h4>Ihre Angaben</h4>
+                                        <p class="sub">
+                                            Eine <code>Section</code>: Überschrift, Beschreibung,
+                                            optional eine Aktion.
+                                        </p>
+                                    </div>
+                                </header>
+                                <div class="inner">
+                                    <div style="display: grid; gap: 10px">
+                                        <div>
+                                            <span class="lbl">Name</span>
+                                            <div class="field">Vor- und Nachname</div>
+                                        </div>
+                                        <div>
+                                            <span class="lbl">Rahmennummer</span>
+                                            <div class="field">WBX…</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="foot">
+                        <span>Impressum</span><span>Datenschutz</span
+                        ><span style="margin-left: auto">v1.5.0</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5 -->
+            <section class="block">
+                <h2>Gerippe 3 von 3</h2>
+                <p class="claim">FrameSplit — zwei Spalten, keine Navigation.</p>
+                <p class="why">
+                    Die Anmeldeseiten-Form: links eine Fläche, die etwas erzählt, rechts das
+                    Formular. Deine vier handgeschriebenen Gerippe fallen genau in diese drei
+                    Formen, nicht in vier Varianten einer.
+                </p>
+                <div class="note">
+                    <strong>Das hier ist kein neuer Entwurf.</strong> Das geteilte Layout ist seit
+                    Welle 1 freigegeben und steht in <code>docs/design/README.md</code> als Brief:
+                    <strong>55/45</strong> auf einem Desktop-Rahmen, die Markenspalte wird
+                    <strong>unter 640 px Rahmenbreite</strong> zu einem Band über dem Formular, und
+                    dazu gehören fünf Formularzustände — Anmelden, Passwort vergessen, neues
+                    Passwort, Zwei-Schritt einrichten, Code eingeben. Gezeichnet ist hier nur der
+                    erste. <code>FrameSplit</code> setzt diesen Record um; jede Abweichung davon
+                    gehört in die Abweichungsliste derselben Datei.
+                </div>
+                <div class="app">
+                    <div class="split">
+                        <div class="pane-brand">
+                            <span class="brandword" style="opacity: 0.9">Werkstatt</span>
+                            <div>
+                                <h3>Drei Räder auf der Bank,<br />elf Teilegruppen im Regal.</h3>
+                                <p>
+                                    Die linke Spalte ist ein Slot. Was darin steht, bestimmt die
+                                    App — Zahlen, ein Bild, nichts.
+                                </p>
+                            </div>
+                            <div style="display: flex; gap: 26px; opacity: 0.85">
+                                <div>
+                                    <div style="font-size: 19px; font-weight: 800">1 000+</div>
+                                    <div style="font-size: 10.5px; opacity: 0.7">Aufträge</div>
+                                </div>
+                                <div>
+                                    <div style="font-size: 19px; font-weight: 800">11</div>
+                                    <div style="font-size: 10.5px; opacity: 0.7">Teilegruppen</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="pane-form">
+                            <div style="width: 100%; max-width: 280px; display: grid; gap: 11px">
+                                <h3
+                                    style="
+                                        font-family: var(--font-heading);
+                                        font-size: 18px;
+                                        font-weight: 800;
+                                        margin: 0 0 2px;
+                                    "
+                                >
+                                    Anmelden
+                                </h3>
+                                <div>
+                                    <span class="lbl">E-Mail</span>
+                                    <div class="field">name@werkstatt.de</div>
+                                </div>
+                                <div>
+                                    <span class="lbl">Passwort</span>
+                                    <div class="field">••••••••</div>
+                                </div>
+                                <span class="btn" style="justify-content: center">Weiter</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6 -->
+            <section class="block">
+                <h2>Die Behälter</h2>
+                <p class="claim">Section, Box, Card — drei Dinge, drei Aufgaben.</p>
+                <p class="why">
+                    <code>Card</code> gibt es schon und bleibt unverändert. Neu sind
+                    <code>Section</code> (Überschrift, Beschreibung, Aktion, Inhalt — der Behälter,
+                    aus dem eine Seite besteht) und <code>Box</code> (Rahmen, Radius, Polsterung,
+                    sonst nichts).
+                </p>
+                <div class="cols2">
+                    <div class="uisection" style="margin: 0">
+                        <header>
+                            <span class="bar"></span>
+                            <div style="flex: 1">
+                                <h4>Section</h4>
+                                <p class="sub">Mit Akzentbalken, Beschreibung und Aktion.</p>
+                            </div>
+                            <span class="btn ghost" style="height: 26px; font-size: 12px"
+                                >Bearbeiten</span
+                            >
+                        </header>
+                        <div class="inner">
+                            <div style="font-size: 12.5px; color: var(--muted-foreground)">
+                                Der Inhalt. Die Section selbst zeichnet nichts darin.
+                            </div>
+                        </div>
+                    </div>
+                    <div style="display: grid; gap: 10px; align-content: start">
+                        <div class="uibox">
+                            <strong style="font-size: 12px">Box</strong><br />
+                            Rahmen, Radius, Polsterung. Kein Kopf, keine Trennlinie.
+                        </div>
+                        <div class="uicard">
+                            <div class="k">Card — gibt es schon</div>
+                            <div class="v">unverändert</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7 -->
+            <section class="block">
+                <h2>Die zwei Türen</h2>
+                <p class="claim">Beide Schreibweisen ergeben exakt dasselbe Menü.</p>
+                <p class="why">
+                    Die zusammengesteckte Form ist die Implementierung; die Objekt-Form rendert
+                    dieselben Bauteile. Deshalb kann die eine der anderen nichts voraushaben.
+                </p>
+                <div class="cols2">
+                    <pre>
+<span class="m">&lt;!-- selber bauen --&gt;</span>
+<span class="t">&lt;NavSidebar&gt;</span>
+  <span class="t">&lt;NavSection</span> title=<span class="t">"Stammdaten"</span><span class="t">&gt;</span>
+    <span class="t">&lt;NavItem</span> to=<span class="t">"/kunden"</span> current<span class="t">&gt;</span>
+      <span class="t">&lt;template</span> #icon<span class="t">&gt;&lt;Users /&gt;&lt;/template&gt;</span>
+      Kunden
+    <span class="t">&lt;/NavItem&gt;</span>
+    <span class="t">&lt;NavGroup</span> label=<span class="t">"Katalog"</span><span class="t">&gt;</span>
+      <span class="t">&lt;NavItem</span> to=<span class="t">"/hersteller"</span><span class="t">&gt;</span>Hersteller<span class="t">&lt;/NavItem&gt;</span>
+    <span class="t">&lt;/NavGroup&gt;</span>
+  <span class="t">&lt;/NavSection&gt;</span>
+<span class="t">&lt;/NavSidebar&gt;</span></pre>
+                    <pre>
+<span class="m">&lt;!-- aus einem Objekt --&gt;</span>
+<span class="t">&lt;NavSidebar</span> :items=<span class="t">"menu"</span> :current=<span class="t">"route.path"</span> <span class="t">/&gt;</span>
+
+const menu = [
+  { section: <span class="t">'Stammdaten'</span>, accent: <span class="t">'teal'</span>, children: [
+    { label: <span class="t">'Kunden'</span>, to: <span class="t">'/kunden'</span>, icon: Users },
+    { label: <span class="t">'Katalog'</span>, children: [
+      { label: <span class="t">'Hersteller'</span>, to: <span class="t">'/hersteller'</span> },
+    ]},
+  ]},
+];</pre>
+                </div>
+                <div class="note">
+                    <strong>Das Icon ist die Komponente, kein Name.</strong> Deine App importiert
+                    <code>Users</code> ohnehin und legt sie ins Objekt. Damit braucht brix keine
+                    Icon-Registry, und ADR 0013 — Glyphen kommen als Slots — bleibt unangetastet.
+                </div>
+            </section>
+
+            <!-- 7b -->
+            <section class="block">
+                <h2>Der Modus-Umschalter</h2>
+                <p class="claim">Ein Klick statt zwei — und er gehört in die Leiste, nicht nur in den Playground.</p>
+                <p class="why">
+                    Hell/Dunkel/System gibt es schon, im Appearance-Popover mit Sonne, Mond und
+                    Bildschirm. Was fehlt, ist der Griff direkt in der Leiste. Jede App, die eine
+                    Top-Bar bekommt, will ihn — deshalb als kleine Familie in brix, nicht als
+                    Playground-Zubehör. Zwei Formen, such eine aus.
+                </p>
+                <div class="cols2">
+                    <div>
+                        <div class="app">
+                            <div class="topbar">
+                                <span class="brandmark"><i></i><i></i><i></i><i></i></span>
+                                <span class="brandword">Werkstatt</span>
+                                <span class="spacer"></span>
+                                <span class="chipbtn" style="padding: 0 7px">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15">
+                                        <circle cx="12" cy="12" r="4" />
+                                        <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4" stroke-linecap="round" />
+                                    </svg>
+                                </span>
+                                <span class="chipbtn"><span class="avatar">TR</span></span>
+                            </div>
+                        </div>
+                        <p class="caption">
+                            <strong>A — ein Knopf, der umschaltet.</strong> Zeigt das Symbol des
+                            Modus, in den er wechselt. Schmal, aber er kann „System" nicht
+                            ausdrücken: er schaltet zwischen hell und dunkel, und wer System will,
+                            geht ins Popover.
+                        </p>
+                    </div>
+                    <div>
+                        <div class="app">
+                            <div class="topbar">
+                                <span class="brandmark"><i></i><i></i><i></i><i></i></span>
+                                <span class="brandword">Werkstatt</span>
+                                <span class="spacer"></span>
+                                <span style="display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; height: 26px">
+                                    <span style="display: grid; place-items: center; width: 30px; background: var(--primary); color: var(--primary-foreground)">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+                                            <circle cx="12" cy="12" r="4" />
+                                            <path d="M12 3v1.8M12 19.2V21M3 12h1.8M19.2 12H21" stroke-linecap="round" />
+                                        </svg>
+                                    </span>
+                                    <span style="display: grid; place-items: center; width: 30px; color: var(--muted-foreground)">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+                                            <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5" stroke-linejoin="round" />
+                                        </svg>
+                                    </span>
+                                    <span style="display: grid; place-items: center; width: 30px; color: var(--muted-foreground)">
+                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13">
+                                            <rect x="3" y="5" width="18" height="12" rx="2" />
+                                            <path d="M9 20h6" stroke-linecap="round" />
+                                        </svg>
+                                    </span>
+                                </span>
+                                <span class="chipbtn"><span class="avatar">TR</span></span>
+                            </div>
+                        </div>
+                        <p class="caption">
+                            <strong>B — drei Felder, einer ist an.</strong> Hell, Dunkel, System
+                            nebeneinander; der aktive ist gefüllt. Breiter, aber der Zustand ist
+                            ablesbar, ohne zu raten, und „System" ist erreichbar. Das ist dieselbe
+                            Dreiergruppe wie im Popover, nur flach.
+                        </p>
+                    </div>
+                </div>
+                <div class="note">
+                    <strong>Was beide gemeinsam haben:</strong> sie besitzen den Modus nicht. Die
+                    Appearance-Mechanik liegt schon in <code>@noix/brix-core</code> und schreibt
+                    ihn auf das Dokument und in den Speicher — der Umschalter ist ein Griff daran,
+                    kein zweiter Mechanismus. Zwei Mechanismen für eine Aufgabe sind das erste
+                    Anti-Goal dieser Welle.
+                </div>
+            </section>
+
+            <!-- 8 -->
+            <section class="block">
+                <h2>Was hier bewusst fehlt</h2>
+                <p class="claim">Drei Dinge aus deinen Apps bleiben in den Apps.</p>
+                <p class="why">
+                    Globale Suche, die Benachrichtigungsglocke samt Live-Verbindung und die beiden
+                    Bänder (Wartung, Impersonation) stehen oben nur als Platzhalter in der Leiste.
+                    Sie sind Produktregeln, keine Systemteile — die Glocke existiert in zwei Apps
+                    unterschiedlich, <em>weil</em> die Apps unterschiedlich sind. Die Leiste hält
+                    den Platz dafür frei, mehr nicht.
+                </p>
+            </section>
+        </div>
+
+        <script>
+            const root = document.documentElement;
+            for (const button of document.querySelectorAll('[data-mode]')) {
+                button.addEventListener('click', () => {
+                    root.classList.toggle('dark', button.dataset.mode === 'dark');
+                    for (const other of document.querySelectorAll('[data-mode]')) {
+                        other.setAttribute(
+                            'aria-pressed',
+                            String(other.dataset.mode === button.dataset.mode),
+                        );
+                    }
+                });
+            }
+            for (const button of document.querySelectorAll('[data-theme-pick]')) {
+                button.addEventListener('click', () => {
+                    root.setAttribute('data-brix-theme', button.dataset.themePick);
+                    for (const other of document.querySelectorAll('[data-theme-pick]')) {
+                        other.setAttribute(
+                            'aria-pressed',
+                            String(other.dataset.themePick === button.dataset.themePick),
+                        );
+                    }
+                });
+            }
+        </script>
+    </body>
+</html>

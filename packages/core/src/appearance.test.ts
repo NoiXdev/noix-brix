@@ -1,0 +1,683 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+type Appearance = typeof import('./index');
+
+const KEY = 'k';
+const root = () => document.documentElement;
+const isDark = () => root().classList.contains('dark');
+
+/**
+ * jsdom has no matchMedia, so every test that touches 'system' installs this
+ * stand-in. It behaves like a real MediaQueryList where it matters: listeners
+ * are a set, removeEventListener really removes, and `dispatch` only reaches
+ * what is still registered, so "stops following" cannot pass vacuously.
+ */
+function stubMatchMedia(initiallyMatches: boolean) {
+    const listeners = new Set<(event: MediaQueryListEvent) => void>();
+    const mql = {
+        matches: initiallyMatches,
+        media: '(prefers-color-scheme: dark)',
+        addEventListener: vi.fn((type: string, listener: (event: MediaQueryListEvent) => void) => {
+            if (type === 'change') listeners.add(listener);
+        }),
+        removeEventListener: vi.fn(
+            (type: string, listener: (event: MediaQueryListEvent) => void) => {
+                if (type === 'change') listeners.delete(listener);
+            },
+        ),
+    };
+    const matchMedia = vi.fn(() => mql as unknown as MediaQueryList);
+    vi.stubGlobal('matchMedia', matchMedia);
+
+    return {
+        matchMedia,
+        mql,
+        listenerCount: () => listeners.size,
+        /** The OS flips its colour scheme: update `matches`, notify what is registered. */
+        dispatch(matches: boolean) {
+            mql.matches = matches;
+            for (const listener of [...listeners]) {
+                listener({ matches } as MediaQueryListEvent);
+            }
+        },
+    };
+}
+
+/**
+ * Replace `localStorage` with an object whose reads and writes both throw (what a
+ * browser does in private mode or with site data blocked), run `body`, and always
+ * put the real object back, even when an assertion inside `body` fails. A leaked
+ * broken global would poison every test that runs after it.
+ */
+function withBrokenLocalStorage(body: () => void): void {
+    const real = Object.getOwnPropertyDescriptor(window, 'localStorage');
+    const broken = {
+        getItem() {
+            throw new Error('storage disabled');
+        },
+        setItem() {
+            throw new Error('storage disabled');
+        },
+        removeItem() {
+            throw new Error('storage disabled');
+        },
+        clear() {
+            throw new Error('storage disabled');
+        },
+    };
+    Object.defineProperty(window, 'localStorage', { configurable: true, value: broken });
+    try {
+        body();
+    } finally {
+        if (real) Object.defineProperty(window, 'localStorage', real);
+        else delete (window as { localStorage?: unknown }).localStorage;
+    }
+}
+
+function resetDocument() {
+    delete root().dataset.brixTableDensity;
+    delete root().dataset.brixPageDensity;
+    delete root().dataset.brixTheme;
+    root().classList.remove('dark');
+    localStorage.clear();
+}
+
+describe('appearance', () => {
+    let m: Appearance;
+
+    beforeEach(async () => {
+        // The module keeps one MediaQueryList listener at module level; a fresh
+        // copy per test means no test inherits another's subscription.
+        vi.resetModules();
+        m = await import('./index');
+        resetDocument();
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+        resetDocument();
+    });
+
+    describe('asTableDensity', () => {
+        it('keeps the three known densities', () => {
+            expect(m.asTableDensity('normal')).toBe('normal');
+            expect(m.asTableDensity('compact')).toBe('compact');
+            expect(m.asTableDensity('dense')).toBe('dense');
+        });
+
+        it('reads anything else as normal', () => {
+            expect(m.asTableDensity('tiny')).toBe('normal');
+            expect(m.asTableDensity(null)).toBe('normal');
+            expect(m.asTableDensity(undefined)).toBe('normal');
+            expect(m.asTableDensity(42)).toBe('normal');
+        });
+    });
+
+    describe('applyTableDensity', () => {
+        it('marks the document root and remembers the choice', () => {
+            m.applyTableDensity('dense', KEY);
+            expect(root().dataset.brixTableDensity).toBe('dense');
+            expect(localStorage.getItem(KEY)).toBe('dense');
+        });
+
+        it('leaves no mark for normal, so the density rules do not match', () => {
+            m.applyTableDensity('compact', KEY);
+            m.applyTableDensity('normal', KEY);
+            expect(root().hasAttribute('data-brix-table-density')).toBe(false);
+            expect(localStorage.getItem(KEY)).toBe('normal');
+        });
+    });
+
+    describe('initTableDensity', () => {
+        it('applies the remembered density', () => {
+            localStorage.setItem(KEY, 'compact');
+            m.initTableDensity(KEY);
+            expect(root().dataset.brixTableDensity).toBe('compact');
+        });
+
+        it('falls back to normal for a stored value it does not know', () => {
+            localStorage.setItem('k.tableDensity', 'banana');
+            m.initTableDensity('k.tableDensity');
+            expect(root().dataset.brixTableDensity).toBeUndefined();
+        });
+
+        it('falls back to normal when nothing is stored', () => {
+            root().dataset.brixTableDensity = 'dense';
+            m.initTableDensity(KEY);
+            expect(root().hasAttribute('data-brix-table-density')).toBe(false);
+        });
+
+        it('does not write back to storage', () => {
+            const setItem = vi.spyOn(Storage.prototype, 'setItem');
+            m.initTableDensity(KEY);
+            expect(setItem).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('asPageDensity', () => {
+        it('keeps the three known densities', () => {
+            expect(m.asPageDensity('normal')).toBe('normal');
+            expect(m.asPageDensity('compact')).toBe('compact');
+            expect(m.asPageDensity('dense')).toBe('dense');
+        });
+
+        it('reads anything else as normal', () => {
+            expect(m.asPageDensity('x')).toBe('normal');
+            expect(m.asPageDensity(null)).toBe('normal');
+            expect(m.asPageDensity(undefined)).toBe('normal');
+            expect(m.asPageDensity(42)).toBe('normal');
+        });
+    });
+
+    describe('applyPageDensity', () => {
+        it('marks the document root as data-brix-page-density and remembers the choice', () => {
+            m.applyPageDensity('dense', KEY);
+            expect(root().dataset.brixPageDensity).toBe('dense');
+            expect(root().getAttribute('data-brix-page-density')).toBe('dense');
+            expect(localStorage.getItem(KEY)).toBe('dense');
+        });
+
+        it('leaves no mark for normal', () => {
+            m.applyPageDensity('compact', KEY);
+            m.applyPageDensity('normal', KEY);
+            expect(root().hasAttribute('data-brix-page-density')).toBe(false);
+            expect(localStorage.getItem(KEY)).toBe('normal');
+        });
+
+        it('is independent of the table density', () => {
+            m.applyTableDensity('dense', 'table');
+            m.applyPageDensity('compact', KEY);
+            expect(root().dataset.brixTableDensity).toBe('dense');
+            expect(root().dataset.brixPageDensity).toBe('compact');
+        });
+    });
+
+    describe('initPageDensity', () => {
+        it('applies the remembered density', () => {
+            localStorage.setItem(KEY, 'compact');
+            m.initPageDensity(KEY);
+            expect(root().dataset.brixPageDensity).toBe('compact');
+        });
+
+        it('sets no mark for an unknown stored value', () => {
+            localStorage.setItem(KEY, 'bogus');
+            m.initPageDensity(KEY);
+            expect(root().hasAttribute('data-brix-page-density')).toBe(false);
+        });
+
+        it('sets no mark when nothing is stored', () => {
+            m.initPageDensity(KEY);
+            expect(root().hasAttribute('data-brix-page-density')).toBe(false);
+        });
+    });
+
+    describe('asThemePreference', () => {
+        it('narrows a known preference', () => {
+            expect(m.asThemePreference('light')).toBe('light');
+            expect(m.asThemePreference('dark')).toBe('dark');
+            expect(m.asThemePreference('system')).toBe('system');
+        });
+
+        it('narrows anything unrecognised to light', () => {
+            for (const value of ['sepia', '', null, undefined, 42]) {
+                expect(m.asThemePreference(value)).toBe('light');
+            }
+        });
+    });
+
+    describe('applyTheme', () => {
+        it('adds the dark class and persists the choice', () => {
+            m.applyTheme('dark', KEY);
+            expect(isDark()).toBe(true);
+            expect(localStorage.getItem(KEY)).toBe('dark');
+        });
+
+        it('removes the dark class for light', () => {
+            root().classList.add('dark');
+            m.applyTheme('light', KEY);
+            expect(isDark()).toBe(false);
+            expect(localStorage.getItem(KEY)).toBe('light');
+        });
+
+        it('follows prefers-color-scheme when system is chosen', () => {
+            const media = stubMatchMedia(true);
+            m.applyTheme('system', KEY);
+            // The stub answers whatever it is asked, and jsdom cannot flip the
+            // real scheme, so the query string itself is asserted: it is the
+            // whole 'system' feature.
+            expect(media.matchMedia).toHaveBeenCalledWith('(prefers-color-scheme: dark)');
+            expect(isDark()).toBe(true);
+            expect(localStorage.getItem(KEY)).toBe('system');
+        });
+
+        it('re-themes when the OS flips while system is selected', () => {
+            const media = stubMatchMedia(true);
+            m.applyTheme('system', KEY);
+            expect(isDark()).toBe(true);
+
+            media.dispatch(false);
+            expect(isDark()).toBe(false);
+
+            media.dispatch(true);
+            expect(isDark()).toBe(true);
+        });
+
+        it('stops following the OS after an explicit choice', () => {
+            const media = stubMatchMedia(false);
+            m.applyTheme('system', KEY);
+            expect(media.listenerCount()).toBe(1);
+
+            m.applyTheme('light', KEY);
+            expect(media.listenerCount()).toBe(0);
+
+            media.dispatch(true);
+            expect(isDark()).toBe(false);
+        });
+
+        it('follows the OS again when system is re-selected after an explicit choice', () => {
+            const media = stubMatchMedia(false);
+
+            m.applyTheme('system', KEY);
+            m.applyTheme('light', KEY);
+            m.applyTheme('system', KEY);
+            expect(media.listenerCount()).toBe(1);
+
+            media.dispatch(true);
+            expect(isDark()).toBe(true);
+            media.dispatch(false);
+            expect(isDark()).toBe(false);
+        });
+
+        it('registers a single listener however often system is applied', () => {
+            const media = stubMatchMedia(false);
+
+            m.applyTheme('system', KEY);
+            m.applyTheme('system', KEY);
+            m.applyTheme('system', KEY);
+
+            expect(media.mql.addEventListener).toHaveBeenCalledTimes(1);
+            expect(media.listenerCount()).toBe(1);
+        });
+
+        it('falls back to light when matchMedia is unavailable', () => {
+            delete (window as { matchMedia?: unknown }).matchMedia;
+            root().classList.add('dark');
+
+            expect(() => m.applyTheme('system', KEY)).not.toThrow();
+
+            expect(isDark()).toBe(false);
+            expect(localStorage.getItem(KEY)).toBe('system');
+        });
+    });
+
+    describe('initTheme (the colour mode)', () => {
+        it('applies the stored preference', () => {
+            localStorage.setItem(KEY, 'dark');
+            m.initTheme(KEY);
+            expect(isDark()).toBe(true);
+        });
+
+        it('defaults to light when nothing is stored', () => {
+            root().classList.add('dark');
+            m.initTheme(KEY);
+            expect(isDark()).toBe(false);
+        });
+
+        it('follows the OS when system is what was stored', () => {
+            localStorage.setItem(KEY, 'system');
+            const media = stubMatchMedia(true);
+
+            m.initTheme(KEY);
+            expect(isDark()).toBe(true);
+
+            media.dispatch(false);
+            expect(isDark()).toBe(false);
+        });
+
+        it('does not write back to storage', () => {
+            const setItem = vi.spyOn(Storage.prototype, 'setItem');
+            localStorage.setItem(KEY, 'dark');
+            setItem.mockClear();
+
+            m.initTheme(KEY);
+
+            expect(setItem).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('asThemeName', () => {
+        it('keeps a name the list holds, trimmed', () => {
+            expect(m.asThemeName(' noix ', ['graphite', 'noix'], 'graphite')).toBe('noix');
+        });
+
+        it('reads anything the list does not hold as the fallback', () => {
+            expect(m.asThemeName('banana', ['graphite', 'noix'], 'graphite')).toBe('graphite');
+            expect(m.asThemeName('Noix', ['graphite', 'noix'], 'graphite')).toBe('graphite');
+            expect(m.asThemeName(null, ['graphite'], 'graphite')).toBe('graphite');
+            expect(m.asThemeName(undefined, ['graphite'], 'graphite')).toBe('graphite');
+            expect(m.asThemeName(42, ['graphite'], 'graphite')).toBe('graphite');
+            expect(m.asThemeName('', ['graphite'], 'graphite')).toBe('graphite');
+        });
+
+        // An empty list is "I have no registry to check against", which is the only thing
+        // this package can assume on its own. It is not "nothing is allowed": that would
+        // pin every caller who has not passed a list to the fallback theme.
+        it('accepts any non-blank name against an empty list', () => {
+            expect(m.asThemeName('banana', [], 'graphite')).toBe('banana');
+            expect(m.asThemeName('   ', [], 'graphite')).toBe('graphite');
+        });
+    });
+
+    describe('applyThemeName', () => {
+        it('replaces the theme instead of accumulating one', () => {
+            m.applyThemeName('graphite', 'k.theme');
+            m.applyThemeName('kingfisher', 'k.theme');
+            expect(root().dataset.brixTheme).toBe('kingfisher');
+            expect(localStorage.getItem('k.theme')).toBe('kingfisher');
+        });
+
+        it('writes the attribute the theme stylesheets are keyed on', () => {
+            m.applyThemeName('noix', KEY);
+            expect(root().getAttribute('data-brix-theme')).toBe('noix');
+        });
+
+        it('applies and persists the trimmed name', () => {
+            m.applyThemeName('  noix ', KEY);
+            expect(root().dataset.brixTheme).toBe('noix');
+            expect(localStorage.getItem(KEY)).toBe('noix');
+        });
+
+        it('does nothing for a blank name, matching what initThemeName would read back', () => {
+            m.applyThemeName('kingfisher', KEY);
+            for (const blank of ['', '   ']) {
+                m.applyThemeName(blank, KEY);
+                expect(root().dataset.brixTheme).toBe('kingfisher');
+                expect(localStorage.getItem(KEY)).toBe('kingfisher');
+            }
+        });
+
+        it('writes no attribute and persists nothing for a blank name on a bare document', () => {
+            m.applyThemeName('  ', KEY);
+            expect(root().hasAttribute('data-brix-theme')).toBe(false);
+            expect(localStorage.getItem(KEY)).toBeNull();
+        });
+    });
+
+    describe('initThemeName', () => {
+        it('applies the stored theme name', () => {
+            localStorage.setItem(KEY, 'noix');
+            m.initThemeName(KEY, 'graphite');
+            expect(root().dataset.brixTheme).toBe('noix');
+        });
+
+        it('uses the fallback when nothing is stored', () => {
+            m.initThemeName(KEY, 'graphite');
+            expect(root().dataset.brixTheme).toBe('graphite');
+        });
+
+        it('applies the stored name trimmed, so the attribute matches a stylesheet', () => {
+            localStorage.setItem(KEY, ' noix ');
+            m.initThemeName(KEY, 'graphite');
+            expect(root().getAttribute('data-brix-theme')).toBe('noix');
+        });
+
+        it('uses the fallback for an empty or blank stored value', () => {
+            for (const blank of ['', '   ']) {
+                localStorage.setItem(KEY, blank);
+                m.initThemeName(KEY, 'graphite');
+                expect(root().dataset.brixTheme).toBe('graphite');
+            }
+        });
+
+        it('passes an unknown name through when it is told no names', () => {
+            localStorage.setItem(KEY, 'banana');
+            m.initThemeName(KEY, 'graphite');
+            expect(root().dataset.brixTheme).toBe('banana');
+        });
+
+        // The failure this closes: `<html data-brix-theme="banana">` matches no stylesheet, so
+        // all 71 roles are unbound at once and every utility built on them resolves to
+        // nothing — a blank page, with nothing on the console. A stored name goes stale on
+        // its own (a theme is renamed or dropped), so storage is not a trusted source.
+        it('falls back for a stored name the application does not ship', () => {
+            localStorage.setItem(KEY, 'banana');
+            m.initThemeName(KEY, 'graphite', ['graphite', 'noix', 'kingfisher']);
+            expect(root().dataset.brixTheme).toBe('graphite');
+        });
+
+        it('applies a stored name that is on the list, trimmed', () => {
+            localStorage.setItem(KEY, '  noix ');
+            m.initThemeName(KEY, 'graphite', ['graphite', 'noix']);
+            expect(root().dataset.brixTheme).toBe('noix');
+        });
+
+        it('does not write the corrected name back to storage', () => {
+            localStorage.setItem(KEY, 'banana');
+            const setItem = vi.spyOn(Storage.prototype, 'setItem');
+            m.initThemeName(KEY, 'graphite', ['graphite']);
+            expect(setItem).not.toHaveBeenCalled();
+            expect(localStorage.getItem(KEY)).toBe('banana');
+        });
+
+        it('does not write back to storage', () => {
+            const setItem = vi.spyOn(Storage.prototype, 'setItem');
+            m.initThemeName(KEY, 'graphite');
+            expect(setItem).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('initAppearance', () => {
+        it('applies theme, mode and both densities from one call', () => {
+            localStorage.setItem('k.theme', 'kingfisher');
+            localStorage.setItem('k.mode', 'dark');
+            localStorage.setItem('k.tableDensity', 'compact');
+            localStorage.setItem('k.pageDensity', 'dense');
+            m.initAppearance('k');
+            const el = document.documentElement;
+            expect(el.dataset.brixTheme).toBe('kingfisher');
+            expect(el.classList.contains('dark')).toBe(true);
+            expect(el.dataset.brixTableDensity).toBe('compact');
+            expect(el.dataset.brixPageDensity).toBe('dense');
+        });
+
+        it('puts the theme and the dark class on the same element', () => {
+            localStorage.setItem('k.theme', 'kingfisher');
+            localStorage.setItem('k.mode', 'dark');
+            m.initAppearance('k');
+            expect(root().matches("[data-brix-theme='kingfisher'].dark")).toBe(true);
+        });
+
+        it('binds the graphite reference theme for a first-time visitor', () => {
+            m.initAppearance('k');
+            expect(root().dataset.brixTheme).toBe('graphite');
+            expect(isDark()).toBe(false);
+            expect(root().hasAttribute('data-brix-table-density')).toBe(false);
+            expect(root().hasAttribute('data-brix-page-density')).toBe(false);
+        });
+
+        it('lets an application name its own fallback theme', () => {
+            m.initAppearance('k', 'noix');
+            expect(root().dataset.brixTheme).toBe('noix');
+        });
+
+        it('holds a stored theme name to the list the application passes', () => {
+            localStorage.setItem('k.theme', 'banana');
+            m.initAppearance('k', 'graphite', ['graphite', 'noix', 'kingfisher']);
+            expect(root().dataset.brixTheme).toBe('graphite');
+        });
+
+        it('does not write to storage', () => {
+            const setItem = vi.spyOn(Storage.prototype, 'setItem');
+            m.initAppearance('k');
+            expect(setItem).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('hostile storage', () => {
+        it('still applies the attribute when storage throws', () => {
+            withBrokenLocalStorage(() => {
+                expect(() => m.applyTableDensity('compact', 'k.tableDensity')).not.toThrow();
+                expect(document.documentElement.dataset.brixTableDensity).toBe('compact');
+            });
+        });
+
+        it('still applies every axis when a write throws', () => {
+            withBrokenLocalStorage(() => {
+                m.applyTheme('dark', KEY);
+                m.applyPageDensity('dense', KEY);
+                m.applyThemeName('noix', KEY);
+                expect(isDark()).toBe(true);
+                expect(root().dataset.brixPageDensity).toBe('dense');
+                expect(root().dataset.brixTheme).toBe('noix');
+            });
+        });
+
+        it('behaves as if nothing were stored when a read throws', () => {
+            root().classList.add('dark');
+            root().dataset.brixTableDensity = 'dense';
+            root().dataset.brixPageDensity = 'dense';
+            withBrokenLocalStorage(() => {
+                expect(() => m.initAppearance('k')).not.toThrow();
+                expect(root().dataset.brixTheme).toBe('graphite');
+                expect(isDark()).toBe(false);
+                expect(root().hasAttribute('data-brix-table-density')).toBe(false);
+                expect(root().hasAttribute('data-brix-page-density')).toBe(false);
+            });
+        });
+
+        it('restores the real localStorage after the helper, even when the body fails', () => {
+            const real = window.localStorage;
+            expect(() =>
+                withBrokenLocalStorage(() => {
+                    throw new Error('assertion failed inside');
+                }),
+            ).toThrow('assertion failed inside');
+            expect(window.localStorage).toBe(real);
+            localStorage.setItem(KEY, 'ok');
+            expect(localStorage.getItem(KEY)).toBe('ok');
+        });
+    });
+
+    describe('subscribeAppearance', () => {
+        it('tells a listener about every kind of change', () => {
+            const seen: string[] = [];
+            m.subscribeAppearance(() => {
+                // Reading the document inside the listener is the whole point: it is
+                // called after the change has been applied.
+                seen.push(
+                    [
+                        root().dataset.brixTheme ?? '-',
+                        isDark() ? 'dark' : 'light',
+                        root().dataset.brixTableDensity ?? '-',
+                        root().dataset.brixPageDensity ?? '-',
+                    ].join(' '),
+                );
+            });
+
+            m.applyThemeName('kingfisher', 'k.theme');
+            m.applyTheme('dark', 'k.mode');
+            m.applyTableDensity('compact', 'k.tableDensity');
+            m.applyPageDensity('dense', 'k.pageDensity');
+
+            expect(seen).toEqual([
+                'kingfisher light - -',
+                'kingfisher dark - -',
+                'kingfisher dark compact -',
+                'kingfisher dark compact dense',
+            ]);
+        });
+
+        it('tells a listener when the OS flips its colour scheme under "system"', () => {
+            const media = stubMatchMedia(false);
+            const listener = vi.fn();
+            m.applyTheme('system', KEY);
+            m.subscribeAppearance(listener);
+
+            media.dispatch(true);
+
+            expect(listener).toHaveBeenCalledTimes(1);
+            expect(isDark()).toBe(true);
+
+            // Back off 'system', so the module drops its listener on the stub.
+            m.applyTheme('light', KEY);
+            expect(media.listenerCount()).toBe(0);
+        });
+
+        it('says nothing when a blank theme name is refused, because nothing changed', () => {
+            const listener = vi.fn();
+            m.subscribeAppearance(listener);
+
+            m.applyThemeName('   ', 'k.theme');
+
+            expect(listener).not.toHaveBeenCalled();
+        });
+
+        it('stops on unsubscribe, and unsubscribing twice is harmless', () => {
+            const listener = vi.fn();
+            const unsubscribe = m.subscribeAppearance(listener);
+
+            m.applyTableDensity('compact', KEY);
+            expect(listener).toHaveBeenCalledTimes(1);
+
+            unsubscribe();
+            m.applyTableDensity('dense', KEY);
+            expect(listener).toHaveBeenCalledTimes(1);
+
+            unsubscribe();
+            m.applyTableDensity('normal', KEY);
+            expect(listener).toHaveBeenCalledTimes(1);
+        });
+
+        it('serves several listeners, each once per change', () => {
+            const first = vi.fn();
+            const second = vi.fn();
+            m.subscribeAppearance(first);
+            m.subscribeAppearance(second);
+
+            m.applyTableDensity('compact', KEY);
+
+            expect(first).toHaveBeenCalledTimes(1);
+            expect(second).toHaveBeenCalledTimes(1);
+        });
+
+        // A listener is a consumer's code; it must not be able to take the others down
+        // with it, nor to make an apply that has already happened look like a failure.
+        it('contains a listener that throws', () => {
+            const after = vi.fn();
+            m.subscribeAppearance(() => {
+                throw new Error('listener exploded');
+            });
+            m.subscribeAppearance(after);
+
+            expect(() => m.applyTableDensity('dense', KEY)).not.toThrow();
+            expect(after).toHaveBeenCalledTimes(1);
+            expect(root().dataset.brixTableDensity).toBe('dense');
+            expect(localStorage.getItem(KEY)).toBe('dense');
+        });
+
+        it('lets a listener unsubscribe itself while being called', () => {
+            const listener = vi.fn(() => unsubscribe());
+            const unsubscribe = m.subscribeAppearance(listener);
+
+            m.applyTableDensity('compact', KEY);
+            m.applyTableDensity('dense', KEY);
+
+            expect(listener).toHaveBeenCalledTimes(1);
+        });
+
+        // The init functions apply what was stored at boot, before anything is mounted;
+        // there is nothing to tell and no one to tell it to.
+        it('stays quiet for the init functions', () => {
+            localStorage.setItem('k.theme', 'kingfisher');
+            localStorage.setItem('k.tableDensity', 'compact');
+            const listener = vi.fn();
+            m.subscribeAppearance(listener);
+
+            m.initAppearance('k');
+
+            expect(listener).not.toHaveBeenCalled();
+            expect(root().dataset.brixTheme).toBe('kingfisher');
+        });
+    });
+});

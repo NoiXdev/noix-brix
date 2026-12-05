@@ -1,0 +1,57 @@
+# @noix/brix-core
+
+The framework-free half of Brix, a small design system for Vue 3 and Tailwind
+CSS 4 applications. Two things, no dependencies:
+
+- **Appearance.** Applies the four choices a user makes about how an interface
+  looks — the named theme, the colour mode, and the two density axes — to
+  `document.documentElement`, and remembers each one in `localStorage`.
+- **The label contract.** A typed set of interface strings an application fills
+  with its own wording, with German and English catalogues to start from, so the
+  components carry no hard-coded text.
+
+Plain TypeScript, shipped as source. Vue is an optional peer dependency and is
+only needed for the label provider.
+
+## Install
+
+```bash
+pnpm add @noix/brix-core
+```
+
+## Use
+
+Apply the remembered appearance before the application mounts, so the first
+paint is already right rather than flipping a frame later:
+
+```ts
+import { initAppearance } from '@noix/brix-core';
+
+// Storage prefix, fallback theme, and the themes this application ships —
+// a remembered name outside that list falls back instead of being written
+// onto the document, where it would match no stylesheet.
+initAppearance('myapp', 'graphite', ['graphite', 'noix', 'kingfisher']);
+```
+
+Then change it as the user asks:
+
+```ts
+import { applyThemeName, applyTheme, applyTableDensity } from '@noix/brix-core';
+
+applyThemeName('kingfisher', 'myapp.theme'); // the named theme
+applyTheme('system', 'myapp.mode'); // light | dark | system
+applyTableDensity('compact', 'myapp.tableDensity'); // normal | compact | dense
+```
+
+`subscribeAppearance(fn)` reports every change, including the OS flipping its
+colour scheme while the mode is `system`, so a control on screen can follow
+without watching the document.
+
+The functions read and write the document directly, so call them in a browser.
+
+The roles these attributes bind live in `@noix/brix-tokens`; without that
+stylesheet there is nothing for `data-brix-theme` to select.
+
+## Repository
+
+<https://github.com/NoiXdev/noix-brix> — MIT.

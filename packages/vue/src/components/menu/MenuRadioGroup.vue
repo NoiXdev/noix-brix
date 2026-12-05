@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import type { DropdownMenuRadioGroupEmits, DropdownMenuRadioGroupProps } from 'reka-ui';
+import { DropdownMenuRadioGroup, useForwardPropsEmits } from 'reka-ui';
+
+/**
+ * The set a `MenuRadioItem` belongs to: it holds the chosen value (`v-model`) and nothing else,
+ * and draws nothing. A radio item outside one has no group to report its choice to.
+ *
+ * This is a thin wrapper over the underlying library's radio group and exists so the package
+ * owns its own surface. It adds no styling and no behaviour; every prop and event passes through.
+ */
+const props = defineProps<DropdownMenuRadioGroupProps>();
+const emits = defineEmits<DropdownMenuRadioGroupEmits>();
+
+const forwarded = useForwardPropsEmits(props, emits);
+</script>
+
+<template>
+    <DropdownMenuRadioGroup v-bind="forwarded">
+        <slot />
+    </DropdownMenuRadioGroup>
+</template>

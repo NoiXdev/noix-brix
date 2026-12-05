@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — crop variants</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tokens/density.css?v=2">
+<style>
+/* ---- crop-variant mockup only. Role tokens, plus the stage, which is a fixed swatch
+       in the shipped component too (bg-gray-950 = #030712), and the photograph stand-in. ---- */
+.dlg{max-width:920px;margin:0 auto;background:var(--card);color:var(--card-foreground);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 18px 48px color-mix(in oklab,var(--foreground) 18%,transparent);overflow:hidden}
+.dlg-head{display:flex;align-items:flex-start;gap:var(--s4);padding:var(--s5) var(--s5) var(--s4)}
+.dlg-head h3{font-size:var(--t-lg);line-height:1.2}
+.dlg-head p{margin-top:2px;font-size:var(--t-xs);color:var(--muted-foreground)}
+.dlg-x{margin-left:auto;display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:calc(var(--radius) - 4px);background:transparent;color:var(--muted-foreground);cursor:pointer;flex:none}
+.dlg-x:hover{background:var(--muted);color:var(--foreground)}
+.dlg-x svg{width:18px;height:18px}
+.dlg-body{padding:0 var(--s5)}
+.dlg-foot{display:flex;align-items:center;gap:var(--s3);padding:var(--s4) var(--s5) var(--s5)}
+.dlg-foot .spacer{margin-left:auto}
+.dbtn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);height:36px;padding:0 var(--s4);border-radius:calc(var(--radius) - 2px);border:1px solid transparent;background:var(--primary);color:var(--primary-foreground);font-weight:600;font-size:var(--t-sm);cursor:pointer}
+.dbtn:hover{background:color-mix(in oklab,var(--primary) 90%,var(--foreground))}
+.dbtn.outline{background:var(--background);color:var(--foreground);border-color:var(--input);font-weight:500}
+.dbtn.outline:hover{background:var(--muted)}
+.dbtn:focus-visible,.vtab:focus-visible,.vtile:focus-visible,.tool:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+
+/* variant tabs (shape A) */
+.vtabs{display:flex;flex-wrap:wrap;gap:var(--s1);padding-bottom:var(--s3)}
+.vtab{display:inline-flex;align-items:center;gap:var(--s2);height:34px;padding:0 var(--s3);border:1px solid transparent;border-radius:calc(var(--radius) - 2px);background:transparent;color:var(--muted-foreground);font-size:var(--t-sm);font-weight:500;cursor:pointer}
+.vtab:hover{background:var(--muted);color:var(--foreground)}
+.vtab[aria-selected=true]{background:var(--primary);color:var(--primary-foreground);font-weight:600}
+.vtab .r{font-size:var(--t-xs);opacity:.75;font-variant-numeric:tabular-nums}
+.vtab .st{display:grid;place-items:center;width:14px;height:14px}
+.vtab .st svg{width:13px;height:13px}
+.vtab .auto{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:1px 5px;border-radius:99px;border:1px dashed currentColor;opacity:.8}
+
+/* the ratio row: which of the variant's allowed ratios this crop uses */
+.rrow{display:flex;align-items:center;gap:var(--s3);padding-bottom:var(--s3);flex-wrap:wrap}
+.rlbl{font-size:var(--t-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-foreground)}
+.rseg{display:inline-flex;gap:2px;padding:2px;background:var(--muted);border:1px solid var(--border);border-radius:calc(var(--radius) - 2px)}
+.rseg>button{height:28px;padding:0 var(--s3);border:0;border-radius:calc(var(--radius) - 4px);background:transparent;color:var(--muted-foreground);font-size:var(--t-xs);font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
+.rseg>button:hover{color:var(--foreground)}
+.rseg>button[aria-pressed=true]{background:var(--primary);color:var(--primary-foreground)}
+.rseg>button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.rfix{display:inline-flex;align-items:center;gap:var(--s2);height:32px;padding:0 var(--s3);border:1px dashed var(--border);border-radius:calc(var(--radius) - 2px);font-size:var(--t-xs);font-weight:600;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.rfix em{font-style:normal;font-weight:500;text-transform:none;letter-spacing:0;opacity:.85}
+
+/* stage */
+.stage{position:relative;display:flex;height:430px;padding:12px;background:#030712;border-radius:var(--radius) var(--radius) 0 0;overflow:hidden}
+.iwrap{position:relative;margin:auto;aspect-ratio:16/10;max-width:100%;max-height:100%}
+.iwrap>svg{display:block;width:100%;height:100%;border-radius:2px}
+.cbox{position:absolute;outline:1px solid rgba(255,255,255,.9);box-shadow:0 0 0 9999px rgba(3,7,18,.62);transition:all .18s ease}
+.cbox i{position:absolute;background:rgba(255,255,255,.35)}
+.cbox i.h1{left:0;right:0;top:33.33%;height:1px}.cbox i.h2{left:0;right:0;top:66.66%;height:1px}
+.cbox i.v1{top:0;bottom:0;left:33.33%;width:1px}.cbox i.v2{top:0;bottom:0;left:66.66%;width:1px}
+.cbox b{position:absolute;width:12px;height:12px;border:2px solid #fff}
+.cbox b.tl{top:-1px;left:-1px;border-right:0;border-bottom:0}
+.cbox b.tr{top:-1px;right:-1px;border-left:0;border-bottom:0}
+.cbox b.bl{bottom:-1px;left:-1px;border-right:0;border-top:0}
+.cbox b.br{bottom:-1px;right:-1px;border-left:0;border-top:0}
+.stage .badge{position:absolute;top:12px;left:12px;z-index:2;font-size:var(--t-xs);font-weight:600;color:#fff;background:rgba(3,7,18,.72);border:1px solid rgba(255,255,255,.22);padding:2px var(--s2);border-radius:4px;font-variant-numeric:tabular-nums}
+
+/* toolbar, as shipped: muted band under the stage */
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:var(--s1);padding:var(--s3) var(--s4);background:var(--muted);border:1px solid var(--border);border-top:0;border-radius:0 0 var(--radius) var(--radius)}
+.tool{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:calc(var(--radius) - 4px);background:transparent;color:var(--muted-foreground);cursor:pointer}
+.tool:hover{background:color-mix(in oklab,var(--foreground) 8%,transparent);color:var(--foreground)}
+.tool svg{width:19px;height:19px}
+.tsep{width:1px;height:22px;background:var(--border);margin:0 var(--s1)}
+
+/* strip (shape B) */
+.bwrap{display:grid;grid-template-columns:minmax(0,1fr) 224px;gap:var(--s4)}
+@media(max-width:860px){.bwrap{grid-template-columns:1fr}}
+.strip{display:flex;flex-direction:column;gap:var(--s2)}
+.striph{font-size:var(--t-xs);font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-foreground);margin-bottom:var(--s1)}
+.vtile{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:var(--s3);width:100%;text-align:left;padding:var(--s2);border:1px solid var(--border);border-radius:calc(var(--radius) - 2px);background:var(--background);color:var(--foreground);cursor:pointer}
+.vtile:hover{border-color:color-mix(in oklab,var(--primary) 45%,var(--border))}
+.vtile[aria-selected=true]{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary);background:color-mix(in oklab,var(--primary) 6%,var(--background))}
+/* every tile is the same box; the preview inside keeps the variant's own shape */
+.vtile .thumb{display:grid;place-items:center;width:84px;height:58px;overflow:hidden;border-radius:3px;background:#030712}
+.vtile .thumb>svg{display:block;border-radius:1px}
+.vtile[data-set=false] .thumb{outline:1px dashed color-mix(in oklab,var(--muted-foreground) 70%,transparent);outline-offset:-1px}
+.vtile .meta{display:grid;gap:1px;min-width:0}
+.vtile .meta b{font-weight:600;font-size:var(--t-sm);line-height:1.2}
+.vtile .meta .r{font-size:var(--t-xs);color:var(--muted-foreground);font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:var(--s1)}
+.vtile .meta .st{color:var(--primary-on-wash);display:inline-grid;place-items:center}
+.vtile .meta .st svg{width:12px;height:12px}
+.vtile[data-set=false] .meta .st{color:var(--muted-foreground);font-size:10px;font-weight:700;letter-spacing:.04em}
+
+/* status line shared by both shapes */
+.vstatus{display:flex;align-items:center;gap:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground)}
+.vstatus b{color:var(--foreground);font-weight:600}
+.vstatus .dot{width:5px;height:5px;border-radius:50%;background:var(--muted-foreground);flex:none}
+
+/* the host field (block 4) */
+.fieldcard{max-width:620px;padding:var(--s5);display:grid;gap:var(--s3)}
+.fieldcard>.l{font-size:var(--t-sm);font-weight:500}
+.frow{display:flex;align-items:flex-start;gap:var(--s4)}
+.fprev{width:112px;height:112px;flex:none;border:1px solid var(--border);border-radius:calc(var(--radius) - 2px);overflow:hidden;background:#030712}
+.fprev>svg{display:block;width:100%;height:100%}
+.fset{display:flex;flex-wrap:wrap;gap:var(--s4)}
+.fchip{display:grid;gap:4px;width:84px}
+.fchip .t{display:grid;place-items:center;width:84px;height:58px;overflow:hidden;border-radius:3px;background:#030712;border:1px solid var(--border)}
+.fchip[data-set=false] .t{border-style:dashed}
+.fchip>span{font-size:11px;color:var(--muted-foreground);display:flex;gap:4px;align-items:center;justify-content:space-between}
+.fchip>span b{color:var(--foreground);font-weight:600}
+.facts{display:flex;gap:var(--s2);margin-top:var(--s4)}
+.note{margin-top:var(--s3);padding:var(--s3) var(--s4);border-left:3px solid var(--primary);background:color-mix(in oklab,var(--primary) 7%,transparent);font-size:var(--t-xs);color:var(--foreground);border-radius:0 calc(var(--radius) - 4px) calc(var(--radius) - 4px) 0}
+.note b{font-weight:600}
+</style>
+</head>
+<body>
+
+<!-- Photograph stand-in. One scene, reused by every crop, so the crops visibly differ. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="scene" viewBox="0 0 1600 1000">
+    <rect width="1600" height="1000" fill="#7FA8B8"/>
+    <rect y="0" width="1600" height="280" fill="#6E99AC"/>
+    <circle cx="1318" cy="186" r="74" fill="#F2D6A0"/>
+    <ellipse cx="300" cy="200" rx="150" ry="44" fill="#9DBECB" opacity=".75"/>
+    <ellipse cx="420" cy="232" rx="110" ry="34" fill="#9DBECB" opacity=".6"/>
+    <ellipse cx="980" cy="150" rx="130" ry="36" fill="#9DBECB" opacity=".5"/>
+    <!-- hills -->
+    <path d="M0 620 L240 492 L470 600 L700 470 L980 612 L1240 520 L1600 596 L1600 660 L0 660 Z" fill="#4F6E62"/>
+    <!-- ground -->
+    <rect y="640" width="1600" height="360" fill="#8C7A5E"/>
+    <rect y="700" width="1600" height="300" fill="#7A6A51"/>
+    <path d="M0 760 L1600 712 L1600 760 L0 812 Z" fill="#5E5342"/>
+    <!-- workshop, right -->
+    <rect x="1062" y="396" width="446" height="268" fill="#B4604A"/>
+    <path d="M1042 400 L1285 300 L1528 400 Z" fill="#8E4938"/>
+    <rect x="1112" y="470" width="86" height="86" fill="#2F3A42"/>
+    <rect x="1240" y="470" width="86" height="86" fill="#2F3A42"/>
+    <rect x="1372" y="470" width="110" height="194" fill="#3E4A52"/>
+    <!-- cyclist, left third -->
+    <circle cx="398" cy="742" r="58" fill="none" stroke="#23282E" stroke-width="12"/>
+    <circle cx="566" cy="742" r="58" fill="none" stroke="#23282E" stroke-width="12"/>
+    <path d="M398 742 L470 660 L566 742 M470 660 L452 742 M470 660 L520 626" stroke="#23282E" stroke-width="11" fill="none"/>
+    <path d="M520 626 L556 646" stroke="#23282E" stroke-width="11"/>
+    <path d="M498 548 L512 616 M498 548 L470 592 M498 548 L540 606" stroke="#1B2026" stroke-width="16" fill="none" stroke-linecap="round"/>
+    <circle cx="494" cy="520" r="30" fill="#1B2026"/>
+    <!-- fence posts, to make horizontal shifts visible -->
+    <g fill="#5E5342"><rect x="60" y="668" width="14" height="76"/><rect x="200" y="672" width="14" height="72"/><rect x="760" y="664" width="14" height="80"/><rect x="900" y="662" width="14" height="82"/><rect x="1040" y="660" width="14" height="84"/></g>
+  </symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-zin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.3-4.3M8 11h6M11 8v6"/></g></symbol>
+  <symbol id="i-zout" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4.3-4.3M8 11h6"/></g></symbol>
+  <symbol id="i-rccw" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></g></symbol>
+  <symbol id="i-rcw" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></g></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M4 8v8l6-4z"/><path d="M20 8v8l-6-4z"/></g></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></g></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Appearance switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>Mode</span><div class="opts" data-bar="mode"></div></div>
+  <div class="grp"><span>Table density</span><div class="opts" data-bar="td"></div></div>
+  <div class="grp"><span>Page density</span><div class="opts" data-bar="pd"></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<section class="sec">
+  <header>
+    <div class="n">Crop variants · mockup</div>
+    <h2>One original, several crops</h2>
+    <p>The same photograph has to leave the dialog in four shapes. Each variant keeps its own
+       rectangle, so reopening the dialog shows the selection the person made last time, and a
+       variant nobody touched falls back to a centred crop at its ratio. A variant may allow
+       several ratios: <b>Detail</b> offers four, <b>Hero</b> two, and <b>Listing</b> and
+       <b>Square</b> allow exactly one, which is then stated rather than offered. Both shapes
+       below are live: pick a variant, pick one of its ratios, and the stage follows. The
+       variants, their ratios, the stage, the toolbar and the buttons are the same in both —
+       the only difference is where the variants sit.</p>
+  </header>
+
+  <div class="block">
+    <div class="cap"><b>Shape 1 · tabs above the stage</b>one stage, one toolbar, a row of tabs between the title and the image</div>
+    <div class="dlg" style="margin-top:12px" id="demo-a"></div>
+  </div>
+
+  <div class="block">
+    <div class="cap"><b>Shape 2 · preview strip beside the stage</b>the same four, each showing what it currently frames</div>
+    <div class="dlg" style="margin-top:12px" id="demo-b"></div>
+  </div>
+
+  <div class="block">
+    <div class="cap"><b>Unchanged · one crop, no variants</b>what every caller that passes no variants keeps getting</div>
+    <div class="dlg" style="margin-top:12px;max-width:720px" id="demo-c"></div>
+  </div>
+</section>
+
+<section class="sec">
+  <header>
+    <div class="n">Crop variants · the field</div>
+    <h2>What the form shows before the dialog opens</h2>
+    <p>The upload field is where a person sees that an image has four crops and that one of them
+       is still automatic. The dashed tile is the variant nobody has set.</p>
+  </header>
+  <div class="block">
+    <div class="card fieldcard" id="demo-field"></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var DENS=[['normal','Normal'],['compact','Compact'],['dense','Dense']];
+  var state={theme:'kingfisher',mode:'light',td:'normal',pd:'normal'};
+  var q=new URLSearchParams(location.search);
+  ['theme','mode','td','pd'].forEach(function(k){if(q.get(k))state[k]=q.get(k)});
+
+  function bar(name,items){
+    document.querySelector('[data-bar='+name+']').innerHTML=items.map(function(it){
+      return '<button type="button" data-bar-k="'+name+'" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+    }).join('');
+  }
+  bar('theme',THEMES);bar('mode',[['light','Light'],['dark','Dark']]);bar('td',DENS);bar('pd',DENS);
+  var mq=window.matchMedia('(prefers-color-scheme: dark)');
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    var dark=state.mode==='dark'||(state.mode==='system'&&mq.matches);
+    root.classList.toggle('dark',dark);
+    ['td','pd'].forEach(function(k){
+      var a=k==='td'?'data-brix-table-density':'data-brix-page-density';
+      if(state[k]==='normal')root.removeAttribute(a);else root.setAttribute(a,state[k]);
+    });
+    document.querySelectorAll('[data-bar-k]').forEach(function(b){b.setAttribute('aria-pressed',String(state[b.dataset.barK]===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'"'+(dark?' · .dark':'')+(state.td!=='normal'?' · data-brix-table-density="'+state.td+'"':'')+(state.pd!=='normal'?' · data-brix-page-density="'+state.pd+'"':'');
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-bar-k]');if(!b)return;
+    state[b.dataset.barK]=b.dataset.barV;apply();
+  });
+  mq.addEventListener&&mq.addEventListener('change',apply);
+  window.addEventListener('resize',apply);
+
+  // ---------- the variants ----------
+  var W=1600,H=1000;
+  function centred(ar){ // the fallback rectangle: largest centred box at that ratio
+    var w=W,h=W/ar; if(h>H){h=H;w=H*ar;}
+    return {x:(W-w)/2,y:(H-h)/2,w:w,h:h};
+  }
+  // Each variant carries the ratios it ALLOWS. One of them is the one this crop uses.
+  // A variant with a single allowed ratio has nothing to choose and says so.
+  function VARIANTS(){return [
+    {name:'listing',label:'Listing',set:true, sel:0, ratios:[['16:9',16/9]],
+     rect:{x:80,y:140,w:1280,h:720}},
+    {name:'detail', label:'Detail', set:true, sel:0, ratios:[['4:3',4/3],['3:2',3/2],['1:1',1],['Free',0]],
+     rect:{x:120,y:150,w:1000,h:750}},
+    {name:'hero',   label:'Hero',   set:true, sel:0, ratios:[['21:9',21/9],['16:9',16/9]],
+     rect:{x:44,y:260,w:1512,h:648}},
+    {name:'square', label:'Square', set:false,sel:0, ratios:[['1:1',1]],
+     rect:centred(1)}
+  ];}
+  function rlabel(v){return v.ratios[v.sel][0]}
+  function rvalue(v){return v.ratios[v.sel][1]}
+  function arOf(v){var a=rvalue(v);return a>0?a:v.rect.w/v.rect.h}
+  // keep the centre, take the largest box of the new ratio that still fits
+  function refit(r,ar){
+    var cx=r.x+r.w/2,cy=r.y+r.h/2,h=r.h,w=h*ar;
+    if(w>W){w=W;h=w/ar}
+    if(h>H){h=H;w=h*ar}
+    return {x:Math.max(0,Math.min(W-w,cx-w/2)),y:Math.max(0,Math.min(H-h,cy-h/2)),w:w,h:h};
+  }
+  function svgUse(vb,extra){
+    return '<svg viewBox="'+vb+'" preserveAspectRatio="xMidYMid slice" aria-hidden="true"'+(extra||'')+'><use href="#scene"/></svg>';
+  }
+  function vb(r){return r.x+' '+r.y+' '+r.w+' '+r.h}
+  // every preview box is the same size; the crop keeps its own shape inside it
+  function fit(ar,bw,bh){
+    return ar>=bw/bh ? 'width:'+bw+'px;height:'+Math.round(bw/ar)+'px'
+                     : 'height:'+bh+'px;width:'+Math.round(bh*ar)+'px';
+  }
+  function ico(id,cls){return '<svg'+(cls?' class="'+cls+'"':'')+' aria-hidden="true"><use href="#'+id+'"/></svg>'}
+
+  function head(title,sub){
+    return '<div class="dlg-head"><div><h3>'+title+'</h3>'+(sub?'<p>'+sub+'</p>':'')+'</div>'+
+      '<button type="button" class="dlg-x" aria-label="Close">'+ico('i-x')+'</button></div>';
+  }
+  function toolbar(){
+    return '<div class="toolbar">'+
+      '<button type="button" class="tool" aria-label="Zoom in">'+ico('i-zin')+'</button>'+
+      '<button type="button" class="tool" aria-label="Zoom out">'+ico('i-zout')+'</button>'+
+      '<span class="tsep"></span>'+
+      '<button type="button" class="tool" aria-label="Rotate left">'+ico('i-rccw')+'</button>'+
+      '<button type="button" class="tool" aria-label="Rotate right">'+ico('i-rcw')+'</button>'+
+      '<span class="tsep"></span>'+
+      '<button type="button" class="tool" aria-label="Flip horizontally">'+ico('i-flip')+'</button>'+
+      '<span class="tsep"></span>'+
+      '<button type="button" class="tool" aria-label="Reset this crop">'+ico('i-undo')+'</button></div>';
+  }
+  function stage(v){
+    var r=v.rect;
+    var box='<div class="cbox" style="left:'+(r.x/W*100)+'%;top:'+(r.y/H*100)+'%;width:'+(r.w/W*100)+'%;height:'+(r.h/H*100)+'%">'+
+      '<i class="h1"></i><i class="h2"></i><i class="v1"></i><i class="v2"></i>'+
+      '<b class="tl"></b><b class="tr"></b><b class="bl"></b><b class="br"></b></div>';
+    return '<div class="stage"><span class="badge">'+v.label+' · '+rlabel(v)+' · '+Math.round(r.w)+'×'+Math.round(r.h)+' px</span>'+
+      '<div class="iwrap">'+svgUse('0 0 '+W+' '+H)+box+'</div></div>';
+  }
+  // the allowed ratios of the variant that is open
+  function ratioRow(v){
+    var body = v.ratios.length>1
+      ? '<div class="rseg">'+v.ratios.map(function(r,i){
+          return '<button type="button" data-r="'+i+'" aria-pressed="'+(i===v.sel)+'">'+r[0]+'</button>';
+        }).join('')+'</div>'
+      : '<span class="rfix">'+v.ratios[0][0]+' <em>&middot; fixed for '+v.label+'</em></span>';
+    return '<div class="rrow"><span class="rlbl">Aspect ratio</span>'+body+'</div>';
+  }
+  function statusLine(vs){
+    var open=vs.filter(function(v){return !v.set});
+    var txt=open.length===0
+      ? 'All '+vs.length+' crops set by hand.'
+      : (vs.length-open.length)+' of '+vs.length+' set &middot; '+open.map(function(v){return v.label}).join(', ')+' '+(open.length===1?'falls':'fall')+' back to a centred crop';
+    return '<div class="vstatus"><span class="dot"></span><span>'+txt+'</span></div>';
+  }
+  function foot(vs){
+    return '<div class="dlg-foot">'+statusLine(vs)+'<span class="spacer"></span>'+
+      '<button type="button" class="dbtn outline">Cancel</button>'+
+      '<button type="button" class="dbtn">Apply '+vs.length+' crops</button></div>';
+  }
+
+  // ---- shape A: tabs
+  function renderA(host,st){
+    var tabs=st.vs.map(function(v,i){
+      return '<button type="button" role="tab" class="vtab" data-i="'+i+'" aria-selected="'+(i===st.i)+'">'+
+        '<span>'+v.label+'</span><span class="r">'+rlabel(v)+'</span>'+
+        (v.set?'<span class="st">'+ico('i-check')+'</span>':'<span class="auto">auto</span>')+'</button>';
+    }).join('');
+    host.innerHTML=head('Crop image','Four crops come out of this one photograph.')+
+      '<div class="dlg-body"><div class="vtabs" role="tablist" aria-label="Crop variants">'+tabs+'</div>'+
+      ratioRow(st.vs[st.i])+stage(st.vs[st.i])+toolbar()+'</div>'+foot(st.vs);
+  }
+
+  // ---- shape B: strip
+  function renderB(host,st){
+    var tiles=st.vs.map(function(v,i){
+      return '<button type="button" class="vtile" role="tab" data-i="'+i+'" aria-selected="'+(i===st.i)+'" data-set="'+v.set+'">'+
+        '<span class="thumb">'+svgUse(vb(v.rect),' style="'+fit(arOf(v),84,58)+'"')+'</span>'+
+        '<span class="meta"><b>'+v.label+'</b><span class="r">'+rlabel(v)+
+        (v.ratios.length>1?' <em style="font-style:normal;opacity:.7" title="'+(v.ratios.length-1)+' more ratios allowed">+'+(v.ratios.length-1)+'</em>':'')+
+        '<span class="st">'+(v.set?ico('i-check'):'AUTO')+'</span></span></span></button>';
+    }).join('');
+    host.innerHTML=head('Crop image','Four crops come out of this one photograph.')+
+      '<div class="dlg-body"><div class="bwrap"><div>'+ratioRow(st.vs[st.i])+stage(st.vs[st.i])+toolbar()+'</div>'+
+      '<div><div class="striph">Variants</div><div class="strip" role="tablist" aria-label="Crop variants">'+tiles+'</div></div></div></div>'+foot(st.vs);
+  }
+
+  // ---- shape C: today, unchanged
+  function renderC(host){
+    var v={label:'Crop',sel:0,ratios:[['1:1',1]],rect:centred(1),set:true};
+    host.innerHTML=head('Crop image')+
+      '<div class="dlg-body">'+stage(v)+toolbar()+'</div>'+
+      '<div class="dlg-foot"><span class="spacer"></span>'+
+      '<button type="button" class="dbtn outline">Cancel</button>'+
+      '<button type="button" class="dbtn">Apply</button></div>';
+  }
+
+  function demo(id,render){
+    var host=document.getElementById(id);
+    var st={vs:VARIANTS(),i:0};
+    render(host,st);
+    host.addEventListener('click',function(e){
+      var r=e.target.closest('[data-r]');
+      if(r){
+        var v=st.vs[st.i];
+        v.sel=Number(r.dataset.r);
+        var ar=rvalue(v);
+        if(ar>0)v.rect=refit(v.rect,ar); // free keeps whatever box is there
+        v.set=true;
+        render(host,st);return;
+      }
+      var t=e.target.closest('[data-i]');if(!t)return;
+      st.i=Number(t.dataset.i);
+      // picking a variant and nudging it is what marks it set; the mockup marks it on pick
+      st.vs[st.i].set=true;
+      render(host,st);
+    });
+  }
+  demo('demo-a',renderA);
+  demo('demo-b',renderB);
+  renderC(document.getElementById('demo-c'));
+
+  // ---- the field
+  (function(){
+    var vs=VARIANTS();
+    var chips=vs.map(function(v){
+      return '<span class="fchip" data-set="'+v.set+'"><span class="t">'+svgUse(vb(v.rect),' style="'+fit(arOf(v),82,56)+'"')+'</span>'+
+        '<span><b>'+v.label+'</b>'+(v.set?rlabel(v):'auto')+'</span></span>';
+    }).join('');
+    document.getElementById('demo-field').innerHTML=
+      '<span class="l">Post image</span>'+
+      '<div class="frow"><span class="fprev">'+svgUse(vb(vs[1].rect))+'</span>'+
+      '<div><div class="fset">'+chips+'</div>'+
+      '<div class="facts"><button type="button" class="dbtn outline">Edit crops</button>'+
+      '<button type="button" class="dbtn outline">Replace image</button></div></div></div>'+
+      '<div class="note"><b>One upload, four files.</b> The person picks the photograph once. The dialog '+
+      'bakes one file per variant and hands back the rectangle it used, so the next visit opens on the same selection.</div>';
+  })();
+
+  apply();
+})();
+</script>
+</body>
+</html>

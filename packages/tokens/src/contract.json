@@ -1,0 +1,683 @@
+{
+  "roles": [
+    {
+      "token": "--background",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--foreground",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--card",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--card-foreground",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--popover",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--popover-foreground",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--muted",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--muted-foreground",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--secondary",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--secondary-foreground",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--accent",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--accent-foreground",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--border",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--input",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--brand",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--brand-light",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--brand-dark",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--brand-deep",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--brand-alt",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--brand-alt-light",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--brand-alt-dark",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--brand-ink",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--primary",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--primary-foreground",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--ring",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--primary-on-wash",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--destructive",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--destructive-on-wash",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--warning",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--warning-foreground",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--warning-on-wash",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--success",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--success-foreground",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--success-on-wash",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--progress-high",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--progress-mid",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--progress-low",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--accent-base",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--accent-tint",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--radius",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--font-sans",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--font-heading",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--chart-1",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--chart-2",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--chart-3",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--chart-4",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--chart-5",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--series-1",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--series-2",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--series-3",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--series-4",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--series-5",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--sidebar",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--sidebar-foreground",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--sidebar-primary",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--sidebar-primary-foreground",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--sidebar-accent",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--sidebar-accent-foreground",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--sidebar-border",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--sidebar-ring",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--syntax-tag",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--syntax-attribute",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--syntax-string",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--syntax-keyword",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--syntax-number",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--syntax-comment",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--syntax-meta",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--syntax-invalid",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--code-surface",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--code-foreground",
+      "modes": ["light", "dark"]
+    },
+    {
+      "token": "--code-selection",
+      "modes": ["light", "dark"]
+    }
+  ],
+  "series": {
+    "tokens": ["--series-1", "--series-2", "--series-3", "--series-4", "--series-5"],
+    "against": "--card",
+    "minAgainst": 3,
+    "minDistance": 0.09,
+    "visions": ["normal", "deuteranopia", "protanopia", "tritanopia"]
+  },
+  "syntax": {
+    "tokens": [
+      "--syntax-tag",
+      "--syntax-attribute",
+      "--syntax-string",
+      "--syntax-keyword",
+      "--syntax-number",
+      "--syntax-comment",
+      "--syntax-meta",
+      "--syntax-invalid"
+    ],
+    "against": "--code-surface",
+    "minAgainst": 4.5,
+    "minDistance": 0.08,
+    "visions": ["normal", "deuteranopia", "protanopia", "tritanopia"]
+  },
+  "pairs": [
+    {
+      "text": "--primary-on-wash",
+      "on": "--primary",
+      "over": "--background",
+      "mix": 0.1,
+      "min": 4.5
+    },
+    {
+      "text": "--primary-foreground",
+      "on": "--primary",
+      "over": "--primary",
+      "min": 4.5
+    },
+    {
+      "text": "--warning-on-wash",
+      "on": "--warning",
+      "over": "--background",
+      "mix": 0.1,
+      "min": 4.5
+    },
+    {
+      "text": "--warning-on-wash",
+      "on": "--warning",
+      "over": "--card",
+      "mix": 0.1,
+      "min": 4.5
+    },
+    {
+      "text": "--warning-foreground",
+      "on": "--warning",
+      "over": "--warning",
+      "min": 4.5
+    },
+    {
+      "text": "--success-on-wash",
+      "on": "--success",
+      "over": "--background",
+      "mix": 0.1,
+      "min": 4.5
+    },
+    {
+      "text": "--success-foreground",
+      "on": "--success",
+      "over": "--success",
+      "min": 4.5
+    },
+    {
+      "text": "--destructive-on-wash",
+      "on": "--destructive",
+      "over": "--background",
+      "mix": 0.1,
+      "min": 4.5
+    },
+    {
+      "text": "--primary-on-wash",
+      "on": "--primary",
+      "over": "--popover",
+      "mix": 0.05,
+      "min": 4.5
+    },
+    {
+      "text": "--primary-on-wash",
+      "on": "--sidebar-accent",
+      "over": "--sidebar-accent",
+      "min": 4.5
+    },
+    {
+      "text": "--destructive-on-wash",
+      "on": "--destructive",
+      "over": "--card",
+      "mix": 0.1,
+      "min": 4.5
+    },
+    {
+      "text": "--destructive-on-wash",
+      "on": "--destructive",
+      "over": "--background",
+      "mix": 0.2,
+      "modes": {
+        "dark": {
+          "mix": 0.3
+        }
+      },
+      "min": 4.5,
+      "enforced": false,
+      "why": "The destructive button at `button/index.ts:57`, hovered. It fails AA in five of the six theme/mode pairs, and no alpha closes it: lowering the share walks back toward the resting figure while erasing the hover cue, so pointing at the button makes its label harder to read. It needs a different hover treatment \u2014 a darker ink, or an inversion to a filled button \u2014 which is a palette decision rather than a code fix, and it is open with the owner.",
+      "recorded": [3.83, 4.68]
+    },
+    {
+      "text": "--destructive-on-wash",
+      "on": "--destructive",
+      "over": "--card",
+      "mix": 0.2,
+      "modes": {
+        "dark": {
+          "mix": 0.3
+        }
+      },
+      "min": 4.5,
+      "enforced": false,
+      "why": "The destructive button at `button/index.ts:57`, hovered. It fails AA in five of the six theme/mode pairs, and no alpha closes it: lowering the share walks back toward the resting figure while erasing the hover cue, so pointing at the button makes its label harder to read. It needs a different hover treatment \u2014 a darker ink, or an inversion to a filled button \u2014 which is a palette decision rather than a code fix, and it is open with the owner. On a panel it is the worst host: 3.58.",
+      "recorded": [3.58, 4.68]
+    },
+    {
+      "text": "--muted-foreground",
+      "on": "--muted",
+      "over": "--sidebar",
+      "mix": 0.4,
+      "min": 4.5,
+      "enforced": false,
+      "why": "The resting idle-timer chip (`session/IdleTimer.vue`) on a sidebar host: a 40% `--muted` wash under `--muted-foreground` ink, the shape the pager's hint already ships. It reads 4.46 over `--sidebar` in kingfisher light, a known sub-AA reading, and clears 4.5 in the other five theme/mode pairs. It is recorded rather than fixed because inheriting the pager's shape inherits its ink, and darkening an ink is a palette decision that is left for the decision that owns it. Over `--background` and `--card` the same chip measures 4.57 or more in all six pairs.",
+      "recorded": [4.46, 7.21]
+    },
+    {
+      "text": "--muted-foreground",
+      "on": "--sidebar",
+      "over": "--sidebar",
+      "min": 4.5
+    },
+    {
+      "text": "--sidebar-foreground",
+      "on": "--sidebar",
+      "over": "--sidebar",
+      "min": 4.5
+    },
+    {
+      "text": "--primary-on-wash",
+      "on": "--sidebar",
+      "over": "--sidebar",
+      "min": 4.5,
+      "site": "nav, slice D — the label a SHUT group prints to name the current page it holds, on the column itself rather than on a row tint. The existing --primary-on-wash entry names --sidebar-accent, which is the open group's current row; this is the other ground."
+    },
+    {
+      "text": "--sidebar-foreground",
+      "on": "--sidebar-accent",
+      "over": "--sidebar-accent",
+      "min": 4.5,
+      "site": "nav-sidebar, which slice D ships — a hovered row's label where the theme leaves the row's ordinary ink unchanged on the hover ground. That is a real case and it is what all three themes do in dark, where they bind `--sidebar-foreground` and `--sidebar-accent-foreground` to one value; the entry below is the other case"
+    },
+    {
+      "text": "--sidebar-accent-foreground",
+      "on": "--sidebar-accent",
+      "over": "--sidebar-accent",
+      "min": 4.5,
+      "site": "nav-sidebar, which slice D ships — a hovered row's label where the theme re-inks it. These two names are the hover pair of the vocabulary they come from, so a theme that re-inks a hovered row binds this one, and all three bind it apart from `--sidebar-foreground` in light mode; the entry above is the other case"
+    }
+  ],
+  "indicators": [
+    {
+      "ink": "--input",
+      "against": "--background",
+      "min": 3,
+      "site": "button/index.ts:27 \u2014 the outline button, written dark:border-input, so light draws no such edge",
+      "modes": {
+        "light": null
+      },
+      "enforced": false,
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
+      "recorded": [1.48, 1.82]
+    },
+    {
+      "ink": "--input",
+      "against": "--card",
+      "min": 3,
+      "site": "button/index.ts:27 \u2014 the same edge where the button sits on a card",
+      "modes": {
+        "light": null
+      },
+      "enforced": false,
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
+      "recorded": [1.5, 1.66]
+    },
+    {
+      "ink": "--border",
+      "against": "--background",
+      "min": 3,
+      "site": "tabs/Tabs.vue:109 \u2014 the resting pill's edge; pagination/Pagination.vue:206 \u2014 the pager's container; keycap/Keycap.vue \u2014 a key's edge, read on the page",
+      "enforced": false,
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
+      "recorded": [1.26, 1.57]
+    },
+    {
+      "ink": "--border",
+      "against": "--muted",
+      "min": 3,
+      "site": "keycap/Keycap.vue \u2014 a key's edge, read against its own --muted face and against a --muted surface the keycap is placed on",
+      "enforced": false,
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
+      "recorded": [1.15, 1.37]
+    },
+    {
+      "ink": "--border",
+      "against": "--card",
+      "min": 3,
+      "site": "appearance-picker/AppearancePicker.vue:375 \u2014 divide-border between rows on a card; row-actions/RowActions.vue:222 \u2014 a row rule",
+      "enforced": false,
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
+      "recorded": [1.26, 1.43]
+    },
+    {
+      "ink": "--primary-foreground",
+      "alpha": 0.35,
+      "over": "--primary",
+      "against": "--primary",
+      "min": 3,
+      "site": "split-button/SplitButton.vue:103 \u2014 border-l-primary-foreground/35, the join between the two halves",
+      "enforced": false,
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
+      "recorded": [1.74, 2.63]
+    },
+    {
+      "ink": "--foreground",
+      "alpha": 0.1,
+      "over": "--background",
+      "against": "--card",
+      "min": 3,
+      "site": "card/Card.vue:22, dialog/Dialog.vue:211, select/SelectContent.vue:44, menu/menuClasses.ts, appearance-picker/AppearancePicker.vue:375 \u2014 ring-foreground/10, read against the panel it rings",
+      "enforced": false,
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
+      "recorded": [1.13, 1.24]
+    },
+    {
+      "ink": "--foreground",
+      "alpha": 0.1,
+      "over": "--background",
+      "against": "--background",
+      "min": 3,
+      "site": "the same five sites, read against the page beyond the panel: a ring-1 is painted outside the border box, so the ink composites over the page and is read on both of its sides",
+      "enforced": false,
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
+      "recorded": [1.23, 1.28]
+    },
+    {
+      "ink": "--foreground",
+      "alpha": 0.25,
+      "over": "--muted",
+      "against": "--muted",
+      "min": 3,
+      "site": "appearance-picker/AppearanceSegment.vue:145 \u2014 ring-foreground/25 on the swatch, read against the group's bg-muted behind it",
+      "enforced": false,
+      "why": "An edge below 3:1 across every theme. It is decoration beside a cue that carries the state, so it is recorded rather than enforced; whether these want a role of their own that clears 3:1 is one open palette decision with every other entry marked this way, not a separate oddity in each.",
+      "recorded": [1.7, 2.23]
+    },
+    {
+      "ink": "--foreground",
+      "alpha": 0.25,
+      "over": "--muted",
+      "against": "--primary",
+      "min": 3,
+      "site": "appearance-picker/AppearanceSegment.vue:145 \u2014 the same ring, read against the --primary fill it circles",
+      "enforced": false,
+      "why": "Clears 3:1 against the fill in five of the six theme/mode pairs and misses in graphite dark; off the diagonal the graphite swatch misses in every dark mode, because the swatch carries the offered theme while the ground is the current one. Recorded with the other edges, since it is the same palette decision.",
+      "recorded": [2.65, 5.18]
+    },
+    {
+      "ink": "--brand-alt",
+      "against": "--popover",
+      "min": 3,
+      "modes": {
+        "dark": null
+      },
+      "site": "date-picker/CalendarPanel.vue:211 \u2014 the inset ring marking today, on the popover surface the panel sits on"
+    },
+    {
+      "ink": "--brand-alt-light",
+      "against": "--popover",
+      "min": 3,
+      "modes": {
+        "light": null
+      },
+      "site": "date-picker/CalendarPanel.vue:211 \u2014 the same ring in dark mode, which takes the lighter role"
+    },
+    {
+      "ink": "--brand-alt",
+      "against": "--primary",
+      "min": 3,
+      "modes": {
+        "dark": null
+      },
+      "site": "date-picker/CalendarPanel.vue:211 \u2014 the today ring on a selected day, read against the --primary fill it sits on",
+      "enforced": false,
+      "why": "Under 3:1 in light mode in graphite (1.70) and noix (1.05); kingfisher clears it (3.08). The ring is the only visual cue that a selected day is today: the selected fill and bold weight say selected, exactly as on any other selected day. Where the ring is under 3:1 it is effectively absent, so for a sighted user a selected today is indistinguishable from any other selected day. aria-current=\"date\" is still set and is tested, so the information is not lost to assistive technology. The component draws it this way; the figures are recorded rather than enforced, pending the owner's decision.",
+      "recorded": [1.05, 3.08]
+    },
+    {
+      "ink": "--brand-alt-light",
+      "against": "--primary",
+      "min": 3,
+      "modes": {
+        "light": null
+      },
+      "site": "date-picker/CalendarPanel.vue:211 \u2014 the today ring on a selected day in dark mode, read against the --primary fill it sits on",
+      "enforced": false,
+      "why": "Under 3:1 in dark mode in every theme: kingfisher 1.53, graphite 1.21, noix 1.03. The ring is the only visual cue that a selected day is today: the selected fill and bold weight say selected, exactly as on any other selected day. Where the ring is under 3:1 it is effectively absent, so for a sighted user a selected today is indistinguishable from any other selected day. aria-current=\"date\" is still set and is tested, so the information is not lost to assistive technology. The component draws it this way; the figures are recorded rather than enforced, pending the owner's decision.",
+      "recorded": [1.03, 1.53]
+    },
+    {
+      "ink": "--code-foreground",
+      "alpha": 0.55,
+      "over": "--code-surface",
+      "against": "--code-surface",
+      "min": 4.5,
+      "site": "code-editor/CodeEditor.vue — the gutter's line numbers, 55% of the ink over the code surface. These are TEXT, so this entry's floor is 4.5 rather than the 3 of the others: it is here because it is the one shape that expresses an ink at a share over a ground, which a pair (a text colour over a washed ground) cannot"
+    },
+    {
+      "ink": "--code-selection",
+      "over": "--code-surface",
+      "against": "--code-surface",
+      "min": 3,
+      "site": "code-editor/CodeEditor.vue — the selection band, painted from --code-selection, which every theme binds to its own --brand-light at 40% so that it does not follow the mode on a surface that does not",
+      "enforced": false,
+      "why": "Under 3:1 in every theme and both modes, and the share that reaches it costs more than it buys: at 60% the band clears 3:1 in all three themes, but the dimmest syntax token read over it falls to between 1.04 and 1.43, so a band visible as a band swallows the text it marks. At the 40% shipped the same token reads 1.67 to 2.12 over the band, which is the price of a band that can be seen: the 35% of --primary it replaces left that token at 3.37 to 4.07 in light mode only because nobody could see the band there, and at 1.92 to 2.36 in dark mode, where it could be seen. The band is the cue for what is selected and the text under it is still there to the eye, so the figures are recorded rather than enforced. The old band measured 1.18 to 2.54 and 1.18 to 1.39 in light mode.",
+      "recorded": [2.16, 2.92]
+    },
+    {
+      "ink": "--primary-foreground",
+      "against": "--primary",
+      "over": "--primary",
+      "alpha": 0.85,
+      "min": 4.5,
+      "site": "update-notice/UpdateNotice.vue — the second line and the dismiss control"
+    },
+    {
+      "ink": "--ring",
+      "against": "--sidebar",
+      "min": 3,
+      "site": "nav/navClasses.ts — the inset focus-visible ring of a navigation row (NavItem and the group's trigger), read against the UNFILLED row, which is the column itself (`--sidebar`). The same ring on a row that is filled (hovered, or current) is read against `--sidebar-accent`: that is the entry below, recorded and not enforced. Nine readings here, three themes by the gate's three selectors (light, the dark mode class above, the dark same-element spelling): 3.12 at worst (noix light) to 12.11 (kingfisher dark). It is `--ring` and not `--sidebar-ring` on purpose: `--sidebar-ring` reads 2.44 in graphite light and 2.47 in kingfisher light (indicator path; the pair path reads 2.48) against the same column, under this floor"
+    },
+    {
+      "ink": "--ring",
+      "against": "--sidebar-accent",
+      "min": 3,
+      "site": "nav/navClasses.ts — the same inset focus-visible ring, on a row that is filled: `hover:bg-sidebar-accent`, and the current row's own `bg-sidebar-accent`. An inset ring is painted inside the border box, so the fill is the ground it sits on",
+      "enforced": false,
+      "why": "The focus ring of a navigation row, read against the fill a hovered or current row takes. It reads 2.90 to 10.22 across the three themes and both modes, and 2.90 is noix light: under 3:1 there and nowhere else. The cost, plainly: in noix light a keyboard user who tabs onto the current row, or onto a row the pointer is over, gets the one cue that says where focus is at 2.90 against the surface it sits on. It is recorded rather than enforced because the ring is not the only thing on a filled row (the ink is gated at 4.5 and the current row also carries its bar), but nothing else says where focus is. Closing it means darkening `--ring`, or lightening noix's `--sidebar-accent`, in one theme and one mode, which is a palette decision and the owner's, not this slice's. The ring stays inset on purpose: an outset ring would clip at the list's edge, and the current row's bar hangs outside its start edge. The unfilled row is the enforced entry above.",
+      "recorded": [2.9, 10.22]
+    },
+    {
+      "ink": "--accent-base",
+      "against": "--sidebar",
+      "min": 3,
+      "site": "nav-sidebar, which slice D ships — the bar beside the active row and the dot a section heading carries. Nothing draws it yet: the site names the component the entry is written for, so the commit that first draws it is measured rather than the one after it. The floor below holds for every theme-level binding of this role; the accent sets rebind it and the gate walks theme-and-mode selectors only, so one of kingfisher's six is under it unmeasured — CLAUDE.md carries that figure. WHAT THE GAP COSTS, which naming it does not say: that unmeasured binding reads 2.91 against the column, under this entry's own floor, on the very mark this site names — and nothing in the rest of the contract covers for it, because the fill a hovered or active row takes and the nesting guide line are both recorded below as under 3:1 against the same column. So in that one theme, mode and accent set the current row is marked by a bar that misses the floor and by a change of ink, and by nothing else. The bar is load-bearing there rather than decoration, and the slice that first draws it must not ship it as the current row's only cue"
+    },
+    {
+      "ink": "--sidebar-border",
+      "against": "--sidebar",
+      "min": 3,
+      "site": "nav-sidebar, which slice D ships — the guide line the rows of an open group hang from, read against the column it is drawn in",
+      "enforced": false,
+      "why": "The nesting guide line of the navigation column (nav-sidebar, slice D), read against the column itself. `--sidebar-border` reads 1.20 to 1.43 against `--sidebar`, which is under 3:1 in all three themes and both modes — no theme draws this role at a figure that would clear it. It is recorded rather than enforced because it is a hairline beside the cues that carry the state: which row is active is said by that row's fill, by its ink and by the bar beside it, and all three are gated above. Closing it means darkening a role in three themes, which is the same open palette decision the other recorded edges are waiting on and is the owner's, not this slice's. THIS FIGURE IS ONE SIDE. The same role also draws the rail's outer edge, against `--background`, which is a different colour from `--sidebar` in every theme and both modes; an edge with two sides is two entries rather than one figure that is wrong on one of them, and that second side is the entry below.",
+      "recorded": [1.2, 1.43]
+    },
+    {
+      "ink": "--sidebar-border",
+      "against": "--background",
+      "min": 3,
+      "site": "nav/navClasses.ts — the column's own outer edge against the page beside it (`border-e border-sidebar-border` on `navSidebarClass`, so the 216px column and the 56px rail both draw it). The other side of the same role is the guide-line entry above, read against the column",
+      "enforced": false,
+      "why": "The outer edge of the navigation column, read against the page it is drawn against rather than the column it is drawn in. `--sidebar-border` reads 1.26 to 1.57 there — 1.26 at worst in noix light, under 3:1 in all three themes and both modes, as the guide-line side is. The two sides are separate entries because `--sidebar` and `--background` are different colours in every theme and both modes, so one figure would be wrong on one of them. It is recorded rather than enforced for the guide line's reason and is the same open palette decision: the edge separates two surfaces that are themselves distinguishable, and nothing is read on it or from it. Worth knowing before a theme is changed on the strength of this: every shipped theme binds `--sidebar-border` and `--border` to the same value today, which is why this range equals the `--border` against `--background` entry's; they are two roles all the same, and a theme is free to part them.",
+      "recorded": [1.26, 1.57]
+    },
+    {
+      "ink": "--sidebar-accent",
+      "against": "--sidebar",
+      "min": 3,
+      "site": "nav-sidebar, which slice D ships — the fill of a hovered row and of the active one, read against the column it sits in",
+      "enforced": false,
+      "why": "The ground a hovered or active navigation row is drawn on (nav-sidebar, slice D), read against the column itself. Every theme binds it as a deliberately faint tint of the column — 1.04 to 1.18 across the three themes and both modes, under 3:1 everywhere — because a row that announced itself at 3:1 would read as a filled block in a list of them. What carries the cue is the enforced `--accent-base` entry above: the bar beside the active row and its section dot, 3.12 at worst against the same column among the theme-level bindings the gate walks. The fill is measured all the same, and this is the reason it is here rather than left out: a theme that bound `--sidebar-accent` to the column's own value would read 1.00, fall out of the range below and be named by the gate, where nothing else in the contract would notice an active row whose ground had gone flat.",
+      "recorded": [1.04, 1.18]
+    }
+  ]
+}
