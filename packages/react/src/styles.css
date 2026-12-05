@@ -1,0 +1,9 @@
+/* The Tailwind source declaration for this package. The reasoning, and the one-file layout a
+   consuming application has to use, are in `packages/vue/src/styles.css`; it is the same here
+   and is not repeated. The path is relative to this file on purpose. */
+@source './components';
+
+/* The directory above is scanned whole, and the suites sit in it. Both suite extensions are
+   excluded so a fixture class in a test never compiles into a consumer's stylesheet. */
+@source not './components/**/*.test.ts';
+@source not './components/**/*.test.tsx';

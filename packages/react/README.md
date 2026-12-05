@@ -1,0 +1,28 @@
+# @noix-dev/brix-react
+
+React components built on the Brix token contract. Shipped as source, with their Tailwind
+source declaration.
+
+**This package is incomplete.** It currently carries only its helpers, the label provider and
+the toast hook. A list of the component families will follow as they land.
+
+## Install
+
+```sh
+pnpm add @noix-dev/brix-react @noix-dev/brix-tokens @noix-dev/brix-core
+```
+
+Requires React 19 and Tailwind CSS 4. Put the three stylesheet imports in one CSS file, as
+described in the Vue package's README:
+
+```css
+@import '@noix-dev/brix-tokens';
+@import '@noix-dev/brix-tokens/themes/kingfisher.css';
+@import '@noix-dev/brix-react/styles.css';
+```
+
+## What is exported today
+
+- `cn`: joins class lists and lets the last utility of a kind win.
+- `UiLabelsProvider` and `useUiLabels`: the label contract for a subtree.
+- `useToasts`: the live toasts from the core store.

@@ -1,0 +1,15 @@
+import { describe, expect, it } from 'vitest';
+import * as barrel from './index';
+
+// The barrel is the package's one door. Later tasks extend this list as families land; a name
+// that appears here without being added on purpose is a change nobody decided.
+describe('the root barrel', () => {
+    it('exports exactly the helpers, the labels and the toasts at this point', () => {
+        expect(Object.keys(barrel).sort()).toEqual([
+            'UiLabelsProvider',
+            'cn',
+            'useToasts',
+            'useUiLabels',
+        ]);
+    });
+});

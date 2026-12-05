@@ -1,6 +1,8 @@
 import js from '@eslint/js';
 import pluginVue from 'eslint-plugin-vue';
 import prettierSkip from 'eslint-config-prettier';
+import pluginReact from 'eslint-plugin-react';
+import pluginReactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 /** Flat config for the whole repository: JS + TS + Vue SFCs, formatting left to Prettier. */
@@ -107,6 +109,29 @@ export default tseslint.config(
         // library's structure, which a suite is not part of.
         files: ['**/*.test.ts'],
         rules: { 'vue/one-component-per-file': 'off' },
+    },
+    {
+        // The React package and its playground: JSX with the automatic runtime (no `React`
+        // import in scope), and the rules of hooks. Scoped, so the Vue half is untouched.
+        files: ['packages/react/**/*.{ts,tsx}', 'apps/playground-react/**/*.{ts,tsx}'],
+        plugins: { react: pluginReact },
+        settings: { react: { version: '19' } },
+        // Both presets' rules in ONE object: spreading the two preset objects would let the
+        // second `rules` key replace the first and leave the recommended set unenforced.
+        rules: {
+            ...pluginReact.configs.flat.recommended.rules,
+            ...pluginReact.configs.flat['jsx-runtime'].rules,
+        },
+        languageOptions: pluginReact.configs.flat.recommended.languageOptions,
+    },
+    {
+        files: ['packages/react/**/*.{ts,tsx}', 'apps/playground-react/**/*.{ts,tsx}'],
+        plugins: { 'react-hooks': pluginReactHooks },
+        rules: {
+            ...pluginReactHooks.configs.recommended.rules,
+            // TypeScript checks prop types; the runtime `prop-types` rule has nothing to add.
+            'react/prop-types': 'off',
+        },
     },
     prettierSkip,
 );
