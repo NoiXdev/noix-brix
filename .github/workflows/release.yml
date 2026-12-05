@@ -106,6 +106,12 @@ jobs:
       # logic package resolved from the registry, so that one has to be
       # there already.
       packages: '@noix/brix-tokens @noix/brix-core @noix/brix-vue'
+      # These three are meant for anyone to install. The shared workflow
+      # defaults to `restricted` because the products that called it first were
+      # private packages in a paid organisation, and a scoped package published
+      # without `--access public` lands private without npm treating it as an
+      # error — so saying so here is what makes them installable.
+      access: public
       # The second gate on the same window, and the only one that lives outside
       # this file: the shared workflow runs its single job in this environment,
       # so a protection rule on `release` — required reviewers above all — holds
@@ -117,5 +123,43 @@ jobs:
       # A dispatch is the only event that reaches this, so: a rehearsal unless
       # the person who dispatched it cleared the box, and a rehearsal regardless
       # from any branch that is not `main`.
+      dry_run: ${{ inputs.dry_run || github.ref != 'refs/heads/main' }}
+    secrets: inherit
+
+  # The playground image follows the library release instead of cutting one of
+  # its own. It is a demo OF these packages, so it has nothing to release: a
+  # second release-cutting workflow in this repository would tag `vX.Y.Z` too
+  # and collide with the one above. The shared workflow called here builds and
+  # pushes and does nothing else, so there is no second tag to collide.
+  #
+  # Second, not first, and deliberately: the publish cannot be taken back and
+  # an image can be rebuilt any number of times. A failed push here is repaired
+  # by dispatching `demo.yml` with this release's version.
+  demo-image:
+    needs: release
+    # Empty when the commit range released nothing. The shared workflow's `tag`
+    # output is NOT gated on `dry_run`, so a rehearsal reports the tag it would
+    # have created — which is why `dry_run` is passed on below rather than
+    # inferred from the tag being there.
+    if: ${{ needs.release.outputs.tag != '' }}
+    uses: NoiXdev/github-workflows/.github/workflows/push_docker_image.yaml@main
+    with:
+      # The number the release just produced, not a second computation of it.
+      version: ${{ needs.release.outputs.tag }}
+      # The release writes the version into the tree and then commits, so the
+      # dispatched commit is the one BEFORE the release: the tag is the tree
+      # that carries the number. On a rehearsal there is no tag, and empty
+      # builds the commit that triggered the run. The image is the same either
+      # way — the playground builds from the workspace and stamps no version
+      # into the bundle — so this is for traceability: the tag is the tree a
+      # reader can check out, and the commit the image's label should name.
+      ref: ${{ (!inputs.dry_run && github.ref == 'refs/heads/main') && needs.release.outputs.tag || '' }}
+      dockerfile: apps/playground/Dockerfile
+      product_name: brix-demo
+      # The same environment as the publish, so every credential lives in one
+      # place. Once a required-reviewer rule is set on it, GitHub asks per job
+      # and one release takes two approvals; the second falls after the publish,
+      # where a refusal no longer takes anything back. Accepted knowingly.
+      environment: release
       dry_run: ${{ inputs.dry_run || github.ref != 'refs/heads/main' }}
     secrets: inherit

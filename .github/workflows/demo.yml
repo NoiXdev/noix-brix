@@ -1,32 +1,24 @@
 name: Demo
-run-name: Release the demo ${{ inputs.bump }}${{ inputs.dry_run && ' (dry run)' || '' }}
+run-name: Rebuild the demo ${{ inputs.version }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
-# Releases the playground image. Dispatch-driven, because a container image
-# needs a decision the commits cannot make: which part of the version to bump.
+# Rebuilds the playground image at a version that already exists, and pushes
+# it. It cuts no release: the demo carries the library's version, and
+# `release.yml` is what produces it — this file exists for the case where that
+# release's image job failed, or where the image has to be rebuilt without a
+# release.
 #
-# Deliberately never automatic. The shared docker workflow tags `vX.Y.Z`, as
-# does the library release, so two producers in one repository would collide.
-# Until that is settled (a tag prefix on the shared workflow, or the demo
-# carrying the library's version) this stays a manual dispatch.
-#
-# The playground app arrives with its own task; this file is written against
-# the paths it will have, `apps/playground/package.json` and
-# `apps/playground/Dockerfile`, and fails at its first step until they exist.
+# That is why `version` is required rather than computed. A rebuild has to
+# reproduce a release, which means building that release's tag; a version
+# guessed here would put newer code under an older number, and nothing would
+# fail. The tag is both the version the image carries and the tree it is built
+# from, so the two cannot drift apart.
 on:
   workflow_dispatch:
     inputs:
-      bump:
-        description: 'Version bump type'
+      version:
+        description: "Version to rebuild, e.g. v1.2.0 — an existing release's tag"
         required: true
-        type: choice
-        options:
-          - patch
-          - minor
-          - major
-      prerelease_id:
-        description: 'Prerelease identifier (rc, beta); empty promotes to a final version'
         type: string
-        default: ''
       dry_run:
         description: 'Build the image, push nothing'
         type: boolean
@@ -35,23 +27,21 @@ on:
 concurrency: demo
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
-    if: ${{ github.ref == 'refs/heads/main' }}
-    uses: NoiXdev/github-workflows/.github/workflows/create_docker_changelog_version_release.yaml@main
+  image:
+    uses: NoiXdev/github-workflows/.github/workflows/push_docker_image.yaml@main
     with:
-      bump: ${{ inputs.bump }}
-      prerelease_id: ${{ inputs.prerelease_id }}
-      dry_run: ${{ inputs.dry_run }}
-      product_name: brix-demo
-      # The demo carries a version of its own, apart from the packages': the
-      # library release writes the repository root and the three packages
-      # only, so the two never read or bump each other's number.
-      version_file: apps/playground/package.json
+      version: ${{ inputs.version }}
+      # The tag, not the dispatched commit: a rebuild of v1.2.0 builds v1.2.0's
+      # tree. The shared workflow rejects anything that is not a semver, so a
+      # branch name typed in here fails before the build rather than after it.
+      ref: ${{ inputs.version }}
       dockerfile: apps/playground/Dockerfile
-      # The commit that was dispatched, not whatever main points at by the
-      # time the shared workflow checks out.
-      ref: ${{ github.sha }}
+      product_name: brix-demo
+      # The same environment as the release's own image job: one place for the
+      # registry credentials.
+      environment: release
+      dry_run: ${{ inputs.dry_run }}
     secrets: inherit
