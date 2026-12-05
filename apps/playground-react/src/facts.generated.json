@@ -1,1 +1,12 @@
-{}
+{
+  "badge": {
+    "composes": {},
+    "deps": ["class-variance-authority"],
+    "files": 3,
+    "fixed": 20,
+    "lines": 199,
+    "roles": 10,
+    "source": "brix",
+    "tests": 1
+  }
+}

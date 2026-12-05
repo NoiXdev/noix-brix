@@ -30,9 +30,9 @@ const manifest = JSON.parse(read('package.json')) as {
 describe('portability', () => {
     const files = sourceFiles('src');
 
-    // This walks every `.ts` and `.tsx` under `src`, this suite included. The package has no
-    // component yet, so the walk is held to the helpers that exist; a renamed folder or a bad
-    // glob would otherwise make every loop below pass over an empty list.
+    // This walks every `.ts` and `.tsx` under `src`, this suite included. The walk is held to
+    // a helper and a component that exist; a renamed folder or a bad glob would otherwise make
+    // every loop below pass over an empty list.
     it('finds the sources it is meant to be checking', () => {
         expect(files.filter((file) => file.endsWith('labels.tsx')).length).toBe(1);
         expect(files.length).toBeGreaterThan(8);
@@ -62,12 +62,15 @@ describe('portability', () => {
     });
 
     // The walk below reads what the shipped components draw; the suites' own prose would be
-    // scanned as markup otherwise. With no component in the package yet the list is empty and
-    // the loops pass trivially — that is stated here, not hidden: the role rule is also run
-    // over the fixtures below, so the rule itself is known to fire.
+    // scanned as markup otherwise. The role rule is also run over a fixture below, so the rule
+    // itself is known to fire.
     const componentFiles = files.filter(
         (file) => file.startsWith('src/components/') && !/\.test\.tsx?$/.test(file),
     );
+
+    it('finds the components it is meant to be checking', () => {
+        expect(componentFiles).toContain('src/components/badge/Badge.tsx');
+    });
 
     const contract = JSON.parse(
         readFileSync(resolve(root, '../tokens/src/contract.json'), 'utf8'),

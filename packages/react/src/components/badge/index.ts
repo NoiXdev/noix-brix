@@ -1,0 +1,106 @@
+import type { VariantProps } from 'class-variance-authority';
+import { cva } from 'class-variance-authority';
+
+export { Badge } from './Badge';
+
+/**
+ * The colour half of every tone — background, text and their dark-mode variants, with no
+ * size or shape. `Badge` adds its own shape on top; a chip that sets its own size takes
+ * these classes directly instead of spelling out hex values, which is how a chip of that
+ * kind otherwise ends up with no dark mode at all.
+ *
+ * `badgeVariants` is built from this map, so the two can never drift apart.
+ *
+ * `teal` is the theme's own primary pair — `--primary` as the wash, `--primary-on-wash`
+ * as the text — and not a brand rung. A hue that clears WCAG AA on the page does not
+ * clear it on a 10% wash of itself, which is why the contract carries a separate
+ * on-wash role and gates that pair in every theme: bound to the raw rung this tone
+ * measured 2.93 in one of the three shipped themes. One consequence worth knowing: an
+ * accent set rebinds `--primary`, so inside `[data-brix-accent]` this tone follows the
+ * section's hue — and stays readable, because every accent set restates
+ * `--primary-on-wash`.
+ *
+ * `orange` is where the rung half of that rule is spent, and the only place in
+ * `packages/react/src` where a ramp rung carries **text** or is carried on. There are four other
+ * production sites that bind a rung — `grep -rnE -- '--brand|brand-alt' packages/vue/src`
+ * finds them, where a bare `--brand` misses the utilities:
+ *
+ *   - `../rating/Rating.vue` draws a given star in `text-brand-alt`, which is a rung as ink.
+ *     It is a glyph rather than text and clears the 3:1 a graphic needs in all six theme/mode
+ *     pairs (3.04 at its floor, kingfisher light), with a shape cue beside the colour; the six
+ *     figures and that judgement are in CLAUDE.md's invariant 3, item 1.
+ *   - `../record-avatar/RecordAvatar.vue` takes `var(--brand-alt)` as a gradient stop and
+ *     `../input/Input.vue` a 4% tint of `--brand` as a shadow. Nothing is read on either.
+ *   - `../date-picker/CalendarPanel.vue` draws today's day with an inset ring of
+ *     `--brand-alt`. A ring, not ink: the day's number is `--foreground`.
+ *
+ * The button's gradient and shadows name `--primary`, and the comment above its `brand`
+ * variant in `../button/index.ts` says why.
+ *
+ * `orange` itself draws the second brand ramp on a wash of itself —
+ * `--brand-alt-dark` on 10% `--brand-alt` in light,
+ * `--brand-alt-light` on 15% in dark — which is rung ink on a rung's wash, the shape the
+ * rule exists to forbid. There is no role pair to bind instead: the alternate ramp has
+ * rungs only. Nothing catches it either. The eight brand rungs are themselves
+ * contract roles, so `portability.test.ts` passes this line by construction — a rung being
+ * in the contract is a promise that every theme BINDS it, never a promise that anything is
+ * readable on it. Only `pairs` is that promise, and it covers the two `--primary` pairings
+ * and nothing else.
+ *
+ * So it was measured by hand, over `--background`, in all three shipped themes:
+ *
+ *   light, `--brand-alt-dark` on 10%:   kingfisher 3.40  graphite 6.99  noix 7.84
+ *   dark,  `--brand-alt-light` on 15%:  kingfisher 7.38  graphite 7.42  noix 7.13
+ *
+ * kingfisher's light tone is therefore below AA — the 2.93 failure again, in the ramp that
+ * has no role to move to.
+ *
+ * `neutral` — the tone a badge gets when the caller names none — is the same exposure one
+ * step further in, and it took a reviewer rather than a gate to find it. `bg-muted` with
+ * `text-muted-foreground` is role on role, so nothing in this repository objects to it, and
+ * nothing measures it either: both tokens are names every theme binds, and only `pairs` is
+ * a promise about reading one on the other. Measured over `--muted`, same method as above:
+ *
+ *   light:  kingfisher 4.34  graphite 5.13  noix 5.09
+ *   dark:   kingfisher 5.83  graphite 6.21  noix 6.56
+ *
+ * kingfisher's light default is below AA as well. It is the same open palette decision, held
+ * together with the other four in `CLAUDE.md`'s invariant 3 rather than repaired here: the
+ * tone is drawn on every list screen, so moving either side of it is a look change across
+ * three themes.
+ *
+ * The `orange` pairing is deliberately NOT in `contract.json`'s `pairs`:
+ * added there the gate goes red on exactly that 3.40, and a red gate is not something this
+ * repository keeps. It also cannot be expressed there as the shape stands — a pair carries
+ * no mode, so the light ink would be measured against the dark wash too, which is a pairing
+ * nothing draws. Closing it means a decision across all three themes (a role pair for the
+ * alternate ramp, or a darker `--brand-alt-dark`), so it is written down here rather than
+ * quietly repaired or quietly left. Do not read it as licence for the next rung pairing.
+ */
+export const toneClasses = {
+    // The default tone, and role on role: 4.34:1 in kingfisher's light mode, below AA and
+    // ungated. The note above has the figures for all three themes.
+    neutral: 'bg-muted text-muted-foreground',
+    gray: 'bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-white/70',
+    blue: 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300',
+    teal: 'bg-primary/10 text-primary-on-wash dark:bg-primary/15 dark:text-primary-on-wash',
+    // Rung ink on a rung's wash: the exception the note above measures and explains.
+    // 3.40:1 in kingfisher's light mode, which is below AA, and not gated by `pairs`.
+    orange: 'bg-brand-alt/10 text-brand-alt-dark dark:bg-brand-alt/15 dark:text-brand-alt-light',
+    purple: 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300',
+    green: 'bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300',
+    red: 'bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300',
+} as const;
+
+/** The tones a badge or a chip can carry. */
+export type Tone = keyof typeof toneClasses;
+
+export const badgeVariants = cva(
+    'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap',
+    {
+        variants: { tone: toneClasses },
+        defaultVariants: { tone: 'neutral' },
+    },
+);
+
+export type BadgeVariants = VariantProps<typeof badgeVariants>;

@@ -3,8 +3,8 @@
 React components built on the Brix token contract. Shipped as source, with their Tailwind
 source declaration.
 
-**This package is incomplete.** It currently carries only its helpers, the label provider and
-the toast hook. A list of the component families will follow as they land.
+**This package is incomplete.** It carries its helpers, the label provider, the toast hook and
+the component families listed below; the rest follow as they land.
 
 ## Install
 
@@ -26,3 +26,8 @@ described in the Vue package's README:
 - `cn`: joins class lists and lets the last utility of a kind win.
 - `UiLabelsProvider` and `useUiLabels`: the label contract for a subtree.
 - `useToasts`: the live toasts from the core store.
+
+## Component families
+
+- `Badge`, with `badgeVariants`, `toneClasses` and the types `BadgeVariants` and `Tone`: a
+  small status label in one of eight tones.

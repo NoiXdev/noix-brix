@@ -1,8 +1,8 @@
 import type { ComponentType } from 'react';
+import { BadgeView } from './views/BadgeView';
 
 /**
- * Every family page of the React reference, one entry per family. Empty until the first family
- * is ported; each family's commit appends its entry.
+ * Every family page of the React reference, one entry per family. Each family's commit appends its entry.
  *
  * - `path` is where the page lives, and it is the Vue page's path: `catalogue.ts` finds the
  *   family's group and name in the Vue catalogue through it.
@@ -18,4 +18,4 @@ export interface FamilyRoute {
     view: ComponentType;
 }
 
-export const routes: FamilyRoute[] = [];
+export const routes: FamilyRoute[] = [{ path: '/badge', family: 'badge', view: BadgeView }];
