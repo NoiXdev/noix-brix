@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useUiLabels } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import { computed } from 'vue';
 import { cn } from '../../lib/cn';
 import { SegmentedChoice, type SegmentedOption } from '../segmented-choice';

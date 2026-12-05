@@ -2,7 +2,6 @@ import {
     DEFAULT_UI_LABELS,
     centredRect,
     formatLabel,
-    provideUiLabels,
     type CropRatio,
     type CropRect,
     type CropResult,
@@ -10,6 +9,7 @@ import {
     type CropVariant,
     type Quarter,
 } from '@noix-dev/brix-core';
+import { provideUiLabels } from '../../labels';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';

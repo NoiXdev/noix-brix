@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
-import { provideUiLabels } from '@noix-dev/brix-core';
+import { provideUiLabels } from '../../labels';
 import Dialog from '../dialog/Dialog.vue';
 import DateTimePicker from './DateTimePicker.vue';
 

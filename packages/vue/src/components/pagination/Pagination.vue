@@ -5,8 +5,8 @@ import {
     PAGE_SIZE_OPTIONS,
     type PerPageChoice,
     SHOW_ALL_LIMIT,
-    useUiLabels,
 } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import { computed, ref, watch } from 'vue';
 import { Button } from '../button';
 import { ConfirmDialog } from '../confirm-dialog';

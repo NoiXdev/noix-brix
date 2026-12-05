@@ -1,3 +1,5 @@
+> Amended by [0020](0020-core-has-no-framework.md): the key now lives in `@noix-dev/brix-vue`.
+
 # 0008 — The label injection key comes from the global symbol registry
 
 ## Context

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { resolveGroupOrder, searchIcons, useUiLabels } from '@noix-dev/brix-core';
+import { resolveGroupOrder, searchIcons } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import type { IconEntry, IconGroup, UiLabels } from '@noix-dev/brix-core';
 import { computed, nextTick, ref, useAttrs, useId, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';

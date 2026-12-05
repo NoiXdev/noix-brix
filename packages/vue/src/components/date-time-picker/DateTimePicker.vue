@@ -1,12 +1,8 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core';
 import { computed, ref, useTemplateRef, watch } from 'vue';
-import {
-    formatIsoDate,
-    maskDateTyping,
-    parseDateTimeInput,
-    useUiLabels,
-} from '@noix-dev/brix-core';
+import { formatIsoDate, maskDateTyping, parseDateTimeInput } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import CalendarPanel from '../date-picker/CalendarPanel.vue';
 import DateField from '../date-picker/DateField.vue';
 import { useDateField } from '../date-picker/useDateField';

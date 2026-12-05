@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useUiLabels } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import { type ComponentPublicInstance, ref } from 'vue';
 import { Button } from '../button';
 import { Dialog } from '../dialog';

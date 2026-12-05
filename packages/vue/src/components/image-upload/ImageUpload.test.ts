@@ -3,10 +3,10 @@ import { resolve } from 'node:path';
 import {
     DEFAULT_UI_LABELS,
     formatLabel,
-    provideUiLabels,
     type CropResult,
     type CropVariant,
 } from '@noix-dev/brix-core';
+import { provideUiLabels } from '../../labels';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';

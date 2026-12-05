@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const manifest = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as {
     exports: Record<string, string>;
-    peerDependenciesMeta: Record<string, { optional?: boolean }>;
+    peerDependencies?: Record<string, string>;
+    peerDependenciesMeta?: Record<string, { optional?: boolean }>;
 };
 
 describe('package exports', () => {
@@ -22,9 +23,27 @@ describe('package exports', () => {
         expect(manifest.exports['./catalogues/*.json']).toBe('./src/catalogues/*.json');
     });
 
-    it('keeps the appearance module free of Vue, and Vue an optional peer', () => {
-        const source = readFileSync(resolve(root, 'src/appearance.ts'), 'utf8');
-        expect(source).not.toMatch(/from\s+['"]vue['"]/);
-        expect(manifest.peerDependenciesMeta.vue?.optional).toBe(true);
+    it('imports no framework anywhere in the shipped source', () => {
+        const offenders: string[] = [];
+        const walk = (dir: string): void => {
+            for (const entry of readdirSync(dir, { withFileTypes: true })) {
+                const path = resolve(dir, entry.name);
+                if (entry.isDirectory()) {
+                    walk(path);
+                } else if (/\.(ts|vue)$/.test(entry.name) && !entry.name.endsWith('.test.ts')) {
+                    const source = readFileSync(path, 'utf8');
+                    if (/from\s+['"](vue|react)(\/[^'"]*)?['"]/.test(source)) {
+                        offenders.push(path);
+                    }
+                }
+            }
+        };
+        walk(resolve(root, 'src'));
+        expect(offenders).toEqual([]);
+    });
+
+    it('declares no framework peer', () => {
+        expect(manifest.peerDependencies).toBeUndefined();
+        expect(manifest.peerDependenciesMeta).toBeUndefined();
     });
 });

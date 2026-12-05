@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { TOAST_MAX, apiErrorMessage, toast, useToasts } from './toast';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TOAST_MAX, apiErrorMessage, getToasts, subscribeToasts, toast } from './toast';
 
 describe('toast queue', () => {
     afterEach(() => toast.clear());
@@ -8,7 +8,7 @@ describe('toast queue', () => {
         toast.success('First');
         toast.success('Second', { to: '/jobs/7', label: 'Open the job →' });
 
-        const list = useToasts().value;
+        const list = getToasts();
         expect(list.map((item) => item.title)).toEqual(['Second', 'First']);
         expect(list[0]).toMatchObject({ kind: 'success', message: null });
         expect(list[0]?.link).toEqual({ to: '/jobs/7', label: 'Open the job →' });
@@ -20,7 +20,7 @@ describe('toast queue', () => {
             toast.success(title);
         }
 
-        const list = useToasts().value;
+        const list = getToasts();
         expect(list).toHaveLength(TOAST_MAX);
         expect(list.map((item) => item.title)).toEqual(['d', 'c', 'b']);
     });
@@ -29,7 +29,7 @@ describe('toast queue', () => {
         toast.error('Saving failed');
         toast.error('Deleting failed', 'The job is closed.');
 
-        const [custom, bare] = useToasts().value;
+        const [custom, bare] = getToasts();
         expect(bare).toMatchObject({ kind: 'error', message: null, link: null });
         expect(custom?.message).toBe('The job is closed.');
     });
@@ -37,39 +37,48 @@ describe('toast queue', () => {
     it('dismisses by id and clears', () => {
         toast.success('a');
         toast.success('b');
-        const [b, a] = useToasts().value;
+        const [b, a] = getToasts();
 
         toast.dismiss(b!.id);
-        expect(useToasts().value.map((item) => item.id)).toEqual([a!.id]);
+        expect(getToasts().map((item) => item.id)).toEqual([a!.id]);
 
         toast.clear();
-        expect(useToasts().value).toEqual([]);
+        expect(getToasts()).toEqual([]);
     });
 
     it('never hands an id out twice, not even after a clear', () => {
         toast.success('a');
-        const first = useToasts().value[0]!.id;
+        const first = getToasts()[0]!.id;
         toast.clear();
         toast.success('b');
 
-        expect(useToasts().value[0]!.id).toBeGreaterThan(first);
+        expect(getToasts()[0]!.id).toBeGreaterThan(first);
     });
 
     it('treats dismissing an id that is not there as nothing at all', () => {
         toast.success('a');
-        const before = useToasts().value;
+        const before = getToasts();
 
         toast.dismiss(987_654);
-        expect(useToasts().value).toBe(before);
+        expect(getToasts()).toBe(before);
     });
 
-    it('hands out a read-only view', () => {
-        toast.success('a');
-        const list = useToasts();
+    it('notifies a subscriber on push, dismiss and clear, and stops after unsubscribing', () => {
+        const seen = vi.fn();
+        const stop = subscribeToasts(seen);
+        toast.success('Saved');
+        toast.dismiss(getToasts()[0]!.id);
+        toast.clear(); // already empty: must not notify
+        expect(seen).toHaveBeenCalledTimes(2);
+        stop();
+        toast.success('Again');
+        expect(seen).toHaveBeenCalledTimes(2);
+    });
 
-        // @ts-expect-error the view is readonly
-        list.value = [];
-        expect(useToasts().value).toHaveLength(1);
+    it('keeps the snapshot identity until the queue changes', () => {
+        const before = getToasts();
+        toast.dismiss(-1);
+        expect(getToasts()).toBe(before);
     });
 });
 

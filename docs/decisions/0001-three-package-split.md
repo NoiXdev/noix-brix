@@ -1,3 +1,5 @@
+> Amended by [0020](0020-core-has-no-framework.md): core no longer has Vue as an optional peer.
+
 # 0001 — Three packages, not one
 
 ## Context

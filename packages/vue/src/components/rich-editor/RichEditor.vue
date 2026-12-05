@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useUiLabels } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import Link from '@tiptap/extension-link';
 import StarterKit from '@tiptap/starter-kit';
 import { Editor, EditorContent } from '@tiptap/vue-3';

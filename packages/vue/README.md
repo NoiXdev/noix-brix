@@ -15,7 +15,11 @@ pnpm add @noix-dev/brix-vue @noix-dev/brix-core @noix-dev/brix-tokens
 ```
 
 All three: the components are drawn with the roles `@noix-dev/brix-tokens` binds and
-use `@noix-dev/brix-core` for appearance and labels.
+use `@noix-dev/brix-core` for appearance, the label contract and the toast store.
+
+`provideUiLabels`, `useUiLabels` and `useToasts` are exported from
+`@noix-dev/brix-vue`. They used to live in `@noix-dev/brix-core`; import them
+from here.
 
 ## Use
 

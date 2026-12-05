@@ -1,4 +1,5 @@
-import { GROUP_ORDER, ICONS, provideUiLabels } from '@noix-dev/brix-core';
+import { GROUP_ORDER, ICONS } from '@noix-dev/brix-core';
+import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';

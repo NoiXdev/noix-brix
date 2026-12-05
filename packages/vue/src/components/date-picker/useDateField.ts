@@ -1,5 +1,5 @@
 import { ref, watch, type Ref } from 'vue';
-import { useUiLabels } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import { registerDateField } from './dateFieldGuard';
 
 /**

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useUiLabels, type CropResult, type CropVariant } from '@noix-dev/brix-core';
+import { type CropResult, type CropVariant } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { Button } from '../button';
 import { FilePreview } from '../file-preview';

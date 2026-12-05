@@ -5,8 +5,8 @@ import {
     isEmptyAddress,
     joinAddress,
     POSTAL_ADDRESS_PARTS,
-    useUiLabels,
 } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import type { PostalAddress, PostalAddressPart } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 import { computed, ref, useId, watch } from 'vue';

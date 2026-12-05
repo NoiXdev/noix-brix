@@ -1,10 +1,6 @@
 import { enableAutoUnmount, mount, type VueWrapper } from '@vue/test-utils';
-import {
-    applyTableDensity,
-    applyThemeName,
-    initAppearance,
-    provideUiLabels,
-} from '@noix-dev/brix-core';
+import { applyTableDensity, applyThemeName, initAppearance } from '@noix-dev/brix-core';
+import { provideUiLabels } from '../../labels';
 import { defineComponent, h, nextTick } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AppearancePicker from './AppearancePicker.vue';

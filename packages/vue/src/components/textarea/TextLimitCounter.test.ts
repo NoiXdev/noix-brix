@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { provideUiLabels } from '@noix-dev/brix-core';
+import { provideUiLabels } from '../../labels';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 import TextLimitCounter from './TextLimitCounter.vue';

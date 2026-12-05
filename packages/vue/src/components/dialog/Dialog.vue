@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useUiLabels } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import { DialogClose, DialogDescription, DialogTitle } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import { onBeforeUnmount, useAttrs, useSlots, watch } from 'vue';

@@ -1,11 +1,6 @@
 <script setup lang="ts">
-import {
-    formatIsoDate,
-    isWithin,
-    maskDateTyping,
-    parseDateInput,
-    useUiLabels,
-} from '@noix-dev/brix-core';
+import { formatIsoDate, isWithin, maskDateTyping, parseDateInput } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import { useMediaQuery } from '@vueuse/core';
 import { ref, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';

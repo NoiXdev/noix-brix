@@ -7,27 +7,28 @@ and preferences get overruled by whoever is in a hurry.
 
 The repository's own files are the long version. These say _why_.
 
-| #                                                   | Decision                                                            |
-| --------------------------------------------------- | ------------------------------------------------------------------- |
-| [0001](0001-three-package-split.md)                 | Three packages, not one                                             |
-| [0002](0002-ship-source-not-a-build.md)             | Ship source, not a build                                            |
-| [0003](0003-token-contract-shape.md)                | The token contract: 71 roles, both modes, both dark preludes        |
-| [0004](0004-restate-derived-tokens.md)              | A derived token is restated in every rebinding block                |
-| [0005](0005-roles-over-ramp-rungs.md)               | Components name roles, never ramp rungs                             |
-| [0006](0006-contrast-gate.md)                       | A contrast gate with declared pairs, in CI                          |
-| [0007](0007-confidentiality-denylist.md)            | A two-tier denylist, checked in CI, with no escape hatch            |
-| [0008](0008-symbol-for-label-key.md)                | The label injection key comes from the global symbol registry       |
-| [0009](0009-where-source-lives.md)                  | `@source` lives in the package that owns the components             |
-| [0010](0010-relative-imports-no-alias.md)           | Relative internal imports, and no path alias anywhere               |
-| [0011](0011-release-gate.md)                        | The release runs the checks itself, and nothing ships unexercised   |
-| [0012](0012-density-is-a-user-preference.md)        | Density is a user preference, not a theme property                  |
-| [0013](0013-icons-as-slots.md)                      | Icons are drawn here, and changed through slots                     |
-| [0014](0014-subpath-exports-for-optional-peers.md)  | A second door for the families that carry a library                 |
-| [0015](0015-series-roles-for-categorical-charts.md) | One categorical series palette, every theme, gated in ΔEok          |
-| [0016](0016-syntax-roles-on-one-dark-surface.md)    | Eight syntax roles on one dark code surface, gated at 4.5:1         |
-| [0017](0017-application-state-enters-by-props.md)   | Application state enters a component by props, not a bundler global |
-| [0018](0018-stacking-order.md)                      | One stacking scale, recorded and pinned by a test over the sources  |
-| [0019](0019-namespaced-dom-attributes.md)           | Attributes brix puts on elements it does not own carry `data-brix-` |
+| #                                                   | Decision                                                                             |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [0001](0001-three-package-split.md)                 | Three packages, not one                                                              |
+| [0002](0002-ship-source-not-a-build.md)             | Ship source, not a build                                                             |
+| [0003](0003-token-contract-shape.md)                | The token contract: 71 roles, both modes, both dark preludes                         |
+| [0004](0004-restate-derived-tokens.md)              | A derived token is restated in every rebinding block                                 |
+| [0005](0005-roles-over-ramp-rungs.md)               | Components name roles, never ramp rungs                                              |
+| [0006](0006-contrast-gate.md)                       | A contrast gate with declared pairs, in CI                                           |
+| [0007](0007-confidentiality-denylist.md)            | A two-tier denylist, checked in CI, with no escape hatch                             |
+| [0008](0008-symbol-for-label-key.md)                | The label injection key comes from the global symbol registry                        |
+| [0009](0009-where-source-lives.md)                  | `@source` lives in the package that owns the components                              |
+| [0010](0010-relative-imports-no-alias.md)           | Relative internal imports, and no path alias anywhere                                |
+| [0011](0011-release-gate.md)                        | The release runs the checks itself, and nothing ships unexercised                    |
+| [0012](0012-density-is-a-user-preference.md)        | Density is a user preference, not a theme property                                   |
+| [0013](0013-icons-as-slots.md)                      | Icons are drawn here, and changed through slots                                      |
+| [0014](0014-subpath-exports-for-optional-peers.md)  | A second door for the families that carry a library                                  |
+| [0015](0015-series-roles-for-categorical-charts.md) | One categorical series palette, every theme, gated in ΔEok                           |
+| [0016](0016-syntax-roles-on-one-dark-surface.md)    | Eight syntax roles on one dark code surface, gated at 4.5:1                          |
+| [0017](0017-application-state-enters-by-props.md)   | Application state enters a component by props, not a bundler global                  |
+| [0018](0018-stacking-order.md)                      | One stacking scale, recorded and pinned by a test over the sources                   |
+| [0019](0019-namespaced-dom-attributes.md)           | Attributes brix puts on elements it does not own carry `data-brix-`                  |
+| [0020](0020-core-has-no-framework.md)               | Core has no framework peer; delivery of labels and toasts is the component package's |
 
 Adding one: next number, same four sections, a row here. Superseding one: leave the file,
 add a line at its top pointing at the new number. The numbers are stable; the files are not

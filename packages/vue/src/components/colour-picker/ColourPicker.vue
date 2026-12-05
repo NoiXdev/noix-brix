@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { PALETTE, normaliseHex, useUiLabels } from '@noix-dev/brix-core';
+import { PALETTE, normaliseHex } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import { computed, nextTick, ref, useAttrs, useId, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';

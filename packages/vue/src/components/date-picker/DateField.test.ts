@@ -1,4 +1,5 @@
-import { DEFAULT_UI_LABELS, maskDateTyping, provideUiLabels } from '@noix-dev/brix-core';
+import { DEFAULT_UI_LABELS, maskDateTyping } from '@noix-dev/brix-core';
+import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';

@@ -1,17 +1,22 @@
 # @noix-dev/brix-core
 
-The framework-free half of Brix, a small design system for Vue 3 and Tailwind
-CSS 4 applications. Two things, no dependencies:
+The framework-free half of Brix, a small design system for Tailwind CSS 4
+applications. Three things, no dependencies:
 
 - **Appearance.** Applies the four choices a user makes about how an interface
   looks — the named theme, the colour mode, and the two density axes — to
   `document.documentElement`, and remembers each one in `localStorage`.
 - **The label contract.** A typed set of interface strings an application fills
   with its own wording, with German and English catalogues to start from, so the
-  components carry no hard-coded text.
+  components carry no hard-coded text. `mergeUiLabels` lays an application's
+  wording over the defaults.
+- **The toast store.** `toast.success` and `toast.error` queue a message, and
+  `getToasts` and `subscribeToasts` let a component package draw them.
 
-Plain TypeScript, shipped as source. Vue is an optional peer dependency and is
-only needed for the label provider.
+Plain TypeScript, shipped as source, with no framework peer. Providing labels
+to a component tree and reading the toast queue are the job of the component
+package: `provideUiLabels`, `useUiLabels` and `useToasts` come from
+`@noix-dev/brix-vue`.
 
 ## Install
 

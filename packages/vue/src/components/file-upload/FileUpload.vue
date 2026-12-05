@@ -1,11 +1,6 @@
 <script setup lang="ts">
-import {
-    fileTooLarge,
-    formatLabel,
-    formatMegabytes,
-    MAX_UPLOAD_BYTES,
-    useUiLabels,
-} from '@noix-dev/brix-core';
+import { fileTooLarge, formatLabel, formatMegabytes, MAX_UPLOAD_BYTES } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import type { HTMLAttributes } from 'vue';
 import { computed, ref, useAttrs } from 'vue';
 import { cn } from '../../lib/cn';

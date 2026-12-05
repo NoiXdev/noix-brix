@@ -4,10 +4,10 @@ import {
     parseRangeInput,
     RANGE_PRESETS,
     rangePreset,
-    useUiLabels,
     type RangePresetKey,
     type UiLabels,
 } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import { useMediaQuery } from '@vueuse/core';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';

@@ -1,4 +1,5 @@
-import { DEFAULT_UI_LABELS, provideUiLabels } from '@noix-dev/brix-core';
+import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
+import { provideUiLabels } from '../../labels';
 import { mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest';

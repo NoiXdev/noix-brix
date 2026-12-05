@@ -7,13 +7,13 @@ import {
     formatLabel,
     mirrorRect,
     resolveSelection,
-    useUiLabels,
     type CropRect,
     type CropResult,
     type CropSelection,
     type CropVariant,
     type Quarter,
 } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import Cropper, { type CropperCanvas, type CropperImage, type CropperSelection } from 'cropperjs';
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { Button } from '../button';

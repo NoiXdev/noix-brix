@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { formatLabel, useUiLabels } from '@noix-dev/brix-core';
+import { formatLabel } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { textLimitState } from './textLimit';

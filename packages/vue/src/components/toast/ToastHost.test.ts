@@ -1,4 +1,5 @@
-import { TOAST_SUCCESS_MS, provideUiLabels, toast } from '@noix-dev/brix-core';
+import { TOAST_SUCCESS_MS, toast } from '@noix-dev/brix-core';
+import { provideUiLabels } from '../../labels';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick } from 'vue';

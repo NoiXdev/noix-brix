@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useUiLabels } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import { computed } from 'vue';
 import { IDLE_TIMER_ORANGE_MS, formatIdleRemaining } from '../../lib/sessionMonitor';
 

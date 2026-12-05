@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { TOAST_SUCCESS_MS, toast, useToasts, useUiLabels } from '@noix-dev/brix-core';
+import { TOAST_SUCCESS_MS, toast } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
+import { useToasts } from '../../toasts';
 import { onBeforeUnmount, resolveComponent, useAttrs, watch } from 'vue';
 import { CheckIcon, XIcon } from '../icon';
 import { TOAST_HOST_ATTRIBUTE } from '../dialog/toastHost';

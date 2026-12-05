@@ -12,8 +12,8 @@ import {
     asThemePreference,
     formatLabel,
     subscribeAppearance,
-    useUiLabels,
 } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import { computed, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';

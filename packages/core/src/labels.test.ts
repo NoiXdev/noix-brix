@@ -1,27 +1,10 @@
-import { mount } from '@vue/test-utils';
-import { computed, defineComponent, h, provide, ref } from 'vue';
-import { describe, expect, it, vi } from 'vitest';
-import {
-    DEFAULT_UI_LABELS,
-    formatLabel,
-    provideUiLabels,
-    useUiLabels,
-    type UiLabels,
-} from './labels';
-
-const Reader = defineComponent({
-    setup() {
-        const labels = useUiLabels();
-
-        return () => h('p', labels.value.updateReload + '|' + labels.value.dismiss);
-    },
-});
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_UI_LABELS, formatLabel, mergeUiLabels, type UiLabels } from './labels';
 
 describe('ui labels', () => {
-    it('returns the English defaults without a provider', () => {
-        const wrapper = mount(Reader);
-
-        expect(wrapper.text()).toBe('Reload|Dismiss notice');
+    it('ships the English defaults', () => {
+        expect(DEFAULT_UI_LABELS.updateReload).toBe('Reload');
+        expect(DEFAULT_UI_LABELS.dismiss).toBe('Dismiss notice');
         expect(DEFAULT_UI_LABELS.toastOpen).toBe('Open →');
         expect(DEFAULT_UI_LABELS.idleTimerMinutes).toBe('min');
         expect(DEFAULT_UI_LABELS.idleTimerSeconds).toBe('s');
@@ -32,35 +15,17 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.writeError).toBe('Something went wrong. Please try again.');
     });
 
-    it('overrides only the provided keys, and follows a reactive source', async () => {
-        const source = ref<Partial<UiLabels>>({ updateReload: 'Neu laden' });
-        const Parent = defineComponent({
-            setup() {
-                provideUiLabels(source);
-
-                return () => h(Reader);
-            },
-        });
-        const wrapper = mount(Parent);
-
-        expect(wrapper.text()).toBe('Neu laden|Dismiss notice');
-
-        source.value = { updateReload: 'Jetzt neu laden', dismiss: 'Schließen' };
-        await wrapper.vm.$nextTick();
-
-        expect(wrapper.text()).toBe('Jetzt neu laden|Schließen');
+    it('merges overrides over the defaults', () => {
+        expect(mergeUiLabels({ dismiss: 'Close it' }).dismiss).toBe('Close it');
+        expect(mergeUiLabels({}).tableEmpty).toBe(DEFAULT_UI_LABELS.tableEmpty);
     });
 
-    it('accepts a getter as the source', () => {
-        const Parent = defineComponent({
-            setup() {
-                provideUiLabels(() => ({ dismiss: 'Got it' }));
+    it('does not let an explicit undefined win over a default', () => {
+        expect(mergeUiLabels({ dismiss: undefined }).dismiss).toBe(DEFAULT_UI_LABELS.dismiss);
+    });
 
-                return () => h(Reader);
-            },
-        });
-
-        expect(mount(Parent).text()).toBe('Reload|Got it');
+    it('hands back the whole of the defaults when nothing is overridden', () => {
+        expect(mergeUiLabels({})).toEqual(DEFAULT_UI_LABELS);
     });
 
     it('ships the English pager copy as defaults', () => {
@@ -94,76 +59,12 @@ describe('ui labels', () => {
         });
     });
 
-    it('hands a consumer without a provider the whole of the defaults', () => {
-        let seen: UiLabels | undefined;
-        const Probe = defineComponent({
-            setup() {
-                seen = useUiLabels().value;
-
-                return () => h('p');
-            },
-        });
-        mount(Probe);
-
-        expect(seen).toEqual(DEFAULT_UI_LABELS);
-    });
-
     it('freezes the defaults so nobody can rewrite them for every consumer', () => {
         expect(Object.isFrozen(DEFAULT_UI_LABELS)).toBe(true);
         expect(() => {
             (DEFAULT_UI_LABELS as UiLabels).dismiss = 'hacked';
         }).toThrow(TypeError);
         expect(DEFAULT_UI_LABELS.dismiss).toBe('Dismiss notice');
-    });
-
-    it('follows a getter source when what it reads changes', async () => {
-        const word = ref('Got it');
-        const Parent = defineComponent({
-            setup() {
-                provideUiLabels(() => ({ dismiss: word.value }));
-
-                return () => h(Reader);
-            },
-        });
-        const wrapper = mount(Parent);
-        expect(wrapper.text()).toBe('Reload|Got it');
-
-        word.value = 'Okay';
-        await wrapper.vm.$nextTick();
-
-        expect(wrapper.text()).toBe('Reload|Okay');
-    });
-
-    it('keeps the default when a provided key is explicitly undefined', () => {
-        const Parent = defineComponent({
-            setup() {
-                provideUiLabels({ dismiss: undefined, updateReload: 'Refresh' });
-
-                return () => h(Reader);
-            },
-        });
-
-        expect(mount(Parent).text()).toBe('Refresh|Dismiss notice');
-    });
-
-    it('merges a nested provider against the defaults, not against its parent (deliberate)', () => {
-        const Inner = defineComponent({
-            setup() {
-                provideUiLabels({ dismiss: 'Inner' });
-
-                return () => h(Reader);
-            },
-        });
-        const Outer = defineComponent({
-            setup() {
-                provideUiLabels({ updateReload: 'Outer reload' });
-
-                return () => h(Inner);
-            },
-        });
-
-        // The outer override of updateReload is gone below the inner provider.
-        expect(mount(Outer).text()).toBe('Reload|Inner');
     });
 
     // UntilDatePicker's button text: the English default, and the German catalogue's wording.
@@ -229,44 +130,6 @@ describe('ui labels', () => {
 
     it('ships no German in the defaults', () => {
         expect(Object.values(DEFAULT_UI_LABELS).join(' ')).not.toMatch(/[äöüß]/i);
-    });
-});
-
-describe('the injection key', () => {
-    it('is the shared registry symbol, so a second copy of the package still finds the labels', async () => {
-        const Parent = defineComponent({
-            setup() {
-                // What another copy of this module would provide under.
-                provide(
-                    Symbol.for('noix.brix.ui-labels'),
-                    computed(() => ({ ...DEFAULT_UI_LABELS, dismiss: 'Provided elsewhere' })),
-                );
-
-                return () => h(Reader);
-            },
-        });
-
-        expect(mount(Parent).text()).toBe('Reload|Provided elsewhere');
-    });
-
-    // This holds only while Vitest externalises `vue`, so `resetModules` re-evaluates
-    // `./labels` but both copies share one Vue. If Vue were inlined, the reset would create a
-    // second Vue and `provide`/`inject` would fail outright: a false failure here, not a false
-    // pass, but worth knowing before debugging the key.
-    it('survives a fresh module instance: provided by one copy, read by another', async () => {
-        vi.resetModules();
-        const other = await import('./labels');
-        expect(other.useUiLabels).not.toBe(useUiLabels);
-
-        const Parent = defineComponent({
-            setup() {
-                other.provideUiLabels({ dismiss: 'From the other copy' });
-
-                return () => h(Reader);
-            },
-        });
-
-        expect(mount(Parent).text()).toBe('Reload|From the other copy');
     });
 });
 

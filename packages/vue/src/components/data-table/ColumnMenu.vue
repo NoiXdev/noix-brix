@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { formatLabel, useUiLabels } from '@noix-dev/brix-core';
+import { formatLabel } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
 import { computed, ref, useId, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { movePanelFocus } from '../../lib/panelFocus';

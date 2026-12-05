@@ -706,7 +706,8 @@ them resolves to nothing.
 
 ### 7. The label injection key is `Symbol.for`, deliberately
 
-`packages/core/src/labels.ts` takes the key from the global symbol registry. The contract
+`packages/vue/src/labels.ts` takes the key from the global symbol registry (core holds the
+label contract and `mergeUiLabels`, and no framework; ADR 0020). The contract
 only works if the provider and the consumer — which live in different packages — hold the
 same key. If the dependency tree ever resolves two copies of the package (two versions
 hoisted differently, a `link:` beside a registry install), a module-level `Symbol()` gives
