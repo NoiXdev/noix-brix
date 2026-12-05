@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useUiLabels, type CropResult, type CropVariant } from '@noix/brix-core';
+import { useUiLabels, type CropResult, type CropVariant } from '@noix-dev/brix-core';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { Button } from '../button';
 import { FilePreview } from '../file-preview';
@@ -14,7 +14,7 @@ import { ImageCropDialog, type ImageCropDialogLabels } from '../image-crop-dialo
  *
  * **THE DOOR.** It statically imports the crop dialog, which carries `cropperjs`, an optional
  * peer, so it is behind a subpath too (ADR 0014, amended): import it from
- * `@noix/brix-vue/image-upload`, and install `cropperjs` (`^2.3.1`) beside it.
+ * `@noix-dev/brix-vue/image-upload`, and install `cropperjs` (`^2.3.1`) beside it.
  *
  * FLOW. A picked image opens the dialog on an object URL this component creates and revokes.
  * A PDF goes through `convertPdf` first (the consumer owns the rendering) and the converted

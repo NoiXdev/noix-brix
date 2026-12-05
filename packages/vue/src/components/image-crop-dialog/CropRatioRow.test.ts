@@ -1,5 +1,5 @@
-import type { CropRatio } from '@noix/brix-core';
-import { formatLabel } from '@noix/brix-core';
+import type { CropRatio } from '@noix-dev/brix-core';
+import { formatLabel } from '@noix-dev/brix-core';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import CropRatioRow from './CropRatioRow.vue';

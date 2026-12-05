@@ -1,6 +1,6 @@
 import type { ChartData, ChartOptions } from 'chart.js';
 import { Chart } from 'chart.js';
-import { applyTheme } from '@noix/brix-core';
+import { applyTheme } from '@noix-dev/brix-core';
 import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSSRApp, h, nextTick } from 'vue';
@@ -11,8 +11,8 @@ import StackedBarChart from './StackedBarChart.vue';
 // See BarChart.test.ts: `Bar` is replaced and the colour strings handed to chart.js are asserted.
 // The real `subscribeAppearance`, wrapped so a test can see which subscriptions are still live.
 const { listening } = vi.hoisted(() => ({ listening: new Set<() => void>() }));
-vi.mock('@noix/brix-core', async (importOriginal) => {
-    const real = await importOriginal<typeof import('@noix/brix-core')>();
+vi.mock('@noix-dev/brix-core', async (importOriginal) => {
+    const real = await importOriginal<typeof import('@noix-dev/brix-core')>();
     return {
         ...real,
         subscribeAppearance: (listener: () => void) => {

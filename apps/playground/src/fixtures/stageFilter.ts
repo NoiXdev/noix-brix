@@ -1,4 +1,4 @@
-import type { FilterCheckOption } from '@noix/brix-vue';
+import type { FilterCheckOption } from '@noix-dev/brix-vue';
 import { type JobStage, repairJobs, stageLabels } from './workshop';
 
 /**

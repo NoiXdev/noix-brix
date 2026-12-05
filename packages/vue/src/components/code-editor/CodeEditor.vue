@@ -10,7 +10,7 @@ import { cn } from '../../lib/cn';
  * bracket matching and highlighting, two-way bound to `modelValue`.
  *
  * **THE DOOR.** This family carries the editor library as optional peer dependencies, so it is
- * not on the root barrel (ADR 0014): import it from `@noix/brix-vue/code-editor`, and install
+ * not on the root barrel (ADR 0014): import it from `@noix-dev/brix-vue/code-editor`, and install
  * `codemirror`, `@codemirror/state`, `@codemirror/view`, `@codemirror/language` and
  * `@lezer/highlight` beside it. A consumer who never renders an editor installs none of them.
  *

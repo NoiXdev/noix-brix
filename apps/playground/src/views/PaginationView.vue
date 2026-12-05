@@ -11,8 +11,8 @@ import {
     TableHead,
     TableHeader,
     TableRow,
-} from '@noix/brix-vue';
-import { SHOW_ALL_LIMIT, type PerPageChoice } from '@noix/brix-core';
+} from '@noix-dev/brix-vue';
+import { SHOW_ALL_LIMIT, type PerPageChoice } from '@noix-dev/brix-core';
 import { computed, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@noix/brix-vue';
+import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@noix-dev/brix-vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import DemoPage from '../components/DemoPage.vue';
 import { devView } from '../lib/devView';

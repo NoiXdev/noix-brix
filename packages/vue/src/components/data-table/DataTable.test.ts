@@ -1,7 +1,7 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { type Component, defineComponent, h } from 'vue';
-import { DEFAULT_UI_LABELS, provideUiLabels } from '@noix/brix-core';
+import { DEFAULT_UI_LABELS, provideUiLabels } from '@noix-dev/brix-core';
 import DataTable from './DataTable.vue';
 import SortableHead from './SortableHead.vue';
 import type { DataTableColumn, TableSort } from './types';

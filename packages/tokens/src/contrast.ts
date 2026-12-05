@@ -1,7 +1,7 @@
 /**
  * The colour maths behind the contrast gate and the playground's own measuring: enough of
  * CSS Color to turn the values a theme writes, and the values a browser answers with, into a
- * WCAG contrast ratio, and nothing more. It is shipped source (`@noix/brix-tokens/contrast`)
+ * WCAG contrast ratio, and nothing more. It is shipped source (`@noix-dev/brix-tokens/contrast`)
  * so that the gate in `tests/` and the playground read colour with one instrument rather than
  * two that can drift apart.
  *

@@ -1,4 +1,4 @@
-import { provideUiLabels } from '@noix/brix-core';
+import { provideUiLabels } from '@noix-dev/brix-core';
 import { mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';

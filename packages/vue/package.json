@@ -1,5 +1,5 @@
 {
-  "name": "@noix/brix-vue",
+  "name": "@noix-dev/brix-vue",
   "version": "0.0.0",
   "description": "Brix components: Vue 3 single-file components built on the token contract, shipped as source with their Tailwind source declaration",
   "type": "module",
@@ -31,8 +31,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@noix/brix-core": "workspace:*",
-    "@noix/brix-tokens": "workspace:*",
+    "@noix-dev/brix-core": "workspace:*",
+    "@noix-dev/brix-tokens": "workspace:*",
     "@vueuse/core": "^14.4.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

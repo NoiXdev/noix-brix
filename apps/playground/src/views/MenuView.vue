@@ -16,7 +16,7 @@ import {
     MenuTrigger,
     menuItemHintClass,
     menuLabelClass,
-} from '@noix/brix-vue';
+} from '@noix-dev/brix-vue';
 import { computed, nextTick, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -482,7 +482,7 @@ const openStates: OpenState[] = [
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
                 ><code>import { MenuRoot, MenuTrigger, MenuContent, MenuItem, MenuSub,
-         MenuSubTrigger, MenuSubContent, MenuCheckboxItem } from '@noix/brix-vue';
+         MenuSubTrigger, MenuSubContent, MenuCheckboxItem } from '@noix-dev/brix-vue';
 
 &lt;MenuRoot&gt;
   &lt;MenuTrigger as-child&gt;&lt;button type="button"&gt;Actions&lt;/button&gt;&lt;/MenuTrigger&gt;

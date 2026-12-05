@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, FormField, Input, PopoverPanel } from '@noix/brix-vue';
+import { Button, FormField, Input, PopoverPanel } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -155,7 +155,7 @@ const openStates: OpenState[] = [
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-                ><code>import { PopoverPanel } from '@noix/brix-vue';
+                ><code>import { PopoverPanel } from '@noix-dev/brix-vue';
 
 &lt;PopoverPanel v-model:open="open"&gt;
   &lt;template #trigger&gt;&lt;button type="button"&gt;Actions&lt;/button&gt;&lt;/template&gt;

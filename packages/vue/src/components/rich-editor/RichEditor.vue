@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useUiLabels } from '@noix/brix-core';
+import { useUiLabels } from '@noix-dev/brix-core';
 import Link from '@tiptap/extension-link';
 import StarterKit from '@tiptap/starter-kit';
 import { Editor, EditorContent } from '@tiptap/vue-3';
@@ -15,7 +15,7 @@ import RichEditorLinkDialog from './RichEditorLinkDialog.vue';
  * `modelValue` as HTML.
  *
  * **THE DOOR.** This family carries the editor library as optional peer dependencies, so it is
- * not on the root barrel (ADR 0014): import it from `@noix/brix-vue/rich-editor`, and install
+ * not on the root barrel (ADR 0014): import it from `@noix-dev/brix-vue/rich-editor`, and install
  * `@tiptap/vue-3`, `@tiptap/starter-kit` and `@tiptap/extension-link` beside it. A consumer who
  * never renders an editor installs none of them.
  *

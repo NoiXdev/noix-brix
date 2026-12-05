@@ -7,7 +7,7 @@ import {
     useUiLabels,
     type RangePresetKey,
     type UiLabels,
-} from '@noix/brix-core';
+} from '@noix-dev/brix-core';
 import { useMediaQuery } from '@vueuse/core';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
@@ -26,7 +26,7 @@ import { useDateField } from '../date-picker/useDateField';
  * commits that start alone. Nothing is committed on the first click, so a filter does not
  * reload on a half-finished choice, and a commit equal to the current range emits nothing.
  *
- * Imported from `@noix/brix-vue/date-range-picker`, and not through the root barrel: it draws the
+ * Imported from `@noix-dev/brix-vue/date-range-picker`, and not through the root barrel: it draws the
  * calendar, which carries `@internationalized/date` (ADR 0014).
  *
  * Hidden default: when `document.documentElement.lang` is empty, the calendar panel falls back

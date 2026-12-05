@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useUiLabels } from '@noix/brix-core';
+import { useUiLabels } from '@noix-dev/brix-core';
 import { computed } from 'vue';
 import { cn } from '../../lib/cn';
 import {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, FileUpload, FormField } from '@noix/brix-vue';
+import { Button, FileUpload, FormField } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -183,7 +183,7 @@ const openStates: OpenState[] = [
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-                ><code>import { FileUpload } from '@noix/brix-vue';
+                ><code>import { FileUpload } from '@noix-dev/brix-vue';
 
 &lt;FileUpload accept="application/pdf" :max-bytes="5_000_000" @select="attach" /&gt;
 

@@ -12,7 +12,7 @@ import {
     Input,
     type DialogEdge,
     type DialogSize,
-} from '@noix/brix-vue';
+} from '@noix-dev/brix-vue';
 import { nextTick, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';

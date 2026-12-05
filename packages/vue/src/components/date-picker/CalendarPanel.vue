@@ -18,7 +18,7 @@ import {
     CalendarPrev,
     CalendarRoot,
 } from 'reka-ui';
-import { isWithin, useUiLabels } from '@noix/brix-core';
+import { isWithin, useUiLabels } from '@noix-dev/brix-core';
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { ChevronLeftIcon, ChevronRightIcon } from '../icon';

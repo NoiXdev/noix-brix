@@ -11,7 +11,7 @@ import {
     TableHeader,
     TableRow,
     type RowAction,
-} from '@noix/brix-vue';
+} from '@noix-dev/brix-vue';
 import { h, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';

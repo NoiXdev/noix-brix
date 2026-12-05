@@ -105,7 +105,7 @@ jobs:
       # Dependencies first: the components package is installed with the
       # logic package resolved from the registry, so that one has to be
       # there already.
-      packages: '@noix/brix-tokens @noix/brix-core @noix/brix-vue'
+      packages: '@noix-dev/brix-tokens @noix-dev/brix-core @noix-dev/brix-vue'
       # These three are meant for anyone to install. The shared workflow
       # defaults to `restricted` because the products that called it first were
       # private packages in a paid organisation, and a scoped package published

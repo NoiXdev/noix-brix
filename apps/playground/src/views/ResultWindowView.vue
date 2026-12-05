@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Keycap, ResultWindow, type ResultSection } from '@noix/brix-vue';
+import { Button, Keycap, ResultWindow, type ResultSection } from '@noix-dev/brix-vue';
 import { nextTick, ref, watch } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';

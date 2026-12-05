@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { provideUiLabels } from '@noix/brix-core';
+import { provideUiLabels } from '@noix-dev/brix-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 import Combobox from '../combobox/Combobox.vue';

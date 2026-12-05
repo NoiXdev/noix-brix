@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { FormField, Input, Label } from '@noix/brix-vue';
-import { RichEditor } from '@noix/brix-vue/rich-editor';
+import { FormField, Input, Label } from '@noix-dev/brix-vue';
+import { RichEditor } from '@noix-dev/brix-vue/rich-editor';
 import { nextTick, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -203,7 +203,7 @@ const openStates: OpenState[] = [
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-                ><code>import { RichEditor } from '@noix/brix-vue/rich-editor';
+                ><code>import { RichEditor } from '@noix-dev/brix-vue/rich-editor';
 
 &lt;RichEditor v-model="notes" /&gt;</code></pre>
             </DemoBlock>

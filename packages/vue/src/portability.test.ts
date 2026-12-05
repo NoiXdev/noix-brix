@@ -277,7 +277,7 @@ describe('Tailwind source declaration', () => {
     // class that only a component of this package uses never compiles for a consumer
     // unless the package declares its own sources. The declaration lives here, next to
     // the components, and names them relative to itself: that one path is correct both
-    // in this workspace and under `node_modules/@noix/brix-vue`, which is why it cannot sit
+    // in this workspace and under `node_modules/@noix-dev/brix-vue`, which is why it cannot sit
     // in the tokens package instead.
     it('declares the component tree relative to the stylesheet itself', () => {
         expect(read('src/styles.css')).toMatch(/@source '\.\/components';/);

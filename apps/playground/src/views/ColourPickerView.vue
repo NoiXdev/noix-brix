@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, ColourPicker } from '@noix/brix-vue';
+import { Button, ColourPicker } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -127,12 +127,12 @@ const openStates: OpenState[] = [
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-                ><code>import { ColourPicker } from '@noix/brix-vue';
+                ><code>import { ColourPicker } from '@noix-dev/brix-vue';
 
 &lt;ColourPicker v-model="colour" label="Accent" /&gt;
 
 The model is `#RRGGBB` upper-case, or an empty string. The button is named
-"Choose a colour, &lt;label&gt;". The palette is `PALETTE` in `@noix/brix-core`.
+"Choose a colour, &lt;label&gt;". The palette is `PALETTE` in `@noix-dev/brix-core`.
 It is on the root barrel: no subpath is needed.</code></pre>
             </DemoBlock>
         </template>

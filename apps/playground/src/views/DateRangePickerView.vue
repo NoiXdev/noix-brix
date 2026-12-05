@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Button, FormField } from '@noix/brix-vue';
-import { DateRangePicker } from '@noix/brix-vue/date-range-picker';
+import { Button, FormField } from '@noix-dev/brix-vue';
+import { DateRangePicker } from '@noix-dev/brix-vue/date-range-picker';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -186,7 +186,7 @@ const openStates: OpenState[] = [
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-                ><code>import { DateRangePicker } from '@noix/brix-vue/date-range-picker';
+                ><code>import { DateRangePicker } from '@noix-dev/brix-vue/date-range-picker';
 
 &lt;DateRangePicker v-model:from="from" v-model:to="to" /&gt;
 

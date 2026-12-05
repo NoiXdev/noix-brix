@@ -5,7 +5,7 @@ import {
     formatMegabytes,
     MAX_UPLOAD_BYTES,
     useUiLabels,
-} from '@noix/brix-core';
+} from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 import { computed, ref, useAttrs } from 'vue';
 import { cn } from '../../lib/cn';

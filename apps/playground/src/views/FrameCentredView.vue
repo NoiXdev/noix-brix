@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Badge, FrameCentred, SegmentedChoice, Switch } from '@noix/brix-vue';
+import { Badge, FrameCentred, SegmentedChoice, Switch } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import { repairJobs, stageLabels, stageTones } from '../fixtures/workshop';
 

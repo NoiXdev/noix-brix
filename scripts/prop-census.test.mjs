@@ -408,7 +408,7 @@ describe('propCensus, what the output must not overstate', () => {
     it('counts the occurrences it could not attribute, per family and in the totals', () => {
         const root = variant({
             [`${VIEWS}/ChipView.vue`]:
-                '<script setup lang="ts">\nimport { Chip as C } from \'@noix/brix-vue\';\n</script>\n<template><FamilyPage family="chip"><Chip v-bind="props" /><component :is="which" /></FamilyPage></template>\n',
+                '<script setup lang="ts">\nimport { Chip as C } from \'@noix-dev/brix-vue\';\n</script>\n<template><FamilyPage family="chip"><Chip v-bind="props" /><component :is="which" /></FamilyPage></template>\n',
         });
         const census = propCensus(root);
         assert.deepEqual(census['chip'].unattributed, {

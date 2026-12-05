@@ -1,4 +1,4 @@
-import type { CommentLevel, CommentNode, Tone } from '@noix/brix-vue';
+import type { CommentLevel, CommentNode, Tone } from '@noix-dev/brix-vue';
 
 /**
  * One invented world for every demo screen: a bicycle workshop, its customers, the repair

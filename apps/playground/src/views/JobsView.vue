@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Badge, Button, Card, CardFooter, Input } from '@noix/brix-vue';
+import { Badge, Button, Card, CardFooter, Input } from '@noix-dev/brix-vue';
 import { computed, ref } from 'vue';
 import type { JobStage } from '../fixtures/workshop';
 import { customerOf, repairJobs, stageLabels, stageTones } from '../fixtures/workshop';

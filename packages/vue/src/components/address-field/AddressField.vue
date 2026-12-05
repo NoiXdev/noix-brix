@@ -6,8 +6,8 @@ import {
     joinAddress,
     POSTAL_ADDRESS_PARTS,
     useUiLabels,
-} from '@noix/brix-core';
-import type { PostalAddress, PostalAddressPart } from '@noix/brix-core';
+} from '@noix-dev/brix-core';
+import type { PostalAddress, PostalAddressPart } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 import { computed, ref, useId, watch } from 'vue';
 import { cn } from '../../lib/cn';

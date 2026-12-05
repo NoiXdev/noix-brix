@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Chip } from '@noix/brix-vue';
+import { Chip } from '@noix-dev/brix-vue';
 </script>
 
 <template>

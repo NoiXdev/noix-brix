@@ -1,4 +1,4 @@
-import type { Build } from '@noix/brix-core';
+import type { Build } from '@noix-dev/brix-core';
 import { readonly, ref, type Ref } from 'vue';
 
 /** How often a running app asks whether a newer build was deployed. */
@@ -45,7 +45,7 @@ function keyOf(build: Build | null): string {
  * `fetchVersion` is required and has no default. The upstream's default fetched a version file
  * from a path the bundler supplies, which is the one part of it that belonged to an application
  * and not to a design system, and a default that works under one bundler is worse than none.
- * What a fetcher returns is a `Build` or null; `parseBuild` from `@noix/brix-core` turns an
+ * What a fetcher returns is a `Build` or null; `parseBuild` from `@noix-dev/brix-core` turns an
  * untrusted body into one, and a host that lacks the file answers with its index document, which
  * `parseBuild` refuses.
  *

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { html } from '@codemirror/lang-html';
-import { FormField, Input, Label } from '@noix/brix-vue';
-import { CodeEditor } from '@noix/brix-vue/code-editor';
+import { FormField, Input, Label } from '@noix-dev/brix-vue';
+import { CodeEditor } from '@noix-dev/brix-vue/code-editor';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -25,7 +25,7 @@ import FamilyPage from '../components/FamilyPage.vue';
  * The plain text inside the elements is unstyled on purpose — it takes `--code-foreground`,
  * which is the ninth thing on the screen every syntax colour is told apart from first.
  *
- * The grammar is the PAGE's, not the package's: `@noix/brix-vue/code-editor` ships none, which is
+ * The grammar is the PAGE's, not the package's: `@noix-dev/brix-vue/code-editor` ships none, which is
  * why this view imports one and the component takes it through `extensions`.
  */
 const jobSheet = ref(
@@ -186,7 +186,7 @@ function fieldAttributes(id: string, describedBy: string | undefined): Record<st
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-                ><code>import { CodeEditor } from '@noix/brix-vue/code-editor';
+                ><code>import { CodeEditor } from '@noix-dev/brix-vue/code-editor';
 import { html } from '@codemirror/lang-html';
 
 &lt;CodeEditor v-model="template" :extensions="[html()]" min-height="260px" /&gt;</code></pre>

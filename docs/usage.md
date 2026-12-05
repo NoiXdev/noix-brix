@@ -7,22 +7,22 @@ accent sets and density are set. For installation and a three-line start, see th
 ## Import components
 
 ```ts
-import { Button, Dialog, Tabs } from '@noix/brix-vue';
+import { Button, Dialog, Tabs } from '@noix-dev/brix-vue';
 ```
 
 Three components are **not** in that barrel, because they draw a calendar and the
 calendar needs a third-party library. Import each from its own path:
 
 ```ts
-import { DatePicker } from '@noix/brix-vue/date-picker';
-import { DateRangePicker } from '@noix/brix-vue/date-range-picker';
-import { DateTimePicker } from '@noix/brix-vue/date-time-picker';
+import { DatePicker } from '@noix-dev/brix-vue/date-picker';
+import { DateRangePicker } from '@noix-dev/brix-vue/date-range-picker';
+import { DateTimePicker } from '@noix-dev/brix-vue/date-time-picker';
 ```
 
-`@internationalized/date` is an optional peer dependency of `@noix/brix-vue`. If you
+`@internationalized/date` is an optional peer dependency of `@noix-dev/brix-vue`. If you
 render one of the three date fields, install it yourself
 (`pnpm add @internationalized/date`): the three subpaths rely on you declaring it.
-No other module of `@noix/brix-vue` imports it. It is nonetheless present in your
+No other module of `@noix-dev/brix-vue` imports it. It is nonetheless present in your
 dependency tree when you declare nothing, transitively through `reka-ui`, which the
 rest of the components use, so do not read "optional" as "absent".
 
@@ -30,12 +30,12 @@ Two more are behind their own paths, because they crop an image and the cropper 
 third-party library: the crop dialog, and the image field built on it.
 
 ```ts
-import { ImageCropDialog } from '@noix/brix-vue/image-crop-dialog';
-import { ImageUpload } from '@noix/brix-vue/image-upload';
+import { ImageCropDialog } from '@noix-dev/brix-vue/image-crop-dialog';
+import { ImageUpload } from '@noix-dev/brix-vue/image-upload';
 ```
 
-`cropperjs` (`^2.3.1`) is an optional peer dependency of `@noix/brix-vue`. If you render
-either, install it yourself (`pnpm add cropperjs`). Nothing else in `@noix/brix-vue` imports
+`cropperjs` (`^2.3.1`) is an optional peer dependency of `@noix-dev/brix-vue`. If you render
+either, install it yourself (`pnpm add cropperjs`). Nothing else in `@noix-dev/brix-vue` imports
 it, and unless you ask for it nothing in your dependency tree does either, so an
 application that never imports those two paths installs and builds without it.
 `FileUpload`, the plain file dropzone, needs no library and is in the root barrel.
@@ -61,9 +61,9 @@ than these three lines — **all three in the same CSS file**:
 
 ```css
 /* src/app.css — one file, imported once from your entry point */
-@import '@noix/brix-tokens';
-@import '@noix/brix-tokens/themes/kingfisher.css';
-@import '@noix/brix-vue/styles.css';
+@import '@noix-dev/brix-tokens';
+@import '@noix-dev/brix-tokens/themes/kingfisher.css';
+@import '@noix-dev/brix-vue/styles.css';
 ```
 
 The third line is only needed if you use the components, and it is what makes
@@ -72,7 +72,7 @@ there, so a class that only a Brix component uses would never reach your
 stylesheet. Leave the line out and the components come up part-styled, with no
 error anywhere to say why.
 
-**One file, not three imports.** `@noix/brix-vue/styles.css` carries no
+**One file, not three imports.** `@noix-dev/brix-vue/styles.css` carries no
 `@import 'tailwindcss'` of its own — it only tells Tailwind where the components
 are, and it can only tell the Tailwind root it is imported into. Import the three
 files separately from your JavaScript entry point and each becomes its own root:
@@ -114,7 +114,7 @@ Density is a user preference and never part of a theme. Table density uses
 root element, and the value `normal` sets no attribute at all.
 
 A theme names a font family in `--font-sans`; delivering it stays the
-application's choice. For the shortcut, `@import '@noix/brix-tokens/fonts.css'`
+application's choice. For the shortcut, `@import '@noix-dev/brix-tokens/fonts.css'`
 fetches the family the shipped themes name — the main stylesheet never reaches
 the network on its own.
 
@@ -161,8 +161,8 @@ for.
 - The role list lives in `src/contract.json` and the theme index in
   `src/themes/registry.json`. Both files are inside the installed package on
   disk, so you can read them — but neither is an `exports` subpath, so
-  `import '@noix/brix-tokens/src/contract.json'` fails with
-  `ERR_PACKAGE_PATH_NOT_EXPORTED`. Resolving `@noix/brix-tokens/package.json`
+  `import '@noix-dev/brix-tokens/src/contract.json'` fails with
+  `ERR_PACKAGE_PATH_NOT_EXPORTED`. Resolving `@noix-dev/brix-tokens/package.json`
   and joining the path works today and is not a supported interface.
 - `pnpm theme:check` is this repository's own script. The suite behind it is not
   in the published package, so there is nothing to run against your theme.

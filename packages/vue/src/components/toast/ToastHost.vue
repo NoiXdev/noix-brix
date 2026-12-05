@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { TOAST_SUCCESS_MS, toast, useToasts, useUiLabels } from '@noix/brix-core';
+import { TOAST_SUCCESS_MS, toast, useToasts, useUiLabels } from '@noix-dev/brix-core';
 import { onBeforeUnmount, resolveComponent, useAttrs, watch } from 'vue';
 import { CheckIcon, XIcon } from '../icon';
 import { TOAST_HOST_ATTRIBUTE } from '../dialog/toastHost';
@@ -9,7 +9,7 @@ import { type ClassValue, cn } from '../../lib/cn';
  * The one toast stack of an app, top-right, newest on top. Successes close by themselves
  * (paused while the pointer is on one or focus is inside one, so a keyboard user's link or close
  * button does not expire under them); errors stay until closed. Nothing here takes focus. The queue every
- * caller drives is `toast` from `@noix/brix-core`; this is the one component that draws it.
+ * caller drives is `toast` from `@noix-dev/brix-core`; this is the one component that draws it.
  *
  * **A success that carries a link also stays until it is closed.** See `arm` for why: the
  * viewport is teleported to `body`, so the link is one of the last tab stops on the page, and a

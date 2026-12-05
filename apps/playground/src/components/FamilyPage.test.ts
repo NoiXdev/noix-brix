@@ -3,8 +3,8 @@ import { resolve } from 'node:path';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { h } from 'vue';
-import { FormField } from '@noix/brix-vue';
-import { applyThemeName } from '@noix/brix-core';
+import { FormField } from '@noix-dev/brix-vue';
+import { applyThemeName } from '@noix-dev/brix-core';
 import {
     type OpenState,
     SETTLE_CUSHION_MS,
@@ -170,7 +170,7 @@ describe('the family page', () => {
                 ...facts,
                 pagination: {
                     ...base,
-                    deps: ['@noix/brix-core', 'reka-ui'],
+                    deps: ['@noix-dev/brix-core', 'reka-ui'],
                     composes: {
                         widget: {
                             deps: ['@vueuse/core', 'reka-ui'],
@@ -195,7 +195,7 @@ describe('the family page', () => {
             .find('dd')
             .text();
         vi.doUnmock('../facts.generated.json');
-        expect(cell).toContain('@noix/brix-core');
+        expect(cell).toContain('@noix-dev/brix-core');
         expect(cell).toContain('@vueuse/core (via widget)');
         // Imported directly as well as through the directory: named once, plainly.
         expect(cell).toContain('reka-ui');

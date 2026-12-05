@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Button, Dropdown } from '@noix/brix-vue';
-import type { DropdownItem } from '@noix/brix-vue';
+import { Button, Dropdown } from '@noix-dev/brix-vue';
+import type { DropdownItem } from '@noix-dev/brix-vue';
 import { computed, nextTick, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -350,7 +350,7 @@ const openStates: OpenState[] = [
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-                ><code>import { Dropdown, type DropdownItem } from '@noix/brix-vue';
+                ><code>import { Dropdown, type DropdownItem } from '@noix-dev/brix-vue';
 
 const items: DropdownItem[] = [
   { kind: 'action', label: 'Rename', hint: 'F2', handler: rename },

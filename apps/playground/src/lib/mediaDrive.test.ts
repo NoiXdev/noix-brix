@@ -1,4 +1,4 @@
-import { FileUpload } from '@noix/brix-vue';
+import { FileUpload } from '@noix-dev/brix-vue';
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, test } from 'vitest';
 import { appears, dropFiles, dropzoneIn, fileOf, need } from './mediaDrive';

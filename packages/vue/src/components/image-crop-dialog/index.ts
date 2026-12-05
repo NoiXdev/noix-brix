@@ -2,7 +2,7 @@ export { default as ImageCropDialog } from './ImageCropDialog.vue';
 export type { ImageCropDialogLabels } from './ImageCropDialog.vue';
 // The crop types beside the component that takes them, as the spec asks: a caller who already
 // imports the dialog should not have to reach into a second package to type the `variants` it is
-// given and the `crops` it hands back. TYPES ONLY, and the geometry stays in `@noix/brix-core`: a
+// given and the `crops` it hands back. TYPES ONLY, and the geometry stays in `@noix-dev/brix-core`: a
 // type is erased at build time, while a function imported through this door would drag `cropperjs`
 // into a consumer that renders no cropper — which is the reason the door exists. It opens no new
 // one either, so ADR 0014's list is still eight.
@@ -13,4 +13,4 @@ export type {
     CropSelection,
     CropVariant,
     Quarter,
-} from '@noix/brix-core';
+} from '@noix-dev/brix-core';

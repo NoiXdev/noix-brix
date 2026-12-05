@@ -13,7 +13,7 @@ import { tags } from '@lezer/highlight';
  *
  * **That is a narrower claim than `SERIES_ROLES` makes, and the difference is the door, not this
  * module.** `SERIES_ROLES` reaches nothing but a workspace package, so a consumer can read the
- * five names with no charting library installed. Anything imported from `@noix/brix-vue/code-editor`
+ * five names with no charting library installed. Anything imported from `@noix-dev/brix-vue/code-editor`
  * arrives through an entry point that also exports `syntaxHighlighting`, which reaches
  * `@codemirror/language` — so the names come with the editor's optional peers whatever module
  * they are declared in, and moving them to a library-free file of their own would not change it.

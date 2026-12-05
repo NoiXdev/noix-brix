@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatLabel, useUiLabels } from '@noix/brix-core';
+import { formatLabel, useUiLabels } from '@noix-dev/brix-core';
 import { computed, ref, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
@@ -20,7 +20,7 @@ import {
  * The box a comment is written in: the editor, a footer carrying who will be able to read it, and
  * the one button that posts it.
  *
- * **It ships behind its own door, `@noix/brix-vue/comment-composer`, and the message and the thread
+ * **It ships behind its own door, `@noix-dev/brix-vue/comment-composer`, and the message and the thread
  * do not.** It renders `RichEditor`, which carries three tiptap packages as optional peers, and
  * `pnpm proof` fails any module of the root barrel whose graph reaches that family (ADR 0014). So
  * this is a red gate, not a preference. The alternative — taking the editor through a slot — was

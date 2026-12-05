@@ -96,7 +96,7 @@ Things that would make this a failure even if every component compiled:
 
 ## What exists today, measured
 
-brix: 57 families, 56,809 lines, counted as `scripts/family-facts.mjs` counts them:
+brix: 57 families, 56,814 lines, counted as `scripts/family-facts.mjs` counts them:
 newlines in every file of a family's directory, tests included — `address-field`, `appearance-picker`, `autofill`, `badge`, `build-stamp`, `button`, `card`, `chart`, `checkbox`,
 `code-editor`, `colour-picker`, `combobox`, `comments`, `confirm-dialog`, `containers`, `data-table`, `date-picker`, `date-range-picker`, `date-time-picker`, `dialog`, `dropdown`, `file-preview`, `file-upload`, `filter-check-menu`, `form-field`, `frames`, `icon-picker`, `image-crop-dialog`, `image-upload`, `input`, `keycap`, `label`,
 `menu`, `morph-select`, `nav`, `notification-list`, `pagination`, `pin-field`, `popover-panel`, `rating`, `record-avatar`, `result-window`, `rich-editor`, `row-actions`, `search-select`,
@@ -247,7 +247,7 @@ Five families carry a library brix does not have today:
 
 The decision was **optional `peerDependencies`**, so a consumer who never renders
 an editor never installs one. The builder check found that this cannot work as
-the package stands, and it is right: `@noix/brix-vue` exports exactly `.`,
+the package stands, and it is right: `@noix-dev/brix-vue` exports exactly `.`,
 `./styles.css` and `./package.json`, every one of those libraries is a static
 top-level import, and the root barrel re-exports everything. A consumer's bundler
 therefore reaches `cropperjs` whether they render a cropper or not, and a missing
@@ -256,21 +256,21 @@ optional peer is a build failure rather than an absent component.
 **Decision — per-family subpath exports for the library-bearing families, and
 only those.** The 38 families that neither carry an optional peer nor import a family that does keep the root
 barrel (46 in the catalogue, less these eight), so
-`import { Button } from '@noix/brix-vue'` is unchanged. The eight that sit behind a
+`import { Button } from '@noix-dev/brix-vue'` is unchanged. The eight that sit behind a
 library, seven carrying one and `image-upload` importing the crop dialog, get their own subpath
 and leave the barrel:
 
 ```
-@noix/brix-vue/rich-editor   @noix/brix-vue/code-editor   @noix/brix-vue/image-crop-dialog
-@noix/brix-vue/chart         @noix/brix-vue/date-picker   @noix/brix-vue/date-range-picker
-@noix/brix-vue/date-time-picker   @noix/brix-vue/image-upload
+@noix-dev/brix-vue/rich-editor   @noix-dev/brix-vue/code-editor   @noix-dev/brix-vue/image-crop-dialog
+@noix-dev/brix-vue/chart         @noix-dev/brix-vue/date-picker   @noix-dev/brix-vue/date-range-picker
+@noix-dev/brix-vue/date-time-picker   @noix-dev/brix-vue/image-upload
 ```
 
 Three date families rather than one, because `@internationalized/date` is reached
 through `date-picker/CalendarPanel.vue`, which the other two import. "Optional"
 there means no date field at all, so all three go behind the door together.
 
-**Amended 2026-12-02 — the doors are nine.** `@noix/brix-vue/comment-composer` joins them, and the
+**Amended 2026-12-02 — the doors are nine.** `@noix-dev/brix-vue/comment-composer` joins them, and the
 counts in the decision above are the wave-2 state they were written in rather than today's. It is
 the second door of the `image-upload` kind and the first one step further out: it carries no
 library, and it does not import a library-bearing family's library either — it statically imports
@@ -279,7 +279,7 @@ comment family reach no library and stay in the barrel. Any count of doors is re
 `packages/vue/package.json`'s `exports` map; ADR 0014 carries the list.
 
 This amends invariant 9's single entry point, which makes it an ADR — **0014** —
-and the pattern already exists in the repository: `@noix/brix-core` ships
+and the pattern already exists in the repository: `@noix-dev/brix-core` ships
 `./appearance` as a second subpath and already declares an optional peer in
 `peerDependenciesMeta`. Rejected alternatives: `defineAsyncComponent` (moves the
 failure to runtime, where a consumer meets it in front of a user rather than in
@@ -353,9 +353,9 @@ slice rather than hidden inside another one.
 
 The 2,322 lines beside the components split by what they need:
 
-- **No framework** → `@noix/brix-core`: `dateInput` (with slice C), `uploadLimit`
+- **No framework** → `@noix-dev/brix-core`: `dateInput` (with slice C), `uploadLimit`
   (D), `pageSize` (B), `buildStamp` (H).
-- **Vue reactivity** → `@noix/brix-vue` as composables: `toast` (B), `sessionMonitor`
+- **Vue reactivity** → `@noix-dev/brix-vue` as composables: `toast` (B), `sessionMonitor`
   (H), `updateCheck` (H).
 
 `toast` is a module-level store today, so invariant 7's argument applies to it

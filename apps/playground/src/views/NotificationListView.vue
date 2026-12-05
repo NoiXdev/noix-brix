@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { NotificationList, type Notification } from '@noix/brix-vue';
+import { NotificationList, type Notification } from '@noix-dev/brix-vue';
 import { computed, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Checkbox, FormField, Input, Label } from '@noix/brix-vue';
+import { Button, Checkbox, FormField, Input, Label } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';

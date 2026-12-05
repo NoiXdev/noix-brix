@@ -1,4 +1,4 @@
-import { DEFAULT_UI_LABELS, provideUiLabels, type UiLabels } from '@noix/brix-core';
+import { DEFAULT_UI_LABELS, provideUiLabels, type UiLabels } from '@noix-dev/brix-core';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';

@@ -1,4 +1,4 @@
-# @noix/brix-tokens
+# @noix-dev/brix-tokens
 
 The CSS half of Brix, a small design system for Vue 3 and Tailwind CSS 4
 applications: a contract of 71 role tokens bound in light and dark, three
@@ -11,7 +11,7 @@ Tailwind compiles it.
 ## Install
 
 ```bash
-pnpm add @noix/brix-tokens tailwindcss
+pnpm add @noix-dev/brix-tokens tailwindcss
 ```
 
 Tailwind CSS 4 is a peer dependency; this package imports it for you.
@@ -23,8 +23,8 @@ stylesheet, **in place of your own `@import 'tailwindcss'`**:
 
 ```css
 /* src/app.css */
-@import '@noix/brix-tokens';
-@import '@noix/brix-tokens/themes/kingfisher.css';
+@import '@noix-dev/brix-tokens';
+@import '@noix-dev/brix-tokens/themes/kingfisher.css';
 ```
 
 Then pick the theme on the root element. Dark is a mode of every theme and is
@@ -44,13 +44,13 @@ and `data-brix-page-density` for pages, both on the root element, where the valu
 `normal` sets no attribute at all.
 
 A theme names a font family in `--font-sans` and nothing fetches it. For the
-shortcut, `@import '@noix/brix-tokens/fonts.css'` fetches the family the shipped
+shortcut, `@import '@noix-dev/brix-tokens/fonts.css'` fetches the family the shipped
 themes name.
 
 ## Components
 
-`@noix/brix-vue` holds the Vue components built on these roles, and
-`@noix/brix-core` applies a theme, a colour mode and the densities to the
+`@noix-dev/brix-vue` holds the Vue components built on these roles, and
+`@noix-dev/brix-core` applies a theme, a colour mode and the densities to the
 document. Using the components means one more import line, in the **same** CSS
 file — see their READMEs.
 

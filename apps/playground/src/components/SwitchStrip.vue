@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, SegmentedChoice } from '@noix/brix-vue';
+import { Button, SegmentedChoice } from '@noix-dev/brix-vue';
 import { computed } from 'vue';
 
 /**

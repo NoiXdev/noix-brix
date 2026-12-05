@@ -7,8 +7,8 @@ import {
     CardTitle,
     Input,
     Label,
-} from '@noix/brix-vue';
-import { BarChart, StackedBarChart } from '@noix/brix-vue/chart';
+} from '@noix-dev/brix-vue';
+import { BarChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -131,7 +131,7 @@ const week = ref('Week 47');
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-                ><code>import { BarChart, StackedBarChart } from '@noix/brix-vue/chart';
+                ><code>import { BarChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
 
 &lt;BarChart :labels="names" :values="hours" value-suffix=" h" /&gt;
 &lt;StackedBarChart :labels="names" :datasets="[{ label: 'Ready', values: [2, 1, 3] }]" /&gt;</code></pre>

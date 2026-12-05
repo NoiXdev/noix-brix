@@ -1,4 +1,4 @@
-# @noix/brix-core
+# @noix-dev/brix-core
 
 The framework-free half of Brix, a small design system for Vue 3 and Tailwind
 CSS 4 applications. Two things, no dependencies:
@@ -16,7 +16,7 @@ only needed for the label provider.
 ## Install
 
 ```bash
-pnpm add @noix/brix-core
+pnpm add @noix-dev/brix-core
 ```
 
 ## Use
@@ -25,7 +25,7 @@ Apply the remembered appearance before the application mounts, so the first
 paint is already right rather than flipping a frame later:
 
 ```ts
-import { initAppearance } from '@noix/brix-core';
+import { initAppearance } from '@noix-dev/brix-core';
 
 // Storage prefix, fallback theme, and the themes this application ships —
 // a remembered name outside that list falls back instead of being written
@@ -36,7 +36,7 @@ initAppearance('myapp', 'graphite', ['graphite', 'noix', 'kingfisher']);
 Then change it as the user asks:
 
 ```ts
-import { applyThemeName, applyTheme, applyTableDensity } from '@noix/brix-core';
+import { applyThemeName, applyTheme, applyTableDensity } from '@noix-dev/brix-core';
 
 applyThemeName('kingfisher', 'myapp.theme'); // the named theme
 applyTheme('system', 'myapp.mode'); // light | dark | system
@@ -49,7 +49,7 @@ without watching the document.
 
 The functions read and write the document directly, so call them in a browser.
 
-The roles these attributes bind live in `@noix/brix-tokens`; without that
+The roles these attributes bind live in `@noix-dev/brix-tokens`; without that
 stylesheet there is nothing for `data-brix-theme` to select.
 
 ## Repository

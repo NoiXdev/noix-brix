@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { ButtonVariants } from '@noix/brix-vue';
-import { Button, FormField, Input } from '@noix/brix-vue';
+import type { ButtonVariants } from '@noix-dev/brix-vue';
+import { Button, FormField, Input } from '@noix-dev/brix-vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 

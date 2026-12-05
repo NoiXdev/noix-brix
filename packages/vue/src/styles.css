@@ -8,7 +8,7 @@
 
    The path below is relative to this file, which is the only form that holds in both
    layouts. In this repository the components sit beside this stylesheet; under
-   `node_modules/@noix/brix-vue` they still do. A declaration in the tokens package instead
+   `node_modules/@noix-dev/brix-vue` they still do. A declaration in the tokens package instead
    would have to name the distance between two packages, and that distance is not the
    same in a workspace as it is in an install, so one of the two would be wrong — and a
    wrong `@source` path fails as quietly as a missing one.
@@ -16,9 +16,9 @@
    A consuming application imports this once, in the SAME stylesheet as the tokens and
    a theme — all three lines in one file:
 
-       @import '@noix/brix-tokens';
-       @import '@noix/brix-tokens/themes/kingfisher.css';
-       @import '@noix/brix-vue/styles.css';
+       @import '@noix-dev/brix-tokens';
+       @import '@noix-dev/brix-tokens/themes/kingfisher.css';
+       @import '@noix-dev/brix-vue/styles.css';
 
    "Same file" is the part that is easy to get wrong, and getting it wrong fails exactly
    as quietly as a missing declaration. This file holds no `@import 'tailwindcss'` of its

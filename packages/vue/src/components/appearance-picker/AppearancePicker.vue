@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { AppearanceAlign, AppearanceGroup, AppearanceLayout } from '.';
-import type { PageDensity, TableDensity, ThemePreference } from '@noix/brix-core';
+import type { PageDensity, TableDensity, ThemePreference } from '@noix-dev/brix-core';
 import type { ComponentPublicInstance, HTMLAttributes } from 'vue';
 import {
     applyTableDensity,
@@ -13,7 +13,7 @@ import {
     formatLabel,
     subscribeAppearance,
     useUiLabels,
-} from '@noix/brix-core';
+} from '@noix-dev/brix-core';
 import { computed, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
@@ -24,7 +24,7 @@ import AppearanceSegment from './AppearanceSegment.vue';
  * named theme, the colour mode, and the table and page density axes.
  *
  * It has no emits and no model. A pick is applied to the document root and written to
- * `localStorage` by `@noix/brix-core` on the spot, under the keys `initAppearance` reads
+ * `localStorage` by `@noix-dev/brix-core` on the spot, under the keys `initAppearance` reads
  * back on the next load — so a consumer mounts it and is done. The two storage keys
  * cross over, which is worth saying once: the theme's NAME lives under
  * `<prefix>.theme`, and the light/dark/system MODE under `<prefix>.mode`.

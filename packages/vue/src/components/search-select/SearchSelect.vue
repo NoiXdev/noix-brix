@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatLabel, useUiLabels } from '@noix/brix-core';
+import { formatLabel, useUiLabels } from '@noix-dev/brix-core';
 import { onClickOutside, useDebounceFn } from '@vueuse/core';
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import type { CSSProperties, HTMLAttributes } from 'vue';

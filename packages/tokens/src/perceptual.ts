@@ -5,7 +5,7 @@
  * plainly different), so a gate on whether two series stay tellable apart needs a distance in
  * a perceptual space instead. That space is OKLab, and the distance is Euclidean in it.
  *
- * It is shipped source (`@noix/brix-tokens/perceptual`) and sits beside `./contrast`, which
+ * It is shipped source (`@noix-dev/brix-tokens/perceptual`) and sits beside `./contrast`, which
  * reads the colour values; like it, it is written out rather than taken from a library, and the
  * test file pins it on values that can be checked by hand.
  *

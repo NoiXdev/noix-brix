@@ -139,7 +139,7 @@ describe('familyFacts, over a throwaway tree', () => {
 
     /**
      * ADR 0014: the eight families behind a door (seven carry an optional peer, the eighth
-     * imports one) leave the barrel for their own `@noix/brix-vue/<family>` subpath. A generator that read the barrel alone would not
+     * imports one) leave the barrel for their own `@noix-dev/brix-vue/<family>` subpath. A generator that read the barrel alone would not
      * see `chart` the day it lands, and the family page throws rather than render without
      * a facts bar.
      */
@@ -147,7 +147,7 @@ describe('familyFacts, over a throwaway tree', () => {
         const root = tree({
             ...base,
             'packages/vue/package.json': JSON.stringify({
-                name: '@noix/brix-vue',
+                name: '@noix-dev/brix-vue',
                 exports: {
                     '.': './src/index.ts',
                     './styles.css': './src/styles.css',

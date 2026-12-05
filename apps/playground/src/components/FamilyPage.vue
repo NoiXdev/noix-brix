@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Button } from '@noix/brix-vue';
-import { subscribeAppearance } from '@noix/brix-core';
+import { Button } from '@noix-dev/brix-vue';
+import { subscribeAppearance } from '@noix-dev/brix-core';
 import { computed, onBeforeUnmount, onMounted, provide, ref, useSlots, watch } from 'vue';
 import facts from '../facts.generated.json';
 import { copyRuns } from '../lib/copy';

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatLabel, type CropRatio } from '@noix/brix-core';
+import { formatLabel, type CropRatio } from '@noix-dev/brix-core';
 import { computed, ref } from 'vue';
 
 /**

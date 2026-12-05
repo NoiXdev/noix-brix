@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, IconPicker } from '@noix/brix-vue';
+import { Button, IconPicker } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -130,7 +130,7 @@ const openStates: OpenState[] = [
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-                ><code>import { IconPicker } from '@noix/brix-vue';
+                ><code>import { IconPicker } from '@noix-dev/brix-vue';
 
 &lt;IconPicker v-model="symbol" label="Badge" :search-names="{ '🏆': ['pokal'] }" /&gt;
 

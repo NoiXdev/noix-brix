@@ -1,4 +1,4 @@
-import { DEFAULT_UI_LABELS } from '@noix/brix-core';
+import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { h } from 'vue';

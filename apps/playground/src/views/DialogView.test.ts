@@ -1,5 +1,5 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
-import { DIALOG_EDGES } from '@noix/brix-vue';
+import { DIALOG_EDGES } from '@noix-dev/brix-vue';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import FamilyPage from '../components/FamilyPage.vue';
 import DialogView from './DialogView.vue';

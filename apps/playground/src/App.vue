@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AppearancePicker } from '@noix/brix-vue';
+import { AppearancePicker } from '@noix-dev/brix-vue';
 import { computed, ref, watch } from 'vue';
 import { RouterLink, RouterView, useRoute } from 'vue-router';
 import CatalogueNav from './components/CatalogueNav.vue';

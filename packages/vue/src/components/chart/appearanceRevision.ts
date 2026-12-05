@@ -1,4 +1,4 @@
-import { subscribeAppearance } from '@noix/brix-core';
+import { subscribeAppearance } from '@noix-dev/brix-core';
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
 
 /**

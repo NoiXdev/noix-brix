@@ -1,4 +1,4 @@
-import type { CropRatio, CropSelection, CropVariant } from '@noix/brix-core';
+import type { CropRatio, CropSelection, CropVariant } from '@noix-dev/brix-core';
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import CropVariantStrip from './CropVariantStrip.vue';

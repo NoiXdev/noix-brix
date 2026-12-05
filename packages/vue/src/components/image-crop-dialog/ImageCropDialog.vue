@@ -13,7 +13,7 @@ import {
     type CropSelection,
     type CropVariant,
     type Quarter,
-} from '@noix/brix-core';
+} from '@noix-dev/brix-core';
 import Cropper, { type CropperCanvas, type CropperImage, type CropperSelection } from 'cropperjs';
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
 import { Button } from '../button';
@@ -36,7 +36,7 @@ import CropVariantStrip from './CropVariantStrip.vue';
  * out. Pressing Escape, the close button or Cancel all say `cancel`; it never closes itself.
  *
  * **THE DOOR.** This family carries `cropperjs`, an optional peer dependency, so it is not on
- * the root barrel (ADR 0014): import it from `@noix/brix-vue/image-crop-dialog`, and install
+ * the root barrel (ADR 0014): import it from `@noix-dev/brix-vue/image-crop-dialog`, and install
  * `cropperjs` (`^2.3.1`) beside it. A consumer who never renders a cropper installs none.
  *
  * WORDING. The title, the button names and the load-error text come from the labels contract
@@ -113,7 +113,7 @@ import CropVariantStrip from './CropVariantStrip.vue';
  * make the same picture look different from one mode to the next. The token contract cannot hold
  * the pair either, since it describes role on role. So the ink that sits on the stage, the load
  * error, is white at three weights, and its figures are computed here, not estimated, with
- * `wash` and `contrastRatio` from `@noix/brix-tokens/contrast`, over the stage's own `#030712`
+ * `wash` and `contrastRatio` from `@noix-dev/brix-tokens/contrast`, over the stage's own `#030712`
  * (Tailwind's `gray-950`, `oklch(13% 0.028 261.692)` converted to sRGB):
  *
  *   `text-white`     (#ffffff)  20.13:1  the headline

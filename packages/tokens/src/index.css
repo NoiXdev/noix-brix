@@ -12,7 +12,7 @@
    inside this repository they are at ../../ui/src, while under an install they are at
    ../../brix/src. No single path is right in both, and a wrong `@source` path fails
    exactly as quietly as a missing one. So the component package declares its own
-   sources, beside them, as `./components`: see `@noix/brix-vue/styles.css`, which a
+   sources, beside them, as `./components`: see `@noix-dev/brix-vue/styles.css`, which a
    consuming application imports next to this file. */
 
 @import 'tw-animate-css';

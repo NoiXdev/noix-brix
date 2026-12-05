@@ -11,11 +11,11 @@ pick a theme, and build screens on the same tokens everywhere.
   every component in every theme, mode and density. Deploys with the first release; until
   then run it locally (see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
 
-| Package             | What it is                                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `@noix/brix-tokens` | CSS only: the token contract, light and dark modes, density rules, themes and the Tailwind wiring                  |
-| `@noix/brix-core`   | Framework-free TypeScript: applies a theme, a colour mode and the two density axes, and defines the label contract |
-| `@noix/brix-vue`    | Vue 3 components built on the tokens                                                                               |
+| Package                 | What it is                                                                                                         |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `@noix-dev/brix-tokens` | CSS only: the token contract, light and dark modes, density rules, themes and the Tailwind wiring                  |
+| `@noix-dev/brix-core`   | Framework-free TypeScript: applies a theme, a colour mode and the two density axes, and defines the label contract |
+| `@noix-dev/brix-vue`    | Vue 3 components built on the tokens                                                                               |
 
 ## Requirements
 
@@ -25,7 +25,7 @@ pick a theme, and build screens on the same tokens everywhere.
 ## Install
 
 ```bash
-pnpm add @noix/brix-tokens @noix/brix-core @noix/brix-vue
+pnpm add @noix-dev/brix-tokens @noix-dev/brix-core @noix-dev/brix-vue
 ```
 
 Install only what you need: the tokens package works without the other two.
@@ -36,9 +36,9 @@ Three lines of CSS, **all three in the same file**, and one attribute on the roo
 
 ```css
 /* src/app.css — one file, imported once from your entry point */
-@import '@noix/brix-tokens';
-@import '@noix/brix-tokens/themes/kingfisher.css';
-@import '@noix/brix-vue/styles.css';
+@import '@noix-dev/brix-tokens';
+@import '@noix-dev/brix-tokens/themes/kingfisher.css';
+@import '@noix-dev/brix-vue/styles.css';
 ```
 
 ```html
@@ -46,7 +46,7 @@ Three lines of CSS, **all three in the same file**, and one attribute on the roo
 ```
 
 ```ts
-import { Button, Dialog, Tabs } from '@noix/brix-vue';
+import { Button, Dialog, Tabs } from '@noix-dev/brix-vue';
 ```
 
 That is the whole of it for most applications. Splitting those three imports across

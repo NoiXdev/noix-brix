@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { useMediaQuery } from '@vueuse/core';
 import { computed, ref, useTemplateRef, watch } from 'vue';
-import { formatIsoDate, maskDateTyping, parseDateTimeInput, useUiLabels } from '@noix/brix-core';
+import {
+    formatIsoDate,
+    maskDateTyping,
+    parseDateTimeInput,
+    useUiLabels,
+} from '@noix-dev/brix-core';
 import CalendarPanel from '../date-picker/CalendarPanel.vue';
 import DateField from '../date-picker/DateField.vue';
 import { useDateField } from '../date-picker/useDateField';
@@ -15,7 +20,7 @@ import { cn } from '../../lib/cn';
  *
  * It owns the calendar (`CalendarPanel`), which needs the optional peer
  * `@internationalized/date`; this is why the component is published on its own subpath,
- * `@noix/brix-vue/date-time-picker`, and not through the root barrel (ADR 0014).
+ * `@noix-dev/brix-vue/date-time-picker`, and not through the root barrel (ADR 0014).
  *
  * Picking a day commits it (with the time already set, else 09:00) and keeps the calendar
  * open for the time. Picking a time commits and closes. A time picked before any day waits

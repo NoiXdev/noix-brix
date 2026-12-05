@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { toast } from '@noix/brix-core';
-import { Button, Dialog, FormField, Input, ToastHost } from '@noix/brix-vue';
+import { toast } from '@noix-dev/brix-core';
+import { Button, Dialog, FormField, Input, ToastHost } from '@noix-dev/brix-vue';
 import { nextTick, onBeforeUnmount, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -187,7 +187,7 @@ function flood(): void {
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
                 ><code>&lt;ToastHost /&gt;  &lt;!-- once, near the root --&gt;
 
-import { toast } from '@noix/brix-core';
+import { toast } from '@noix-dev/brix-core';
 toast.success('Job saved', { to: '/jobs/1042' });
 toast.error('Saving failed', 'The job is closed.');</code></pre>
             </DemoBlock>

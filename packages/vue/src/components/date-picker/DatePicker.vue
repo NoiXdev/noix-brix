@@ -5,7 +5,7 @@ import {
     maskDateTyping,
     parseDateInput,
     useUiLabels,
-} from '@noix/brix-core';
+} from '@noix-dev/brix-core';
 import { useMediaQuery } from '@vueuse/core';
 import { ref, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
@@ -24,7 +24,7 @@ import { useDateField } from './useDateField';
  *
  * It owns the calendar (`CalendarPanel`), which needs the optional peer
  * `@internationalized/date`; this is why the component is published on its own subpath,
- * `@noix/brix-vue/date-picker`, and not through the root barrel (ADR 0014).
+ * `@noix-dev/brix-vue/date-picker`, and not through the root barrel (ADR 0014).
  *
  * Hidden default: when `document.documentElement.lang` is empty, the calendar panel falls back
  * to the `'de'` locale for its month and weekday names. Set `<html lang>` to get another one.

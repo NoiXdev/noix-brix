@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Badge, FrameSidebar, NavSidebar, Switch } from '@noix/brix-vue';
-import type { NavNode } from '@noix/brix-vue';
+import { Badge, FrameSidebar, NavSidebar, Switch } from '@noix-dev/brix-vue';
+import type { NavNode } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import { customerOf, repairJobs, spareParts, stageLabels, stageTones } from '../fixtures/workshop';
 import { formatDate, formatMoney } from '../lib/format';

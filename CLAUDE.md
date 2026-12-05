@@ -3,12 +3,12 @@
 A design system for Vue 3 and Tailwind CSS 4 applications, in three published packages
 plus a demo application:
 
-| Path              | Package             | What it owns                                               |
-| ----------------- | ------------------- | ---------------------------------------------------------- |
-| `packages/tokens` | `@noix/brix-tokens` | CSS only: the role contract, the themes, the density rules |
-| `packages/core`   | `@noix/brix-core`   | Framework-free TypeScript: appearance, the label contract  |
-| `packages/vue`    | `@noix/brix-vue`    | Vue 3 components built on the roles                        |
-| `apps/playground` | —                   | The demo: every component, every theme, both modes         |
+| Path              | Package                 | What it owns                                               |
+| ----------------- | ----------------------- | ---------------------------------------------------------- |
+| `packages/tokens` | `@noix-dev/brix-tokens` | CSS only: the role contract, the themes, the density rules |
+| `packages/core`   | `@noix-dev/brix-core`   | Framework-free TypeScript: appearance, the label contract  |
+| `packages/vue`    | `@noix-dev/brix-vue`    | Vue 3 components built on the roles                        |
+| `apps/playground` | —                       | The demo: every component, every theme, both modes         |
 
 `README.md` is the consumer's view and `docs/decisions/` records why the structure is what
 it is. This file is the contributor's view: the rules that are not visible from the code,
@@ -720,7 +720,7 @@ Tailwind 4 scans the tree of the application it runs in and stops there — it n
 consumer unless the package declares its own sources. That declaration is
 `@source './components';` in `packages/vue/src/styles.css`, beside the components, and it is
 written relative to itself because that is the only path that is correct both in this
-workspace and under `node_modules/@noix/brix-vue`. A declaration in the tokens package would
+workspace and under `node_modules/@noix-dev/brix-vue`. A declaration in the tokens package would
 have to name the distance between two packages, and that distance differs between the two
 layouts — so one of them would be wrong, and **a wrong `@source` path fails exactly as
 quietly as a missing one**: the markup ships, the rule does not.
@@ -731,7 +731,7 @@ fixture class in a test cannot compile into a consuming application.
 Two consequences worth knowing: the declaration makes that directory a build input for
 every consumer, so anything dropped in `src/components/` is scanned (an `.html` file there
 is, measurably, picked up) — and a consumer who forgets to import
-`@noix/brix-vue/styles.css` gets part-styled components with no error.
+`@noix-dev/brix-vue/styles.css` gets part-styled components with no error.
 
 There is a third, and it is the one consumers actually hit: `styles.css` holds no
 `@import 'tailwindcss'`, so `@source` binds to the Tailwind root the file is imported
@@ -759,16 +759,16 @@ It also means the `exports` map **is** the public API, that a syntax a consumer'
 cannot read is a breaking change, and that `src/index.ts` is the only door for the families in the barrel and **not** for
 nine — a figure re-derived from `packages/vue/package.json`'s `exports` map, never carried forward
 from the number written here before, because it was stale by three the first time anyone checked.
-`DatePicker`, `DateRangePicker` and `DateTimePicker` ship as `@noix/brix-vue/date-picker`,
-`@noix/brix-vue/date-range-picker` and `@noix/brix-vue/date-time-picker`, and carry
+`DatePicker`, `DateRangePicker` and `DateTimePicker` ship as `@noix-dev/brix-vue/date-picker`,
+`@noix-dev/brix-vue/date-range-picker` and `@noix-dev/brix-vue/date-time-picker`, and carry
 `@internationalized/date`, declared as an optional peer; `ImageCropDialog` and `ImageUpload` ship
-as `@noix/brix-vue/image-crop-dialog` and `@noix/brix-vue/image-upload`, and carry `cropperjs` (`^2.3.1`),
+as `@noix-dev/brix-vue/image-crop-dialog` and `@noix-dev/brix-vue/image-upload`, and carry `cropperjs` (`^2.3.1`),
 declared the same way. `ImageUpload` carries no import of the library itself: it statically
 imports the crop dialog, which is why it is behind a door (the ADR's amendment of 2026-11-27).
 `FileUpload`, the plain dropzone of the same slice, needs no library and is in the barrel.
-`RichEditor`, `CodeEditor` and the two bar charts ship as `@noix/brix-vue/rich-editor`,
-`@noix/brix-vue/code-editor` and `@noix/brix-vue/chart`, and carry the eight editor packages and
-`chart.js` with `vue-chartjs`. `CommentComposer` ships as `@noix/brix-vue/comment-composer` and is
+`RichEditor`, `CodeEditor` and the two bar charts ship as `@noix-dev/brix-vue/rich-editor`,
+`@noix-dev/brix-vue/code-editor` and `@noix-dev/brix-vue/chart`, and carry the eight editor packages and
+`chart.js` with `vue-chartjs`. `CommentComposer` ships as `@noix-dev/brix-vue/comment-composer` and is
 the second door of `ImageUpload`'s kind and the first one step further out: it carries no library
 and does not import a library-bearing family's library either — it statically imports
 `rich-editor`, whose own optional peers are the three tiptap packages. Proven, not argued:
@@ -776,8 +776,8 @@ exporting it from `src/index.ts` on purpose reddens `pnpm proof` (measured 2026-
 `CommentMessage` and `CommentThread`, its siblings, reach no library and are in the barrel. ADR 0014 decides this and its
 "Measured afterwards" note records what the split does and does not buy: `reka-ui` depends on the
 library directly, so it is in every consumer's tree, and a barrel that reached it would still
-build (the package manager links it beside `@noix/brix-vue`). What the split gives is the declared
-peer contract and an invariant: **no module of `@noix/brix-vue` outside the three subpaths may import
+build (the package manager links it beside `@noix-dev/brix-vue`). What the split gives is the declared
+peer contract and an invariant: **no module of `@noix-dev/brix-vue` outside the three subpaths may import
 the library.** `pnpm proof` holds that on the module graph, in a third application that imports
 `Button` from the barrel (regression-checked by exporting `DatePicker` from the barrel on
 purpose; the build and the bundle both stay green then, only the graph check fails).
@@ -1125,7 +1125,7 @@ a wrong measurement here:
   scrolled into view. It reads exactly like a cascade that did not apply.
 - **A reload via `location.href` restores the stored appearance**, so a "switch" against an
   already-settled panel is a no-op measured twice. Switch in place instead — and either route
-  does it: the picker the page offers, or `@noix/brix-core`'s `apply*` helpers, which notify
+  does it: the picker the page offers, or `@noix-dev/brix-core`'s `apply*` helpers, which notify
   every `subscribeAppearance` listener. This line used to say the helpers notified nothing.
   Measured from the console on the running playground: a direct `applyThemeName` moved
   `data-brix-theme`, fired an injected subscriber once, and carried the picker's own label from

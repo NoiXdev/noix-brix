@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Tone } from '@noix/brix-vue';
+import type { Tone } from '@noix-dev/brix-vue';
 import {
     Badge,
     Button,
@@ -9,7 +9,7 @@ import {
     CardTitle,
     FormField,
     Input,
-} from '@noix/brix-vue';
+} from '@noix-dev/brix-vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import { repairJobs, spareParts, stageLabels, stageTones } from '../fixtures/workshop';

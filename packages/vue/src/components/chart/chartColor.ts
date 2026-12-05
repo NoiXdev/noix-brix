@@ -1,4 +1,4 @@
-import { canvasColor } from '@noix/brix-tokens/canvasColor';
+import { canvasColor } from '@noix-dev/brix-tokens/canvasColor';
 
 /**
  * The five categorical series roles, in the order a multi-series chart takes them. The token

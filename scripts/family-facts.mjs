@@ -16,7 +16,7 @@ import { format, resolveConfig } from 'prettier';
 // list to maintain.
 //
 // The second door is ADR 0014: the nine families behind a door leave the barrel for
-// `@noix/brix-vue/<family>`. Five of them import an optional peer themselves — `chart`,
+// `@noix-dev/brix-vue/<family>`. Five of them import an optional peer themselves — `chart`,
 // `code-editor`, `date-picker`, `image-crop-dialog`, `rich-editor` — and the other four reach
 // one through a family that does: `comments` through `rich-editor`, `date-range-picker` and
 // `date-time-picker` through `date-picker`, `image-upload` through `image-crop-dialog`. The

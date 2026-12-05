@@ -6,7 +6,7 @@ import {
     minuteOptions,
     parseTime,
     useUiLabels,
-} from '@noix/brix-core';
+} from '@noix-dev/brix-core';
 import { computed, nextTick, ref, useAttrs, useId, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';

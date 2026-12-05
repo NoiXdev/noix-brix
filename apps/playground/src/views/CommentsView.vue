@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { CommentMessage, CommentThread, type CommentNode } from '@noix/brix-vue';
-import { CommentComposer } from '@noix/brix-vue/comment-composer';
+import { CommentMessage, CommentThread, type CommentNode } from '@noix-dev/brix-vue';
+import { CommentComposer } from '@noix-dev/brix-vue/comment-composer';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -250,8 +250,8 @@ function onSubmit(payload: { body: string; level: string | undefined }): void {
             >
                 <pre
                     class="bg-muted text-foreground overflow-x-auto rounded-lg p-3 text-[11.5px]"
-                ><code>import { CommentThread, type CommentLevel } from '@noix/brix-vue';
-import { CommentComposer } from '@noix/brix-vue/comment-composer';
+                ><code>import { CommentThread, type CommentLevel } from '@noix-dev/brix-vue';
+import { CommentComposer } from '@noix-dev/brix-vue/comment-composer';
 
 const levels: CommentLevel[] = [
     { key: 'internal', label: 'My team only', reach: 0 },

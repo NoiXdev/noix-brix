@@ -1,4 +1,4 @@
-// The comment composer's door (ADR 0014), reached as `@noix/brix-vue/comment-composer`.
+// The comment composer's door (ADR 0014), reached as `@noix-dev/brix-vue/comment-composer`.
 //
 // It is behind a door for the reason `ImageUpload` is: not because it carries a library itself,
 // but because it statically imports a family that does. `CommentComposer` renders `RichEditor`,
@@ -12,7 +12,7 @@
 //
 // **One name, and no prop types beside it**, though the plan said "plus the prop types". They
 // are not needed here: `CommentLevel` and `CommentNode` are exported from the root barrel, and
-// a type-only import compiles away, so a consumer behind this door names them from `@noix/brix-vue`
+// a type-only import compiles away, so a consumer behind this door names them from `@noix-dev/brix-vue`
 // without any module of this family's graph reaching their bundle. `date-picker`'s door exports
 // `DateFieldGuard` because that whole family is behind a door and the barrel carries none of it
 // — not a precedent for re-exporting a type the barrel already has. The narrower door is also

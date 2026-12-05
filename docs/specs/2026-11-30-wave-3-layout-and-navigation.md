@@ -61,7 +61,7 @@ those and a running screen.
   stay in the application that owns them. They are products of one product's
   rules, and the bell's two implementations differ because the two applications
   differ.
-- **No router dependency.** `@noix/brix-vue` must not import `vue-router`; see
+- **No router dependency.** `@noix-dev/brix-vue` must not import `vue-router`; see
   Constraints.
 - **No new icons.** ADR 0013 stands: glyphs arrive as slots, and brix ships no
   icon set to pick names from.
@@ -303,7 +303,7 @@ and two components would be two mechanisms:
   filled. The state is readable instead of inferred, and "system" is one click.
   The same group the picker's popover holds, laid flat.
 
-**It does not own the mode.** `@noix/brix-core` writes the mode to the document
+**It does not own the mode.** `@noix-dev/brix-core` writes the mode to the document
 and to storage and notifies every subscriber; the toggle is a handle on that and
 never a second copy of it. Two mechanisms for one job is this wave's first
 anti-goal, and a toggle that kept its own idea of the mode would be exactly that —

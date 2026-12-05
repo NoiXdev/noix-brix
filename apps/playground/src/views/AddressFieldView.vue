@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { AddressField, Button } from '@noix/brix-vue';
-import type { PostalAddress } from '@noix/brix-core';
+import { AddressField, Button } from '@noix-dev/brix-vue';
+import type { PostalAddress } from '@noix-dev/brix-core';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -115,11 +115,11 @@ const openStates: OpenState[] = [
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-                ><code>import { AddressField } from '@noix/brix-vue';
+                ><code>import { AddressField } from '@noix-dev/brix-vue';
 
 &lt;AddressField v-model="address" label="Delivery" :field-errors="errors" /&gt;
 
-`PostalAddress` and its helpers come from `@noix/brix-core`. The country is free text.
+`PostalAddress` and its helpers come from `@noix-dev/brix-core`. The country is free text.
 It is on the root barrel: no subpath is needed.</code></pre>
             </DemoBlock>
         </template>

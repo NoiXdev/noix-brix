@@ -9,8 +9,8 @@ import {
     CardTitle,
     FormField,
     Input,
-} from '@noix/brix-vue';
-import { subscribeAppearance } from '@noix/brix-core';
+} from '@noix-dev/brix-vue';
+import { subscribeAppearance } from '@noix-dev/brix-core';
 import { nextTick, onMounted, onUnmounted, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';

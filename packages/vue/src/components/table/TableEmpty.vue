@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useUiLabels } from '@noix/brix-core';
+import { useUiLabels } from '@noix-dev/brix-core';
 import { reactiveOmit } from '@vueuse/core';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';

@@ -1,4 +1,4 @@
-import { provideUiLabels, type PostalAddress } from '@noix/brix-core';
+import { provideUiLabels, type PostalAddress } from '@noix-dev/brix-core';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';

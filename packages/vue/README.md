@@ -1,4 +1,4 @@
-# @noix/brix-vue
+# @noix-dev/brix-vue
 
 The Vue components of Brix, a small design system for Vue 3 and Tailwind CSS 4
 applications: button, card, badge, input and an appearance picker, each written
@@ -11,11 +11,11 @@ and your Tailwind compiles their classes.
 ## Install
 
 ```bash
-pnpm add @noix/brix-vue @noix/brix-core @noix/brix-tokens
+pnpm add @noix-dev/brix-vue @noix-dev/brix-core @noix-dev/brix-tokens
 ```
 
-All three: the components are drawn with the roles `@noix/brix-tokens` binds and
-use `@noix/brix-core` for appearance and labels.
+All three: the components are drawn with the roles `@noix-dev/brix-tokens` binds and
+use `@noix-dev/brix-core` for appearance and labels.
 
 ## Use
 
@@ -24,14 +24,14 @@ that fails silently when it is done differently:
 
 ```css
 /* src/app.css — one file, imported once from your entry point */
-@import '@noix/brix-tokens';
-@import '@noix/brix-tokens/themes/kingfisher.css';
-@import '@noix/brix-vue/styles.css';
+@import '@noix-dev/brix-tokens';
+@import '@noix-dev/brix-tokens/themes/kingfisher.css';
+@import '@noix-dev/brix-vue/styles.css';
 ```
 
 The third line is what makes the components' classes compile. Tailwind scans the
 application it runs in and stops there, so a class only a Brix component uses
-would never reach your stylesheet. `@noix/brix-vue/styles.css` carries no
+would never reach your stylesheet. `@noix-dev/brix-vue/styles.css` carries no
 `@import 'tailwindcss'` of its own — it only tells Tailwind where the components
 are, and it can only tell the Tailwind root it is imported into. Import these
 files separately from your JavaScript entry point and each becomes its own root:
@@ -42,7 +42,7 @@ Then the components:
 
 ```vue
 <script setup lang="ts">
-import { Button, Badge, Card, CardHeader, CardTitle, CardContent } from '@noix/brix-vue';
+import { Button, Badge, Card, CardHeader, CardTitle, CardContent } from '@noix-dev/brix-vue';
 </script>
 
 <template>

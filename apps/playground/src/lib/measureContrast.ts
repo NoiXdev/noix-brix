@@ -1,4 +1,4 @@
-import { contrastRatio, formatHex, parseColor, wash } from '@noix/brix-tokens/contrast';
+import { contrastRatio, formatHex, parseColor, wash } from '@noix-dev/brix-tokens/contrast';
 
 /**
  * What a page can say about the colours it is painted in, read back off the document.

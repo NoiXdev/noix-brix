@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useUiLabels } from '@noix/brix-core';
+import { useUiLabels } from '@noix-dev/brix-core';
 import { type ComponentPublicInstance, computed, ref } from 'vue';
 import {
     SESSION_WARNING_MS,

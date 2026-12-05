@@ -6,7 +6,7 @@ import {
     type PerPageChoice,
     SHOW_ALL_LIMIT,
     useUiLabels,
-} from '@noix/brix-core';
+} from '@noix-dev/brix-core';
 import { computed, ref, watch } from 'vue';
 import { Button } from '../button';
 import { ConfirmDialog } from '../confirm-dialog';

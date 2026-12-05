@@ -13,7 +13,7 @@
 // `CommentComposer` is deliberately NOT here either: it renders `RichEditor`, which
 // carries three editor packages as optional peers, and `pnpm proof` fails any module of the root
 // barrel whose graph reaches that family (ADR 0014). It ships from `./composer.ts`, behind
-// `@noix/brix-vue/comment-composer`, the way `ImageUpload` ships behind its own door for importing
+// `@noix-dev/brix-vue/comment-composer`, the way `ImageUpload` ships behind its own door for importing
 // the cropper dialog while `FileUpload` stays in the barrel.
 export { default as CommentMessage } from './CommentMessage.vue';
 export { default as CommentThread } from './CommentThread.vue';

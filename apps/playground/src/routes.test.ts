@@ -305,9 +305,9 @@ describe('the route table', () => {
 describe('the entry point', () => {
     test('applies the stored appearance exactly once, before mounting', async () => {
         const initAppearance = vi.fn();
-        vi.doMock('@noix/brix-core', async () => {
+        vi.doMock('@noix-dev/brix-core', async () => {
             const actual =
-                await vi.importActual<typeof import('@noix/brix-core')>('@noix/brix-core');
+                await vi.importActual<typeof import('@noix-dev/brix-core')>('@noix-dev/brix-core');
 
             return { ...actual, initAppearance };
         });
@@ -327,7 +327,7 @@ describe('the entry point', () => {
         expect(themes).toContain(fallbackTheme);
         expect(document.querySelector('#app')?.children.length).toBeGreaterThan(0);
 
-        vi.doUnmock('@noix/brix-core');
+        vi.doUnmock('@noix-dev/brix-core');
         vi.doUnmock('./styles.css');
     });
 });

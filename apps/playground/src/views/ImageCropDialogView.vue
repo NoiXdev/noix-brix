@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Button, FormField } from '@noix/brix-vue';
-import type { CropResult, CropVariant } from '@noix/brix-core';
-import { ImageCropDialog } from '@noix/brix-vue/image-crop-dialog';
+import { Button, FormField } from '@noix-dev/brix-vue';
+import type { CropResult, CropVariant } from '@noix-dev/brix-core';
+import { ImageCropDialog } from '@noix-dev/brix-vue/image-crop-dialog';
 import { onBeforeUnmount, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -389,7 +389,7 @@ const openStates: OpenState[] = [
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-                ><code>import { ImageCropDialog } from '@noix/brix-vue/image-crop-dialog';
+                ><code>import { ImageCropDialog } from '@noix-dev/brix-vue/image-crop-dialog';
 
 &lt;ImageCropDialog :open="open" :src="url" :aspect-ratio="1" @apply="save" @cancel="open = false" /&gt;
 
@@ -399,7 +399,7 @@ function saveSet(file: File, crops?: CropResult[]) {}   // file is the first var
 
 The family is published on its own subpath, not through the root, because the cropper
 is an optional peer (`cropperjs`). Every glyph sits behind a named slot. `CropVariant`,
-`CropRatio` and `CropResult` come from `@noix/brix-core`, so a consumer who types a
+`CropRatio` and `CropResult` come from `@noix-dev/brix-core`, so a consumer who types a
 stored rectangle pulls in no cropper.</code></pre>
             </DemoBlock>
         </template>

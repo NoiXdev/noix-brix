@@ -14,9 +14,9 @@
   },
   "dependencies": {
     "@codemirror/lang-html": "^6.4.12",
-    "@noix/brix-vue": "workspace:*",
-    "@noix/brix-core": "workspace:*",
-    "@noix/brix-tokens": "workspace:*",
+    "@noix-dev/brix-vue": "workspace:*",
+    "@noix-dev/brix-core": "workspace:*",
+    "@noix-dev/brix-tokens": "workspace:*",
     "chart.js": "^4.6.2",
     "vue": "^3.5.44",
     "vue-chartjs": "^5.3.7",

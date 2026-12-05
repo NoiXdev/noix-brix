@@ -1,5 +1,5 @@
 {
-  "name": "@noix/brix-core",
+  "name": "@noix-dev/brix-core",
   "version": "0.0.0",
   "description": "Brix logic: applies a theme, a colour mode and the two density axes to the document (no Vue needed for that entry), and defines the label contract, with de/en catalogues, an application fills with its own wording",
   "type": "module",

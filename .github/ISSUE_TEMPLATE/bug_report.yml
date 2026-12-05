@@ -13,9 +13,9 @@ body:
     attributes:
       label: Package
       options:
-        - '@noix/brix-vue (components)'
-        - '@noix/brix-tokens (CSS, themes, density)'
-        - '@noix/brix-core (theme, mode and density logic, labels)'
+        - '@noix-dev/brix-vue (components)'
+        - '@noix-dev/brix-tokens (CSS, themes, density)'
+        - '@noix-dev/brix-core (theme, mode and density logic, labels)'
         - The playground
         - The documentation
         - Not sure

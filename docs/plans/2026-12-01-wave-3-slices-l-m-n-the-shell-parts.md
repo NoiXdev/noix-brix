@@ -153,7 +153,7 @@ mechanics once, cheaply, before the bigger families arrive.
 
 - [ ] **Step 1: Write the failing test** — one cap per key; the separator between but not after;
       the element is `<kbd>`; a single key draws no separator.
-- [ ] **Step 2: Run it, watch it fail** — `pnpm --filter @noix/brix-vue exec vitest run src/components/keycap`
+- [ ] **Step 2: Run it, watch it fail** — `pnpm --filter @noix-dev/brix-vue exec vitest run src/components/keycap`
 - [ ] **Step 3: Write `Keycap.vue`** — a quiet key face from role tokens only. Its docblock records
       why the keys are a prop rather than a slot, and that the menu's hint class is quiet text rather
       than a key, which is why this exists beside it.

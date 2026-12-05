@@ -107,8 +107,8 @@ describe('the image crop dialog door', () => {
         ]) {
             expect(source).toMatch(new RegExp(`^\\s*${name},$`, 'm'));
         }
-        expect(source).toMatch(/export type \{[^}]*\} from '@noix\/brix-core'/);
-        expect(source).not.toMatch(/^export \{[^}]*\} from '@noix\/brix-core'/m);
+        expect(source).toMatch(/export type \{[^}]*\} from '@noix-dev\/brix-core'/);
+        expect(source).not.toMatch(/^export \{[^}]*\} from '@noix-dev\/brix-core'/m);
     });
 
     it('declares the cropper as an optional peer, and as a dev dependency for the suites', () => {

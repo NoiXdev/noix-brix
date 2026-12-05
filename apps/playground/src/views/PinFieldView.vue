@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, PinField } from '@noix/brix-vue';
+import { Button, PinField } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -92,7 +92,7 @@ const saved = ref('none yet');
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-                ><code>import { PinField } from '@noix/brix-vue';
+                ><code>import { PinField } from '@noix-dev/brix-vue';
 
 &lt;PinField v-model="pin" label="Door code" @complete="check" /&gt;
 &lt;PinField :model-value="pin" :interactive="false" /&gt;

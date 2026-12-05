@@ -56,7 +56,7 @@ against graphite's card and 2.92 against noix's, so it could not be the shared o
 `bg-series-1` compiles to nothing (invariant 3's last paragraph). These roles are read out
 of the stylesheet and handed to a canvas as a string, which is what `chartColor.ts` and
 `canvasColor` do, and a utility is not the way in. `SERIES_ROLES` is exported from
-`@noix/brix-vue/chart` so that a consumer drawing a legend swatch beside the canvas names the
+`@noix-dev/brix-vue/chart` so that a consumer drawing a legend swatch beside the canvas names the
 same five roles rather than retyping them.
 
 **The rule for choosing, because a contributor adding a chart today faces two five-role

@@ -4,7 +4,7 @@ import {
     applyThemeName,
     initAppearance,
     provideUiLabels,
-} from '@noix/brix-core';
+} from '@noix-dev/brix-core';
 import { defineComponent, h, nextTick } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AppearancePicker from './AppearancePicker.vue';

@@ -10,14 +10,14 @@ has to apply a theme before first paint, with no Vue on it at all).
 
 ## Decision
 
-`@noix/brix-tokens` (CSS only), `@noix/brix-core` (TypeScript, Vue an _optional_ peer) and
-`@noix/brix-vue` (components, depends on core). Published in that order, because each installs
+`@noix-dev/brix-tokens` (CSS only), `@noix-dev/brix-core` (TypeScript, Vue an _optional_ peer) and
+`@noix-dev/brix-vue` (components, depends on core). Published in that order, because each installs
 with the one before it resolved from the registry.
 
 ## Consequence
 
 A consumer picks what it needs, and the layering is enforced rather than hoped for: the
-tokens package has no JavaScript to import, and `@noix/brix-core/appearance` is checked to
+tokens package has no JavaScript to import, and `@noix-dev/brix-core/appearance` is checked to
 be free of Vue. The cost is three version numbers, three release steps, and one real
 workspace-only coupling: `packages/vue/src/portability.test.ts` reads
 `../tokens/src/contract.json` by path to check that components name only roles the contract

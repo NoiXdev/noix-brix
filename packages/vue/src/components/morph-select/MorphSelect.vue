@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useUiLabels } from '@noix/brix-core';
+import { useUiLabels } from '@noix-dev/brix-core';
 import { computed, ref, useAttrs, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { Combobox } from '../combobox';

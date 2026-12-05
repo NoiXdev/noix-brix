@@ -1,4 +1,4 @@
-import { initAppearance } from '@noix/brix-core';
+import { initAppearance } from '@noix-dev/brix-core';
 import { createApp } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 import App from './App.vue';

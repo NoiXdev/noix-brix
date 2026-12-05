@@ -23,7 +23,7 @@ Three ways to bring such state in were weighed:
 Props. `BuildStamp` takes `version?: string` and `commit?: string | null`; an absent `version`
 means there is no build and the line says DEV. A build is not also offered as one object prop:
 one way in. The shared shape, `Build`, and `parseBuild`, which turns an untrusted value into a
-`Build` or `null`, live in `@noix/brix-core` for the families that fetch or hand one on.
+`Build` or `null`, live in `@noix-dev/brix-core` for the families that fetch or hand one on.
 
 The playground decided it. The page has to park the component in each state (a build with a
 commit, a build without one, no build) and the contrast gate has to measure each. With a

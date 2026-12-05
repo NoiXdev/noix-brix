@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useUiLabels } from '@noix/brix-core';
+import { useUiLabels } from '@noix-dev/brix-core';
 import { computed, useAttrs } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
@@ -16,7 +16,7 @@ import DatePicker from './DatePicker.vue';
  * `DatePicker`, id / name / data-testid / aria-* land on the inner text input; the button
  * gets the data-testid with `-open-end`, the "Today" box with `-today`.
  *
- * Published on `@noix/brix-vue/date-picker` with `DatePicker`, for the same reason (ADR 0014).
+ * Published on `@noix-dev/brix-vue/date-picker` with `DatePicker`, for the same reason (ADR 0014).
  * The calendar falls back to the `'de'` locale when `<html lang>` is empty (see `DatePicker`).
  */
 defineOptions({ inheritAttrs: false });

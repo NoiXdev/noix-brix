@@ -44,13 +44,13 @@ importers:
       '@codemirror/lang-html':
         specifier: ^6.4.12
         version: 6.4.12
-      '@noix/brix-core':
+      '@noix-dev/brix-core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@noix/brix-tokens':
+      '@noix-dev/brix-tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
-      '@noix/brix-vue':
+      '@noix-dev/brix-vue':
         specifier: workspace:*
         version: link:../../packages/vue
       chart.js:
@@ -145,10 +145,10 @@ importers:
 
   packages/vue:
     dependencies:
-      '@noix/brix-core':
+      '@noix-dev/brix-core':
         specifier: workspace:*
         version: link:../core
-      '@noix/brix-tokens':
+      '@noix-dev/brix-tokens':
         specifier: workspace:*
         version: link:../tokens
       '@vueuse/core':

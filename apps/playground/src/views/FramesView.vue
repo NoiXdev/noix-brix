@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, FrameSplit, Input, Label, PinField } from '@noix/brix-vue';
+import { Button, FrameSplit, Input, Label, PinField } from '@noix-dev/brix-vue';
 import { reactive, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';

@@ -205,7 +205,7 @@ it('lets a caller class win over the surface width', async () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @noix/brix-vue test -- Dialog.test.ts`
+Run: `pnpm --filter @noix-dev/brix-vue test -- Dialog.test.ts`
 Expected: FAIL — `DialogSurface` cannot be resolved.
 
 - [ ] **Step 3: Write `DialogSurface.vue`**
@@ -221,7 +221,7 @@ it, by `label` or by a title in the slot, or it is announced as "dialog" and not
 
 - [ ] **Step 4: Run the surface's tests**
 
-Run: `pnpm --filter @noix/brix-vue test -- Dialog.test.ts`
+Run: `pnpm --filter @noix-dev/brix-vue test -- Dialog.test.ts`
 Expected: PASS for the new describe. `Dialog`'s own cases are still green, because nothing
 has been taken from it yet.
 
@@ -248,7 +248,7 @@ it('keeps the description and the label title out of flow', async () => {
 
 - [ ] **Step 6: Run them to verify they fail**
 
-Run: `pnpm --filter @noix/brix-vue test -- Dialog.test.ts`
+Run: `pnpm --filter @noix-dev/brix-vue test -- Dialog.test.ts`
 Expected: FAIL — the header row renders unconditionally and the row template is fixed.
 
 - [ ] **Step 7: Rebuild `Dialog.vue` on the surface**
@@ -266,7 +266,7 @@ component that has all three. `Dialog` passes its resolved `aria-label` to the s
 
 - [ ] **Step 8: Run the whole dialog suite and the package's**
 
-Run: `pnpm --filter @noix/brix-vue test`
+Run: `pnpm --filter @noix-dev/brix-vue test`
 Expected: PASS, including every pre-existing `Dialog` case — the eight families that mount it
 are the proof that nothing moved.
 
@@ -379,7 +379,7 @@ it('is the widest step at full', () => {
 
 - [ ] **Step 2: Run them to verify they fail**
 
-Run: `pnpm --filter @noix/brix-vue test -- Dialog.test.ts`
+Run: `pnpm --filter @noix-dev/brix-vue test -- Dialog.test.ts`
 Expected: FAIL — `dialogSizes` does not exist.
 
 - [ ] **Step 3: Write `dialogSizes.ts` and take the prop**
@@ -404,7 +404,7 @@ behaviour, with the crossover and its unit.
 
 - [ ] **Step 4: Run the tests**
 
-Run: `pnpm --filter @noix/brix-vue test -- Dialog.test.ts`
+Run: `pnpm --filter @noix-dev/brix-vue test -- Dialog.test.ts`
 Expected: PASS.
 
 - [ ] **Step 5: Move the two callers onto steps**
@@ -416,7 +416,7 @@ it may be rewritten to name the step — say so in the report either way.
 
 - [ ] **Step 6: Run the package's suite**
 
-Run: `pnpm --filter @noix/brix-vue test`
+Run: `pnpm --filter @noix-dev/brix-vue test`
 Expected: PASS.
 
 - [ ] **Step 7: Show the scale**
@@ -542,7 +542,7 @@ Panels are portalled, so the suite reads `document.body`, as `Menu.test.ts` does
 
 - [ ] **Step 2: Run it to verify it fails**
 
-Run: `pnpm --filter @noix/brix-vue test -- Dropdown.test.ts`
+Run: `pnpm --filter @noix-dev/brix-vue test -- Dropdown.test.ts`
 Expected: FAIL — the component does not exist.
 
 - [ ] **Step 3: Write `dropdown.ts`, `Dropdown.vue` and the barrel**
@@ -558,7 +558,7 @@ directly.
 
 - [ ] **Step 4: Run the suite**
 
-Run: `pnpm --filter @noix/brix-vue test -- Dropdown.test.ts`
+Run: `pnpm --filter @noix-dev/brix-vue test -- Dropdown.test.ts`
 Expected: PASS.
 
 - [ ] **Step 5: Publish it and build the page**

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Button, FormField } from '@noix/brix-vue';
-import type { CropResult, CropVariant } from '@noix/brix-core';
-import { ImageUpload } from '@noix/brix-vue/image-upload';
+import { Button, FormField } from '@noix-dev/brix-vue';
+import type { CropResult, CropVariant } from '@noix-dev/brix-core';
+import { ImageUpload } from '@noix-dev/brix-vue/image-upload';
 import { onBeforeUnmount, reactive, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -405,7 +405,7 @@ const openStates: OpenState[] = [
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-                ><code>import { ImageUpload } from '@noix/brix-vue/image-upload';
+                ><code>import { ImageUpload } from '@noix-dev/brix-vue/image-upload';
 
 &lt;ImageUpload
   :has-file="!!url" :preview-url="url" :recrop-url="originalUrl"
@@ -418,7 +418,7 @@ const openStates: OpenState[] = [
 The family is published on its own subpath, not through the root, because it brings the crop
 dialog and with it the optional peer `cropperjs`. It carries no icon slot of its own: the
 dropzone's glyphs belong to FileUpload and the dialog's to ImageCropDialog. `CropVariant` and
-`CropResult` come from `@noix/brix-core`, which pulls in no cropper.</code></pre>
+`CropResult` come from `@noix-dev/brix-core`, which pulls in no cropper.</code></pre>
             </DemoBlock>
         </template>
     </FamilyPage>

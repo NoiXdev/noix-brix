@@ -7,8 +7,8 @@ import {
     NavItem,
     NavSection,
     NavSidebar,
-} from '@noix/brix-vue';
-import type { NavNode } from '@noix/brix-vue';
+} from '@noix-dev/brix-vue';
+import type { NavNode } from '@noix-dev/brix-vue';
 import { defineComponent, h, nextTick, reactive, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';

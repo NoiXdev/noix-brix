@@ -2,7 +2,7 @@
 
 ## Context
 
-`@noix/brix-vue` exports exactly `.`, `./styles.css` and `./package.json`, and the root barrel
+`@noix-dev/brix-vue` exports exactly `.`, `./styles.css` and `./package.json`, and the root barrel
 re-exports every component. That was right while no component needed a third-party library.
 Seven families coming in the next wave do: a rich-text editor, a code editor, an image
 cropper, a charting library, and a date library behind the three date pickers. The intent is
@@ -17,7 +17,7 @@ a build failure, not an absent component.
 ## Decision
 
 A family that carries an optional peer, or statically imports a family that does, leaves the
-root barrel and gets its own subpath, `@noix/brix-vue/<family>`. Nine do (seven carry a peer; two,
+root barrel and gets its own subpath, `@noix-dev/brix-vue/<family>`. Nine do (seven carry a peer; two,
 `image-upload` and `comment-composer`, are behind a door for what they IMPORT). Re-derived from
 `packages/vue/package.json`'s `exports` map rather than counted up from the number written here
 before:
@@ -48,8 +48,8 @@ is not a trade anyone is offering.
 
 The 48 families that neither carry an optional peer nor import a family that does keep the
 barrel (57 in the catalogue, less the nine doors — re-derived, not carried forward), so
-`import { Button } from '@noix/brix-vue'` is unchanged. The pattern is not new: `@noix/brix-core`
-ships `./appearance` beside `.`, and `@noix/brix-tokens` ships `./contrast`.
+`import { Button } from '@noix-dev/brix-vue'` is unchanged. The pattern is not new: `@noix-dev/brix-core`
+ships `./appearance` beside `.`, and `@noix-dev/brix-tokens` ships `./contrast`.
 
 Two alternatives were rejected:
 
@@ -79,7 +79,7 @@ again, but only by making their libraries hard dependencies or by accepting buil
 since the barrel is exactly what forces the bundler to resolve them. What is cheap is the
 subpaths themselves: they can be added one at a time and removed by pointing them at the
 same files. What is not cheap is the import path. Every consumer who has written
-`@noix/brix-vue/chart` would have to change it, so treat the nine names as public API from the
+`@noix-dev/brix-vue/chart` would have to change it, so treat the nine names as public API from the
 first release that carries them. The cost of being wrong in the other direction, keeping one
 door, is paid by every consumer at once: all five libraries installed, or a build that breaks
 on a component they never rendered.
@@ -94,11 +94,11 @@ from were measured for them, and neither holds.
 
 - **"A consumer who never renders a date field never installs the library."** `reka-ui`
   (2.11.0 as this repository resolves it) lists `@internationalized/date` as a direct
-  dependency, and `@noix/brix-vue` depends on `reka-ui`, so the library is in every consumer's
+  dependency, and `@noix-dev/brix-vue` depends on `reka-ui`, so the library is in every consumer's
   tree either way.
 - **"A barrel that reached the library would fail a consumer's build."** Measured by exporting
   `DatePicker` from the barrel on purpose and building an application that declares nothing but
-  the three packages and `vue`: the package manager links the library beside `@noix/brix-vue`
+  the three packages and `vue`: the package manager links the library beside `@noix-dev/brix-vue`
   (reka's copy satisfies the optional peer), so the build resolved and compiled
   `CalendarPanel.vue` with its import of the library (820 and 823 modules transformed in two runs) and failed only
   when the proof's own check, run at `buildEnd`, reported it. Tree-shaking made it worse: with
@@ -108,7 +108,7 @@ from were measured for them, and neither holds.
 What the split still buys for the three date families is smaller than the decision says: a
 declared peer contract (a consumer who renders a date field is told to depend on the library
 themselves, rather than relying on `reka-ui` carrying it), and an invariant a machine can hold,
-which `scripts/tarball-proof.sh` now does by checking that no module of `@noix/brix-vue` imports the
+which `scripts/tarball-proof.sh` now does by checking that no module of `@noix-dev/brix-vue` imports the
 library, on the module graph, because neither the install, nor the build, nor the bundle can see
 it.
 

@@ -9,7 +9,7 @@ a person who wants dense tables wants them in every theme.
 ## Decision
 
 Two independent axes — `data-brix-table-density` for tables, `data-brix-page-density` for
-record and form pages — written on the document root by `@noix/brix-core`, stored under their
+record and form pages — written on the document root by `@noix-dev/brix-core`, stored under their
 own keys, and styled in `packages/tokens/src/density.css`. No theme file touches either. The
 value `normal` writes **no attribute at all**.
 

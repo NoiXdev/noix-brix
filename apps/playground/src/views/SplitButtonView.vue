@@ -6,7 +6,7 @@ import {
     Input,
     SplitButton,
     type SplitButtonItem,
-} from '@noix/brix-vue';
+} from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CropSelection, CropVariant } from '@noix/brix-core';
+import type { CropSelection, CropVariant } from '@noix-dev/brix-core';
 import { computed, ref } from 'vue';
 
 /**

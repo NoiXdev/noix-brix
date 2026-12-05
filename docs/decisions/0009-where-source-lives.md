@@ -17,7 +17,7 @@ stylesheet beside the tokens and a theme.
 ## Consequence
 
 One path is correct in both layouts: in this workspace the components sit beside the
-stylesheet, and under `node_modules/@noix/brix-vue` they still do. A declaration in the tokens
+stylesheet, and under `node_modules/@noix-dev/brix-vue` they still do. A declaration in the tokens
 package would have to name the distance between two packages — `../../ui/src` here,
 `../../brix/src` under an install — so one of them would be wrong, and a wrong `@source`
 path fails exactly as quietly as a missing one: the markup ships, the rule does not, and

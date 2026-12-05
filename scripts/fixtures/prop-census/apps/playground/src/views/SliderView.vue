@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Slider } from '@noix/brix-vue';
+import { Slider } from '@noix-dev/brix-vue';
 </script>
 
 <template>

@@ -13,7 +13,7 @@ module-private: callers go through `provideUiLabels` and `useUiLabels`.
 
 ## Consequence
 
-The contract survives a dependency tree that resolves two copies of `@noix/brix-core` (two
+The contract survives a dependency tree that resolves two copies of `@noix-dev/brix-core` (two
 versions hoisted differently, a `link:` in one place and a registry install in another). A
 module-level `Symbol()` would give each copy its own key, `inject` would quietly return the
 English defaults, and the application's own wording would disappear with no error anywhere.
