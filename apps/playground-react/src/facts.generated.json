@@ -9,6 +9,16 @@
     "source": "brix",
     "tests": 1
   },
+  "button": {
+    "composes": {},
+    "deps": ["class-variance-authority"],
+    "files": 3,
+    "fixed": 0,
+    "lines": 559,
+    "roles": 35,
+    "source": "brix",
+    "tests": 1
+  },
   "card": {
     "composes": {},
     "deps": ["class-variance-authority"],

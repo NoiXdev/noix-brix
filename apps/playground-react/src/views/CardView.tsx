@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import {
     Badge,
+    Button,
     Card,
     CardAction,
     CardContent,
@@ -8,7 +9,6 @@ import {
     CardFooter,
     CardHeader,
     CardTitle,
-    cn,
 } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -35,21 +35,7 @@ const PHOTO_STAND_IN =
 const KEBAB = ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'];
 
 // The same arrangement as the Vue page, with the families that are not ported yet as plain markup
-// carrying the Vue families' own class strings. Swap in `Button`, `FormField` and `Input` as each
-// lands.
-const BUTTON_BASE =
-    'focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0';
-const BUTTON_SIZE =
-    'h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2';
-const BUTTON_SIZE_SM =
-    'h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*=size-])]:size-3.5';
-const BUTTON_SIZE_ICON_SM =
-    'size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg';
-const BUTTON_DEFAULT = 'bg-primary text-primary-foreground [a]:hover:bg-primary/80';
-const BUTTON_OUTLINE =
-    'border-border bg-background hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground';
-const BUTTON_GHOST =
-    'hover:bg-muted hover:text-foreground dark:hover:bg-muted/50 aria-expanded:bg-muted aria-expanded:text-foreground';
+// carrying the Vue families' own class strings. Swap in `FormField` and `Input` as each lands.
 const INPUT =
     'dark:bg-input/30 border-muted-foreground focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive disabled:bg-input/50 dark:disabled:bg-input/80 h-8 rounded-lg border bg-transparent px-2.5 py-1 text-base transition-colors file:h-6 file:text-sm file:font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 md:text-sm w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50';
 const LABEL =
@@ -82,15 +68,10 @@ export function CardView() {
                                         {headline?.service} · {headline?.bike}
                                     </CardDescription>
                                     <CardAction>
-                                        <button
-                                            type="button"
-                                            data-slot="button"
+                                        <Button
+                                            variant="ghost"
+                                            size="icon-sm"
                                             aria-label="More actions"
-                                            className={cn(
-                                                BUTTON_BASE,
-                                                BUTTON_GHOST,
-                                                BUTTON_SIZE_ICON_SM,
-                                            )}
                                         >
                                             <svg
                                                 viewBox="0 0 24 24"
@@ -104,7 +85,7 @@ export function CardView() {
                                                     <path key={d} d={d} />
                                                 ))}
                                             </svg>
-                                        </button>
+                                        </Button>
                                     </CardAction>
                                 </CardHeader>
                                 <CardContent className="grid gap-2">
@@ -196,20 +177,8 @@ export function CardView() {
                             </label>
                         </CardContent>
                         <CardFooter className="gap-2">
-                            <button
-                                type="button"
-                                data-slot="button"
-                                className={cn(BUTTON_BASE, BUTTON_DEFAULT, BUTTON_SIZE)}
-                            >
-                                Save
-                            </button>
-                            <button
-                                type="button"
-                                data-slot="button"
-                                className={cn(BUTTON_BASE, BUTTON_OUTLINE, BUTTON_SIZE)}
-                            >
-                                Cancel
-                            </button>
+                            <Button>Save</Button>
+                            <Button variant="outline">Cancel</Button>
                         </CardFooter>
                     </Card>
                 </DemoBlock>
@@ -267,13 +236,9 @@ export function CardView() {
                                     </ul>
                                 </CardContent>
                                 <CardFooter>
-                                    <button
-                                        type="button"
-                                        data-slot="button"
-                                        className={cn(BUTTON_BASE, BUTTON_OUTLINE, BUTTON_SIZE_SM)}
-                                    >
+                                    <Button size="sm" variant="outline">
                                         Open the day list
-                                    </button>
+                                    </Button>
                                 </CardFooter>
                             </Card>
                         </div>

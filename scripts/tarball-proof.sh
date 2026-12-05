@@ -33,7 +33,7 @@
 #   @noix-dev/brix-tokens/themes/*.css       a theme stylesheet
 #   @noix-dev/brix-tokens/fonts.css          the optional font shortcut
 #   @noix-dev/brix-tokens/contrast           the shared colour maths
-#   @noix-dev/brix-react                     the React barrel: a Badge, the label provider and its hooks
+#   @noix-dev/brix-react                     the React barrel: a Badge, a Button, the label provider and its hooks
 #   @noix-dev/brix-react/styles.css          its Tailwind source declaration
 # The one entry left: `./package.json`, in all four. Nothing imports it — a resolver reads it
 # — so there is no door here to open.
@@ -69,11 +69,11 @@
 #
 # A FOURTH application is the one the React package rests on: Vite with `@vitejs/plugin-react`
 # and `@tailwindcss/vite` and NOTHING else, installing the four tarballs with `react`,
-# `react-dom` and `typescript`. It renders `Badge` inside `UiLabelsProvider` and must build with
-# no further configuration (no `optimizeDeps`, no `ssr.noExternal`, no plugin `include`): the
+# `react-dom` and `typescript`. It renders `Badge` and `Button` inside `UiLabelsProvider` and
+# must build with no further configuration (no `optimizeDeps`, no `ssr.noExternal`, no plugin `include`): the
 # package ships `.tsx` source out of `node_modules`, and whether a stranger's bundler compiles
 # it unaided is exactly what this build answers. It asserts the emitted CSS holds a utility only
-# the Badge source writes, and that the emitted JavaScript holds no `vue`.
+# the Badge source writes and one only the Button source writes, and that the emitted JavaScript holds no `vue`.
 #
 # A FIFTH installs `@noix-dev/brix-core` alone, with no framework plugin, asserts that neither
 # `vue` nor `react` is in the install, and imports `mergeUiLabels`, `toast` and `applyThemeName`
@@ -757,7 +757,7 @@ CSS
 
 # Plain `.jsx` on purpose: the only `.tsx` in this application is what arrived in the tarball.
 cat >"$REACT_APP/src/main.jsx" <<'JS'
-import { Badge, UiLabelsProvider, useUiLabels } from '@noix-dev/brix-react';
+import { Badge, Button, UiLabelsProvider, useUiLabels } from '@noix-dev/brix-react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
@@ -770,6 +770,9 @@ createRoot(document.getElementById('app')).render(
     <UiLabelsProvider labels={{ close: 'Shut' }}>
         <Label />
         <Badge>neutral</Badge>
+        <Button variant="brand" size="xl">
+            Sign in
+        </Button>
     </UiLabelsProvider>,
 );
 JS
@@ -791,6 +794,10 @@ REACT_JS_FILES=("$REACT_APP"/dist/assets/*.js)
 # which makes it the witness for `@source './components'` arriving through the one stylesheet.
 grep -qF 'text-\[10\.5px\]' "${REACT_CSS_FILES[@]}" ||
     fail "built CSS has no badge utility: Tailwind did not compile the react package's classes"
+# The same witness for the Button: `text-[15px]` is the `xl` size, written in
+# `components/button/index.ts` and nowhere this application can see, and the page renders it.
+grep -qF 'text-\[15px\]' "${REACT_CSS_FILES[@]}" ||
+    fail "built CSS has no button utility: Tailwind did not compile the react package's button classes"
 # The framework-free claim, from the other end: nothing of Vue is in a React application at
 # all. The evidence is the INSTALL, as in section 9, because a minified bundle can hold a real
 # Vue runtime and still not contain the lowercase string (the header says as much of bundles).
@@ -883,7 +890,7 @@ echo "     The same again for both editor families and all eight editor packages
 echo "     makes ADR 0014's invariant proven for them rather than declared."
 echo "     The date library itself is installed there, via reka-ui, so for it only the graph speaks."
 echo "  4. a fourth installs the four tarballs into a Vite application with the React plugin and"
-echo "     Tailwind's alone and renders a Badge inside the label provider (PROVES: the shipped .tsx"
+echo "     Tailwind's alone and renders a Badge and a Button inside the label provider (PROVES: the shipped .tsx"
 echo "     compiles in a stranger's toolchain with no further configuration, the package's @source"
 echo "     reaches the emitted CSS, and no Vue reaches a React bundle)."
 echo "  5. a fifth installs @noix-dev/brix-core alone with no framework plugin, asserts neither vue"

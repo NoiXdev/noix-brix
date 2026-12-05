@@ -1,4 +1,12 @@
-import { Badge, Card, CardContent, CardHeader, CardTitle, type Tone } from '@noix-dev/brix-react';
+import {
+    Badge,
+    Button,
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    type Tone,
+} from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import {
@@ -27,9 +35,9 @@ function shelfLabel(inStock: number, reorderAt: number): string {
 
 const DOT = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
 
-// The Vue page draws a form field, an input and two buttons around the badge. None of
-// those families is ported yet, so the same arrangement is plain markup carrying the same
-// roles; it is replaced by the components as each lands.
+// The Vue page draws a form field, an input and two buttons around the badge. The form field
+// and the input are not ported yet, so they are plain markup carrying the same roles; they are
+// replaced by the components as each lands.
 export function BadgeView() {
     return (
         <FamilyPage
@@ -134,18 +142,8 @@ export function BadgeView() {
                             Tell the customer when it is done
                         </label>
                         <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                className="bg-primary text-primary-foreground h-9 rounded-md px-4 text-sm font-medium"
-                            >
-                                Save
-                            </button>
-                            <button
-                                type="button"
-                                className="border-muted-foreground h-9 rounded-md border px-4 text-sm font-medium"
-                            >
-                                Cancel
-                            </button>
+                            <Button>Save</Button>
+                            <Button variant="outline">Cancel</Button>
                         </div>
                     </div>
                 </DemoBlock>

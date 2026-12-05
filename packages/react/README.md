@@ -35,3 +35,5 @@ described in the Vue package's README:
 - `Card`, with `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent` and
   `CardFooter`, and `cardTitleVariants` with the type `CardTitleVariants`: a surface of seven
   parts that compose, in two sizes.
+- `Button`, with `buttonVariants` and the type `ButtonVariants`: seven variants and nine sizes.
+  `asChild` draws the single child element as the button, and `as` names another element.

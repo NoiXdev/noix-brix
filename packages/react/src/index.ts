@@ -15,3 +15,5 @@ export {
     cardTitleVariants,
 } from './components/card';
 export type { CardTitleVariants } from './components/card';
+export { Button, buttonVariants } from './components/button';
+export type { ButtonVariants } from './components/button';

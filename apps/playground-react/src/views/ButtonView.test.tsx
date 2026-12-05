@@ -1,0 +1,33 @@
+import { cleanup, render } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { ButtonView } from './ButtonView';
+
+afterEach(cleanup);
+
+describe('the button page', () => {
+    it('renders its four sections and the family it takes its facts from', () => {
+        const { container } = render(<ButtonView />);
+
+        // `FamilyPage` throws for a family with no generated facts, so rendering at all proves
+        // the page names a family the facts file knows.
+        const text = container.textContent ?? '';
+        expect(text).toContain('Every variant');
+        expect(text).toContain('Disabled and invalid');
+        expect(text).toContain('Beside a field, a checkbox and a pair of buttons');
+        expect(text).toContain('Rendered as something else');
+    });
+
+    it('draws the real button, as an anchor where the page asks for one', () => {
+        const { container } = render(<ButtonView />);
+
+        const anchors = container.querySelectorAll('a[data-slot="button"]');
+        expect(anchors).toHaveLength(2);
+        for (const anchor of Array.from(anchors)) {
+            expect(anchor.getAttribute('href')).toBe('#/');
+            expect(anchor.querySelector('button')).toBeNull();
+        }
+        // Seven variants twice in the first block and twice in the states block, one glyph
+        // button more per variant, and the rest of the page.
+        expect(container.querySelectorAll('button[data-slot="button"]').length).toBeGreaterThan(40);
+    });
+});
