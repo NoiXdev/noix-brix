@@ -3,15 +3,25 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
 
-// The facts bar on each playground page: where a family came from, how big it is, what it
+// The facts bar on each playground page (and, for the React tree, the same figures beside it): where a family came from, how big it is, what it
 // drags in, how many role utilities it binds, how many fixed-palette colours it has left, and
 // how many test files it has. Typed by hand these rot the day after; generated from the source
 // they cannot. `pnpm facts` writes `apps/playground/src/facts.generated.json`, and
 // `pnpm facts:check` (and the suite) regenerates into memory and fails on any difference.
 //
-// WHICH DIRECTORIES ARE FAMILIES: a directory under `packages/vue/src/components/` is a family
-// exactly when the PUBLIC SURFACE reaches into it, by either of its two doors —
-// `packages/vue/src/index.ts` exports from it, or an entry in the package's `exports` map
+// TWO FRAMEWORKS, ONE COUNTING. `familyFacts(root, framework)` reads the Vue tree
+// (`packages/vue`, `.vue` and `.ts` files, writing `apps/playground/src/facts.generated.json`)
+// or the React tree (`packages/react`, `.ts` and `.tsx` files, writing
+// `apps/playground-react/src/facts.generated.json`). Everything below is the same for both:
+// what a family is, what a role is, how a class is tokenised. Only the paths, the package
+// names `deps` leaves out (`vue`; `react`, `react-dom`, and so on) and the suffixes that make a
+// file a test differ, and they live in one table, `FRAMEWORKS`. The React tree may hold no
+// family yet, and that is valid: its file is then `{}`. The Vue tree holding none is an error,
+// as it always was. `scripts/parity-check.mjs` compares the two files.
+//
+// WHICH DIRECTORIES ARE FAMILIES: a directory under `packages/<framework>/src/components/` is a
+// family exactly when the PUBLIC SURFACE reaches into it, by either of its two doors —
+// the package's `src/index.ts` exports from it, or an entry in the package's `exports` map
 // points into it. An internal directory (`icon/`, ADR 0013) is excluded by both, without a
 // list to maintain.
 //
@@ -54,17 +64,47 @@ import { format, resolveConfig } from 'prettier';
 //     quotes, then variants (`dark:`, `hover:`), the important marker and an opacity suffix
 //     are peeled off, and what is left must be `<colour prefix>-<name>`. So a class built by
 //     string concatenation is invisible, which the house style does not do.
-//   - `deps` are bare package names imported by non-test files, subpaths stripped, `vue`
-//     excluded. A test's own tooling (`vitest`) is not something the component drags in.
+//   - `deps` are bare package names imported by non-test files, subpaths stripped, the
+//     framework itself excluded. A test's own tooling (`vitest`) is not something the component
+//     drags in.
 //   - `files` and `lines` cover everything in the directory, tests included, so the figures
-//     match `wc -l` on it. `tests` counts `*.test.ts`.
+//     match `wc -l` on it. `tests` counts `*.test.ts` (and `*.test.tsx` for React).
 //   - `source` is "brix" unless `SOURCES` says otherwise. The ported forms, "upstream · <path>"
 //     and "sibling · <path>", belong in that map when the first family is ported.
 
-const FACTS_PATH = 'apps/playground/src/facts.generated.json';
-const COMPONENTS = 'packages/vue/src/components';
-const BARREL = 'packages/vue/src/index.ts';
-const MANIFEST = 'packages/vue/package.json';
+/**
+ * What differs between the two trees. `ignoredDeps` are package names an import may name
+ * without the family dragging anything in: the framework a component is written for.
+ */
+const FRAMEWORKS = {
+    vue: {
+        facts: 'apps/playground/src/facts.generated.json',
+        components: 'packages/vue/src/components',
+        barrel: 'packages/vue/src/index.ts',
+        manifest: 'packages/vue/package.json',
+        ignoredDeps: new Set(['vue']),
+        testSuffixes: ['.test.ts'],
+        mayBeEmpty: false,
+    },
+    react: {
+        facts: 'apps/playground-react/src/facts.generated.json',
+        components: 'packages/react/src/components',
+        barrel: 'packages/react/src/index.ts',
+        manifest: 'packages/react/package.json',
+        ignoredDeps: new Set(['react', 'react-dom']),
+        testSuffixes: ['.test.ts', '.test.tsx'],
+        mayBeEmpty: true,
+    },
+};
+
+const framework_ = (name) => {
+    const config = FRAMEWORKS[name];
+    if (config === undefined) {
+        throw new Error(`unknown framework "${name}": expected one of ${Object.keys(FRAMEWORKS)}`);
+    }
+    return config;
+};
+
 const TOKENS_CSS = 'packages/tokens/src/index.css';
 
 /** @type {Record<string, string>} family -> "upstream · <path>" | "sibling · <path>" */
@@ -111,8 +151,8 @@ function* exportTargets(node) {
 }
 
 /** Families: every `./components/<dir>` the barrel exports from or a subpath points into. */
-function familyNames(root) {
-    const barrel = resolve(root, BARREL);
+function familyNames(root, config) {
+    const barrel = resolve(root, config.barrel);
     const names = new Set();
     if (existsSync(barrel)) {
         for (const [, , name] of stripComments(read(barrel)).matchAll(
@@ -121,7 +161,7 @@ function familyNames(root) {
             names.add(name);
         }
     }
-    const manifest = resolve(root, MANIFEST);
+    const manifest = resolve(root, config.manifest);
     if (existsSync(manifest)) {
         for (const target of exportTargets(JSON.parse(read(manifest)).exports ?? {})) {
             // `[^/*]` leaves a pattern such as `./src/components/*/index.ts` alone: `*` is
@@ -157,9 +197,9 @@ function* files(dir) {
 
 /**
  * Bare package names a source file imports, statically or through `import('…')`: scope kept,
- * subpath dropped, `vue` left out.
+ * subpath dropped, the framework's own names (`ignored`) left out.
  */
-function importedPackages(source) {
+function importedPackages(source, ignored) {
     const found = new Set();
     for (const [, , spec] of withoutComments(source).matchAll(
         /(?:(?<![:\w$.])from\s*|\bimport\s*\(?\s*)(['"])([^'"]+)\1/g,
@@ -167,7 +207,7 @@ function importedPackages(source) {
         if (spec.startsWith('.') || spec.startsWith('/')) continue;
         const parts = spec.split('/');
         const name = spec.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0];
-        if (name !== 'vue') found.add(name);
+        if (!ignored.has(name)) found.add(name);
     }
     return found;
 }
@@ -242,8 +282,8 @@ function colourUtilities(raw, roles) {
 }
 
 /** Directories under `components/`, whether or not the public surface reaches them. */
-function allDirectories(root) {
-    const base = resolve(root, COMPONENTS);
+function allDirectories(root, config) {
+    const base = resolve(root, config.components);
     if (!existsSync(base)) return [];
     return readdirSync(base, { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
@@ -262,7 +302,7 @@ function siblingImports(source) {
 }
 
 /** Everything one directory holds: its own figures, and which siblings its code imports. */
-function directoryFacts(dir, roles) {
+function directoryFacts(dir, roles, config) {
     const facts = { files: 0, lines: 0, tests: 0, roles: 0, fixed: 0 };
     const deps = new Set();
     const siblings = new Set();
@@ -270,11 +310,11 @@ function directoryFacts(dir, roles) {
         const text = read(file);
         facts.files++;
         facts.lines += text.split('\n').length - 1;
-        if (file.endsWith('.test.ts')) {
+        if (config.testSuffixes.some((suffix) => file.endsWith(suffix))) {
             facts.tests++;
             continue;
         }
-        for (const dep of importedPackages(text)) deps.add(dep);
+        for (const dep of importedPackages(text, config.ignoredDeps)) deps.add(dep);
         for (const sibling of siblingImports(text)) siblings.add(sibling);
         const counted = colourUtilities(text, roles);
         facts.roles += counted.roles;
@@ -287,19 +327,22 @@ function directoryFacts(dir, roles) {
  * @typedef {{ files: number, lines: number, tests: number, roles: number, fixed: number, deps: string[] }} Composed
  * @typedef {{ source: string, files: number, lines: number, deps: string[], roles: number, fixed: number, tests: number, composes: Record<string, Composed> }} Facts
  * @param {string} root
+ * @param {'vue' | 'react'} [framework]
  * @returns {Record<string, Facts>}
  */
-export function familyFacts(root) {
-    const names = familyNames(root);
+export function familyFacts(root, framework = 'vue') {
+    const config = framework_(framework);
+    const names = familyNames(root, config);
     if (names.length === 0) {
+        if (config.mayBeEmpty) return {};
         throw new Error(
-            `found no families: neither ${BARREL} nor ${MANIFEST}'s exports reach ./components/`,
+            `found no families: neither ${config.barrel} nor ${config.manifest}'s exports reach ./components/`,
         );
     }
     const roles = roleNames(root);
     const families = new Set(names);
-    const internal = allDirectories(root).filter((name) => !families.has(name));
-    const read_ = (name) => directoryFacts(resolve(root, COMPONENTS, name), roles);
+    const internal = allDirectories(root, config).filter((name) => !families.has(name));
+    const read_ = (name) => directoryFacts(resolve(root, config.components, name), roles, config);
     const inner = Object.fromEntries(internal.map((name) => [name, read_(name)]));
 
     /** The internal directories a set of imports reaches, through other internal directories. */
@@ -344,8 +387,8 @@ const sortKeys = (value) =>
           : value;
 
 /** The committed text: keys sorted, then Prettier's own output so `format:check` is clean. */
-export async function renderFacts(facts) {
-    const path = fileURLToPath(new URL(`../${FACTS_PATH}`, import.meta.url));
+export async function renderFacts(facts, framework = 'vue') {
+    const path = fileURLToPath(new URL(`../${framework_(framework).facts}`, import.meta.url));
     const options = (await resolveConfig(path)) ?? {};
     return format(JSON.stringify(sortKeys(facts)), { ...options, filepath: path });
 }
@@ -378,28 +421,42 @@ function lineDiff(committed, generated) {
 /**
  * Regenerates into memory and compares with the committed file. Never writes.
  * @param {string} root
+ * @param {'vue' | 'react'} [framework]
  * @returns {Promise<string[]>} empty when the committed file is current
  */
-export async function checkFacts(root) {
-    const generated = await renderFacts(familyFacts(root));
-    const path = resolve(root, FACTS_PATH);
+export async function checkFacts(root, framework = 'vue') {
+    const factsPath = framework_(framework).facts;
+    const generated = await renderFacts(familyFacts(root, framework), framework);
+    const path = resolve(root, factsPath);
     const committed = existsSync(path) ? read(path) : '';
     if (committed === generated) return [];
     return [
-        `${FACTS_PATH} is stale: it does not match the source. Run \`pnpm facts\` and commit it.\n` +
+        `${factsPath} is stale: it does not match the source. Run \`pnpm facts\` and commit it.\n` +
             lineDiff(committed, generated),
     ];
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+    const flag = process.argv.indexOf('--framework');
+    const chosen = flag === -1 ? Object.keys(FRAMEWORKS) : [process.argv[flag + 1]];
     if (process.argv.includes('--check')) {
-        const problems = await checkFacts(root);
-        for (const problem of problems) console.error(problem);
-        if (problems.length > 0) process.exit(1);
-        console.log('facts:check clean');
+        let failed = false;
+        for (const framework of chosen) {
+            const problems = await checkFacts(root, framework);
+            for (const problem of problems) console.error(problem);
+            if (problems.length > 0) failed = true;
+            else console.log(`facts:check clean (${framework})`);
+        }
+        if (failed) process.exit(1);
     } else {
-        writeFileSync(resolve(root, FACTS_PATH), await renderFacts(familyFacts(root)));
-        console.log(`wrote ${FACTS_PATH}`);
+        for (const framework of chosen) {
+            const path = framework_(framework).facts;
+            writeFileSync(
+                resolve(root, path),
+                await renderFacts(familyFacts(root, framework), framework),
+            );
+            console.log(`wrote ${path}`);
+        }
     }
 }

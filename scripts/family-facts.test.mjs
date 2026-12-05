@@ -420,6 +420,59 @@ describe('familyFacts, colours inside arbitrary values and comments', () => {
     });
 });
 
+describe('familyFacts, over the React tree', () => {
+    const REACT = 'packages/react/src';
+    const roleTokens = {
+        'packages/tokens/src/index.css':
+            '@theme inline {\n    --color-primary: var(--primary);\n    --color-primary-foreground: var(--primary-foreground);\n}\n',
+    };
+    const reactTree = {
+        ...roleTokens,
+        [`${REACT}/index.ts`]: "export { Chip } from './components/chip';\n",
+        [`${REACT}/components/chip/index.ts`]: "export { Chip } from './Chip';\n",
+        [`${REACT}/components/chip/Chip.tsx`]: [
+            "import { clsx } from 'clsx';",
+            "import { jsx } from 'react/jsx-runtime';",
+            "import { createRoot } from 'react-dom/client';",
+            "import { useState } from 'react';",
+            "export const Chip = () => <i className={clsx('bg-primary text-primary-foreground')} />;",
+            '',
+        ].join('\n'),
+        [`${REACT}/components/chip/Chip.test.tsx`]:
+            "import { it } from 'vitest';\nit('x', () => { 'bg-primary'; });\n",
+        [`${REACT}/components/chip/variants.test.ts`]: "it('y', () => {});\n",
+    };
+
+    it('counts a React family: roles, tests of both suffixes, and deps without react', () => {
+        const facts = familyFacts(tree(reactTree), 'react')['chip'];
+        assert.equal(facts.roles, 2);
+        assert.equal(facts.tests, 2);
+        assert.deepEqual(facts.deps, ['clsx']);
+        assert.equal(facts.files, 4);
+    });
+
+    it('accepts a React tree with no family yet, and yields nothing', () => {
+        const root = tree({ ...roleTokens, [`${REACT}/index.ts`]: 'export {};\n' });
+        assert.deepEqual(familyFacts(root, 'react'), {});
+    });
+
+    it('does not read the React tree for the Vue facts, nor the reverse', () => {
+        const root = tree({ ...reactTree, ...base() });
+        assert.deepEqual(Object.keys(familyFacts(root)), ['chip']);
+        assert.equal(familyFacts(root, 'react')['chip'].files, 4);
+        assert.equal(familyFacts(root)['chip'].files, 2);
+    });
+
+    it('still demands a Vue family', () => {
+        const root = tree({ ...roleTokens, [`${UI}/index.ts`]: '' });
+        assert.throws(() => familyFacts(root), /no famil/i);
+    });
+
+    it('rejects a framework it does not know', () => {
+        assert.throws(() => familyFacts(tree(reactTree), 'svelte'), /framework/i);
+    });
+});
+
 describe('checkFacts', () => {
     it('passes when the committed file is what the generator produces', async () => {
         const root = tree(base());
@@ -454,11 +507,13 @@ describe('checkFacts', () => {
     });
 });
 
-describe('the committed facts file', () => {
-    it('is what the generator produces from the tree as it is now', async () => {
-        const problems = await checkFacts(repoRoot);
-        assert.deepEqual(problems, [], problems.join('\n'));
-    });
+describe('the committed facts files', () => {
+    for (const framework of ['vue', 'react']) {
+        it(`${framework}: is what the generator produces from the tree as it is now`, async () => {
+            const problems = await checkFacts(repoRoot, framework);
+            assert.deepEqual(problems, [], problems.join('\n'));
+        });
+    }
 });
 
 function base() {

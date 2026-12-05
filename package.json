@@ -19,6 +19,7 @@
     "components:check": "node scripts/component-test-check.mjs",
     "commits:check": "bash scripts/commits-check.sh",
     "numbers:check": "node scripts/derived-numbers-check.mjs",
+    "parity:check": "node scripts/parity-check.mjs",
     "facts": "node scripts/family-facts.mjs",
     "facts:check": "node scripts/family-facts.mjs --check",
     "census": "node scripts/prop-census.mjs",

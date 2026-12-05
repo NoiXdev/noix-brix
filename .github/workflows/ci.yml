@@ -90,3 +90,4 @@ jobs:
       # a figure in the owner's packet going stale should fail under its own name rather than
       # inside a count of 1,200 passing cases.
       - run: pnpm numbers:check
+      - run: pnpm parity:check

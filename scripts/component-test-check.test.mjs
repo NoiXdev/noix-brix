@@ -285,6 +285,97 @@ describe('componentTestCheck', () => {
         ]);
     });
 
+    describe('a React component', () => {
+        const REACT = 'packages/react/src/components';
+        const BADGE_SUITE = "import { Badge } from './Badge';\nit('mounts', () => {});";
+        const vueBase = {
+            [`${UI}/button/Button.vue`]: '<template><button /></template>',
+            [`${UI}/button/Button.test.ts`]: BUTTON_SUITE,
+        };
+
+        it('needs a suite, and says which one', () => {
+            const root = tree({
+                ...vueBase,
+                [`${REACT}/badge/Badge.tsx`]: 'export const Badge = () => null;',
+            });
+            const problems = componentTestCheck(root, NONE);
+            assert.equal(problems.length, 1);
+            assert.equal(problems[0].file, `${REACT}/badge/Badge.tsx`);
+            assert.match(problems[0].problem, /Badge\.test\.tsx/);
+        });
+
+        it('passes with a suite of its own that declares a case', () => {
+            const root = tree({
+                ...vueBase,
+                [`${REACT}/badge/Badge.tsx`]: 'export const Badge = () => null;',
+                [`${REACT}/badge/Badge.test.tsx`]: BADGE_SUITE,
+            });
+            assert.deepEqual(componentTestCheck(root, NONE), []);
+        });
+
+        it('passes with a suite that imports it under another name', () => {
+            const root = tree({
+                ...vueBase,
+                [`${REACT}/card/Card.tsx`]: 'export const Card = () => null;',
+                [`${REACT}/card/Composition.test.tsx`]:
+                    "import { Card } from './Card';\nit('composes', () => {});",
+            });
+            assert.deepEqual(componentTestCheck(root, NONE), []);
+        });
+
+        it('does not take a prefix of another name for an import of it', () => {
+            const root = tree({
+                ...vueBase,
+                [`${REACT}/card/Card.tsx`]: 'export const Card = () => null;',
+                [`${REACT}/card/CardTitle.test.tsx`]:
+                    "import { CardTitle } from './CardTitle';\nit('x', () => {});",
+            });
+            assert.equal(componentTestCheck(root, NONE).length, 1);
+        });
+
+        it('does not accept an empty suite', () => {
+            const root = tree({
+                ...vueBase,
+                [`${REACT}/badge/Badge.tsx`]: 'export const Badge = () => null;',
+                [`${REACT}/badge/Badge.test.tsx`]: "import { Badge } from './Badge';\n",
+            });
+            assert.match(componentTestCheck(root, NONE)[0].problem, /declares no test/);
+        });
+
+        it('leaves index.ts, variants.ts and a lower-case file alone, and a suite is no component', () => {
+            const root = tree({
+                ...vueBase,
+                [`${REACT}/badge/Badge.tsx`]: 'export const Badge = () => null;',
+                [`${REACT}/badge/Badge.test.tsx`]: BADGE_SUITE,
+                [`${REACT}/badge/index.ts`]: "export { Badge } from './Badge';",
+                [`${REACT}/badge/variants.ts`]: 'export const variants = {};',
+                [`${REACT}/badge/helpers.tsx`]: 'export const h = () => null;',
+            });
+            assert.deepEqual(componentTestCheck(root, NONE), []);
+        });
+
+        it('ignores a .tsx outside packages/react/src/components', () => {
+            const root = tree({
+                ...vueBase,
+                'packages/react/src/Labels.tsx': 'export const L = () => null;',
+                'apps/playground-react/src/components/Demo.tsx': 'export const D = () => null;',
+            });
+            assert.deepEqual(componentTestCheck(root, NONE), []);
+        });
+
+        it('holds a Vue file to the same rule as before when a React tree is present', () => {
+            const root = tree({
+                [`${UI}/chip/Chip.vue`]: '<template><span /></template>',
+                [`${REACT}/badge/Badge.tsx`]: 'export const Badge = () => null;',
+                [`${REACT}/badge/Badge.test.tsx`]: BADGE_SUITE,
+            });
+            assert.deepEqual(
+                componentTestCheck(root, NONE).map((p) => p.file),
+                [`${UI}/chip/Chip.vue`],
+            );
+        });
+    });
+
     it('ignores single-file components outside a package component tree', () => {
         const root = tree({
             [`${UI}/button/Button.vue`]: '<template><button /></template>',

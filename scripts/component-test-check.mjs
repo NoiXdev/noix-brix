@@ -7,7 +7,14 @@ import { fileURLToPath } from 'node:url';
 // deadline — so this is the check.
 //
 // WHAT COUNTS AS A COMPONENT: a `.vue` file under
-// `packages/<name>/src/components/`. That is the scope on purpose:
+// `packages/<name>/src/components/`, or a `.tsx` file under
+// `packages/react/src/components/` whose name starts with a capital letter and which is not
+// itself a suite. The capital is the React convention for a component: `index.ts`,
+// `variants.ts` and a lower-case helper `.tsx` are parts of something else, and a `.test.tsx`
+// is the cover, not the thing covered. The React file is held to the same rules as a `.vue`
+// one, and nothing below was loosened for it: its suite is `<Name>.test.tsx` (or `.test.ts`),
+// or any suite in the directory that imports `./<Name>` (a `.tsx` or `.js` ending allowed).
+// That is the scope on purpose:
 //
 //   - `packages/*` is what gets published. A component a consumer can mount is
 //     the thing whose behaviour has to be pinned, because it is the thing that
@@ -21,8 +28,8 @@ import { fileURLToPath } from 'node:url';
 //     but a part of something else; there are none today, and if one appears the
 //     question is why it is not in `components/`.
 //
-// WHAT COUNTS AS A TEST: a `*.test.ts` in the same directory that declares at
-// least one case and either is named `<Name>.test.ts` or imports `./<Name>.vue`.
+// WHAT COUNTS AS A TEST: a `*.test.ts` (for React also `*.test.tsx`) in the same directory that
+// declares at least one case and either is named `<Name>.test.ts` or imports `./<Name>.vue`.
 // The second form is how the card set is covered: `Card.test.ts` imports all
 // seven parts and mounts them together, which is the only way the composition
 // means anything.
@@ -96,8 +103,16 @@ export const COVERED_INDIRECTLY = {
 /** Paths (POSIX, relative to the walked root) never searched for components. */
 const SKIP_NAMES = new Set(['node_modules', 'dist', 'coverage', '.git', '.turbo']);
 
-/** Only this shape is a component tree; see the note above. */
-const COMPONENT_PATH = /^packages\/[^/]+\/src\/components\/.+\.vue$/;
+/** Only these shapes are a component tree; see the note above. */
+const VUE_COMPONENT = /^packages\/[^/]+\/src\/components\/.+\.vue$/;
+const REACT_COMPONENT = /^packages\/react\/src\/components\/(?:.+\/)?[A-Z][^/]*(?<!\.test)\.tsx$/;
+const isComponent = (file) => VUE_COMPONENT.test(file) || REACT_COMPONENT.test(file);
+
+/** `Badge.tsx` -> `Badge`; `Button.vue` -> `Button`. */
+const componentName = (file) => basename(file).replace(/\.(?:vue|tsx)$/, '');
+
+/** The suffixes a suite for this component may carry. */
+const suiteSuffixes = (file) => (file.endsWith('.tsx') ? ['.test.tsx', '.test.ts'] : ['.test.ts']);
 
 const posix = (path) => path.split(sep).join('/');
 
@@ -126,13 +141,16 @@ const quoteRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const DECLARES_A_TEST = /(?<![.\w$])(?:it|test)(?!\.(?:skip|todo)\b)(?:\.[\w$]+)*\s*\(/;
 
 /**
- * Does this suite import `./<name>.vue`? Anchored at the start of a line and
+ * Does this suite import `./<name>` (`.vue` for a Vue component, with an optional `.tsx` or
+ * `.js` ending for a React one)? Anchored at the start of a line and
  * required to open with `import` or `from`, which is the shape of a statement
  * and not of prose. The header above lists every shape this does and does not
  * accept, measured rather than assumed — read it before loosening this.
  */
-function importsPath(suite, name) {
-    const path = quoteRegExp(`./${name}.vue`);
+function importsPath(suite, name, react) {
+    const path = react
+        ? `${quoteRegExp(`./${name}`)}(?:\\.(?:tsx|js))?`
+        : quoteRegExp(`./${name}.vue`);
     return new RegExp(String.raw`^\s*(?:import|\}?\s*from)\s[^\n]*?(['"])${path}\1`, 'm').test(
         suite,
     );
@@ -194,14 +212,17 @@ function exportsName(barrel, name) {
  * @returns {string | undefined}
  */
 function coverProblem(root, file) {
-    const name = basename(file, '.vue');
+    const name = componentName(file);
+    const react = file.endsWith('.tsx');
+    const suffixes = suiteSuffixes(file);
     const dir = dirname(file);
     const empty = [];
 
     for (const entry of readdirSync(resolve(root, dir), { withFileTypes: true })) {
-        if (!entry.isFile() || !entry.name.endsWith('.test.ts')) continue;
+        if (!entry.isFile() || !suffixes.some((suffix) => entry.name.endsWith(suffix))) continue;
         const suite = read(resolve(root, dir, entry.name));
-        if (entry.name !== `${name}.test.ts` && !importsPath(suite, name)) continue;
+        const named = suffixes.some((suffix) => entry.name === `${name}${suffix}`);
+        if (!named && !importsPath(suite, name, react)) continue;
         if (DECLARES_A_TEST.test(suite)) return undefined;
         empty.push(entry.name);
     }
@@ -209,7 +230,7 @@ function coverProblem(root, file) {
     if (empty.length > 0) {
         return `${empty.sort().join(' and ')} declares no test — a suite with no case in it covers nothing`;
     }
-    return `no test: add ${name}.test.ts beside it, or import it from a suite in the same directory`;
+    return `no test: add ${name}.test${react ? '.tsx' : '.ts'} beside it, or import it from a suite in the same directory`;
 }
 
 /**
@@ -222,7 +243,7 @@ export function componentTestCheck(root, exceptions = COVERED_INDIRECTLY) {
     const problems = [];
     const components = [...walk(root)]
         .map((path) => posix(relative(root, path)))
-        .filter((file) => COMPONENT_PATH.test(file))
+        .filter(isComponent)
         .sort();
 
     // A scan that found nothing passes every loop below. A renamed directory is the
@@ -249,7 +270,7 @@ export function componentTestCheck(root, exceptions = COVERED_INDIRECTLY) {
             });
         }
         const barrel = resolve(root, packageOf(file), 'src/index.ts');
-        const name = basename(file, '.vue');
+        const name = componentName(file);
         if (existsSync(barrel) && exportsName(read(barrel), name)) {
             problems.push({
                 file,
