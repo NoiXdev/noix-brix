@@ -1,14 +1,16 @@
 # brix
 
-A design system for Vue 3 and Tailwind CSS 4 applications, in three published packages
-plus a demo application:
+A design system for Vue 3, React 19 and Tailwind CSS 4 applications, in four published
+packages plus two demo applications:
 
-| Path              | Package                 | What it owns                                               |
-| ----------------- | ----------------------- | ---------------------------------------------------------- |
-| `packages/tokens` | `@noix-dev/brix-tokens` | CSS only: the role contract, the themes, the density rules |
-| `packages/core`   | `@noix-dev/brix-core`   | Framework-free TypeScript: appearance, the label contract  |
-| `packages/vue`    | `@noix-dev/brix-vue`    | Vue 3 components built on the roles                        |
-| `apps/playground` | —                       | The demo: every component, every theme, both modes         |
+| Path                    | Package                 | What it owns                                               |
+| ----------------------- | ----------------------- | ---------------------------------------------------------- |
+| `packages/tokens`       | `@noix-dev/brix-tokens` | CSS only: the role contract, the themes, the density rules |
+| `packages/core`         | `@noix-dev/brix-core`   | Framework-free TypeScript: appearance, the label contract  |
+| `packages/vue`          | `@noix-dev/brix-vue`    | Vue 3 components built on the roles                        |
+| `packages/react`        | `@noix-dev/brix-react`  | React components built on the roles                        |
+| `apps/playground`       | —                       | The demo: every component, every theme, both modes         |
+| `apps/playground-react` | —                       | The React reference: the ported families, same pages       |
 
 `README.md` is the consumer's view and `docs/decisions/` records why the structure is what
 it is. This file is the contributor's view: the rules that are not visible from the code,
@@ -709,7 +711,8 @@ them resolves to nothing.
 `packages/vue/src/labels.ts` takes the key from the global symbol registry (core holds the
 label contract and `mergeUiLabels`, and no framework; ADR 0020). The contract
 only works if the provider and the consumer — which live in different packages — hold the
-same key. If the dependency tree ever resolves two copies of the package (two versions
+same key. The React package keeps its own key and does not meet this one (see "For React
+contributors"). If the dependency tree ever resolves two copies of the package (two versions
 hoisted differently, a `link:` beside a registry install), a module-level `Symbol()` gives
 each copy its own key, `inject` falls back to the English defaults, and the application's
 own wording disappears with no error anywhere. Do not "modernise" it.
@@ -748,7 +751,7 @@ that is the whole defence, so do not quietly reword it away.
 ### 9. The packages ship source, not a build
 
 There is no compile step and no `dist`. Each package's `files` names `src` and nothing
-else — the two packages whose suites live inside `src` exclude them there — and the
+else — the three packages whose suites live inside `src` exclude them there — and the
 `exports` map points straight at source: `.css` in the tokens package, `.ts` and `.css` in
 the components package, and in `core` both `.ts` and the label catalogues as
 `./catalogues/*.json` (`de.json` and `en.json` are public API, not internals), plus
@@ -1185,6 +1188,33 @@ for a pass. A finished walk states how many readings it took and over what, whic
 rule applied to the report rather than to the measurement. The `?dev` switch above is not that
 same hole from the other side: with it off there is no walk whose result could go unreported.
 
+## For React contributors
+
+`packages/react` ports the Vue families one at a time; `pnpm parity:check` says which are done
+and fails on a ported family that differs from its Vue original. What is not visible from the
+code:
+
+- **The prop translation is fixed**, so a consumer who knows one package can read the other.
+  The default `v-model` is `value`, `onValueChange` and `defaultValue`; a named model `x` is `x`,
+  `onXChange` and `defaultX`. An event is an `on…` callback. The default slot is `children`; a
+  named slot is a prop that takes a node. Fallthrough attributes are DOM props, and `className`
+  lands on the same element the Vue class does.
+- **Class strings are restated, never shared.** The two packages hold their own copy of each
+  string, and `parity:check` holds the role count and the fixed-colour count of each family
+  equal. A mismatch is fixed in the component. It is never answered with an exception, so
+  `EXCEPTIONS` in the script stays empty until the owner decides otherwise.
+- **The label context does not meet the Vue key.** It is created once and kept on `globalThis`
+  under `Symbol.for('noix.brix.ui-labels.react')`, for the reason invariant 7 gives. A Vue
+  provider does not feed a React tree, on purpose (ADR 0020).
+- **React 19 is the floor.** A ref is a prop and a context is its own provider, so no
+  component uses `forwardRef`. Server rendering is not promised: nothing is tested under it.
+- **A family page that uses a family not yet ported restates it as plain markup** with the Vue
+  family's exact class strings and a comment naming it. The family's own commit swaps the
+  markup for the component.
+- **The reference is on port 5180**, beside the Vue playground on its own port, so the two can
+  run together and be compared. Its instrument measures the resting page only: no open, hover
+  or focus state is driven yet, so a family that needs one has to bring that first.
+
 ## House rules
 
 - **Conventional Commits**, checked by commitlint in CI — a step in both `ci.yml` and
@@ -1194,7 +1224,8 @@ same hole from the other side: with it off there is no walk whose result could g
   `pnpm exec commitlint --from <base> --to HEAD`. Commit and push **only when asked** —
   never automatically after an edit.
 - **Every component ships a test.** `pnpm components:check` enforces it: a `.vue` file under
-  `packages/*/src/components/` needs a suite in its own directory that **declares at least
+  `packages/*/src/components/`, or a `.tsx` component under `packages/react/src/components/`,
+  needs a suite in its own directory that **declares at least
   one case** and either is named after it or imports `./<Name>.vue` — matched as an import,
   so a comment naming the path does not count, and an empty `Chip.test.ts` does not either.
   The exceptions are listed in the script, with their reason and the suite that covers them,
@@ -1242,9 +1273,10 @@ pnpm theme:check      # every role in both modes, every contrast pair at 4.5:1
 pnpm scrub:check      # the denylist, over contents and file names
 pnpm components:check # every component has a test
 pnpm commits:check    # Conventional Commits over what a push would send
-pnpm facts:check      # the playground's generated facts bar, against the source
+pnpm facts:check      # both playgrounds' generated facts bars, against the source
+pnpm parity:check     # every ported React family against its Vue family: roles and fixed colours
 pnpm records:check    # the design records: token copies byte-identical, no unkeyed attribute write
-pnpm proof            # packs the three packages and builds a stranger's app from the tarballs
+pnpm proof            # packs the packages and builds a React app, a Vue app and a framework-free one from the tarballs
 pnpm numbers:check    # the counted figures in this file and the spec, against the generated sources
 pnpm census           # not a gate: per family, which props the playground pages set (exit 0)
 ```

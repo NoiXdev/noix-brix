@@ -29,6 +29,9 @@ described in the Vue package's README:
 
 ## Component families
 
+<!-- The first code span of each bullet is a family, in PascalCase. `src/entry.test.ts` reads
+     this list and requires it to equal the families of the reference application's facts. -->
+
 - `Badge`, with `badgeVariants`, `toneClasses` and the types `BadgeVariants` and `Tone`: a
   small status label in one of eight tones.
 - `Keycap`: a keyboard shortcut drawn as one key cap per key, with a plus between them.

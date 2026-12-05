@@ -163,6 +163,86 @@ rather than for a highlighted mark, so it can read colours before highlighting h
 **Repair:** for the first, wait on a highlighted mark. For the second, catch it under a repeated
 run before guessing.
 
+## The React slice
+
+Left open by the first React slice (`074579e..3b0030b`). Every anchor in this section was
+verified against the tree on 2026-12-05; the sections above keep their own date.
+
+### Server rendering is not promised
+
+The package is written and tested for the client: `packages/react/src/labels.tsx:42` and every
+other suite run under a browser-like environment, and none renders under a server. The package
+ships no server entry.
+
+**Repair:** a case that renders each family to a string under a server renderer, and a decision
+whether the package promises it at all.
+
+### Where the React reference is served is undecided
+
+`apps/playground-react` has a dev and preview server on port 5180 (`vite.config.ts:20`) and
+nothing else: no `Dockerfile`, no `Caddyfile`, no deploy. `apps/playground` has both.
+
+**Repair:** the owner decides whether the reference is deployed or only run locally; if deployed,
+the Vue app's `Dockerfile` and `Caddyfile` are the pattern.
+
+### The React instrument drives no open, hover or focus state
+
+`apps/playground-react/src/lib/contrastWalk.ts:19` says it: the walk reads the resting page. No
+ported family declares an open state, so nothing is unread yet. The first one that does brings the
+walk guards the Vue page has (`walking`, `stale`, `generation`) and a switch to arm it, and the
+switch cannot be shared as it stands: `apps/playground/src/lib/openStates.ts:40` is a Vue `ref`.
+
+**Repair:** split it the way `devView.ts` and `devViewState.ts` were, a plain module both
+applications read and a Vue wrapper beside it.
+
+### Families still to port
+
+`pnpm parity:check` prints how many of the Vue families are ported and names the rest. Nothing
+else records the list, on purpose.
+
+### Smaller things the slice knowingly deferred
+
+- **`Slot` makes a new ref callback each render and throws on a child that is not an element.**
+  `packages/react/src/lib/Slot.tsx:15` and `:30`. Harmless while `asChild` carries a single
+  element; it matters once a ref-sensitive child sits under it. **Repair:** memoise the
+  composition, and guard `children` with `isValidElement`.
+- **`useControllableState` writes its latest-value ref in an effect, and fires on a same-value
+  request.** `packages/react/src/lib/useControllableState.ts:29-37`. A child effect in the same
+  commit can read the previous callback, and `onChange` runs even when `next` equals the current
+  value. **Repair:** `useLayoutEffect` for the first; a decision for the second.
+- **The label provider keys its memo on `JSON.stringify` with a lint suppression.**
+  `packages/react/src/labels.tsx:42-44`. It is stable for plain label objects and says so
+  nowhere a consumer would read. **Repair:** a documented rule that labels are plain data, or a
+  shallow comparison.
+- **`parity:check` passes a family whose two sides both lack a field.**
+  `scripts/parity-check.mjs:57-61` compares `undefined` with `undefined` and finds them equal. An
+  `EXCEPTIONS` entry for a family that no longer exists is not reported either (line 36).
+  **Repair:** require both numbers, and report a stale exception.
+- **The component check reads any capitalised `.tsx` as a component.**
+  `scripts/component-test-check.mjs:108` would demand a suite for `Foo.stories.tsx`. **Repair:**
+  exclude story files by name when the first one appears.
+- **A finished walk with no text prints nothing, and giving up leaves the canvas count stale.**
+  `apps/playground-react/src/components/FamilyPage.tsx:172` (the panel) and
+  `apps/playground-react/src/lib/contrastWalk.ts:223` (`giveUp` does not set `canvasCount`, which
+  only `:280` does). The Vue page behaves the same on the first. **Repair:** state "0 readings"
+  in the panel, and reset the count when the window is abandoned.
+- **The React playground types every `.vue` import as opaque.**
+  `apps/playground-react/src/vue-modules.d.ts:3`, because the shared fixtures import a type from
+  the Vue barrel. **Repair:** move those types to a module that names no `.vue` file.
+- **`BadgeProps` omits the span's `color` attribute without saying why.**
+  `packages/react/src/components/badge/Badge.tsx:5`. **Repair:** one comment naming the reason.
+- **`Button` with `asChild` ignores `as`, and `disabled` on a non-button element blocks
+  nothing.** `packages/react/src/components/button/Button.tsx:29-42`. The Vue component behaves
+  the same on the second. **Repair:** state both in the docblock, or make `as` and `asChild` a
+  union that cannot be passed together.
+- **The framework-free proof application carries no `pnpm.overrides`.**
+  `scripts/tarball-proof.sh:828`, where the other two applications pin core and tokens to the
+  tarballs (lines 192 and 734). Fine while core has no dependencies. **Repair:** add them the
+  day it gains one.
+- **The keycap page's test does not assert the family it names.**
+  `apps/playground-react/src/views/KeycapView.test.tsx:8` only proves the family is one the
+  facts file knows. **Repair:** assert the family name the page passes to `FamilyPage`.
+
 ## Recorded elsewhere
 
 Listed only so this file is not read as the whole picture.
