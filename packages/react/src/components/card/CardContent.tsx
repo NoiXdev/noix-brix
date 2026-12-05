@@ -1,0 +1,16 @@
+import type { ComponentProps } from 'react';
+import { cn } from '../../lib/cn';
+
+export type CardContentProps = ComponentProps<'div'>;
+
+export function CardContent({ className, children, ...rest }: CardContentProps) {
+    return (
+        <div
+            {...rest}
+            data-slot="card-content"
+            className={cn('px-4 group-data-[size=sm]/card:px-3', className)}
+        >
+            {children}
+        </div>
+    );
+}

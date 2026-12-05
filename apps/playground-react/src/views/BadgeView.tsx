@@ -1,4 +1,4 @@
-import { Badge, type Tone } from '@noix-dev/brix-react';
+import { Badge, Card, CardContent, CardHeader, CardTitle, type Tone } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import {
@@ -27,7 +27,7 @@ function shelfLabel(inStock: number, reorderAt: number): string {
 
 const DOT = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
 
-// The Vue page draws a card, a form field, an input and two buttons around the badge. None of
+// The Vue page draws a form field, an input and two buttons around the badge. None of
 // those families is ported yet, so the same arrangement is plain markup carrying the same
 // roles; it is replaced by the components as each lands.
 export function BadgeView() {
@@ -94,16 +94,18 @@ export function BadgeView() {
                         note="The washes are translucent in dark mode, so the surface underneath shows
                       through and both have to be checked."
                     >
-                        <div className="ring-foreground/10 bg-card text-card-foreground flex max-w-xl flex-col gap-4 overflow-hidden rounded-xl py-4 text-sm ring-1">
-                            <div className="px-4 font-medium">The same eight, on a card</div>
-                            <div className="flex flex-wrap items-center gap-2 px-4">
+                        <Card className="max-w-xl">
+                            <CardHeader>
+                                <CardTitle>The same eight, on a card</CardTitle>
+                            </CardHeader>
+                            <CardContent className="flex flex-wrap items-center gap-2">
                                 {tones.map((tone) => (
                                     <Badge key={tone} tone={tone}>
                                         {tone}
                                     </Badge>
                                 ))}
-                            </div>
-                        </div>
+                            </CardContent>
+                        </Card>
                     </DemoBlock>
                 </>
             }

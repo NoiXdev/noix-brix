@@ -7,9 +7,17 @@ describe('the root barrel', () => {
     it('exports exactly the helpers, the labels, the toasts and the ported families at this point', () => {
         expect(Object.keys(barrel).sort()).toEqual([
             'Badge',
+            'Card',
+            'CardAction',
+            'CardContent',
+            'CardDescription',
+            'CardFooter',
+            'CardHeader',
+            'CardTitle',
             'Keycap',
             'UiLabelsProvider',
             'badgeVariants',
+            'cardTitleVariants',
             'cn',
             'toneClasses',
             'useToasts',

@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { BadgeView } from './views/BadgeView';
+import { CardView } from './views/CardView';
 import { KeycapView } from './views/KeycapView';
 
 /**
@@ -21,5 +22,6 @@ export interface FamilyRoute {
 
 export const routes: FamilyRoute[] = [
     { path: '/badge', family: 'badge', view: BadgeView },
+    { path: '/card', family: 'card', view: CardView },
     { path: '/keycap', family: 'keycap', view: KeycapView },
 ];
