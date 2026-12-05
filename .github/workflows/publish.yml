@@ -1,0 +1,186 @@
+name: Publish
+run-name: Publish ${{ inputs.version }}${{ inputs.dry_run && ' (dry run)' || '' }}
+
+# Publishes the three packages at a version that has already been released, and
+# nothing else: no changelog, no version written into the tree, no commit, no
+# tag, no GitHub release. `release.yml` produces all of those; this exists for
+# the case where it produced them and the publish itself failed.
+#
+# That case is not hypothetical. v0.1.0 was tagged and released while the
+# publish returned E404, because npm answers an unauthorised write to a scope
+# with 404 rather than 403. Re-running `release.yml` cannot repair it: there are
+# no commits after the tag, so `skip-on-empty` yields no version and every step
+# below it is skipped. The release workflow's own reasoning for keeping the
+# image rebuild separate — "a failed push is repaired by dispatching this,
+# rather than by re-running a release whose tag is taken" — applies word for
+# word to the publish, and `demo.yml` had that half while this one did not.
+#
+# `version` is required rather than computed, for the reason `demo.yml` gives:
+# this workflow writes no version, so a wrong one here would publish one tree's
+# code under another tree's number without anything failing. The tag is both the
+# version published and the tree it is built from, so the two cannot drift.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, e.g. v0.1.0 — an existing release's tag"
+        required: true
+        type: string
+      dry_run:
+        description: 'Pack each package and print what it would ship, publish nothing'
+        type: boolean
+        default: true
+
+concurrency: publish
+
+permissions:
+  contents: read
+
+env:
+  # The same three names, in the same order, as `release.yml` hands the shared
+  # workflow. Two lists that have to agree is one list too many, but a reusable
+  # workflow takes its packages as an input and this one reads them here; the
+  # version check above fails loudly if they ever diverge from the tree.
+  PACKAGES: '@noix-dev/brix-tokens @noix-dev/brix-core @noix-dev/brix-vue'
+
+jobs:
+  # The same bar as `release.yml`'s own gates job, on the tree about to be
+  # published rather than on a branch tip. A publish cannot be taken back, and
+  # this workflow can be pointed at any tag, so holding it to a weaker bar than
+  # the release would make it the way around the checks.
+  #
+  # The commit-message check is the one step of that job left out: it reads the
+  # messages a changelog is built from, and this workflow builds no changelog.
+  # The tag's changelog was written when the release ran.
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.version }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm format:check
+      - run: pnpm scrub:check
+      - run: pnpm components:check
+      - run: pnpm numbers:check
+      # The standing check on the `exports` map and each package's `files`, which
+      # nothing inside the workspace can see because the workspace resolves through
+      # links. ADR 0002 names it; a publish that packs a broken map is exactly what
+      # it is there to stop, so it runs here for the same reason it runs in `release.yml`.
+      - run: pnpm proof
+
+  publish:
+    needs: gates
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    # The same environment as the release's own publish: one place for NPM_TOKEN.
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.version }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+          # What makes NODE_AUTH_TOKEN reach npm: setup-node writes the .npmrc
+          # line that binds the token to this registry.
+          registry-url: 'https://registry.npmjs.org'
+
+      # Before the build, so a mistyped version or a tree whose versions do not
+      # match the tag fails in seconds rather than after an install and a build.
+      # `pnpm --filter` with no match succeeds without running anything, so a
+      # name that matches nothing has to be caught here or it never surfaces.
+      - name: Check the version and the package list
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          case "${VERSION}" in
+              v[0-9]*.[0-9]*.[0-9]*) ;;
+              *) echo "::error::version must be a tag like v1.2.3, got '${VERSION}'"; exit 1 ;;
+          esac
+          bare="${VERSION#v}"
+          for pkg in ${PACKAGES}; do
+            dir="$(pnpm --filter "${pkg}" exec pwd 2>/dev/null | tail -1)"
+            if [ -z "${dir}" ] || [ ! -f "${dir}/package.json" ]; then
+              echo "::error::no workspace package named '${pkg}'"
+              exit 1
+            fi
+            have="$(node -p "require('${dir}/package.json').version")"
+            if [ "${have}" != "${bare}" ]; then
+              echo "::error::${pkg} is ${have} at tag ${VERSION}, expected ${bare}"
+              exit 1
+            fi
+            echo "${pkg}: ${have}"
+          done
+
+      # A `--dry-run` publish packs the tarball and prints it; it never asks the
+      # registry whether this token may write to the scope. That blind spot is
+      # what let v0.1.0 be tagged and released against a token that could not
+      # publish, so the rehearsal would reproduce the failure rather than catch
+      # it. This asks. `npm whoami` prints the account the token belongs to, not
+      # the token, and an account outside the organisation is visible here in
+      # one line instead of after a build.
+      - name: Check who the token is
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${NODE_AUTH_TOKEN:?Secret NPM_TOKEN is not set}"
+          who="$(npm whoami)" || {
+            echo "::error::NPM_TOKEN does not authenticate against the registry"
+            exit 1
+          }
+          echo "publishing as ${who}"
+          echo "Publishing as \`${who}\`." >> "$GITHUB_STEP_SUMMARY"
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -r --if-present run build
+
+      - name: Publish
+        env:
+          VERSION: ${{ inputs.version }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${NODE_AUTH_TOKEN:?Secret NPM_TOKEN is not set}"
+          bare="${VERSION#v}"
+          if [ "${DRY_RUN}" = "true" ]; then
+            echo "### Dry run — nothing was published" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          for pkg in ${PACKAGES}; do
+            echo "::group::${pkg}"
+            # A repair may run after a partial publish: the first package can be
+            # on the registry while the third is not. Publishing an existing
+            # version is an error, so each one is checked and skipped rather
+            # than letting the first success block the rest.
+            if npm view "${pkg}@${bare}" version >/dev/null 2>&1; then
+              echo "${pkg}@${bare} is already on the registry — skipping"
+              echo "- \`${pkg}@${bare}\` was already published" >> "$GITHUB_STEP_SUMMARY"
+              echo "::endgroup::"
+              continue
+            fi
+            if [ "${DRY_RUN}" = "true" ]; then
+              pnpm --filter "${pkg}" publish --dry-run --access public --no-git-checks
+            else
+              pnpm --filter "${pkg}" publish --access public --no-git-checks
+              echo "- \`${pkg}@${bare}\` published" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            echo "::endgroup::"
+          done
