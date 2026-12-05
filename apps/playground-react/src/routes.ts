@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { BadgeView } from './views/BadgeView';
+import { KeycapView } from './views/KeycapView';
 
 /**
  * Every family page of the React reference, one entry per family. Each family's commit appends its entry.
@@ -18,4 +19,7 @@ export interface FamilyRoute {
     view: ComponentType;
 }
 
-export const routes: FamilyRoute[] = [{ path: '/badge', family: 'badge', view: BadgeView }];
+export const routes: FamilyRoute[] = [
+    { path: '/badge', family: 'badge', view: BadgeView },
+    { path: '/keycap', family: 'keycap', view: KeycapView },
+];

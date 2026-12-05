@@ -31,3 +31,4 @@ described in the Vue package's README:
 
 - `Badge`, with `badgeVariants`, `toneClasses` and the types `BadgeVariants` and `Tone`: a
   small status label in one of eight tones.
+- `Keycap`: a keyboard shortcut drawn as one key cap per key, with a plus between them.
