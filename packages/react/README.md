@@ -12,8 +12,10 @@ the component families listed below; the rest follow as they land.
 pnpm add @noix-dev/brix-react @noix-dev/brix-tokens @noix-dev/brix-core
 ```
 
-Requires React 19 and Tailwind CSS 4. Put the three stylesheet imports in one CSS file, as
-described in the Vue package's README:
+Requires React 19 and Tailwind CSS 4. All stylesheet imports must sit in ONE CSS file:
+`styles.css` carries no Tailwind import of its own, and its `@source` binds to the Tailwind
+root it is imported into. Imported from separate files or a bundler entry, the component styles
+compile to nothing and the build stays green.
 
 ```css
 @import '@noix-dev/brix-tokens';

@@ -39,8 +39,11 @@ function sources(dir: string): string[] {
 
 describe('shipped source and the bundler', () => {
     it('reads files to check', () => {
-        // The barrel, the stylesheet, the helpers: a walk that found nothing would pass below.
-        expect(sources(here).length).toBeGreaterThan(5);
+        // A walk that found nothing would pass below, so it is held to a component and the
+        // stylesheet that must be in it.
+        const found = sources(here).map((path) => path.slice(here.length + 1));
+        expect(found).toContain(join('components', 'button', 'Button.tsx'));
+        expect(found).toContain('styles.css');
     });
 
     it('sees a use of import.meta after a string that looks like a comment opener', () => {

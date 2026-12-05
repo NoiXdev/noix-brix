@@ -14,9 +14,9 @@ import { describe, expect, it } from 'vitest';
  * matches exactly like a class that draws it. A comment naming an off-scale layer fails here,
  * a false alarm, not a false pass. A layer declared in a stylesheet is not read.
  *
- * The package has no component yet, so the walk finds no layer at all today. It is held to
- * the files it does find (the barrel, the helpers) and to the scale itself, which is what keeps
- * it from passing vacuously once components arrive: the first one that names a layer is read.
+ * The walk is held to a component file that exists (`Button.tsx`) and to the scale itself,
+ * which is what keeps it from passing vacuously: a renamed folder or a bad glob would leave
+ * every check below reading nothing, and the first component that names a layer is read.
  */
 const here = dirname(fileURLToPath(import.meta.url));
 const adr = resolve(here, '../../../docs/decisions/0018-stacking-order.md');
@@ -46,7 +46,9 @@ function sources(dir: string): string[] {
 
 describe('the stacking scale', () => {
     it('walks the source files under packages/react/src', () => {
-        expect(sources(here).length).toBeGreaterThan(5);
+        expect(sources(here).map((path) => relative(here, path))).toContain(
+            join('components', 'button', 'Button.tsx'),
+        );
     });
 
     it('sees an arbitrary value as well as a named one', () => {

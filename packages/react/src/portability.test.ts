@@ -35,7 +35,7 @@ describe('portability', () => {
     // every loop below pass over an empty list.
     it('finds the sources it is meant to be checking', () => {
         expect(files.filter((file) => file.endsWith('labels.tsx')).length).toBe(1);
-        expect(files.length).toBeGreaterThan(8);
+        expect(files).toContain('src/components/button/Button.tsx');
     });
 
     // An `@/*` alias is a promise only the defining application's bundler keeps, so a package

@@ -40,7 +40,9 @@ describe('the README', () => {
         const read = (relative: string): string =>
             readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
 
-        const section = read('../README.md').split('## Component families')[1] ?? '';
+        const section = (read('../README.md').split('## Component families')[1] ?? '').split(
+            '\n## ',
+        )[0]!;
         const listed = [...section.matchAll(/^- `([A-Z][A-Za-z0-9]*)`/gm)]
             .map((match) => match[1]!.replace(/(?<!^)[A-Z]/g, (c) => `-${c}`).toLowerCase())
             .sort();
