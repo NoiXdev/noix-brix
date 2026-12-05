@@ -1,0 +1,50 @@
+# ─── brix.noix.dev deployment ──────────────────────────────────────────────
+# Single-service compose for the playground image. The image is built and
+# pushed by `release.yml` (and rebuilt on demand by `demo.yml`); nothing in
+# this file builds anything. Auto-updates are handled by the host-level
+# watchtower, which this stack opts into through the label below.
+#
+# Setup once on the server:
+#   docker login harbor.cloud.noidee.dev   # if not already logged in
+#   docker compose up -d
+#
+# `latest` rather than a pinned version, deliberately: the playground is the
+# component reference for whatever version is current, so a reader looking at
+# it should see the release the documentation describes. A specific version is
+# still reachable — the release pushes `0`, `0.2` and `0.2.0` beside `latest`
+# — and pinning one here is the way to hold the demo back from a release.
+
+# The project name, stated rather than taken from the directory: every repository
+# that ships a stack calls its folder `deploy/`, and two stacks whose project name
+# is "deploy" are one project to Docker — bringing one up would take the other's
+# container down.
+name: brix-playground
+
+services:
+  brix-playground:
+    image: harbor.cloud.noidee.dev/noixdev/brix-playground:latest
+    container_name: brix-playground
+    restart: unless-stopped
+    networks:
+      - proxy
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.brix-play.rule=Host(`brix.noix.dev`)
+      - traefik.http.routers.brix-play.service=brix-play
+      # Port 80, not 8080: the image serves from Caddy, which listens on 80.
+      - traefik.http.services.brix-play.loadbalancer.server.port=80
+      - com.centurylinklabs.watchtower.enable=true
+    # The Caddyfile answers /healthz apart from the bundle, so this tells a
+    # container that is serving from one that is merely running. The image
+    # carries the same check; it is repeated here so the stack reads on its
+    # own, and so a changed path fails visibly rather than silently.
+    healthcheck:
+      test: ['CMD', 'wget', '--spider', '--quiet', '--tries=1', 'http://127.0.0.1/healthz']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+networks:
+  proxy:
+    external: true

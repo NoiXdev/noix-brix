@@ -4,12 +4,13 @@ A small design system for Vue 3 and Tailwind CSS 4 applications: a CSS token pac
 framework-free TypeScript package, and a Vue component package. You import one stylesheet,
 pick a theme, and build screens on the same tokens everywhere.
 
-- **Documentation** — [docs.noix.dev/brix](https://docs.noix.dev/brix). Publishes with the
-  first release; until then [`docs/usage.md`](docs/usage.md) in this repository is the
-  reference.
+- **Documentation** — [docs.noix.dev/brix](https://docs.noix.dev/brix). For a reader who is
+  already in the code, [`docs/usage.md`](docs/usage.md) covers the same ground without
+  leaving the repository.
 - **Component reference** — [brix.noix.dev](https://brix.noix.dev). The playground renders
-  every component in every theme, mode and density. Deploys with the first release; until
-  then run it locally (see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
+  every component in every theme, mode and density. It is served from the release's image by
+  the stack in [`deploy/`](deploy/); to run it yourself, see
+  [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 | Package                 | What it is                                                                                                         |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
