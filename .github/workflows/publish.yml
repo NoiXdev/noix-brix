@@ -44,6 +44,44 @@ env:
   PACKAGES: '@noix-dev/brix-tokens @noix-dev/brix-core @noix-dev/brix-vue'
 
 jobs:
+  # First, and in its own job, because it is the cheapest check here and the one
+  # most likely to fail: this workflow exists because a token could not publish.
+  # Behind the gates it answered after four minutes of linting, and on a tag
+  # whose gates fail it never answered at all — which is how the first run of
+  # this workflow left the token question open. In parallel it answers in
+  # seconds, whatever the gates do.
+  #
+  # A `--dry-run` publish packs a tarball and never asks the registry whether
+  # this token may write to the scope, so the rehearsal reproduces that failure
+  # rather than catching it. This asks. `npm whoami` prints the account the
+  # token belongs to, not the token, so an account outside the organisation is
+  # visible in one line.
+  token:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    # The same environment as the publish below: one place for NPM_TOKEN.
+    environment: release
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          # What makes NODE_AUTH_TOKEN reach npm: setup-node writes the .npmrc
+          # line that binds the token to this registry.
+          registry-url: 'https://registry.npmjs.org'
+      - name: Check who the token is
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${NODE_AUTH_TOKEN:?Secret NPM_TOKEN is not set}"
+          who="$(npm whoami)" || {
+            echo "::error::NPM_TOKEN does not authenticate against the registry"
+            exit 1
+          }
+          echo "publishing as ${who}"
+          echo "Publishing as \`${who}\`." >> "$GITHUB_STEP_SUMMARY"
+
   # The same bar as `release.yml`'s own gates job, on the tree about to be
   # published rather than on a branch tip. A publish cannot be taken back, and
   # this workflow can be pointed at any tag, so holding it to a weaker bar than
@@ -81,7 +119,7 @@ jobs:
       - run: pnpm proof
 
   publish:
-    needs: gates
+    needs: [token, gates]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -128,26 +166,6 @@ jobs:
             fi
             echo "${pkg}: ${have}"
           done
-
-      # A `--dry-run` publish packs the tarball and prints it; it never asks the
-      # registry whether this token may write to the scope. That blind spot is
-      # what let v0.1.0 be tagged and released against a token that could not
-      # publish, so the rehearsal would reproduce the failure rather than catch
-      # it. This asks. `npm whoami` prints the account the token belongs to, not
-      # the token, and an account outside the organisation is visible here in
-      # one line instead of after a build.
-      - name: Check who the token is
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          set -euo pipefail
-          : "${NODE_AUTH_TOKEN:?Secret NPM_TOKEN is not set}"
-          who="$(npm whoami)" || {
-            echo "::error::NPM_TOKEN does not authenticate against the registry"
-            exit 1
-          }
-          echo "publishing as ${who}"
-          echo "Publishing as \`${who}\`." >> "$GITHUB_STEP_SUMMARY"
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm -r --if-present run build
