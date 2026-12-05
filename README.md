@@ -12,12 +12,12 @@ pick a theme, and build screens on the same tokens everywhere.
   the stack in [`deploy/`](deploy/); to run it yourself, see
   [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-| Package                 | What it is                                                                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `@noix-dev/brix-tokens` | CSS only: the token contract, light and dark modes, density rules, themes and the Tailwind wiring                  |
-| `@noix-dev/brix-core`   | Framework-free TypeScript: applies a theme, a colour mode and the two density axes, and defines the label contract |
-| `@noix-dev/brix-vue`    | Vue 3 components built on the tokens                                                                               |
-| `@noix-dev/brix-react`  | React 19 components built on the tokens. Incomplete: four families so far, the label provider and its hooks        |
+| Package                 | What it is                                                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `@noix-dev/brix-tokens` | CSS only: the token contract, light and dark modes, density rules, themes and the Tailwind wiring                    |
+| `@noix-dev/brix-core`   | Framework-free TypeScript: applies a theme, a colour mode and the two density axes, and defines the label contract   |
+| `@noix-dev/brix-vue`    | Vue 3 components built on the tokens                                                                                 |
+| `@noix-dev/brix-react`  | React 19 components built on the tokens. Incomplete: the label provider, its hooks and the families its README lists |
 
 ## Requirements
 

@@ -168,10 +168,24 @@ run before guessing.
 Left open by the first React slice (`074579e..3b0030b`). Every anchor in this section was
 verified against the tree on 2026-12-05; the sections above keep their own date.
 
+### `parity:check` compares two counts per family and nothing else
+
+`scripts/parity-check.mjs:57-59` compares, per family, the role-utility count and the
+fixed-colour count, and finds `undefined` equal to `undefined`; an `EXCEPTIONS` entry for a
+family that no longer exists is not reported either (line 36). So a swapped role, a missing
+`data-slot`, a missing colourless part or any non-colour drift passes. And
+`scripts/family-facts.mjs:96` lets the React tree be empty (`mayBeEmpty: true`), so a walk that
+found no family reads as a clean pass.
+
+**Repair, and the first thing the next slice does before porting another family:** have
+`scripts/family-facts.mjs` emit per family the sorted multiset of role and fixed-colour tokens and
+the sorted set of `data-slot` values, and compare those; require both sides to hold a value, and
+report a stale exception; make an empty React tree an error.
+
 ### Server rendering is not promised
 
-The package is written and tested for the client: `packages/react/src/labels.tsx:42` and every
-other suite run under a browser-like environment, and none renders under a server. The package
+The package is written and tested for the client: `packages/react/vitest.config.ts:11` sets the
+test environment to `jsdom`, and no suite renders under a server. The package
 ships no server entry.
 
 **Repair:** a case that renders each family to a string under a server renderer, and a decision
@@ -202,10 +216,10 @@ else records the list, on purpose.
 
 ### Smaller things the slice knowingly deferred
 
-- **`Slot` makes a new ref callback each render and throws on a child that is not an element.**
-  `packages/react/src/lib/Slot.tsx:15` and `:30`. Harmless while `asChild` carries a single
-  element; it matters once a ref-sensitive child sits under it. **Repair:** memoise the
-  composition, and guard `children` with `isValidElement`.
+- **`Slot` throws on a child that is not an element.**
+  `packages/react/src/lib/Slot.tsx:65` reads `children.props` without looking at what it holds,
+  so a string or a number fails with a property error. **Repair:** guard `children` with
+  `isValidElement`.
 - **`useControllableState` writes its latest-value ref in an effect, and fires on a same-value
   request.** `packages/react/src/lib/useControllableState.ts:29-37`. A child effect in the same
   commit can read the previous callback, and `onChange` runs even when `next` equals the current
@@ -214,10 +228,6 @@ else records the list, on purpose.
   `packages/react/src/labels.tsx:42-44`. It is stable for plain label objects and says so
   nowhere a consumer would read. **Repair:** a documented rule that labels are plain data, or a
   shallow comparison.
-- **`parity:check` passes a family whose two sides both lack a field.**
-  `scripts/parity-check.mjs:57-61` compares `undefined` with `undefined` and finds them equal. An
-  `EXCEPTIONS` entry for a family that no longer exists is not reported either (line 36).
-  **Repair:** require both numbers, and report a stale exception.
 - **The component check reads any capitalised `.tsx` as a component.**
   `scripts/component-test-check.mjs:108` would demand a suite for `Foo.stories.tsx`. **Repair:**
   exclude story files by name when the first one appears.
@@ -232,9 +242,32 @@ else records the list, on purpose.
 - **`BadgeProps` omits the span's `color` attribute without saying why.**
   `packages/react/src/components/badge/Badge.tsx:5`. **Repair:** one comment naming the reason.
 - **`Button` with `asChild` ignores `as`, and `disabled` on a non-button element blocks
-  nothing.** `packages/react/src/components/button/Button.tsx:29-42`. The Vue component behaves
-  the same on the second. **Repair:** state both in the docblock, or make `as` and `asChild` a
+  nothing.** `packages/react/src/components/button/Button.tsx:29-42`. The Vue component blocks
+  nothing on the second either: `packages/vue/src/components/button/Button.vue` hands every
+  attribute to reka-ui's `Primitive`, which only adds `aria-disabled` on a plain non-form tag. **Repair:** state both in the docblock, or make `as` and `asChild` a
   union that cannot be passed together.
+- **The Vue `useUiLabels` fallback is a fresh, unfrozen copy.**
+  `packages/vue/src/labels.ts:44` calls `mergeUiLabels({})`, which spreads the defaults into a
+  new object each time, where the fallback used to be the frozen `DEFAULT_UI_LABELS`. A consumer
+  that mutates it changes nothing shared, but the type promises nothing about it. **Repair:**
+  return the frozen defaults, or say in the docblock that the copy is the point.
+- **Two cases in the Vue toasts suite prove less than they say.**
+  `packages/vue/src/toasts.test.ts:23` asserts only that the read-only view is defined, and
+  `:16` never reaches the seed path (`packages/vue/src/toasts.ts:14`), because the case before
+  it has already subscribed the module. **Repair:** assert the write is refused, and reset the
+  module (`vi.resetModules`) so the seed is read.
+- **Core's framework-free test misses three import shapes.**
+  `packages/core/src/exports.test.ts:35` matches only `from 'vue'` or `from 'react'`, so a bare
+  side-effect import, a dynamic `import()` and `react-dom` pass. The proof's framework-free
+  application would catch them, at release time only. **Repair:** match all three shapes in
+  the suite.
+- **`components:check` reads a `.tsx` file as one component.**
+  `scripts/component-test-check.mjs:108`: several components in one file need one suite
+  between them. **Repair:** `react/no-multi-comp` for `packages/react`.
+- **The React proof application is plain `.jsx`.**
+  `scripts/tarball-proof.sh:759`, on purpose, so the shipped `.tsx` is the only TypeScript in
+  it; but nothing type-checks that `.tsx` under a consumer's tsconfig. **Repair:** a `.tsx` entry
+  and a `tsc --noEmit` step in the proof application.
 - **The framework-free proof application carries no `pnpm.overrides`.**
   `scripts/tarball-proof.sh:828`, where the other two applications pin core and tokens to the
   tarballs (lines 192 and 734). Fine while core has no dependencies. **Repair:** add them the

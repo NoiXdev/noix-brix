@@ -55,10 +55,9 @@ catalogue:
 
 ## Use the components from React
 
-`@noix-dev/brix-react` is **incomplete**. Today it holds four component families, `Badge`
-(with `badgeVariants`, `toneClasses` and the types `BadgeVariants` and `Tone`), `Keycap`, `Card`
-and `Button` (with `buttonVariants` and the type `ButtonVariants`), plus the label provider and
-its hooks. The rest follow as they land.
+`@noix-dev/brix-react` is **incomplete**. It holds the label provider and its hooks and the
+component families listed in [`packages/react/README.md`](../packages/react/README.md); the rest
+follow as they land.
 
 ```tsx
 import { Badge, UiLabelsProvider, useToasts, useUiLabels } from '@noix-dev/brix-react';

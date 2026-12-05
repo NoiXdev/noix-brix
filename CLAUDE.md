@@ -752,10 +752,11 @@ that is the whole defence, so do not quietly reword it away.
 
 There is no compile step and no `dist`. Each package's `files` names `src` and nothing
 else — the three packages whose suites live inside `src` exclude them there — and the
-`exports` map points straight at source: `.css` in the tokens package, `.ts` and `.css` in
-the components package, and in `core` both `.ts` and the label catalogues as
+`exports` map points straight at source: `.css` in the tokens package, `.ts`, `.tsx` and `.css`
+in the components packages (the React package's barrel is a `.ts` file that re-exports `.tsx`
+components), and in `core` both `.ts` and the label catalogues as
 `./catalogues/*.json` (`de.json` and `en.json` are public API, not internals), plus
-`./package.json` in all three. So the consuming application's own bundler compiles the
+`./package.json` in all four. So the consuming application's own bundler compiles the
 components and its own Tailwind compiles the classes. That is what lets a theme, a mode and
 an accent set all change the same utility at runtime.
 
@@ -1197,7 +1198,7 @@ code:
 - **The prop translation is fixed**, so a consumer who knows one package can read the other.
   The default `v-model` is `value`, `onValueChange` and `defaultValue`; a named model `x` is `x`,
   `onXChange` and `defaultX`. An event is an `on…` callback. The default slot is `children`; a
-  named slot is a prop that takes a node. Fallthrough attributes are DOM props, and `className`
+  named slot is a prop that takes a node or a render function. Fallthrough attributes are DOM props, and `className`
   lands on the same element the Vue class does.
 - **Class strings are restated, never shared.** The two packages hold their own copy of each
   string, and `parity:check` holds the role count and the fixed-colour count of each family
@@ -1276,7 +1277,7 @@ pnpm commits:check    # Conventional Commits over what a push would send
 pnpm facts:check      # both playgrounds' generated facts bars, against the source
 pnpm parity:check     # every ported React family against its Vue family: roles and fixed colours
 pnpm records:check    # the design records: token copies byte-identical, no unkeyed attribute write
-pnpm proof            # packs the packages and builds a React app, a Vue app and a framework-free one from the tarballs
+pnpm proof            # packs the four packages and builds strangers' applications from the tarballs, a React one and a framework-free one among them
 pnpm numbers:check    # the counted figures in this file and the spec, against the generated sources
 pnpm census           # not a gate: per family, which props the playground pages set (exit 0)
 ```
