@@ -24,3 +24,10 @@ docs/design/style.css
 # nothing today: this entry is defensive and currently inert. It keeps the copies out of the
 # formatter's reach, so one can never be reformatted away from its source on its own.
 docs/design/tokens/
+
+# Written by the release's changelog generator and rewritten on every release. Prettier's
+# markdown is not that generator's — it wants `-` bullets where the generator writes `*`,
+# and fewer blank lines — so formatting it only makes the next release dirty the tree
+# again, exactly as with the lockfile above. The release commit carries `[skip ci]`, so an
+# unformatted changelog would not fail on the release itself but on the next ordinary push.
+CHANGELOG.md
