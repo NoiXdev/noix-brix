@@ -1,0 +1,20 @@
+/* The whole stylesheet of this application, in ONE file (CLAUDE.md, invariant 8): the
+   component package's `@source` binds to the Tailwind root the file is imported into, so the
+   lines below cannot be split across separate imports from `main.tsx`.
+
+   The same lines as the Vue playground's `styles.css`, with the React package's stylesheet in
+   place of the Vue one:
+
+   - `fonts.css` first, because it holds a plain `@import url(…)`, which is only valid before
+     any rule; placed later it is dropped and the themes' Figtree never arrives.
+   - `@noix-dev/brix-tokens` brings Tailwind itself, the token contract, the density rules and
+     the Tailwind wiring. It ships no theme.
+   - one import per theme the switch strip offers, all three, because it offers all three.
+   - `@noix-dev/brix-react/styles.css`, the `@source` declaration that points Tailwind's
+     scanner at the React components, which it would otherwise never reach. */
+@import '@noix-dev/brix-tokens/fonts.css';
+@import '@noix-dev/brix-tokens';
+@import '@noix-dev/brix-tokens/themes/kingfisher.css';
+@import '@noix-dev/brix-tokens/themes/graphite.css';
+@import '@noix-dev/brix-tokens/themes/noix.css';
+@import '@noix-dev/brix-react/styles.css';

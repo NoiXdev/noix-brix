@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { decideDevView } from './devViewState';
 
 /**
  * Whether the playground shows what it knows about its own construction. **Off by default**,
@@ -24,49 +25,11 @@ import { ref } from 'vue';
  * page load, from the URL or from the store, so there is nothing in a running page to flip —
  * and a visible toggle would be a control nobody approved. A test that wants the armed half
  * writes the ref.
+ *
+ * The reading itself — the URL, the store, and what a refusing store does — is in
+ * `devViewState.ts`, which has no framework in it so that the React reference decides the
+ * switch by the same rule. This file only makes the answer reactive. Read at import, which is
+ * once per page load. Reactive, because the pages that read it are rendered before anything
+ * else could.
  */
-const KEY = 'brix-playground:dev-view';
-
-/**
- * `null` when the URL says nothing about it, which is not the same as `?dev=off`: the first
- * leaves the stored pick standing, the second overwrites it.
- */
-function fromUrl(): boolean | null {
-    try {
-        const asked = new URLSearchParams(window.location.search).get('dev');
-        return asked === null ? null : asked !== 'off';
-    } catch {
-        return null;
-    }
-}
-
-/**
- * Read at import, which is once per page load. A store that refuses — a private window, a
- * blocked store, a test environment without one — leaves the switch working and unremembered
- * rather than breaking the page it is on.
- */
-function stored(): boolean {
-    try {
-        return window.sessionStorage.getItem(KEY) === 'on';
-    } catch {
-        return false;
-    }
-}
-
-function remember(on: boolean): void {
-    try {
-        window.sessionStorage.setItem(KEY, on ? 'on' : 'off');
-    } catch {
-        // See `stored()`: the pick holds for this page either way.
-    }
-}
-
-function decide(): boolean {
-    const asked = fromUrl();
-    if (asked === null) return stored();
-    remember(asked);
-    return asked;
-}
-
-/** Reactive, because the pages that read it are rendered before anything else could. */
-export const devView = ref(decide());
+export const devView = ref(decideDevView());

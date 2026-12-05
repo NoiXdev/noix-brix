@@ -1,0 +1,34 @@
+import { describe, expect, test } from 'vitest';
+import facts from './facts.generated.json';
+import { routes } from './routes';
+
+/**
+ * The route table against the React facts file, both ways. A family with facts and no route is
+ * a ported family nobody can open; a route naming a family with no facts is a page whose
+ * `FamilyPage` throws the moment it is opened (`No generated facts for …`).
+ */
+describe('the route table', () => {
+    test('gives every family in the React facts file exactly one route', () => {
+        for (const family of Object.keys(facts)) {
+            expect(
+                routes.filter((route) => route.family === family),
+                `${family} has no single route`,
+            ).toHaveLength(1);
+        }
+    });
+
+    test('names no family that is not in the React facts file', () => {
+        const known = new Set(Object.keys(facts));
+        expect(routes.map((route) => route.family).filter((family) => !known.has(family))).toEqual(
+            [],
+        );
+    });
+
+    test('holds no two routes on one path, and none on the start page', () => {
+        const paths = routes.map((route) => route.path);
+        expect(new Set(paths).size).toBe(paths.length);
+        // `/` is the shell's own start page, drawn when no route matches.
+        expect(paths).not.toContain('/');
+        for (const path of paths) expect(path).toMatch(/^\/[a-z0-9-]+$/);
+    });
+});
