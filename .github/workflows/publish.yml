@@ -37,11 +37,11 @@ permissions:
   contents: read
 
 env:
-  # The same three names, in the same order, as `release.yml` hands the shared
+  # The same four names, in the same order, as `release.yml` hands the shared
   # workflow. Two lists that have to agree is one list too many, but a reusable
   # workflow takes its packages as an input and this one reads them here; the
   # version check above fails loudly if they ever diverge from the tree.
-  PACKAGES: '@noix-dev/brix-tokens @noix-dev/brix-core @noix-dev/brix-vue'
+  PACKAGES: '@noix-dev/brix-tokens @noix-dev/brix-core @noix-dev/brix-vue @noix-dev/brix-react'
 
 jobs:
   # First, and in its own job, because it is the cheapest check here and the one

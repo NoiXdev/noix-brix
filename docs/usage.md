@@ -53,6 +53,38 @@ catalogue:
   If your catalogue words those two labels differently, the field shows text it then
   rejects; keep them to those words.
 
+## Use the components from React
+
+`@noix-dev/brix-react` is **incomplete**. Today it holds one component family, `Badge`
+(with `badgeVariants`, `toneClasses` and the types `BadgeVariants` and `Tone`), plus the label
+provider and its hooks. The rest follow as they land.
+
+```tsx
+import { Badge, UiLabelsProvider, useToasts, useUiLabels } from '@noix-dev/brix-react';
+```
+
+Install it with the tokens and the core, and put the three stylesheet lines in **one CSS
+file**, the same as for Vue with the third line swapped:
+
+```css
+/* src/app.css — one file, imported once from your entry point */
+@import '@noix-dev/brix-tokens';
+@import '@noix-dev/brix-tokens/themes/kingfisher.css';
+@import '@noix-dev/brix-react/styles.css';
+```
+
+The reason is the same as in the next section: the third line only reaches the Tailwind root
+it is imported into. The package ships `.tsx` source, and a Vite application with
+`@vitejs/plugin-react` and `@tailwindcss/vite` compiles it with no further configuration.
+Requires React 19.
+
+- `UiLabelsProvider` takes `labels`, a partial `UiLabels`, and overrides the English defaults
+  for everything below it. A nested provider drops what an outer one set.
+- `useUiLabels` returns the labels in force.
+- `useToasts` returns the live toasts from the core store. Raise one with `toast` from
+  `@noix-dev/brix-core`.
+- `cn` joins class lists and lets the last utility of a kind win.
+
 ## Use the stylesheet
 
 Tailwind CSS 4 is a peer dependency: install it in your application as usual.
@@ -70,7 +102,7 @@ The third line is only needed if you use the components, and it is what makes
 their classes compile: Tailwind scans the application it runs in and stops
 there, so a class that only a Brix component uses would never reach your
 stylesheet. Leave the line out and the components come up part-styled, with no
-error anywhere to say why.
+error anywhere to say why. The React package has the same line, as shown above.
 
 **One file, not three imports.** `@noix-dev/brix-vue/styles.css` carries no
 `@import 'tailwindcss'` of its own — it only tells Tailwind where the components

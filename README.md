@@ -17,11 +17,12 @@ pick a theme, and build screens on the same tokens everywhere.
 | `@noix-dev/brix-tokens` | CSS only: the token contract, light and dark modes, density rules, themes and the Tailwind wiring                  |
 | `@noix-dev/brix-core`   | Framework-free TypeScript: applies a theme, a colour mode and the two density axes, and defines the label contract |
 | `@noix-dev/brix-vue`    | Vue 3 components built on the tokens                                                                               |
+| `@noix-dev/brix-react`  | React 19 components built on the tokens. Incomplete: today it holds `Badge`, the label provider and its hooks      |
 
 ## Requirements
 
 - Node 22 or newer
-- Vue 3.5 and Tailwind CSS 4 in the consuming application
+- Vue 3.5 or React 19, and Tailwind CSS 4, in the consuming application
 
 ## Install
 
@@ -29,7 +30,8 @@ pick a theme, and build screens on the same tokens everywhere.
 pnpm add @noix-dev/brix-tokens @noix-dev/brix-core @noix-dev/brix-vue
 ```
 
-Install only what you need: the tokens package works without the other two.
+Install only what you need: the tokens package works without the other two. For React,
+install `@noix-dev/brix-react` in place of `@noix-dev/brix-vue`.
 
 ## Quick start
 
@@ -53,6 +55,9 @@ import { Button, Dialog, Tabs } from '@noix-dev/brix-vue';
 That is the whole of it for most applications. Splitting those three imports across
 separate files, or leaving the third one out, drops every component class without an error
 anywhere to say why — [`docs/usage.md`](docs/usage.md) explains why and what else bites.
+
+For React, the third line becomes `@import '@noix-dev/brix-react/styles.css';`, still in the
+same file. [`docs/usage.md`](docs/usage.md) has the provider and the hooks.
 
 ## Read next
 

@@ -4,10 +4,10 @@
 # This design system ships source, not a build (ADR 0002), so the `exports` map and each
 # package's `files` ARE the public API. Nothing inside the workspace can check that, because
 # the workspace resolves everything through links. This script leaves the workspace on
-# purpose: it packs the three packages, installs the TARBALLS into a throwaway Vite + Vue
+# purpose: it packs the four packages, installs the TARBALLS into a throwaway Vite + Vue
 # + Tailwind application in the system temp area, and builds it.
 #
-# It opens every door the three `exports` maps declare, which is what "the public surface"
+# It opens every door the four `exports` maps declare, which is what "the public surface"
 # means when a package ships source:
 #   @noix-dev/brix-vue                           the component barrel (a Button, a Badge, a Dialog, a TimePicker)
 #   @noix-dev/brix-vue/date-picker              the three date families, one subpath each: the doors that
@@ -33,7 +33,9 @@
 #   @noix-dev/brix-tokens/themes/*.css       a theme stylesheet
 #   @noix-dev/brix-tokens/fonts.css          the optional font shortcut
 #   @noix-dev/brix-tokens/contrast           the shared colour maths
-# The one entry left: `./package.json`, in all three. Nothing imports it — a resolver reads it
+#   @noix-dev/brix-react                     the React barrel: a Badge, the label provider and its hooks
+#   @noix-dev/brix-react/styles.css          its Tailwind source declaration
+# The one entry left: `./package.json`, in all four. Nothing imports it — a resolver reads it
 # — so there is no door here to open.
 #
 # A build that succeeds while emitting no utility CSS would pass and still fail a user, so
@@ -64,6 +66,18 @@
 #     of either cropper family, nor `cropperjs`, is in the graph at all. This is the check that
 #     fails on that same regression, for the date library and for the cropper alike.
 # Section 7 says what the date measurement showed and why that check is on the module graph.
+#
+# A FOURTH application is the one the React package rests on: Vite with `@vitejs/plugin-react`
+# and `@tailwindcss/vite` and NOTHING else, installing the four tarballs with `react`,
+# `react-dom` and `typescript`. It renders `Badge` inside `UiLabelsProvider` and must build with
+# no further configuration (no `optimizeDeps`, no `ssr.noExternal`, no plugin `include`): the
+# package ships `.tsx` source out of `node_modules`, and whether a stranger's bundler compiles
+# it unaided is exactly what this build answers. It asserts the emitted CSS holds a utility only
+# the Badge source writes, and that the emitted JavaScript holds no `vue`.
+#
+# A FIFTH installs `@noix-dev/brix-core` alone, with no framework plugin, asserts that neither
+# `vue` nor `react` is in the install, and imports `mergeUiLabels`, `toast` and `applyThemeName`
+# from the barrel. It is the proof that the core is framework-free (ADR 0020).
 #
 # Not part of `pnpm test`: it installs and builds a whole application. Run it with
 # `pnpm proof` at the end of every slice.
@@ -96,19 +110,20 @@ APP="$WORK/app"
 mkdir -p "$TARBALLS" "$APP/src"
 
 # 1. Pack. `pnpm pack` rewrites `workspace:*` to the real version, as a publish would.
-step "packing the three packages"
-for dir in core tokens vue; do
+step "packing the four packages"
+for dir in core tokens vue react; do
     (cd "$REPO/packages/$dir" && pnpm pack --pack-destination "$TARBALLS" >/dev/null) ||
         fail "pnpm pack failed in packages/$dir"
 done
 CORE_TGZ="$(ls "$TARBALLS"/noix-dev-brix-core-*.tgz)"
 TOKENS_TGZ="$(ls "$TARBALLS"/noix-dev-brix-tokens-*.tgz)"
 VUE_TGZ="$(ls "$TARBALLS"/noix-dev-brix-vue-*.tgz)"
+REACT_TGZ="$(ls "$TARBALLS"/noix-dev-brix-react-*.tgz)"
 ls -l "$TARBALLS"
 
 # The override below would swallow an unrewritten `workspace:*` in a packed manifest, so
 # check the manifests themselves.
-for tgz in "$CORE_TGZ" "$TOKENS_TGZ" "$VUE_TGZ"; do
+for tgz in "$CORE_TGZ" "$TOKENS_TGZ" "$VUE_TGZ" "$REACT_TGZ"; do
     if tar -xOzf "$tgz" package/package.json | python3 -c '
 import json, sys
 m = json.load(sys.stdin)
@@ -130,7 +145,7 @@ sys.exit(0 if "@noix-dev/brix-tokens" in m.get("dependencies", {}) else 1)' ||
     fail "the packed @noix-dev/brix-vue does not declare @noix-dev/brix-tokens in dependencies, and its chart door imports it"
 
 # The suites live in `src` but must not ship.
-for tgz in "$CORE_TGZ" "$TOKENS_TGZ" "$VUE_TGZ"; do
+for tgz in "$CORE_TGZ" "$TOKENS_TGZ" "$VUE_TGZ" "$REACT_TGZ"; do
     if tar -tzf "$tgz" | grep -E '\.test\.(ts|tsx|js)$' >/dev/null; then
         fail "$(basename "$tgz") contains test files"
     fi
@@ -682,6 +697,168 @@ BARE_JS_FILES=("$BARE_APP"/dist/assets/*.js)
 [ -e "${BARE_JS_FILES[0]}" ] || fail "the bare build emitted no JavaScript"
 echo "bare js: $(cat "${BARE_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#BARE_JS_FILES[@]} file(s), totals across chunks; no module of @noix-dev/brix-vue reaches the date library or the cropper"
 
+# 8. The React package: a Vite application with the React plugin and Tailwind's, and nothing else.
+#
+# The package ships `.tsx` out of `node_modules`, and a bundler does not always compile source
+# found there. Whether a stranger's bundler compiles the shipped source with NO further
+# configuration is the one open technical question of
+# the React package, and this build is its answer. The config below is therefore the whole
+# supported setup. If this step ever fails on a `.tsx` file, the fix is a decision about what the
+# package asks of its consumers, not a line added to this config to make the proof pass.
+step "building a React application from the four tarballs"
+REACT_APP="$WORK/react-app"
+mkdir -p "$REACT_APP/src"
+
+cat >"$REACT_APP/package.json" <<JSON
+{
+  "name": "brix-proof-react-app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "vite build" },
+  "dependencies": {
+    "@noix-dev/brix-react": "file:$REACT_TGZ",
+    "@noix-dev/brix-core": "file:$CORE_TGZ",
+    "@noix-dev/brix-tokens": "file:$TOKENS_TGZ",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "~5.8.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.4",
+    "@vitejs/plugin-react": "^5.0.0",
+    "tailwindcss": "^4.3.4",
+    "vite": "^7.3.7"
+  },
+  "pnpm": {
+    "overrides": { "@noix-dev/brix-core": "file:$CORE_TGZ", "@noix-dev/brix-tokens": "file:$TOKENS_TGZ" }
+  }
+}
+JSON
+
+# The whole configuration. Do not add to it: see the note above.
+cat >"$REACT_APP/vite.config.js" <<'JS'
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+export default defineConfig({ plugins: [react(), tailwindcss()] });
+JS
+
+cp "$APP/index.html" "$REACT_APP/index.html"
+sed -i.bak 's#/src/main.js#/src/main.jsx#' "$REACT_APP/index.html" && rm "$REACT_APP/index.html.bak"
+
+# All three stylesheet lines in ONE file, as the Vue application's.
+cat >"$REACT_APP/src/styles.css" <<'CSS'
+@import '@noix-dev/brix-tokens';
+@import '@noix-dev/brix-tokens/themes/kingfisher.css';
+@import '@noix-dev/brix-react/styles.css';
+CSS
+
+# Plain `.jsx` on purpose: the only `.tsx` in this application is what arrived in the tarball.
+cat >"$REACT_APP/src/main.jsx" <<'JS'
+import { Badge, UiLabelsProvider, useUiLabels } from '@noix-dev/brix-react';
+import { createRoot } from 'react-dom/client';
+import './styles.css';
+
+function Label() {
+    return <Badge tone="teal">{useUiLabels().close}</Badge>;
+}
+
+// Used, not only imported, so a bundler cannot drop the package before resolving it.
+createRoot(document.getElementById('app')).render(
+    <UiLabelsProvider labels={{ close: 'Shut' }}>
+        <Label />
+        <Badge>neutral</Badge>
+    </UiLabelsProvider>,
+);
+JS
+
+(cd "$REACT_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
+    fail "the react install failed"
+
+(cd "$REACT_APP" && pnpm exec vite build) ||
+    fail "the react build failed: the shipped .tsx did not compile with the React and Tailwind plugins alone"
+
+REACT_CSS_FILES=("$REACT_APP"/dist/assets/*.css)
+[ -e "${REACT_CSS_FILES[0]}" ] || fail "the react build emitted no CSS"
+REACT_JS_FILES=("$REACT_APP"/dist/assets/*.js)
+[ -e "${REACT_JS_FILES[0]}" ] || fail "the react build emitted no JavaScript"
+
+# `text-[10.5px]` is the Badge's own size, written in `components/badge/index.ts` and in no
+# other file this application can see: not in the tokens, not in this application's own files.
+# It is an arbitrary value, so it is emitted only when Tailwind scanned the package's source,
+# which makes it the witness for `@source './components'` arriving through the one stylesheet.
+grep -qF 'text-\[10\.5px\]' "${REACT_CSS_FILES[@]}" ||
+    fail "built CSS has no badge utility: Tailwind did not compile the react package's classes"
+# The framework-free claim, from the other end: nothing of Vue is in a React application at
+# all. The evidence is the INSTALL, as in section 9, because a minified bundle can hold a real
+# Vue runtime and still not contain the lowercase string (the header says as much of bundles).
+for vue_package in vue @vue/shared @vue/runtime-core; do
+    if [ -e "$REACT_APP/node_modules/$vue_package" ] ||
+        compgen -G "$REACT_APP/node_modules/.pnpm/${vue_package/\//+}@*" >/dev/null; then
+        fail "the react application has $vue_package installed: the react package or the core pulled in Vue"
+    fi
+done
+# A second, weaker line on the bundle, case-insensitive.
+if grep -qi 'vue' "${REACT_JS_FILES[@]}"; then
+    fail "the react bundle contains 'vue': the react package or the core reached a Vue module"
+fi
+echo "react css: $(cat "${REACT_CSS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#REACT_CSS_FILES[@]} file(s), js: $(cat "${REACT_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#REACT_JS_FILES[@]} file(s), totals across chunks; shipped .tsx compiled with the react and tailwind plugins alone"
+
+# 9. The core on its own, with no framework anywhere.
+#
+# ADR 0020: `@noix-dev/brix-core` imports no framework, so an application that installs it and
+# nothing else builds its whole barrel with no framework plugin at all. This one asserts that
+# neither `vue` nor `react` is in the install, then imports three values from the barrel, one
+# from each of the modules that used to be Vue's (labels, toast, appearance) and builds.
+step "building the core package alone, with no framework"
+CORE_APP="$WORK/core-app"
+mkdir -p "$CORE_APP/src"
+
+cat >"$CORE_APP/package.json" <<JSON
+{
+  "name": "brix-proof-core-only-app",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "vite build" },
+  "dependencies": {
+    "@noix-dev/brix-core": "file:$CORE_TGZ"
+  },
+  "devDependencies": {
+    "vite": "^7.3.7"
+  }
+}
+JSON
+
+cp "$TOKENS_APP/index.html" "$CORE_APP/index.html"
+
+cat >"$CORE_APP/src/main.js" <<'JS'
+import { applyThemeName, mergeUiLabels, toast } from '@noix-dev/brix-core';
+
+// Used, so a bundler cannot drop the barrel before resolving it.
+applyThemeName('kingfisher', 'proof.theme');
+toast.success(mergeUiLabels({ close: 'Shut' }).close);
+JS
+
+(cd "$CORE_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
+    fail "the core-only install failed"
+
+for framework in vue react; do
+    if [ -e "$CORE_APP/node_modules/$framework" ] ||
+        compgen -G "$CORE_APP/node_modules/.pnpm/$framework@*" >/dev/null; then
+        fail "the core-only application has $framework installed: the scenario proves nothing, or the core declares it"
+    fi
+done
+
+(cd "$CORE_APP" && pnpm exec vite build) ||
+    fail "the core-only build failed: the core barrel needs a framework or a plugin"
+
+CORE_JS_FILES=("$CORE_APP"/dist/assets/*.js)
+[ -e "${CORE_JS_FILES[0]}" ] || fail "the core-only build emitted no JavaScript"
+echo "core-only js: $(cat "${CORE_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#CORE_JS_FILES[@]} file(s), totals across chunks, neither vue nor react installed"
+
 OK=1
 echo "PROOF PASSED:"
 echo "  1. a throwaway application builds against the three packed packages, its date subpaths and"
@@ -705,3 +882,9 @@ echo "     half asserts neither library is installed there."
 echo "     The same again for both editor families and all eight editor packages, which is what"
 echo "     makes ADR 0014's invariant proven for them rather than declared."
 echo "     The date library itself is installed there, via reka-ui, so for it only the graph speaks."
+echo "  4. a fourth installs the four tarballs into a Vite application with the React plugin and"
+echo "     Tailwind's alone and renders a Badge inside the label provider (PROVES: the shipped .tsx"
+echo "     compiles in a stranger's toolchain with no further configuration, the package's @source"
+echo "     reaches the emitted CSS, and no Vue reaches a React bundle)."
+echo "  5. a fifth installs @noix-dev/brix-core alone with no framework plugin, asserts neither vue"
+echo "     nor react is installed, and builds the barrel (PROVES: the core is framework-free)."
