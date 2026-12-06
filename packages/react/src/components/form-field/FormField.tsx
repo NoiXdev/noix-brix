@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { Label } from '../label';
 
@@ -8,7 +8,7 @@ import { Label } from '../label';
  */
 export type FormFieldLabelVariant = 'default' | 'caps';
 
-export interface FormFieldProps {
+export type FormFieldProps = Omit<ComponentProps<'div'>, 'id' | 'children'> & {
     label: string;
     id?: string;
     error?: string;
@@ -26,7 +26,7 @@ export interface FormFieldProps {
     note?: ReactNode;
     /** The control. It MUST set `id` **and** `aria-describedby={describedBy}`. */
     children: (field: { id: string; describedBy: string | undefined }) => ReactNode;
-}
+};
 
 const CAPS_LABEL = 'text-[10.5px] font-extrabold tracking-[0.1em] text-muted-foreground uppercase';
 
@@ -46,8 +46,20 @@ const CAPS_LABEL = 'text-[10.5px] font-extrabold tracking-[0.1em] text-muted-for
  * The `id` prop only fixes the value the control receives (for an external `<label htmlFor>` or
  * a test hook); it does not put the id on anything. Without it one comes from `useId`. A hint
  * goes in `note`; a validation message goes in `error`.
+ *
+ * Every other DOM prop lands on the root, ahead of `data-slot`, which a consumer cannot replace.
+ * `className` is merged with the root's own classes and wins a conflict.
  */
-export function FormField({ label, id, error, labelVariant, note, children }: FormFieldProps) {
+export function FormField({
+    label,
+    id,
+    error,
+    labelVariant,
+    note,
+    children,
+    className,
+    ...rest
+}: FormFieldProps) {
     const generatedId = useId();
     const fieldId = id ?? generatedId;
     const errorId = `${fieldId}-error`;
@@ -58,7 +70,7 @@ export function FormField({ label, id, error, labelVariant, note, children }: Fo
         undefined;
 
     return (
-        <div data-slot="form-field" className="grid gap-1.5">
+        <div {...rest} data-slot="form-field" className={cn('grid gap-1.5', className)}>
             <Label htmlFor={fieldId} className={cn(labelVariant === 'caps' && CAPS_LABEL)}>
                 {label}
             </Label>

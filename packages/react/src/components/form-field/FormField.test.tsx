@@ -37,6 +37,39 @@ describe('FormField', () => {
         expect(root(container).querySelector(':scope > [data-slot="label"]')).not.toBeNull();
     });
 
+    describe('root attributes', () => {
+        it('lands className on the root and lets it win a conflict', () => {
+            const { container } = render(
+                <FormField label="Bike" className="gap-4 max-w-sm">
+                    {() => null}
+                </FormField>,
+            );
+            const classes = root(container).classList;
+            expect(classes.contains('grid')).toBe(true);
+            expect(classes.contains('max-w-sm')).toBe(true);
+            expect(classes.contains('gap-4')).toBe(true);
+            expect(classes.contains('gap-1.5')).toBe(false);
+        });
+
+        it('lands a data attribute on the root', () => {
+            const { container } = render(
+                <FormField label="Bike" data-testid="field">
+                    {() => null}
+                </FormField>,
+            );
+            expect(root(container).getAttribute('data-testid')).toBe('field');
+        });
+
+        it('does not let a consumer overwrite data-slot', () => {
+            const { container } = render(
+                <FormField label="Bike" data-slot="other">
+                    {() => null}
+                </FormField>,
+            );
+            expect(root(container).getAttribute('data-slot')).toBe('form-field');
+        });
+    });
+
     it('generates an id and hands it to the control when none is given', () => {
         const { container } = render(<FormField label="Bike">{bound}</FormField>);
         const target = label(container).htmlFor;
