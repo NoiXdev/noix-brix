@@ -48,5 +48,15 @@
     "roles": 3,
     "source": "brix",
     "tests": 1
+  },
+  "label": {
+    "composes": {},
+    "deps": [],
+    "files": 3,
+    "fixed": 0,
+    "lines": 124,
+    "roles": 0,
+    "source": "brix",
+    "tests": 1
   }
 }

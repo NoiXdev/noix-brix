@@ -4,6 +4,7 @@ import { ButtonView } from './views/ButtonView';
 import { CardView } from './views/CardView';
 import { InputView } from './views/InputView';
 import { KeycapView } from './views/KeycapView';
+import { LabelView } from './views/LabelView';
 
 /**
  * Every family page of the React reference, one entry per family. Each family's commit appends its entry.
@@ -28,4 +29,5 @@ export const routes: FamilyRoute[] = [
     { path: '/card', family: 'card', view: CardView },
     { path: '/input', family: 'input', view: InputView },
     { path: '/keycap', family: 'keycap', view: KeycapView },
+    { path: '/label', family: 'label', view: LabelView },
 ];

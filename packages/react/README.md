@@ -44,3 +44,5 @@ compile to nothing and the build stays green.
   `asChild` draws the single child element as the button, and `as` names another element.
 - `Input`: a text field in two geometries, `default` and `lg`. `value`, `defaultValue` and
   `onValueChange` hold its text; every other `input` prop passes through.
+- `Label`: the text that names a control, a real `label` element. `htmlFor` points it at the
+  control, `as` draws another element, and a double click on it does not select its text.

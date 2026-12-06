@@ -19,6 +19,7 @@ describe('the root barrel', () => {
             'CardTitle',
             'Input',
             'Keycap',
+            'Label',
             'UiLabelsProvider',
             'badgeVariants',
             'buttonVariants',

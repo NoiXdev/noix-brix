@@ -1,13 +1,18 @@
 import { useId, useState, type ReactNode } from 'react';
-import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@noix-dev/brix-react';
+import {
+    Button,
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+    Input,
+    Label,
+} from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
-// `FormField` and `Label` are not ported yet, so the pair is plain markup carrying the Vue
-// families' own class strings. Swap in `FormField` when it lands.
-const LABEL =
-    'gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed';
-
+// `FormField` is not ported yet, so it is plain markup carrying the Vue family's own class
+// strings around the real `Label`. Swap in `FormField` when it lands.
 function FormFieldStandIn({
     label,
     note,
@@ -21,9 +26,7 @@ function FormFieldStandIn({
     const noteId = `${id}-note`;
     return (
         <div data-slot="form-field" className="grid gap-1.5">
-            <label data-slot="label" htmlFor={id} className={LABEL}>
-                {label}
-            </label>
+            <Label htmlFor={id}>{label}</Label>
             {children({ id, describedBy: note ? noteId : undefined })}
             {note ? <div id={noteId}>{note}</div> : null}
         </div>

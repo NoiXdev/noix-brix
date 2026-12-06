@@ -18,3 +18,4 @@ export type { CardTitleVariants } from './components/card';
 export { Button, buttonVariants } from './components/button';
 export type { ButtonVariants } from './components/button';
 export { Input } from './components/input';
+export { Label } from './components/label';
