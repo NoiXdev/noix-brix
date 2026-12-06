@@ -100,6 +100,18 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   contract's wording. The confirming button calls `onConfirm` once per press and does not close
   the dialog: the caller does, and `error` shows a refusal in place. While `busy` both buttons are
   locked and Escape and a press outside do nothing. Focus starts on Cancel.
+- `Session`: `IdleTimer`, `SessionDialogs`, `createSessionMonitor`, `useSessionMonitor`,
+  `formatRemaining`, `formatIdleRemaining`, the constants `SESSION_WARNING_MS`,
+  `SESSION_MARGIN_MS`, `SESSION_KEEPALIVE_MS` and `IDLE_TIMER_ORANGE_MS`, and the types
+  `SessionMonitor`, `SessionMonitorOptions`, `SessionPhase`, `SessionEndReason`, `SessionState`
+  and `KeepAliveResult`: ends an idle session on the client before the server does. The monitor
+  is a store: `phase`, `reason` and `remainingMs` are plain getters and `subscribe(listener)`
+  tells you when one changed, so `useSessionMonitor(monitor)` reads all three. Start it in an
+  effect and stop it in the effect's cleanup. `IdleTimer` draws `remainingMs` as a chip that
+  turns to the warning tone from five minutes; `SessionDialogs` takes `phase`, `remainingMs`,
+  `reason` and `busy`, opens the warning two minutes before the end and the notice once it has
+  ended, and calls `onStay`, `onLogout` and `onSignIn`. Neither dialog closes on Escape or a press
+  outside, and the warning's focus starts on staying signed in.
 - `Select`, with `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectItemText`,
   `SelectGroup`, `SelectLabel`, `SelectSeparator`, `SelectScrollUpButton` and
   `SelectScrollDownButton`: pick one option from a list that opens under the field. `value`,

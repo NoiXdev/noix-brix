@@ -50,6 +50,7 @@ export {
 } from './components/dialog';
 export type { DialogEdge, DialogSize } from './components/dialog';
 export { ConfirmDialog } from './components/confirm-dialog';
+export { IdleTimer, SessionDialogs } from './components/session';
 export {
     Select,
     SelectContent,
@@ -117,3 +118,21 @@ export type { AppearanceAlign, AppearanceLayout } from './components/appearance-
 export { UpdateNotice } from './components/update-notice';
 export { UPDATE_POLL_MS, createUpdateCheck } from './lib/updateCheck';
 export type { UpdateCheck, UpdateCheckOptions } from './lib/updateCheck';
+export {
+    IDLE_TIMER_ORANGE_MS,
+    SESSION_KEEPALIVE_MS,
+    SESSION_MARGIN_MS,
+    SESSION_WARNING_MS,
+    createSessionMonitor,
+    formatIdleRemaining,
+    formatRemaining,
+    useSessionMonitor,
+} from './sessionMonitor';
+export type {
+    KeepAliveResult,
+    SessionEndReason,
+    SessionMonitor,
+    SessionMonitorOptions,
+    SessionPhase,
+    SessionState,
+} from './sessionMonitor';
