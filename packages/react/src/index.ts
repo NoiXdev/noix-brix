@@ -49,6 +49,7 @@ export {
     TOAST_HOST_ATTRIBUTE,
 } from './components/dialog';
 export type { DialogEdge, DialogSize } from './components/dialog';
+export { ConfirmDialog } from './components/confirm-dialog';
 export {
     Select,
     SelectContent,

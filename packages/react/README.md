@@ -93,6 +93,13 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   the cross, `size` names the width and `edge` draws it from a side, the top or the bottom.
   Focus goes back to whatever held it when it opened, and a press inside a toast host does not
   close it. `DialogSurface` is the same panel with no chrome, named by `label`.
+- `ConfirmDialog`: the one question asked before something that is hard to take back. `open`,
+  `defaultOpen` and `onOpenChange` hold the state; `title` is the question, `subject`,
+  `description` and `warning` say what is acted on and what follows, `tone="danger"` makes it an
+  alert dialog with a destructive button, and `confirmLabel` and `cancelLabel` replace the
+  contract's wording. The confirming button calls `onConfirm` once per press and does not close
+  the dialog: the caller does, and `error` shows a refusal in place. While `busy` both buttons are
+  locked and Escape and a press outside do nothing. Focus starts on Cancel.
 - `Select`, with `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectItemText`,
   `SelectGroup`, `SelectLabel`, `SelectSeparator`, `SelectScrollUpButton` and
   `SelectScrollDownButton`: pick one option from a list that opens under the field. `value`,

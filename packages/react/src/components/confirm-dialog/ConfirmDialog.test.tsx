@@ -1,0 +1,471 @@
+import { useState } from 'react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { installDomShims } from '../../test/dom';
+// The package barrel, not `./ConfirmDialog`: this has to be the component a consumer mounts.
+import { Button, ConfirmDialog, UiLabelsProvider } from '../../index';
+import type { ConfirmDialogProps } from './ConfirmDialog';
+
+installDomShims();
+
+/** The engine mounts on a layout effect and moves the focus on an effect and a timer. */
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+
+const byTestId = (id: string): HTMLElement | null =>
+    document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+const confirmButton = () => byTestId('confirm-dialog-confirm') as HTMLButtonElement;
+const cancelButton = () => byTestId('confirm-dialog-cancel') as HTMLButtonElement;
+const panel = () => document.querySelector<HTMLElement>('[role="alertdialog"], [role="dialog"]')!;
+
+function pressEscape(): void {
+    fireEvent.keyDown(document, { key: 'Escape' });
+}
+
+/** Opens one with the Vue suite's defaults and waits for the panel. */
+async function open(props: Partial<ConfirmDialogProps> = {}) {
+    const result = render(<ConfirmDialog open title="Delete the repair job?" {...props} />);
+    await settle();
+    return result;
+}
+
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+});
+
+describe('ConfirmDialog', () => {
+    // The width moved from a `class` override onto the `md` step; this pins that it is the same
+    // width the dialog has always had.
+    it('draws at the md step, narrower than a plain dialog', async () => {
+        await open();
+        const tokens = panel().className.split(/\s+/);
+        expect(tokens).toContain('max-w-md');
+        expect(tokens).not.toContain('max-w-2xl');
+    });
+
+    it('names what is about to happen, and to what', async () => {
+        await open({
+            subject: 'Job W-1042 · rear brake service · logged on 02.03.2026',
+            description: 'This cannot be undone.',
+        });
+        expect(document.body.textContent).toContain('Delete the repair job?');
+        expect(document.body.textContent).toContain('Job W-1042');
+        expect(document.body.textContent).toContain('This cannot be undone.');
+        expect(byTestId('confirm-dialog-subject')?.className).toContain('font-semibold');
+    });
+
+    it('shows the warning band only when there is a warning', async () => {
+        const { rerender } = await open();
+        expect(byTestId('confirm-dialog-warning')).toBeNull();
+
+        rerender(
+            <ConfirmDialog
+                open
+                title="Delete the repair job?"
+                warning="The job notes are deleted with it."
+            />,
+        );
+        await settle();
+        expect(byTestId('confirm-dialog-warning')?.textContent).toContain(
+            'The job notes are deleted with it.',
+        );
+        const tokens = byTestId('confirm-dialog-warning')!.className.split(/\s+/);
+        expect(tokens).toContain('border-destructive');
+        expect(tokens).toContain('bg-destructive/10');
+        expect(tokens).toContain('text-destructive-on-wash');
+    });
+
+    // The caller closes it, not the dialog: a server refusal has to be able to keep it open and
+    // say why, with the reader's decision still on screen.
+    it('asks the caller to act and leaves the closing to them', async () => {
+        const onConfirm = vi.fn();
+        const onOpenChange = vi.fn();
+        await open({ onConfirm, onOpenChange });
+
+        fireEvent.click(confirmButton());
+        await settle();
+
+        expect(onConfirm).toHaveBeenCalledTimes(1);
+        expect(onOpenChange).not.toHaveBeenCalled();
+        expect(panel()).not.toBeNull();
+    });
+
+    it('closes on cancel without acting', async () => {
+        const onConfirm = vi.fn();
+        const onOpenChange = vi.fn();
+        await open({ onConfirm, onOpenChange });
+
+        fireEvent.click(cancelButton());
+        await settle();
+
+        expect(onOpenChange.mock.calls).toEqual([[false]]);
+        expect(onConfirm).not.toHaveBeenCalled();
+    });
+
+    it('says why the server refused, and stays open', async () => {
+        const onOpenChange = vi.fn();
+        await open({ error: 'A job with parts on order cannot be deleted.', onOpenChange });
+
+        const error = byTestId('confirm-dialog-error');
+        expect(error?.textContent).toContain('cannot be deleted');
+        // A refusal that appears while the dialog is open has to be announced, not just drawn.
+        expect(error?.getAttribute('role')).toBe('alert');
+        expect(error?.className.split(/\s+/)).toContain('text-destructive');
+        expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('draws no error line for a null or empty error', async () => {
+        const { rerender } = await open({ error: null });
+        expect(byTestId('confirm-dialog-error')).toBeNull();
+        rerender(<ConfirmDialog open title="Delete the repair job?" error="" />);
+        await settle();
+        expect(byTestId('confirm-dialog-error')).toBeNull();
+    });
+
+    // Both, so a second click cannot send a second delete.
+    it('locks both buttons while the action runs', async () => {
+        await open({ busy: true });
+        expect(confirmButton().disabled).toBe(true);
+        expect(cancelButton().disabled).toBe(true);
+    });
+
+    it('does not let Escape or a press outside dismiss it while the action runs', async () => {
+        const onOpenChange = vi.fn();
+        await open({ busy: true, onOpenChange });
+
+        pressEscape();
+        fireEvent.pointerDown(document.body, { button: 0, pointerType: 'mouse' });
+        fireEvent.click(document.body, { button: 0 });
+        await settle();
+
+        expect(onOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('lets Escape dismiss it when nothing is running', async () => {
+        const onOpenChange = vi.fn();
+        await open({ onOpenChange });
+
+        pressEscape();
+        await settle();
+
+        expect(onOpenChange.mock.calls).toEqual([[false]]);
+    });
+
+    // The one that matters: Enter must not delete.
+    it('starts with the focus on Cancel, never on the destructive button', async () => {
+        await open({ tone: 'danger', confirmLabel: 'Delete' });
+        expect(document.activeElement).toBe(cancelButton());
+        expect(document.activeElement).not.toBe(confirmButton());
+    });
+
+    it('does not make the destructive action the default focus', async () => {
+        // Both tones, with and without a description, and with the labels swapped for each
+        // other's wording: nothing about the content may move the focus onto the confirm button.
+        for (const props of [
+            { tone: 'danger' },
+            { tone: 'default' },
+            { tone: 'danger', description: 'Parts on order are released.', subject: 'Job W-1042' },
+            { tone: 'danger', confirmLabel: 'Cancel', cancelLabel: 'Delete' },
+        ] as Partial<ConfirmDialogProps>[]) {
+            const { unmount } = await open(props);
+            expect(document.activeElement, JSON.stringify(props)).not.toBe(confirmButton());
+            expect(document.activeElement, JSON.stringify(props)).toBe(cancelButton());
+            unmount();
+            await settle();
+            document.body.innerHTML = '';
+        }
+    });
+
+    // With no close cross, Cancel happens to be the first focusable element, so the engine's own
+    // default would land there too, and the focus assertions above cannot tell the difference.
+    // This one can: the dialog has to take the opening focus itself.
+    it('takes the opening focus itself instead of leaving it to the first focusable element', async () => {
+        let opening: Event | undefined;
+        await open({
+            tone: 'danger',
+            onOpenAutoFocus: (event: Event) => {
+                opening = event;
+            },
+        });
+
+        expect(opening).toBeDefined();
+        expect(opening?.defaultPrevented).toBe(true);
+    });
+
+    it('does not draw the close cross: the dialog is answered with its own buttons', async () => {
+        await open();
+        expect(byTestId('dialog-close')).toBeNull();
+        expect(document.querySelectorAll('[data-testid="dialog-footer"] button')).toHaveLength(2);
+    });
+
+    it('marks the destructive button as destructive, and the neutral one not', async () => {
+        const { rerender } = await open({ tone: 'danger' });
+        expect(confirmButton().getAttribute('data-variant')).toBe('destructive');
+        rerender(<ConfirmDialog open title="Delete the repair job?" />);
+        await settle();
+        expect(confirmButton().getAttribute('data-variant')).toBe('default');
+        expect(cancelButton().getAttribute('data-variant')).toBe('outline');
+    });
+
+    // A destructive button that looks one way in a dialog and another on a page is what the
+    // control-state recipe exists to prevent, so the confirm button is the house variant with
+    // nothing added to it: its classes are exactly a bare destructive `Button`'s.
+    it('draws the destructive button exactly as the variant does, with no colour of its own', async () => {
+        const bare = render(<Button variant="destructive">x</Button>);
+        const bareClasses = [...bare.container.querySelector('button')!.classList].sort();
+        bare.unmount();
+        await open({ tone: 'danger' });
+        expect([...confirmButton().classList].sort()).toEqual(bareClasses);
+    });
+
+    it('is an alert dialog when it is destructive, and a plain dialog when it is not', async () => {
+        const { rerender } = await open({ tone: 'danger' });
+        expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
+
+        rerender(<ConfirmDialog open title="Delete the repair job?" />);
+        await settle();
+        expect(document.querySelector('[role="alertdialog"]')).toBeNull();
+        expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    });
+
+    it('is named by its title', async () => {
+        await open({ tone: 'danger' });
+        const titleId = panel().getAttribute('aria-labelledby') as string;
+        expect(document.getElementById(titleId)?.textContent).toContain('Delete the repair job?');
+    });
+
+    it('describes itself by the description, or by the title when it has none', async () => {
+        await open({ description: 'This cannot be undone.' });
+        const describedBy = panel().getAttribute('aria-describedby') as string;
+        expect(document.getElementById(describedBy)?.textContent).toBe('This cannot be undone.');
+        cleanup();
+        document.body.innerHTML = '';
+
+        await open();
+        const fallback = panel().getAttribute('aria-describedby') as string;
+        expect(document.getElementById(fallback)?.textContent).toBe('Delete the repair job?');
+    });
+
+    it('lets the caller word both buttons', async () => {
+        await open({ confirmLabel: 'Switch', cancelLabel: 'Go back' });
+        expect(confirmButton().textContent).toContain('Switch');
+        expect(cancelButton().textContent).toContain('Go back');
+    });
+
+    it('words both buttons from the label contract when the caller does not', async () => {
+        const { unmount } = await open();
+        expect(confirmButton().textContent?.trim()).toBe('Confirm');
+        expect(cancelButton().textContent?.trim()).toBe('Cancel');
+        unmount();
+        document.body.innerHTML = '';
+
+        // An application that supplies its own wording gets it without passing a prop.
+        render(
+            <UiLabelsProvider labels={{ confirm: 'Yes, delete it', cancel: 'Keep it' }}>
+                <ConfirmDialog open title="Delete?" />
+            </UiLabelsProvider>,
+        );
+        await settle();
+        expect(confirmButton().textContent?.trim()).toBe('Yes, delete it');
+        expect(cancelButton().textContent?.trim()).toBe('Keep it');
+    });
+
+    // The React translation of the model: `open` in, `onOpenChange` out, or `defaultOpen`.
+    describe('its open state', () => {
+        it('keeps its own state with defaultOpen, and Cancel closes it', async () => {
+            const onOpenChange = vi.fn();
+            render(<ConfirmDialog defaultOpen title="Delete?" onOpenChange={onOpenChange} />);
+            await settle();
+            expect(panel()).not.toBeNull();
+
+            fireEvent.click(cancelButton());
+            await settle();
+            expect(onOpenChange.mock.calls).toEqual([[false]]);
+            expect(document.querySelector('[role="dialog"]')).toBeNull();
+        });
+
+        it('is shut when open is false and opens when it turns true', async () => {
+            const { rerender } = render(<ConfirmDialog open={false} title="Delete?" />);
+            await settle();
+            expect(document.querySelector('[role="dialog"]')).toBeNull();
+            rerender(<ConfirmDialog open title="Delete?" />);
+            await settle();
+            expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+        });
+
+        it('stays open under a caller that holds open true, however it is answered', async () => {
+            await open();
+            fireEvent.click(cancelButton());
+            await settle();
+            expect(panel()).not.toBeNull();
+        });
+    });
+
+    // The fallthrough, as the Vue component's single root gives it: onto the panel.
+    describe('what a consumer can pass', () => {
+        it('lands a data attribute and a test id on the panel', async () => {
+            await open({ ['data-testid' as string]: 'mine', ['data-extra' as string]: 'yes' });
+            expect(byTestId('mine')).toBe(panel());
+            expect(panel().getAttribute('data-extra')).toBe('yes');
+        });
+
+        it('lets a className of the consumer win over the md step', async () => {
+            await open({ className: 'max-w-sm' });
+            const tokens = panel().className.split(/\s+/);
+            expect(tokens).toContain('max-w-sm');
+            expect(tokens).not.toContain('max-w-md');
+        });
+
+        it('writes no data-slot of its own on the panel, and a consumer one stays the consumer', async () => {
+            const { unmount } = await open();
+            expect(panel().hasAttribute('data-slot')).toBe(false);
+            unmount();
+            await open({ ['data-slot' as string]: 'mine' });
+            expect(panel().getAttribute('data-slot')).toBe('mine');
+        });
+
+        it('erases nothing when a consumer prop arrives as undefined', async () => {
+            await open({
+                tone: 'danger',
+                ['role' as string]: undefined,
+                ['aria-labelledby' as string]: undefined,
+                ['aria-describedby' as string]: undefined,
+                ['data-state' as string]: undefined,
+                className: undefined,
+                subject: undefined,
+                busy: undefined,
+                error: undefined,
+                confirmLabel: undefined,
+                cancelLabel: undefined,
+            });
+            expect(panel().getAttribute('role')).toBe('alertdialog');
+            expect(panel().getAttribute('aria-labelledby')).toBeTruthy();
+            expect(panel().getAttribute('aria-describedby')).toBeTruthy();
+            expect(panel().getAttribute('data-state')).toBe('open');
+            expect(panel().className).toContain('max-w-md');
+            expect(confirmButton().textContent?.trim()).toBe('Confirm');
+            expect(confirmButton().disabled).toBe(false);
+        });
+
+        it('keeps the role of a danger dialog over a consumer role', async () => {
+            await open({ tone: 'danger', ['role' as string]: 'dialog' });
+            expect(panel().getAttribute('role')).toBe('alertdialog');
+        });
+
+        it("lets a consumer's own role stand on a neutral confirmation", async () => {
+            await open({ ['role' as string]: 'alertdialog' });
+            expect(panel().getAttribute('role')).toBe('alertdialog');
+        });
+
+        it('runs a consumer onOpenAutoFocus before its own, and its own always runs', async () => {
+            const order: string[] = [];
+            await open({
+                onOpenAutoFocus: (event: Event) => {
+                    order.push(`consumer:${event.defaultPrevented}`);
+                },
+            });
+            expect(order).toEqual(['consumer:false']);
+            expect(document.activeElement).toBe(cancelButton());
+        });
+    });
+
+    // REVIEW FOCUS 1: a confirm that is answered twice. The Vue dialog decides what is emitted
+    // and whether the button is busy, and this one emits exactly as often. Its confirm button
+    // reports every press it receives while it is enabled and nothing while it is `busy`: it
+    // keeps no pending flag of its own, because the caller owns `busy` and the dialog's contract
+    // is that locking the buttons is how a second request is prevented.
+    describe('a confirm pressed again while the caller works', () => {
+        /** A caller that locks the dialog from its own handler, as the playground page does. */
+        function Caller({ onConfirm }: { onConfirm: () => void }) {
+            const [busy, setBusy] = useState(false);
+            return (
+                <ConfirmDialog
+                    open
+                    title="Delete the repair job?"
+                    busy={busy}
+                    onConfirm={() => {
+                        setBusy(true);
+                        onConfirm();
+                    }}
+                />
+            );
+        }
+
+        it('emits once when the caller locks it on the first press: the second press meets a disabled button', async () => {
+            const onConfirm = vi.fn();
+            render(<Caller onConfirm={onConfirm} />);
+            await settle();
+
+            fireEvent.click(confirmButton());
+            await settle();
+            expect(confirmButton().disabled).toBe(true);
+            fireEvent.click(confirmButton());
+            fireEvent.click(confirmButton());
+            await settle();
+
+            expect(onConfirm).toHaveBeenCalledTimes(1);
+        });
+
+        it('emits nothing at all while busy, by click or by Enter held down', async () => {
+            const onConfirm = vi.fn();
+            await open({ busy: true, onConfirm });
+
+            for (let i = 0; i < 5; i += 1) {
+                fireEvent.keyDown(confirmButton(), { key: 'Enter', repeat: i > 0 });
+                fireEvent.keyUp(confirmButton(), { key: 'Enter' });
+                fireEvent.click(confirmButton());
+            }
+            await settle();
+
+            expect(onConfirm).not.toHaveBeenCalled();
+        });
+
+        it('emits once per press when the caller does not lock it, as the Vue dialog does', async () => {
+            // No guard of its own: a caller whose handler is pending and who did not set `busy`
+            // is answered once for every press, which is what the Vue component does too.
+            const onConfirm = vi.fn(() => new Promise<void>(() => {}));
+            await open({ onConfirm });
+
+            fireEvent.click(confirmButton());
+            fireEvent.click(confirmButton());
+            fireEvent.click(confirmButton());
+            await settle();
+
+            expect(onConfirm).toHaveBeenCalledTimes(3);
+        });
+
+        it('emits nothing of its own for a held Enter: the keydown repeats alone confirm nothing', async () => {
+            const onConfirm = vi.fn();
+            await open({ onConfirm });
+
+            // A browser turns a held Enter on a focused button into a click per repeat; jsdom
+            // does not, so the dialog adds no key handler that could count one of its own.
+            for (let i = 0; i < 5; i += 1) {
+                fireEvent.keyDown(confirmButton(), { key: 'Enter', repeat: i > 0 });
+            }
+            await settle();
+
+            expect(onConfirm).not.toHaveBeenCalled();
+        });
+
+        it('hands the answer to onConfirm with no argument and closes nothing', async () => {
+            const onConfirm = vi.fn();
+            const onOpenChange = vi.fn();
+            await open({ onConfirm, onOpenChange });
+            fireEvent.click(confirmButton());
+            await settle();
+            expect(onConfirm.mock.calls).toEqual([[]]);
+            expect(onOpenChange).not.toHaveBeenCalled();
+        });
+
+        it('lets the buttons answer again once the caller unlocks it', async () => {
+            const onConfirm = vi.fn();
+            const { rerender } = await open({ busy: true, onConfirm });
+            rerender(<ConfirmDialog open title="Delete the repair job?" onConfirm={onConfirm} />);
+            await settle();
+            fireEvent.click(confirmButton());
+            expect(onConfirm).toHaveBeenCalledTimes(1);
+        });
+    });
+});

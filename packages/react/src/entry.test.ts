@@ -22,6 +22,7 @@ describe('the root barrel', () => {
             'CardTitle',
             'Checkbox',
             'Combobox',
+            'ConfirmDialog',
             'DEFAULT_DIALOG_EDGE',
             'DEFAULT_DIALOG_SIZE',
             'DIALOG_EDGES',

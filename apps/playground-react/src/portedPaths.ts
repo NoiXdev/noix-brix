@@ -21,6 +21,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/card', family: 'card' },
     { path: '/checkbox', family: 'checkbox' },
     { path: '/combobox', family: 'combobox' },
+    { path: '/confirm-dialog', family: 'confirm-dialog' },
     { path: '/containers', family: 'containers' },
     { path: '/dialog', family: 'dialog' },
     { path: '/file-preview', family: 'file-preview' },

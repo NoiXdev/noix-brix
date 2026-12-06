@@ -6,6 +6,7 @@ import { BuildStampView } from './views/BuildStampView';
 import { CardView } from './views/CardView';
 import { CheckboxView } from './views/CheckboxView';
 import { ComboboxView } from './views/ComboboxView';
+import { ConfirmDialogView } from './views/ConfirmDialogView';
 import { ContainersView } from './views/ContainersView';
 import { DialogView } from './views/DialogView';
 import { FilePreviewView } from './views/FilePreviewView';
@@ -62,6 +63,7 @@ export const routes: FamilyRoute[] = [
     { path: '/card', family: 'card', view: CardView },
     { path: '/checkbox', family: 'checkbox', view: CheckboxView },
     { path: '/combobox', family: 'combobox', view: ComboboxView },
+    { path: '/confirm-dialog', family: 'confirm-dialog', view: ConfirmDialogView },
     { path: '/containers', family: 'containers', view: ContainersView },
     { path: '/dialog', family: 'dialog', view: DialogView },
     { path: '/file-preview', family: 'file-preview', view: FilePreviewView },

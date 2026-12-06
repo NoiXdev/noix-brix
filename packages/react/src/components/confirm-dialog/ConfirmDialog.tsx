@@ -1,0 +1,194 @@
+import { useRef } from 'react';
+import { useUiLabels } from '../../labels';
+import { useControllableState } from '../../lib/useControllableState';
+import { Button } from '../button';
+import { Dialog } from '../dialog';
+import type { DialogProps } from '../dialog/Dialog';
+
+export type ConfirmDialogProps = Omit<
+    DialogProps,
+    | 'title'
+    | 'description'
+    | 'footer'
+    | 'children'
+    | 'persistent'
+    | 'hideClose'
+    | 'closeIcon'
+    | 'closeLabel'
+    | 'size'
+    | 'edge'
+> & {
+    /** The question, as a question: "Delete the repair job?" */
+    title: string;
+    /** What is acted on, named. Never "this item". */
+    subject?: string;
+    /** One line on what happens. */
+    description?: string;
+    /** A consequence the title cannot carry, set off in its own band. */
+    warning?: string;
+    /** Defaults to the `confirm` label of the contract. */
+    confirmLabel?: string;
+    /** Defaults to the `cancel` label of the contract. */
+    cancelLabel?: string;
+    /** `danger` paints the confirm button destructive and makes the dialog an alert dialog. */
+    tone?: 'default' | 'danger';
+    /** Locks both buttons so a second click cannot send a second request. */
+    busy?: boolean;
+    /** A refusal from the server. Shown in place; the dialog stays open. */
+    error?: string | null;
+    /** The reader pressed the confirming button. Called with no argument, once per press. */
+    onConfirm?: () => void;
+};
+
+/**
+ * The one question asked before something that is hard to take back.
+ *
+ * Deleting and changing a record's state both go through it, which is why the tone is a prop
+ * rather than two components: the shape of the question is the same, only the colour of the
+ * answer differs.
+ *
+ * `open` in, `onOpenChange` out (or `defaultOpen` and its own state). Cancel, Escape and a press
+ * outside ask for `false`; the confirming button calls `onConfirm` and asks for nothing else.
+ * It does not close itself on confirm. The caller does, once the server has agreed: a refusal
+ * ("this job still has parts on order") has to be able to keep the dialog open and say so,
+ * with the reader's decision still on screen. `error` is where that refusal is shown.
+ *
+ * A SECOND PRESS. The confirming button reports every press it receives while it is enabled,
+ * and nothing while `busy`. The dialog keeps no pending flag of its own: `busy` is the caller's,
+ * and locking both buttons is how a second request is prevented. A caller that does not set it
+ * while its handler is pending is told once per press, as the Vue family tells it.
+ *
+ * COMPOSITION. This is `Dialog` and nothing else: the overlay, the portal, the focus trap and
+ * the stacking are its, and a `className` or any other attribute passed here reaches its panel.
+ * Three of its props are used on purpose.
+ *
+ * - `hideClose` — the dialog is answered with its own two buttons, so there is no cross.
+ * - `persistent`, **while `busy`** — Escape and a press outside must not dismiss a dialog whose
+ *   action is in flight, because the refusal that might come back would have nowhere to show.
+ *   When nothing is running they still dismiss it, which is the same as Cancel.
+ * - `role="alertdialog"` when `tone` is `danger`: a destructive confirmation interrupts, and an
+ *   alert dialog is announced as one. It is written after the consumer's attributes, so it wins
+ *   over a `role` passed here. A neutral confirmation passes no role at all and keeps the
+ *   engine's `dialog`, so a consumer's own `role` stands there.
+ *
+ * FOCUS. Enter must not delete. The engine hands the focus to the first focusable element of
+ * the content when it opens; here that event is cancelled and the focus goes to Cancel, the way
+ * out. That does not depend on where the buttons sit in the markup: reordering the footer cannot
+ * make the destructive button the default. A consumer's `onOpenAutoFocus` runs first and the
+ * dialog's own handler always runs after it.
+ *
+ * COLOUR. Everything here is a role, measured against the panel (`--popover`), which in dark is
+ * *lighter* than the page, so no figure taken against `--background` applies:
+ * - the warning band is `--destructive` at full strength as its edge (4.90-6.86:1 against the
+ *   panel; the source's pale edge, and a halved one, measure 1.5-2.1:1) around a 10% wash of the
+ *   same role carrying `--destructive-on-wash` ink (4.63-5.88:1). The wash is 10% in both
+ *   modes: 20% would pull the ink to 3.83-4.91:1 in dark;
+ * - the refusal is `--destructive` text on the bare panel (4.90-6.86:1);
+ * - the subject sits in a `--muted` tint inside a `--border` hairline, which is decoration
+ *   (1.23-1.37:1) around text that carries the information (`--foreground`, 13.5-19.3:1).
+ * - the destructive button is `Button`'s own `destructive` variant with no colour of its own,
+ *   so it looks the same here as on a page. Its resting ink is 4.63-5.88:1 over the panel
+ *   (hover is the variant's known-failing, parked state).
+ * No `dark:` utility is written in this file; the roles already flip.
+ */
+export function ConfirmDialog({
+    open,
+    defaultOpen = false,
+    onOpenChange,
+    title,
+    subject,
+    description,
+    warning,
+    confirmLabel,
+    cancelLabel,
+    tone = 'default',
+    busy,
+    error,
+    onConfirm,
+    onOpenAutoFocus,
+    ...rest
+}: ConfirmDialogProps) {
+    const labels = useUiLabels();
+    const cancel = useRef<HTMLButtonElement>(null);
+
+    const [current, setCurrent] = useControllableState<boolean>({
+        value: open,
+        defaultValue: defaultOpen,
+        onChange: onOpenChange,
+    });
+
+    function focusTheWayOut(event: Event): void {
+        onOpenAutoFocus?.(event);
+        event.preventDefault();
+        cancel.current?.focus();
+    }
+
+    return (
+        <Dialog
+            {...rest}
+            {...(tone === 'danger' ? { role: 'alertdialog' } : {})}
+            open={current}
+            onOpenChange={setCurrent}
+            title={title}
+            description={description ?? title}
+            persistent={busy}
+            hideClose
+            size="md"
+            onOpenAutoFocus={focusTheWayOut}
+            footer={
+                <>
+                    <Button
+                        ref={cancel}
+                        type="button"
+                        variant="outline"
+                        data-testid="confirm-dialog-cancel"
+                        disabled={busy}
+                        onClick={() => setCurrent(false)}
+                    >
+                        {cancelLabel ?? labels.cancel}
+                    </Button>
+                    <Button
+                        type="button"
+                        variant={tone === 'danger' ? 'destructive' : 'default'}
+                        data-testid="confirm-dialog-confirm"
+                        disabled={busy}
+                        onClick={() => onConfirm?.()}
+                    >
+                        {confirmLabel ?? labels.confirm}
+                    </Button>
+                </>
+            }
+        >
+            <div className="flex flex-col gap-2.5">
+                {description ? (
+                    <p className="text-muted-foreground text-sm">{description}</p>
+                ) : null}
+                {subject ? (
+                    <p
+                        data-testid="confirm-dialog-subject"
+                        className="border-border bg-muted/30 rounded-[10px] border px-2.5 py-2 text-sm font-semibold"
+                    >
+                        {subject}
+                    </p>
+                ) : null}
+                {warning ? (
+                    <p
+                        data-testid="confirm-dialog-warning"
+                        className="border-destructive bg-destructive/10 text-destructive-on-wash rounded-[10px] border px-2.5 py-1.5 text-xs"
+                    >
+                        {warning}
+                    </p>
+                ) : null}
+                {error ? (
+                    <p
+                        role="alert"
+                        data-testid="confirm-dialog-error"
+                        className="text-destructive text-xs"
+                    >
+                        {error}
+                    </p>
+                ) : null}
+            </div>
+        </Dialog>
+    );
+}
