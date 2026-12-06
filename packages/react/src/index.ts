@@ -68,6 +68,8 @@ export { TimePicker } from './components/time-picker';
 export { IconPicker } from './components/icon-picker';
 export { FilterCheckMenu } from './components/filter-check-menu';
 export type { FilterCheckOption } from './components/filter-check-menu';
+export { NotificationList } from './components/notification-list';
+export type { Notification, NotificationFilter } from './components/notification-list';
 export {
     Select,
     SelectContent,

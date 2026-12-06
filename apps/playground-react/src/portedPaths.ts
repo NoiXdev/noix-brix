@@ -39,6 +39,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/label', family: 'label' },
     { path: '/menu', family: 'menu' },
     { path: '/morph-select', family: 'morph-select' },
+    { path: '/notification-list', family: 'notification-list' },
     { path: '/pagination', family: 'pagination' },
     { path: '/pin-field', family: 'pin-field' },
     { path: '/popover-panel', family: 'popover-panel' },

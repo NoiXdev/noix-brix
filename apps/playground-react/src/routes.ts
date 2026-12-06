@@ -24,6 +24,7 @@ import { KeycapView } from './views/KeycapView';
 import { LabelView } from './views/LabelView';
 import { MenuView } from './views/MenuView';
 import { MorphSelectView } from './views/MorphSelectView';
+import { NotificationListView } from './views/NotificationListView';
 import { PaginationView } from './views/PaginationView';
 import { PinFieldView } from './views/PinFieldView';
 import { PopoverPanelView } from './views/PopoverPanelView';
@@ -94,6 +95,7 @@ export const routes: FamilyRoute[] = [
     { path: '/label', family: 'label', view: LabelView },
     { path: '/menu', family: 'menu', view: MenuView },
     { path: '/morph-select', family: 'morph-select', view: MorphSelectView },
+    { path: '/notification-list', family: 'notification-list', view: NotificationListView },
     { path: '/pagination', family: 'pagination', view: PaginationView },
     { path: '/pin-field', family: 'pin-field', view: PinFieldView },
     { path: '/popover-panel', family: 'popover-panel', view: PopoverPanelView },

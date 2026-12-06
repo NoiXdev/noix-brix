@@ -253,6 +253,18 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `chevronIcon`, `expandIcon` and `collapseIcon` draw your own glyphs. Attributes and `className`
   land on the trigger button, and a consumer `aria-expanded`, `aria-controls` or `data-state` never
   reaches it.
+- `NotificationList`, with the types `Notification` and `NotificationFilter`: the bell with its unread
+  count and the panel it opens: filter chips, one row per item, a status line, a button that marks
+  one row read and one that marks all. `items`, `filters` and `activeFilter` are props; `row` is a
+  render function that draws a row's content from `{ item }`, because a notification carries only
+  `id` and `readAt` (`null` means unread). `onOpen(id)` is a row being opened and is followed by
+  `onRead(id)` when the row was unread; `onReadAll` and `onFilter(key)` report the other two. The
+  panel's own state is `open`, `defaultOpen` and `onOpenChange`. The family draws the chips and
+  never filters. `cap` caps the count as `9+`, `loading` shows the loading line, and `label`,
+  `readAllLabel`, `readOneLabel`, `emptyLabel` and `loadingLabel` replace the contract's wording.
+  `bell` and `check` draw your own glyphs. Tab inside the panel loops and Escape closes it with
+  focus back on the bell. Attributes and `className` land on the bell button, and a consumer
+  `aria-expanded`, `aria-controls` or `data-state` never reaches it.
 - `RecordAvatar`: the square that opens a record's page, with its picture or its initials on a
   gradient of the theme's two accents. `src` of null or empty means no picture, `alt` names the
   picture, and `shape="round"` draws the circle for a person's account.
