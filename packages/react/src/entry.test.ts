@@ -60,6 +60,7 @@ describe('the root barrel', () => {
             'Rating',
             'RecordAvatar',
             'ResultWindow',
+            'RowActions',
             'SESSION_KEEPALIVE_MS',
             'SESSION_MARGIN_MS',
             'SESSION_WARNING_MS',

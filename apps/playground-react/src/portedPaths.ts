@@ -40,6 +40,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/rating', family: 'rating' },
     { path: '/record-avatar', family: 'record-avatar' },
     { path: '/result-window', family: 'result-window' },
+    { path: '/row-actions', family: 'row-actions' },
     { path: '/search-select', family: 'search-select' },
     { path: '/segmented-choice', family: 'segmented-choice' },
     { path: '/select', family: 'select' },

@@ -1,0 +1,1036 @@
+import { act, cleanup, createEvent, fireEvent, render } from '@testing-library/react';
+import { StrictMode, type ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { UiLabelsProvider } from '../../labels';
+import { installDomShims } from '../../test/dom';
+// The package barrel, not `./RowActions`: the node props below have to be mounted the way a
+// consumer mounts them.
+import { RowActions, type RowAction } from '../../index';
+import * as family from './index';
+import { claimRowMenu } from './rowAction';
+
+installDomShims();
+
+afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+    document.body.removeAttribute('style');
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+});
+
+const actions = (): RowAction[] => [
+    { label: 'Rename', handler: vi.fn(), testid: 'rename' },
+    { label: 'Revoke', handler: vi.fn(), danger: true, testid: 'revoke' },
+];
+
+/** The engine mounts a panel on a layout effect and moves the focus on a zero-delay timer. */
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+
+type Props = Partial<Parameters<typeof RowActions>[0]> & Record<string, unknown>;
+
+async function mountRow(rowActions: RowAction[] = actions(), props: Props = {}) {
+    const result = render(
+        <RowActions actions={rowActions} {...(props as object)}>
+            <span data-testid="row-content">Courier bike</span>
+        </RowActions>,
+    );
+    await settle();
+    return {
+        ...result,
+        row: result.container.querySelector<HTMLElement>('[data-slot="row-actions"]')!,
+    };
+}
+
+const body = document.body;
+const kebabOf = (testid = 'kebab') =>
+    body.querySelector<HTMLButtonElement>(`[data-testid="${testid}"]`)!;
+const menuOf = () => body.querySelector<HTMLElement>('[role="menu"]');
+const itemsOf = () => [...body.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+const labels = () => itemsOf().map((row) => row.textContent?.trim() ?? '');
+const item = (testid: string) => body.querySelector<HTMLElement>(`[data-testid="${testid}"]`)!;
+const focusedTestid = () => (document.activeElement as HTMLElement).dataset.testid;
+
+/** The engine opens on a primary-button pointer down, where the Vue family opens on the click. */
+async function openKebab(testid = 'kebab'): Promise<void> {
+    fireEvent.pointerDown(kebabOf(testid), { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    await settle();
+}
+
+async function rightClick(row: Element, clientX = 40, clientY = 30): Promise<void> {
+    fireEvent.contextMenu(row, { clientX, clientY });
+    await settle();
+}
+
+/** A key pressed on the element that holds focus, the way a keyboard delivers it. */
+async function press(target: Element | null, key: string): Promise<void> {
+    if (target) fireEvent.keyDown(target, { key });
+    await settle();
+}
+
+async function click(target: Element | null): Promise<void> {
+    if (target) fireEvent.click(target);
+    await settle();
+}
+
+const outsidePress = async () => {
+    fireEvent.pointerDown(document.body, { button: 0, pointerType: 'mouse' });
+    await settle();
+};
+
+describe('RowActions', () => {
+    // React compares keys as strings: an unprefixed key would give the unnamed row at index 0
+    // and a row whose testid is "0" one key, where the Vue key keeps 0 and '0' apart.
+    it('keys a testid of "0" apart from the unnamed row at index 0', async () => {
+        const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+        await mountRow([
+            { label: 'Edit', handler: vi.fn() },
+            { label: 'Delete', handler: vi.fn(), testid: '0' },
+        ]);
+        await openKebab();
+        expect(labels()).toEqual(['Edit', 'Delete']);
+        expect(error).not.toHaveBeenCalled();
+    });
+
+    it('renders the row content with a visible kebab and no open menu', async () => {
+        const { container } = await mountRow();
+        expect(container.querySelector('[data-testid="row-content"]')).not.toBeNull();
+        expect(kebabOf().hidden).toBe(false);
+        expect(menuOf()).toBeNull();
+    });
+
+    it('names its slot, so a table density can drop the list padding inside a table cell', async () => {
+        const { row } = await mountRow();
+        expect(row.getAttribute('data-slot')).toBe('row-actions');
+        // The density rule reaches the kebab as the row's direct child button.
+        expect(kebabOf().parentElement).toBe(row);
+    });
+
+    it('names the kebab from the label contract by default', async () => {
+        await mountRow();
+        expect(kebabOf().getAttribute('aria-label')).toBe('More actions');
+    });
+
+    it('takes the kebab label from a host that provides the contract', async () => {
+        render(
+            <UiLabelsProvider labels={{ moreActions: 'Actions supplémentaires' }}>
+                <RowActions actions={actions()} />
+            </UiLabelsProvider>,
+        );
+        await settle();
+        expect(kebabOf().getAttribute('aria-label')).toBe('Actions supplémentaires');
+    });
+
+    it('renders a caller-supplied menuLabel as the kebab aria-label', async () => {
+        await mountRow(actions(), { menuLabel: 'Bike actions' });
+        expect(kebabOf().getAttribute('aria-label')).toBe('Bike actions');
+    });
+
+    it('marks the kebab as a menu trigger', async () => {
+        await mountRow();
+        const kebab = kebabOf();
+        expect(kebab.getAttribute('aria-haspopup')).toBe('menu');
+        expect(kebab.getAttribute('aria-expanded')).toBe('false');
+        await openKebab();
+        expect(kebab.getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('opens the menu with all actions from the kebab button', async () => {
+        await mountRow();
+        await openKebab();
+        expect(labels()).toEqual(['Rename', 'Revoke']);
+    });
+
+    // Where this package differs from the Vue family: the menu engine opens on the pointer going
+    // down, not on the click that follows, so a click on its own opens nothing.
+    it('opens nothing on a bare click on the kebab, and opens on the press of the pointer', async () => {
+        await mountRow();
+        await click(kebabOf());
+        expect(menuOf()).toBeNull();
+        expect(kebabOf().getAttribute('aria-expanded')).toBe('false');
+        await openKebab();
+        expect(menuOf()).not.toBeNull();
+    });
+
+    it('opens the same menu from a right-click on the row', async () => {
+        const { row } = await mountRow();
+        await rightClick(row);
+        expect(labels()).toEqual(['Rename', 'Revoke']);
+    });
+
+    it('takes over the browser menu on a right-click', async () => {
+        const { row } = await mountRow();
+        const event = createEvent.contextMenu(row);
+        fireEvent(row, event);
+        await settle();
+        expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('offers identical actions on both triggers (kebab and context menu)', async () => {
+        const { row } = await mountRow();
+        await openKebab();
+        const kebabMenu = labels();
+        await press(document.activeElement, 'Escape');
+        expect(menuOf()).toBeNull();
+
+        await rightClick(row);
+        expect(labels()).toEqual(kebabMenu);
+    });
+
+    it('runs the handler and closes the menu when an action is clicked', async () => {
+        const handler = vi.fn();
+        await mountRow([{ label: 'Delete', handler, danger: true }]);
+        await openKebab();
+        await click(itemsOf()[0] ?? null);
+        expect(handler).toHaveBeenCalledTimes(1);
+        expect(menuOf()).toBeNull();
+    });
+
+    it('runs the handler of an action chosen from the right-click menu too', async () => {
+        const handler = vi.fn();
+        const { row } = await mountRow([{ label: 'Delete', handler }]);
+        await rightClick(row);
+        await click(itemsOf()[0] ?? null);
+        expect(handler).toHaveBeenCalledTimes(1);
+        expect(menuOf()).toBeNull();
+    });
+
+    it('closes the menu on Escape, from either path', async () => {
+        const { row } = await mountRow();
+        await openKebab();
+        expect(menuOf()).not.toBeNull();
+        await press(document.activeElement, 'Escape');
+        expect(menuOf()).toBeNull();
+
+        await rightClick(row);
+        expect(menuOf()).not.toBeNull();
+        await press(document.activeElement, 'Escape');
+        expect(menuOf()).toBeNull();
+    });
+
+    it('closes on an outside click without running anything', async () => {
+        const handler = vi.fn();
+        await mountRow([{ label: 'Rename', handler }]);
+        await openKebab();
+        await outsidePress();
+        expect(menuOf()).toBeNull();
+        expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('closes any other open row menu when a second one opens', async () => {
+        render(
+            <>
+                <RowActions actions={actions()} kebabTestid="kebab-a" />
+                <RowActions actions={actions()} kebabTestid="kebab-b" />
+            </>,
+        );
+        await settle();
+        await openKebab('kebab-a');
+        expect(menuOf()).not.toBeNull();
+        expect(kebabOf('kebab-a').getAttribute('aria-expanded')).toBe('true');
+
+        // The open menu holds the page inert, so the second row is opened from code, as the Vue
+        // case does: a press on its kebab would only dismiss the first.
+        act(() => {
+            kebabOf('kebab-b').focus();
+        });
+        await press(kebabOf('kebab-b'), 'ArrowDown');
+        expect(body.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        expect(kebabOf('kebab-a').getAttribute('aria-expanded')).toBe('false');
+        expect(kebabOf('kebab-b').getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('moves focus to the first menu item when the menu opens, by either path', async () => {
+        const { row } = await mountRow();
+        await openKebab();
+        expect(document.activeElement).toBe(itemsOf()[0]);
+        await press(document.activeElement, 'Escape');
+
+        await rightClick(row);
+        expect(document.activeElement).toBe(itemsOf()[0]);
+    });
+
+    it('returns focus to the kebab when the menu closes via Escape', async () => {
+        await mountRow();
+        await openKebab();
+        await press(document.activeElement, 'Escape');
+        expect(menuOf()).toBeNull();
+        expect(document.activeElement).toBe(kebabOf());
+    });
+
+    it('returns focus to the kebab after an action is selected', async () => {
+        await mountRow();
+        await openKebab();
+        await click(itemsOf()[0] ?? null);
+        expect(document.activeElement).toBe(kebabOf());
+    });
+
+    it('returns focus to the kebab after a right-click menu closes', async () => {
+        const { row } = await mountRow();
+        await rightClick(row);
+        await press(document.activeElement, 'Escape');
+        expect(document.activeElement).toBe(kebabOf());
+    });
+
+    it('returns focus to the kebab after a left press outside a right-click menu', async () => {
+        const { row } = await mountRow();
+        await rightClick(row);
+        await outsidePress();
+        expect(menuOf()).toBeNull();
+        expect(document.activeElement).toBe(kebabOf());
+    });
+
+    it('leaves focus alone after a right press outside a right-click menu', async () => {
+        const { row } = await mountRow();
+        await rightClick(row);
+        fireEvent.pointerDown(document.body, { button: 2, pointerType: 'mouse' });
+        await settle();
+        expect(menuOf()).toBeNull();
+        expect(document.activeElement).not.toBe(kebabOf());
+    });
+
+    it('moves focus between menu items with the arrow keys, and stops at the ends', async () => {
+        await mountRow();
+        await openKebab();
+        const [first, second] = itemsOf();
+
+        await press(first ?? null, 'ArrowDown');
+        expect(document.activeElement).toBe(second);
+
+        // Rows + 1 presses, because a count that is a multiple of the rows would land back on
+        // the last row after a wrap and hide it.
+        for (let i = 0; i < 3; i += 1) {
+            await press(document.activeElement, 'ArrowDown');
+        }
+        expect(document.activeElement).toBe(second);
+
+        for (let i = 0; i < 3; i += 1) {
+            await press(document.activeElement, 'ArrowUp');
+        }
+        expect(document.activeElement).toBe(first);
+    });
+
+    describe('by keyboard', () => {
+        const three = (): RowAction[] => [
+            { label: 'Rename', handler: vi.fn(), testid: 'a' },
+            { label: 'Duplicate', handler: vi.fn(), testid: 'b' },
+            { label: 'Revoke', handler: vi.fn(), danger: true, testid: 'c' },
+        ];
+
+        // Nothing here presses the pointer: the kebab is focused and keys are pressed, because a
+        // menu a pointer can open and a keyboard cannot is the failure this describe exists to
+        // catch.
+        it('reaches every item from the kebab, and Escape returns focus to it', async () => {
+            await mountRow(three());
+            const kebab = kebabOf();
+            act(() => kebab.focus());
+            expect(document.activeElement).toBe(kebab);
+
+            await press(kebab, 'ArrowDown');
+            expect(menuOf()).not.toBeNull();
+
+            const visited: (string | undefined)[] = [];
+            for (const expected of three()) {
+                visited.push(focusedTestid());
+                expect(focusedTestid(), expected.label).toBe(expected.testid);
+                await press(document.activeElement, 'ArrowDown');
+            }
+            expect(visited).toEqual(['a', 'b', 'c']);
+
+            await press(document.activeElement, 'Escape');
+            expect(menuOf()).toBeNull();
+            expect(document.activeElement).toBe(kebab);
+        });
+
+        it('opens from Enter and from Space as well as the arrow key', async () => {
+            for (const key of ['Enter', ' ']) {
+                const { unmount } = await mountRow(three());
+                const kebab = kebabOf();
+                act(() => kebab.focus());
+                await press(kebab, key);
+                expect(menuOf(), JSON.stringify(key)).not.toBeNull();
+                unmount();
+                cleanup();
+                document.body.innerHTML = '';
+                document.body.removeAttribute('style');
+            }
+        });
+
+        // Containment has three parts, as the Vue case reads them: Tab is held, no item is a tab
+        // stop, and there is nowhere outside to go (the modal menu locks the body and marks
+        // everything beside the panel hidden). jsdom implements no tab navigation, so
+        // `activeElement` after a synthetic Tab would prove nothing.
+        it('keeps focus inside the open menu: Tab is held, and no item is a tab stop', async () => {
+            const outside = document.createElement('button');
+            outside.setAttribute('data-testid', 'outside-the-menu');
+            document.body.appendChild(outside);
+
+            await mountRow(three());
+            const kebab = kebabOf();
+            act(() => kebab.focus());
+            await press(kebab, 'ArrowDown');
+
+            expect(itemsOf()).toHaveLength(3);
+            // The roving focus writes 0 on the row it last focused and -1 on the others, so the
+            // focused row is the one entry that is not -1; the Vue engine writes -1 on all three.
+            expect(itemsOf().map((row) => row.tabIndex)).toEqual([0, -1, -1]);
+
+            const tab = createEvent.keyDown(document.activeElement as Element, { key: 'Tab' });
+            fireEvent(document.activeElement as Element, tab);
+            expect(tab.defaultPrevented).toBe(true);
+
+            expect(document.body.style.pointerEvents).toBe('none');
+            expect(outside.getAttribute('aria-hidden')).toBe('true');
+            expect(menuOf()?.getAttribute('aria-hidden')).not.toBe('true');
+            outside.remove();
+        });
+
+        it('chooses the focused item with Enter and hands focus back to the kebab', async () => {
+            const handler = vi.fn();
+            await mountRow([
+                { label: 'Rename', handler: vi.fn(), testid: 'a' },
+                { label: 'Duplicate', handler, testid: 'b' },
+            ]);
+            const kebab = kebabOf();
+            act(() => kebab.focus());
+            await press(kebab, 'ArrowDown');
+            await press(document.activeElement, 'ArrowDown');
+            await press(document.activeElement, 'Enter');
+
+            expect(handler).toHaveBeenCalledTimes(1);
+            expect(menuOf()).toBeNull();
+            expect(document.activeElement).toBe(kebab);
+        });
+    });
+
+    describe('viewport position', () => {
+        // jsdom has no layout, so the menu's collision logic is fed one: a 400 x 300 window, a
+        // 150 x 80 menu, and an anchor at the cursor. What that proves is that the menu is placed
+        // against the cursor and decided by the collision logic; that it also holds in a real
+        // window is measured in the playground.
+        const MENU = { width: 150, height: 80 };
+
+        function stubViewport(): void {
+            vi.stubGlobal('innerWidth', 400);
+            vi.stubGlobal('innerHeight', 300);
+            Object.defineProperty(document.documentElement, 'clientWidth', {
+                configurable: true,
+                value: 400,
+            });
+            Object.defineProperty(document.documentElement, 'clientHeight', {
+                configurable: true,
+                value: 300,
+            });
+            const isMenu = (el: HTMLElement): boolean =>
+                el.getAttribute('role') === 'menu' ||
+                el.hasAttribute('data-radix-popper-content-wrapper');
+            vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (
+                this: HTMLElement,
+            ) {
+                return isMenu(this) ? MENU.width : 0;
+            });
+            vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
+                this: HTMLElement,
+            ) {
+                return isMenu(this) ? MENU.height : 0;
+            });
+            vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+                this: HTMLElement,
+            ) {
+                const width = isMenu(this) ? MENU.width : 0;
+                const height = isMenu(this) ? MENU.height : 0;
+                // The anchor of a right-click is the one fixed element: it sits where its style
+                // says, and nothing else here has a position.
+                const left = this.style.position === 'fixed' ? parseFloat(this.style.left) : 0;
+                const top = this.style.position === 'fixed' ? parseFloat(this.style.top) : 0;
+                return {
+                    x: left,
+                    y: top,
+                    left,
+                    top,
+                    right: left + width,
+                    bottom: top + height,
+                    width,
+                    height,
+                    toJSON: () => ({}),
+                } as DOMRect;
+            });
+        }
+
+        const landed = () => {
+            const wrapperEl = document.body.querySelector<HTMLElement>(
+                '[data-radix-popper-content-wrapper]',
+            );
+            const match = /translate(?:3d)?\(([-\d.]+)px, ?([-\d.]+)px/.exec(
+                wrapperEl?.style.transform ?? '',
+            );
+            return {
+                side: menuOf()?.getAttribute('data-side'),
+                x: Number(match?.[1]),
+                y: Number(match?.[2]),
+            };
+        };
+
+        it('opens below and right of the cursor when there is room', async () => {
+            stubViewport();
+            const { row } = await mountRow();
+            await rightClick(row, 20, 20);
+            await settle();
+            expect(landed().side).toBe('bottom');
+            expect(landed().x).toBe(20);
+        });
+
+        it('flips the menu rather than overflowing the viewport edge', async () => {
+            stubViewport();
+            const { row } = await mountRow();
+            // The cursor sits 10 px from the right and bottom edges of a 400 x 300 window.
+            await rightClick(row, 390, 290);
+            await settle();
+
+            const { side, x, y } = landed();
+            // Flipped: the menu is above the cursor, not below it, and it was pulled left, so
+            // its right edge and its bottom edge are inside the window.
+            expect(side).toBe('top');
+            expect(x + MENU.width).toBeLessThanOrEqual(400);
+            expect(y + MENU.height).toBeLessThanOrEqual(300);
+            expect(x).toBeGreaterThanOrEqual(0);
+            expect(y).toBeGreaterThanOrEqual(0);
+        });
+
+        it('draws the menu fixed to the viewport, not inside a row that may clip', async () => {
+            const host = document.createElement('div');
+            host.className = 'overflow-hidden';
+            document.body.appendChild(host);
+            render(<RowActions actions={actions()} />, { container: host });
+            await settle();
+            await openKebab();
+            expect(menuOf()).not.toBeNull();
+            expect(host.contains(menuOf())).toBe(false);
+        });
+
+        it('closes when the page scrolls, since it would not follow its row', async () => {
+            const { row } = await mountRow();
+            await rightClick(row);
+            expect(menuOf()).not.toBeNull();
+
+            act(() => {
+                window.dispatchEvent(new Event('scroll'));
+            });
+            await settle();
+
+            expect(menuOf()).toBeNull();
+        });
+
+        // The listener is in the capture phase, so it sees a scroll on any element, the panel
+        // included. The panel caps its height and scrolls inside that cap, so closing on its own
+        // scroll would put the capped rows out of reach; a scroll on anything else still closes.
+        it('stays open when the panel itself scrolls, and closes for a scroll outside it', async () => {
+            const { row } = await mountRow();
+            await rightClick(row);
+            const panel = menuOf();
+            expect(panel).not.toBeNull();
+
+            act(() => {
+                panel?.dispatchEvent(new Event('scroll', { bubbles: false }));
+            });
+            await settle();
+            expect(menuOf()).not.toBeNull();
+
+            // A row inside the panel is still inside the panel.
+            act(() => {
+                itemsOf()[0]?.dispatchEvent(new Event('scroll', { bubbles: false }));
+            });
+            await settle();
+            expect(menuOf()).not.toBeNull();
+
+            const elsewhere = document.createElement('div');
+            document.body.appendChild(elsewhere);
+            act(() => {
+                elsewhere.dispatchEvent(new Event('scroll', { bubbles: false }));
+            });
+            await settle();
+            expect(menuOf()).toBeNull();
+            elsewhere.remove();
+        });
+
+        it('anchors the kebab path to the kebab and the right-click path to the cursor', async () => {
+            const { row } = await mountRow();
+            await openKebab();
+            expect(menuOf()?.getAttribute('data-align')).toBe('end');
+            await press(document.activeElement, 'Escape');
+
+            await rightClick(row);
+            expect(menuOf()?.getAttribute('data-align')).toBe('start');
+        });
+    });
+
+    describe('the actions', () => {
+        it('marks danger actions for destructive styling', async () => {
+            const { row } = await mountRow();
+            await rightClick(row);
+            const [rename, revoke] = itemsOf();
+            expect(rename?.classList.contains('text-destructive')).toBe(false);
+            expect(revoke?.classList.contains('text-destructive')).toBe(true);
+            // Highlighted, it takes the shared ink: destructive on the highlight wash is 4.495 in
+            // kingfisher light, under 4.5.
+            expect([...(revoke?.classList ?? [])]).not.toContain(
+                'data-highlighted:text-destructive',
+            );
+        });
+
+        it('defaults the kebab testid to "kebab" when none is given', async () => {
+            const { container } = await mountRow();
+            expect(container.querySelector('[data-testid="kebab"]')).not.toBeNull();
+        });
+
+        it('renders a custom kebab testid when provided', async () => {
+            const { container } = await mountRow(actions(), { kebabTestid: 'row-kebab-42' });
+            expect(container.querySelector('[data-testid="row-kebab-42"]')).not.toBeNull();
+            expect(container.querySelector('[data-testid="kebab"]')).toBeNull();
+        });
+
+        it('renders per-action testids on the menu items when provided', async () => {
+            await mountRow([
+                { label: 'In progress', handler: vi.fn(), testid: 'transition-1-in-progress' },
+                { label: 'Delete', handler: vi.fn(), danger: true },
+            ]);
+            await openKebab();
+            expect(item('transition-1-in-progress').textContent?.trim()).toBe('In progress');
+        });
+
+        it('renders a disabled action with its hint and does not fire the handler on click', async () => {
+            const handler = vi.fn();
+            await mountRow([
+                {
+                    label: 'Delete',
+                    danger: true,
+                    disabled: true,
+                    hint: 'last admin',
+                    handler,
+                    testid: 'del',
+                },
+            ]);
+            await openKebab();
+            const row = item('del');
+            expect(row.getAttribute('aria-disabled')).toBe('true');
+            expect(row.textContent).toContain('last admin');
+
+            await click(row);
+            expect(handler).not.toHaveBeenCalled();
+            // Disabled items don't close the menu either, since nothing ran.
+            expect(menuOf()).not.toBeNull();
+        });
+
+        // The hint is drawn on the row and `aria-describedby` says it describes the action
+        // rather than naming it; a `title` on a row that is never focusable reaches a pointer
+        // and nobody else.
+        it('draws a disabled action’s reason on the row, described rather than titled', async () => {
+            await mountRow([
+                {
+                    label: 'Delete',
+                    disabled: true,
+                    hint: 'last admin',
+                    handler: vi.fn(),
+                    testid: 'del',
+                },
+            ]);
+            await openKebab();
+            const row = item('del');
+
+            expect(row.hasAttribute('title')).toBe(false);
+            const describedBy = row.getAttribute('aria-describedby');
+            expect(describedBy).not.toBeNull();
+            const hint = menuOf()?.querySelector(`[id="${describedBy!}"]`);
+            expect(hint?.textContent?.trim()).toBe('last admin');
+            expect(row.contains(hint ?? null)).toBe(true);
+
+            expect(row.classList.contains('data-disabled:pointer-events-auto')).toBe(false);
+            expect(row.classList.contains('data-disabled:pointer-events-none')).toBe(true);
+            expect(row.classList.contains('cursor-not-allowed')).toBe(false);
+        });
+
+        it('leaves an action with no hint undescribed', async () => {
+            await mountRow([{ label: 'Delete', handler: vi.fn(), disabled: true, testid: 'del' }]);
+            await openKebab();
+            expect(item('del').hasAttribute('aria-describedby')).toBe(false);
+            expect(menuOf()?.querySelectorAll('[id*="-hint-"]')).toHaveLength(0);
+        });
+
+        // The recipe is `opacity-50`, every family, every variant. An ink on top of that opacity
+        // is a second fade.
+        it('takes the shared disabled form and no ink of its own, danger included', async () => {
+            await mountRow([
+                { label: 'Delete', handler: vi.fn(), danger: true, disabled: true, testid: 'del' },
+                { label: 'Rename', handler: vi.fn(), disabled: true, testid: 'ren' },
+            ]);
+            await openKebab();
+            for (const testid of ['del', 'ren']) {
+                const classes = item(testid).classList;
+                expect(classes.contains('text-muted-foreground'), testid).toBe(false);
+                expect(classes.contains('text-destructive'), testid).toBe(false);
+                expect(classes.contains('data-disabled:opacity-50'), testid).toBe(true);
+            }
+        });
+
+        // Two rows labelled the same, in a list that is reordered around them. The key is the
+        // testid where one is given and the index where not, so a row keeps its own state.
+        it('keeps identically labelled actions apart when the list is reordered', async () => {
+            const open = { label: 'Open', handler: vi.fn(), testid: 'open' };
+            const close = { label: 'Close', handler: vi.fn(), testid: 'close' };
+            const part: RowAction = { label: 'Delete', handler: vi.fn(), testid: 'delete-part' };
+            const job: RowAction = {
+                label: 'Delete',
+                handler: vi.fn(),
+                danger: true,
+                disabled: true,
+                hint: 'the job still has parts',
+                testid: 'delete-job',
+            };
+
+            const { rerender } = await mountRow([open, part, job, close]);
+            await openKebab();
+            expect(itemsOf()).toHaveLength(4);
+
+            rerender(<RowActions actions={[close, part, job, open]} />);
+            await settle();
+
+            expect(itemsOf()).toHaveLength(4);
+            expect(labels()).toEqual(['Close', 'Delete', 'Deletethe job still has parts', 'Open']);
+            expect(item('delete-part').hasAttribute('data-disabled')).toBe(false);
+            expect(item('delete-part').hasAttribute('aria-describedby')).toBe(false);
+            expect(item('delete-job').hasAttribute('data-disabled')).toBe(true);
+        });
+
+        it('keeps them apart with no testid to key on', async () => {
+            const open = { label: 'Open', handler: vi.fn() };
+            const close = { label: 'Close', handler: vi.fn() };
+            const part: RowAction = { label: 'Delete', handler: vi.fn() };
+            const job: RowAction = {
+                label: 'Delete',
+                handler: vi.fn(),
+                disabled: true,
+                hint: 'the job still has parts',
+            };
+
+            const { rerender } = await mountRow([open, part, job, close]);
+            await openKebab();
+            rerender(<RowActions actions={[close, part, job, open]} />);
+            await settle();
+
+            expect(itemsOf()).toHaveLength(4);
+            expect(itemsOf().filter((row) => row.hasAttribute('data-disabled'))).toHaveLength(1);
+        });
+
+        it('does not autofocus a disabled first item when the menu opens', async () => {
+            await mountRow([
+                { label: 'A', handler: vi.fn(), testid: 'a', disabled: true },
+                { label: 'B', handler: vi.fn(), testid: 'b' },
+            ]);
+            await openKebab();
+            expect(document.activeElement).toBe(item('b'));
+        });
+
+        it('skips disabled items when moving focus with the arrow keys', async () => {
+            await mountRow([
+                { label: 'A', handler: vi.fn(), testid: 'a' },
+                { label: 'B', handler: vi.fn(), testid: 'b', disabled: true },
+                { label: 'C', handler: vi.fn(), testid: 'c' },
+            ]);
+            await openKebab();
+            expect(document.activeElement).toBe(item('a'));
+
+            await press(item('a'), 'ArrowDown');
+            expect(document.activeElement).toBe(item('c'));
+
+            await press(item('c'), 'ArrowUp');
+            expect(document.activeElement).toBe(item('a'));
+        });
+    });
+
+    describe('the kebab-icon slot', () => {
+        it('draws the character by default, a glyph the package does not draw', async () => {
+            await mountRow();
+            const kebab = kebabOf();
+            expect(kebab.textContent).toBe('⋮');
+            expect(kebab.querySelector('svg')).toBeNull();
+        });
+
+        it("passes a consumer's own icon through RowActions itself", async () => {
+            await mountRow(actions(), { kebabIcon: <b data-testid="mine">v</b> });
+            const kebab = kebabOf();
+            expect(kebab.querySelector('[data-testid="mine"]')).not.toBeNull();
+            expect(kebab.textContent).not.toContain('⋮');
+            expect(kebab.getAttribute('aria-label')).toBe('More actions');
+        });
+
+        it('falls back to the character for an icon that is nothing', async () => {
+            for (const nothing of [null, false, '', '  ']) {
+                cleanup();
+                await mountRow(actions(), { kebabIcon: nothing as ReactNode });
+                expect(kebabOf().textContent, JSON.stringify(nothing)).toBe('⋮');
+            }
+        });
+    });
+
+    describe('what it draws', () => {
+        it('marks the menu and its rows, so a page style or a test can find them', async () => {
+            await mountRow();
+            await openKebab();
+            expect(menuOf()?.getAttribute('data-slot')).toBe('menu-content');
+            expect(item('rename').getAttribute('data-slot')).toBe('menu-item');
+        });
+
+        it('draws the kebab with the control-state recipe', async () => {
+            await mountRow();
+            const classes = [...kebabOf().classList];
+            for (const required of [
+                'focus-visible:ring-2',
+                'focus-visible:ring-ring',
+                'focus-visible:ring-offset-2',
+                'focus-visible:ring-offset-background',
+            ]) {
+                expect(classes, required).toContain(required);
+            }
+        });
+    });
+});
+
+describe('RowActions: disabled actions emit nothing', () => {
+    const guarded = (handler: () => void): RowAction[] => [
+        { label: 'Open', handler: vi.fn(), testid: 'open' },
+        { label: 'Delete', handler, disabled: true, hint: 'last admin', testid: 'del' },
+    ];
+
+    it('by pointer: a press, a click and a pointer up on the row run nothing', async () => {
+        const handler = vi.fn();
+        await mountRow(guarded(handler));
+        await openKebab();
+        const row = item('del');
+        fireEvent.pointerDown(row, { button: 0, pointerType: 'mouse' });
+        fireEvent.pointerUp(row, { button: 0, pointerType: 'mouse' });
+        await click(row);
+        expect(handler).not.toHaveBeenCalled();
+        expect(menuOf()).not.toBeNull();
+    });
+
+    it('by keyboard: Enter and Space on the row, and the arrows over it, run nothing', async () => {
+        const handler = vi.fn();
+        await mountRow(guarded(handler));
+        await openKebab();
+        const row = item('del');
+        await press(row, 'Enter');
+        await press(row, ' ');
+        await press(item('open'), 'ArrowDown');
+        // The arrow stopped at the last enabled row; the disabled one was never focused.
+        expect(document.activeElement).toBe(item('open'));
+        await press(document.activeElement, 'Enter');
+        expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('from the right-click menu too', async () => {
+        const handler = vi.fn();
+        const { row } = await mountRow(guarded(handler));
+        await rightClick(row);
+        await click(item('del'));
+        await press(item('del'), 'Enter');
+        expect(handler).not.toHaveBeenCalled();
+        expect(menuOf()).not.toBeNull();
+    });
+
+    it('runs the enabled neighbour exactly once', async () => {
+        const open = vi.fn();
+        await mountRow([
+            { label: 'Open', handler: open, testid: 'open' },
+            { label: 'Delete', handler: vi.fn(), disabled: true, testid: 'del' },
+        ]);
+        await openKebab();
+        await click(item('del'));
+        await click(item('open'));
+        expect(open).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('RowActions: an empty list', () => {
+    // The Vue family draws the kebab and the right-click path whatever the list holds, and an
+    // open menu with no rows is an empty panel: no trigger is dropped and none is disabled.
+    it('keeps the kebab and opens an empty panel, by the pointer and by the keyboard', async () => {
+        await mountRow([]);
+        expect(kebabOf().disabled).toBe(false);
+        await openKebab();
+        expect(menuOf()).not.toBeNull();
+        expect(itemsOf()).toHaveLength(0);
+        await press(document.activeElement, 'Escape');
+        expect(menuOf()).toBeNull();
+
+        act(() => kebabOf().focus());
+        await press(kebabOf(), 'ArrowDown');
+        expect(menuOf()).not.toBeNull();
+        expect(itemsOf()).toHaveLength(0);
+    });
+
+    it('opens an empty panel from a right-click and closes it again, nothing thrown', async () => {
+        const { row } = await mountRow([]);
+        await rightClick(row);
+        expect(menuOf()).not.toBeNull();
+        expect(itemsOf()).toHaveLength(0);
+        await press(document.activeElement, 'Escape');
+        expect(menuOf()).toBeNull();
+        expect(document.activeElement).toBe(kebabOf());
+    });
+
+    it('goes from an empty list to a list and back while open', async () => {
+        const { rerender } = await mountRow([]);
+        await openKebab();
+        rerender(<RowActions actions={actions()} />);
+        await settle();
+        expect(labels()).toEqual(['Rename', 'Revoke']);
+        rerender(<RowActions actions={[]} />);
+        await settle();
+        expect(itemsOf()).toHaveLength(0);
+    });
+});
+
+describe('RowActions: what the React part adds', () => {
+    it('lets a consumer className win through tailwind-merge', async () => {
+        const { row } = await mountRow(actions(), { className: 'py-0 gap-1' });
+        expect(row.classList.contains('py-0')).toBe(true);
+        expect(row.classList.contains('py-2.5')).toBe(false);
+        expect(row.classList.contains('gap-1')).toBe(true);
+        expect(row.classList.contains('gap-3')).toBe(false);
+        expect(row.classList.contains('border-b')).toBe(true);
+    });
+
+    it('lands a data attribute and an id on the row, as the Vue fallthrough does', async () => {
+        const { row } = await mountRow(actions(), { 'data-testid': 'the-row', id: 'row-1' });
+        expect(row.getAttribute('data-testid')).toBe('the-row');
+        expect(row.getAttribute('id')).toBe('row-1');
+    });
+
+    it('does not let a consumer overwrite data-slot', async () => {
+        const { row } = await mountRow(actions(), { 'data-slot': 'mine' });
+        expect(row.getAttribute('data-slot')).toBe('row-actions');
+    });
+
+    it('lets an undefined consumer prop erase nothing the part writes', async () => {
+        const { row } = await mountRow(actions(), {
+            className: undefined,
+            id: undefined,
+            kebabTestid: undefined,
+            menuLabel: undefined,
+            kebabIcon: undefined,
+            'data-slot': undefined,
+        });
+        expect(row.getAttribute('data-slot')).toBe('row-actions');
+        expect(row.classList.contains('border-b')).toBe(true);
+        expect(kebabOf().getAttribute('aria-label')).toBe('More actions');
+        expect(kebabOf().textContent).toBe('⋮');
+    });
+
+    it('runs a consumer onContextMenu first, and still takes the right-click', async () => {
+        const seen = vi.fn();
+        const { row } = await mountRow(actions(), { onContextMenu: seen });
+        await rightClick(row);
+        expect(seen).toHaveBeenCalledTimes(1);
+        expect(menuOf()).not.toBeNull();
+    });
+
+    // The panel is portalled to the body but React events follow the component tree, so a
+    // right-click on the open panel bubbles to the row. It must not move or reopen the menu,
+    // and must leave the browser's own menu alone, as the DOM-bubbling Vue row does.
+    it('ignores a right-click inside its own open panel', async () => {
+        const { row } = await mountRow();
+        await rightClick(row, 40, 30);
+        const anchor = body.querySelector<HTMLElement>('span[aria-haspopup="menu"]');
+        expect(anchor?.style.left).toBe('40px');
+
+        const event = createEvent.contextMenu(item('rename'), { clientX: 200, clientY: 200 });
+        fireEvent(item('rename'), event);
+        await settle();
+        expect(event.defaultPrevented).toBe(false);
+        expect(menuOf()).not.toBeNull();
+        expect(anchor?.style.left).toBe('40px');
+    });
+
+    it('keeps the anchor out of the row, under the body, and the kebab collapsed meanwhile', async () => {
+        const { row } = await mountRow();
+        await rightClick(row);
+        const anchor = body.querySelector<HTMLElement>('span[aria-haspopup="menu"]');
+        expect(anchor).not.toBeNull();
+        expect(row.contains(anchor)).toBe(false);
+        expect(anchor?.parentElement).toBe(body);
+        // The kebab belongs to the other path: it reports closed while the cursor menu is open.
+        expect(kebabOf().getAttribute('aria-expanded')).toBe('false');
+        expect(kebabOf().getAttribute('data-state')).toBe('closed');
+    });
+
+    it('moves the right-click anchor to the new cursor when the menu is opened again', async () => {
+        const { row } = await mountRow();
+        await rightClick(row, 40, 30);
+        await press(document.activeElement, 'Escape');
+        await rightClick(row, 120, 90);
+        const anchor = body.querySelector<HTMLElement>('span[aria-haspopup="menu"]');
+        expect(anchor?.style.left).toBe('120px');
+        expect(anchor?.style.top).toBe('90px');
+    });
+
+    it('names a right-click panel by the kebab label, as the kebab path does', async () => {
+        const { row } = await mountRow(actions(), { menuLabel: 'Bike actions' });
+        await rightClick(row);
+        const labelledBy = menuOf()?.getAttribute('aria-labelledby');
+        expect(labelledBy).toBeTruthy();
+        expect(document.getElementById(labelledBy!)?.getAttribute('aria-label')).toBe(
+            'Bike actions',
+        );
+    });
+
+    it('draws and works the same under StrictMode, and stops listening when it unmounts', async () => {
+        const add = vi.spyOn(window, 'addEventListener');
+        const remove = vi.spyOn(window, 'removeEventListener');
+        const handler = vi.fn();
+        const { unmount } = render(
+            <StrictMode>
+                <RowActions actions={[{ label: 'Go', handler, testid: 'go' }]} />
+            </StrictMode>,
+        );
+        await settle();
+        await openKebab();
+        const scrolls = (spy: typeof add) => spy.mock.calls.filter(([type]) => type === 'scroll');
+        expect(scrolls(add).length).toBeGreaterThan(0);
+        unmount();
+        await settle();
+        expect(scrolls(remove)).toHaveLength(scrolls(add).length);
+        expect(menuOf()).toBeNull();
+    });
+
+    it('exports the part and the type, and nothing else from the family', () => {
+        expect(Object.keys(family).sort()).toEqual(['RowActions']);
+    });
+});
+
+describe('claimRowMenu', () => {
+    it('closes whichever menu held the slot, and not itself', () => {
+        const first = vi.fn();
+        const second = vi.fn();
+        const releaseFirst = claimRowMenu(first);
+        const releaseSecond = claimRowMenu(second);
+        expect(first).toHaveBeenCalledTimes(1);
+        expect(second).not.toHaveBeenCalled();
+        claimRowMenu(second);
+        expect(second).not.toHaveBeenCalled();
+        releaseFirst();
+        releaseSecond();
+    });
+
+    it('lets a release of a menu that no longer holds the slot change nothing', () => {
+        const first = vi.fn();
+        const second = vi.fn();
+        const releaseFirst = claimRowMenu(first);
+        const releaseSecond = claimRowMenu(second);
+        releaseFirst();
+        const third = vi.fn();
+        const releaseThird = claimRowMenu(third);
+        expect(second).toHaveBeenCalledTimes(1);
+        releaseSecond();
+        releaseThird();
+    });
+});

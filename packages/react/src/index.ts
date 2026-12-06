@@ -58,6 +58,8 @@ export { Dropdown } from './components/dropdown';
 export type { DropdownItem } from './components/dropdown';
 export { SplitButton } from './components/split-button';
 export type { SplitButtonItem } from './components/split-button';
+export { RowActions } from './components/row-actions';
+export type { RowAction } from './components/row-actions';
 export {
     Select,
     SelectContent,

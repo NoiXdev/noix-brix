@@ -139,6 +139,13 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   parts, so nothing is emitted and nothing opens; with no items there is only the main part. The
   arrow opens on the press of the pointer, is named by `menuLabel` (default: the contract's
   `moreActions`) and draws `triggerIcon` in place of the chevron.
+- `RowActions`, with the type `RowAction`: one row of a listing with its actions. `actions` (a
+  `label`, a `handler`, and optionally `danger`, `disabled`, a `hint` drawn on the row and a
+  `testid`) open as one menu from a right-click anywhere on the row, at the cursor, and from a
+  kebab at the row's end. A disabled action runs nothing and stays on the page; an empty list
+  opens an empty panel. `children` is the row's content, `kebabIcon` replaces the `⋮`, and the
+  kebab is named by `menuLabel` (default: the contract's `moreActions`) and opens on the press of
+  the pointer. Opening one row's menu closes any other's, and a scroll outside the panel closes it.
 - `Select`, with `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectItemText`,
   `SelectGroup`, `SelectLabel`, `SelectSeparator`, `SelectScrollUpButton` and
   `SelectScrollDownButton`: pick one option from a list that opens under the field. `value`,

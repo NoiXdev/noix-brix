@@ -25,6 +25,7 @@ import { PopoverPanelView } from './views/PopoverPanelView';
 import { RatingView } from './views/RatingView';
 import { RecordAvatarView } from './views/RecordAvatarView';
 import { ResultWindowView } from './views/ResultWindowView';
+import { RowActionsView } from './views/RowActionsView';
 import { SearchSelectView } from './views/SearchSelectView';
 import { SegmentedChoiceView } from './views/SegmentedChoiceView';
 import { SelectView } from './views/SelectView';
@@ -87,6 +88,7 @@ export const routes: FamilyRoute[] = [
     { path: '/rating', family: 'rating', view: RatingView },
     { path: '/record-avatar', family: 'record-avatar', view: RecordAvatarView },
     { path: '/result-window', family: 'result-window', view: ResultWindowView },
+    { path: '/row-actions', family: 'row-actions', view: RowActionsView },
     { path: '/search-select', family: 'search-select', view: SearchSelectView },
     { path: '/segmented-choice', family: 'segmented-choice', view: SegmentedChoiceView },
     { path: '/select', family: 'select', view: SelectView },
