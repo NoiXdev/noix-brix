@@ -19,9 +19,23 @@ describe('the route table', () => {
 
     test('names no family that is not in the React facts file', () => {
         const known = new Set(Object.keys(facts));
-        expect(routes.map((route) => route.family).filter((family) => !known.has(family))).toEqual(
-            [],
-        );
+        expect(
+            routes
+                .map((route) => route.family)
+                .filter((family) => family !== undefined && !known.has(family)),
+        ).toEqual([]);
+    });
+
+    test('lets a page with no family be a bleed page, and nothing else', () => {
+        // A route without a family is a page of the Vue catalogue's `pages` groups. The two
+        // frame pages are the only ones here, and both are full-bleed like their Vue routes.
+        expect(
+            routes.filter((route) => route.family === undefined).map((route) => route.path),
+        ).toEqual(['/frame-centred', '/frame-sidebar']);
+        for (const route of routes.filter((entry) => entry.family === undefined)) {
+            expect(route.bleed, route.path).toBe(true);
+        }
+        expect(routes.filter((route) => route.family !== undefined && route.bleed)).toEqual([]);
     });
 
     test('holds no two routes on one path, and none on the start page', () => {

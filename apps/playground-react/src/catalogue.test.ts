@@ -7,7 +7,7 @@ import { describe, expect, test, vi } from 'vitest';
  */
 const View = () => null;
 const fixture = vi.hoisted(() => ({
-    routes: [] as { path: string; family: string; view: () => null }[],
+    routes: [] as { path: string; family?: string; view: () => null }[],
 }));
 vi.mock('./routes', () => fixture);
 
@@ -55,6 +55,39 @@ describe('the catalogue', () => {
         expect(catalogue.flatMap((group) => group.entries.map((entry) => entry.name))).toEqual([
             'Filter menu',
             'Appearance picker',
+        ]);
+    });
+
+    test('lists a page with no family under the Vue group of pages, and does not count it', async () => {
+        // The two frame pages sit in the Vue catalogue's `Patterns` group, which holds pages
+        // rather than families: they are navigable, and "ported" counts families only.
+        fixture.routes = [
+            { path: '/frames', family: 'frames', view: View },
+            { path: '/frame-sidebar', view: View },
+            { path: '/frame-centred', view: View },
+        ];
+        const { catalogue, portedCount } = await load();
+        expect(catalogue).toEqual([
+            { title: 'Structure & overlays', entries: [{ name: 'Frames', path: '/frames' }] },
+            {
+                title: 'Patterns',
+                pages: true,
+                entries: [
+                    { name: 'Frame sidebar', path: '/frame-sidebar' },
+                    { name: 'Frame centred', path: '/frame-centred' },
+                ],
+            },
+        ]);
+        expect(portedCount).toBe(1);
+    });
+
+    test('does not hand a page with no family to a Vue entry that names no route', async () => {
+        // An entry still to port carries no route; a page route has no family, and the two
+        // must not meet on `undefined`.
+        fixture.routes = [{ path: '/frame-sidebar', view: View }];
+        const { catalogue } = await load();
+        expect(catalogue.flatMap((group) => group.entries.map((entry) => entry.name))).toEqual([
+            'Frame sidebar',
         ]);
     });
 

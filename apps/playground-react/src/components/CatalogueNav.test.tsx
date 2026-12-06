@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { CatalogueNav } from './CatalogueNav';
 
 const fixture = vi.hoisted(() => ({
-    catalogue: [] as { title: string; entries: { name: string; path: string }[] }[],
+    catalogue: [] as { title: string; pages?: true; entries: { name: string; path: string }[] }[],
 }));
 vi.mock('../catalogue', () => fixture);
 
@@ -44,6 +44,25 @@ describe('the catalogue navigation', () => {
             '/badge',
         ]);
         expect(screen.getByRole('heading', { name: /Controls/ }).textContent).toBe('Controls2');
+    });
+
+    test('draws no rule and no count for a group of pages, as the Vue navigation does', () => {
+        fixture.catalogue = [
+            ...twoGroups,
+            {
+                title: 'Patterns',
+                pages: true,
+                entries: [{ name: 'Frame sidebar', path: '/frame-sidebar' }],
+            },
+        ];
+        render(<CatalogueNav />);
+        const pages = screen.getByRole('heading', { name: /Patterns/ });
+        expect(pages.textContent).toBe('Patterns');
+        expect(pages.querySelector('i')).toBeNull();
+        // A group of families keeps both.
+        const families = screen.getByRole('heading', { name: /Controls/ });
+        expect(families.querySelector('i')).not.toBeNull();
+        expect(families.textContent).toBe('Controls2');
     });
 
     test('narrows the list as a reader types, and says when nothing matches', () => {

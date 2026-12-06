@@ -93,6 +93,16 @@
     "source": "brix",
     "tests": 1
   },
+  "frames": {
+    "composes": {},
+    "deps": [],
+    "files": 7,
+    "fixed": 0,
+    "lines": 1177,
+    "roles": 6,
+    "source": "brix",
+    "tests": 3
+  },
   "input": {
     "composes": {},
     "deps": [],

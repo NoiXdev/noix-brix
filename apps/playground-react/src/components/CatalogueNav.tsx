@@ -42,10 +42,14 @@ export function CatalogueNav({ label = 'Catalogue' }: { label?: string }) {
                 <section key={group.title} className="grid gap-[3px]">
                     <h2 className="text-muted-foreground flex items-center gap-1.5 px-2 text-[10px] font-bold tracking-[0.08em] uppercase">
                         {group.title}
-                        <i className="bg-border h-px flex-1" aria-hidden="true" />
-                        <span className="text-[10px] font-semibold opacity-75">
-                            {group.entries.length}
-                        </span>
+                        {group.pages ? null : (
+                            <>
+                                <i className="bg-border h-px flex-1" aria-hidden="true" />
+                                <span className="text-[10px] font-semibold opacity-75">
+                                    {group.entries.length}
+                                </span>
+                            </>
+                        )}
                     </h2>
                     <ul className="grid">
                         {group.entries.map((entry) => (

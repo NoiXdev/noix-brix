@@ -100,6 +100,13 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `onReload` and `onDismiss`; it never reloads the page itself. `closeIcon` draws your own glyph.
   Pair it with `createUpdateCheck`, which returns a store: `available` is a plain getter and
   `subscribe(listener)` tells you when it changes, so read it with `useSyncExternalStore`.
+- `Frames`: three page layouts, `FrameSplit`, `FrameSidebar` and `FrameCentred`, whose regions are
+  props that take a node. `FrameSplit` is a `brand` region beside a `form` region, 55 to 45, and
+  stacks below 640px of its own width; `FrameSidebar` is a `bar` over a `nav` column beside a
+  scrolling `children` region, with a `footer`; `FrameCentred` is a sticky `bar`, one column of
+  `children` at a `width` of `narrow`, `default` or `wide`, and a `footer`. A region given nothing
+  to draw (`null`, `undefined`, `false`, an empty or whitespace-only string, an empty fragment)
+  leaves no element behind. A component that renders nothing still counts as content.
 - `Table`: nine parts that draw an ordinary table: `Table` (in its scrolling container;
   `containerClass` styles the container, `loading` sets `aria-busy`), `TableCaption`,
   `TableHeader`, `TableBody`, `TableFooter`, `TableRow`, `TableHead`, `TableCell` and

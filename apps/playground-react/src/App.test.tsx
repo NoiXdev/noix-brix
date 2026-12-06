@@ -6,7 +6,12 @@ import { devViewOn } from './lib/devView';
 vi.mock('./lib/devView', () => ({ devViewOn: vi.fn(() => false) }));
 
 const fixture = vi.hoisted(() => ({
-    routes: [] as { path: string; family: string; view: () => React.ReactNode }[],
+    routes: [] as {
+        path: string;
+        family?: string;
+        view: () => React.ReactNode;
+        bleed?: true;
+    }[],
 }));
 vi.mock('./routes', () => fixture);
 
@@ -43,6 +48,32 @@ describe('the shell', () => {
         await app('/badge');
         expect(screen.getByText('the badge page')).toBeTruthy();
         expect(screen.queryByText('Brix for React')).toBeNull();
+    });
+
+    test('draws a bleed route without the width, the padding and the sticky header', async () => {
+        // The Vue shell's `bleed`: a frame wants the whole width under an unstuck header, and
+        // `main` becomes a flex column so the frame's host can take the remainder.
+        fixture.routes = [
+            { path: '/badge', family: 'badge', view: () => <p>the badge page</p> },
+            { path: '/frame-sidebar', view: () => <p>the frame page</p>, bleed: true },
+        ];
+        await app('/frame-sidebar');
+        const main = screen.getByText('the frame page').closest('main')!;
+        expect(main.className).toContain('flex-col');
+        expect(main.className).toContain('h-[calc(100dvh-3rem)]');
+        expect(main.className).not.toContain('max-w-6xl');
+        expect(main.className).not.toContain('px-4');
+        expect(main.querySelector('details')!.className).toContain('shrink-0');
+        expect(main.querySelector('details')!.className).toContain('border-x-0');
+        expect(document.querySelector('header')!.className).not.toContain('sticky');
+        cleanup();
+
+        await app('/badge');
+        const plain = screen.getByText('the badge page').closest('main')!;
+        expect(plain.className).toContain('max-w-6xl');
+        expect(plain.className).not.toContain('flex-col');
+        expect(plain.querySelector('details')!.className).toContain('rounded-lg');
+        expect(document.querySelector('header')!.className).toContain('sticky');
     });
 
     test('sends anything unmatched to the start page', async () => {

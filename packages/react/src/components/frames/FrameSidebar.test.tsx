@@ -1,0 +1,292 @@
+import { cleanup, render } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { FrameSidebar } from './FrameSidebar';
+
+afterEach(cleanup);
+
+const ROOT = '[data-slot="frame-sidebar"]';
+const BAR = '[data-slot="frame-bar"]';
+const NAV = '[data-slot="frame-nav"]';
+const CONTENT = '[data-slot="frame-content"]';
+const FOOTER = '[data-slot="frame-footer"]';
+
+const full = () =>
+    render(
+        <FrameSidebar bar={<p>Bar</p>} nav={<p>Nav</p>} footer={<p>Footer</p>}>
+            <p>Content</p>
+        </FrameSidebar>,
+    );
+
+const el = (container: HTMLElement, selector: string) =>
+    container.querySelector<HTMLElement>(selector)!;
+
+// Review Focus 2: what a region may be handed that draws nothing.
+const EMPTY = [
+    ['null', null],
+    ['false', false],
+    ['an empty string', ''],
+    ['whitespace', ' \n '],
+    ['an empty fragment', <></>],
+    ['an array of nothing', [null, false, '']],
+] as const;
+
+describe('FrameSidebar', () => {
+    // Class-name assertions, not measurements: jsdom resolves no flex, overflow or percentage
+    // basis. What measures the layout is the browser reading recorded in docs/design/README.md,
+    // section "what the shipped `FrameSidebar` is measured to do".
+    it('renders the three regions in order, each with its content', () => {
+        // Fails if: a region's outlet is dropped, or the regions are reordered.
+        const { container } = full();
+        const root = el(container, ROOT);
+        expect(root.firstElementChild?.matches(BAR)).toBe(true);
+        expect(el(container, BAR).textContent).toBe('Bar');
+        expect(el(container, NAV).textContent).toBe('Nav');
+        expect(el(container, CONTENT).textContent).toBe('Content');
+        expect(el(container, NAV).nextElementSibling).toBe(el(container, CONTENT));
+    });
+
+    it('renders the footer as the last child of the root, outside the body row', () => {
+        // Fails if: the footer moves inside the body row, or ahead of it.
+        const { container } = full();
+        const root = el(container, ROOT);
+        const body = el(container, NAV).parentElement as HTMLElement;
+        expect(el(container, FOOTER).textContent).toBe('Footer');
+        expect(root.lastElementChild).toBe(el(container, FOOTER));
+        expect(el(container, FOOTER).parentElement).toBe(root);
+        expect(body.contains(el(container, FOOTER))).toBe(false);
+        expect(body.nextElementSibling).toBe(el(container, FOOTER));
+    });
+
+    it('renders no footer element at all when the footer prop is absent', () => {
+        // Fails if: the footer wrapper is rendered unconditionally.
+        const { container } = render(
+            <FrameSidebar bar={<p>Bar</p>}>
+                <p>Content</p>
+            </FrameSidebar>,
+        );
+        expect(container.querySelector(FOOTER)).toBeNull();
+        expect(container.querySelector(CONTENT)).not.toBeNull();
+    });
+
+    it.each(EMPTY)('treats a footer that is %s as absent', (_name, empty) => {
+        // Review Focus 2. Fails if: hasContent(footer) is replaced with a bare check.
+        const { container } = render(
+            <FrameSidebar footer={empty}>
+                <p>Content</p>
+            </FrameSidebar>,
+        );
+        expect(container.querySelector(FOOTER)).toBeNull();
+    });
+
+    it('gives the footer the record’s top border, ground, padding and type, and keeps it', () => {
+        // Fails if: 9px/14px/11px change, the border or ground role changes, the 14px gap
+        // (gap-3.5) changes, flex or text-muted-foreground is dropped, or shrink-0 is dropped.
+        const footer = el(full().container, FOOTER);
+        expect(footer.className).toMatch(/(^|\s)border-t(\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)border-border(\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)bg-card(\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)py-\[9px\](\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)px-3\.5(\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)text-\[11px\](\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)flex(\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)gap-3\.5(\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)text-muted-foreground(\s|$)/);
+        expect(footer.className).toMatch(/(^|\s)shrink-0(\s|$)/);
+    });
+
+    it('renders no content element at all when there are no children', () => {
+        // Fails if: the content wrapper is rendered unconditionally.
+        const { container } = render(<FrameSidebar bar={<p>Bar</p>} nav={<p>Nav</p>} />);
+        expect(container.querySelector(CONTENT)).toBeNull();
+        expect(container.querySelector(NAV)).not.toBeNull();
+    });
+
+    it.each(EMPTY)('treats children that are %s as absent', (_name, empty) => {
+        // Review Focus 2, for the content region.
+        const { container } = render(<FrameSidebar nav={<p>Nav</p>}>{empty}</FrameSidebar>);
+        expect(container.querySelector(CONTENT)).toBeNull();
+        expect(container.querySelector(NAV)).not.toBeNull();
+    });
+
+    it('renders no bar element at all when the bar prop is absent', () => {
+        // Fails if: the bar wrapper is rendered unconditionally.
+        const { container } = render(
+            <FrameSidebar nav={<p>Nav</p>}>
+                <p>Content</p>
+            </FrameSidebar>,
+        );
+        expect(container.querySelector(BAR)).toBeNull();
+        expect(container.querySelector(NAV)).not.toBeNull();
+    });
+
+    it('renders no nav element at all when the nav prop is absent', () => {
+        // Fails if: the nav wrapper is rendered unconditionally.
+        const { container } = render(
+            <FrameSidebar bar={<p>Bar</p>}>
+                <p>Content</p>
+            </FrameSidebar>,
+        );
+        expect(container.querySelector(NAV)).toBeNull();
+        expect(container.querySelector(BAR)).not.toBeNull();
+        expect(el(container, CONTENT).textContent).toBe('Content');
+    });
+
+    it.each(EMPTY)('treats a bar that is %s as absent', (_name, empty) => {
+        // Review Focus 2. "Renders nothing" means what React draws as nothing. A component
+        // that renders nothing is NOT covered: hasContent judges elements before any component
+        // has rendered.
+        // Fails if: hasContent(bar) is replaced with a bare check.
+        const { container } = render(
+            <FrameSidebar bar={empty} nav={<p>Nav</p>}>
+                <p>Content</p>
+            </FrameSidebar>,
+        );
+        expect(container.querySelector(BAR)).toBeNull();
+    });
+
+    it.each(EMPTY)('treats a nav that is %s as absent', (_name, empty) => {
+        // Review Focus 2, for the column. Fails if: hasContent(nav) is replaced with a bare
+        // check, which leaves an empty `grid shrink-0` box beside the content.
+        const { container } = render(
+            <FrameSidebar bar={<p>Bar</p>} nav={empty}>
+                <p>Content</p>
+            </FrameSidebar>,
+        );
+        expect(container.querySelector(NAV)).toBeNull();
+        expect(container.querySelector(CONTENT)).not.toBeNull();
+    });
+
+    it('treats a region that is a false condition as absent, the way a caller writes it', () => {
+        // Review Focus 2. The shape a caller reaches for: `nav={show && <Nav />}`.
+        const show = false as boolean;
+        const { container } = render(
+            <FrameSidebar bar={show && <p>Bar</p>} nav={show && <p>Nav</p>} footer={show && 'F'}>
+                <p>Content</p>
+            </FrameSidebar>,
+        );
+        expect(container.querySelector(BAR)).toBeNull();
+        expect(container.querySelector(NAV)).toBeNull();
+        expect(container.querySelector(FOOTER)).toBeNull();
+    });
+
+    it('counts a component that renders nothing as content, as the Vue frame does', () => {
+        // Pins the documented limitation, kept from the Vue frame.
+        const Empty = () => null;
+        const { container } = render(
+            <FrameSidebar nav={<Empty />}>
+                <p>Content</p>
+            </FrameSidebar>,
+        );
+        expect(container.querySelector(NAV)).not.toBeNull();
+    });
+
+    it('gives the content region the only scroll, and clips the frame', () => {
+        const { container } = full();
+        const root = el(container, ROOT);
+        const content = el(container, CONTENT);
+        expect(root.className).toMatch(/(^|\s)overflow-hidden(\s|$)/);
+        expect(content.className).toMatch(/(^|\s)overflow-y-auto(\s|$)/);
+        expect(el(container, BAR).className).not.toMatch(/overflow-y-auto/);
+        // The column owns its scroll (navSidebarClass), so the frame must not add one here.
+        expect(el(container, NAV).className).not.toMatch(/overflow-y-auto/);
+    });
+
+    it('lets the body shrink below its content so the content region can scroll', () => {
+        // Fails if: min-h-0 is removed from the body, a flex item of a column root.
+        const { container } = full();
+        const body = el(container, NAV).parentElement as HTMLElement;
+        expect(body).not.toBe(el(container, ROOT));
+        expect(body.className).toMatch(/(^|\s)min-h-0(\s|$)/);
+        expect(body.className).toMatch(/(^|\s)flex-1(\s|$)/);
+        expect(body.contains(el(container, CONTENT))).toBe(true);
+    });
+
+    it('lays the nav region out as a grid so its column gets a definite height', () => {
+        // Fails if: grid is removed from the nav region (a long column then keeps its natural
+        // height, spills past the region and never scrolls), or it is turned back into flex,
+        // which lays several root nodes of the prop side by side.
+        const className = el(full().container, NAV).className;
+        expect(className).toMatch(/(^|\s)grid(\s|$)/);
+        expect(className).not.toMatch(/(^|[\s:])(inline-)?flex(\s|$)/);
+    });
+
+    it('lets the content region take the width the nav leaves', () => {
+        // Fails if: flex-1 is removed from the content region, which then hugs its content.
+        expect(el(full().container, CONTENT).className).toMatch(/(^|\s)flex-1(\s|$)/);
+    });
+
+    it('keeps the bar and the nav from shrinking', () => {
+        // Fails if: shrink-0 is removed from either region.
+        const { container } = full();
+        expect(el(container, BAR).className).toMatch(/(^|\s)shrink-0(\s|$)/);
+        expect(el(container, NAV).className).toMatch(/(^|\s)shrink-0(\s|$)/);
+    });
+
+    it('declares no width on the nav region, because the column owns it', () => {
+        // Fails if: w-*, min-w-*, max-w-*, basis-* or size-* is added to the nav region.
+        const nav = el(full().container, NAV);
+        expect(nav.className).not.toMatch(/(^|[\s:])(w|min-w|max-w|basis|size)-/);
+    });
+
+    it("takes the height it is given rather than the viewport's", () => {
+        const root = el(full().container, ROOT);
+        expect(root.className).toMatch(/(^|\s)h-full(\s|$)/);
+        expect(root.className).not.toMatch(/h-dvh|h-screen/);
+    });
+
+    it('carries the record padding on the content region only', () => {
+        // Fails if: any of 18/20/24 changes, or the padding moves to the body.
+        const { container } = full();
+        const content = el(container, CONTENT);
+        expect(content.className).toMatch(/(^|\s)pt-\[18px\](\s|$)/);
+        expect(content.className).toMatch(/(^|\s)px-5(\s|$)/);
+        expect(content.className).toMatch(/(^|\s)pb-6(\s|$)/);
+        expect(el(container, NAV).className).not.toMatch(/(^|\s)p[xytb]?-/);
+    });
+
+    it('uses logical padding and no physical edge', () => {
+        // Fails if: pl-/pr-/ml-/mr-/left-/right-/border-l/border-r is added to any region.
+        const { container } = full();
+        for (const selector of [ROOT, BAR, NAV, CONTENT]) {
+            expect(el(container, selector).className).not.toMatch(
+                /(^|[\s:])(-?)(pl|pr|ml|mr|left|right|border-l|border-r|text-left|text-right)(-|\s|$)/,
+            );
+        }
+    });
+
+    it('merges a consumer class onto the root', () => {
+        // Fails if: the className is ignored, or replaces the base classes.
+        const { container } = render(
+            <FrameSidebar className="bg-surface">
+                <p>Content</p>
+            </FrameSidebar>,
+        );
+        const root = el(container, ROOT);
+        expect(root.className).toMatch(/(^|\s)bg-surface(\s|$)/);
+        expect(root.className).toMatch(/(^|\s)h-full(\s|$)/);
+    });
+
+    it('lets a consumer class win a conflict through tailwind-merge', () => {
+        // Fails if: the consumer's className is placed before the base classes, or not merged.
+        const { container } = render(
+            <FrameSidebar className="h-[400px]">
+                <p>Content</p>
+            </FrameSidebar>,
+        );
+        const root = el(container, ROOT);
+        expect(root.className).toMatch(/(^|\s)h-\[400px\](\s|$)/);
+        expect(root.className).not.toMatch(/(^|\s)h-full(\s|$)/);
+    });
+
+    it('lands a data attribute on the root and does not let a consumer overwrite the data-slot', () => {
+        // Fails if: the rest props are dropped, or spread after the component's own data-slot.
+        const { container } = render(
+            <FrameSidebar data-testid="host" data-slot="mine">
+                <p>Content</p>
+            </FrameSidebar>,
+        );
+        const root = container.firstElementChild!;
+        expect(root.getAttribute('data-testid')).toBe('host');
+        expect(root.getAttribute('data-slot')).toBe('frame-sidebar');
+    });
+});

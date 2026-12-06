@@ -8,6 +8,9 @@ import { ContainersView } from './views/ContainersView';
 import { FilePreviewView } from './views/FilePreviewView';
 import { FileUploadView } from './views/FileUploadView';
 import { FormFieldView } from './views/FormFieldView';
+import { FrameCentredView } from './views/FrameCentredView';
+import { FrameSidebarView } from './views/FrameSidebarView';
+import { FramesView } from './views/FramesView';
 import { InputView } from './views/InputView';
 import { KeycapView } from './views/KeycapView';
 import { LabelView } from './views/LabelView';
@@ -26,15 +29,21 @@ import { UpdateNoticeView } from './views/UpdateNoticeView';
  * - `path` is where the page lives, and it is the Vue page's path: `catalogue.ts` finds the
  *   family's group and name in the Vue catalogue through it.
  * - `family` is the key into `facts.generated.json` (the family's directory name), which is
- *   what `FamilyPage` is given; `routes.test.ts` holds the two lists to each other.
+ *   what `FamilyPage` is given; `routes.test.ts` holds the two lists to each other. A route with
+ *   no `family` is a page rather than a family's page (the Vue catalogue's groups of `pages`):
+ *   it has no facts, it is not counted as a ported family, and it is listed in the navigation
+ *   under the Vue catalogue's group for it.
  * - `view` is the page.
+ * - `bleed` is the Vue route's `meta.bleed`: a page that draws without the shell's width and
+ *   padding, because it is a frame. The header and the catalogue stay.
  *
  * `/` is the shell's own start page and is not an entry; an unmatched path goes there.
  */
 export interface FamilyRoute {
     path: string;
-    family: string;
+    family?: string;
     view: ComponentType;
+    bleed?: true;
 }
 
 export const routes: FamilyRoute[] = [
@@ -47,6 +56,9 @@ export const routes: FamilyRoute[] = [
     { path: '/file-preview', family: 'file-preview', view: FilePreviewView },
     { path: '/file-upload', family: 'file-upload', view: FileUploadView },
     { path: '/form-field', family: 'form-field', view: FormFieldView },
+    { path: '/frame-centred', view: FrameCentredView, bleed: true },
+    { path: '/frame-sidebar', view: FrameSidebarView, bleed: true },
+    { path: '/frames', family: 'frames', view: FramesView },
     { path: '/input', family: 'input', view: InputView },
     { path: '/keycap', family: 'keycap', view: KeycapView },
     { path: '/label', family: 'label', view: LabelView },
