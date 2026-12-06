@@ -96,3 +96,9 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `onReload` and `onDismiss`; it never reloads the page itself. `closeIcon` draws your own glyph.
   Pair it with `createUpdateCheck`, which returns a store: `available` is a plain getter and
   `subscribe(listener)` tells you when it changes, so read it with `useSyncExternalStore`.
+- `Table`: nine parts that draw an ordinary table: `Table` (in its scrolling container;
+  `containerClass` styles the container, `loading` sets `aria-busy`), `TableCaption`,
+  `TableHeader`, `TableBody`, `TableFooter`, `TableRow`, `TableHead`, `TableCell` and
+  `TableEmpty`, the one row a table draws when it has nothing to show (`colspan`, `loading`,
+  `loadingText`). Each carries one `data-slot` hook, which is what the table density setting
+  addresses. Sorting, selection and paging are yours.

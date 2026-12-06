@@ -49,6 +49,17 @@ export {
     SectionHeader,
     SectionTitle,
 } from './components/containers';
+export {
+    Table,
+    TableBody,
+    TableCaption,
+    TableCell,
+    TableEmpty,
+    TableFooter,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from './components/table';
 export { UpdateNotice } from './components/update-notice';
 export { UPDATE_POLL_MS, createUpdateCheck } from './lib/updateCheck';
 export type { UpdateCheck, UpdateCheckOptions } from './lib/updateCheck';
