@@ -28,6 +28,8 @@ compile to nothing and the build stays green.
 - `cn`: joins class lists and lets the last utility of a kind win.
 - `UiLabelsProvider` and `useUiLabels`: the label contract for a subtree.
 - `useToasts`: the live toasts from the core store.
+- `createUpdateCheck` and `UPDATE_POLL_MS`, with the types `UpdateCheck` and `UpdateCheckOptions`:
+  the polling store behind `UpdateNotice`, see "Showing `UpdateNotice`" below.
 
 ## Component families
 
@@ -99,7 +101,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
 - `UpdateNotice`: tells the reader a newer build is deployed. It takes `available` and calls
   `onReload` and `onDismiss`; it never reloads the page itself. `closeIcon` draws your own glyph.
   Pair it with `createUpdateCheck`, which returns a store: `available` is a plain getter and
-  `subscribe(listener)` tells you when it changes, so read it with `useSyncExternalStore`.
+  `subscribe(listener)` tells you when it changes, so read it with `useSyncExternalStore`. The
+  section "Showing `UpdateNotice`" below wires the two together.
 - `Frames`: three page layouts, `FrameSplit`, `FrameSidebar` and `FrameCentred`, whose regions are
   props that take a node. `FrameSplit` is a `brand` region beside a `form` region, 55 to 45, and
   stacks below 640px of its own width; `FrameSidebar` is a `bar` over a `nav` column beside a
@@ -112,7 +115,9 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `TableHeader`, `TableBody`, `TableFooter`, `TableRow`, `TableHead`, `TableCell` and
   `TableEmpty`, the one row a table draws when it has nothing to show (`colspan`, `loading`,
   `loadingText`). Each carries one `data-slot` hook, which is what the table density setting
-  addresses. Sorting, selection and paging are yours.
+  addresses. Sorting, selection and paging are yours. `Table` sends `className` to the `<table>`
+  and every other attribute to its scrolling container, as the Vue family does, so an
+  `aria-label` passed to `Table` names the container, not the table.
 - `AppearancePicker`, with the types `AppearanceLayout` and `AppearanceAlign`: lets a person pick
   the theme, the colour mode and the table and page densities. It takes `themes` and
   `storagePrefix` and has no value or callback: a pick is applied to the document root and stored
@@ -120,3 +125,48 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   or an `apply*` call, because it reads the state through `subscribeAppearance`. `layout` is
   `rows` (a settings card) or `popover` (one trigger and a panel, `align` picks the edge). The
   panel is not teleported, so an ancestor with `overflow: hidden` clips it.
+
+## Showing `UpdateNotice`
+
+`UpdateNotice` draws nothing until `available` is true, and nothing in the package sets it for
+you. Create the store once, outside render, with the running build and a function that reads
+the deployed one; start it in an effect, read `available` with `useSyncExternalStore`, and hand
+the notice what to do on a reload and a dismissal:
+
+```tsx
+import { useEffect, useSyncExternalStore } from 'react';
+import { parseBuild } from '@noix-dev/brix-core';
+import { createUpdateCheck, UpdateNotice } from '@noix-dev/brix-react';
+
+const check = createUpdateCheck({
+  // The running build; `null` (a dev server, a test) means never check.
+  build: { version: '1.4.0', commit: '9c7faf4' },
+  // The deployed build, or null when it cannot be read. Required, with no default.
+  fetchVersion: async () => {
+    const response = await fetch('/version.json', { cache: 'no-store' });
+    return response.ok ? parseBuild(await response.json()) : null;
+  },
+  // Optional: `intervalMs` (default `UPDATE_POLL_MS`, five minutes) and `reloadEventName`, the
+  // chunk-load event your bundler fires on `window` when a script of the old build is gone.
+});
+
+export function UpdateBanner() {
+  useEffect(() => {
+    check.start();
+    return () => check.stop();
+  }, []);
+  const available = useSyncExternalStore(check.subscribe, () => check.available);
+
+  return (
+    <UpdateNotice
+      available={available}
+      onReload={() => window.location.reload()}
+      onDismiss={check.dismiss}
+    />
+  );
+}
+```
+
+`start()` polls every `intervalMs` and checks again when the tab becomes visible; `check()` asks
+once, now. `dismiss()` hides the notice until a different build is deployed. The notice never
+reloads the page itself: a reload throws away unsaved input, so `onReload` is your call.

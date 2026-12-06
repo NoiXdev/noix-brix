@@ -872,7 +872,18 @@ CSS
 # and the CSS can be asserted to carry both families, not only the first two.
 # Plain `.jsx` on purpose: the only `.tsx` in this application is what arrived in the tarball.
 cat >"$REACT_APP/src/main.jsx" <<'JS'
-import { Badge, Button, FormField, Input, UiLabelsProvider, useUiLabels } from '@noix-dev/brix-react';
+import {
+    AppearancePicker,
+    Badge,
+    Button,
+    FormField,
+    Input,
+    Table,
+    TableBody,
+    TableEmpty,
+    UiLabelsProvider,
+    useUiLabels,
+} from '@noix-dev/brix-react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
@@ -891,6 +902,14 @@ createRoot(document.getElementById('app')).render(
         <FormField label="Name" labelVariant="caps" note="As on the invoice">
             {({ id, describedBy }) => <Input id={id} aria-describedby={describedBy} />}
         </FormField>
+        <Table>
+            <TableBody>
+                <TableEmpty colspan={2} loading>
+                    Nothing yet
+                </TableEmpty>
+            </TableBody>
+        </Table>
+        <AppearancePicker themes={['kingfisher']} storagePrefix="proof" />
     </UiLabelsProvider>,
 );
 JS
@@ -937,6 +956,26 @@ grep -qF 'form-field' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry FormField"
 grep -qF 'file:inline-flex' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry Input"
+# `Table` with a `TableEmpty` row and `AppearancePicker`, each imported by name above. In the
+# CSS, `border-t-transparent` is written only in `components/table/TableEmpty.tsx` (the loading
+# spinner) and `aria-expanded:ring-1` only in `components/appearance-picker/AppearancePicker.tsx`
+# (the popover trigger), so each reaches the stylesheet only when Tailwind scanned that file. In
+# the bundle, each witness is a string written in exactly one shipped file of `packages/react/src`
+# (verified by grep, tests aside): `table-container` is the `data-slot` of `Table`'s scrolling box
+# (`components/table/Table.tsx`), `table-empty` that of the `TableEmpty` row
+# (`components/table/TableEmpty.tsx`), and `appearance-trigger` the popover trigger's `data-testid`
+# (`components/appearance-picker/AppearancePicker.tsx`). The picker's own `data-slot`,
+# `appearance-picker`, would not do: `src/index.ts` writes it as well, as an import specifier.
+grep -qF 'border-t-transparent' "${REACT_CSS_FILES[@]}" ||
+    fail "built CSS has no table utility: Tailwind did not compile the react package's table classes"
+grep -qF 'aria-expanded\:ring-1' "${REACT_CSS_FILES[@]}" ||
+    fail "built CSS has no appearance picker utility: Tailwind did not compile the react package's appearance picker classes"
+grep -qF 'table-container' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry Table"
+grep -qF 'table-empty' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry TableEmpty"
+grep -qF 'appearance-trigger' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry AppearancePicker"
 # The framework-free claim, from the other end: nothing of Vue is in a React application at
 # all. The evidence is the INSTALL, as in section 9, because a minified bundle can hold a real
 # Vue runtime and still not contain the lowercase string (the header says as much of bundles).
@@ -1031,8 +1070,10 @@ echo "     The same again for both editor families and all eight editor packages
 echo "     makes ADR 0014's invariant proven for them rather than declared."
 echo "     The date library itself is installed there, via reka-ui, so for it only the graph speaks."
 echo "  4. a fourth installs the four tarballs into a Vite application with the React plugin and"
-echo "     Tailwind's alone and renders a Badge, a Button and an Input inside a FormField inside the label provider (PROVES: the shipped .tsx"
-echo "     compiles in a stranger's toolchain with no further configuration, the package's @source"
-echo "     reaches the emitted CSS, and no Vue reaches a React bundle)."
+echo "     Tailwind's alone and renders, inside the label provider, two Badges, a Button, an Input"
+echo "     inside a FormField, a Table with a TableEmpty row and an AppearancePicker"
+echo "     (PROVES: the shipped .tsx compiles in a stranger's toolchain with no further"
+echo "     configuration, the package's @source reaches the emitted CSS, and no Vue reaches a React"
+echo "     bundle)."
 echo "  5. a fifth installs @noix-dev/brix-core alone with no framework plugin, asserts neither vue"
 echo "     nor react is installed, and builds the barrel (PROVES: the core is framework-free)."

@@ -467,7 +467,7 @@ function exportedNames(source, family) {
 }
 
 /**
- * What a port cannot change, per family: the colour utilities as written (a sorted multiset),
+ * What a port cannot change, per family: every class utility as written (a sorted multiset),
  * the `data-slot` values (sorted, unique) and the names the family's `index.ts` exports. The
  * counts the facts files hold are a coarser view of the same walk.
  * @typedef {{ tokens: string[], slots: string[], exports: string[] }} Signature

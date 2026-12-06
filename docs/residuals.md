@@ -165,9 +165,10 @@ run before guessing.
 
 ## The React slice
 
-Left open by the first two React slices (`074579e..3b0030b`, then `ab4b34b..4e13206`, the form
-fields, and the fix wave after it). Every anchor in this section was verified against the tree on 2026-12-06; the sections
-above keep their own date.
+Left open by the first three React slices (`074579e..3b0030b`, then `ab4b34b..4e13206`, the form
+fields, and the fix wave after it, then the surfaces slice, `d4f047c..0e29e88`). Every anchor in
+this section was verified against the tree on 2026-12-06, after that slice; the sections above
+keep their own date.
 
 ### Server rendering is not promised
 
@@ -195,8 +196,9 @@ A CSS `:hover` rule cannot be set by a dispatched event, which `pointerHighlight
 the Vue side and which is just as true for React. And a `:focus-visible` ring needs a real
 keyboard path, so no walk draws it. Both are figures taken by hand until a driver for them
 exists. The React walk's driving is exercised by a test page
-(`apps/playground-react/src/components/FamilyPage.test.tsx`) and by two real pages that declare
-open states (`views/ComboboxView.tsx:67`, `views/SearchSelectView.tsx:105`).
+(`apps/playground-react/src/components/FamilyPage.test.tsx`) and by five real pages that declare
+open states (`views/AppearanceView.tsx:67`, `views/ComboboxView.tsx:67`,
+`views/FileUploadView.tsx:31`, `views/SearchSelectView.tsx:105` and `views/UpdateNoticeView.tsx:19`).
 
 **Repair:** none planned for hover, which needs real pointer input. For focus, a walk step that
 presses Tab in a document that has focus, which a hidden browser pane does not give.
@@ -249,14 +251,16 @@ else records the list, on purpose.
   **Repair:** open with a click, or clear the highlight before the pointer moves, and add a
   case that the state refuses when the pointer lights nothing.
 - **The limits of `parity:check` that remain.** It compares every utility a family writes in a
-  class position, as written, but: per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by split-button and row-actions, and `buttonVariants(...)` from `../button`, used by filter-check-menu and `data-table/ColumnMenu.vue`); the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition; a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; a property, a call result, concatenation and `classList.add(...)` are unseen. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. They are written in CLAUDE.md's "For React contributors".
+  class position, as written, but: per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by split-button and row-actions, and `buttonVariants(...)` from `../button`, used by filter-check-menu and `data-table/ColumnMenu.vue`); the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition; a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; the keys of an object a function returns are not read (`return { 'ring-2': on }` from a helper a class position calls adds nothing, while its values are); a second declarator in one `const` is not a symbol (`const A = 'p-1', B = 'ring-2'` reads `A` and never `B`); and, loud, a default in the parameter list of an arrow function that a class position calls is read as a class on the side that writes it (`const f = ({ x = 'ring-2' }) => 'p-1'` reads `ring-2` too, where a `function` declaration's does not); a property, a call result and `classList.add(...)` are unseen, and of a concatenation the literal halves are read but the joined class is not (`'p-' + n` yields `p-`); a `class:` or `className:` property in a `.vue` `<script>` is not a position, because only the template is read there, so `rich-editor/RichEditor.vue`'s `CONTENT_CLASS` (43 words, handed on as `{ class: cn(CONTENT_CLASS, …) }`) reads as nothing, which has to be closed before that family is ported; and a literal class attribute in a `.tsx` that holds a quote inside an arbitrary value (`className="[&_[data-slot='x']]:m-2 p-1"`, `content-['*']`) reads as nothing, the whole attribute, where the same string inside `cn(…)` is read. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. They are written in CLAUDE.md's "For React contributors".
   **Repair:** key the signature by part, follow imports across family directories when `menu` and
-  the other internal directories are ported, and compare `cva` defaults and variant keys.
+  the other internal directories are ported, compare `cva` defaults and variant keys, read a class
+  property in a `.vue` `<script>` before `rich-editor` is ported, and let a literal class attribute
+  hold a quote inside an arbitrary value.
 - **`Label` has no `asChild`.** `packages/react/src/components/label/Label.tsx:9` takes `as`
   where the Vue twin's primitive also accepts `asChild`. A consumer that draws the label as its
   own element has to name the tag. **Repair:** accept `asChild` through `Slot` once a caller needs
   it; until then the difference is a prop the React page never sets.
-- **`Slot` and Vue differ on which side wins a prop.** `packages/react/src/lib/Slot.tsx:67-96`
+- **`Slot` and Vue differ on which side wins a prop.** `packages/react/src/lib/Slot.tsx:67-97`
   lets the slot's value override the child's for every prop except `className`, `style`, handlers
   and `ref`. Whether that matches the Vue primitive for each of them is the owner's call and the
   slice did not touch it. **Repair:** the owner states the rule; a case per prop kind pins it.
@@ -288,7 +292,7 @@ else records the list, on purpose.
   nowhere a consumer would read. **Repair:** a documented rule that labels are plain data, or a
   shallow comparison.
 - **The component check reads any capitalised `.tsx` as a component.**
-  `scripts/component-test-check.mjs:108` would demand a suite for `Foo.stories.tsx`. **Repair:**
+  `scripts/component-test-check.mjs:114` would demand a suite for `Foo.stories.tsx`. **Repair:**
   exclude story files by name when the first one appears.
 - **The Vue page prints nothing for a finished walk with no text.**
   `apps/playground/src/components/FamilyPage.vue:1056` shows the "Measured" line only when
@@ -335,19 +339,95 @@ else records the list, on purpose.
   application would catch them, at release time only. **Repair:** match all three shapes in
   the suite.
 - **`components:check` reads a `.tsx` file as one component.**
-  `scripts/component-test-check.mjs:108`: several components in one file need one suite
+  `scripts/component-test-check.mjs:114`: several components in one file need one suite
   between them. **Repair:** `react/no-multi-comp` for `packages/react`.
 - **The React proof application is plain `.jsx`.**
-  `scripts/tarball-proof.sh:762`, on purpose, so the shipped `.tsx` is the only TypeScript in
+  `scripts/tarball-proof.sh:873` (the comment above the `main.jsx` it writes), on purpose, so the shipped `.tsx` is the only TypeScript in
   it; but nothing type-checks that `.tsx` under a consumer's tsconfig. **Repair:** a `.tsx` entry
   and a `tsc --noEmit` step in the proof application.
 - **The framework-free proof application carries no `pnpm.overrides`.**
-  `scripts/tarball-proof.sh:846`, where the other two applications pin core and tokens to the
-  tarballs (lines 193 and 735). Fine while core has no dependencies. **Repair:** add them the
+  The `package.json` it writes (`scripts/tarball-proof.sh:998-1011`) has no `pnpm` block, where
+  the other two applications pin core and tokens to the tarballs (`:201` and `:847`). Fine while
+  core has no dependencies. **Repair:** add them the
   day it gains one.
 - **The keycap page's test does not assert the family it names.**
   `apps/playground-react/src/views/KeycapView.test.tsx:8` only proves the family is one the
   facts file knows. **Repair:** assert the family name the page passes to `FamilyPage`.
+- **`BuildStamp` reserves `title`, where Vue lets a fallthrough `title` win.**
+  `packages/react/src/components/build-stamp/BuildStamp.tsx:6` omits `title` from the props and
+  `:39-48` draws the tooltip it derives from the label contract; in
+  `packages/vue/src/components/build-stamp/BuildStamp.vue:37-50` a `title` attribute on the
+  component overrides the derived one, by accident of how Vue merges attributes. The ruling in
+  this slice is that the tooltip is derived, localised output. **Repair:** the owner decides; if a
+  consumer's `title` should win, accept it on the React side and say so in both docblocks, and if
+  not, reserve it in the Vue component.
+- **`FilePreview` draws no `data-slot`, in either package.**
+  `packages/react/src/components/file-preview/FilePreview.tsx:53` and
+  `packages/vue/src/components/file-preview/FilePreview.vue:51` are the root, with none, so no
+  density rule or consumer selector can address the frame. The two match, which is why the parity
+  check says nothing. **Repair:** add one value to both at once; parity then pins it.
+- **`FileUpload`'s dragleave is stricter than Vue's, and one Vue quirk is kept.**
+  `packages/react/src/components/file-upload/FileUpload.tsx:179-189` ignores a dragleave whose
+  `relatedTarget` is a node inside the zone and ends the drag state otherwise (also when the
+  target is null, which is Vue's behaviour); `packages/vue/src/components/file-upload/FileUpload.vue:135`
+  ends it on every dragleave, so the highlight can drop while the pointer is still over a child.
+  Both packages draw `pointer-events-none` while inactive (`FileUpload.tsx:233`, `FileUpload.vue:186`),
+  so a real drop on a disabled or loading zone lands on whatever lies under it and the browser's
+  own file handling can take it. **Repair:** the same `relatedTarget` check in the Vue zone; for the
+  drop, `pointer-events-none` replaced by a handler that refuses the drop, in both packages.
+- **A response that arrives after `stop()` or `dismiss()` can still raise the notice, in both
+  packages.** `packages/react/src/lib/updateCheck.ts:97` awaits `fetchVersion()` and `:105-110` then
+  update the state whatever happened meanwhile (`packages/vue/src/lib/updateCheck.ts:76` is the same);
+  `stop()` (`:142`, Vue `:121`) clears the timer and listeners but not the call in flight, and
+  `dismiss()` (`:113`) remembers only the key it dismissed, so a late answer naming a different
+  build raises it. **Repair:** a stopped flag and a generation counter checked after the `await`,
+  in both packages.
+- **A node prop's fallback is judged on the elements, not on what they render.** Every icon prop
+  with a default decides it in one place, `nodeOr` (`packages/react/src/lib/slotContent.ts:48`),
+  which draws the default wherever `hasContent` says nothing was given: `null`, `undefined`,
+  `true`, `false`, an empty or whitespace-only string and an empty fragment, as a Vue slot that
+  renders nothing falls back to its default; `0` is content. Its sites are `Combobox.tsx:327`,
+  `SearchSelect.tsx:495`, `:505` and `:518`, `UpdateNotice.tsx:113` and `FileUpload.tsx:254` and
+  `:268`. The limit is `hasContent`'s, in the next entry: a component element that renders `null`
+  counts as given, so the glyph's place is left empty. **Repair:** none without rendering.
+- **`hasContent` counts an element whose render returns `null` as content.**
+  `packages/react/src/lib/slotContent.ts:30-31` judges the elements a node holds before any
+  component in them has rendered, so a frame given `<Bar />` that renders nothing still draws its
+  region and its grid column. The Vue helper has the same limit. **Repair:** none without
+  rendering; a caller decides before the element exists (`bar={hasBar ? <Bar /> : null}`).
+- **The frame pages carry no instrument, in either playground.** `/frame-sidebar` and
+  `/frame-centred` are family-less bleed pages (`apps/playground-react/src/routes.ts:61-62`,
+  `apps/playground/src/routes.ts:376` and `:382`), so no `FamilyPage` mounts and no contrast walk
+  reads them; `/frames` (`routes.ts:63`) is the page that does. The two playgrounds agree.
+  **Repair:** a reading wrapper that walks a page without a family, or a family entry per frame
+  page.
+- **The React playground still draws three stand-ins.** `CheckboxStandIn`
+  (`apps/playground-react/src/components/CheckboxStandIn.tsx:22`, one component used by
+  `TableView.tsx` and `TextareaView.tsx`), `SwitchStandIn`
+  (`apps/playground-react/src/components/SwitchStandIn.tsx:12`, used in `FrameSidebarView.tsx` and
+  `FrameCentredView.tsx`) and `NavSidebarStandIn` (`FrameSidebarView.tsx:91`), each with the Vue
+  family's class strings, because Checkbox, Switch and NavSidebar are not ported. `CheckboxStandIn` imports `CheckIcon` by relative path from `packages/react/src/components/icon`, a module no barrel exports, so the Checkbox port removes that import too. The sidebar's
+  links go to `/jobs`, `/jobs/w-1042` and `/nav` (`FrameSidebarView.tsx:58`, `:59` and `:68`), which the React
+  router does not have, so they lead nowhere. **Repair:** swap each for the family in its own
+  commit when it is ported, which also gives the links their pages or removes them.
+- **`data-testid` is written on both sides of the consumer's spread.** `RecordAvatar` writes it
+  before `{...rest}` (`packages/react/src/components/record-avatar/RecordAvatar.tsx:56-57`), so a
+  consumer's own `data-testid` wins, as the Vue fallthrough lets it win there
+  (`packages/vue/src/components/record-avatar/RecordAvatar.vue:52`); `UpdateNotice` writes it after
+  (`packages/react/src/components/update-notice/UpdateNotice.tsx:79` and `:81`), so it is pinned,
+  as its Vue file's `inheritAttrs: false` binding pins it
+  (`packages/vue/src/components/update-notice/UpdateNotice.vue:69` and `:71`). Each port follows
+  its own Vue original, and the two originals disagree. **Repair:** one rule for both packages,
+  that a hook the component's own tests and playground read is never the consumer's to replace
+  (or always is), applied to both families in both packages.
+- **Neither shell has an accent-set switch, so no page walks the accent sets.** The React shell's
+  went with the `SwitchStrip` stand-in when `AppearancePicker` replaced it
+  (`apps/playground-react/src/App.tsx:94`); the Vue shell never had one, and the contrast walk
+  reads whatever the stored theme, mode and density give. A page can still put an accent on a
+  subtree (`ContainersView.tsx:21`), but no accent set is measured under another. CLAUDE.md's
+  `--accent-base` entry is the same hole seen from the gate. **Repair:** an accent control in both
+  shells and a walk that repeats the page per set, which is a decision with the owner of the
+  accent sets.
 
 ## Recorded elsewhere
 
