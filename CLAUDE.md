@@ -1200,12 +1200,25 @@ code:
   The default `v-model` is `value`, `onValueChange` and `defaultValue`; a named model `x` is `x`,
   `onXChange` and `defaultX`. An event is an `on…` callback. The default slot is `children`; a
   named slot is a prop that takes a node or a render function. Fallthrough attributes are DOM props, and `className`
-  lands on the same element the Vue class does.
+  lands on the same element the Vue class does. Two rules follow from how React composes
+  props, and both are the reverse of a Vue fallthrough. A consumer's event handler runs first
+  and the component's own always runs after it, with no veto (`Label`'s double-click guard is
+  the one exception: it stands down when the consumer's `onMouseDown` already prevented the
+  default). And `{...rest}` is spread **before** the component's own state attributes (`role`,
+  `type`, `tabIndex`, `aria-expanded`, `aria-controls`, `aria-value*`) and its `data-slot`, so a
+  consumer cannot overwrite them, where a Vue fallthrough can. The exceptions are deliberate and
+  named: a consumer's `aria-label` wins over the computed one on `Rating` and `Combobox`.
 - **Class strings are restated, never shared.** The two packages hold their own copy of each
   string, and `parity:check` holds each family's colour utilities (variants and opacity suffix
   kept, a multiset), `data-slot` values and exported names equal, naming what each side has
-  alone. A React tree with no family is an error, never a pass. A React directory with an index that the barrel does not export fails too. The one limit: a `data-slot` read from a variable has no literal to compare and is not seen. A mismatch is fixed in the component. It is never answered with an exception, so
-  `EXCEPTIONS` in the script stays empty until the owner decides otherwise.
+  alone. A React tree with no family is an error, never a pass. A React directory with an index that the barrel does not export fails too. A mismatch is fixed in the component. It is never answered with an exception, so
+  `EXCEPTIONS` in the script stays empty until the owner decides otherwise. **The check has three
+  limits, and a green run says nothing about them.** It compares colour utilities only, so a
+  removed ring width, offset, `ring-inset` or `opacity-50` passes. It compares per family and
+  not per part, so two branches swapped, or a `data-slot` dropped from one of two parts that
+  share its value, passes. And a `data-slot` read from a variable has no literal to compare and
+  is not seen. The converse also holds: a shared class string hoisted into a constant on one
+  side only fails the check although the rendered markup is equal.
 - **The label context does not meet the Vue key.** It is created once and kept on `globalThis`
   under `Symbol.for('noix.brix.ui-labels.react')`, for the reason invariant 7 gives. A Vue
   provider does not feed a React tree, on purpose (ADR 0020).
@@ -1215,8 +1228,13 @@ code:
   family's exact class strings and a comment naming it. The family's own commit swaps the
   markup for the component.
 - **The reference is on port 5180**, beside the Vue playground on its own port, so the two can
-  run together and be compared. Its instrument measures the resting page only: no open, hover
-  or focus state is driven yet, so a family that needs one has to bring that first.
+  run together and be compared. Its instrument reads the resting page. The open
+  states a page declares have a switch of their own, and it is not `?dev`: `?dev` only puts
+  the panel on the page, and with it alone every declared state stays closed and the panel says
+  which it left unmeasured. The states are driven after the panel's button ("Measure N declared
+  states") is pressed, which keeps the choice in `sessionStorage` under the key in
+  `apps/playground/src/lib/openStatesState.ts`, shared with the Vue page. A hover or
+  a focus state beyond those is not driven, so a family that needs one has to bring that first.
 
 ## House rules
 

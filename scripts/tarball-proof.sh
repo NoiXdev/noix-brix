@@ -69,11 +69,12 @@
 #
 # A FOURTH application is the one the React package rests on: Vite with `@vitejs/plugin-react`
 # and `@tailwindcss/vite` and NOTHING else, installing the four tarballs with `react`,
-# `react-dom` and `typescript`. It renders `Badge` and `Button` inside `UiLabelsProvider` and
-# must build with no further configuration (no `optimizeDeps`, no `ssr.noExternal`, no plugin `include`): the
+# `react-dom` and `typescript`. It renders `Badge`, `Button` and an `Input` inside a `FormField`, within
+# `UiLabelsProvider`, and must build with no further configuration (no `optimizeDeps`, no `ssr.noExternal`, no plugin `include`): the
 # package ships `.tsx` source out of `node_modules`, and whether a stranger's bundler compiles
 # it unaided is exactly what this build answers. It asserts the emitted CSS holds a utility only
-# the Badge source writes and one only the Button source writes, and that the emitted JavaScript holds no `vue`.
+# the Badge source writes, one only the Button source writes and one each only the `FormField` and
+# `Input` sources write, that the bundle carries both of those two, and that the emitted JavaScript holds no `vue`.
 #
 # A FIFTH installs `@noix-dev/brix-core` alone, with no framework plugin, asserts that neither
 # `vue` nor `react` is in the install, and imports `mergeUiLabels`, `toast` and `applyThemeName`
@@ -755,9 +756,11 @@ cat >"$REACT_APP/src/styles.css" <<'CSS'
 @import '@noix-dev/brix-react/styles.css';
 CSS
 
+# The page also renders an `Input` inside a `FormField` (the caps label variant), so the bundle
+# and the CSS can be asserted to carry both families, not only the first two.
 # Plain `.jsx` on purpose: the only `.tsx` in this application is what arrived in the tarball.
 cat >"$REACT_APP/src/main.jsx" <<'JS'
-import { Badge, Button, UiLabelsProvider, useUiLabels } from '@noix-dev/brix-react';
+import { Badge, Button, FormField, Input, UiLabelsProvider, useUiLabels } from '@noix-dev/brix-react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
@@ -773,6 +776,9 @@ createRoot(document.getElementById('app')).render(
         <Button variant="brand" size="xl">
             Sign in
         </Button>
+        <FormField label="Name" labelVariant="caps" note="As on the invoice">
+            {({ id, describedBy }) => <Input id={id} aria-describedby={describedBy} />}
+        </FormField>
     </UiLabelsProvider>,
 );
 JS
@@ -788,16 +794,37 @@ REACT_CSS_FILES=("$REACT_APP"/dist/assets/*.css)
 REACT_JS_FILES=("$REACT_APP"/dist/assets/*.js)
 [ -e "${REACT_JS_FILES[0]}" ] || fail "the react build emitted no JavaScript"
 
-# `text-[10.5px]` is the Badge's own size, written in `components/badge/index.ts` and in no
-# other file this application can see: not in the tokens, not in this application's own files.
-# It is an arbitrary value, so it is emitted only when Tailwind scanned the package's source,
-# which makes it the witness for `@source './components'` arriving through the one stylesheet.
-grep -qF 'text-\[10\.5px\]' "${REACT_CSS_FILES[@]}" ||
+# `bg-gray-100` is the Badge's `gray` tone, written in `components/badge/index.ts` and in no
+# other file this application can see: not in the tokens, not in the other families, not in this
+# application's own files (which render the neutral and teal tones, never `gray`). Tailwind emits
+# a utility only when it scanned a file that writes it, which makes it the witness for
+# `@source './components'` arriving through the one stylesheet. (`text-[10.5px]` would not do:
+# `Keycap` and `FormField` write it too.)
+grep -qF 'bg-gray-100' "${REACT_CSS_FILES[@]}" ||
     fail "built CSS has no badge utility: Tailwind did not compile the react package's classes"
-# The same witness for the Button: `text-[15px]` is the `xl` size, written in
-# `components/button/index.ts` and nowhere this application can see, and the page renders it.
-grep -qF 'text-\[15px\]' "${REACT_CSS_FILES[@]}" ||
+# The same witness for the Button: `rounded-[min(var(--radius-md),10px)]` is written in
+# `components/button/index.ts` and in no other file of the react package, and it is an arbitrary
+# value, so its declaration reaches the CSS only when Tailwind scanned that file. The Vue
+# application's `group/button` does not serve here: this application renders nothing that
+# compiles a rule naming it. (`text-[15px]` would not do either: `Input` writes it too.)
+grep -qF 'min(var(--radius-md),10px)' "${REACT_CSS_FILES[@]}" ||
     fail "built CSS has no button utility: Tailwind did not compile the react package's button classes"
+# The same witness for `FormField` and `Input`, which the page renders together. `tracking-[0.1em]`
+# is the caps label's own class, written in `components/form-field/FormField.tsx` and nowhere this
+# application can see; `file:h-6` is written only in `components/input/Input.tsx`. Each is an
+# arbitrary or variant utility, emitted only when Tailwind scanned the package's source.
+grep -qF 'tracking-\[0\.1em\]' "${REACT_CSS_FILES[@]}" ||
+    fail "built CSS has no form-field utility: Tailwind did not compile the react package's form-field classes"
+grep -qF 'file\:h-6' "${REACT_CSS_FILES[@]}" ||
+    fail "built CSS has no input utility: Tailwind did not compile the react package's input classes"
+# The components themselves are in the bundle, not only their classes. Bare values, as in the
+# rest of this script, because the shape around a literal is the minifier's to choose:
+# `form-field` is FormField's own `data-slot` value, and `file:inline-flex` is written only in
+# `components/input/Input.tsx` (verified: no other source file under `packages/react/src`).
+grep -qF 'form-field' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry FormField"
+grep -qF 'file:inline-flex' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry Input"
 # The framework-free claim, from the other end: nothing of Vue is in a React application at
 # all. The evidence is the INSTALL, as in section 9, because a minified bundle can hold a real
 # Vue runtime and still not contain the lowercase string (the header says as much of bundles).
@@ -890,7 +917,7 @@ echo "     The same again for both editor families and all eight editor packages
 echo "     makes ADR 0014's invariant proven for them rather than declared."
 echo "     The date library itself is installed there, via reka-ui, so for it only the graph speaks."
 echo "  4. a fourth installs the four tarballs into a Vite application with the React plugin and"
-echo "     Tailwind's alone and renders a Badge and a Button inside the label provider (PROVES: the shipped .tsx"
+echo "     Tailwind's alone and renders a Badge, a Button and an Input inside a FormField inside the label provider (PROVES: the shipped .tsx"
 echo "     compiles in a stranger's toolchain with no further configuration, the package's @source"
 echo "     reaches the emitted CSS, and no Vue reaches a React bundle)."
 echo "  5. a fifth installs @noix-dev/brix-core alone with no framework plugin, asserts neither vue"

@@ -31,6 +31,8 @@ compile to nothing and the build stays green.
 
 ## Component families
 
+Prop types are not exported by name; take them with `ComponentProps<typeof Combobox>`.
+
 <!-- The first code span of each bullet is a family, in PascalCase. `src/entry.test.ts` reads
      this list and requires it to equal the families of the reference application's facts. -->
 

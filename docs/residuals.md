@@ -165,8 +165,9 @@ run before guessing.
 
 ## The React slice
 
-Left open by the first React slice (`074579e..3b0030b`). Every anchor in this section was
-verified against the tree on 2026-12-05; the sections above keep their own date.
+Left open by the first two React slices (`074579e..3b0030b`, then `ab4b34b..4e13206`, the form
+fields, and the fix wave after it). Every anchor in this section was verified against the tree on 2026-12-06; the sections
+above keep their own date.
 
 ### Server rendering is not promised
 
@@ -193,8 +194,9 @@ events (`apps/playground/src/lib/pointerHighlightState.ts:21`). Two things are s
 A CSS `:hover` rule cannot be set by a dispatched event, which `pointerHighlight.ts:33` says for
 the Vue side and which is just as true for React. And a `:focus-visible` ring needs a real
 keyboard path, so no walk draws it. Both are figures taken by hand until a driver for them
-exists. No React family declares an open state yet, so the React walk's driving has been
-exercised only by a test page (`apps/playground-react/src/components/FamilyPage.test.tsx`).
+exists. The React walk's driving is exercised by a test page
+(`apps/playground-react/src/components/FamilyPage.test.tsx`) and by two real pages that declare
+open states (`views/ComboboxView.tsx:67`, `views/SearchSelectView.tsx:105`).
 
 **Repair:** none planned for hover, which needs real pointer input. For focus, a walk step that
 presses Tab in a document that has focus, which a hidden browser pane does not give.
@@ -206,8 +208,79 @@ else records the list, on purpose.
 
 ### Smaller things the slice knowingly deferred
 
+- **`Label`'s handler and ref are typed for a `label` element, and the `as="span"` it also draws
+  is not.** `packages/react/src/components/label/Label.tsx:4-7` types the props as
+  `ComponentPropsWithRef<'label'>` and the mouse handler on `MouseEvent<HTMLLabelElement>`, so a
+  consumer who passes `as="span"` gets a ref and an event typed for an element it is not.
+  **Repair:** a polymorphic prop type keyed on `as`, or drop `as` for a wrapper that names the tag.
+- **`useControllableState` turns uncontrolled when `value` becomes `undefined`.**
+  `packages/react/src/lib/useControllableState.ts:25`: `controlled` is `value !== undefined`, so
+  a parent that passes `undefined` for one render (an unloaded record, say) switches the control
+  to its own state, which is the default value and not what the parent last passed. **Repair:** latch the mode on the first render and warn on a switch, or document
+  `null` as the way to say "no value yet".
+- **The icon path data is pinned by nothing.** `packages/react/src/components/icon/*Icon.tsx`
+  draws each glyph from literal path data, and `Icon.test.tsx` checks that each renders and
+  carries the shared svg attributes, not what it draws. A path edited by accident changes a
+  shipped glyph in no test. **Repair:** a snapshot of each `d` attribute, accepted once.
+- **`form-field/` has no `types.ts`, unlike the Vue family.**
+  `packages/react/src/components/form-field/index.ts:2` re-exports the label variant type from
+  `FormField.tsx`, where `packages/vue/src/components/form-field/` keeps it in `types.ts` beside
+  `index.ts`. The parity check does not look at file layout, so nothing notices the difference.
+  **Repair:** move the type, when a second family needs the same shape for the sake of symmetry.
+- **No gate checks that the barrel re-exports a family's types.**
+  `packages/react/src/index.ts:20-21` re-exports `FormFieldLabelVariant` by hand, and
+  `parity:check` compares exported names but reads value exports; a family whose type export is
+  dropped from the barrel passes every gate and breaks a consumer's import. **Repair:** have the
+  parity script, or an `entry.test.ts` case, list each family index's type exports and require
+  the barrel to carry them.
+- **An `open()` that outlives the state deadline can open late and be read under the next
+  state's name.** `apps/playground-react/src/lib/contrastWalk.ts:529` races `state.open()`
+  against `STATE_DEADLINE_MS` (`withDeadline`, line 231); when the deadline wins the state is
+  reported as not opened and closed, but the abandoned `open()` is not cancelled, so a surface it opens afterwards is on the page while
+  the next state is read, and is printed under that state's name. The Vue page shares the shape
+  (`apps/playground/src/components/FamilyPage.vue:495`, the same loop). **Repair:** a state's
+  `open()` takes an abort signal and must not open after it fires, or the walk closes every
+  surface it did not see before moving on.
+- **The Combobox open state presses ArrowDown before the pointer highlight, so the refusal
+  cannot fire there.** `apps/playground-react/src/views/ComboboxView.tsx:70-76` and the Vue page
+  (`apps/playground/src/views/ComboboxView.vue:88-90`) open the list with a key, and the key has
+  already highlighted a row by the time `pointerHighlight` runs, so a pointer that failed to
+  light a row would still read as one. The refusal exists for exactly that case.
+  **Repair:** open with a click, or clear the highlight before the pointer moves, and add a
+  case that the state refuses when the pointer lights nothing.
+- **The three limits of `parity:check` are recorded and not closed.** It compares colour
+  utilities only (a removed ring width, offset, `ring-inset` or `opacity-50` passes), per family
+  and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that
+  share its value, passes), and sees no `data-slot` read from a variable; a class string hoisted
+  into a shared constant on one side only fails although the render is equal. They are written
+  in CLAUDE.md's "For React contributors"; the script's own comment names only the third.
+  **Repair:** a next-slice gate task: compare every utility class, key the signature by part
+  (the element that carries a slot), and resolve a constant before comparing.
+- **`Label` has no `asChild`.** `packages/react/src/components/label/Label.tsx:9` takes `as`
+  where the Vue twin's primitive also accepts `asChild`. A consumer that draws the label as its
+  own element has to name the tag. **Repair:** accept `asChild` through `Slot` once a caller needs
+  it; until then the difference is a prop the React page never sets.
+- **`Slot` and Vue differ on which side wins a prop.** `packages/react/src/lib/Slot.tsx:67-96`
+  lets the slot's value override the child's for every prop except `className`, `style`, handlers
+  and `ref`. Whether that matches the Vue primitive for each of them is the owner's call and the
+  slice did not touch it. **Repair:** the owner states the rule; a case per prop kind pins it.
+- **Prop types are not exported.** The barrel (`packages/react/src/index.ts`) exports a family's
+  component and its variant types, not `InputProps`, `ComboboxProps` and the rest, so a consumer
+  writes `ComponentProps<typeof Combobox>`; the README says so. **Repair:** export them, which
+  adds API surface the Vue package does not mirror one for one.
+- **The React walk's driver lock resets on a hot reload.** `apps/playground-react/src/lib/contrastWalk.ts:257`
+  is a module-level promise, so a reload of the module gives a new, resolved one and two walks
+  can overlap for a moment. Development only: a built page loads the module once. **Repair:**
+  none worth making; keep the lock on `globalThis` if it ever bites.
+- **The React `SearchSelect` has no counterpart of the Vue term reset.**
+  `packages/vue/src/components/search-select/SearchSelect.vue:414` watches `modelValue` and clears
+  `term` when the list is closed. The React component has no such effect. Both controls already
+  clear the term when the list opens (`SearchSelect.vue:209`, `SearchSelect.tsx:273`) and when it
+  closes (`SearchSelect.vue:227`, `SearchSelect.tsx:284`), and the search field is drawn only
+  while open, so no path was found that shows a stale term. **Repair:** confirm that by a case
+  that changes `value` on a closed list, then either drop the Vue watch or port it.
 - **`Slot` throws on a child that is not an element.**
-  `packages/react/src/lib/Slot.tsx:65` reads `children.props` without looking at what it holds,
+  `packages/react/src/lib/Slot.tsx:68` reads `children.props` without looking at what it holds,
   so a string or a number fails with a property error. **Repair:** guard `children` with
   `isValidElement`.
 - **`useControllableState` writes its latest-value ref in an effect, and fires on a same-value
@@ -230,7 +303,8 @@ else records the list, on purpose.
 - **The Vue headline counts a refused state among the states it read, and re-reads a leftover
   surface.** `apps/playground/src/components/FamilyPage.vue:294` takes the scope from the number
   of driven states, so a state whose `open()` threw or opened nothing is still counted in "over the
-  resting page and N declared states". `FamilyPage.vue:518` reads every element beside the page
+  resting page and N declared states". `FamilyPage.vue:493` takes the elements already on the page and uses them only to refuse a state that
+  added nothing; the reading itself (`readEach(opened, …)`) covers every element beside the page
   under the current state, including a surface a previous state's throwing `close()` left up, which
   is then printed under the wrong state's name. The React walk counts only the states it read
   ("K not read") and skips body-level elements that were present before the state opened.
@@ -245,7 +319,7 @@ else records the list, on purpose.
 - **`BadgeProps` omits the span's `color` attribute without saying why.**
   `packages/react/src/components/badge/Badge.tsx:5`. **Repair:** one comment naming the reason.
 - **`Button` with `asChild` ignores `as`, and `disabled` on a non-button element blocks
-  nothing.** `packages/react/src/components/button/Button.tsx:29-42`. The Vue component blocks
+  nothing.** `packages/react/src/components/button/Button.tsx:29-43`. The Vue component blocks
   nothing on the second either: `packages/vue/src/components/button/Button.vue` hands every
   attribute to reka-ui's `Primitive`, which only adds `aria-disabled` on a plain non-form tag. **Repair:** state both in the docblock, or make `as` and `asChild` a
   union that cannot be passed together.
@@ -268,12 +342,12 @@ else records the list, on purpose.
   `scripts/component-test-check.mjs:108`: several components in one file need one suite
   between them. **Repair:** `react/no-multi-comp` for `packages/react`.
 - **The React proof application is plain `.jsx`.**
-  `scripts/tarball-proof.sh:759`, on purpose, so the shipped `.tsx` is the only TypeScript in
+  `scripts/tarball-proof.sh:762`, on purpose, so the shipped `.tsx` is the only TypeScript in
   it; but nothing type-checks that `.tsx` under a consumer's tsconfig. **Repair:** a `.tsx` entry
   and a `tsc --noEmit` step in the proof application.
 - **The framework-free proof application carries no `pnpm.overrides`.**
-  `scripts/tarball-proof.sh:828`, where the other two applications pin core and tokens to the
-  tarballs (lines 192 and 734). Fine while core has no dependencies. **Repair:** add them the
+  `scripts/tarball-proof.sh:846`, where the other two applications pin core and tokens to the
+  tarballs (lines 193 and 735). Fine while core has no dependencies. **Repair:** add them the
   day it gains one.
 - **The keycap page's test does not assert the family it names.**
   `apps/playground-react/src/views/KeycapView.test.tsx:8` only proves the family is one the
