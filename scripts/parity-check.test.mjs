@@ -1,69 +1,270 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EXCEPTIONS, parity, parityCheck } from './parity-check.mjs';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 
+const sig = (tokens = [], slots = [], exports = []) => ({ tokens, slots, exports });
+
 describe('parity', () => {
     it('treats a family not ported yet as progress, not a failure', () => {
-        const r = parity({ badge: { roles: 4, fixed: 10 }, card: { roles: 2, fixed: 0 } }, {}, {});
+        const r = parity({ badge: sig(), card: sig() }, { other: sig() }, {});
         assert.deepEqual(r.missing, ['badge', 'card']);
-        assert.deepEqual(r.unknown, []);
         assert.deepEqual(r.mismatched, []);
+        assert.deepEqual(r.stale, []);
     });
 
-    it('fails a ported family with a different role count', () => {
+    it('fails a swapped role with equal counts and names both tokens', () => {
         const r = parity(
-            { badge: { roles: 4, fixed: 10 } },
-            { badge: { roles: 3, fixed: 10 } },
+            { badge: sig(['bg-primary', 'text-muted']) },
+            { badge: sig(['bg-primary', 'text-card']) },
             {},
         );
-        assert.deepEqual(r.missing, []);
-        assert.deepEqual(r.mismatched, [{ family: 'badge', field: 'roles', vue: 4, react: 3 }]);
+        assert.deepEqual(r.mismatched, [
+            { family: 'badge', field: 'tokens', onlyVue: ['text-muted'], onlyReact: ['text-card'] },
+        ]);
     });
 
-    it('fails a ported family with a different fixed count', () => {
-        const r = parity({ badge: { roles: 4, fixed: 10 } }, { badge: { roles: 4, fixed: 9 } }, {});
-        assert.deepEqual(r.mismatched, [{ family: 'badge', field: 'fixed', vue: 10, react: 9 }]);
-    });
-
-    it('passes a ported family whose counts agree', () => {
+    it('fails an opacity suffix that differs', () => {
         const r = parity(
-            { badge: { roles: 4, fixed: 10 } },
-            { badge: { roles: 4, fixed: 10 } },
+            { button: sig(['hover:bg-primary/20']) },
+            { button: sig(['hover:bg-primary/30']) },
             {},
         );
-        assert.deepEqual(r, { missing: [], unknown: [], mismatched: [] });
+        assert.deepEqual(r.mismatched[0].onlyVue, ['hover:bg-primary/20']);
+        assert.deepEqual(r.mismatched[0].onlyReact, ['hover:bg-primary/30']);
+    });
+
+    it('counts a repeated token as many times as it is written', () => {
+        const r = parity(
+            { badge: sig(['bg-primary', 'bg-primary']) },
+            { badge: sig(['bg-primary']) },
+            {},
+        );
+        assert.deepEqual(r.mismatched[0].onlyVue, ['bg-primary']);
+        assert.deepEqual(r.mismatched[0].onlyReact, []);
+    });
+
+    it('fails a missing data-slot and a missing exported name', () => {
+        const r = parity(
+            { card: sig([], ['card', 'card-title'], ['Card', 'CardTitle']) },
+            { card: sig([], ['card'], ['Card']) },
+            {},
+        );
+        assert.deepEqual(
+            r.mismatched.map((m) => [m.field, m.onlyVue, m.onlyReact]),
+            [
+                ['slots', ['card-title'], []],
+                ['exports', ['CardTitle'], []],
+            ],
+        );
+    });
+
+    it('passes the same tokens in a different order', () => {
+        const r = parity(
+            { badge: sig(['a', 'b'], ['x', 'y'], ['P', 'Q']) },
+            { badge: sig(['b', 'a'], ['y', 'x'], ['Q', 'P']) },
+            {},
+        );
+        assert.deepEqual(r, { missing: [], unknown: [], mismatched: [], stale: [] });
     });
 
     it('calls a React family with no Vue twin unknown', () => {
-        assert.deepEqual(parity({}, { gadget: { roles: 0, fixed: 0 } }, {}).unknown, ['gadget']);
+        assert.deepEqual(parity({ a: sig() }, { gadget: sig() }, {}).unknown, ['gadget']);
     });
 
     it('lets a pinned exception silence exactly its field', () => {
-        const vue = { badge: { roles: 4, fixed: 10 } };
-        const react = { badge: { roles: 3, fixed: 9 } };
-        const r = parity(vue, react, { badge: { field: 'fixed', why: 'a reason' } });
-        assert.deepEqual(r.mismatched, [{ family: 'badge', field: 'roles', vue: 4, react: 3 }]);
+        const vue = { badge: sig(['a'], ['s']) };
+        const react = { badge: sig(['b'], ['t']) };
+        const r = parity(vue, react, { badge: { field: 'slots', why: 'a reason' } });
+        assert.deepEqual(
+            r.mismatched.map((m) => m.field),
+            ['tokens'],
+        );
+        assert.deepEqual(r.stale, []);
     });
 
-    it('reports the family in alphabetical order, roles before fixed', () => {
-        const vue = { b: { roles: 1, fixed: 1 }, a: { roles: 1, fixed: 1 } };
-        const react = { b: { roles: 2, fixed: 2 }, a: { roles: 2, fixed: 2 } };
-        const r = parity(vue, react, {});
+    it('reports an exception for a family that matches anyway as stale', () => {
+        const r = parity(
+            { badge: sig(['a']) },
+            { badge: sig(['a']) },
+            { badge: { field: 'tokens', why: 'a reason' } },
+        );
+        assert.deepEqual(r.stale, ['badge']);
+    });
+
+    it('reports an exception for a family that does not exist as stale', () => {
+        const r = parity(
+            { badge: sig() },
+            { badge: sig() },
+            { ghost: { field: 'tokens', why: 'a reason' } },
+        );
+        assert.deepEqual(r.stale, ['ghost']);
+    });
+
+    it('reports the families alphabetically, fields in the order tokens, slots, exports', () => {
+        const vue = { b: sig(['x'], ['x'], ['x']), a: sig(['x'], ['x'], ['x']) };
+        const react = { b: sig(), a: sig() };
         assert.deepEqual(
-            r.mismatched.map((m) => `${m.family}.${m.field}`),
-            ['a.roles', 'a.fixed', 'b.roles', 'b.fixed'],
+            parity(vue, react, {}).mismatched.map((m) => `${m.family}.${m.field}`),
+            ['a.tokens', 'a.slots', 'a.exports', 'b.tokens', 'b.slots', 'b.exports'],
         );
     });
 });
 
+describe('parityCheck, over a throwaway tree', () => {
+    const tokens = {
+        'packages/tokens/src/index.css':
+            '@theme inline {\n    --color-primary: var(--primary);\n}\n',
+    };
+    const vue = {
+        'packages/vue/src/index.ts': "export { Chip } from './components/chip';\n",
+        'packages/vue/src/components/chip/index.ts':
+            "export { default as Chip } from './Chip.vue';\n",
+        'packages/vue/src/components/chip/Chip.vue':
+            '<template><i data-slot="chip" class="bg-primary" /></template>\n',
+    };
+    const react = (extra = '') => ({
+        'packages/react/src/index.ts': "export { Chip } from './components/chip';\n",
+        'packages/react/src/components/chip/index.ts': "export { Chip } from './Chip';\n",
+        'packages/react/src/components/chip/Chip.tsx': `export const Chip = () => <i data-slot="chip" className="bg-primary ${extra}" />;\n`,
+    });
+    function tree(files) {
+        const root = mkdtempSync(join(tmpdir(), 'parity-check-'));
+        for (const [path, contents] of Object.entries(files)) {
+            const full = resolve(root, path);
+            mkdirSync(dirname(full), { recursive: true });
+            writeFileSync(full, contents);
+        }
+        return root;
+    }
+
+    it('passes twins that agree', () => {
+        const r = parityCheck(tree({ ...tokens, ...vue, ...react() }), {});
+        assert.deepEqual(r, {
+            missing: [],
+            unknown: [],
+            mismatched: [],
+            stale: [],
+            unexported: [],
+        });
+    });
+
+    it('fails an extra token on the React side', () => {
+        const r = parityCheck(tree({ ...tokens, ...vue, ...react('bg-white') }), {});
+        assert.deepEqual(r.mismatched[0].onlyReact, ['bg-white']);
+    });
+
+    it('fails a role swapped inside an arbitrary value', () => {
+        const withArbitrary = (role) => ({
+            ...react(),
+            'packages/react/src/components/chip/Chip.tsx': `export const Chip = () => <i data-slot="chip" className="bg-primary bg-[var(--${role})] shadow-[0_1px_color-mix(in_srgb,var(--${role})_50%,transparent)]" />;\n`,
+        });
+        const base = {
+            ...tokens,
+            ...vue,
+            'packages/vue/src/components/chip/Chip.vue':
+                '<template><i data-slot="chip" class="bg-primary bg-[var(--primary)] shadow-[0_1px_color-mix(in_srgb,var(--primary)_50%,transparent)]" /></template>\n',
+        };
+        assert.deepEqual(
+            parityCheck(tree({ ...base, ...withArbitrary('primary') }), {}).mismatched,
+            [],
+        );
+        const r = parityCheck(tree({ ...base, ...withArbitrary('card') }), {});
+        assert.deepEqual(r.mismatched[0].field, 'tokens');
+        assert.deepEqual(r.mismatched[0].onlyVue, [
+            'bg-[var(--primary)]',
+            'shadow-[0_1px_color-mix(in_srgb,var(--primary)_50%,transparent)]',
+        ]);
+    });
+
+    it('compares string literals inside a data-slot expression', () => {
+        const slots = (a, b) => ({
+            ...react(),
+            'packages/react/src/components/chip/Chip.tsx': `export const Chip = ({ on }) => <i data-slot={on ? '${a}' : '${b}'} className="bg-primary" />;\n`,
+        });
+        const base = {
+            ...tokens,
+            ...vue,
+            'packages/vue/src/components/chip/Chip.vue':
+                '<template><i :data-slot="on ? \'one\' : \'two\'" class="bg-primary" /></template>\n',
+        };
+        assert.deepEqual(parityCheck(tree({ ...base, ...slots('one', 'two') }), {}).mismatched, []);
+        const r = parityCheck(tree({ ...base, ...slots('one', 'three') }), {});
+        assert.deepEqual(r.mismatched[0].onlyVue, ['two']);
+        assert.deepEqual(r.mismatched[0].onlyReact, ['three']);
+    });
+
+    it('does not see a data-slot read from a variable (the stated limit)', () => {
+        const r = parityCheck(
+            tree({
+                ...tokens,
+                ...vue,
+                'packages/react/src/index.ts': "export { Chip } from './components/chip';\n",
+                'packages/react/src/components/chip/index.ts': "export { Chip } from './Chip';\n",
+                'packages/react/src/components/chip/Chip.tsx':
+                    'export const Chip = ({ slot }) => <i data-slot={slot} className="bg-primary" />;\n',
+            }),
+            {},
+        );
+        assert.deepEqual(r.mismatched[0].onlyVue, ['chip']);
+    });
+
+    it('ignores files that are not source in a signature', () => {
+        const r = parityCheck(
+            tree({
+                ...tokens,
+                ...vue,
+                ...react(),
+                'packages/react/src/components/chip/Chip.md': 'bg-white data-slot="x"\n',
+                'packages/vue/src/components/chip/notes.snap': 'bg-black\n',
+            }),
+            {},
+        );
+        assert.deepEqual(r.mismatched, []);
+    });
+
+    it('fails a React directory with no Vue twin and no reach, but not one internal on both sides', () => {
+        const stray = {
+            'packages/react/src/components/widget/index.ts': 'export const widget = 1;\n',
+        };
+        const internal = {
+            'packages/react/src/components/icon/index.ts': 'export const icon = 1;\n',
+            'packages/vue/src/components/icon/index.ts': 'export const icon = 1;\n',
+        };
+        const r = parityCheck(tree({ ...tokens, ...vue, ...react(), ...stray, ...internal }), {});
+        assert.deepEqual(r.unknown, ['widget']);
+        assert.deepEqual(r.unexported, []);
+    });
+
+    it('fails a ported directory the React barrel does not export, and says so', () => {
+        const files = { ...tokens, ...vue, ...react() };
+        files['packages/react/src/components/other/index.ts'] = 'export const o = 1;\n';
+        files['packages/react/src/components/other/Other.tsx'] = 'export const o = 1;\n';
+        files['packages/vue/src/index.ts'] =
+            "export { Chip } from './components/chip';\nexport { Other } from './components/other';\n";
+        files['packages/vue/src/components/other/index.ts'] = 'export const Other = 1;\n';
+        const r = parityCheck(tree(files), {});
+        assert.deepEqual(r.unexported, ['other']);
+        assert.deepEqual(r.unknown, []);
+    });
+
+    it('fails an empty React tree instead of passing it', () => {
+        const root = tree({ ...tokens, ...vue, 'packages/react/src/index.ts': 'export {};\n' });
+        assert.throws(() => parityCheck(root, {}), /no famil/i);
+    });
+});
+
 describe('parityCheck, over this repository', () => {
-    it('holds as the facts files stand', () => {
+    it('holds as the trees stand', () => {
         const r = parityCheck(repoRoot);
         assert.deepEqual(r.unknown, []);
         assert.deepEqual(r.mismatched, []);
+        assert.deepEqual(r.stale, []);
     });
 
     it('has no exceptions, pinned by name', () => {

@@ -1192,7 +1192,8 @@ same hole from the other side: with it off there is no walk whose result could g
 ## For React contributors
 
 `packages/react` ports the Vue families one at a time; `pnpm parity:check` says which are done
-and fails on a ported family that differs from its Vue original. What is not visible from the
+and fails on a ported family that differs from its Vue original, in what a port cannot change: the
+colour utilities as written, the `data-slot` values and the exported names. What is not visible from the
 code:
 
 - **The prop translation is fixed**, so a consumer who knows one package can read the other.
@@ -1201,8 +1202,9 @@ code:
   named slot is a prop that takes a node or a render function. Fallthrough attributes are DOM props, and `className`
   lands on the same element the Vue class does.
 - **Class strings are restated, never shared.** The two packages hold their own copy of each
-  string, and `parity:check` holds the role count and the fixed-colour count of each family
-  equal. A mismatch is fixed in the component. It is never answered with an exception, so
+  string, and `parity:check` holds each family's colour utilities (variants and opacity suffix
+  kept, a multiset), `data-slot` values and exported names equal, naming what each side has
+  alone. A React tree with no family is an error, never a pass. A React directory with an index that the barrel does not export fails too. The one limit: a `data-slot` read from a variable has no literal to compare and is not seen. A mismatch is fixed in the component. It is never answered with an exception, so
   `EXCEPTIONS` in the script stays empty until the owner decides otherwise.
 - **The label context does not meet the Vue key.** It is created once and kept on `globalThis`
   under `Symbol.for('noix.brix.ui-labels.react')`, for the reason invariant 7 gives. A Vue
@@ -1275,7 +1277,7 @@ pnpm scrub:check      # the denylist, over contents and file names
 pnpm components:check # every component has a test
 pnpm commits:check    # Conventional Commits over what a push would send
 pnpm facts:check      # both playgrounds' generated facts bars, against the source
-pnpm parity:check     # every ported React family against its Vue family: roles and fixed colours
+pnpm parity:check     # every ported React family against its Vue family: colour utilities, slots, exports
 pnpm records:check    # the design records: token copies byte-identical, no unkeyed attribute write
 pnpm proof            # packs the four packages and builds strangers' applications from the tarballs, a React one and a framework-free one among them
 pnpm numbers:check    # the counted figures in this file and the spec, against the generated sources

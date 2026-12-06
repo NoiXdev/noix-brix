@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkFacts, familyFacts, renderFacts } from './family-facts.mjs';
+import { checkFacts, familyFacts, familySignatures, renderFacts } from './family-facts.mjs';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 
@@ -420,6 +420,20 @@ describe('familyFacts, colours inside arbitrary values and comments', () => {
     });
 });
 
+describe('familySignatures, over the committed tree', () => {
+    it('gives badge its slot, in both frameworks', () => {
+        for (const framework of ['vue', 'react']) {
+            assert.deepEqual(familySignatures(repoRoot, framework).badge.slots, ['badge']);
+        }
+    });
+
+    it('gives card the same exports in both frameworks', () => {
+        const vue = familySignatures(repoRoot, 'vue').card.exports;
+        assert.ok(vue.includes('Card') && vue.includes('cardTitleVariants'));
+        assert.deepEqual(familySignatures(repoRoot, 'react').card.exports, vue);
+    });
+});
+
 describe('familyFacts, over the React tree', () => {
     const REACT = 'packages/react/src';
     const roleTokens = {
@@ -451,9 +465,83 @@ describe('familyFacts, over the React tree', () => {
         assert.equal(facts.files, 4);
     });
 
-    it('accepts a React tree with no family yet, and yields nothing', () => {
+    it('refuses a React tree with no family: nothing found is not a pass', () => {
         const root = tree({ ...roleTokens, [`${REACT}/index.ts`]: 'export {};\n' });
-        assert.deepEqual(familyFacts(root, 'react'), {});
+        assert.throws(() => familyFacts(root, 'react'), /no famil/i);
+        assert.throws(() => familySignatures(root, 'react'), /no famil/i);
+    });
+
+    it('lists a family signature: tokens as written, slots, exported names', () => {
+        const sig = familySignatures(
+            tree({
+                ...reactTree,
+                [`${REACT}/components/chip/Chip.tsx`]: [
+                    'export const Chip = () => <i data-slot="chip" className="hover:bg-primary/20 bg-primary bg-white bg-primary" />;',
+                    "const edge = <b {...{ 'data-slot': 'chip-edge' }} className=\"dark:aria-invalid:text-primary-foreground/40 !bg-[#fff]\" />;",
+                    "const sel = 'in-[data-slot=\\'x\\'] bg-[var(--primary)]';",
+                    '',
+                ].join('\n'),
+                [`${REACT}/components/chip/index.ts`]: [
+                    "export { Chip } from './Chip';",
+                    "export type { ChipSize, Tone as ChipTone } from './types';",
+                    'export const chipVariants = {};',
+                    'export type ChipVariants = {};',
+                    "export { default as Other } from './Other.vue';",
+                    '',
+                ].join('\n'),
+            }),
+            'react',
+        );
+        assert.deepEqual(sig.chip.tokens, [
+            '!bg-[#fff]',
+            'bg-[var(--primary)]',
+            'bg-primary',
+            'bg-primary',
+            'bg-white',
+            'dark:aria-invalid:text-primary-foreground/40',
+            'hover:bg-primary/20',
+        ]);
+        assert.deepEqual(sig.chip.slots, ['chip', 'chip-edge']);
+        assert.deepEqual(sig.chip.exports, [
+            'Chip',
+            'ChipSize',
+            'ChipTone',
+            'ChipVariants',
+            'Other',
+            'chipVariants',
+        ]);
+    });
+
+    it('reads a const enum as its name and names the family when its index re-exports *', () => {
+        const base = {
+            ...reactTree,
+            [`${REACT}/components/chip/index.ts`]: 'export const enum Size { S }\n',
+        };
+        assert.deepEqual(familySignatures(tree(base), 'react').chip.exports, ['Size']);
+        const star = {
+            ...base,
+            [`${REACT}/components/chip/index.ts`]: "export * from './Chip';\n",
+        };
+        assert.throws(() => familySignatures(tree(star), 'react'), /chip: .*export \*/);
+    });
+
+    it('lists an arbitrary role value, with its variants, without changing the counts', () => {
+        const files = {
+            ...reactTree,
+            [`${REACT}/components/chip/Chip.tsx`]:
+                'export const Chip = () => <i className="dark:hover:bg-[var(--primary)]/50 text-[10px]" />;\n',
+        };
+        const root = tree(files);
+        assert.deepEqual(familySignatures(root, 'react').chip.tokens, [
+            'dark:hover:bg-[var(--primary)]/50',
+        ]);
+        assert.equal(familyFacts(root, 'react').chip.roles, 0);
+        assert.equal(familyFacts(root, 'react').chip.fixed, 0);
+    });
+
+    it('leaves test files out of a signature', () => {
+        const sig = familySignatures(tree(reactTree), 'react');
+        assert.deepEqual(sig.chip.tokens, ['bg-primary', 'text-primary-foreground']);
     });
 
     it('does not read the React tree for the Vue facts, nor the reverse', () => {

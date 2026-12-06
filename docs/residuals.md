@@ -168,20 +168,6 @@ run before guessing.
 Left open by the first React slice (`074579e..3b0030b`). Every anchor in this section was
 verified against the tree on 2026-12-05; the sections above keep their own date.
 
-### `parity:check` compares two counts per family and nothing else
-
-`scripts/parity-check.mjs:57-59` compares, per family, the role-utility count and the
-fixed-colour count, and finds `undefined` equal to `undefined`; an `EXCEPTIONS` entry for a
-family that no longer exists is not reported either (line 36). So a swapped role, a missing
-`data-slot`, a missing colourless part or any non-colour drift passes. And
-`scripts/family-facts.mjs:96` lets the React tree be empty (`mayBeEmpty: true`), so a walk that
-found no family reads as a clean pass.
-
-**Repair, and the first thing the next slice does before porting another family:** have
-`scripts/family-facts.mjs` emit per family the sorted multiset of role and fixed-colour tokens and
-the sorted set of `data-slot` values, and compare those; require both sides to hold a value, and
-report a stale exception; make an empty React tree an error.
-
 ### Server rendering is not promised
 
 The package is written and tested for the client: `packages/react/vitest.config.ts:11` sets the

@@ -15,9 +15,10 @@ import { format, resolveConfig } from 'prettier';
 // `apps/playground-react/src/facts.generated.json`). Everything below is the same for both:
 // what a family is, what a role is, how a class is tokenised. Only the paths, the package
 // names `deps` leaves out (`vue`; `react`, `react-dom`, and so on) and the suffixes that make a
-// file a test differ, and they live in one table, `FRAMEWORKS`. The React tree may hold no
-// family yet, and that is valid: its file is then `{}`. The Vue tree holding none is an error,
-// as it always was. `scripts/parity-check.mjs` compares the two files.
+// file a test differ, and they live in one table, `FRAMEWORKS`. A tree that holds no family
+// is an error for both frameworks: a walk that found nothing must not read as a pass.
+// `scripts/parity-check.mjs` compares the two trees through `familySignatures`, which is
+// built from the same walk but reads more than the counts below.
 //
 // WHICH DIRECTORIES ARE FAMILIES: a directory under `packages/<framework>/src/components/` is a
 // family exactly when the PUBLIC SURFACE reaches into it, by either of its two doors —
@@ -84,6 +85,7 @@ const FRAMEWORKS = {
         manifest: 'packages/vue/package.json',
         ignoredDeps: new Set(['vue']),
         testSuffixes: ['.test.ts'],
+        sourceSuffixes: ['.vue', '.ts'],
         mayBeEmpty: false,
     },
     react: {
@@ -93,7 +95,8 @@ const FRAMEWORKS = {
         manifest: 'packages/react/package.json',
         ignoredDeps: new Set(['react', 'react-dom']),
         testSuffixes: ['.test.ts', '.test.tsx'],
-        mayBeEmpty: true,
+        sourceSuffixes: ['.ts', '.tsx'],
+        mayBeEmpty: false,
     },
 };
 
@@ -171,6 +174,21 @@ function familyNames(root, config) {
         }
     }
     return [...names];
+}
+
+/**
+ * The families of one tree. A tree that yields none is an error for both frameworks: a walk
+ * that found nothing would otherwise read as a clean pass, and the one place that matters is
+ * the comparison of the two trees. `mayBeEmpty` lets a tree opt out; neither does today.
+ */
+function foundFamilies(root, config) {
+    const names = familyNames(root, config);
+    if (names.length === 0 && !config.mayBeEmpty) {
+        throw new Error(
+            `found no families: neither ${config.barrel} nor ${config.manifest}'s exports reach ./components/`,
+        );
+    }
+    return names;
 }
 
 /** The names `@theme inline` can turn into utilities. */
@@ -255,14 +273,30 @@ const ARBITRARY = new RegExp(`(?<![\\w-])(?:${COLOUR_PREFIXES.join('|')})-\\[([^
  */
 const withoutComments = (source) => stripComments(source).replace(/<!--[\s\S]*?-->/g, ' ');
 
-/** Count role and fixed-palette colour utilities in one source file. */
+/**
+ * Count role and fixed-palette colour utilities in one source file, and list each one as it is
+ * written (variants, `!` and opacity suffix kept) so a port can be compared token by token.
+ * @returns {{ roles: number, fixed: number, tokens: string[] }}
+ */
 function colourUtilities(raw, roles) {
     let role = 0;
     let fixed = 0;
+    const tokens = [];
     // Arbitrary values first: they hold spaces-free text with parentheses and commas the
-    // tokenizer below would tear apart, and they are the one place a literal hides.
-    const source = withoutComments(raw).replace(ARBITRARY, (_, value) => {
-        if (COLOUR_LITERAL.test(withoutThemedMixes(value))) fixed++;
+    // tokenizer below would tear apart, and they are the one place a literal hides. The word
+    // they sit in, variants and all, is what is listed.
+    const source = withoutComments(raw).replace(ARBITRARY, (match, value, offset, whole) => {
+        const literal = COLOUR_LITERAL.test(withoutThemedMixes(value));
+        if (literal) fixed++;
+        // The count above is what the facts files hold. The list below is wider: an arbitrary
+        // value that names a role (`bg-[var(--primary)]`, a themed `color-mix`) is a binding
+        // the port must keep, though it is neither a role utility nor a fixed colour.
+        if (literal || COLOUR_LITERAL.test(value) || value.includes('var(--')) {
+            const start = whole.slice(0, offset).search(/[^\s'"`]*$/);
+            const end = offset + match.length;
+            const tail = whole.slice(end).search(/[\s'"`]/);
+            tokens.push(whole.slice(start, tail === -1 ? whole.length : end + tail));
+        }
         return ' ';
     });
     for (const word of source.split(/[\s'"`<>{}(),;=]+/)) {
@@ -275,10 +309,15 @@ function colourUtilities(raw, roles) {
         const prefix = COLOUR_PREFIXES.find((p) => token.startsWith(`${p}-`));
         if (prefix === undefined) continue;
         const name = token.slice(prefix.length + 1);
-        if (roles.has(name)) role++;
-        else if (FIXED.test(name)) fixed++;
+        if (roles.has(name)) {
+            role++;
+            tokens.push(word);
+        } else if (FIXED.test(name)) {
+            fixed++;
+            tokens.push(word);
+        }
     }
-    return { roles: role, fixed };
+    return { roles: role, fixed, tokens };
 }
 
 /** Directories under `components/`, whether or not the public surface reaches them. */
@@ -332,13 +371,8 @@ function directoryFacts(dir, roles, config) {
  */
 export function familyFacts(root, framework = 'vue') {
     const config = framework_(framework);
-    const names = familyNames(root, config);
-    if (names.length === 0) {
-        if (config.mayBeEmpty) return {};
-        throw new Error(
-            `found no families: neither ${config.barrel} nor ${config.manifest}'s exports reach ./components/`,
-        );
-    }
+    const names = foundFamilies(root, config);
+    if (names.length === 0) return {};
     const roles = roleNames(root);
     const families = new Set(names);
     const internal = allDirectories(root, config).filter((name) => !families.has(name));
@@ -373,6 +407,125 @@ export function familyFacts(root, framework = 'vue') {
         };
     }
     return result;
+}
+
+/**
+ * The literal `data-slot` values of one source file: `data-slot="x"`, `:data-slot="'x'"`,
+ * `data-slot={'x'}` and an object key `'data-slot': 'x'`. A CSS selector (`[data-slot='x']`)
+ * is a reference to a slot, not a declaration of one, and is left out.
+ */
+function slotValues(source) {
+    const found = [];
+    const text = withoutComments(source);
+    for (const [, value] of text.matchAll(
+        /(?<!\[)data-slot['"]?\s*[=:]\s*[{"']*['"`]([\w-]+)['"`]/g,
+    )) {
+        found.push(value);
+    }
+    // An expression (`data-slot={a ? 'x' : 'y'}`, `:data-slot="a ? 'x' : 'y'"`): every string
+    // literal inside it. A name read from a variable has no literal and is not seen.
+    const literals = (expression) => {
+        for (const [, a, b] of expression.matchAll(/'([\w-]+)'|`([\w-]+)`/g)) found.push(a ?? b);
+    };
+    for (const [, expression] of text.matchAll(/(?:^|[\s:])data-slot\s*=\s*"([^"]*)"/g)) {
+        if (/^\s*[\w-]+\s*$/.test(expression)) continue;
+        literals(expression);
+    }
+    for (const at of text.matchAll(/(?<![\w-])data-slot\s*=\s*\{/g)) {
+        const open = at.index + at[0].length - 1;
+        let depth = 0;
+        let close = open;
+        for (; close < text.length; close++) {
+            if (text[close] === '{') depth++;
+            else if (text[close] === '}' && --depth === 0) break;
+        }
+        literals(text.slice(open + 1, close));
+    }
+    return found;
+}
+
+/**
+ * The names a family's `index.ts` exports, types included: `export const X`, `export type X`,
+ * `export { X }`, `export { default as X } from './X.vue'`, `export type { X } from`. The name
+ * is what a consumer imports, so `a as b` is `b`.
+ */
+function exportedNames(source, family) {
+    const text = stripComments(source);
+    if (/\bexport\s*\*/.test(text)) {
+        throw new Error(
+            `${family}: a family index may not \`export *\`: its names cannot be listed`,
+        );
+    }
+    const names = new Set();
+    for (const [, name] of text.matchAll(
+        /\bexport\s+(?:declare\s+)?(?:const\s+enum|const|let|var|function\*?|async\s+function|class|abstract\s+class|enum|interface|type)\s+([A-Za-z_$][\w$]*)/g,
+    )) {
+        names.add(name);
+    }
+    for (const [, list] of text.matchAll(/\bexport\s+(?:type\s+)?\{([^}]*)\}/g)) {
+        for (const item of list.split(',')) {
+            const name = item
+                .trim()
+                .replace(/^type\s+/, '')
+                .split(/\s+as\s+/)
+                .pop();
+            if (name !== '' && name !== 'default') names.add(name);
+        }
+    }
+    return [...names].sort();
+}
+
+/**
+ * What a port cannot change, per family: the colour utilities as written (a sorted multiset),
+ * the `data-slot` values (sorted, unique) and the names the family's `index.ts` exports. The
+ * counts the facts files hold are a coarser view of the same walk.
+ * @typedef {{ tokens: string[], slots: string[], exports: string[] }} Signature
+ * @param {string} root
+ * @param {'vue' | 'react'} framework
+ * @returns {Record<string, Signature>}
+ */
+export function familySignatures(root, framework) {
+    const config = framework_(framework);
+    const names = foundFamilies(root, config);
+    if (names.length === 0) return {};
+    const roles = roleNames(root);
+    const result = {};
+    for (const name of names.sort()) {
+        const dir = resolve(root, config.components, name);
+        const tokens = [];
+        const slots = new Set();
+        for (const file of files(dir)) {
+            if (config.testSuffixes.some((suffix) => file.endsWith(suffix))) continue;
+            if (!config.sourceSuffixes.some((suffix) => file.endsWith(suffix))) continue;
+            const text = read(file);
+            tokens.push(...colourUtilities(text, roles).tokens);
+            for (const slot of slotValues(text)) slots.add(slot);
+        }
+        const index = join(dir, 'index.ts');
+        result[name] = {
+            tokens: tokens.sort(),
+            slots: [...slots].sort(),
+            exports: existsSync(index) ? exportedNames(read(index), name) : [],
+        };
+    }
+    return result;
+}
+
+/**
+ * Directories with an `index.ts` that the public surface does not reach, and the names of
+ * every directory under `components/` (the internal ones included), so a caller can tell a
+ * forgotten export from a directory that is internal by design.
+ * @returns {{ unreached: string[], directories: string[] }}
+ */
+export function unreachedDirectories(root, framework) {
+    const config = framework_(framework);
+    const families = new Set(familyNames(root, config));
+    const directories = allDirectories(root, config).sort();
+    const unreached = directories.filter(
+        (name) =>
+            !families.has(name) && existsSync(resolve(root, config.components, name, 'index.ts')),
+    );
+    return { unreached, directories };
 }
 
 const sortKeys = (value) =>
