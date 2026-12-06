@@ -146,6 +146,13 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   opens an empty panel. `children` is the row's content, `kebabIcon` replaces the `⋮`, and the
   kebab is named by `menuLabel` (default: the contract's `moreActions`) and opens on the press of
   the pointer. Opening one row's menu closes any other's, and a scroll outside the panel closes it.
+- `UserMenu`: the person's account at the edge of the shell. A round avatar opens a panel with the
+  identity (`name`, a quiet `secondary` line, an `image`, or initials drawn from the name), the
+  `items` (an `id`, a `label`, an optional `hint` and `disabled`) and, set apart behind a
+  separator, the `leave` row in the destructive ink. `onSelect` is called with the id of the row
+  chosen; a disabled row reports nothing, and with no items the panel is the identity and the
+  leaving row. `onOpenChange` reports opening and closing. The avatar opens on the press of the
+  pointer, the menu is not modal, and `className` and attributes land on the avatar's button.
 - `Select`, with `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectItemText`,
   `SelectGroup`, `SelectLabel`, `SelectSeparator`, `SelectScrollUpButton` and
   `SelectScrollDownButton`: pick one option from a list that opens under the field. `value`,

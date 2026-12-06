@@ -52,6 +52,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/textarea', family: 'textarea' },
     { path: '/toast', family: 'toast' },
     { path: '/update-notice', family: 'update-notice' },
+    { path: '/user-menu', family: 'user-menu' },
 ];
 
 /** Pages with a family are the ported families; the rest are pages of the Vue catalogue's groups of pages. */

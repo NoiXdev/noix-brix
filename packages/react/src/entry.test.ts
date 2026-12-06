@@ -103,6 +103,7 @@ describe('the root barrel', () => {
             'UPDATE_POLL_MS',
             'UiLabelsProvider',
             'UpdateNotice',
+            'UserMenu',
             'badgeVariants',
             'buttonVariants',
             'cardTitleVariants',

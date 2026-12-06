@@ -37,6 +37,7 @@ import { TabsView } from './views/TabsView';
 import { TextareaView } from './views/TextareaView';
 import { ToastView } from './views/ToastView';
 import { UpdateNoticeView } from './views/UpdateNoticeView';
+import { UserMenuView } from './views/UserMenuView';
 
 /**
  * Every family page of the React reference, one entry per family. Each family's commit appends its entry.
@@ -100,4 +101,5 @@ export const routes: FamilyRoute[] = [
     { path: '/textarea', family: 'textarea', view: TextareaView },
     { path: '/toast', family: 'toast', view: ToastView },
     { path: '/update-notice', family: 'update-notice', view: UpdateNoticeView },
+    { path: '/user-menu', family: 'user-menu', view: UserMenuView },
 ];

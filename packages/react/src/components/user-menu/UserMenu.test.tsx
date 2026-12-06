@@ -1,0 +1,557 @@
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { StrictMode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { installDomShims } from '../../test/dom';
+// The package barrel, not `./UserMenu`: the family has to mount the way a consumer mounts it.
+import { UserMenu, menuItemHintClass } from '../../index';
+import * as family from './index';
+
+installDomShims();
+
+const items = [
+    { id: 'profile', label: 'Profile', hint: 'G P' },
+    { id: 'settings', label: 'Settings' },
+    { id: 'billing', label: 'Billing', disabled: true },
+    { id: 'help', label: 'Help' },
+];
+const leave = { id: 'sign-out', label: 'Sign out' };
+
+afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+    document.body.removeAttribute('style');
+});
+
+/** The engine mounts a panel on a layout effect and moves the focus on a zero-delay timer. */
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+
+type Props = Partial<Parameters<typeof UserMenu>[0]>;
+
+async function mountMenu(props: Props = {}) {
+    const onSelect = vi.fn();
+    const onOpenChange = vi.fn();
+    const result = render(
+        <UserMenu
+            name="Noelia Hermann"
+            secondary="Workshop lead"
+            items={items}
+            leave={leave}
+            onSelect={onSelect}
+            onOpenChange={onOpenChange}
+            {...props}
+        />,
+    );
+    await settle();
+    return { ...result, onSelect, onOpenChange };
+}
+
+const body = document.body;
+const trigger = () => body.querySelector<HTMLButtonElement>('[data-slot="user-menu-trigger"]')!;
+const panel = () => body.querySelector<HTMLElement>('[data-slot="menu-content"]');
+const rows = (): HTMLElement[] => [...body.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+const row = (id: string) =>
+    body.querySelector<HTMLElement>(`[data-testid="user-menu-${id}"]`) as HTMLElement;
+const separators = () => body.querySelectorAll('[data-slot="menu-separator"]');
+const identity = () => body.querySelector('[data-slot="user-menu-identity"]');
+
+/** The engine opens on a primary-button pointer down, where the Vue family opens on the click. */
+async function open(): Promise<void> {
+    fireEvent.pointerDown(trigger(), { button: 0, ctrlKey: false, pointerType: 'mouse' });
+    await settle();
+}
+
+/** Opened the way a keyboard opens it, which is what puts focus on the first row. */
+async function openByKeyboard(): Promise<void> {
+    trigger().focus();
+    await press(trigger(), 'ArrowDown');
+}
+
+async function press(target: Element | null, key: string): Promise<void> {
+    if (target) fireEvent.keyDown(target, { key });
+    await settle();
+}
+
+async function click(target: Element | null): Promise<void> {
+    if (target) fireEvent.click(target);
+    await settle();
+}
+
+describe('UserMenu', () => {
+    it('exports exactly what the Vue family exports', () => {
+        expect(Object.keys(family).sort()).toEqual(['UserMenu']);
+    });
+
+    describe('the trigger', () => {
+        it('is a button named for the person, drawn as their round avatar', async () => {
+            await mountMenu();
+
+            expect(trigger().tagName).toBe('BUTTON');
+            expect(trigger().getAttribute('aria-label')).toBe('Noelia Hermann');
+            expect(trigger().getAttribute('aria-haspopup')).toBe('menu');
+            const avatar = trigger().querySelector('[data-slot="record-avatar"]')!;
+            expect(avatar.classList.contains('rounded-full')).toBe(true);
+            expect(avatar.classList.contains('rounded-xl')).toBe(false);
+        });
+
+        it('draws the focus recipe and the round shape on the button', async () => {
+            await mountMenu();
+            for (const name of [
+                'rounded-full',
+                'outline-none',
+                'focus-visible:ring-2',
+                'focus-visible:ring-ring',
+                'focus-visible:ring-offset-2',
+                'focus-visible:ring-offset-background',
+            ]) {
+                expect(trigger().classList.contains(name), name).toBe(true);
+            }
+        });
+
+        it('puts a consumer class and attributes on the trigger', async () => {
+            await mountMenu({
+                id: 'account',
+                className: 'ml-2',
+                'data-testid': 'account-menu',
+                'aria-describedby': 'hint',
+            } as Props);
+
+            expect(trigger().id).toBe('account');
+            expect(trigger().classList.contains('ml-2')).toBe(true);
+            expect(trigger().classList.contains('rounded-full')).toBe(true);
+            expect(trigger().getAttribute('data-testid')).toBe('account-menu');
+            expect(trigger().getAttribute('aria-describedby')).toBe('hint');
+        });
+
+        it('lets a consumer class win over the family classes through tailwind-merge', async () => {
+            await mountMenu({ className: 'rounded-md' });
+            expect(trigger().classList.contains('rounded-md')).toBe(true);
+            expect(trigger().classList.contains('rounded-full')).toBe(false);
+        });
+
+        it('keeps what the family owns: type, data-slot and the accessible name', async () => {
+            await mountMenu({
+                'data-slot': 'mine',
+                'aria-label': 'Mine',
+                type: 'submit',
+            } as Props);
+
+            expect(trigger().getAttribute('type')).toBe('button');
+            expect(trigger().getAttribute('data-slot')).toBe('user-menu-trigger');
+            expect(trigger().getAttribute('aria-label')).toBe('Noelia Hermann');
+        });
+
+        it('erases nothing the family writes when a consumer prop is undefined', async () => {
+            await mountMenu({
+                id: undefined,
+                className: undefined,
+                'aria-label': undefined,
+                'aria-haspopup': undefined,
+                'aria-expanded': undefined,
+                'data-slot': undefined,
+                'data-state': undefined,
+            } as Props);
+
+            expect(trigger().getAttribute('aria-label')).toBe('Noelia Hermann');
+            expect(trigger().getAttribute('aria-haspopup')).toBe('menu');
+            expect(trigger().getAttribute('aria-expanded')).toBe('false');
+            expect(trigger().getAttribute('data-slot')).toBe('user-menu-trigger');
+            expect(trigger().getAttribute('data-state')).toBe('closed');
+            expect(trigger().classList.contains('rounded-full')).toBe(true);
+        });
+
+        it('owns the state attributes: a consumer value for them is dropped', async () => {
+            await mountMenu({ 'aria-expanded': true, 'data-state': 'open' } as Props);
+            expect(trigger().getAttribute('aria-expanded')).toBe('false');
+            expect(trigger().getAttribute('data-state')).toBe('closed');
+        });
+
+        it('draws no panel until it is opened', async () => {
+            await mountMenu();
+            expect(panel()).toBeNull();
+        });
+
+        it('does not open on a bare click, only on the press', async () => {
+            await mountMenu();
+            await click(trigger());
+            expect(panel()).toBeNull();
+        });
+    });
+
+    describe('the identity', () => {
+        it('shows the name and the quiet line under it', async () => {
+            await mountMenu();
+            await open();
+
+            expect(identity()?.textContent).toContain('Noelia Hermann');
+            expect(identity()?.textContent).toContain('Workshop lead');
+        });
+
+        it('leaves the quiet line out when there is none', async () => {
+            await mountMenu({ secondary: undefined });
+            await open();
+            expect(body.querySelector('[data-slot="user-menu-secondary"]')).toBeNull();
+        });
+
+        it('draws initials from the name when there is no image', async () => {
+            await mountMenu();
+            await open();
+
+            const avatar = body.querySelector(
+                '[data-slot="user-menu-identity"] [data-slot="record-avatar"]',
+            );
+            expect(avatar?.textContent?.trim()).toBe('NH');
+            expect(avatar?.querySelector('img')).toBeNull();
+            expect(trigger().querySelector('[data-slot="record-avatar"]')?.textContent).toBe('NH');
+        });
+
+        it('takes the first letter of at most two words, and one letter for one word', async () => {
+            const long = await mountMenu({ name: 'Anna Maria von Trapp' });
+            expect(trigger().textContent).toBe('AM');
+            long.unmount();
+            await mountMenu({ name: 'madonna' });
+            expect(trigger().textContent).toBe('M');
+        });
+
+        it('draws the image instead of the initials when there is one', async () => {
+            await mountMenu({ image: 'https://cdn.test/noelia.jpg' });
+            await open();
+
+            expect(identity()?.querySelector('img')?.getAttribute('src')).toBe(
+                'https://cdn.test/noelia.jpg',
+            );
+            expect(trigger().querySelector('img')?.getAttribute('src')).toBe(
+                'https://cdn.test/noelia.jpg',
+            );
+        });
+
+        it('is round in the panel too', async () => {
+            await mountMenu();
+            await open();
+            const avatar = body.querySelector(
+                '[data-slot="user-menu-identity"] [data-slot="record-avatar"]',
+            );
+            expect(avatar?.classList.contains('rounded-full')).toBe(true);
+        });
+
+        // Review Focus 4: a missing user field renders as the Vue family does and nothing throws.
+        it('renders a name with no letters, no line and no picture without throwing', async () => {
+            await mountMenu({ name: '', secondary: undefined, image: undefined });
+            expect(trigger().getAttribute('aria-label')).toBe('');
+            expect(trigger().textContent).toBe('');
+            await open();
+            expect(identity()).not.toBeNull();
+            expect(identity()?.querySelector('img')).toBeNull();
+            expect(body.querySelector('[data-slot="user-menu-secondary"]')).toBeNull();
+        });
+
+        it('treats a name of only spaces as no initials', async () => {
+            await mountMenu({ name: '   ' });
+            expect(trigger().textContent).toBe('');
+        });
+
+        it('draws an empty image as initials, and an empty quiet line as none', async () => {
+            await mountMenu({ image: '', secondary: '' });
+            await open();
+            expect(identity()?.querySelector('img')).toBeNull();
+            expect(trigger().textContent).toBe('NH');
+            expect(body.querySelector('[data-slot="user-menu-secondary"]')).toBeNull();
+        });
+    });
+
+    describe('the rows', () => {
+        it('lists the items in order, then the leaving row last', async () => {
+            await mountMenu();
+            await open();
+
+            expect(rows().map((r) => r.textContent?.trim())).toEqual([
+                'ProfileG P',
+                'Settings',
+                'Billing',
+                'Help',
+                'Sign out',
+            ]);
+        });
+
+        it('reports the id of the chosen row and closes', async () => {
+            const { onSelect } = await mountMenu();
+            await open();
+            await click(row('settings'));
+
+            expect(onSelect.mock.calls).toEqual([['settings']]);
+            expect(panel()).toBeNull();
+        });
+
+        it('reports a hint-bearing row by its id, not its text', async () => {
+            const { onSelect } = await mountMenu();
+            await open();
+            await click(row('profile'));
+            expect(onSelect.mock.calls).toEqual([['profile']]);
+        });
+
+        it('reports nothing for a disabled row by the pointer, and stays open', async () => {
+            const { onSelect } = await mountMenu();
+            await open();
+            // The whole press, as a pointer delivers it: the engine's rows answer the pointer
+            // going up as well as the click.
+            fireEvent.pointerMove(row('billing'), { pointerType: 'mouse' });
+            fireEvent.pointerDown(row('billing'), { button: 0, pointerType: 'mouse' });
+            fireEvent.pointerUp(row('billing'), { button: 0, pointerType: 'mouse' });
+            await click(row('billing'));
+
+            expect(onSelect).not.toHaveBeenCalled();
+            expect(row('billing').getAttribute('data-disabled')).not.toBeNull();
+            expect(panel()).not.toBeNull();
+        });
+
+        it('reports nothing for a disabled row by a key, which cannot reach it', async () => {
+            const { onSelect } = await mountMenu();
+            await openByKeyboard();
+            await press(document.activeElement, 'ArrowDown');
+            await press(document.activeElement, 'ArrowDown');
+            // The arrows skip the disabled row; Enter and Space on it directly do nothing.
+            expect(document.activeElement).toBe(row('help'));
+            await press(row('billing'), 'Enter');
+            await press(row('billing'), ' ');
+
+            expect(onSelect.mock.calls).toEqual([]);
+            expect(panel()).not.toBeNull();
+        });
+
+        // Reddened by applying `menuItemHintClass` to every hint again: a disabled row's hint then
+        // draws the muted ink under the row's own fade, which the repository measured and rejected.
+        it('draws the hint of a disabled row in the row’s own ink, and an enabled one quiet', async () => {
+            await mountMenu({
+                items: [
+                    { id: 'profile', label: 'Profile', hint: 'G P' },
+                    { id: 'export', label: 'Export', hint: 'Soon', disabled: true },
+                ],
+            });
+            await open();
+
+            const enabled = row('profile').querySelector('[data-slot="user-menu-hint"]');
+            const disabled = row('export').querySelector('[data-slot="user-menu-hint"]');
+            expect(enabled?.className).toBe(menuItemHintClass);
+            expect(disabled?.classList.contains('text-muted-foreground')).toBe(false);
+            expect(disabled?.classList.contains('text-[11px]')).toBe(true);
+            expect(disabled?.textContent).toBe('Soon');
+        });
+
+        it('draws the hint beside the label', async () => {
+            await mountMenu();
+            await open();
+
+            const hint = row('profile').querySelector('[data-slot="user-menu-hint"]');
+            expect(hint?.textContent).toBe('G P');
+            expect(row('settings').querySelector('[data-slot="user-menu-hint"]')).toBeNull();
+        });
+    });
+
+    describe('the leaving row', () => {
+        it('is drawn apart from the items, behind a separator', async () => {
+            await mountMenu();
+            await open();
+            expect(row('sign-out').previousElementSibling?.getAttribute('data-slot')).toBe(
+                'menu-separator',
+            );
+        });
+
+        it('is in the destructive ink, and in no fixed colour', async () => {
+            await mountMenu();
+            await open();
+
+            const classes = [...row('sign-out').classList];
+            expect(classes).toContain('text-destructive');
+            expect(classes.filter((c) => /^text-(red|rose)-/.test(c))).toEqual([]);
+            expect([...row('settings').classList]).not.toContain('text-destructive');
+        });
+
+        it('reports its own id when chosen', async () => {
+            const { onSelect } = await mountMenu();
+            await open();
+            await click(row('sign-out'));
+            expect(onSelect.mock.calls).toEqual([['sign-out']]);
+        });
+
+        it('is not drawn when the caller gives none', async () => {
+            await mountMenu({ leave: undefined });
+            await open();
+
+            expect(row('sign-out')).toBeNull();
+            expect(separators().length).toBe(1);
+        });
+
+        // Review Focus 4: an empty list draws what the Vue family draws.
+        it('draws no separator in an empty panel with no leaving row', async () => {
+            await mountMenu({ items: [], leave: undefined });
+            await open();
+
+            expect(panel()).not.toBeNull();
+            expect(identity()).not.toBeNull();
+            expect(rows()).toEqual([]);
+            expect(separators().length).toBe(0);
+        });
+
+        it('draws one separator, the one above the leaving row, when there are no items', async () => {
+            await mountMenu({ items: [] });
+            await open();
+
+            expect(separators().length).toBe(1);
+            expect(row('sign-out').previousElementSibling).toBe(separators()[0]);
+        });
+
+        it('opens the empty panel from the keyboard without throwing', async () => {
+            await mountMenu({ items: [], leave: undefined });
+            await openByKeyboard();
+            await press(document.activeElement, 'ArrowDown');
+            await press(document.activeElement, 'End');
+            expect(panel()).not.toBeNull();
+        });
+    });
+
+    describe('the open state', () => {
+        it('reports opening and closing', async () => {
+            const { onOpenChange } = await mountMenu();
+            await open();
+            await press(document.activeElement, 'Escape');
+
+            expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+        });
+
+        it('reports a close caused by choosing a row', async () => {
+            const { onOpenChange } = await mountMenu();
+            await open();
+            await click(row('help'));
+            expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+        });
+
+        it('is not controlled: it takes no open prop and keeps its own state', async () => {
+            await mountMenu({ open: true } as Props);
+            expect(panel()).toBeNull();
+        });
+    });
+
+    // The promise a menu makes to assistive technology is a keyboard contract. The parts
+    // supply it; these cases prove it arrives through this family.
+    describe('the keyboard', () => {
+        it('opens from the trigger with ArrowDown, with focus on the first row', async () => {
+            await mountMenu();
+            await openByKeyboard();
+
+            expect(panel()).not.toBeNull();
+            expect(document.activeElement).toBe(row('profile'));
+        });
+
+        it.each([
+            ['Enter', 'Enter'],
+            ['Space', ' '],
+        ])('opens from the trigger with %s, with focus on the first row', async (_name, key) => {
+            await mountMenu();
+            trigger().focus();
+            await press(trigger(), key);
+
+            expect(panel()).not.toBeNull();
+            expect(document.activeElement).toBe(row('profile'));
+        });
+
+        it('moves focus into the panel when a press opens it', async () => {
+            await mountMenu();
+            await open();
+            expect(panel()?.contains(document.activeElement)).toBe(true);
+        });
+
+        it('moves with the arrow keys, skips the disabled row, and stops at the ends', async () => {
+            await mountMenu();
+            await openByKeyboard();
+
+            await press(document.activeElement, 'ArrowDown');
+            expect(document.activeElement).toBe(row('settings'));
+            await press(document.activeElement, 'ArrowDown');
+            expect(document.activeElement).toBe(row('help'));
+            await press(document.activeElement, 'ArrowDown');
+            expect(document.activeElement).toBe(row('sign-out'));
+            await press(document.activeElement, 'ArrowDown');
+            expect(document.activeElement).toBe(row('sign-out'));
+            await press(document.activeElement, 'ArrowUp');
+            expect(document.activeElement).toBe(row('help'));
+        });
+
+        it('jumps to the last row with End and the first with Home', async () => {
+            await mountMenu();
+            await openByKeyboard();
+
+            await press(document.activeElement, 'End');
+            expect(document.activeElement).toBe(row('sign-out'));
+            await press(document.activeElement, 'Home');
+            expect(document.activeElement).toBe(row('profile'));
+        });
+
+        it('chooses the focused row with Enter', async () => {
+            const { onSelect } = await mountMenu();
+            await openByKeyboard();
+            await press(document.activeElement, 'ArrowDown');
+            await press(document.activeElement, 'Enter');
+
+            expect(onSelect.mock.calls).toEqual([['settings']]);
+        });
+
+        it('chooses the focused row with Space', async () => {
+            const { onSelect } = await mountMenu();
+            await openByKeyboard();
+            await press(document.activeElement, ' ');
+            expect(onSelect.mock.calls).toEqual([['profile']]);
+        });
+
+        it('returns focus to the trigger when Escape closes it', async () => {
+            await mountMenu();
+            await open();
+            await press(document.activeElement, 'Escape');
+
+            expect(panel()).toBeNull();
+            expect(document.activeElement).toBe(trigger());
+        });
+    });
+
+    // The model this family replaces returned focus to the trigger on every close, so a click on
+    // another control yanked focus back from it. The root is not modal, which holds that line.
+    describe('focus when the person clicks elsewhere', () => {
+        it('stays on what they clicked, and is not pulled back to the trigger', async () => {
+            render(
+                <>
+                    <input data-testid="elsewhere" />
+                    <UserMenu name="Noelia Hermann" items={items} leave={leave} />
+                </>,
+            );
+            await settle();
+            const elsewhere = body.querySelector<HTMLInputElement>('[data-testid="elsewhere"]')!;
+
+            await open();
+            expect(body.querySelector('[role="menu"]')).not.toBeNull();
+
+            fireEvent.pointerDown(elsewhere, { pointerType: 'mouse', button: 0 });
+            elsewhere.focus();
+            await settle();
+
+            expect(body.querySelector('[role="menu"]')).toBeNull();
+            expect(document.activeElement).toBe(elsewhere);
+        });
+
+        it('leaves the page behind the open panel scrollable, because the menu is not modal', async () => {
+            await mountMenu();
+            await open();
+            expect(body.style.pointerEvents).not.toBe('none');
+        });
+    });
+
+    it('opens and closes under StrictMode', async () => {
+        render(
+            <StrictMode>
+                <UserMenu name="Noelia Hermann" items={items} leave={leave} />
+            </StrictMode>,
+        );
+        await settle();
+        await open();
+        expect(rows().length).toBe(5);
+        await press(document.activeElement, 'Escape');
+        expect(panel()).toBeNull();
+    });
+});
