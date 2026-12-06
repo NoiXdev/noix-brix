@@ -1,0 +1,47 @@
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { ComboboxView } from './ComboboxView';
+
+afterEach(cleanup);
+
+const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+describe('the combobox page', () => {
+    it('renders its sections', () => {
+        const { container } = render(<ComboboxView />);
+
+        const text = container.textContent ?? '';
+        expect(text).toContain('Empty, and with a value chosen');
+        expect(text).toContain('Focus, loading, no matches and disabled');
+        expect(text).toContain('Among its neighbours, with an error');
+        expect(container.querySelectorAll('[role="combobox"]').length).toBe(8);
+    });
+
+    it('filters its list by what is typed, after the debounce', async () => {
+        const { container } = render(<ComboboxView />);
+        const first = container.querySelectorAll<HTMLInputElement>('[role="combobox"]')[0]!;
+
+        fireEvent.change(first, { target: { value: 'priya' } });
+        await wait(300);
+
+        const rows = container.querySelectorAll('[data-testid^="combobox-option-"]');
+        expect([...rows].map((row) => row.textContent)).toEqual(['Priya Nair']);
+    });
+
+    it('shows the error on a save with nothing chosen, on the input and its edge', () => {
+        const { container } = render(<ComboboxView />);
+
+        fireEvent.submit(container.querySelector('form')!);
+
+        const assignee = container.querySelector<HTMLInputElement>(
+            '[placeholder="Search the bench…"][aria-invalid="true"]',
+        )!;
+        expect(assignee.parentElement!.getAttribute('aria-invalid')).toBe('true');
+        expect(container.textContent).toContain('Choose who takes this job.');
+    });
+
+    it('puts the id the measured state looks for on one input', () => {
+        const { container } = render(<ComboboxView />);
+        expect(container.querySelector('#combobox-with-a-value')).not.toBeNull();
+    });
+});

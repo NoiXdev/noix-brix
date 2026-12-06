@@ -1,0 +1,370 @@
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import type {
+    ChangeEvent,
+    ComponentPropsWithRef,
+    FocusEvent,
+    KeyboardEvent,
+    ReactNode,
+} from 'react';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import { useClickOutside } from '../../lib/useClickOutside';
+import { useControllableState } from '../../lib/useControllableState';
+import { useDebouncedCallback } from '../../lib/useDebouncedCallback';
+import { XIcon } from '../icon';
+
+interface Option {
+    id: number;
+    label: string;
+}
+
+export type ComboboxProps = Omit<
+    ComponentPropsWithRef<'input'>,
+    'value' | 'defaultValue' | 'children' | 'size'
+> & {
+    /** The chosen option's id, or `null` for none. `null` is a controlled, empty field. */
+    value?: number | null;
+    defaultValue?: number | null;
+    onValueChange?: (id: number | null) => void;
+    /** The text typed, debounced by a quarter of a second. */
+    onSearch?: (term: string) => void;
+    options: Option[];
+    /**
+     * A short caption inside the field, also its accessible name when it has no `FormField`.
+     *
+     * Read that second half as a warning, not a condition the component checks: it sets
+     * `aria-label` from this prop whenever it is given, and `aria-label` out-ranks a
+     * `<label for>`. So inside a `FormField` this silently replaces the field's visible
+     * label as the accessible name. Pass it only where there is no other label, or pass
+     * an `aria-label` of your own — that wins over this one.
+     */
+    label?: string;
+    placeholder?: string;
+    /** Overrides the label contract's `noMatches` for this field's empty list. */
+    emptyText?: string;
+    loading?: boolean;
+    disabled?: boolean;
+    /** The glyph on the clear button. Defaults to the package's own cross. */
+    clearIcon?: ReactNode;
+};
+
+/**
+ * A text field that searches a list and picks one entry from it. The list is the caller's:
+ * typing reports a debounced `onSearch`, and `options` is whatever the caller answers with.
+ *
+ * It builds its own listbox rather than leaning on a headless library, so the keyboard is
+ * written out here: ArrowDown opens and moves down, ArrowUp moves up, Home and End jump,
+ * Enter chooses the highlighted option, Escape closes, and leaving the field closes. The
+ * field is always an `<input role="combobox">`, also while a value is chosen, so a keyboard
+ * can reach it and change the value without clearing it first.
+ *
+ * `id` and `aria-describedby` land on the input — which is what a `FormField` hands its
+ * control — and `className` and `style` on the outer box. Every other DOM prop lands on the
+ * input too, and a handler a consumer passes (`onFocus`, `onClick`, `onChange`, `onKeyDown`)
+ * runs beside this component's own. `aria-invalid` is the one that goes to two places, see below.
+ */
+export function Combobox({
+    value,
+    defaultValue,
+    onValueChange,
+    onSearch,
+    options,
+    label,
+    placeholder,
+    emptyText,
+    loading = false,
+    disabled = false,
+    clearIcon,
+    className,
+    style,
+    ref,
+    onFocus,
+    onClick,
+    onChange,
+    onKeyDown,
+    ...rest
+}: ComboboxProps) {
+    const labels = useUiLabels();
+    const [model, setModel] = useControllableState<number | null>({
+        value,
+        defaultValue: defaultValue ?? null,
+        onChange: onValueChange,
+    });
+
+    /**
+     * `aria-invalid` is the one attribute that goes to two places. It has to be on the `<input>`,
+     * because that is the control assistive technology reads the state from — `rest` already
+     * takes it there — and it has to be on the bordered wrapper, because that is the element the
+     * invalid edge is drawn on. Routing it only to the input left a field inside a `FormField`
+     * printing a red message with no red edge.
+     */
+    const ariaInvalid = rest['aria-invalid'];
+
+    const listId = useId();
+    const rootRef = useRef<HTMLDivElement | null>(null);
+    const inputRef = useRef<HTMLInputElement | null>(null);
+    const setInput = useCallback(
+        (el: HTMLInputElement | null) => {
+            inputRef.current = el;
+            if (typeof ref === 'function') ref(el);
+            else if (ref) ref.current = el;
+        },
+        [ref],
+    );
+    const [open, setOpen] = useState(false);
+    const [term, setTerm] = useState('');
+    const [activeIndex, setActiveIndex] = useState(-1);
+    const scrollToActive = useRef(false);
+
+    // New results arrive while the user may already be arrowing through the old ones: keep the
+    // highlight on the same entry if it is still there, and drop it if it is not. Adjusted while
+    // rendering, from the list the highlight was last placed in, so no frame draws the highlight
+    // on the wrong row.
+    const [seenOptions, setSeenOptions] = useState(options);
+    if (seenOptions !== options) {
+        setSeenOptions(options);
+        const keptId = seenOptions[activeIndex]?.id;
+        setActiveIndex(keptId === undefined ? -1 : options.findIndex((o) => o.id === keptId));
+    }
+
+    const selectedLabel = options.find((o) => o.id === model)?.label ?? '';
+    // While the list is open the field is for typing; closed, it shows what was chosen.
+    const shownValue = open && !disabled ? term : selectedLabel;
+    const shownPlaceholder =
+        open && selectedLabel !== '' ? selectedLabel : (placeholder ?? labels.search);
+    const showsList = open && !disabled;
+
+    const optionId = (option: Option): string => `${listId}-option-${option.id}`;
+    const activeOption = options[activeIndex];
+    const activeDescendant =
+        showsList && activeOption !== undefined ? optionId(activeOption) : undefined;
+
+    const emitSearch = useDebouncedCallback((typed: string) => onSearch?.(typed), 250);
+
+    // The highlighted row follows the keyboard into view. Only a key asks for it: a row the
+    // pointer is over is already where the pointer is.
+    useEffect(() => {
+        if (!scrollToActive.current) return;
+        scrollToActive.current = false;
+        rootRef.current?.querySelector('[data-active]')?.scrollIntoView?.({ block: 'nearest' });
+    }, [activeIndex, open]);
+
+    function handleChange(event: ChangeEvent<HTMLInputElement>): void {
+        onChange?.(event);
+        const typed = event.target.value;
+        // Closed over a chosen value, the field is showing that value's label, and typing extends
+        // it. What the user means is a new search, so the label is taken back off. Doing it here,
+        // rather than on the key, also covers paste, composition and virtual keyboards.
+        const next =
+            !open && selectedLabel !== '' && typed.startsWith(selectedLabel)
+                ? typed.slice(selectedLabel.length)
+                : typed;
+        setTerm(next);
+        setOpen(true);
+        setActiveIndex(-1);
+        emitSearch(next);
+    }
+    function show(): void {
+        if (disabled) return;
+        setOpen(true);
+    }
+    function close(): void {
+        setOpen(false);
+        setActiveIndex(-1);
+    }
+    function pick(option: Option): void {
+        setModel(option.id);
+        close();
+        setTerm('');
+    }
+    function clear(): void {
+        setModel(null);
+        setTerm('');
+        // The button disappears with the value; keep the keyboard where it was.
+        inputRef.current?.focus();
+    }
+
+    function move(to: number): void {
+        const last = options.length - 1;
+        if (last < 0) return;
+        const next = Math.min(Math.max(to, 0), last);
+        if (next !== activeIndex || !open) scrollToActive.current = true;
+        setActiveIndex(next);
+    }
+
+    function handleKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+        onKeyDown?.(event);
+        if (disabled) return;
+        switch (event.key) {
+            case 'ArrowDown':
+                event.preventDefault();
+                if (!open) {
+                    show();
+                    const chosen = options.findIndex((o) => o.id === model);
+                    move(chosen >= 0 ? chosen : 0);
+                } else {
+                    move(activeIndex + 1);
+                }
+                break;
+            case 'ArrowUp':
+                event.preventDefault();
+                if (!open) {
+                    show();
+                    move(options.length - 1);
+                } else {
+                    move(activeIndex < 0 ? options.length - 1 : activeIndex - 1);
+                }
+                break;
+            case 'Home':
+                if (open) {
+                    event.preventDefault();
+                    move(0);
+                }
+                break;
+            case 'End':
+                if (open) {
+                    event.preventDefault();
+                    move(options.length - 1);
+                }
+                break;
+            case 'Enter':
+                if (open) {
+                    // An open list owns Enter, so it never submits the form around it by accident.
+                    //
+                    // And Enter acts on the **active** option and on nothing else, so on a list
+                    // narrowed to one entry it does nothing until ArrowDown highlights it. That is
+                    // the ARIA combobox pattern rather than an oversight: a list with no highlight
+                    // has no selection to confirm, and autoselecting the sole match would commit a
+                    // value the user has not looked at. `SearchSelect` agrees, and a user moves
+                    // between the two. The cost is one ArrowDown.
+                    event.preventDefault();
+                    const option = options[activeIndex];
+                    if (option !== undefined) pick(option);
+                }
+                break;
+            case 'Escape':
+                if (open) {
+                    event.preventDefault();
+                    close();
+                }
+                break;
+        }
+    }
+
+    // Tab (or any focus move) out of the control closes the list. A move to the clear button stays
+    // inside. The list itself never takes focus: `onMouseDown` keeps a click from moving it, and
+    // `tabIndex={-1}` keeps Tab out of it — a scrolling list is otherwise a tab stop in Chrome.
+    function handleBlur(event: FocusEvent<HTMLDivElement>): void {
+        const next = event.relatedTarget;
+        if (next instanceof Node && rootRef.current?.contains(next)) return;
+        close();
+    }
+
+    useClickOutside(rootRef, close, open);
+
+    return (
+        <div ref={rootRef} style={style} className={cn('relative', className)} onBlur={handleBlur}>
+            <div
+                aria-invalid={ariaInvalid}
+                className={cn(
+                    'border-muted-foreground bg-background focus-within:ring-ring focus-within:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:ring-3',
+                    disabled && 'cursor-not-allowed opacity-50',
+                )}
+            >
+                {label ? (
+                    <span
+                        aria-hidden="true"
+                        className="text-[10px] font-bold text-muted-foreground uppercase"
+                    >
+                        {label}
+                    </span>
+                ) : null}
+                {/* `aria-controls` is gated on the open state because the `<ul>` it names is only
+                    rendered then: pointed at an absent id it is a dangling IDREF, which is
+                    invalid ARIA. */}
+                <input
+                    {...rest}
+                    ref={setInput}
+                    data-testid="combobox-input"
+                    type="text"
+                    role="combobox"
+                    autoComplete="off"
+                    aria-autocomplete="list"
+                    aria-expanded={showsList}
+                    aria-controls={showsList ? listId : undefined}
+                    aria-activedescendant={activeDescendant}
+                    aria-label={rest['aria-label'] ?? label}
+                    value={shownValue}
+                    placeholder={shownPlaceholder}
+                    disabled={disabled}
+                    className={cn(
+                        'min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed',
+                        !open && selectedLabel !== '' && 'truncate',
+                    )}
+                    onFocus={(event) => {
+                        onFocus?.(event);
+                        show();
+                    }}
+                    onClick={(event) => {
+                        onClick?.(event);
+                        show();
+                    }}
+                    onChange={handleChange}
+                    onKeyDown={handleKeyDown}
+                />
+                {model !== null && !disabled ? (
+                    <button
+                        type="button"
+                        aria-label={labels.clearSelection}
+                        className="text-muted-foreground hover:text-foreground"
+                        onClick={clear}
+                    >
+                        {clearIcon ?? <XIcon />}
+                    </button>
+                ) : null}
+            </div>
+            {showsList ? (
+                <ul
+                    id={listId}
+                    role="listbox"
+                    tabIndex={-1}
+                    className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-md border border-border bg-popover p-1 shadow-lg"
+                    onMouseDown={(event) => event.preventDefault()}
+                >
+                    {loading ? (
+                        <li className="px-2 py-1.5 text-xs text-muted-foreground">
+                            {labels.loadingResults}
+                        </li>
+                    ) : options.length === 0 ? (
+                        <li className="px-2 py-1.5 text-xs text-muted-foreground">
+                            {emptyText ?? labels.noMatches}
+                        </li>
+                    ) : (
+                        options.map((option, index) => (
+                            <li
+                                key={option.id}
+                                id={optionId(option)}
+                                role="option"
+                                aria-selected={option.id === model}
+                                data-active={index === activeIndex ? '' : undefined}
+                                data-testid={`combobox-option-${option.id}`}
+                                className={cn(
+                                    'cursor-pointer rounded px-2 py-1.5 text-sm',
+                                    option.id === model && 'bg-muted font-semibold',
+                                    // The wash alone is 1.1-1.3:1 against the list, too faint to be the only sign of
+                                    // where the keyboard is, so the highlighted entry also takes the focus colour.
+                                    index === activeIndex &&
+                                        'bg-accent text-accent-foreground ring-2 ring-inset ring-ring',
+                                )}
+                                onMouseMove={() => setActiveIndex(index)}
+                                onClick={() => pick(option)}
+                            >
+                                {option.label}
+                            </li>
+                        ))
+                    )}
+                </ul>
+            ) : null}
+        </div>
+    );
+}

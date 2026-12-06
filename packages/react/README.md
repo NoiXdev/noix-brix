@@ -65,3 +65,8 @@ compile to nothing and the build stays green.
   the digits as a string, and `onComplete` fires when a person finishes a code, by typing or by
   a paste. Typing, a paste across the boxes, Backspace and the arrow keys work as you expect;
   `interactive={false}` draws the same boxes as a readout, and `masked` hides the digits.
+- `Combobox`: a text field that searches a list and picks one entry from it. `value` is the chosen
+  id or `null`, with `defaultValue` and `onValueChange`; `onSearch` reports what was typed after a
+  quarter of a second, and `options` is whatever you answer with. The arrow keys, Home, End,
+  Enter and Escape are written out, the arrows stop at the ends of the list, and `clearIcon`
+  draws your own glyph on the clear button.

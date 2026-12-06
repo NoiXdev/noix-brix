@@ -34,3 +34,4 @@ export { SegmentedChoice } from './components/segmented-choice';
 export type { SegmentedOption } from './components/segmented-choice';
 export { Rating } from './components/rating';
 export { PinField } from './components/pin-field';
+export { Combobox } from './components/combobox';
