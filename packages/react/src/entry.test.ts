@@ -21,6 +21,7 @@ describe('the root barrel', () => {
             'CardTitle',
             'Combobox',
             'FilePreview',
+            'FileUpload',
             'FormField',
             'Input',
             'Keycap',

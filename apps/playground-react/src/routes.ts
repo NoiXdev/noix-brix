@@ -6,6 +6,7 @@ import { CardView } from './views/CardView';
 import { ComboboxView } from './views/ComboboxView';
 import { ContainersView } from './views/ContainersView';
 import { FilePreviewView } from './views/FilePreviewView';
+import { FileUploadView } from './views/FileUploadView';
 import { FormFieldView } from './views/FormFieldView';
 import { InputView } from './views/InputView';
 import { KeycapView } from './views/KeycapView';
@@ -44,6 +45,7 @@ export const routes: FamilyRoute[] = [
     { path: '/combobox', family: 'combobox', view: ComboboxView },
     { path: '/containers', family: 'containers', view: ContainersView },
     { path: '/file-preview', family: 'file-preview', view: FilePreviewView },
+    { path: '/file-upload', family: 'file-upload', view: FileUploadView },
     { path: '/form-field', family: 'form-field', view: FormFieldView },
     { path: '/input', family: 'input', view: InputView },
     { path: '/keycap', family: 'keycap', view: KeycapView },
