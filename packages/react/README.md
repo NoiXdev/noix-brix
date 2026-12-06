@@ -50,3 +50,7 @@ compile to nothing and the build stays green.
   `onValueChange` hold its text; every other `input` prop passes through.
 - `Label`: the text that names a control, a real `label` element. `htmlFor` points it at the
   control, `as` draws another element, and a double click on it does not select its text.
+- `Textarea`, with `LimitedTextarea`, `TextLimitCounter`, `textLength`, `textLimitFieldClass`,
+  `textLimitState` and the type `TextLimitState`: a multi-line field that holds its text through
+  `value`, `defaultValue` and `onValueChange`, and a limited one that shows how far a text is
+  from its limit without cutting it. The counter is wired to the field as its description.

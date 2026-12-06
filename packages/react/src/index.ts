@@ -21,3 +21,12 @@ export { FormField } from './components/form-field';
 export type { FormFieldLabelVariant } from './components/form-field';
 export { Input } from './components/input';
 export { Label } from './components/label';
+export {
+    LimitedTextarea,
+    TextLimitCounter,
+    Textarea,
+    textLength,
+    textLimitFieldClass,
+    textLimitState,
+} from './components/textarea';
+export type { TextLimitState } from './components/textarea';

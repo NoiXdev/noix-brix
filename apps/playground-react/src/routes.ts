@@ -6,6 +6,7 @@ import { FormFieldView } from './views/FormFieldView';
 import { InputView } from './views/InputView';
 import { KeycapView } from './views/KeycapView';
 import { LabelView } from './views/LabelView';
+import { TextareaView } from './views/TextareaView';
 
 /**
  * Every family page of the React reference, one entry per family. Each family's commit appends its entry.
@@ -32,4 +33,5 @@ export const routes: FamilyRoute[] = [
     { path: '/input', family: 'input', view: InputView },
     { path: '/keycap', family: 'keycap', view: KeycapView },
     { path: '/label', family: 'label', view: LabelView },
+    { path: '/textarea', family: 'textarea', view: TextareaView },
 ];
