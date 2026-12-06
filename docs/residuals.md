@@ -210,10 +210,13 @@ run before guessing.
 
 ## The React slice
 
-Left open by the first three React slices (`074579e..3b0030b`, then `ab4b34b..4e13206`, the form
-fields, and the fix wave after it, then the surfaces slice, `d4f047c..0e29e88`). Every anchor in
-this section was verified against the tree on 2026-12-06, after that slice; the sections above
-keep their own date.
+Left open by the first four React slices (`074579e..3b0030b`, then `ab4b34b..4e13206`, the form
+fields, and the fix wave after it, then the surfaces slice, `d4f047c..0ecb873`, then the
+primitives slice of ADR 0023: the commits from `build(react): take radix-ui as the headless
+primitive library` to `feat(react): add Menu`, the records commit `docs: record what the
+primitives slice left open` and `test(react): pin the primitives nested in a dialog`). Every
+anchor in this section was verified against the tree on 2026-12-06, after the primitives slice;
+the sections above keep their own date.
 
 ### Server rendering is not promised
 
@@ -264,9 +267,11 @@ A CSS `:hover` rule cannot be set by a dispatched event, which `pointerHighlight
 the Vue side and which is just as true for React. And a `:focus-visible` ring needs a real
 keyboard path, so no walk draws it. Both are figures taken by hand until a driver for them
 exists. The React walk's driving is exercised by a test page
-(`apps/playground-react/src/components/FamilyPage.test.tsx`) and by five real pages that declare
+(`apps/playground-react/src/components/FamilyPage.test.tsx`) and by the real pages that declare
 open states (`views/AppearanceView.tsx:67`, `views/ComboboxView.tsx:67`,
-`views/FileUploadView.tsx:31`, `views/SearchSelectView.tsx:105` and `views/UpdateNoticeView.tsx:19`).
+`views/DialogView.tsx:105`, `views/FileUploadView.tsx:31`, `views/MenuView.tsx:114`,
+`views/PopoverPanelView.tsx:14`, `views/SearchSelectView.tsx:105`, `views/SelectView.tsx:77` and
+`views/UpdateNoticeView.tsx:19`).
 
 **Repair:** none planned for hover, which needs real pointer input. For focus, a walk step that
 presses Tab in a document that has focus, which a hidden browser pane does not give.
@@ -283,11 +288,16 @@ else records the list, on purpose.
   `ComponentPropsWithRef<'label'>` and the mouse handler on `MouseEvent<HTMLLabelElement>`, so a
   consumer who passes `as="span"` gets a ref and an event typed for an element it is not.
   **Repair:** a polymorphic prop type keyed on `as`, or drop `as` for a wrapper that names the tag.
-- **`useControllableState` turns uncontrolled when `value` becomes `undefined`.**
-  `packages/react/src/lib/useControllableState.ts:25`: `controlled` is `value !== undefined`, so
-  a parent that passes `undefined` for one render (an unloaded record, say) switches the control
-  to its own state, which is the default value and not what the parent last passed. **Repair:** latch the mode on the first render and warn on a switch, or document
-  `null` as the way to say "no value yet".
+- **`useControllableState` turns uncontrolled when `value` becomes `undefined`, unless the
+  family opts in.** `packages/react/src/lib/useControllableState.ts:38`: without the `latch`
+  option, `controlled` is `value !== undefined`, so a parent that passes `undefined` for one render
+  (an unloaded record, say) switches the control to its own state, which is whatever it last kept
+  of its own (its default, or a choice made while it was uncontrolled) and not what the parent
+  last passed. `Select` and `MenuRadioGroup` pass `latch: true`: once given a defined value they
+  stay the caller's, and a later `undefined` clears the choice (pinned in `Select.test.tsx` and
+  `Menu.test.tsx`). Every other family that holds a value through the hook does not.
+  **Repair:** per family, a decision whether `undefined` is a value of its own there; where it is,
+  the family opts in.
 - **The icon path data is pinned by nothing.** `packages/react/src/components/icon/*Icon.tsx`
   draws each glyph from literal path data, and `Icon.test.tsx` checks that each renders and
   carries the shared svg attributes, not what it draws. A path edited by accident changes a
@@ -320,8 +330,11 @@ else records the list, on purpose.
   case that the state refuses when the pointer lights nothing.
 - **The limits of `parity:check` that remain.** It compares every utility a family writes in a
   class position, as written, but: per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by split-button and row-actions, and `buttonVariants(...)` from `../button`, used by filter-check-menu and `data-table/ColumnMenu.vue`); the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition; a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; the keys of an object a function returns are not read (`return { 'ring-2': on }` from a helper a class position calls adds nothing, while its values are); a second declarator in one `const` is not a symbol (`const A = 'p-1', B = 'ring-2'` reads `A` and never `B`); and, loud, a default in the parameter list of an arrow function that a class position calls is read as a class on the side that writes it (`const f = ({ x = 'ring-2' }) => 'p-1'` reads `ring-2` too, where a `function` declaration's does not); a property, a call result and `classList.add(...)` are unseen, and of a concatenation the literal halves are read but the joined class is not (`'p-' + n` yields `p-`); a `class:` or `className:` property in a `.vue` `<script>` is not a position, because only the template is read there, so `rich-editor/RichEditor.vue`'s `CONTENT_CLASS` (43 words, handed on as `{ class: cn(CONTENT_CLASS, …) }`) reads as nothing, which has to be closed before that family is ported; and a literal class attribute in a `.tsx` that holds a quote inside an arbitrary value (`className="[&_[data-slot='x']]:m-2 p-1"`, `content-['*']`) reads as nothing, the whole attribute, where the same string inside `cn(…)` is read. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. They are written in CLAUDE.md's "For React contributors".
-  **Repair:** key the signature by part, follow imports across family directories when `menu` and
-  the other internal directories are ported, compare `cva` defaults and variant keys, read a class
+  The cross-directory limit is still true for React now that `menu` is ported there: the React
+  `menuItemHintClass` is exported from `packages/react/src/components/menu/menuClasses.ts`, and the
+  next slice meets the limit when its split button and row actions import it from `../menu`.
+  **Repair:** key the signature by part, follow imports across family directories before the
+  split button and row actions are ported, compare `cva` defaults and variant keys, read a class
   property in a `.vue` `<script>` before `rich-editor` is ported, and let a literal class attribute
   hold a quote inside an arbitrary value.
 - **`Label` has no `asChild`.** `packages/react/src/components/label/Label.tsx:9` takes `as`
@@ -343,8 +356,8 @@ else records the list, on purpose.
 - **The React `SearchSelect` has no counterpart of the Vue term reset.**
   `packages/vue/src/components/search-select/SearchSelect.vue:414` watches `modelValue` and clears
   `term` when the list is closed. The React component has no such effect. Both controls already
-  clear the term when the list opens (`SearchSelect.vue:209`, `SearchSelect.tsx:273`) and when it
-  closes (`SearchSelect.vue:227`, `SearchSelect.tsx:284`), and the search field is drawn only
+  clear the term when the list opens (`SearchSelect.vue:209`, `SearchSelect.tsx:286`) and when it
+  closes (`SearchSelect.vue:227`, `SearchSelect.tsx:297`), and the search field is drawn only
   while open, so no path was found that shows a stale term. **Repair:** confirm that by a case
   that changes `value` on a closed list, then either drop the Vue watch or port it.
 - **`Slot` throws on a child that is not an element.**
@@ -352,7 +365,7 @@ else records the list, on purpose.
   so a string or a number fails with a property error. **Repair:** guard `children` with
   `isValidElement`.
 - **`useControllableState` writes its latest-value ref in an effect, and fires on a same-value
-  request.** `packages/react/src/lib/useControllableState.ts:29-37`. A child effect in the same
+  request.** `packages/react/src/lib/useControllableState.ts:42-50`. A child effect in the same
   commit can read the previous callback, and `onChange` runs even when `next` equals the current
   value. **Repair:** `useLayoutEffect` for the first; a decision for the second.
 - **The label provider keys its memo on `JSON.stringify` with a lint suppression.**
@@ -410,12 +423,12 @@ else records the list, on purpose.
   `scripts/component-test-check.mjs:114`: several components in one file need one suite
   between them. **Repair:** `react/no-multi-comp` for `packages/react`.
 - **The React proof application is plain `.jsx`.**
-  `scripts/tarball-proof.sh:873` (the comment above the `main.jsx` it writes), on purpose, so the shipped `.tsx` is the only TypeScript in
+  `scripts/tarball-proof.sh:887` (the comment above the `main.jsx` it writes), on purpose, so the shipped `.tsx` is the only TypeScript in
   it; but nothing type-checks that `.tsx` under a consumer's tsconfig. **Repair:** a `.tsx` entry
   and a `tsc --noEmit` step in the proof application.
 - **The framework-free proof application carries no `pnpm.overrides`.**
-  The `package.json` it writes (`scripts/tarball-proof.sh:998-1011`) has no `pnpm` block, where
-  the other two applications pin core and tokens to the tarballs (`:201` and `:847`). Fine while
+  The `package.json` it writes (`scripts/tarball-proof.sh:1080-1092`) has no `pnpm` block, where
+  the other two applications pin core and tokens to the tarballs (`:205` and `:858`). Fine while
   core has no dependencies. **Repair:** add them the
   day it gains one.
 - **The keycap page's test does not assert the family it names.**
@@ -464,20 +477,17 @@ else records the list, on purpose.
   region and its grid column. The Vue helper has the same limit. **Repair:** none without
   rendering; a caller decides before the element exists (`bar={hasBar ? <Bar /> : null}`).
 - **The frame pages carry no instrument, in either playground.** `/frame-sidebar` and
-  `/frame-centred` are family-less bleed pages (`apps/playground-react/src/routes.ts:61-62`,
+  `/frame-centred` are family-less bleed pages (`apps/playground-react/src/routes.ts:70-71`,
   `apps/playground/src/routes.ts:376` and `:382`), so no `FamilyPage` mounts and no contrast walk
-  reads them; `/frames` (`routes.ts:63`) is the page that does. The two playgrounds agree.
+  reads them; `/frames` (`routes.ts:72`) is the page that does. The two playgrounds agree.
   **Repair:** a reading wrapper that walks a page without a family, or a family entry per frame
   page.
-- **The React playground still draws three stand-ins.** `CheckboxStandIn`
-  (`apps/playground-react/src/components/CheckboxStandIn.tsx:22`, one component used by
-  `TableView.tsx` and `TextareaView.tsx`), `SwitchStandIn`
-  (`apps/playground-react/src/components/SwitchStandIn.tsx:12`, used in `FrameSidebarView.tsx` and
-  `FrameCentredView.tsx`) and `NavSidebarStandIn` (`FrameSidebarView.tsx:91`), each with the Vue
-  family's class strings, because Checkbox, Switch and NavSidebar are not ported. `CheckboxStandIn` imports `CheckIcon` by relative path from `packages/react/src/components/icon`, a module no barrel exports, so the Checkbox port removes that import too. The sidebar's
-  links go to `/jobs`, `/jobs/w-1042` and `/nav` (`FrameSidebarView.tsx:58`, `:59` and `:68`), which the React
-  router does not have, so they lead nowhere. **Repair:** swap each for the family in its own
-  commit when it is ported, which also gives the links their pages or removes them.
+- **The React playground still draws one stand-in.** `NavSidebarStandIn`
+  (`apps/playground-react/src/views/FrameSidebarView.tsx:90`) carries the Vue family's class
+  strings, because NavSidebar is not ported. The sidebar's links go to `/jobs`, `/jobs/w-1042` and
+  `/nav` (`FrameSidebarView.tsx:57`, `:58` and `:67`), which the React router does not have, so
+  they lead nowhere. **Repair:** swap it for the family in its own commit when it is ported, which
+  also gives the links their pages or removes them.
 - **`data-testid` is written on both sides of the consumer's spread.** `RecordAvatar` writes it
   before `{...rest}` (`packages/react/src/components/record-avatar/RecordAvatar.tsx:56-57`), so a
   consumer's own `data-testid` wins, as the Vue fallthrough lets it win there
@@ -490,12 +500,81 @@ else records the list, on purpose.
   (or always is), applied to both families in both packages.
 - **Neither shell has an accent-set switch, so no page walks the accent sets.** The React shell's
   went with the `SwitchStrip` stand-in when `AppearancePicker` replaced it
-  (`apps/playground-react/src/App.tsx:94`); the Vue shell never had one, and the contrast walk
+  (`apps/playground-react/src/App.tsx:96`); the Vue shell never had one, and the contrast walk
   reads whatever the stored theme, mode and density give. A page can still put an accent on a
   subtree (`ContainersView.tsx:21`), but no accent set is measured under another. CLAUDE.md's
   `--accent-base` entry is the same hole seen from the gate. **Repair:** an accent control in both
   shells and a walk that repeats the page per set, which is a decision with the owner of the
   accent sets.
+
+### What the primitives slice left open
+
+ADR 0023 records how the seven families built on `radix-ui` behave differently from their Vue
+twins and why each difference is kept. These are the ones with something still to decide or to
+do.
+
+- **Three Vue dialog cases have no React counterpart that fails the same way.**
+  `packages/vue/src/components/dialog/Dialog.test.ts:927` (a surface that forgets `described`
+  warns) and `:555` (a consumer's own `aria-describedby` costs reka's warning) assert a warning
+  Radix never logs: it generates no description id and warns about nothing. The React suite
+  restates both as "no link, nothing logged" (`packages/react/src/components/dialog/Dialog.test.tsx:1162`
+  and `:588`). `Dialog.test.ts:1346` reads `Dialog.props` at run time, which a React component
+  does not have; `Dialog.test.tsx:1517` holds the prop by its type, which `pnpm typecheck` reads
+  and `pnpm test` does not. **Repair:** none for the third. For the first two, a description
+  check of the family's own, as `Dialog` already has its own name check, if a missing
+  description should be as loud in React as in Vue.
+- **A `''`-valued select item carries the tick while nothing is chosen.**
+  `packages/react/src/components/select/Select.tsx:83` hands the library `''` for an unset value,
+  and Radix ticks the item whose value equals the root's, so that item is ticked while the trigger
+  shows its placeholder. Pinned in `Select.test.tsx`, and the Vue family cannot have such an item
+  at all. **Repair:** a decision: keep it, or tick nothing while the value is unset.
+- **A form reset reports the value the select was first rendered with.** Same anchor: Radix's
+  reset listener sets the value the root received on its first render and reports it through
+  `onValueChange`, which is `''` for a select that started empty, even one whose value arrived
+  later. Pinned in `Select.test.tsx`; the Vue family was not compared. **Repair:** a case in the
+  Vue suite and one rule for both.
+- **The React `Select` has no `multiple` and no `by`.** `Select.tsx:14` builds its props from
+  Radix's root, which has neither; the Vue root takes both from reka. **Repair:** none until a
+  caller needs a multiple choice; then a family of its own or a second library, which is a
+  decision with an owner. `by` has nothing to do while values are strings.
+- **`SelectValue` and `SelectItemText` take no `className` or `style`.**
+  `select/SelectValue.tsx:6-9` and `select/SelectItemText.tsx:6-9`, because Radix drops both on
+  those parts; the Vue parts let `class` fall through. **Repair:** a wrapper element that takes
+  them, which draws a node the Vue part does not, so a parity question first.
+- **A menu group with no label names nothing.** `menu/MenuGroup.tsx:38` always points
+  `aria-labelledby` at the label id, so a group with no `MenuLabel` in it names an id nothing
+  carries. reka does the same; not pinned. **Repair:** each label registers its presence and the
+  group writes `aria-labelledby` only while one is there, in both packages.
+- **A group's id reaches a label in a sub-panel, and id-less labels in one group share it.**
+  `menu/MenuGroup.tsx:37` provides the id to everything below it, a sub-panel included; pinned in
+  `menu/Menu.test.tsx:1047`, as reka does it. **Repair:** both panels reset the group context, and
+  each label registers as above.
+- **A sub-menu that never opened reports `onOpenChange(false)`.** `menu/MenuSub.tsx:30` and `:39`:
+  Radix's sub-root calls its handler with `false` when the menu around it closes and when it
+  unmounts, and `useControllableState` passes it on without comparing (the entry above on a
+  same-value request). Read in source, not pinned, and whether reka does the same is unverified.
+  **Repair:** a case in each suite, then either a comparison in `useControllableState` or a
+  documented rule that `false` may come twice.
+- **An uncontrolled `Tabs` whose items arrive after its first render selects nothing.**
+  `packages/react/src/components/tabs/Tabs.tsx:115` seeds the value once, from `defaultValue` or
+  the first item, and `useControllableState` keeps its first default; a bar first rendered with no
+  items (a fetch) stays on `''`, so no tab is selected and no panel is drawn until one is pressed.
+  Pinned in `Tabs.test.tsx`. The Vue `Tabs` is controlled only and has no such case.
+  **Repair:** re-seed while the value is still `''` and an item has arrived, or document that the
+  uncontrolled form needs its items on the first render.
+- **A dialog opened from a menu row hands the focus to `body` when it closes, in both packages.**
+  `packages/react/src/components/dialog/DialogSurface.tsx:160` records the focused element as the
+  surface opens, which is the menu row the press came from; the menu then unmounts, and on close
+  the surface focuses a row that is no longer in the document, so focus falls to `body`. Probed
+  with a row whose `onSelect` opens a `Dialog`, then Escape: the React family ends on `body`, and
+  the Vue family, driven the same way, ends on `body` too (its cause not traced). Neither suite
+  pins it. A row that opens an edit dialog is an ordinary flow, and a keyboard user lands at the
+  top of the document. **Repair:** fall back to the menu's trigger when the recorded element has
+  left the document, in both packages, or document `onCloseAutoFocus` as the route.
+- **`MenuSubTrigger` has no `graceDuration`.** `menu/MenuSubTrigger.tsx:37-39`: Radix fixes the
+  pointer's grace at the Vue row's 300ms and offers no prop. Nothing in the package sets another
+  figure today. **Repair:** none in the library; a family that needs another figure brings its own
+  pointer-grace logic.
 
 ## Recorded elsewhere
 
@@ -507,5 +586,12 @@ Listed only so this file is not read as the whole picture.
 - The focus ring's reading on a filled sidebar row, which falls below the 3:1 floor in one theme
   and mode, is in `packages/tokens/src/contract.json` as a recorded, deliberately unenforced
   indicator, with its range.
+- The behaviour differences between the seven families that wrap `radix-ui` and their Vue twins
+  that are kept on purpose (outside dismissal on the click, the menu trigger opening on the
+  pointer down, the opener's focus restored by the surface, the rows that take no `asChild`, and
+  the rest) are in `docs/decisions/0023-react-primitives-are-radix.md`, "Found while porting the
+  seven families".
+- The React reference's select and menu pages measure nothing in an unfocused browser pane; the
+  trap and the recipe that held are in `CLAUDE.md`, "Measuring this system in a browser".
 - The global attribute names that were unnamespaced, now `data-brix-`-prefixed, are decided in
   `docs/decisions/0019-namespaced-dom-attributes.md`, with the full old-to-new table.

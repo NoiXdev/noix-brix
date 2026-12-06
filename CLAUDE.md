@@ -461,8 +461,12 @@ the six pairings above: those are measured and below AA, these cannot be measure
 This is where the file parks what it knows and has not fixed, so the one finding of another
 kind sits here rather than in a section of its own.
 
-**`PopoverPanel` lets a consumer overwrite the shell's own state attributes.** The trigger is
-rendered `as-child`, and reka's `mergeProps(shell, child)` lets the child win, so an
+**The Vue `PopoverPanel` lets a consumer overwrite the shell's own state attributes.** The
+finding is the Vue package's alone: the React `PopoverPanel` takes `aria-expanded`,
+`aria-controls` and `data-state` off the trigger child before the library merges it, so its
+trigger always reports the panel's real state (ADR 0023, and pinned in its suite). The two
+packages differ here on purpose, and the reservation below is what would make them agree. In
+Vue the trigger is rendered `as-child`, and reka's `mergeProps(shell, child)` lets the child win, so an
 `aria-expanded`, `aria-controls` or `data-state` passed into a consuming family lands on the
 trigger in place of the one the popover engine writes — a trigger that says it is collapsed
 while its panel is open. Four shipped families forward a consumer's attributes onto that
@@ -1152,7 +1156,16 @@ a wrong measurement here:
   `pointerType: 'mouse'` sets reka's `highlightedElement` outright, needs no focus, and is
   also the only way to reach the hover highlight — a pointer user's highlight and a keyboard
   user's are different surfaces. Where only focus will do, click into the page first and then
-  navigate by clicking links rather than by loading a URL.
+  navigate by clicking links rather than by loading a URL. **The React reference has no pointer
+  route around it.** Radix draws a select row's and a menu row's `data-highlighted` from the
+  row's own `focus` event, and its `pointermove` handler only calls `.focus()` on the row, so in
+  an unfocused document the pointer lights nothing either.
+  The page then refuses the reading rather than reporting a clean one: measured on 2026-12-06,
+  `/select` in an unfocused pane reports both its declared states as "Not measured", and with a
+  focused document all six theme/mode pairs measured clean, 148 readings and 2 declared states
+  each. The recipe that held: put the appearance in `localStorage`, load any page with `?dev`,
+  click into the page for real, then follow the sidebar link to the family (a script's
+  `a.click()` is enough once the document has focus). A URL load loses the focus again.
 - **A hidden browser pane cannot settle.** With the pane not on screen the playground's
   contrast instrument ends in "Nothing measured — still moving after 15000ms": a hidden page is
   a background page, its frames are throttled, and the settle check never sees the page stop. It
@@ -1202,12 +1215,36 @@ code:
   named slot is a prop that takes a node or a render function. Fallthrough attributes are DOM props, and `className`
   lands on the same element the Vue class does. Two rules follow from how React composes
   props, and both are the reverse of a Vue fallthrough. A consumer's event handler runs first
-  and the component's own always runs after it, with no veto (`Label`'s double-click guard is
-  the one exception: it stands down when the consumer's `onMouseDown` already prevented the
-  default). And `{...rest}` is spread **before** the component's own state attributes (`role`,
+  and the component's own always runs after it. In a family the package draws itself there is
+  no veto (`Label`'s double-click guard is the one exception: it stands down when the
+  consumer's `onMouseDown` already prevented the default). In the seven families that wrap
+  `radix-ui` (ADR 0023) a consumer handler that calls `preventDefault()` **does** veto the
+  part's own, because that is the library's contract and it is kept; each of those suites pins
+  the order and the veto. `Tabs` is the one of the seven without it: its consumer handlers land
+  on the root, which has no handler of its own, so a press on a tab runs the tab's handler
+  first and the root's after it, and nothing the root does can veto the change already asked
+  for. And `{...rest}` is spread **before** the component's own state attributes (`role`,
   `type`, `tabIndex`, `aria-expanded`, `aria-controls`, `aria-value*`) and its `data-slot`, so a
-  consumer cannot overwrite them, where a Vue fallthrough can. The exceptions are deliberate and
-  named: a consumer's `aria-label` wins over the computed one on `Rating` and `Combobox`.
+  consumer cannot overwrite them, where a Vue fallthrough can. The library spreads a consumer's
+  props over its own state attributes, and with `asChild` the child's win, so in the seven
+  families every part removes the names the library writes on it (`role`, `type`, `tabIndex`,
+  `aria-*` state, `data-state`, `data-disabled`, `data-highlighted`, and the root's `dir` on the
+  parts it is written on) from the consumer's props,
+  and from an `asChild` child, before the library part sees them; `SelectValue`, which carries
+  none of them, removes nothing and only leaves `className` and `style` out of its props. A
+  removed name passed as `undefined` is removed too, and where a part lets a consumer set a name
+  the library also writes, a key passed as `undefined` is dropped rather than allowed to erase
+  the library's value (`DialogSurface` for `role`, `id`, `aria-labelledby` and
+  `aria-describedby`; `Checkbox` and `Switch` for `aria-required`; every `Menu` part, and
+  `PopoverPanel`'s panel and trigger child, for any key). The exceptions are
+  deliberate and named: a consumer's `aria-label` wins over the computed one on `Rating` and
+  `Combobox`, and a consumer's `role="alertdialog"` replaces `role="dialog"` on `Dialog` and
+  `DialogSurface`, as the Vue family documents.
+- **A `--reka-…` name in a copied class string is aliased, not rewritten.** The class strings
+  carry over unchanged, so a panel's utilities still read the Vue engine's custom properties.
+  The part that reads one sets it in its own `style` to a literal `var(--radix-…)` of the name
+  Radix declares on the same element (ADR 0023 has the table), and a consumer `style` is merged
+  over it. `packages/react/src/portability.test.ts` exempts the `--radix-` prefix by name.
 - **Class strings are restated, never shared.** The two packages hold their own copy of each
   string, and `parity:check` holds each family's utilities (every class token in a class position,
   variants, `!`, opacity suffix and arbitrary values kept, a multiset), `data-slot` values and

@@ -18,7 +18,9 @@ checking it against the library as installed.
   date doors already carry.
 - **A dependency, not a peer**, in `dependencies` of `packages/react`, as the Vue package holds
   `reka-ui`. A consumer installs nothing for it, and the proof's React application asserts it
-  arrives through the tarball's own manifest (`scripts/tarball-proof.sh`, section 8).
+  arrives through the tarball's own manifest (`scripts/tarball-proof.sh`, section 8), and that
+  a `Checkbox`, a `Dialog` holding a `Select` and a menu bring it into the bundle. The
+  framework-free core application asserts it is absent there (section 9).
 - **The unified package, not the per-primitive ones.** `radix-ui` is one version line over
   `@radix-ui/react-checkbox`, `-switch`, `-tabs`, `-popover`, `-dialog`, `-select`,
   `-dropdown-menu` and their shared internals, and its documented import is by namespace
@@ -128,6 +130,101 @@ variable the React panel aliases.
 - An item-aligned `Select` opened by pointer highlights its first option at once; a popper one
   waits for the pointer to move. A menu opened by `Enter` highlights its first row.
 
+### Found while porting the seven families
+
+Two rules hold for every one of the seven, and `CLAUDE.md` ("For React contributors") states
+them for contributors:
+
+- **The library's state attributes are the part's.** Radix spreads a consumer's props over its
+  own `role`, `type`, `aria-*` state and `data-state`, and with `asChild` the child's win. So
+  every part removes those names (and `data-disabled`, `data-highlighted`, `dir` and the dialog
+  panel's `tabIndex` where Radix writes them) from the consumer's props and from an `asChild` child before the Radix part sees them,
+  and each suite pins a hostile value that changes nothing. A consumer's `role="alertdialog"` on
+  `Dialog` and `DialogSurface` is the named exception, as in the Vue family.
+- **A consumer's `preventDefault()` vetoes the part's own handler, in six of the seven; `Tabs`
+  is the exception.** Radix composes a consumer's handler before its own and skips its own when
+  the default was prevented. That is kept, and each of the six suites pins both the order and
+  the veto. `Tabs` takes a consumer's handlers on its root only, where they run after a tab's
+  own and cannot veto.
+
+How the behaviour differs from the Vue families, each kept, and how each was established:
+
+- **Outside dismissal.** Radix's popover and dialog wait for the `click` that completes an outside
+  primary press (`deferPointerDownOutside`, read in `@radix-ui/react-dismissable-layer` 1.2.2);
+  reka dismisses on the pointer down and waits for the click only on touch. Both suites drive a
+  pointer down and a click. The menu passes no such option, so it closes on the pointer down
+  outside, as reka does (pinned in `Menu.test.tsx`).
+- **The menu trigger opens on the pointer down** of a primary press with no ctrl key (pinned);
+  reka 2.12 opens it on the click (read in its `DropdownMenuTrigger`).
+- **A modal dialog leaves live regions alone in both.** reka hides the rest of the page through
+  `aria-hidden` 1.2.6, and Radix through its own copy in `@radix-ui/primitive` 1.2.1; both add
+  every `[aria-live]` element to the targets they keep visible (read in both sources). The toast
+  items carry `aria-live`, so a toast on screen when the dialog opens stays reachable.
+- **Focus goes back to the opener because the surface does it.** Radix's dialog content returns
+  focus to its own trigger part only, and the brix dialog has none. `DialogSurface` records the
+  focused element in a layout effect as it opens and focuses it again in its own
+  `onCloseAutoFocus`, after a consumer's handler and only if that did not prevent the default.
+- **A drawn description beside a consumer's `aria-describedby`.** Radix joins the two ids; the
+  Vue dialog lets the consumer's replace the link. `Dialog` draws its description as a plain
+  `p` whenever `aria-describedby` has a value, so the attribute is the consumer's alone, as in
+  Vue.
+- **`aria-selected` on a select option.** reka 2.12 writes `aria-selected` as whether the option
+  is the chosen one (`SelectItem.js`); Radix writes it as chosen **and** focused
+  (`isSelected && isFocused`, `@radix-ui/react-select` 2.4.2), where focus is the option's own,
+  set on its `focus` event and cleared on its `blur`. So once focus moves off the chosen option,
+  no option in the open list reports itself selected; `data-state="checked"` stays on the chosen
+  one. Radix focuses the chosen option on opening, so the first announcement is the same in both.
+  Kept, and pinned in `Select.test.tsx`.
+- **A `Select` or `MenuRadioGroup` once given a `value` stays controlled.** The package's
+  `useControllableState` hands the state back to the part when `value` becomes `undefined`;
+  these two pass its `latch` option, so a later `undefined` clears the choice (the placeholder
+  shows, no radio is checked), as a Vue `modelValue` of `undefined` does. A root never given a
+  defined `value` keeps its own (pinned in both suites).
+- **`Select` offers no `multiple` and no `by`**, which the Vue root takes from reka; Radix's select
+  has neither. Choosing the option that is already chosen reports nothing (pinned).
+  `SelectValue` and `SelectItemText` take no `className` or `style`, because Radix drops them;
+  the Vue parts let `class` fall through.
+- **`Select`'s empty and reset values**, read in `@radix-ui/react-select` 2.4.2 and pinned in
+  `Select.test.tsx`: an item is drawn ticked when its value equals the root's, and the brix root
+  hands `''` for an unset value, so an item whose value is `''` carries the tick whenever nothing
+  is chosen, while the trigger shows its placeholder. A form `reset` puts the select back on the
+  value the root was first rendered with and reports it through `onValueChange`, which is `''`
+  for a select that started empty, even one whose value arrived later. reka was not compared on
+  either.
+- **`PopoverPanel`'s panel is named by its trigger, through an id the shell writes.** The shell
+  writes the trigger's id on the trigger itself (the child's own `id` when it has one, a
+  generated one when it has none) and points the panel's `aria-labelledby` at it; a consumer's
+  `role`, `id`, `data-state` or `aria-labelledby` on the panel is dropped (pinned). A trigger
+  that is not a single element (a string, a fragment, nothing) is rendered as given and wired to
+  nothing, so the panel then opens only through `open` and carries no `aria-labelledby`
+  (pinned).
+- **`Menu` rebuilds two references reka keeps and Radix does not** (`menu/menuContext.ts`): a
+  trigger's own `id` names its panel, and a group is named by the label inside it. It rebuilds
+  them as reka has them, flaws included: a group's generated id reaches an id-less label inside a
+  sub-panel, and two id-less labels in one group share one id (both pinned), and a group with no
+  label points `aria-labelledby` at an id nothing carries (read in the code, not pinned). A
+  consumer `id` on a panel is dropped (pinned), where reka keeps it.
+- **`MenuSubTrigger` has no `graceDuration`.** Radix fixes the pointer's grace at 300ms, the Vue
+  row's figure, and offers no prop.
+- **A sub-menu given `defaultOpen` inside a menu that opens is shut at once** and reports
+  `onOpenChange(false)`: the opening menu takes the focus, and both engines close a sub-menu when
+  focus leaves it (pinned; reka read in source).
+- **A sub-menu that never opened reports `onOpenChange(false)`** when the menu around it closes
+  or it unmounts: Radix's sub-root calls its handler on both, and `useControllableState` does not
+  compare values (read in `@radix-ui/react-menu` 2.2.2, not pinned; reka not compared).
+- **Radix's sub-panel writes its own `onOpenAutoFocus` and `onCloseAutoFocus`** after the
+  consumer's props, and its prop type leaves both out, so `MenuSubContent` does not offer them
+  (read in `@radix-ui/react-menu` 2.2.2).
+- **`MenuCheckboxItem`, `MenuRadioItem` and `MenuSubTrigger` take no `asChild`.** Each draws two
+  children of its own, a glyph and the label, so there is no single child to merge into.
+- **`Tabs` hands every panel to Radix force-mounted** and hides the inactive ones itself, drawing a
+  panel's content only while it is selected or `forceMount` is set; left alone Radix removes an
+  inactive panel, and every trigger's `aria-controls` would name nothing. With no `value` and no
+  `defaultValue` the bar starts on the first item of its first render, so a bar whose items
+  arrive later selects nothing (`docs/residuals.md`).
+
+What is left open from this list, with what would close each, is in `docs/residuals.md`.
+
 ## Consequence
 
 One dependency carries the seven families, and every behaviour they share with the Vue
@@ -139,8 +236,13 @@ the same way: render the part, print it, compare.
 ## If this turns out wrong
 
 If Radix stops being maintained or drifts from reka on a contract the families rely on, the
-cost is seven families' internals, not their API: every family's props are the brix
-translation of the Vue family's, never Radix's, and no consumer imports the library through
-brix. If the unified package turns out to pull more than the seven need into a consumer's
+cost is seven families' internals **and the library props they pass through**. The props the
+brix translation names (`value`, `onValueChange`, `open`, the slots) are the Vue family's, but
+several prop types are built on Radix's own: `PopoverPanel`'s and `DialogSurface`'s on its
+content part (`collisionPadding`, `sticky`, `onPointerDownOutside`, `onFocusOutside`, …),
+`Select`'s on its root, and every `Menu*` part's on the matching Radix part (`loop`,
+`textValue`, …). The Vue families hand reka's props through `$attrs` the same way, so the
+design is the same on both sides, but a swap would change or drop those pass-through props for
+a consumer, not only the internals. No consumer imports the library through brix. If the unified package turns out to pull more than the seven need into a consumer's
 bundle, the per-primitive packages are a swap of import specifiers inside seven directories,
 and `primitives.test.ts` is the one line that has to change with it.

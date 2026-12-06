@@ -37,7 +37,9 @@
 #   @noix-dev/brix-tokens/contract.json      the role contract (read by the theme check below)
 #   @noix-dev/brix-tokens/themes/registry.json  the registered themes
 #   @noix-dev/brix-tokens/theme-check        `checkTheme`, run on the packed graphite stylesheet
-#   @noix-dev/brix-react                     the React barrel: a Badge, a Button, the label provider and its hooks
+#   @noix-dev/brix-react                     the React barrel: a Badge, a Button, the label provider and its hooks,
+#                                        and four families built on `radix-ui` (a Checkbox, a Dialog
+#                                        holding a Select, a menu with one row)
 #   @noix-dev/brix-react/styles.css          its Tailwind source declaration
 # The one entry left: `./package.json`, in all four. Nothing imports it — a resolver reads it
 # — so there is no door here to open.
@@ -78,14 +80,16 @@
 # A FOURTH application is the one the React package rests on: Vite with `@vitejs/plugin-react`
 # and `@tailwindcss/vite` and NOTHING else, installing the four tarballs with `react`,
 # `react-dom` and `typescript`. It renders `Badge`, `Button` and an `Input` inside a `FormField`, within
-# `UiLabelsProvider`, and must build with no further configuration (no `optimizeDeps`, no `ssr.noExternal`, no plugin `include`): the
+# `UiLabelsProvider`, and a `Checkbox`, a `Dialog` holding a `Select` and a `MenuRoot` with one
+# `MenuItem`, the families that wrap `radix-ui` (ADR 0023), and must build with no further configuration (no `optimizeDeps`, no `ssr.noExternal`, no plugin `include`): the
 # package ships `.tsx` source out of `node_modules`, and whether a stranger's bundler compiles
 # it unaided is exactly what this build answers. It asserts the emitted CSS holds a utility only
 # the Badge source writes, one only the Button source writes and one each only the `FormField` and
-# `Input` sources write, that the bundle carries both of those two, and that the emitted JavaScript holds no `vue`.
+# `Input` sources write, that the bundle carries both of those two, that it carries each of the
+# four primitive families and the library under them, and that the emitted JavaScript holds no `vue`.
 #
 # A FIFTH installs `@noix-dev/brix-core` alone, with no framework plugin, asserts that neither
-# `vue` nor `react` is in the install, and imports `mergeUiLabels`, `toast` and `applyThemeName`
+# `vue` nor `react` nor `radix-ui` is in the install, and imports `mergeUiLabels`, `toast` and `applyThemeName`
 # from the barrel. It is the proof that the core is framework-free (ADR 0020).
 #
 # Not part of `pnpm test`: it installs and builds a whole application. Run it with
@@ -876,15 +880,29 @@ cat >"$REACT_APP/src/styles.css" <<'CSS'
 CSS
 
 # The page also renders an `Input` inside a `FormField` (the caps label variant), so the bundle
-# and the CSS can be asserted to carry both families, not only the first two.
+# and the CSS can be asserted to carry both families, not only the first two. And four of the
+# seven families that wrap `radix-ui`: a `Checkbox`, a `Dialog` holding a `Select` (a portaled
+# family inside another) and a `MenuRoot` with one `MenuItem`, every part imported by name, so a
+# name the barrel does not export fails the build and names it.
 # Plain `.jsx` on purpose: the only `.tsx` in this application is what arrived in the tarball.
 cat >"$REACT_APP/src/main.jsx" <<'JS'
 import {
     AppearancePicker,
     Badge,
     Button,
+    Checkbox,
+    Dialog,
     FormField,
     Input,
+    MenuContent,
+    MenuItem,
+    MenuRoot,
+    MenuTrigger,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
     Table,
     TableBody,
     TableEmpty,
@@ -917,6 +935,23 @@ createRoot(document.getElementById('app')).render(
             </TableBody>
         </Table>
         <AppearancePicker themes={['kingfisher']} storagePrefix="proof" />
+        <Checkbox value="indeterminate" aria-label="All parts" />
+        <Dialog open title="Book the bench" onOpenChange={() => {}}>
+            <Select defaultValue="low">
+                <SelectTrigger aria-label="Priority">
+                    <SelectValue placeholder="Job priority" />
+                </SelectTrigger>
+                <SelectContent>
+                    <SelectItem value="low">Low</SelectItem>
+                </SelectContent>
+            </Select>
+        </Dialog>
+        <MenuRoot>
+            <MenuTrigger>Actions</MenuTrigger>
+            <MenuContent>
+                <MenuItem onSelect={() => {}}>Rear wheel truing</MenuItem>
+            </MenuContent>
+        </MenuRoot>
     </UiLabelsProvider>,
 );
 JS
@@ -927,7 +962,8 @@ JS
 # `radix-ui`, the headless primitive library (ADR 0023), arrives through the React package's own
 # `dependencies` and through nothing else: this application's manifest does not name it, so
 # finding it installed, and resolvable from the package's own directory, proves the tarball
-# carries the declaration. Nothing renders a primitive yet; the families that do are later work.
+# carries the declaration. The four primitive families the page renders are asserted on the bundle
+# after the build.
 grep -qF '"radix-ui"' "$REACT_APP/package.json" &&
     fail "the react application's own manifest names radix-ui: the install below would prove nothing"
 compgen -G "$REACT_APP/node_modules/.pnpm/radix-ui@*" >/dev/null ||
@@ -994,6 +1030,35 @@ grep -qF 'table-empty' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry TableEmpty"
 grep -qF 'appearance-trigger' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry AppearancePicker"
+# The four primitive families (ADR 0023), each imported by name above. Each witness is a string
+# written in exactly one shipped file of `packages/react/src` (tests aside: checked just below, on
+# the source tree) and in no file of `radix-ui`, React or the core (verified by grep, and checked
+# by nothing): `data-[state=indeterminate]:border-primary` is the
+# half-ticked box's edge in `components/checkbox/Checkbox.tsx`, `dialog-close` the close button's
+# `data-testid` in `components/dialog/Dialog.tsx`, `data-[size=sm]:h-7` the small trigger's height
+# in `components/select/SelectTrigger.tsx`, and `menu-item` the row's `data-slot` in
+# `components/menu/MenuItem.tsx`. The list's own `data-slot`, `select-content`, would not do: it is
+# a substring of the `--radix-select-content-…` names Radix's select writes, which are in the bundle
+# whether or not the brix family is.
+for witness in 'data-[state=indeterminate]:border-primary' 'dialog-close' 'data-[size=sm]:h-7' \
+    'menu-item'; do
+    writers="$(grep -rlF -- "$witness" "$REPO/packages/react/src" |
+        grep -vE '\.test\.tsx?$|/src/test/' | wc -l | tr -d ' ')"
+    [ "$writers" = 1 ] ||
+        fail "the witness '$witness' is written in $writers shipped files of packages/react/src, not one"
+done
+grep -qF 'data-[state=indeterminate]:border-primary' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry Checkbox"
+grep -qF 'dialog-close' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry Dialog"
+grep -qF 'data-[size=sm]:h-7' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry Select"
+grep -qF 'menu-item' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry MenuItem"
+# And the library itself, through those families rather than around them: `data-radix-focus-guard`
+# is written by Radix's focus guards, which its dialog mounts, and in no file of the brix packages.
+grep -qF 'data-radix-focus-guard' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle has no radix-ui: the primitive families did not bring their library"
 # The framework-free claim, from the other end: nothing of Vue is in a React application at
 # all. The evidence is the INSTALL, as in section 9, because a minified bundle can hold a real
 # Vue runtime and still not contain the lowercase string (the header says as much of bundles).
@@ -1013,7 +1078,7 @@ echo "react css: $(cat "${REACT_CSS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#
 #
 # ADR 0020: `@noix-dev/brix-core` imports no framework, so an application that installs it and
 # nothing else builds its whole barrel with no framework plugin at all. This one asserts that
-# neither `vue` nor `react` is in the install, then imports three values from the barrel, one
+# neither `vue`, `react` nor `radix-ui` is in the install, then imports three values from the barrel, one
 # from each of the modules that used to be Vue's (labels, toast, appearance) and builds.
 step "building the core package alone, with no framework"
 CORE_APP="$WORK/core-app"
@@ -1048,19 +1113,23 @@ JS
 (cd "$CORE_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
     fail "the core-only install failed"
 
-for framework in vue react; do
+for framework in vue react radix-ui; do
     if [ -e "$CORE_APP/node_modules/$framework" ] ||
         compgen -G "$CORE_APP/node_modules/.pnpm/$framework@*" >/dev/null; then
         fail "the core-only application has $framework installed: the scenario proves nothing, or the core declares it"
     fi
 done
+# The headless library is React's, and the core must not pull it in by any of its packages.
+if [ -e "$CORE_APP/node_modules/@radix-ui" ] || compgen -G "$CORE_APP/node_modules/.pnpm/@radix-ui+*" >/dev/null; then
+    fail "the core-only application has an @radix-ui package installed: the core reached the React package's library"
+fi
 
 (cd "$CORE_APP" && pnpm exec vite build) ||
     fail "the core-only build failed: the core barrel needs a framework or a plugin"
 
 CORE_JS_FILES=("$CORE_APP"/dist/assets/*.js)
 [ -e "${CORE_JS_FILES[0]}" ] || fail "the core-only build emitted no JavaScript"
-echo "core-only js: $(cat "${CORE_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#CORE_JS_FILES[@]} file(s), totals across chunks, neither vue nor react installed"
+echo "core-only js: $(cat "${CORE_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#CORE_JS_FILES[@]} file(s), totals across chunks, neither vue, react nor radix-ui installed"
 
 OK=1
 echo "PROOF PASSED:"
@@ -1089,9 +1158,11 @@ echo "     makes ADR 0014's invariant proven for them rather than declared."
 echo "     The date library itself is installed there, via reka-ui, so for it only the graph speaks."
 echo "  4. a fourth installs the four tarballs into a Vite application with the React plugin and"
 echo "     Tailwind's alone and renders, inside the label provider, two Badges, a Button, an Input"
-echo "     inside a FormField, a Table with a TableEmpty row and an AppearancePicker"
-echo "     (PROVES: the shipped .tsx compiles in a stranger's toolchain with no further"
-echo "     configuration, the package's @source reaches the emitted CSS, and no Vue reaches a React"
-echo "     bundle)."
+echo "     inside a FormField, a Table with a TableEmpty row, an AppearancePicker, a Checkbox, a"
+echo "     Dialog holding a Select and a menu with one row (PROVES: the shipped .tsx compiles in a"
+echo "     stranger's toolchain with no further configuration, the package's @source reaches the"
+echo "     emitted CSS, radix-ui arrives through the package's own dependencies and reaches the"
+echo "     bundle through the families that wrap it, and no Vue reaches a React bundle)."
 echo "  5. a fifth installs @noix-dev/brix-core alone with no framework plugin, asserts neither vue"
-echo "     nor react is installed, and builds the barrel (PROVES: the core is framework-free)."
+echo "     nor react nor radix-ui is installed, and builds the barrel (PROVES: the core is"
+echo "     framework-free)."
