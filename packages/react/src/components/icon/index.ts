@@ -1,0 +1,37 @@
+// Internal door for the components that show an icon. Deliberately not re-exported from
+// the package barrel: see docs/decisions/0013-icons-as-slots.md.
+//
+// The contract each of these keeps: a 24x24 grid, `currentColor` stroke, `aria-hidden` and
+// not focusable, `size-4` — and every one of those is a DEFAULT, not a fixture. The caller's
+// props are spread last, so `<CheckIcon strokeWidth={3} />` draws at 3 and
+// `<XIcon aria-hidden={false} />` reaches the accessibility tree. `className` is merged through
+// `cn` rather than replaced, which is what lets `size-3` beat the default `size-4`.
+// `Icon.test.tsx` pins both halves.
+export { BellIcon } from './BellIcon';
+export { BoldIcon } from './BoldIcon';
+export { CalendarDaysIcon } from './CalendarDaysIcon';
+export { CheckIcon } from './CheckIcon';
+export { ChevronDownIcon } from './ChevronDownIcon';
+export { ChevronLeftIcon } from './ChevronLeftIcon';
+export { ChevronRightIcon } from './ChevronRightIcon';
+export { ChevronUpIcon } from './ChevronUpIcon';
+export { CircleAlertIcon } from './CircleAlertIcon';
+export { ClockIcon } from './ClockIcon';
+export { Columns3Icon } from './Columns3Icon';
+export { FlipHorizontalIcon } from './FlipHorizontalIcon';
+export { ItalicIcon } from './ItalicIcon';
+export { LinkIcon } from './LinkIcon';
+export { ListIcon } from './ListIcon';
+export { ListOrderedIcon } from './ListOrderedIcon';
+export { PenLineIcon } from './PenLineIcon';
+export { PlusIcon } from './PlusIcon';
+export { RotateCcwIcon } from './RotateCcwIcon';
+export { RotateCwIcon } from './RotateCwIcon';
+export { SearchIcon } from './SearchIcon';
+export { StarIcon } from './StarIcon';
+export { TriangleAlertIcon } from './TriangleAlertIcon';
+export { UnderlineIcon } from './UnderlineIcon';
+export { Undo2Icon } from './Undo2Icon';
+export { XIcon } from './XIcon';
+export { ZoomInIcon } from './ZoomInIcon';
+export { ZoomOutIcon } from './ZoomOutIcon';
