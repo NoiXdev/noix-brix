@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import { BadgeView } from './views/BadgeView';
 import { ButtonView } from './views/ButtonView';
+import { BuildStampView } from './views/BuildStampView';
 import { CardView } from './views/CardView';
 import { ComboboxView } from './views/ComboboxView';
 import { FormFieldView } from './views/FormFieldView';
@@ -33,6 +34,7 @@ export interface FamilyRoute {
 export const routes: FamilyRoute[] = [
     { path: '/badge', family: 'badge', view: BadgeView },
     { path: '/button', family: 'button', view: ButtonView },
+    { path: '/build-stamp', family: 'build-stamp', view: BuildStampView },
     { path: '/card', family: 'card', view: CardView },
     { path: '/combobox', family: 'combobox', view: ComboboxView },
     { path: '/form-field', family: 'form-field', view: FormFieldView },

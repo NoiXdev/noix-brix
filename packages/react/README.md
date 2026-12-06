@@ -38,6 +38,9 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
 
 - `Badge`, with `badgeVariants`, `toneClasses` and the types `BadgeVariants` and `Tone`: a
   small status label in one of eight tones.
+- `BuildStamp`: which build is on screen, as one small line for the foot of a navigation. `version`
+  and `commit` come in as props; with no `version` the line says DEV, and the tooltip comes from
+  the label contract.
 - `Keycap`: a keyboard shortcut drawn as one key cap per key, with a plus between them.
 - `Card`, with `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent` and
   `CardFooter`, and `cardTitleVariants` with the type `CardTitleVariants`: a surface of seven
