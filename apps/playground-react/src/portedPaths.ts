@@ -38,6 +38,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/segmented-choice', family: 'segmented-choice' },
     { path: '/switch', family: 'switch' },
     { path: '/table', family: 'table' },
+    { path: '/tabs', family: 'tabs' },
     { path: '/textarea', family: 'textarea' },
     { path: '/update-notice', family: 'update-notice' },
 ];

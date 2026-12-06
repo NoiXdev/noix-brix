@@ -23,6 +23,7 @@ import { SearchSelectView } from './views/SearchSelectView';
 import { SegmentedChoiceView } from './views/SegmentedChoiceView';
 import { SwitchView } from './views/SwitchView';
 import { TableView } from './views/TableView';
+import { TabsView } from './views/TabsView';
 import { TextareaView } from './views/TextareaView';
 import { UpdateNoticeView } from './views/UpdateNoticeView';
 
@@ -74,6 +75,7 @@ export const routes: FamilyRoute[] = [
     { path: '/segmented-choice', family: 'segmented-choice', view: SegmentedChoiceView },
     { path: '/switch', family: 'switch', view: SwitchView },
     { path: '/table', family: 'table', view: TableView },
+    { path: '/tabs', family: 'tabs', view: TabsView },
     { path: '/textarea', family: 'textarea', view: TextareaView },
     { path: '/update-notice', family: 'update-notice', view: UpdateNoticeView },
 ];

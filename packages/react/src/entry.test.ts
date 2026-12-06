@@ -53,6 +53,7 @@ describe('the root barrel', () => {
             'TableHead',
             'TableHeader',
             'TableRow',
+            'Tabs',
             'TextLimitCounter',
             'Textarea',
             'UPDATE_POLL_MS',

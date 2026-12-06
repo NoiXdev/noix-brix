@@ -74,6 +74,11 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   the half-ticked state, which is display only. `check` and `indeterminate` draw your own glyphs.
 - `Switch`: an on-or-off setting for one boolean. `value`, `defaultValue` and `onValueChange` hold
   it; `size` is `default` or `sm`. A wrapping `<label>` or a `<label for>` toggles it.
+- `Tabs`: a tab bar with one panel per tab. `items` lists the tabs (`value`, `label`, optional
+  `count` and `tag`); `value`, `defaultValue` and `onValueChange` hold the active one, and `panels`
+  maps each item's `value` to its content. `variant` is `underline` or `pill`, `listLabel` names
+  the bar, and `forceMount` keeps every panel in the page. The arrow keys wrap at the ends and
+  select; Home and End jump.
 - `PinField`: a code field, one box per digit. `value`, `defaultValue` and `onValueChange` hold
   the digits as a string, and `onComplete` fires when a person finishes a code, by typing or by
   a paste. Typing, a paste across the boxes, Backspace and the arrow keys work as you expect;
