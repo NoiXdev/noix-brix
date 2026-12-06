@@ -1,0 +1,350 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import type { ClipboardEvent, ComponentPropsWithRef, FormEvent, KeyboardEvent } from 'react';
+import { formatLabel } from '@noix-dev/brix-core';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import { useControllableState } from '../../lib/useControllableState';
+import { Label } from '../label';
+
+interface PinFieldLabels {
+    pinFieldGroup: string;
+    pinFieldDigit: string;
+    pinFieldFilled: string;
+}
+
+export type PinFieldProps = Omit<
+    ComponentPropsWithRef<'div'>,
+    'defaultValue' | 'onChange' | 'children'
+> & {
+    /** The digits, as a string. */
+    value?: string | null;
+    defaultValue?: string | null;
+    onValueChange?: (value: string) => void;
+    /** A person finished a code: see the component's note. */
+    onComplete?: (value: string) => void;
+    /** The number of boxes. */
+    length?: number;
+    /** Boxes you type into (`true`), or boxes that only reflect the value (`false`). */
+    interactive?: boolean;
+    /** Draw a bullet for a digit, and use a password input for the typed ones. */
+    masked?: boolean;
+    /** Focus the first empty box on mount (interactive only). */
+    autofocus?: boolean;
+    disabled?: boolean;
+    label?: string;
+    /** Overrides the three phrases below member by member; the rest keep the contract's. */
+    labels?: Partial<PinFieldLabels>;
+};
+
+/**
+ * A code field, one box per digit. The model is the digits as a string, dense from the left:
+ * `'12'` is two boxes filled and four empty, never a gap. It is the only shape the model can
+ * take, so a box beyond the first empty one is not a place to type: a digit typed there lands
+ * in the first empty box, and focus follows it.
+ *
+ * TWO MODES share the boxes. Interactive (the default) draws one `<input>` per digit. Not
+ * interactive, it draws plain boxes on `--muted` that only reflect the value and emit nothing,
+ * for a screen where something else (an on-screen keypad) owns the input. Those boxes are
+ * hidden from a screen reader, which is told instead how many digits there are, or the digits
+ * themselves where the field is not masked, since a row of bullets reads as nothing.
+ *
+ * TYPING. A digit fills its box and focus moves to the next. Backspace on a filled box takes
+ * its digit out (the ones after it close up); on an empty box it only walks back one, and the
+ * next Backspace takes that box's digit. Left and Right move between boxes. A paste, or
+ * several characters arriving in one box, spreads from the box it landed in and stops at the
+ * last. The second is reachable only programmatically: `maxlength="1"` makes a browser cut a
+ * multi-character autofill down to one, and `autocomplete="off"` keeps the platform's
+ * one-time-code suggestion away, both on purpose for a PIN. Anything that is not a digit is refused and is not left standing in the
+ * box. Only ONE box is in the tab order (the first empty one, or the last when the code is
+ * whole), so Tab leaves the field and does not walk six boxes.
+ *
+ * `onComplete` is for a person finishing a code, and ONLY for that: it fires from the typing and
+ * pasting paths, never from the value changing from outside, so a form that is seeded or reset
+ * with a whole code does not behave as if someone had just entered it. It fires when what a
+ * person did changed the value to a whole code, so typing the digit a box already holds,
+ * which changes nothing, fires nothing. It fires for what the person did whatever a parent then
+ * does with the value: a controlled field whose parent refuses the change still reports it, as
+ * the Vue twin's event does, and keeps showing the parent's value.
+ *
+ * A VALUE THE FIELD WOULD NOT ITSELF HAVE PRODUCED is shown as far as the boxes can show it,
+ * and left alone until a person acts. Longer than `length`: the first digits are drawn, and
+ * the model keeps its length until a person edits (the next edit takes the rest with it).
+ * Shorter: the boxes fill from the left and typing continues from where it stops. With
+ * non-digits in it (`12ab34`): the digits are drawn, closed up, as `1234`. Without any digit,
+ * or empty: empty boxes. The model is not rewritten on mount, since that would make a pristine
+ * form dirty and silently drop what a form was seeded with. EVERY ONE OF THESE CAN BE LEFT: a
+ * digit typed or deleted reports the value the boxes show, and so does Backspace or Delete in an
+ * empty box, which is the only way to clear a stored value that draws as nothing (`abc`).
+ * The model is therefore NOT normalised until a person edits: a person sees `1234` while it
+ * may hold `123456`, and a plain submit sends the stored value. The consumer owns validation
+ * and should validate on submit.
+ *
+ * THE READ-ONLY DIGIT IS `--foreground`, NOT `--muted-foreground`. A box is 18px at weight 600,
+ * which WCAG counts as normal text (large is 18pt regular or 14pt bold) and holds to 4.5, and
+ * `--muted-foreground` on the box's `--muted` ground read 4.35 in kingfisher light, 0.15 under.
+ * It is the pairing the crop family's ratio row met with the same shortfall and fixed the same
+ * way. `--foreground` on `--muted`, read over the six theme and mode pairs by compositing the
+ * computed colours through a canvas in each appearance:
+ *
+ *   light:  kingfisher 18.16  graphite 16.31  noix 15.96
+ *   dark:   kingfisher 14.50  graphite 12.18  noix 12.58
+ *
+ * A DISABLED readout fades to half and is measured and EXEMPT (WCAG 1.4.3 exempts inactive
+ * components): painted, the ink reads 3.69 over the page in kingfisher light; taken against the
+ * box's own unfaded ground it reads 3.67, 3.34 and 3.28 in light and 4.74, 4.22 and 4.28 in dark
+ * (kingfisher, graphite, noix), the two methods differing in what the fade is composited over.
+ * The interactive box's input ink is `--foreground` and was not part of this measurement.
+ *
+ * ONE INPUT SLOT PER BOX, not one for the row. A density setting sets the HEIGHT of whatever
+ * carries the `input` slot; on the row it would stretch a flex row whose boxes ignore it, and
+ * each box would stay 46px tall. The boxes are the controls, so each is a slot, and a page's
+ * density settings reach them as they reach every other field. The outer element and its label
+ * carry the `form-field` and `label` slots.
+ *
+ * The focus ring is the rest of the system's (a full-strength ring on a `--background` gap)
+ * and not the mockup's 30% halo, which measured too faint against the page.
+ *
+ * WORDING comes from the labels contract (`pinFieldGroup`, `pinFieldDigit`, `pinFieldFilled`);
+ * `labels` overrides member by member and the rest keep the contract's. With a `label`, the
+ * group is named after it and `pinFieldGroup` is not used.
+ *
+ * Props that are not the field's own (`id`, `data-*`, `aria-*`) land on the group of boxes;
+ * `className` and `style` on the outer element.
+ */
+export function PinField({
+    value,
+    defaultValue,
+    onValueChange,
+    onComplete,
+    length = 6,
+    interactive = true,
+    masked = true,
+    autofocus = false,
+    disabled = false,
+    label,
+    labels,
+    className,
+    style,
+    ...rest
+}: PinFieldProps) {
+    const contract = useUiLabels();
+    const [model, setModel] = useControllableState<string>({
+        // `null` is a controlled, empty field: an API sends it for a code not yet set.
+        value: value === null ? '' : value,
+        defaultValue: defaultValue ?? '',
+        onChange: onValueChange,
+    });
+
+    const text: PinFieldLabels = {
+        pinFieldGroup: contract.pinFieldGroup,
+        pinFieldDigit: contract.pinFieldDigit,
+        pinFieldFilled: contract.pinFieldFilled,
+        // Members given as `undefined` are dropped, not spread: they would blank the contract's word.
+        ...Object.fromEntries(Object.entries(labels ?? {}).filter(([, v]) => v !== undefined)),
+    };
+
+    const labelId = useId();
+
+    const onlyDigits = (raw: string): string => raw.replace(/[^0-9]/g, '');
+
+    /** The model as it was stored, whatever it is. */
+    const stored = model;
+    /** The digits the boxes can show: the stored digits, closed up, as many as there are boxes. */
+    const digits = onlyDigits(stored).slice(0, length);
+    /** The one box in the tab order: the first empty one, or the last when the code is whole. */
+    const tabStop = Math.min(digits.length, length - 1);
+
+    const readout =
+        !masked && digits
+            ? digits
+            : formatLabel(text.pinFieldFilled, { filled: digits.length, total: length });
+
+    const inputs = useRef<(HTMLInputElement | null)[]>([]);
+    // Where focus goes once the render this change causes is on the page: the box may not exist
+    // or be enabled before it. Every request is a new object, so a parent that refuses the change
+    // (and so changes nothing) still gets the focus moved, as the Vue twin does.
+    const [focusRequest, setFocusRequest] = useState<{ at: number } | null>(null);
+
+    useEffect(() => {
+        if (focusRequest !== null) {
+            inputs.current[focusRequest.at]?.focus();
+        }
+    }, [focusRequest]);
+
+    function focusBox(index: number): void {
+        setFocusRequest({ at: Math.max(0, Math.min(index, length - 1)) });
+    }
+
+    /** A person changed the digits: say so, and say `onComplete` if it made a whole code. */
+    function commit(next: string, focusAt: number): void {
+        if (next !== stored) {
+            setModel(next);
+            if (next.length === length) {
+                onComplete?.(next);
+            }
+        }
+        focusBox(focusAt);
+    }
+
+    /** Puts `pasted` over the digits from the box `index`, keeping what follows it. */
+    function spread(pasted: string, index: number): void {
+        const at = Math.min(index, digits.length);
+        const next = (digits.slice(0, at) + pasted + digits.slice(at + pasted.length)).slice(
+            0,
+            length,
+        );
+        commit(next, at + pasted.length);
+    }
+
+    function onInput(index: number, event: FormEvent<HTMLInputElement>): void {
+        if (disabled) {
+            return;
+        }
+        const box = event.currentTarget;
+        const typed = onlyDigits(box.value);
+        if (box.value !== '' && typed === '') {
+            // Not a digit: put back what the box held. The model did not change, so nothing
+            // re-renders the box, and the letter would stay standing in it.
+            box.value = digits[index] ?? '';
+            return;
+        }
+        if (typed.length > 1) {
+            spread(typed, index);
+            return;
+        }
+        const at = Math.min(index, digits.length);
+        if (typed === '') {
+            // A box emptied: its digit goes and the ones after it close up.
+            commit(digits.slice(0, index) + digits.slice(index + 1), index);
+            return;
+        }
+        const next = digits.slice(0, at) + typed + digits.slice(at + 1);
+        commit(next, at + 1);
+    }
+
+    function onPaste(index: number, event: ClipboardEvent<HTMLInputElement>): void {
+        if (disabled) {
+            return;
+        }
+        event.preventDefault();
+        const pasted = onlyDigits(event.clipboardData.getData('text'));
+        if (pasted !== '') {
+            spread(pasted, index);
+        }
+    }
+
+    function onKeyDown(index: number, event: KeyboardEvent<HTMLInputElement>): void {
+        if (disabled) {
+            return;
+        }
+        if (event.key === 'Backspace' || event.key === 'Delete') {
+            if (digits[index] !== undefined) {
+                return; // A filled box: the input event takes its digit out.
+            }
+            // An empty box. A stored value that draws as less than it holds (or as nothing at
+            // all) is put right here, because there is no other keystroke that reaches it.
+            if (stored !== digits) {
+                setModel(digits);
+            }
+            if (event.key === 'Backspace' && index > 0) {
+                event.preventDefault();
+                focusBox(index - 1);
+            }
+            return;
+        }
+        if (event.key === 'ArrowLeft' && index > 0) {
+            event.preventDefault();
+            focusBox(index - 1);
+        } else if (event.key === 'ArrowRight' && index < length - 1) {
+            event.preventDefault();
+            focusBox(index + 1);
+        }
+    }
+
+    useEffect(() => {
+        if (interactive && autofocus && !disabled) {
+            inputs.current[tabStop]?.focus();
+        }
+        // On mount only: autofocus is a first-render matter, not something to chase.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const BOX =
+        'h-[46px] w-10 rounded-lg border text-center text-lg font-semibold tabular-nums transition-colors';
+    const BOX_INPUT = cn(
+        BOX,
+        'border-muted-foreground text-foreground dark:bg-input/30 bg-transparent outline-none',
+        'focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-offset-background focus-visible:ring-2 focus-visible:ring-offset-2',
+        'disabled:cursor-not-allowed disabled:opacity-50',
+    );
+    const BOX_READOUT = cn(BOX, 'border-input bg-muted text-foreground grid place-items-center');
+
+    const places = Array.from({ length }, (_, index) => index);
+
+    return (
+        <div data-slot="form-field" className={cn('grid gap-1.5', className)} style={style}>
+            {label ? <Label id={labelId}>{label}</Label> : null}
+            <div
+                {...rest}
+                role="group"
+                aria-labelledby={label ? labelId : undefined}
+                aria-label={label ? undefined : text.pinFieldGroup}
+                className="flex gap-2"
+            >
+                {interactive ? (
+                    places.map((index) => (
+                        <input
+                            key={index}
+                            ref={(el) => {
+                                inputs.current[index] = el;
+                            }}
+                            data-slot="input"
+                            type={masked ? 'password' : 'text'}
+                            inputMode="numeric"
+                            autoComplete="off"
+                            maxLength={1}
+                            value={digits[index] ?? ''}
+                            disabled={disabled}
+                            tabIndex={index === tabStop ? 0 : -1}
+                            aria-label={formatLabel(text.pinFieldDigit, {
+                                position: index + 1,
+                                total: length,
+                            })}
+                            className={BOX_INPUT}
+                            // `input`, not `change`: React drops a change whose value equals the
+                            // one it last saw, and typing the digit a box already holds must
+                            // still move on. The no-op `onChange` only satisfies React's check
+                            // that a controlled field can be edited.
+                            onChange={() => undefined}
+                            onInput={(event) => onInput(index, event)}
+                            onPaste={(event) => onPaste(index, event)}
+                            onKeyDown={(event) => onKeyDown(index, event)}
+                            onFocus={(event) => event.currentTarget.select()}
+                        />
+                    ))
+                ) : (
+                    <>
+                        {places.map((index) => (
+                            <span
+                                key={index}
+                                data-pin-box
+                                data-slot="input"
+                                aria-hidden="true"
+                                className={cn(BOX_READOUT, disabled && 'opacity-50')}
+                            >
+                                {digits[index] !== undefined
+                                    ? masked
+                                        ? '•'
+                                        : digits[index]
+                                    : null}
+                            </span>
+                        ))}
+                        <span data-pin-readout className="sr-only">
+                            {readout}
+                        </span>
+                    </>
+                )}
+            </div>
+        </div>
+    );
+}

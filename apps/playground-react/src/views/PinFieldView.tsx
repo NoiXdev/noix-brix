@@ -1,0 +1,128 @@
+import { useState } from 'react';
+import { Button, PinField } from '@noix-dev/brix-react';
+import { DemoBlock } from '../components/DemoBlock';
+import { FamilyPage } from '../components/FamilyPage';
+
+const readOnly = '482916';
+const readOnlyShown = '482916';
+const frozen = '37';
+
+export function PinFieldView() {
+    const [partial, setPartial] = useState('48');
+    const [empty, setEmpty] = useState('');
+    const [shown, setShown] = useState('1234');
+    const [four, setFour] = useState('');
+    const [done, setDone] = useState('none yet');
+
+    const [code, setCode] = useState('');
+    const [saved, setSaved] = useState('none yet');
+
+    return (
+        <FamilyPage
+            family="pin-field"
+            crumb="More pickers · PIN field"
+            title="PIN field"
+            lead="A short numeric code, one box a digit. Interactive, it takes typing, a paste across the
+              boxes, Backspace to step back and the arrow keys; read-only, it draws the same boxes
+              as a readout and says in words how many are filled. Masked by default, because a PIN
+              is a secret. The model is the digits as a string."
+            variants={
+                <DemoBlock
+                    title="Interactive and read-only, side by side"
+                    note="The left column takes input; the right draws the same value as a readout,
+                      with the digits hidden behind dots. Unmasked, both show the digits."
+                >
+                    <div className="grid max-w-3xl gap-6 sm:grid-cols-2">
+                        <div className="grid gap-4">
+                            <PinField
+                                value={partial}
+                                onValueChange={setPartial}
+                                label="Door code"
+                                onComplete={setDone}
+                            />
+                            <PinField value={empty} onValueChange={setEmpty} label="Empty code" />
+                            <PinField
+                                value={shown}
+                                onValueChange={setShown}
+                                label="Unmasked"
+                                masked={false}
+                            />
+                            <PinField
+                                value={four}
+                                onValueChange={setFour}
+                                label="Four digits"
+                                length={4}
+                            />
+                        </div>
+                        <div className="grid gap-4">
+                            <PinField value={readOnly} label="Door code" interactive={false} />
+                            <PinField value="" label="Empty code" interactive={false} />
+                            <PinField
+                                value={readOnlyShown}
+                                label="Unmasked"
+                                masked={false}
+                                interactive={false}
+                            />
+                        </div>
+                    </div>
+                    <p className="text-muted-foreground mt-2 text-xs">
+                        Last completed code: {done}
+                    </p>
+                </DemoBlock>
+            }
+            states={
+                <DemoBlock
+                    title="Disabled"
+                    note="A disabled field keeps its digits and takes none. The readout fades to half."
+                >
+                    <div className="grid max-w-3xl gap-4 sm:grid-cols-2">
+                        <PinField value={frozen} label="Locked" disabled />
+                        <PinField
+                            value={frozen}
+                            label="Locked readout"
+                            disabled
+                            interactive={false}
+                        />
+                    </div>
+                </DemoBlock>
+            }
+            form={
+                <DemoBlock title="A PIN in a form" note="The field carries its own label.">
+                    <form
+                        className="grid max-w-xl gap-3"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            setSaved('Saved');
+                        }}
+                    >
+                        <PinField value={code} onValueChange={setCode} label="Confirmation code" />
+                        <div className="flex items-center gap-2">
+                            <Button type="submit">Save</Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setSaved('Cancelled')}
+                            >
+                                Cancel
+                            </Button>
+                        </div>
+                        <p className="text-muted-foreground text-xs">Last action: {saved}</p>
+                    </form>
+                </DemoBlock>
+            }
+            usage={
+                <DemoBlock title="Usage">
+                    <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
+                        <code>{`import { PinField } from '@noix-dev/brix-react';
+
+<PinField value={pin} onValueChange={setPin} label="Door code" onComplete={check} />
+<PinField value={pin} interactive={false} />
+
+\`onComplete\` fires once the last box is filled. \`length\` defaults to six and \`masked\` to true.
+It is on the root barrel: no subpath is needed.`}</code>
+                    </pre>
+                </DemoBlock>
+            }
+        />
+    );
+}

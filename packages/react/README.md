@@ -61,3 +61,7 @@ compile to nothing and the build stays green.
   `onValueChange` hold the score, and `null` is none. Editable it is one tab stop, a slider the
   arrow keys, Home, End, Backspace and Delete step; `readonly` makes it a static image. `icon`
   draws your own glyph.
+- `PinField`: a code field, one box per digit. `value`, `defaultValue` and `onValueChange` hold
+  the digits as a string, and `onComplete` fires when a person finishes a code, by typing or by
+  a paste. Typing, a paste across the boxes, Backspace and the arrow keys work as you expect;
+  `interactive={false}` draws the same boxes as a readout, and `masked` hides the digits.
