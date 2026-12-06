@@ -9,6 +9,7 @@ import { ComboboxView } from './views/ComboboxView';
 import { ConfirmDialogView } from './views/ConfirmDialogView';
 import { ContainersView } from './views/ContainersView';
 import { DialogView } from './views/DialogView';
+import { DropdownView } from './views/DropdownView';
 import { FilePreviewView } from './views/FilePreviewView';
 import { FileUploadView } from './views/FileUploadView';
 import { FormFieldView } from './views/FormFieldView';
@@ -69,6 +70,7 @@ export const routes: FamilyRoute[] = [
     { path: '/confirm-dialog', family: 'confirm-dialog', view: ConfirmDialogView },
     { path: '/containers', family: 'containers', view: ContainersView },
     { path: '/dialog', family: 'dialog', view: DialogView },
+    { path: '/dropdown', family: 'dropdown', view: DropdownView },
     { path: '/file-preview', family: 'file-preview', view: FilePreviewView },
     { path: '/file-upload', family: 'file-upload', view: FileUploadView },
     { path: '/form-field', family: 'form-field', view: FormFieldView },

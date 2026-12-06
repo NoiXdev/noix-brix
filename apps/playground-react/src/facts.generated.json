@@ -105,6 +105,16 @@
     "source": "brix",
     "tests": 1
   },
+  "dropdown": {
+    "composes": {},
+    "deps": [],
+    "files": 5,
+    "fixed": 0,
+    "lines": 1285,
+    "roles": 1,
+    "source": "brix",
+    "tests": 1
+  },
   "file-preview": {
     "composes": {},
     "deps": [],

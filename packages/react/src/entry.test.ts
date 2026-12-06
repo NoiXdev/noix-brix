@@ -29,6 +29,7 @@ describe('the root barrel', () => {
             'DIALOG_SIZES',
             'Dialog',
             'DialogSurface',
+            'Dropdown',
             'FilePreview',
             'FileUpload',
             'FormField',

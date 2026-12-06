@@ -54,6 +54,8 @@ export { ToastHost } from './components/toast';
 export { IdleTimer, SessionDialogs } from './components/session';
 export { ResultWindow } from './components/result-window';
 export type { ResultRow, ResultSection } from './components/result-window';
+export { Dropdown } from './components/dropdown';
+export type { DropdownItem } from './components/dropdown';
 export {
     Select,
     SelectContent,

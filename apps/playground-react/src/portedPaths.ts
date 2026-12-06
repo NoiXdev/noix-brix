@@ -24,6 +24,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/confirm-dialog', family: 'confirm-dialog' },
     { path: '/containers', family: 'containers' },
     { path: '/dialog', family: 'dialog' },
+    { path: '/dropdown', family: 'dropdown' },
     { path: '/file-preview', family: 'file-preview' },
     { path: '/file-upload', family: 'file-upload' },
     { path: '/form-field', family: 'form-field' },

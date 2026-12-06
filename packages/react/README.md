@@ -125,6 +125,14 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `defaultQuery` and `onQueryChange`, hold its state. While `pending` Enter is held and the row is
   opened once the answer lands; `failed` shows the failure. The arrow keys wrap at both ends, and
   `magnifier` replaces the glyph in front of the field.
+- `Dropdown`, with the type `DropdownItem`: a dropdown menu written as data. `items` is the
+  panel: actions with an optional `hint` and `danger` ink, separators, headings that wrap their
+  rows, radio lists, tickable rows and nested sub-menus, each carrying its own callback. A
+  disabled item emits nothing, and an empty list opens an empty panel. The trigger is an outline
+  button named by `label`, or draws `trigger` (a node, or a function of `{ open }`), and opens on
+  the press of the pointer. `open`, `defaultOpen` and `onOpenChange` hold the state, `side` and
+  `align` place the panel and `panelClass` styles it. A tickable row keeps the panel open unless
+  it sets `closeOnSelect`.
 - `Select`, with `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectItemText`,
   `SelectGroup`, `SelectLabel`, `SelectSeparator`, `SelectScrollUpButton` and
   `SelectScrollDownButton`: pick one option from a list that opens under the field. `value`,
