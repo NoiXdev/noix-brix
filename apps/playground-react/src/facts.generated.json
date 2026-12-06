@@ -1,4 +1,14 @@
 {
+  "appearance-picker": {
+    "composes": {},
+    "deps": ["@noix-dev/brix-core"],
+    "files": 4,
+    "fixed": 0,
+    "lines": 1833,
+    "roles": 19,
+    "source": "brix",
+    "tests": 1
+  },
   "badge": {
     "composes": {},
     "deps": ["class-variance-authority"],

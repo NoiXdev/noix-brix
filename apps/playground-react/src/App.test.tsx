@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { fallbackTheme, themes } from '../../playground/src/themes';
 import { devViewOn } from './lib/devView';
@@ -38,9 +38,44 @@ describe('the shell', () => {
         for (const nav of screen.getAllByRole('navigation')) {
             expect(nav.querySelectorAll('a')).toHaveLength(0);
         }
-        // The masthead's way home, and the two switch strips: the header's and the menu's.
+        // The masthead's way home, and the appearance picker the Vue header carries: one, the
+        // narrow-screen menu holds the navigation only.
         expect(screen.getByRole('link', { name: 'Brix' }).getAttribute('href')).toBe('/');
-        expect(screen.getAllByLabelText('Theme')).toHaveLength(2);
+        expect(screen.getAllByTestId('appearance-trigger')).toHaveLength(1);
+    });
+
+    // The Vue header's picker as `App.vue` mounts it: the popover, end-aligned because the trigger
+    // sits at the right-hand end of the header, under the `brix` prefix, offering the playground's
+    // own theme list. The stand-in that drew native selects here is gone.
+    test('carries the real appearance picker in the header, as the Vue shell mounts it', async () => {
+        await app('/');
+        const header = document.querySelector('header')!;
+        const picker = header.querySelector<HTMLElement>('[data-slot="appearance-picker"]')!;
+        expect(picker.getAttribute('data-layout')).toBe('popover');
+        expect(picker.classList).toContain('z-20');
+
+        const trigger = screen.getByTestId('appearance-trigger');
+        expect(header.contains(trigger)).toBe(true);
+        fireEvent.click(trigger);
+        const panel = screen.getByTestId('appearance-panel');
+        expect(panel.getAttribute('data-align')).toBe('end');
+        expect(
+            [...panel.querySelectorAll('[data-testid^="appearance-theme-"]')].map((option) =>
+                option.getAttribute('data-testid'),
+            ),
+        ).toEqual(themes.map((name) => `appearance-theme-${name}`));
+
+        fireEvent.click(screen.getByTestId('appearance-density-compact'));
+        expect(window.localStorage.getItem('brix.tableDensity')).toBe('compact');
+        document.documentElement.removeAttribute('data-brix-table-density');
+        window.localStorage.clear();
+    });
+
+    test('keeps the picker out of the narrow-screen menu, which holds the navigation only', async () => {
+        await app('/');
+        const menu = document.querySelector('details')!;
+        expect(menu.querySelector('[data-slot="appearance-picker"]')).toBeNull();
+        expect(menu.querySelector('summary')!.textContent).toBe('All components and pages');
     });
 
     test('renders the view of the route it is on', async () => {
@@ -106,16 +141,11 @@ describe('the shell', () => {
 describe('the entry point', () => {
     test('applies the stored appearance exactly once, then renders', async () => {
         const initAppearance = vi.fn();
-        const initAccent = vi.fn();
         vi.doMock('@noix-dev/brix-core/appearance', async () => ({
             ...(await vi.importActual<typeof import('@noix-dev/brix-core/appearance')>(
                 '@noix-dev/brix-core/appearance',
             )),
             initAppearance,
-        }));
-        vi.doMock('./lib/appearance', async () => ({
-            ...(await vi.importActual<typeof import('./lib/appearance')>('./lib/appearance')),
-            initAccent,
         }));
         // The stylesheet is the application's, not the test's: Tailwind is not loaded here.
         vi.doMock('./styles.css', () => ({}));
@@ -126,15 +156,13 @@ describe('the entry point', () => {
             await import('./main');
         });
 
-        // The prefix the switch strip writes under, and the list it offers: without the list
-        // a remembered name that no stylesheet binds would unbind every role at once.
+        // The prefix the picker in the header writes under, and the list it offers: without the
+        // list a remembered name that no stylesheet binds would unbind every role at once.
         expect(initAppearance).toHaveBeenCalledTimes(1);
         expect(initAppearance).toHaveBeenCalledWith('brix', fallbackTheme, themes);
-        expect(initAccent).toHaveBeenCalledTimes(1);
         expect(document.querySelector('#app')?.children.length).toBeGreaterThan(0);
 
         vi.doUnmock('@noix-dev/brix-core/appearance');
-        vi.doUnmock('./lib/appearance');
         vi.doUnmock('./styles.css');
     });
 });

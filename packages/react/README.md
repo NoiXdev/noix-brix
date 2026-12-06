@@ -113,3 +113,10 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `TableEmpty`, the one row a table draws when it has nothing to show (`colspan`, `loading`,
   `loadingText`). Each carries one `data-slot` hook, which is what the table density setting
   addresses. Sorting, selection and paging are yours.
+- `AppearancePicker`, with the types `AppearanceLayout` and `AppearanceAlign`: lets a person pick
+  the theme, the colour mode and the table and page densities. It takes `themes` and
+  `storagePrefix` and has no value or callback: a pick is applied to the document root and stored
+  by `@noix-dev/brix-core`, and the picker follows every change made anywhere else, another picker
+  or an `apply*` call, because it reads the state through `subscribeAppearance`. `layout` is
+  `rows` (a settings card) or `popover` (one trigger and a panel, `align` picks the edge). The
+  panel is not teleported, so an ancestor with `overflow: hidden` clips it.

@@ -13,7 +13,6 @@ import {
     stillSettling,
     whyUnread,
 } from '../../../playground/src/lib/measureContrast';
-import { applyAccent } from '../lib/appearance';
 import { devViewOn } from '../lib/devView';
 import { DemoBlock } from './DemoBlock';
 import { setDriveOpenStates } from '../../../playground/src/lib/openStatesState';
@@ -320,15 +319,6 @@ describe('the contrast walk', () => {
         });
         expect(vi.mocked(readContrast).mock.calls.length).toBeGreaterThan(before);
         expect(slot('contrast-finding')?.textContent).toContain('Contrast 2.00');
-    });
-
-    test('re-measures on an accent change as well, which no `apply*` call announces', () => {
-        vi.useFakeTimers();
-        render(page());
-        act(() => {
-            applyAccent('amber');
-        });
-        expect(slot('contrast-measuring')).not.toBeNull();
     });
 
     test('waits while the page says its colours are still moving', () => {

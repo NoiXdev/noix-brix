@@ -401,6 +401,9 @@ describe('componentTestCheck', () => {
         // The list by name rather than by length: `<= 2` would have let it double before
         // anything failed. Adding an exception now means editing this line too, which is
         // the point at which someone has to read the reason for it.
-        assert.deepEqual(Object.keys(COVERED_INDIRECTLY), [EXEMPT]);
+        assert.deepEqual(Object.keys(COVERED_INDIRECTLY), [
+            EXEMPT,
+            'packages/react/src/components/appearance-picker/AppearanceSegment.tsx',
+        ]);
     });
 });

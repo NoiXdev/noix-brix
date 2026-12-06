@@ -98,6 +98,12 @@ export const COVERED_INDIRECTLY = {
         // `src/index.ts`, and the check below enforces that.
         reason: 'private sub-part, driven through AppearancePicker',
     },
+    // The React twin of the entry above, for the same reason: the picker's suite drives the
+    // segment through the public component, and the React barrel does not export it.
+    'packages/react/src/components/appearance-picker/AppearanceSegment.tsx': {
+        coveredBy: 'packages/react/src/components/appearance-picker/AppearancePicker.test.tsx',
+        reason: 'private sub-part, driven through AppearancePicker',
+    },
 };
 
 /** Paths (POSIX, relative to the walked root) never searched for components. */

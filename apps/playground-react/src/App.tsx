@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
+import { AppearancePicker } from '@noix-dev/brix-react';
 import { familyCount, portedCount } from './catalogue';
 import { CatalogueNav } from './components/CatalogueNav';
 import { LogoMark } from './components/LogoMark';
-import { SwitchStrip } from './components/SwitchStrip';
 import { devViewOn } from './lib/devView';
 import { Link, navigate, usePathname } from './lib/navigation';
 import { routes } from './routes';
+// The same list `main.tsx` holds the remembered theme name to; see `themes.ts` of the Vue playground.
+import { themes } from '../../playground/src/themes';
 
 /** The page for `/`, and for any path no route matches. */
 function StartPage() {
@@ -23,8 +25,8 @@ function StartPage() {
 
 /**
  * The shell, restated from the Vue playground's `App.vue`: a header with the mark, the dev
- * view's progress figure and the appearance switches; the navigation column, dropped below
- * 900px for a disclosure that carries the navigation and the switches instead; and the page.
+ * view's progress figure and the appearance picker; the navigation column, dropped below
+ * 900px for a disclosure that carries the navigation instead; and the page.
  */
 export function App() {
     const path = usePathname();
@@ -85,7 +87,18 @@ export function App() {
                         </span>
                     </div>
                 ) : null}
-                <SwitchStrip className="ml-auto hidden justify-end min-[900px]:flex" />
+                <div className="ml-auto">
+                    {/* `align="end"`, because the trigger sits at the right-hand end of
+                        the header: left-aligned, the panel would hang off the right of
+                        the window and give the whole document a horizontal scrollbar. */}
+                    <AppearancePicker
+                        themes={themes}
+                        storagePrefix="brix"
+                        layout="popover"
+                        align="end"
+                        className="z-20"
+                    />
+                </div>
             </header>
             <div className="grid min-h-[calc(100dvh-3rem)] grid-cols-1 min-[900px]:grid-cols-[248px_1fr]">
                 {/* Dropped below 900px; the disclosure in `main` takes over there. */}
@@ -109,10 +122,9 @@ export function App() {
                         onToggle={(event) => setMenuOpen(event.currentTarget.open)}
                     >
                         <summary className="focus-visible:ring-ring focus-visible:ring-offset-background cursor-pointer rounded-lg px-3 py-2 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-offset-2">
-                            Appearance, components and pages
+                            All components and pages
                         </summary>
-                        <div className="border-border grid max-h-[60dvh] gap-3 overflow-auto border-t p-2">
-                            <SwitchStrip />
+                        <div className="border-border max-h-[60dvh] overflow-auto border-t p-2">
                             <CatalogueNav label="Catalogue (menu)" />
                         </div>
                     </details>

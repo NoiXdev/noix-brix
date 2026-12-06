@@ -1,0 +1,173 @@
+import type { KeyboardEvent } from 'react';
+import { cn } from '../../lib/cn';
+import { Button } from '../button';
+import type { AppearanceGroup, AppearanceOption } from './index';
+
+/**
+ * One segmented control: a `radiogroup` whose options are `radio`s, drawn as a row of
+ * buttons on a muted track with the selected one filled. Private to the appearance
+ * picker, which owns the state; this file owns the semantics, the keyboard and the
+ * `data-testid`s.
+ */
+type AppearanceSegmentProps = {
+    group: AppearanceGroup;
+    full?: boolean;
+    /**
+     * Whether an option's glyph is drawn. The popover panel turns it off for the two
+     * density rows: a `full` group splits its row evenly, so every option gets the
+     * same width whatever its label needs, and a glyph plus its gap costs 18 of the
+     * 73 pixels an option has there — which was enough to cut "Compact" to "Comp…" at
+     * every window size. The three density glyphs are also the least load-bearing of
+     * the set (the same three lines with shrinking gaps, drawn twice in one panel),
+     * so they are what gives way to the words. A theme's swatch is not a glyph and is
+     * never dropped.
+     */
+    glyphs?: boolean;
+    /**
+     * Whether the selected theme option gets a check beside its name. The popover
+     * panel turns it off for the same reason it turns the density glyphs off: an
+     * even split leaves a theme option 97 pixels, and a check plus its gap costs 18
+     * of them — enough to render "Kingfisher" as "Kingfi…".
+     *
+     * It is the cheapest of the three signals to lose. The selected segment is
+     * already filled with `bg-primary text-primary-foreground`, which is how the
+     * design says "selected" everywhere else in this control, and `aria-checked`
+     * says it to assistive technology — so the check was a third telling of the same
+     * thing. The rows layout keeps it: there an option is narrow next to its label,
+     * and the room is not contested.
+     */
+    checks?: boolean;
+};
+
+/** The `d` of the check that marks the selected theme, as in the approved design. */
+const CHECK = 'm5 12 5 5 9-10';
+
+const STEP: Record<string, number> = {
+    ArrowRight: 1,
+    ArrowDown: 1,
+    ArrowLeft: -1,
+    ArrowUp: -1,
+};
+
+export function AppearanceSegment({
+    group,
+    full = false,
+    glyphs = true,
+    checks = true,
+}: AppearanceSegmentProps) {
+    /**
+     * A radiogroup is one tab stop, not one per option: the checked option is the stop and
+     * the arrow keys move from there. When the value in force is not on offer — a theme
+     * applied to the document that this picker does not list — the first option is the stop,
+     * so the group never drops out of the tab order entirely.
+     */
+    const checked = group.options.findIndex((option) => option.value === group.selected);
+    const tabStop = checked === -1 ? 0 : checked;
+
+    /** Arrow keys wrap around, Home and End jump to the ends; each move also selects. */
+    function move(event: KeyboardEvent<HTMLDivElement>): void {
+        const options = group.options;
+        if (options.length === 0) return;
+
+        const step = STEP[event.key];
+        const to =
+            step !== undefined
+                ? (tabStop + step + options.length) % options.length
+                : event.key === 'Home'
+                  ? 0
+                  : event.key === 'End'
+                    ? options.length - 1
+                    : -1;
+        if (to === -1) return;
+
+        event.preventDefault();
+        group.choose(options[to]!.value);
+        // Focus follows the selection, which is what makes the group one tab stop: the next
+        // Tab leaves the group rather than walking the rest of the options.
+        event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')[to]?.focus();
+    }
+
+    /** The selected option is the filled one; the rest read as muted until hovered. */
+    function optionClass(option: AppearanceOption): string {
+        return cn(
+            option.value === group.selected ? 'font-semibold' : 'text-muted-foreground',
+            // A full-width group shares the row evenly and takes the smaller type, which is
+            // what lets three options fit the popover's panel.
+            full && 'min-w-0 flex-1 px-2 text-xs',
+        );
+    }
+
+    return (
+        <div
+            role="radiogroup"
+            aria-label={group.title}
+            data-testid={`appearance-${group.name}`}
+            className={cn(
+                // `flex-wrap` costs nothing where there is room and is what keeps a group
+                // that does not fit from pushing the page sideways instead: in the `rows`
+                // layout the options are their natural width, and on a 375px screen three
+                // theme names are wider than the card, so the settings page gained a
+                // horizontal scrollbar. Wrapping is the honest answer there — the labels
+                // stay whole.
+                'border-border bg-muted flex flex-wrap gap-0.5 rounded-lg border p-0.5',
+                !full && 'w-fit',
+            )}
+            onKeyDown={move}
+        >
+            {group.options.map((option, index) => (
+                <Button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={option.value === group.selected}
+                    tabIndex={index === tabStop ? 0 : -1}
+                    variant={option.value === group.selected ? 'default' : 'ghost'}
+                    size={full ? 'sm' : 'default'}
+                    className={optionClass(option)}
+                    data-testid={`appearance-${group.name}-${option.value}`}
+                    onClick={() => group.choose(option.value)}
+                >
+                    {/* The swatch carries the theme it offers, so `var(--primary)` resolves to
+                        that theme's own hue, in whatever mode is current. Nothing here knows a
+                        palette. */}
+                    {option.swatch ? (
+                        <span
+                            data-brix-theme={option.value}
+                            aria-hidden="true"
+                            className="ring-foreground/25 group-aria-checked/button:ring-primary-foreground size-3.5 shrink-0 rounded-full bg-[var(--primary)] ring-1 group-aria-checked/button:ring-2"
+                        />
+                    ) : option.glyph && glyphs ? (
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                        >
+                            {option.glyph.map((d) => (
+                                <path key={d} d={d} />
+                            ))}
+                        </svg>
+                    ) : null}
+                    <span className="truncate">{option.label}</span>
+                    {option.swatch && checks ? (
+                        <svg
+                            className="hidden size-3.5 group-aria-checked/button:block"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d={CHECK} />
+                        </svg>
+                    ) : null}
+                </Button>
+            ))}
+        </div>
+    );
+}

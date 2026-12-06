@@ -8,7 +8,6 @@ import {
     subscribeDriveOpenStates,
 } from '../../../playground/src/lib/openStatesState';
 import facts from '../facts.generated.json';
-import { subscribeAccent } from '../lib/appearance';
 import {
     BEFORE_FIRST_WALK,
     ContrastWalk,
@@ -352,12 +351,10 @@ export function FamilyPage({
         // appearance change takes: its figures were taken over a scope the page no longer claims,
         // in both directions, and that path already withdraws them and hands over a walk in flight.
         const stopAppearance = subscribeAppearance(instrument.remeasure);
-        const stopAccent = subscribeAccent(instrument.remeasure);
         const stopSwitch = subscribeDriveOpenStates(instrument.remeasure);
 
         return () => {
             stopAppearance();
-            stopAccent();
             stopSwitch();
             instrument.stop();
         };

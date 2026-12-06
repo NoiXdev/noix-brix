@@ -62,6 +62,11 @@ export {
     TableRow,
 } from './components/table';
 export { FrameCentred, FrameSidebar, FrameSplit } from './components/frames';
+// `AppearanceGroup` and `AppearanceOption` are deliberately not re-exported: they describe
+// the props of a private child component, which a consumer can neither construct nor pass
+// anything to. `AppearanceLayout` is, because it types the `layout` prop.
+export { AppearancePicker } from './components/appearance-picker';
+export type { AppearanceAlign, AppearanceLayout } from './components/appearance-picker';
 export { UpdateNotice } from './components/update-notice';
 export { UPDATE_POLL_MS, createUpdateCheck } from './lib/updateCheck';
 export type { UpdateCheck, UpdateCheckOptions } from './lib/updateCheck';
