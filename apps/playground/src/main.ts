@@ -21,7 +21,9 @@ import { fallbackTheme, themes } from './themes';
 initAppearance('brix', fallbackTheme, themes);
 
 const router = createRouter({
-    history: createWebHistory(),
+    // The base is Vite's, `/` unless the build was given another, so a deployment that mounts
+    // this application under a path resolves its routes inside it.
+    history: createWebHistory(import.meta.env.BASE_URL),
     // The fallback is last on purpose: `/:pathMatch(.*)*` matches everything, so a route
     // listed after it would never be reached.
     routes: [...routes, fallbackRoute],

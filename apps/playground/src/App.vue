@@ -3,6 +3,7 @@ import { AppearancePicker } from '@noix-dev/brix-vue';
 import { computed, ref, watch } from 'vue';
 import { RouterLink, RouterView, useRoute } from 'vue-router';
 import CatalogueNav from './components/CatalogueNav.vue';
+import FrameworkSwitch from './components/FrameworkSwitch.vue';
 import LogoMark from './components/LogoMark.vue';
 import { familyCount, shippedCount } from './catalogue';
 import { devView } from './lib/devView';
@@ -47,9 +48,12 @@ const progress = `${Math.round((shippedCount / familyCount) * 100)}%`;
                 <span class="font-heading text-[15px] font-extrabold tracking-tight">Brix</span>
             </RouterLink>
             <span class="text-muted-foreground hidden text-xs sm:inline">playground</span>
+            <FrameworkSwitch />
+            <!-- From `sm` up only: beside the framework switch the strip no longer fits a phone,
+                 where it pushed the header 77px past the window. -->
             <div
                 v-if="devView"
-                class="text-muted-foreground ml-3 flex items-center gap-[9px] text-[11.5px]"
+                class="text-muted-foreground ml-3 hidden items-center gap-[9px] text-[11.5px] sm:flex"
                 data-testid="progress"
             >
                 <div
