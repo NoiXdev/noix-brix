@@ -1,25 +1,7 @@
-import { useId, useState, type ReactNode } from 'react';
-import { Button, Input, Label } from '@noix-dev/brix-react';
+import { useState } from 'react';
+import { Button, FormField, Input, Label } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
-
-// `FormField` is not ported yet, so it is plain markup around the real `Label`. Swap in
-// `FormField` when it lands.
-function FormFieldStandIn({
-    label,
-    children,
-}: {
-    label: string;
-    children: (field: { id: string }) => ReactNode;
-}) {
-    const id = useId();
-    return (
-        <div data-slot="form-field" className="grid gap-1.5">
-            <Label htmlFor={id}>{label}</Label>
-            {children({ id })}
-        </div>
-    );
-}
 
 export function LabelView() {
     const [tag, setTag] = useState('W-1054');
@@ -76,11 +58,11 @@ export function LabelView() {
                       left of its control. A label beside a checkbox stays where it is."
                 >
                     <div className="grid max-w-xl gap-3">
-                        <FormFieldStandIn label="Tag number">
+                        <FormField label="Tag number">
                             {({ id }) => (
                                 <Input id={id} value={formTag} onValueChange={setFormTag} />
                             )}
-                        </FormFieldStandIn>
+                        </FormField>
                         <div className="flex items-center gap-2">
                             <input id="label-form-notify" type="checkbox" defaultChecked />
                             <Label htmlFor="label-form-notify">

@@ -1,37 +1,15 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import {
     Button,
     Card,
     CardContent,
     CardHeader,
     CardTitle,
+    FormField,
     Input,
-    Label,
 } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
-
-// `FormField` is not ported yet, so it is plain markup carrying the Vue family's own class
-// strings around the real `Label`. Swap in `FormField` when it lands.
-function FormFieldStandIn({
-    label,
-    note,
-    children,
-}: {
-    label: string;
-    note?: ReactNode;
-    children: (field: { id: string; describedBy: string | undefined }) => ReactNode;
-}) {
-    const id = useId();
-    const noteId = `${id}-note`;
-    return (
-        <div data-slot="form-field" className="grid gap-1.5">
-            <Label htmlFor={id}>{label}</Label>
-            {children({ id, describedBy: note ? noteId : undefined })}
-            {note ? <div id={noteId}>{note}</div> : null}
-        </div>
-    );
-}
 
 export function InputView() {
     const [bike, setBike] = useState('Gravel 700c, frame 54');
@@ -145,7 +123,7 @@ export function InputView() {
                         note="Each pair is a `form-field` with a `label`, inside the page's form section and page-shape card, so the page-density axis acts on it. On `dense`, from 1280px up, the label moves left of the control; on `compact` the gaps and heights shrink."
                     >
                         <div className="grid max-w-xl gap-3">
-                            <FormFieldStandIn
+                            <FormField
                                 label="Tag number"
                                 note={
                                     <p className="text-muted-foreground text-xs">
@@ -162,14 +140,10 @@ export function InputView() {
                                         placeholder="W-1054"
                                     />
                                 )}
-                            </FormFieldStandIn>
-                            <FormFieldStandIn
+                            </FormField>
+                            <FormField
                                 label="Customer e-mail"
-                                note={
-                                    <p role="alert" className="text-destructive text-xs">
-                                        That is not an e-mail address.
-                                    </p>
-                                }
+                                error="That is not an e-mail address."
                             >
                                 {({ id, describedBy }) => (
                                     <Input
@@ -181,7 +155,7 @@ export function InputView() {
                                         aria-invalid="true"
                                     />
                                 )}
-                            </FormFieldStandIn>
+                            </FormField>
                         </div>
                     </DemoBlock>
                     <DemoBlock
@@ -189,11 +163,11 @@ export function InputView() {
                         note="The same field among the neighbours it usually has."
                     >
                         <div className="grid max-w-xl gap-3">
-                            <FormFieldStandIn label="Pick-up note">
+                            <FormField label="Pick-up note">
                                 {({ id }) => (
                                     <Input id={id} value={pickUp} onValueChange={setPickUp} />
                                 )}
-                            </FormFieldStandIn>
+                            </FormField>
                             <label className="flex items-center gap-2 text-sm">
                                 <input type="checkbox" defaultChecked />
                                 Tell the customer when it is done

@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import { BadgeView } from './views/BadgeView';
 import { ButtonView } from './views/ButtonView';
 import { CardView } from './views/CardView';
+import { FormFieldView } from './views/FormFieldView';
 import { InputView } from './views/InputView';
 import { KeycapView } from './views/KeycapView';
 import { LabelView } from './views/LabelView';
@@ -27,6 +28,7 @@ export const routes: FamilyRoute[] = [
     { path: '/badge', family: 'badge', view: BadgeView },
     { path: '/button', family: 'button', view: ButtonView },
     { path: '/card', family: 'card', view: CardView },
+    { path: '/form-field', family: 'form-field', view: FormFieldView },
     { path: '/input', family: 'input', view: InputView },
     { path: '/keycap', family: 'keycap', view: KeycapView },
     { path: '/label', family: 'label', view: LabelView },

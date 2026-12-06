@@ -1,0 +1,159 @@
+import { useState } from 'react';
+import { Button, FormField, Input, Label } from '@noix-dev/brix-react';
+import { DemoBlock } from '../components/DemoBlock';
+import { FamilyPage } from '../components/FamilyPage';
+
+const emailProblem = (value: string): string | undefined =>
+    /^\S+@\S+\.\S+$/.test(value) ? undefined : 'That is not an e-mail address.';
+
+export function FormFieldView() {
+    const [customer, setCustomer] = useState('Ines Carvalho');
+    const [hintTag, setHintTag] = useState('');
+    const [stateEmail, setStateEmail] = useState('not-an-address');
+    const [formTag, setFormTag] = useState('');
+    const [formEmail, setFormEmail] = useState('not-an-address');
+
+    const stateEmailProblem = emailProblem(stateEmail);
+    const formEmailProblem = emailProblem(formEmail);
+
+    return (
+        <FamilyPage
+            family="form-field"
+            crumb="Controls · Form field"
+            title="Form field"
+            lead="A label and its control as one unit. The field hands the control an id and points the
+              label at it, so the pair is wired for a click and for a screen reader without the
+              caller inventing a name. A hint goes under the control; an error is announced."
+            variants={
+                <DemoBlock
+                    title="The two label styles"
+                    note="`default` is the sentence-case label of a dense screen. `caps` is the small
+                      uppercase one of an entry surface; the text in the page stays as written."
+                >
+                    <div className="grid max-w-md gap-4">
+                        <FormField label="Customer name">
+                            {({ id }) => (
+                                <Input id={id} value={customer} onValueChange={setCustomer} />
+                            )}
+                        </FormField>
+                        <FormField label="Customer name" labelVariant="caps">
+                            {({ id }) => (
+                                <Input id={id} value={customer} onValueChange={setCustomer} />
+                            )}
+                        </FormField>
+                    </div>
+                </DemoBlock>
+            }
+            states={
+                <DemoBlock
+                    title="A hint and an error"
+                    note="The hint is the `note` prop. The error is the `error` prop, in the destructive
+                      colour and announced as an alert. `describedBy` names both, note first,
+                      so a hint is read on focus too — which is why the red edge is bound on the
+                      error and not on `describedBy`. Edit the e-mail to a valid address and the
+                      error goes away."
+                >
+                    <div className="grid max-w-md gap-4">
+                        <FormField
+                            label="Tag number"
+                            note={
+                                <p className="text-muted-foreground text-xs">
+                                    The number written on the tag that hangs off the handlebar.
+                                </p>
+                            }
+                        >
+                            {({ id, describedBy }) => (
+                                <Input
+                                    id={id}
+                                    value={hintTag}
+                                    onValueChange={setHintTag}
+                                    aria-describedby={describedBy}
+                                    placeholder="W-1054"
+                                />
+                            )}
+                        </FormField>
+                        <FormField label="Customer e-mail" error={stateEmailProblem}>
+                            {({ id, describedBy }) => (
+                                <Input
+                                    id={id}
+                                    value={stateEmail}
+                                    onValueChange={setStateEmail}
+                                    type="email"
+                                    aria-describedby={describedBy}
+                                    aria-invalid={stateEmailProblem ? 'true' : undefined}
+                                />
+                            )}
+                        </FormField>
+                    </div>
+                </DemoBlock>
+            }
+            form={
+                <DemoBlock
+                    title="Fields among their neighbours"
+                    note="Inside the page's form section, so the page-density axis acts on it. On
+                      `dense`, from 1280px up, each label moves left of its control; on `compact`
+                      the gaps and heights shrink."
+                >
+                    <div className="grid max-w-xl gap-3">
+                        <FormField label="Tag number">
+                            {({ id }) => (
+                                <Input
+                                    id={id}
+                                    value={formTag}
+                                    onValueChange={setFormTag}
+                                    placeholder="W-1054"
+                                />
+                            )}
+                        </FormField>
+                        <FormField label="Customer e-mail" error={formEmailProblem}>
+                            {({ id, describedBy }) => (
+                                <Input
+                                    id={id}
+                                    value={formEmail}
+                                    onValueChange={setFormEmail}
+                                    type="email"
+                                    aria-describedby={describedBy}
+                                    aria-invalid={formEmailProblem ? 'true' : undefined}
+                                />
+                            )}
+                        </FormField>
+                        <div className="flex items-center gap-2">
+                            {/* A plain checkbox: `Checkbox` is not ported yet. */}
+                            <input id="form-field-notify" type="checkbox" defaultChecked />
+                            <Label htmlFor="form-field-notify">
+                                Tell the customer when it is done
+                            </Label>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button>Save</Button>
+                            <Button variant="outline">Cancel</Button>
+                        </div>
+                    </div>
+                </DemoBlock>
+            }
+            usage={
+                <DemoBlock title="Usage">
+                    <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
+                        <code>
+                            {`<FormField label="E-mail" error={problem}>
+    {({ id, describedBy }) => (
+        <Input
+            id={id}
+            value={email}
+            onValueChange={setEmail}
+            aria-describedby={describedBy}
+            aria-invalid={problem ? 'true' : undefined}
+        />
+    )}
+</FormField>
+
+The control sets \`id\` (what the label points at) and \`aria-describedby\` (the note,
+then the error). \`aria-invalid\` is bound on the error itself, not on \`describedBy\`:
+\`describedBy\` is set by a note alone, and a hint is not a fault.`}
+                        </code>
+                    </pre>
+                </DemoBlock>
+            }
+        />
+    );
+}

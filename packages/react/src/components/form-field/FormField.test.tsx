@@ -1,0 +1,360 @@
+import { cleanup, render } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { FormField } from './FormField';
+
+afterEach(cleanup);
+
+const root = (container: HTMLElement): HTMLElement => container.firstElementChild as HTMLElement;
+const label = (container: HTMLElement): HTMLLabelElement =>
+    container.querySelector('label') as HTMLLabelElement;
+
+type Field = { id: string; describedBy: string | undefined };
+const bound = ({ id, describedBy }: Field) => <input id={id} aria-describedby={describedBy} />;
+
+describe('FormField', () => {
+    it('renders the label linked to the field id and the control', () => {
+        const { container } = render(
+            <FormField id="tag" label="Tag number">
+                {({ id }) => <input id={id} />}
+            </FormField>,
+        );
+        expect(label(container).textContent).toBe('Tag number');
+        expect(label(container).htmlFor).toBe('tag');
+        expect(container.querySelector('input')).not.toBeNull();
+    });
+
+    it('marks its root and its label so the page-density styles can find them', () => {
+        const { container } = render(
+            <FormField id="bike" label="Bike">
+                {() => null}
+            </FormField>,
+        );
+        expect(root(container).getAttribute('data-slot')).toBe('form-field');
+        expect(root(container).classList.contains('grid')).toBe(true);
+        expect(root(container).classList.contains('gap-1.5')).toBe(true);
+        expect(label(container).getAttribute('data-slot')).toBe('label');
+        expect(root(container).querySelector(':scope > [data-slot="label"]')).not.toBeNull();
+    });
+
+    it('generates an id and hands it to the control when none is given', () => {
+        const { container } = render(<FormField label="Bike">{bound}</FormField>);
+        const target = label(container).htmlFor;
+        expect(target).toBeTruthy();
+        expect(container.querySelector('input')!.id).toBe(target);
+    });
+
+    it('gives two fields in one page two different ids, each bound by its control', () => {
+        const { container } = render(
+            <div>
+                <FormField label="Tag number">{bound}</FormField>
+                <FormField label="Customer name">{bound}</FormField>
+            </div>,
+        );
+        const [first, second] = Array.from(container.querySelectorAll('label')).map(
+            (l) => l.htmlFor,
+        );
+        expect(first).toBeTruthy();
+        expect(first).not.toBe(second);
+        for (const target of [first, second]) {
+            expect(document.getElementById(target!)).not.toBeNull();
+        }
+    });
+
+    it('points the label at the control the control binds the id on', () => {
+        const { container } = render(<FormField label="Tag number">{bound}</FormField>);
+        const control = container.querySelector('input')!;
+        expect(label(container).htmlFor).toBe(control.id);
+        expect(document.getElementById(label(container).htmlFor)).toBe(control);
+    });
+
+    it('leaves the label pointing at nothing when the control does not bind the id', () => {
+        // The documented trap: the `id` prop only fixes the value the control receives. A control
+        // that ignores it leaves the label dangling, and a check can see it.
+        const { container } = render(
+            <FormField id="tag" label="Tag number">
+                {() => <input />}
+            </FormField>,
+        );
+        expect(label(container).htmlFor).toBe('tag');
+        expect(document.getElementById('tag')).toBeNull();
+    });
+
+    it('hands a caller-supplied id to the control as well', () => {
+        const { container } = render(
+            <FormField id="tag" label="Tag number">
+                {bound}
+            </FormField>,
+        );
+        expect(container.querySelector('input')!.id).toBe('tag');
+    });
+
+    it('renders the note between the control and the error', () => {
+        const { container } = render(
+            <FormField
+                id="tag"
+                label="Tag number"
+                error="Required"
+                note={<small>On the handlebar tag</small>}
+            >
+                {bound}
+            </FormField>,
+        );
+        const order = root(container).children;
+        expect(order[1]?.tagName).toBe('INPUT');
+        // The note is wrapped, so that the wrapper can carry the id `describedBy` names; the
+        // caller's own content is inside it, unchanged.
+        expect(order[2]?.firstElementChild?.tagName).toBe('SMALL');
+        expect(order[3]?.getAttribute('role')).toBe('alert');
+    });
+
+    it('shows the error message and marks it as an alert in the destructive colour', () => {
+        const { container } = render(
+            <FormField id="mail" label="Customer e-mail" error="Required">
+                {() => null}
+            </FormField>,
+        );
+        const error = container.querySelector('[role="alert"]')!;
+        expect(error.textContent).toBe('Required');
+        expect(error.classList.contains('text-destructive')).toBe(true);
+    });
+
+    it('renders no alert without an error', () => {
+        const { container } = render(
+            <FormField id="bike" label="Bike">
+                {() => null}
+            </FormField>,
+        );
+        expect(container.querySelector('[role="alert"]')).toBeNull();
+    });
+
+    describe('describedBy', () => {
+        it('ties a control bound to describedBy to the error message', () => {
+            const { container } = render(
+                <FormField label="Customer e-mail" error="Not an e-mail address">
+                    {bound}
+                </FormField>,
+            );
+            const describedBy = container.querySelector('input')!.getAttribute('aria-describedby');
+            expect(describedBy).toBeTruthy();
+            const target = document.getElementById(describedBy!)!;
+            expect(target.textContent).toBe('Not an e-mail address');
+            expect(target.getAttribute('role')).toBe('alert');
+        });
+
+        it('derives the error id from the field id', () => {
+            const { container } = render(
+                <FormField id="mail" label="Customer e-mail" error="Required">
+                    {bound}
+                </FormField>,
+            );
+            expect(container.querySelector('[role="alert"]')!.id).toBe('mail-error');
+            expect(container.querySelector('input')!.getAttribute('aria-describedby')).toBe(
+                'mail-error',
+            );
+        });
+
+        it('hands the control no describedBy while there is no error and no note', () => {
+            let seen: Field | undefined;
+            const { container } = render(
+                <FormField label="Customer e-mail">
+                    {(field) => {
+                        seen = field;
+                        return bound(field);
+                    }}
+                </FormField>,
+            );
+            expect(seen!.describedBy).toBeUndefined();
+            expect(container.querySelector('input')!.hasAttribute('aria-describedby')).toBe(false);
+        });
+
+        // A visible hint that is never announced is a hint only sighted users get.
+        it('names the note as well, so a hint is announced with the control', () => {
+            const { container } = render(
+                <FormField id="tag" label="Tag number" note={<small>On the handlebar tag</small>}>
+                    {bound}
+                </FormField>,
+            );
+            expect(container.querySelector('input')!.getAttribute('aria-describedby')).toBe(
+                'tag-note',
+            );
+            expect(document.getElementById('tag-note')!.textContent).toBe('On the handlebar tag');
+        });
+
+        it('names the note before the error, which is reading order', () => {
+            const { container } = render(
+                <FormField
+                    id="tag"
+                    label="Tag number"
+                    error="Required"
+                    note={<small>On the handlebar tag</small>}
+                >
+                    {bound}
+                </FormField>,
+            );
+            expect(container.querySelector('input')!.getAttribute('aria-describedby')).toBe(
+                'tag-note tag-error',
+            );
+        });
+
+        // Every id in `describedBy` has to resolve: a dangling IDREF describes nothing.
+        it('names only ids that are in the document', () => {
+            for (const note of [undefined, <small key="n">Hint</small>]) {
+                const { container, unmount } = render(
+                    <FormField id="tag" label="Tag number" error="Required" note={note}>
+                        {bound}
+                    </FormField>,
+                );
+                const named = container
+                    .querySelector('input')!
+                    .getAttribute('aria-describedby')!
+                    .split(' ');
+                for (const id of named) {
+                    expect(document.getElementById(id), id).not.toBeNull();
+                }
+                unmount();
+            }
+        });
+
+        it('renders no note wrapper, and names no note, for an empty note', () => {
+            for (const note of [null, undefined, false, ''] as ReactNode[]) {
+                const { container, unmount } = render(
+                    <FormField id="tag" label="Tag number" note={note}>
+                        {bound}
+                    </FormField>,
+                );
+                expect(document.getElementById('tag-note')).toBeNull();
+                expect(container.querySelector('input')!.hasAttribute('aria-describedby')).toBe(
+                    false,
+                );
+                unmount();
+            }
+        });
+
+        it('keeps a note given as zero, which is content', () => {
+            const { container } = render(
+                <FormField id="tag" label="Tag number" note={0}>
+                    {bound}
+                </FormField>,
+            );
+            expect(document.getElementById('tag-note')!.textContent).toBe('0');
+            expect(container.querySelector('input')!.getAttribute('aria-describedby')).toBe(
+                'tag-note',
+            );
+        });
+
+        it('shows a control that ignores id and describedBy as unlabelled and undescribed', () => {
+            // The contract is pinned, not assumed: nothing in the field can bind them for the
+            // control, so a control that ignores them has no name and no description.
+            const { container } = render(
+                <FormField id="tag" label="Tag number" error="Required" note="Hint">
+                    {() => <input />}
+                </FormField>,
+            );
+            const control = container.querySelector('input')!;
+            expect(control.id).toBe('');
+            expect(control.labels?.length).toBe(0);
+            expect(control.hasAttribute('aria-describedby')).toBe(false);
+        });
+
+        it('names a control that binds both: label for the name, note and error for the description', () => {
+            const { container } = render(
+                <FormField id="tag" label="Tag number" error="Required" note="Hint">
+                    {bound}
+                </FormField>,
+            );
+            const control = container.querySelector('input')!;
+            expect(control.labels?.[0]).toBe(label(container));
+            expect(control.getAttribute('aria-describedby')).toBe('tag-note tag-error');
+        });
+    });
+
+    describe('labelVariant', () => {
+        const capsClasses = [
+            'text-[10.5px]',
+            'font-extrabold',
+            'tracking-[0.1em]',
+            'uppercase',
+            'text-muted-foreground',
+        ];
+        const classesOf = (el: Element) => Array.from(el.classList);
+
+        it('keeps the sentence-case label by default', () => {
+            const { container } = render(
+                <FormField id="e" label="Bike">
+                    {() => null}
+                </FormField>,
+            );
+            const classes = classesOf(label(container));
+            expect(classes).toEqual(expect.arrayContaining(['text-sm', 'font-medium']));
+            for (const capsClass of capsClasses) expect(classes).not.toContain(capsClass);
+        });
+
+        it('renders the same markup for labelVariant="default" as for none', () => {
+            const a = render(
+                <FormField id="e" label="Bike" labelVariant="default">
+                    {() => null}
+                </FormField>,
+            );
+            const withVariant = a.container.innerHTML;
+            a.unmount();
+            const b = render(
+                <FormField id="e" label="Bike">
+                    {() => null}
+                </FormField>,
+            );
+            expect(withVariant).toBe(b.container.innerHTML);
+        });
+
+        it('uppercases and widens the label for labelVariant="caps"', () => {
+            const { container } = render(
+                <FormField id="e" label="Customer name" labelVariant="caps">
+                    {() => null}
+                </FormField>,
+            );
+            expect(classesOf(label(container))).toEqual(expect.arrayContaining(capsClasses));
+        });
+
+        it('colours the caps label with the role and keeps no dark-mode twin of it', () => {
+            const { container } = render(
+                <FormField id="e" label="Customer name" labelVariant="caps">
+                    {() => null}
+                </FormField>,
+            );
+            const classes = classesOf(label(container));
+            expect(classes).toContain('text-muted-foreground');
+            expect(classes.filter((name) => name.startsWith('dark:'))).toEqual([]);
+        });
+
+        it('swaps the default label size and weight instead of stacking both', () => {
+            const { container } = render(
+                <FormField id="e" label="Customer name" labelVariant="caps">
+                    {() => null}
+                </FormField>,
+            );
+            const classes = classesOf(label(container));
+            expect(classes).not.toContain('text-sm');
+            expect(classes).not.toContain('font-medium');
+        });
+
+        it('keeps the label text as written and linked to the field', () => {
+            const { container } = render(
+                <FormField id="e" label="Customer name" labelVariant="caps">
+                    {() => null}
+                </FormField>,
+            );
+            expect(label(container).textContent).toBe('Customer name');
+            expect(label(container).htmlFor).toBe('e');
+        });
+
+        it('does not leak labelVariant onto the wrapper element', () => {
+            const { container } = render(
+                <FormField id="e" label="Bike" labelVariant="caps">
+                    {() => null}
+                </FormField>,
+            );
+            expect(root(container).getAttribute('labelvariant')).toBeNull();
+            expect(root(container).getAttribute('label-variant')).toBeNull();
+        });
+    });
+});

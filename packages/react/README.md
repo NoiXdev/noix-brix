@@ -42,6 +42,10 @@ compile to nothing and the build stays green.
   parts that compose, in two sizes.
 - `Button`, with `buttonVariants` and the type `ButtonVariants`: seven variants and nine sizes.
   `asChild` draws the single child element as the button, and `as` names another element.
+- `FormField`, with the type `FormFieldLabelVariant`: a label and its control as one unit.
+  `children` is a function that receives `{ id, describedBy }`, and the control must set both
+  `id` and `aria-describedby`. `note` is a hint announced with the control, `error` an alert,
+  and `labelVariant="caps"` the small uppercase label.
 - `Input`: a text field in two geometries, `default` and `lg`. `value`, `defaultValue` and
   `onValueChange` hold its text; every other `input` prop passes through.
 - `Label`: the text that names a control, a real `label` element. `htmlFor` points it at the
