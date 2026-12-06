@@ -23,6 +23,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `wave-3-layout.html`         | the three frames, the sidebar menu, Section and Box, the mode switch          | 3    |
 | `comments.html`              | the comment family: both densities, the thread, the composer, the level model | 3    |
 | `framework-switch.html`      | the playground's framework switch in the top bar, the page at the root        | —    |
+| `row-selection.html`         | the data table's box column: header box, a row that may not be picked         | —    |
 
 `index.html` carries a review bar along its top: that is part of the review tool, not part
 of the design.
@@ -1687,3 +1688,49 @@ bg-accent-tint text-primary-on-wash`, the classes of the segmented-choice family
 - **Spacing and type are on Tailwind's scale, in rem**, not in the record's pixels. Two sizes
   stay arbitrary: the segment label is `text-[11.5px]` (the record has 12px) and the wordmark
   on the root page is `text-[15px]`, as in the shell's top bar.
+
+## `row-selection.html` — what it shows
+
+Approved on 2026-12-06, for issue 3: a leading box column in `DataTable`, drawn only when the
+caller binds the chosen keys.
+
+1. **Some rows picked, and one row that may not be picked.** The header box is indeterminate,
+   the picked rows keep the row's hover wash, and the refused row draws a disabled box.
+2. **Every row that may be picked is picked.** The header box is checked although a refused row
+   on the page is not.
+3. **No row on the page may be picked.** The header box is disabled and empty: all of nothing
+   is not "all".
+4. **Beside the caret column.** The box comes first, then the caret.
+
+The record is static and draws one theme in light mode. It fixes the shape and the states; the
+shipped column takes its colours from the roles and its box from the `Checkbox` family.
+
+**Deviations of the shipped column** (`DataTable.vue`, `selection.ts`, `pinned.ts`):
+
+- **The box is `Checkbox`'s own.** `h-5 w-5 rounded-md` with a `border-muted-foreground` edge, the
+  family's tick and dash, and the family's focus ring (outset, with the gap), where the record
+  hand-draws a 20px box with a 6px radius and a 14px mark. The refused row's box is the family's
+  disabled form, `opacity-50`, as drawn.
+- **A picked row's wash is `bg-muted/50`, written on the row.** `TableRow` washes a
+  `data-state="selected"` row with full `--muted`; the data table narrows that to half, because
+  `--muted-foreground` on full `--muted` reads 4.34 in kingfisher light. On the half wash over a
+  card it reads 4.53 / 6.36 / 5.37 / 6.70 / 5.33 / 7.07 (kingfisher light, kingfisher dark,
+  graphite light, graphite dark, noix light, noix dark), measured with
+  `packages/tokens/src/contrast.ts`. A flush table's pinned cell takes the same mix through
+  `PINNED_CELL_SELECTED_WASH`, so it does not stay card-coloured beside a picked row. No `pairs`
+  entry measures this ground (see `docs/residuals.md`).
+- **The column's width is the box's.** Its cells are `w-px` with the table's own cell padding, so
+  the column shrinks to the box, and the box cells have start padding only (the table cell's
+  checkbox rule is `pr-0`), so the gutter is on the start side, where the record fixes a 40px
+  column and 10px cell padding. Spacing and type are on Tailwind's scale, in rem, not in the
+  record's pixels.
+- **The ring has room.** The boxes' outset focus ring fits inside the table's clipping container:
+  measured on 2026-12-06 at 16px inline and 11px at the top, against the 4px it needs, at
+  normal density.
+- **The column is drawn only when the caller binds `selectedKeys`**, `[]` included, and the
+  record's fourth state is the box before the caret column. The record shows no group header and
+  no unbound table; neither has a box.
+- **Measured in the browser on 2026-12-06**, on the playground's demo in all three themes and both
+  modes: the instrument took 1187 readings over the resting page and three declared states, and
+  none is below 4.5 except the column menu's `off` tag in kingfisher light, which is parked
+  (CLAUDE.md, invariant 3, pairing 2).

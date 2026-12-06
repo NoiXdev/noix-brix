@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — row selection in the data table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Row selection mockup only: a leading box column in the data table, in the
+   four states that were approved. Every colour is a role. The record fixes the
+   shape; the shipped column is the table's own cells and the Checkbox family.
+   --------------------------------------------------------------------------- */
+main>h1{font-size:var(--t-xl)}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:70ch}
+.cap{margin:var(--s5) 0 var(--s2);font-size:var(--t-sm);color:var(--muted-foreground)}
+.frame{padding:4px 8px;border-radius:var(--radius);background:var(--card);outline:1px solid color-mix(in oklab,var(--foreground) 10%,transparent)}
+.tb{width:100%;border-collapse:collapse;font-size:var(--t-sm);table-layout:fixed}
+.tb th{text-align:left;font-weight:600;color:var(--muted-foreground);padding:8px 10px;border-bottom:1px solid var(--border)}
+.tb td{padding:8px 10px;border-bottom:1px solid var(--border)}
+.tb .c{width:40px}
+.tb .due{width:110px}
+.tb tr.sel{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+.tb .quiet{color:var(--muted-foreground)}
+.bx{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;border:1px solid var(--muted-foreground);vertical-align:-5px;color:var(--primary-foreground)}
+.bx svg{width:14px;height:14px}
+.bx.on{background:var(--primary);border-color:var(--primary)}
+.bx.off{opacity:.5}
+.caret{display:inline-block;width:14px;height:14px;color:var(--muted-foreground)}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="dash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 12h12"/></symbol>
+  <symbol id="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></symbol>
+</svg>
+
+<main>
+
+<h1>Row selection in the data table</h1>
+<p class="lede">A leading box column, drawn only when the caller binds the chosen keys. The
+header box reads none, some or all of the rows on this page that may be picked. Approved on
+2026-12-06.</p>
+
+<section class="sec">
+  <header>
+    <p class="n">1 of 1</p>
+    <h2>The four states</h2>
+    <p>The box is the Checkbox family. A picked row keeps the row's hover wash for as long as it
+    is picked. A press on the row itself does not pick it; only the box does.</p>
+  </header>
+
+  <p class="cap">A · Some rows on this page picked; one row may not be picked</p>
+  <div class="frame"><table class="tb">
+    <tr><th class="c"><span class="bx on"><svg><use href="#dash"/></svg></span></th><th>Job</th><th>Customer</th><th class="due">Due</th></tr>
+    <tr class="sel"><td><span class="bx on"><svg><use href="#tick"/></svg></span></td><td>Brake service</td><td>M. Okafor</td><td>12 Dec</td></tr>
+    <tr><td><span class="bx"></span></td><td>Wheel truing</td><td>L. Brandt</td><td>13 Dec</td></tr>
+    <tr><td><span class="bx off"></span></td><td class="quiet">Frame repair, collected</td><td class="quiet">S. Ilves</td><td class="quiet">—</td></tr>
+    <tr class="sel"><td><span class="bx on"><svg><use href="#tick"/></svg></span></td><td>Gear tuning</td><td>A. Moreau</td><td>15 Dec</td></tr>
+  </table></div>
+
+  <p class="cap">B · Every row on this page that may be picked is picked</p>
+  <div class="frame"><table class="tb">
+    <tr><th class="c"><span class="bx on"><svg><use href="#tick"/></svg></span></th><th>Job</th><th>Customer</th><th class="due">Due</th></tr>
+    <tr class="sel"><td><span class="bx on"><svg><use href="#tick"/></svg></span></td><td>Brake service</td><td>M. Okafor</td><td>12 Dec</td></tr>
+    <tr><td><span class="bx off"></span></td><td class="quiet">Frame repair, collected</td><td class="quiet">S. Ilves</td><td class="quiet">—</td></tr>
+  </table></div>
+
+  <p class="cap">C · No row on this page may be picked: the header box is disabled and empty</p>
+  <div class="frame"><table class="tb">
+    <tr><th class="c"><span class="bx off"></span></th><th>Job</th><th>Customer</th><th class="due">Due</th></tr>
+    <tr><td><span class="bx off"></span></td><td class="quiet">Frame repair, collected</td><td class="quiet">S. Ilves</td><td class="quiet">—</td></tr>
+  </table></div>
+
+  <p class="cap">D · With a row that opens a panel: the box first, then the caret</p>
+  <div class="frame"><table class="tb">
+    <tr><th class="c"><span class="bx"></span></th><th class="c"></th><th>Job</th><th>Customer</th><th class="due">Due</th></tr>
+    <tr><td><span class="bx"></span></td><td><svg class="caret"><use href="#chev"/></svg></td><td>Wheel truing</td><td>L. Brandt</td><td>13 Dec</td></tr>
+  </table></div>
+</section>
+
+</main>
+</body>
+</html>

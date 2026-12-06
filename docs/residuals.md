@@ -37,6 +37,51 @@ with the consumer able to override the tag. Both change the rendered element of 
 component, so both want a mockup-gate pass for the type scale and a sweep of the pages that
 compose them.
 
+### Row selection leaves ten things open
+
+`packages/vue/src/components/data-table/DataTable.vue` draws the box column when `selectedKeys` is
+bound; the record is `docs/design/README.md` under `row-selection.html`. Left open on purpose:
+
+- **A group header has no box.** A folded or open group is not picked as a whole; only its rows
+  are, and a row under a folded group is not a page key. **Repair:** a header box with its own
+  rule for a group whose rows are partly picked, which is a design pass first.
+- **There is no range pick.** Shift and a second press do nothing special. **Repair:** an anchor
+  key in the table and a rule for what a range spans under sort and under folded groups.
+- **No React port.** `DataTable` has no React family yet, so `headSelection`, `withRowSelected` and
+  `withPageSelected` are published for Vue only. **Repair:** port the family; the arithmetic in
+  `selection.ts` is framework-free.
+- **The chosen wash is a ground no `pairs` entry measures.** `--muted-foreground` on `bg-muted/50`
+  over a card reads 4.53 / 6.36 / 5.37 / 6.70 / 5.33 / 7.07 (kingfisher, graphite, noix; light then
+  dark), checked by hand and in the browser on 2026-12-06, and it is permanent, not transient.
+  Kingfisher light clears 4.5 by 0.03. The entry would be an ordinary one: `pairs` already has the
+  shape "ink on an N% wash of a role over a ground", and it was deliberately not added in this
+  change. **Repair:** add it; it moves the pair count the guarded sentences in `CLAUDE.md` hold.
+- **A row whose key is the string `all` gets the test id `data-table-select-all`**, the header
+  box's own id. Only a consumer's tests can meet it. **Repair:** renaming the header id, which is a
+  contract change with an owner.
+- **The near-miss guard is one-sided.** `TableCell` and `TableHead` carry
+  `[&:has([role=checkbox])]:pr-0`, so the selection cell has no inline-end padding: a press just
+  past the box's end edge lands in the next cell and, on a `rowActivatable` table, activates the
+  row. **Repair:** end padding on the selection cell, which widens the column, so a look decision.
+- **At `dense` table density the box is taller than the row it sits in.** A cell's block padding
+  and line are smaller than the 20px box, so a table with the box column has taller rows than the
+  same table without. Not measured in a browser. **Repair:** measure it, then decide whether the
+  box shrinks at that density or the rows grow.
+- **A refused row that is already in the list stays chosen.** The table never adds or removes a key
+  whose row `selectable` refuses, so such a key keeps its box disabled and checked and only the
+  caller can drop it. That follows the rule that the list is the caller's. **Repair:** none in the
+  table; a caller that wants it gone filters the list.
+- **A chosen row and a hovered row draw the same wash**, so a chosen row shows no hover feedback and
+  only the box tells the two apart. **Repair:** an owner's design decision on a second, stronger
+  wash, which brings back the 4.34 above unless the ink moves too.
+- **Every row box is named by the one label "Select row"**, with no row identity, so a screen-reader
+  user hears the same name on each row. **Repair:** a label that takes the row's name, or
+  `aria-labelledby` pointing at a cell of the row.
+
+At phone width (375px) the playground's family pages overflow horizontally on the data-table page
+and the table page alike. That predates row selection and is the playground's page grid, not the
+component: the table scrolls inside its own container.
+
 ### The toast host resolves a component that may not exist
 
 `packages/vue/src/components/toast/ToastHost.vue:66` calls `resolveComponent('RouterLink')`. In an
