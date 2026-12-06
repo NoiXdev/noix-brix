@@ -7,6 +7,13 @@ interface ControllableStateOptions<T> {
     defaultValue: T;
     /** Called with every requested change, in both modes. */
     onChange?: (next: T) => void;
+    /**
+     * Opt in to staying controlled. Once the parent has given a defined `value`, the parent owns
+     * the state from then on, and a later `undefined` is shown as a value of its own (a cleared
+     * choice) rather than handing the state back to the component. A parent that has never given
+     * one leaves the component uncontrolled. Off by default.
+     */
+    latch?: boolean;
 }
 
 /**
@@ -20,10 +27,16 @@ export function useControllableState<T>({
     value,
     defaultValue,
     onChange,
+    latch = false,
 }: ControllableStateOptions<T>): [T, (next: T) => void] {
     const [own, setOwn] = useState(defaultValue);
-    const controlled = value !== undefined;
-    const current = controlled ? value : own;
+    const defined = value !== undefined;
+    // Set during render, which React allows for state derived from props: it renders again at
+    // once, before anything is committed.
+    const [latched, setLatched] = useState(false);
+    if (latch && defined && !latched) setLatched(true);
+    const controlled = defined || (latch && latched);
+    const current = controlled ? (value as T) : own;
 
     // Read at call time, so the setter stays stable. Written in an effect, never in render.
     const latest = useRef({ controlled, onChange });

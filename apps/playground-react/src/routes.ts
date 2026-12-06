@@ -23,6 +23,7 @@ import { RatingView } from './views/RatingView';
 import { RecordAvatarView } from './views/RecordAvatarView';
 import { SearchSelectView } from './views/SearchSelectView';
 import { SegmentedChoiceView } from './views/SegmentedChoiceView';
+import { SelectView } from './views/SelectView';
 import { SwitchView } from './views/SwitchView';
 import { TableView } from './views/TableView';
 import { TabsView } from './views/TabsView';
@@ -77,6 +78,7 @@ export const routes: FamilyRoute[] = [
     { path: '/record-avatar', family: 'record-avatar', view: RecordAvatarView },
     { path: '/search-select', family: 'search-select', view: SearchSelectView },
     { path: '/segmented-choice', family: 'segmented-choice', view: SegmentedChoiceView },
+    { path: '/select', family: 'select', view: SelectView },
     { path: '/switch', family: 'switch', view: SwitchView },
     { path: '/table', family: 'table', view: TableView },
     { path: '/tabs', family: 'tabs', view: TabsView },

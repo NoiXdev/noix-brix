@@ -49,6 +49,19 @@ export {
     TOAST_HOST_ATTRIBUTE,
 } from './components/dialog';
 export type { DialogEdge, DialogSize } from './components/dialog';
+export {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectItemText,
+    SelectLabel,
+    SelectScrollDownButton,
+    SelectScrollUpButton,
+    SelectSeparator,
+    SelectTrigger,
+    SelectValue,
+} from './components/select';
 export { PinField } from './components/pin-field';
 export { Combobox } from './components/combobox';
 export { SearchSelect } from './components/search-select';

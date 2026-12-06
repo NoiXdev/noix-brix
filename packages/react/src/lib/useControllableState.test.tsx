@@ -58,4 +58,38 @@ describe('useControllableState', () => {
 
         expect(result.current[1]).toBe(first);
     });
+
+    describe('with latch', () => {
+        type Props = { value?: string };
+        const hook = (initial: Props) =>
+            renderHook(
+                ({ value }: Props) =>
+                    useControllableState({ value, defaultValue: 'z', latch: true }),
+                { initialProps: initial },
+            );
+
+        it('shows undefined once a defined value has been given and then taken away', () => {
+            const { result, rerender } = hook({ value: undefined });
+            act(() => result.current[1]('b'));
+            rerender({ value: 'b' });
+            rerender({ value: undefined });
+            expect(result.current[0]).toBeUndefined();
+        });
+
+        it('stays uncontrolled while no defined value has been given', () => {
+            const { result, rerender } = hook({ value: undefined });
+            act(() => result.current[1]('b'));
+            rerender({ value: undefined });
+            expect(result.current[0]).toBe('b');
+        });
+
+        it('leaves the hook unchanged without the option: undefined hands the state back', () => {
+            const { result, rerender } = renderHook(
+                ({ value }: Props) => useControllableState({ value, defaultValue: 'z' }),
+                { initialProps: { value: 'a' } as Props },
+            );
+            rerender({ value: undefined });
+            expect(result.current[0]).toBe('z');
+        });
+    });
 });

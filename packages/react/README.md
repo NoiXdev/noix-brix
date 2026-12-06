@@ -93,6 +93,15 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   the cross, `size` names the width and `edge` draws it from a side, the top or the bottom.
   Focus goes back to whatever held it when it opened, and a press inside a toast host does not
   close it. `DialogSurface` is the same panel with no chrome, named by `label`.
+- `Select`, with `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectItemText`,
+  `SelectGroup`, `SelectLabel`, `SelectSeparator`, `SelectScrollUpButton` and
+  `SelectScrollDownButton`: pick one option from a list that opens under the field. `value`,
+  `defaultValue` and `onValueChange` hold the choice as a string (once a `value` has been
+  given it stays the caller's, and `undefined` clears the choice), `open`, `defaultOpen` and
+  `onOpenChange` the list, and `name`, `required` and `disabled` reach a hidden native select in
+  a form. `children` may be a function of `{ value, open }`. The trigger takes `size` and `icon`,
+  an item `indicatorIcon`, and the list `position`, `scrollUpIcon` and `scrollDownIcon`. An item
+  whose value is `''` is the cleared one and shows the placeholder again.
 - `PinField`: a code field, one box per digit. `value`, `defaultValue` and `onValueChange` hold
   the digits as a string, and `onComplete` fires when a person finishes a code, by typing or by
   a paste. Typing, a paste across the boxes, Backspace and the arrow keys work as you expect;
