@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite';
 import vue from '@vitejs/plugin-vue';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 /**
@@ -11,9 +12,22 @@ import { defineConfig } from 'vite';
  * playground is reviewed from another machine on the network. The port is fixed so the
  * URL handed out stays the URL that answers; without `strictPort` Vite would quietly move
  * to the next free one.
+ *
+ * The page at the root address, which offers the choice between the two playgrounds, is a
+ * second HTML entry of this application rather than an application of its own: it needs the
+ * same stylesheet, themes and components, and a build that ships both lets the server hand out
+ * `landing.html` at `/` while everything else stays as it was.
  */
 export default defineConfig({
     plugins: [vue(), tailwindcss()],
+    build: {
+        rollupOptions: {
+            input: {
+                main: fileURLToPath(new URL('index.html', import.meta.url)),
+                landing: fileURLToPath(new URL('landing.html', import.meta.url)),
+            },
+        },
+    },
     server: { host: true, port: 5179, strictPort: true },
     preview: { host: true, port: 5179, strictPort: true },
 });
