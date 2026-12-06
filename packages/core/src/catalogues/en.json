@@ -173,6 +173,8 @@
   "tableExpandGroup": "Expand group",
   "tableCollapseGroup": "Collapse group",
   "tableActions": "Actions",
+  "tableSelectRow": "Select row",
+  "tableSelectAllRows": "Select all rows on this page",
   "tableColumns": "Columns",
   "tableColumnsShowAll": "Show all",
   "tableColumnsKeepOne": "At least one column must stay visible",

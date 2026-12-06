@@ -17,6 +17,10 @@ export interface UiLabels {
     tableCollapseGroup: string;
     /** The name of the trailing actions column's heading, which holds only controls and no text. */
     tableActions: string;
+    /** The accessible name of a row's own selection box, which has no visible text beside it. */
+    tableSelectRow: string;
+    /** The accessible name of the header's selection box, which picks or clears the rows of the page drawn. */
+    tableSelectAllRows: string;
     /** The column menu's trigger text, and the name of its panel. */
     tableColumns: string;
     /** The column menu's button that shows every column. */
@@ -393,6 +397,8 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     tableExpandGroup: 'Expand group',
     tableCollapseGroup: 'Collapse group',
     tableActions: 'Actions',
+    tableSelectRow: 'Select row',
+    tableSelectAllRows: 'Select all rows on this page',
     tableColumns: 'Columns',
     tableColumnsShowAll: 'Show all',
     tableColumnsKeepOne: 'At least one column must stay visible',

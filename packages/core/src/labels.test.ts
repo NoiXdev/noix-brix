@@ -74,6 +74,15 @@ describe('ui labels', () => {
         expect(de.dateOpenEnd).toBe('bis heute');
     });
 
+    // The data table's two selection boxes: the row's own, and the header's for the whole page.
+    it('ships the selection-box names in both languages', async () => {
+        expect(DEFAULT_UI_LABELS.tableSelectRow).toBe('Select row');
+        expect(DEFAULT_UI_LABELS.tableSelectAllRows).toBe('Select all rows on this page');
+        const de = (await import('./catalogues/de.json')).default as Record<string, string>;
+        expect(de.tableSelectRow).toBe('Zeile auswählen');
+        expect(de.tableSelectAllRows).toBe('Alle Zeilen dieser Seite auswählen');
+    });
+
     it('ships the crop-variant wording', () => {
         expect(DEFAULT_UI_LABELS.cropVariants).toBe('Variants');
         expect(DEFAULT_UI_LABELS.cropAspectRatio).toBe('Aspect ratio');

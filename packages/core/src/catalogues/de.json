@@ -173,6 +173,8 @@
   "tableExpandGroup": "Gruppe aufklappen",
   "tableCollapseGroup": "Gruppe zuklappen",
   "tableActions": "Aktionen",
+  "tableSelectRow": "Zeile auswählen",
+  "tableSelectAllRows": "Alle Zeilen dieser Seite auswählen",
   "tableColumns": "Spalten",
   "tableColumnsShowAll": "Alle anzeigen",
   "tableColumnsKeepOne": "Mindestens eine Spalte muss sichtbar bleiben",
