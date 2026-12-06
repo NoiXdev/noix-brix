@@ -1,4 +1,9 @@
-import { ref } from 'vue';
+import { readonly, ref } from 'vue';
+import {
+    getDriveOpenStates,
+    setDriveOpenStates as setStored,
+    subscribeDriveOpenStates,
+} from './openStatesState';
 
 /**
  * Whether a family page drives the open states it declares when the contrast instrument walks
@@ -20,30 +25,26 @@ import { ref } from 'vue';
  *
  * It is one switch for the whole playground, kept in `sessionStorage`, so arming it on one page
  * holds for every page of that tab until the tab is closed.
+ *
+ * The store, the key and the rule for a store that refuses are in `openStatesState.ts`, which
+ * has no framework in it so that the React reference arms the same switch under the same key.
+ * This file only makes the answer reactive.
  */
-const KEY = 'brix-playground:drive-open-states';
+
+const state = ref(getDriveOpenStates());
 
 /**
- * Read at import, which is once per page load. A store that refuses — a private window, a
- * blocked store, a test environment without one — leaves the switch working and unremembered
- * rather than breaking the page it is on.
+ * Reactive, because the panel's own wording turns on it as much as the walk does. Read-only: a
+ * direct write would leave the store and the ref disagreeing, so the only way in is the setter.
  */
-function stored(): boolean {
-    try {
-        return window.sessionStorage.getItem(KEY) === 'on';
-    } catch {
-        return false;
-    }
-}
+export const driveOpenStates = readonly(state);
 
-/** Reactive, because the panel's own wording turns on it as much as the walk does. */
-export const driveOpenStates = ref(stored());
+// One-way and total: the plain module is the source, so a change made through either wrapper
+// lands here.
+subscribeDriveOpenStates(() => {
+    state.value = getDriveOpenStates();
+});
 
 export function setDriveOpenStates(on: boolean): void {
-    driveOpenStates.value = on;
-    try {
-        window.sessionStorage.setItem(KEY, on ? 'on' : 'off');
-    } catch {
-        // See `stored()`: the switch holds for this page either way.
-    }
+    setStored(on);
 }

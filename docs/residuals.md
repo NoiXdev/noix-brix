@@ -185,15 +185,19 @@ nothing else: no `Dockerfile`, no `Caddyfile`, no deploy. `apps/playground` has 
 **Repair:** the owner decides whether the reference is deployed or only run locally; if deployed,
 the Vue app's `Dockerfile` and `Caddyfile` are the pattern.
 
-### The React instrument drives no open, hover or focus state
+### Neither instrument drives a hover or a focus state
 
-`apps/playground-react/src/lib/contrastWalk.ts:19` says it: the walk reads the resting page. No
-ported family declares an open state, so nothing is unread yet. The first one that does brings the
-walk guards the Vue page has (`walking`, `stale`, `generation`) and a switch to arm it, and the
-switch cannot be shared as it stands: `apps/playground/src/lib/openStates.ts:40` is a Vue `ref`.
+The open states are driven in both applications now (`apps/playground-react/src/lib/contrastWalk.ts`,
+`apps/playground/src/components/FamilyPage.vue`), and a highlighted row is reached by pointer
+events (`apps/playground/src/lib/pointerHighlightState.ts:21`). Two things are still not read.
+A CSS `:hover` rule cannot be set by a dispatched event, which `pointerHighlight.ts:33` says for
+the Vue side and which is just as true for React. And a `:focus-visible` ring needs a real
+keyboard path, so no walk draws it. Both are figures taken by hand until a driver for them
+exists. No React family declares an open state yet, so the React walk's driving has been
+exercised only by a test page (`apps/playground-react/src/components/FamilyPage.test.tsx`).
 
-**Repair:** split it the way `devView.ts` and `devViewState.ts` were, a plain module both
-applications read and a Vue wrapper beside it.
+**Repair:** none planned for hover, which needs real pointer input. For focus, a walk step that
+presses Tab in a document that has focus, which a hidden browser pane does not give.
 
 ### Families still to port
 
@@ -217,11 +221,24 @@ else records the list, on purpose.
 - **The component check reads any capitalised `.tsx` as a component.**
   `scripts/component-test-check.mjs:108` would demand a suite for `Foo.stories.tsx`. **Repair:**
   exclude story files by name when the first one appears.
-- **A finished walk with no text prints nothing, and giving up leaves the canvas count stale.**
-  `apps/playground-react/src/components/FamilyPage.tsx:172` (the panel) and
-  `apps/playground-react/src/lib/contrastWalk.ts:223` (`giveUp` does not set `canvasCount`, which
-  only `:280` does). The Vue page behaves the same on the first. **Repair:** state "0 readings"
-  in the panel, and reset the count when the window is abandoned.
+- **The Vue page prints nothing for a finished walk with no text.**
+  `apps/playground/src/components/FamilyPage.vue:1056` shows the "Measured" line only when
+  `readCount > 0`, so a walk that read nothing leaves an empty panel, which reads as a pass. The
+  React page says "No readings" (`data-slot="contrast-empty"`) and resets its canvas count when
+  it gives up; the Vue page's `giveUp` (`FamilyPage.vue:752`) still leaves `canvasCount` standing.
+  **Repair:** the same line and the same reset in the Vue page.
+- **The Vue headline counts a refused state among the states it read, and re-reads a leftover
+  surface.** `apps/playground/src/components/FamilyPage.vue:294` takes the scope from the number
+  of driven states, so a state whose `open()` threw or opened nothing is still counted in "over the
+  resting page and N declared states". `FamilyPage.vue:518` reads every element beside the page
+  under the current state, including a surface a previous state's throwing `close()` left up, which
+  is then printed under the wrong state's name. The React walk counts only the states it read
+  ("K not read") and skips body-level elements that were present before the state opened.
+  **Repair:** the same two rules in the Vue page.
+- **The Vue page waits on a frame in a hidden pane.** `apps/playground/src/components/FamilyPage.vue:666`
+  (`remeasure`) and `:565` (`nextFrame`) use `requestAnimationFrame`, which does not fire in a
+  hidden pane, so arming the switch or changing the appearance there stays at "Measuring…". The
+  React walk waits on timers. **Repair:** timers in the Vue page.
 - **The React playground types every `.vue` import as opaque.**
   `apps/playground-react/src/vue-modules.d.ts:3`, because the shared fixtures import a type from
   the Vue barrel. **Repair:** move those types to a module that names no `.vue` file.

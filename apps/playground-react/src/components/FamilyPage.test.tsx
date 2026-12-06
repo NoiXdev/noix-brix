@@ -1,8 +1,10 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { StrictMode, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { applyThemeName } from '@noix-dev/brix-core/appearance';
 import {
+    type OpenState,
     SETTLE_CUSHION_MS,
     SETTLE_LIMIT_MS,
     SETTLE_WINDOW_MS,
@@ -14,7 +16,9 @@ import {
 import { applyAccent } from '../lib/appearance';
 import { devViewOn } from '../lib/devView';
 import { DemoBlock } from './DemoBlock';
-import { FamilyPage } from './FamilyPage';
+import { setDriveOpenStates } from '../../../playground/src/lib/openStatesState';
+import { BEFORE_FIRST_WALK } from '../lib/contrastWalk';
+import { ContrastPanel, FamilyPage } from './FamilyPage';
 
 /**
  * Only the readers are replaced, as in the Vue suite: the module's own constants come through
@@ -96,6 +100,8 @@ afterEach(() => {
     document.documentElement.removeAttribute('data-brix-theme');
     document.documentElement.removeAttribute('data-brix-accent');
     window.localStorage.clear();
+    setDriveOpenStates(false);
+    window.sessionStorage.clear();
 });
 
 describe('the family page', () => {
@@ -380,5 +386,525 @@ describe('a demo block inside the page', () => {
     test('is a level below the page’s own sections', () => {
         render(page({ variants: <DemoBlock title="Every tone">x</DemoBlock> }));
         expect(screen.getByRole('heading', { name: 'Every tone' }).tagName).toBe('H3');
+    });
+});
+
+/**
+ * No ported family declares an open state yet, so these cases use a page of their own: a button
+ * that mounts a panel, which is the smallest thing that has the shape of one. The panel is a
+ * `listbox` with text in it, so a reading taken while it is open has something to read, and the
+ * mock for `readContrast` can tell the two situations apart by looking for it.
+ */
+const PANEL = '[data-testid="bench-panel"]';
+const panelOpen = (): boolean => document.querySelector(PANEL) !== null;
+
+function Bench() {
+    const [shown, setShown] = useState(false);
+
+    return (
+        <div>
+            <button id="bench-trigger" type="button" onClick={() => setShown((on) => !on)}>
+                trigger text
+            </button>
+            {shown ? (
+                <div role="listbox" data-testid="bench-panel">
+                    <p>panel text</p>
+                </div>
+            ) : null}
+        </div>
+    );
+}
+
+const trigger = (): HTMLElement => {
+    const el = document.getElementById('bench-trigger');
+    if (!el) throw new Error('the bench trigger is absent');
+
+    return el;
+};
+
+function benchState(name: string, log: string[], extra: Partial<OpenState> = {}): OpenState {
+    return {
+        name,
+        open: () => {
+            log.push(`open ${name}`);
+            trigger().click();
+        },
+        close: () => {
+            log.push(`close ${name}`);
+            if (panelOpen()) trigger().click();
+        },
+        ...extra,
+    };
+}
+
+const benchPage = (openStates: OpenState[]): ReactNode => page({ form: <Bench />, openStates });
+
+/** Everything a walk of a few states needs, run out under fake timers inside `act`. */
+async function run(ms = 3000): Promise<void> {
+    await act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+    });
+}
+
+describe('the declared open states', () => {
+    test('are left closed by default, and the panel names each one it did not measure', async () => {
+        vi.useFakeTimers();
+        const log: string[] = [];
+        const seen: boolean[] = [];
+        vi.mocked(readContrast).mockImplementation(() => {
+            seen.push(panelOpen());
+            return { ratio: 9, text: '#000', background: '#fff' };
+        });
+        render(benchPage([benchState('list open', log), benchState('row highlighted', log)]));
+        await run();
+
+        expect(log).toEqual([]);
+        expect(seen.some(Boolean)).toBe(false);
+        expect(slot('contrast-unarmed')?.textContent).toBe(
+            'Left closed — 2 declared states the walk did not drive, so nothing here is a reading of them: list open, row highlighted.',
+        );
+        // The count and its scope say the resting page only: a panel may claim what it walked.
+        expect(slot('contrast-measured')?.textContent).toMatch(/over the resting page, none below/);
+    });
+
+    test('a page with no states has no switch and no "Left closed" line', () => {
+        render(page());
+        expect(slot('contrast-unarmed')).toBeNull();
+        expect(slot('contrast-arming')).toBeNull();
+    });
+
+    test('the panel carries a visible switch that arms them, kept under the Vue key', async () => {
+        vi.useFakeTimers();
+        const log: string[] = [];
+        render(benchPage([benchState('list open', log)]));
+        await run();
+        expect(log).toEqual([]);
+
+        const button = screen.getByRole('button', { name: 'Measure 1 declared state' });
+        expect(slot('contrast-arming')?.contains(button)).toBe(true);
+        fireEvent.click(button);
+        expect(window.sessionStorage.getItem('brix-playground:drive-open-states')).toBe('on');
+        await run();
+
+        expect(log).toEqual(['open list open', 'close list open']);
+        expect(screen.getByRole('button', { name: 'Leave the states closed' })).toBeTruthy();
+        expect(slot('contrast-unarmed')).toBeNull();
+    });
+
+    test('are opened, read and closed in order when armed, and the count covers them', async () => {
+        vi.useFakeTimers();
+        setDriveOpenStates(true);
+        const log: string[] = [];
+        vi.mocked(readContrast).mockImplementation((el) => {
+            if (panelOpen()) log.push(`read ${el.textContent}`);
+            return { ratio: 9, text: '#000', background: '#fff' };
+        });
+        render(benchPage([benchState('first', log), benchState('second', log)]));
+        await run();
+
+        const panelReads = log.filter((entry) => entry.startsWith('read'));
+        expect(panelReads.length).toBeGreaterThan(0);
+        expect(log.filter((entry) => !entry.startsWith('read'))).toEqual([
+            'open first',
+            'close first',
+            'open second',
+            'close second',
+        ]);
+        // Open, then read, then close: no read of the panel happens outside its own state.
+        expect(log.indexOf('open first')).toBeLessThan(log.indexOf('read panel text'));
+        expect(log.indexOf('read panel text')).toBeLessThan(log.indexOf('close first'));
+        expect(panelOpen()).toBe(false);
+
+        const count = Number(
+            /(\d+) readings/.exec(slot('contrast-measured')?.textContent ?? '')?.[1],
+        );
+        expect(count).toBe(vi.mocked(readContrast).mock.calls.length);
+        expect(slot('contrast-measured')?.textContent).toMatch(
+            /over the resting page and 2 declared states, none below 4\.5\.$/,
+        );
+        expect(slot('contrast-unarmed')).toBeNull();
+    });
+
+    test('names a finding taken under a state by that state', async () => {
+        vi.useFakeTimers();
+        setDriveOpenStates(true);
+        vi.mocked(readContrast).mockImplementation((el) =>
+            el.textContent === 'panel text'
+                ? { ratio: 2.5, text: '#aaa', background: '#fff' }
+                : { ratio: 9, text: '#000', background: '#fff' },
+        );
+        render(benchPage([benchState('list open', [])]));
+        await run();
+
+        expect(slot('contrast-finding')?.textContent).toBe(
+            'Contrast 2.50 — list open · <p> "panel text": #aaa on #fff, below 4.5.',
+        );
+    });
+
+    test('a state whose open throws is reported by name as not read, never as clean', async () => {
+        vi.useFakeTimers();
+        setDriveOpenStates(true);
+        const log: string[] = [];
+        const broken: OpenState = {
+            name: 'the broken list',
+            open: () => {
+                throw new Error('no element with the id #bench-missing');
+            },
+            close: () => {
+                log.push('close broken');
+            },
+        };
+        render(benchPage([broken]));
+        await run();
+
+        expect(slot('contrast-error')?.textContent).toBe(
+            'Not measured — the broken list · the state itself: not opened: no element with the id #bench-missing',
+        );
+        // It was still closed, and nothing was read under it.
+        expect(log).toEqual(['close broken']);
+        expect(
+            vi.mocked(readContrast).mock.calls.some(([el]) => el.textContent === 'panel text'),
+        ).toBe(false);
+    });
+
+    test('a state that opened nothing is refused, unless it carries the flag that exempts it', async () => {
+        vi.useFakeTimers();
+        setDriveOpenStates(true);
+        const idle = (name: string, extra: Partial<OpenState> = {}): OpenState => ({
+            name,
+            open: () => undefined,
+            close: () => undefined,
+            ...extra,
+        });
+        const { unmount } = render(benchPage([idle('the quiet state')]));
+        await run();
+        expect(slot('contrast-error')?.textContent).toBe(
+            'Not measured — the quiet state · the state itself: opened nothing: not one element the page did not already have',
+        );
+        unmount();
+
+        render(benchPage([idle('a recolour', { addsNoElement: true })]));
+        await run();
+        expect(slot('contrast-error')).toBeNull();
+    });
+
+    test('a state whose close throws says so, by name', async () => {
+        vi.useFakeTimers();
+        setDriveOpenStates(true);
+        const stuck: OpenState = {
+            name: 'the stuck list',
+            open: () => trigger().click(),
+            close: () => {
+                throw new Error('the escape key did nothing');
+            },
+        };
+        render(benchPage([stuck]));
+        await run();
+        expect(slot('contrast-error')?.textContent).toBe(
+            'Not measured — the stuck list · the state itself: not closed: the escape key did nothing',
+        );
+    });
+
+    test('a walk overtaken by an appearance change reports nothing, and closes what it opened', async () => {
+        vi.useFakeTimers();
+        setDriveOpenStates(true);
+        const log: string[] = [];
+        let release: () => void = () => undefined;
+        const gate = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        const slow: OpenState = {
+            name: 'the slow list',
+            open: async () => {
+                log.push('open slow');
+                trigger().click();
+                await gate;
+            },
+            close: () => {
+                log.push('close slow');
+                if (panelOpen()) trigger().click();
+            },
+        };
+        // Every reading is a finding, so anything the overtaken walk published would show.
+        vi.mocked(readContrast).mockReturnValue({ ratio: 2, text: '#ccc', background: '#fff' });
+        render(benchPage([slow]));
+        await run(50);
+        expect(log).toEqual(['open slow']);
+
+        act(() => {
+            applyThemeName('kingfisher', 'brix.theme');
+        });
+        // The figures it had are withdrawn at once.
+        expect(slot('contrast-finding')).toBeNull();
+
+        vi.mocked(readContrast).mockClear();
+        act(() => {
+            release();
+        });
+        // The overtaken walk's own settle is one frame plus the cushion after its open resolves;
+        // by then it has closed the state, and it must not have read it. (The walk the switch
+        // handed the window to starts only after this one lets go, so nothing else reads yet.)
+        await run(FRAME_MS + SETTLE_CUSHION_MS + 4);
+        expect(log).toContain('close slow');
+        expect(readContrast).not.toHaveBeenCalled();
+        expect(slot('contrast-measuring')).not.toBeNull();
+        expect(slot('contrast-finding')).toBeNull();
+        expect(slot('contrast-measured')).toBeNull();
+
+        // The window then runs out and the new appearance is read afresh, by a walk that owns it.
+        await run(SETTLE_WINDOW_MS + 5000);
+        expect(slot('contrast-measuring')).toBeNull();
+        expect(slot('contrast-finding')).not.toBeNull();
+    });
+
+    test('a walk overtaken by an unmount closes what it opened and publishes nothing', async () => {
+        vi.useFakeTimers();
+        setDriveOpenStates(true);
+        const log: string[] = [];
+        let release: () => void = () => undefined;
+        const gate = new Promise<void>((resolve) => {
+            release = resolve;
+        });
+        const slow: OpenState = {
+            name: 'the slow list',
+            open: async () => {
+                log.push('open slow');
+                trigger().click();
+                await gate;
+            },
+            close: () => {
+                log.push('close slow');
+            },
+        };
+        const { unmount } = render(benchPage([slow]));
+        await run(50);
+        unmount();
+        vi.mocked(readContrast).mockClear();
+        act(() => {
+            release();
+        });
+        await run(500);
+
+        expect(log).toEqual(['open slow', 'close slow']);
+        expect(readContrast).not.toHaveBeenCalled();
+    });
+
+    test('a state that never finishes opening is given up on, by name', async () => {
+        vi.useFakeTimers();
+        setDriveOpenStates(true);
+        const log: string[] = [];
+        const hung: OpenState = {
+            name: 'the hung list',
+            open: () => new Promise<void>(() => undefined),
+            close: () => {
+                log.push('close hung');
+            },
+        };
+        render(benchPage([hung]));
+        await run(5000);
+        expect(slot('contrast-error')?.textContent).toMatch(
+            /^Not measured — the hung list · the state itself: not opened: open\(\) did not finish within 2000ms$/,
+        );
+        expect(log).toEqual(['close hung']);
+        expect(slot('contrast-measuring')).toBeNull();
+    });
+});
+
+describe('what a finished walk says', () => {
+    test('a walk that found no text says so, and does not read as a pass', () => {
+        render(<ContrastPanel walk={{ ...BEFORE_FIRST_WALK, measuring: false }} />);
+        expect(slot('contrast-empty')?.textContent).toBe(
+            'No readings — the walk found no text on this page: 0 readings, so nothing here was measured.',
+        );
+        expect(slot('contrast-measured')).toBeNull();
+    });
+
+    test('giving up resets the canvas count, which a walk of nothing cannot stand behind', () => {
+        vi.useFakeTimers();
+        render(page({ variants: <canvas /> }));
+        expect(slot('contrast-canvas')).not.toBeNull();
+
+        vi.mocked(stillSettling).mockReturnValue(true);
+        act(() => {
+            applyThemeName('noix', 'brix.theme');
+        });
+        act(() => {
+            vi.advanceTimersByTime(SETTLE_LIMIT_MS + 1000);
+        });
+        expect(slot('contrast-abandoned')).not.toBeNull();
+        expect(slot('contrast-canvas')).toBeNull();
+        expect(slot('contrast-empty')).toBeNull();
+    });
+});
+
+describe('driving under the development double-mount', () => {
+    /**
+     * `main.tsx` wraps the application in `StrictMode`, which mounts, unmounts and mounts a page
+     * again. A walk that had already called `open()` in the first mount would interleave with the
+     * second: a toggle-style `open()` closes the surface on its second call, and the first
+     * instance's `close()` lands one timer ahead of the second's read.
+     */
+    const strict = (openStates: OpenState[]): ReactNode => (
+        <StrictMode>{benchPage(openStates)}</StrictMode>
+    );
+
+    test('opens and closes a toggle-style state exactly once, and reads it open', async () => {
+        vi.useFakeTimers();
+        setDriveOpenStates(true);
+        const log: string[] = [];
+        const readOpen: boolean[] = [];
+        vi.mocked(readContrast).mockImplementation((el) => {
+            if (el.textContent === 'panel text') readOpen.push(panelOpen());
+            return { ratio: 9, text: '#000', background: '#fff' };
+        });
+        render(strict([benchState('list open', log)]));
+        await run();
+
+        expect(log).toEqual(['open list open', 'close list open']);
+        expect(readOpen.length).toBeGreaterThan(0);
+        expect(readOpen.every(Boolean)).toBe(true);
+        expect(slot('contrast-error')).toBeNull();
+    });
+
+    test('a state that adds no element is not published clean from a reverted page', async () => {
+        vi.useFakeTimers();
+        setDriveOpenStates(true);
+        const log: string[] = [];
+        const readOpen: boolean[] = [];
+        vi.mocked(readContrast).mockImplementation((el) => {
+            if (el.textContent === 'panel text') readOpen.push(panelOpen());
+            return { ratio: 9, text: '#000', background: '#fff' };
+        });
+        const exempt = benchState('a recolour', log, {
+            addsNoElement: true,
+            // The assertion that earns the flag: the change must be there, or this throws.
+            open: () => {
+                log.push('open a recolour');
+                flushSync(() => trigger().click());
+                if (!panelOpen()) throw new Error('the panel did not open');
+            },
+        });
+        render(strict([exempt]));
+        await run();
+
+        expect(log).toEqual(['open a recolour', 'close a recolour']);
+        expect(slot('contrast-error')).toBeNull();
+        expect(readOpen.length).toBeGreaterThan(0);
+        expect(readOpen.every(Boolean)).toBe(true);
+    });
+});
+
+describe('what the headline claims it read', () => {
+    test('counts only the states it read, and says how many it did not', async () => {
+        vi.useFakeTimers();
+        setDriveOpenStates(true);
+        const broken: OpenState = {
+            name: 'the broken list',
+            open: () => {
+                throw new Error('absent');
+            },
+            close: () => undefined,
+        };
+        render(benchPage([broken, benchState('a good list', [])]));
+        await run();
+
+        expect(slot('contrast-measured')?.textContent).toMatch(
+            /over the resting page and 1 declared state, 1 not read, none below 4\.5\.$/,
+        );
+    });
+
+    test('a surface a throwing close left up is not read again under the next state', async () => {
+        vi.useFakeTimers();
+        setDriveOpenStates(true);
+        const leftover = document.createElement('p');
+        leftover.textContent = 'leftover text';
+        // Only the leftover is a finding, so which state it was read under is printed.
+        vi.mocked(readContrast).mockImplementation((el) =>
+            el.textContent === 'leftover text'
+                ? { ratio: 2, text: '#aaa', background: '#fff' }
+                : { ratio: 9, text: '#000', background: '#fff' },
+        );
+        const first: OpenState = {
+            name: 'first',
+            open: () => {
+                document.body.append(leftover);
+            },
+            close: () => {
+                throw new Error('the escape key did nothing');
+            },
+        };
+        const second: OpenState = {
+            name: 'second',
+            open: () => undefined,
+            close: () => undefined,
+        };
+        render(benchPage([first, second]));
+        await run();
+        leftover.remove();
+
+        const findings = [...document.querySelectorAll('[data-slot="contrast-finding"]')].map(
+            (el) => el.textContent ?? '',
+        );
+        expect(findings.some((text) => text.includes('first · <p> "leftover text"'))).toBe(true);
+        expect(
+            findings.some((text) => text.includes('second ·') && text.includes('leftover')),
+        ).toBe(false);
+        // And the second state, which added nothing, is refused rather than read.
+        expect(panel()).toContain('second · the state itself: opened nothing');
+    });
+});
+
+describe('a switch change landing mid-walk', () => {
+    test('never shows a finished reading while the walk is still going', async () => {
+        vi.useFakeTimers();
+        setDriveOpenStates(true);
+        const slowly = (ms: number) =>
+            new Promise<void>((resolve) => {
+                setTimeout(resolve, ms);
+            });
+        // Each step takes just under the deadline, so the walk outlives the window it is in.
+        const slow: OpenState = {
+            name: 'the slow list',
+            open: async () => {
+                trigger().click();
+                await slowly(1900);
+            },
+            close: async () => {
+                if (panelOpen()) trigger().click();
+                await slowly(1900);
+            },
+        };
+        render(benchPage([slow]));
+        await run(100);
+        act(() => {
+            setDriveOpenStates(false);
+        });
+        // Past the end of the window the switch change opened (3000ms), with the walk still
+        // closing its state.
+        await run(3200);
+        expect(slot('contrast-measuring')?.textContent).toBe('Measuring…');
+        expect(slot('contrast-measured')).toBeNull();
+
+        await run(5000);
+        expect(slot('contrast-measuring')).toBeNull();
+        expect(slot('contrast-measured')?.textContent).toMatch(/over the resting page, none below/);
+    });
+});
+
+describe('a pane that never paints a frame', () => {
+    test('an appearance change still settles, because nothing waits on a frame', () => {
+        vi.useFakeTimers();
+        vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
+        render(page());
+        act(() => {
+            applyThemeName('noix', 'brix.theme');
+        });
+        expect(slot('contrast-measuring')).not.toBeNull();
+        act(() => {
+            vi.advanceTimersByTime(SETTLE_WINDOW_MS + 1000);
+        });
+        expect(slot('contrast-measuring')).toBeNull();
+        expect(slot('contrast-measured')).not.toBeNull();
+        vi.restoreAllMocks();
     });
 });

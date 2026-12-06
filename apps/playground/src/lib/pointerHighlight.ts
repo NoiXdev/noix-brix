@@ -1,4 +1,5 @@
 import { nextTick } from 'vue';
+import { pointerHighlightWith } from './pointerHighlightState';
 
 /**
  * Putting a highlight on a row **from the measurement**, by pointer, and refusing to carry on
@@ -37,27 +38,21 @@ import { nextTick } from 'vue';
  * Only `SelectItem` reads its highlight from a focus event; a menu row takes
  * `highlightedElement` with no focus anywhere in it, so telling a menu row's reader to go and
  * look for the document's focus would send them after a cause this very file rules out.
+ *
+ * The events, the throw and the wait are in `pointerHighlightState.ts`, which has no framework
+ * in it so that the React reference drives its rows by the same rule. This file hands it Vue's
+ * wait: two ticks, because the components above set their own state inside the handler, and
+ * reka's `SelectItem` reaches `data-highlighted` only through the `focus` event its handler
+ * raises a tick later.
  */
-export async function pointerHighlight(
+export function pointerHighlight(
     row: Element,
     mark: string,
     what: string,
     note?: string,
 ): Promise<void> {
-    row.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse' }));
-    row.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
-    // `mouseenter` does not bubble, which is exactly why it is dispatched at the row itself.
-    row.dispatchEvent(new MouseEvent('mouseenter'));
-    // Two ticks: the components above set their own state inside the handler, and reka's
-    // `SelectItem` reaches `data-highlighted` only through the `focus` event its handler
-    // raises a tick later.
-    await nextTick();
-    await nextTick();
-    if (!row.hasAttribute(mark)) {
-        throw new Error(
-            `the pointer over ${what} left no ${mark}: the highlighted surface was not measured${
-                note === undefined ? '' : ` (${note})`
-            }`,
-        );
-    }
+    return pointerHighlightWith(row, mark, what, note, async () => {
+        await nextTick();
+        await nextTick();
+    });
 }

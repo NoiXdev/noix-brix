@@ -50,6 +50,27 @@ describe('the open-state switch', () => {
         expect(second.driveOpenStates.value).toBe(false);
     });
 
+    it('follows a change made through the plain store', async () => {
+        const wrapper = await freshModule();
+        const plain = await import('./openStatesState');
+
+        plain.setDriveOpenStates(true);
+        expect(wrapper.driveOpenStates.value).toBe(true);
+        plain.setDriveOpenStates(false);
+        expect(wrapper.driveOpenStates.value).toBe(false);
+    });
+
+    it('writes the plain store through its setter, and takes no direct write', async () => {
+        const wrapper = await freshModule();
+        const plain = await import('./openStatesState');
+
+        wrapper.setDriveOpenStates(true);
+        expect(plain.getDriveOpenStates()).toBe(true);
+        // A readonly ref refuses the write, so the two cannot fall out of step.
+        (wrapper.driveOpenStates as { value: boolean }).value = false;
+        expect(wrapper.driveOpenStates.value).toBe(true);
+    });
+
     it('still switches where the store refuses to be read or written', async () => {
         vi.stubGlobal('sessionStorage', {
             getItem: () => {

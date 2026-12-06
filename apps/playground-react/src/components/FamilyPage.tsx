@@ -1,5 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { Button } from '@noix-dev/brix-react';
 import { subscribeAppearance } from '@noix-dev/brix-core/appearance';
+import type { OpenState } from '../../../playground/src/lib/measureContrast';
+import {
+    getDriveOpenStates,
+    setDriveOpenStates,
+    subscribeDriveOpenStates,
+} from '../../../playground/src/lib/openStatesState';
 import facts from '../facts.generated.json';
 import { subscribeAccent } from '../lib/appearance';
 import {
@@ -34,6 +41,14 @@ import { DemoBlockLevel } from './DemoBlock';
  * where it is rendered at all: "Measuring…" while the figures are not final, and afterwards a
  * line saying how many readings the walk took and over what — a clean page says so, rather than
  * leaving a reader to take an empty panel for a pass.
+ *
+ * **Open states.** A page may declare `openStates` (the type the Vue page takes, from
+ * `measureContrast.ts`, honoured in full): a dialog, a list's panel, a highlighted row. They
+ * are **off by default**, because driving one puts the real surface over the page, and the panel
+ * names every state it left closed ("Left closed") so the figures it does have cannot be read as
+ * the whole page. A switch in the panel arms them, under the same `sessionStorage` key the Vue
+ * page uses (`openStatesState.ts`), and moving it re-measures. The contract a state is written
+ * to is documented on `OpenState`; a view highlights a row with `lib/pointerHighlight.ts`.
  */
 interface ComposedFacts {
     files: number;
@@ -65,6 +80,8 @@ export interface FamilyPageProps {
     states?: ReactNode;
     form: ReactNode;
     usage?: ReactNode;
+    /** The open states the contrast walk may drive. Module-level, as the Vue pages declare them. */
+    openStates?: OpenState[];
 }
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
@@ -158,36 +175,79 @@ function FactsBar({ entry }: { entry: FamilyFacts }) {
     );
 }
 
+const where = (entry: { label: string; state: string }): string =>
+    entry.state === '' ? entry.label : `${entry.state} · ${entry.label}`;
+
 const REASON: Record<Unread['why'], string> = {
     faded: 'faded',
     hidden: 'hidden',
     'no-ground': 'no ground colour',
 };
 
-const times = (entry: { label: string; count: number }): string =>
-    entry.count > 1 ? `${entry.label} (×${entry.count})` : entry.label;
+const times = (entry: { label: string; state: string; count: number }): string =>
+    entry.count > 1 ? `${where(entry)} (×${entry.count})` : where(entry);
 const total = (entries: Unread[]): number => entries.reduce((sum, entry) => sum + entry.count, 0);
 
-/** The panel sits outside the walked root, so the instrument never reports on its own report. */
-function ContrastPanel({ walk }: { walk: WalkState }) {
+/**
+ * The panel sits outside the walked root, so the instrument never reports on its own report.
+ * `unmeasured` is the declared states the walk is not driving, by name; `declared` is how many
+ * there are, which is what decides whether there is a switch at all.
+ */
+export function ContrastPanel({
+    walk,
+    unmeasured = [],
+    declared = 0,
+    driving = false,
+}: {
+    walk: WalkState;
+    unmeasured?: string[];
+    declared?: number;
+    driving?: boolean;
+}) {
     const exempt = walk.nothingRead.filter((entry) => entry.why === 'faded');
     const unread = walk.nothingRead.filter((entry) => entry.why !== 'faded');
     const canvases = walk.canvasCount;
     const them = canvases === 1 ? 'it' : 'them';
+    const abandoned = walk.refusals.some((refusal) => refusal.abandoned === true);
+    const settled = !walk.measuring && !walk.walking;
+    const scope =
+        'the resting page' +
+        (walk.drivenCount > 0
+            ? ` and ${plural(walk.drivenCount, 'declared state', 'declared states')}`
+            : '') +
+        (walk.notReadCount > 0 ? `, ${walk.notReadCount} not read` : '');
 
     return (
         <div
             data-slot="contrast-panel"
             className="border-border bg-muted text-muted-foreground mt-0 grid gap-1 rounded-[10px] border px-3 py-2 text-[11.5px]"
         >
-            {walk.measuring ? (
+            {!settled ? (
                 <p data-slot="contrast-measuring" className="text-muted-foreground">
                     Measuring…
                 </p>
             ) : walk.readCount > 0 ? (
                 <p data-slot="contrast-measured" className="text-muted-foreground">
-                    <b>Measured</b> — {plural(walk.readCount, 'reading', 'readings')} over the
-                    resting page{walk.findings.length === 0 ? `, none below ${WCAG_AA}` : ''}.
+                    <b>Measured</b> — {plural(walk.readCount, 'reading', 'readings')} over {scope}
+                    {walk.findings.length === 0 ? `, none below ${WCAG_AA}` : ''}.
+                </p>
+            ) : abandoned ? null : (
+                // A finished walk that read nothing says so. The panel used to print nothing
+                // here, and an empty panel is what a reader takes for a pass.
+                <p data-slot="contrast-empty" className="text-muted-foreground">
+                    <b>No readings</b> — the walk found no text on this page: 0 readings, so nothing
+                    here was measured.
+                </p>
+            )}
+            {/* "Left closed", not "Not measured": that lead belongs to a refusal below, where the
+                walk drove a state and could not read it. A state nobody opened is a third answer
+                and says so in its own words. */}
+            {unmeasured.length > 0 ? (
+                <p data-slot="contrast-unarmed" className="text-foreground">
+                    <b>Left closed</b> —{' '}
+                    {plural(unmeasured.length, 'declared state', 'declared states')} the walk did
+                    not drive, so nothing here is a reading of{' '}
+                    {unmeasured.length === 1 ? 'it' : 'them'}: {unmeasured.join(', ')}.
                 </p>
             ) : null}
             {canvases > 0 ? (
@@ -199,7 +259,7 @@ function ContrastPanel({ walk }: { walk: WalkState }) {
             ) : null}
             {walk.findings.map((finding, index) => (
                 <p key={`f${index}`} data-slot="contrast-finding" className="text-destructive">
-                    <b>Contrast {finding.ratio.toFixed(2)}</b> — {finding.label}: {finding.text} on{' '}
+                    <b>Contrast {finding.ratio.toFixed(2)}</b> — {where(finding)}: {finding.text} on{' '}
                     {finding.background}, below {WCAG_AA}
                     {finding.count > 1 ? ` (×${finding.count})` : ''}.
                 </p>
@@ -225,10 +285,24 @@ function ContrastPanel({ walk }: { walk: WalkState }) {
                     className="text-destructive"
                 >
                     <b>{refusal.abandoned === true ? 'Nothing measured' : 'Not measured'}</b> —{' '}
-                    {refusal.label}: {refusal.message}
+                    {where(refusal)}: {refusal.message}
                     {refusal.count > 1 ? ` (×${refusal.count} elements)` : ''}
                 </p>
             ))}
+            {declared > 0 ? (
+                <p data-slot="contrast-arming" className="-ml-2.5">
+                    <Button
+                        variant="link"
+                        size="sm"
+                        className="text-muted-foreground hover:text-foreground"
+                        onClick={() => setDriveOpenStates(!driving)}
+                    >
+                        {driving
+                            ? 'Leave the states closed'
+                            : `Measure ${plural(declared, 'declared state', 'declared states')}`}
+                    </Button>
+                </p>
+            ) : null}
         </div>
     );
 }
@@ -243,6 +317,7 @@ export function FamilyPage({
     states,
     form,
     usage,
+    openStates,
 }: FamilyPageProps) {
     if (form === undefined || form === null || form === false) {
         throw new Error(
@@ -253,21 +328,37 @@ export function FamilyPage({
     const dev = devViewOn();
     const root = useRef<HTMLDivElement>(null);
     const [walk, setWalk] = useState<WalkState>(BEFORE_FIRST_WALK);
+    const driving = useSyncExternalStore(subscribeDriveOpenStates, getDriveOpenStates);
+    const declared = openStates ?? [];
+    // Read by the walk when it runs, not captured when it starts: a page re-renders with the
+    // same declaration, and the walk must always see the current one and the current switch.
+    const source = useRef({ declared, driving });
+    // Written in an effect declared **before** the walk's, so that the walk's first read at mount
+    // already sees it.
+    useEffect(() => {
+        source.current = { declared, driving };
+    });
 
     useEffect(() => {
         const host = root.current;
         // The mount read is the one entry no subscription covers: without the dev view there
         // is no walk, no subscription, and so no reading of any kind.
         if (!dev || !host) return;
-        const instrument = new ContrastWalk(host, setWalk);
+        const instrument = new ContrastWalk(host, setWalk, {
+            driven: () => (getDriveOpenStates() ? source.current.declared : []),
+        });
         instrument.start();
-        // Subscribed after the mount read, as the Vue page does.
+        // Subscribed after the mount read, as the Vue page does. The switch goes down the path an
+        // appearance change takes: its figures were taken over a scope the page no longer claims,
+        // in both directions, and that path already withdraws them and hands over a walk in flight.
         const stopAppearance = subscribeAppearance(instrument.remeasure);
         const stopAccent = subscribeAccent(instrument.remeasure);
+        const stopSwitch = subscribeDriveOpenStates(instrument.remeasure);
 
         return () => {
             stopAppearance();
             stopAccent();
+            stopSwitch();
             instrument.stop();
         };
     }, [dev]);
@@ -328,7 +419,14 @@ export function FamilyPage({
                 </div>
             </DemoBlockLevel>
 
-            {dev ? <ContrastPanel walk={walk} /> : null}
+            {dev ? (
+                <ContrastPanel
+                    walk={walk}
+                    unmeasured={driving ? [] : declared.map((state) => state.name)}
+                    declared={declared.length}
+                    driving={driving}
+                />
+            ) : null}
         </div>
     );
 }
