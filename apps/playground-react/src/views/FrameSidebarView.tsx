@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Badge, FrameSidebar, cn } from '@noix-dev/brix-react';
-import { SwitchStandIn } from '../components/SwitchStandIn';
+import { Badge, FrameSidebar, Switch, cn } from '@noix-dev/brix-react';
 import { Link } from '../lib/navigation';
 import {
     customerOf,
@@ -173,28 +172,28 @@ export function FrameSidebarView() {
             >
                 <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
                     <label className="flex items-center gap-2">
-                        <SwitchStandIn
+                        <Switch
                             id="show-bar"
-                            checked={showBar}
-                            onCheckedChange={setShowBar}
+                            value={showBar}
+                            onValueChange={setShowBar}
                             size="sm"
                         />
                         Top bar
                     </label>
                     <label className="flex items-center gap-2">
-                        <SwitchStandIn
+                        <Switch
                             id="show-nav"
-                            checked={showNav}
-                            onCheckedChange={setShowNav}
+                            value={showNav}
+                            onValueChange={setShowNav}
                             size="sm"
                         />
                         Navigation column
                     </label>
                     <label className="flex items-center gap-2">
-                        <SwitchStandIn
+                        <Switch
                             id="show-footer"
-                            checked={showFooter}
-                            onCheckedChange={setShowFooter}
+                            value={showFooter}
+                            onValueChange={setShowFooter}
                             size="sm"
                         />
                         Footer

@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Badge, FrameCentred, SegmentedChoice } from '@noix-dev/brix-react';
-import { SwitchStandIn } from '../components/SwitchStandIn';
+import { Badge, FrameCentred, SegmentedChoice, Switch } from '@noix-dev/brix-react';
 import { repairJobs, stageLabels, stageTones } from '../../../playground/src/fixtures/workshop';
 
 /**
@@ -67,19 +66,14 @@ export function FrameCentredView() {
         >
             <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
                 <label className="flex items-center gap-2">
-                    <SwitchStandIn
-                        id="show-bar"
-                        checked={showBar}
-                        onCheckedChange={setShowBar}
-                        size="sm"
-                    />
+                    <Switch id="show-bar" value={showBar} onValueChange={setShowBar} size="sm" />
                     Top bar
                 </label>
                 <label className="flex items-center gap-2">
-                    <SwitchStandIn
+                    <Switch
                         id="show-footer"
-                        checked={showFooter}
-                        onCheckedChange={setShowFooter}
+                        value={showFooter}
+                        onValueChange={setShowFooter}
                         size="sm"
                     />
                     Footer

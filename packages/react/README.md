@@ -72,6 +72,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
 - `Checkbox`: one box for a yes-or-no answer. `value` (`true`, `false` or `'indeterminate'`),
   `defaultValue` and `onValueChange` hold it; a press always reports a plain boolean, also from
   the half-ticked state, which is display only. `check` and `indeterminate` draw your own glyphs.
+- `Switch`: an on-or-off setting for one boolean. `value`, `defaultValue` and `onValueChange` hold
+  it; `size` is `default` or `sm`. A wrapping `<label>` or a `<label for>` toggles it.
 - `PinField`: a code field, one box per digit. `value`, `defaultValue` and `onValueChange` hold
   the digits as a string, and `onComplete` fires when a person finishes a code, by typing or by
   a paste. Typing, a paste across the boxes, Backspace and the arrow keys work as you expect;

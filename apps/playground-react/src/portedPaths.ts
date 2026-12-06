@@ -36,6 +36,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/record-avatar', family: 'record-avatar' },
     { path: '/search-select', family: 'search-select' },
     { path: '/segmented-choice', family: 'segmented-choice' },
+    { path: '/switch', family: 'switch' },
     { path: '/table', family: 'table' },
     { path: '/textarea', family: 'textarea' },
     { path: '/update-notice', family: 'update-notice' },
