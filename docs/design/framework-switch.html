@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — the framework switch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   The framework switch mockup only: the playground's top bar in three states
+   and the page at the root address. Every colour here is a role. The record
+   fixes the shape and the wording; the shipped parts take their classes from
+   the shell and from the families they are built with.
+   --------------------------------------------------------------------------- */
+.topbar{display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;background:var(--background);border:1px solid var(--border);border-radius:var(--radius)}
+.topbar .brand{display:flex;align-items:center;gap:8px;color:var(--primary);font-weight:800;font-size:15px;letter-spacing:-.01em}
+.topbar .brand i{width:16px;height:12px;border-radius:2px;background:currentColor}
+.topbar .sub{font-size:12px;color:var(--muted-foreground)}
+.topbar .hint{font-size:12px;color:var(--muted-foreground)}
+.topbar .pick{margin-left:auto;font-size:12px;border:1px solid var(--border);border-radius:calc(var(--radius) - 2px);padding:5px 10px}
+.fw{display:inline-flex;gap:2px;padding:2px;border-radius:calc(var(--radius) - 2px);background:var(--muted)}
+.fw span{font-size:12px;padding:4px 12px;border-radius:calc(var(--radius) - 4px);color:var(--muted-foreground)}
+.fw .on{background:var(--background);color:var(--foreground);font-weight:600;outline:1px solid var(--border)}
+.fw .off{opacity:.5}
+main>h1{font-size:var(--t-xl)}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:70ch}
+.cap{margin:var(--s5) 0 var(--s2);font-size:var(--t-sm);color:var(--muted-foreground)}
+.landing{padding:var(--s6);border-radius:var(--radius);background:var(--muted)}
+.landing h3{display:flex;align-items:center;gap:8px;font-size:var(--t-xl);color:var(--primary)}
+.landing h3 i{width:20px;height:15px;border-radius:2px;background:currentColor}
+.landing>p{margin:var(--s1) 0 var(--s5);color:var(--muted-foreground);max-width:60ch}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.choice{padding:16px 20px;border-radius:var(--radius);background:var(--card);color:var(--card-foreground);outline:1px solid color-mix(in oklab,var(--foreground) 10%,transparent)}
+.choice b{display:block;font-size:var(--t-lg)}
+.choice small{color:var(--muted-foreground)}
+.choice .meter{height:5px;margin:10px 0 6px;border-radius:99px;background:var(--muted);overflow:hidden}
+.choice .meter div{height:100%;border-radius:99px;background:var(--primary)}
+.choice a{display:inline-block;margin-top:12px;padding:6px 12px;border-radius:calc(var(--radius) - 2px);background:var(--primary);color:var(--primary-foreground);font-size:var(--t-sm);font-weight:600;text-decoration:none}
+</style>
+</head>
+<body>
+
+<main>
+
+<h1>The framework switch</h1>
+<p class="lede">Two playgrounds, one address. The top bar of each says which framework the page
+is drawn with and jumps to the same page in the other one; the root address offers the choice.
+Approved on 2026-12-06.</p>
+
+<section class="sec">
+  <header>
+    <p class="n">1 of 2</p>
+    <h2>The top bar</h2>
+    <p>One control is both the marker and the switch: a two-segment group beside the wordmark,
+    with the current framework selected. Pressing the other segment opens the same path in the
+    other playground. Theme, mode and both densities are kept, because both playgrounds are
+    served from one origin and share one storage prefix.</p>
+  </header>
+
+  <p class="cap">A · Vue playground, the page exists in React</p>
+  <div class="topbar">
+    <span class="brand"><i></i>Brix</span><span class="sub">playground</span>
+    <span class="fw" role="group" aria-label="Framework"><span class="on">Vue</span><span>React</span></span>
+    <span class="pick">Kingfisher</span>
+  </div>
+
+  <p class="cap">B · React playground, the same page</p>
+  <div class="topbar">
+    <span class="brand"><i></i>Brix</span><span class="sub">playground</span>
+    <span class="fw" role="group" aria-label="Framework"><span>Vue</span><span class="on">React</span></span>
+    <span class="pick">Kingfisher</span>
+  </div>
+
+  <p class="cap">C · Vue playground, the page is not ported to React yet</p>
+  <div class="topbar">
+    <span class="brand"><i></i>Brix</span><span class="sub">playground</span>
+    <span class="fw" role="group" aria-label="Framework"><span class="on">Vue</span><span class="off" aria-disabled="true">React</span></span>
+    <span class="hint">Not ported yet</span>
+    <span class="pick">Kingfisher</span>
+  </div>
+  <p class="cap">The other segment is shown and disabled, with the reason beside it. It does not
+  jump to another page. The React playground never shows this state: every page it has exists
+  in Vue.</p>
+</section>
+
+<section class="sec">
+  <header>
+    <p class="n">2 of 2</p>
+    <h2>The page at the root address</h2>
+    <p>Two choices with their standing, each a link into its playground. The counts are read
+    from the catalogue, never typed. The page that was at the root before (surfaces, the brand
+    ramp, what to try) stays, as the first page inside each playground; the wordmark in the top
+    bar leads there, not here.</p>
+  </header>
+
+  <div class="landing">
+    <h3><i></i>Brix playground</h3>
+    <p>Every component of the design system, in every theme and both modes. Pick the framework
+    you build with.</p>
+    <div class="choices">
+      <div class="choice">
+        <b>Vue</b><small>Vue 3 components</small>
+        <div class="meter"><div style="width:100%"></div></div>
+        <small>57 of 57 families</small><br>
+        <a href="#">Open Vue playground</a>
+      </div>
+      <div class="choice">
+        <b>React</b><small>React 19 components</small>
+        <div class="meter"><div style="width:39%"></div></div>
+        <small>22 of 57 families ported</small><br>
+        <a href="#">Open React playground</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

@@ -10,7 +10,13 @@ pick a theme, and build screens on the same tokens everywhere.
 - **Component reference** — [brix.noix.dev](https://brix.noix.dev). The playground renders
   every component in every theme, mode and density. It is served from the release's image by
   the stack in [`deploy/`](deploy/); to run it yourself, see
-  [`CONTRIBUTING.md`](CONTRIBUTING.md).
+  [`CONTRIBUTING.md`](CONTRIBUTING.md). The image holds the Vue playground under `/vue/` and
+  the React reference under `/react/`, with a page at the root to choose one, and a switch in
+  each top bar that opens the same page in the other. A theme and mode chosen in one are the
+  theme and mode in the other. Locally the two stay on ports 5179 and 5180; the switch works
+  across them, but each port has its own storage, so the appearance is not carried. The
+  addresses are build settings: Vite's `--base` and `VITE_PEER_URL`, `VITE_VUE_URL` and
+  `VITE_REACT_URL`; unset, they derive from the hostname and the other dev port.
 
 | Package                 | What it is                                                                                                           |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------- |

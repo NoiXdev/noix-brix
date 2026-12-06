@@ -179,13 +179,36 @@ ships no server entry.
 **Repair:** a case that renders each family to a string under a server renderer, and a decision
 whether the package promises it at all.
 
-### Where the React reference is served is undecided
+### The React reference is served with the Vue playground, and what that left open
 
-`apps/playground-react` has a dev and preview server on port 5180 (`vite.config.ts:20`) and
-nothing else: no `Dockerfile`, no `Caddyfile`, no deploy. `apps/playground` has both.
+Decided: one image serves both. `apps/playground/Dockerfile` builds the Vue playground with
+`--base=/vue/` and the React reference with `--base=/react/`, and `apps/playground/Caddyfile`
+serves them under those prefixes, a choice page at `/`, and a 302 from any other old address to
+`/vue<path>`. Each top bar has a framework switch; the record is
+`docs/design/framework-switch.html`. Left open:
 
-**Repair:** the owner decides whether the reference is deployed or only run locally; if deployed,
-the Vue app's `Dockerfile` and `Caddyfile` are the pattern.
+- **The appearance is not carried between the two dev ports.** `5179` and `5180` are two origins
+  and two storages; only the image, on one origin, shares a theme and mode. **Repair:** none
+  planned; a shared origin in development would need a proxy in front of both servers.
+- **The root page is drawn with Vue.** `landing.html` is a second entry of the Vue playground, so
+  the React side has no page of its own at `/`. **Repair:** none needed while the image is the
+  only place the root exists.
+- **The image was probed by hand, not by a gate.** Routing, redirects, cache headers and the
+  carried appearance were checked once against a built image; `pnpm proof` does not build it.
+  **Repair:** a script that builds the image and asserts the routes.
+- **`portedPaths.ts` restates `routes.ts`.** The Vue switch needs the list without JSX, so
+  `apps/playground-react/src/portedPaths.ts` copies the routes in the same order, and
+  `routes.test.ts` fails when the two differ. **Repair:** generate the list from `routes.ts`.
+- **The switch draws a pairing the gate does not measure.** `--primary-on-wash` on
+  `--accent-tint` is the selected segment in `apps/playground/src/components/FrameworkSwitch.vue`
+  and `apps/playground-react/src/components/FrameworkSwitch.tsx`: two playground sites beside the
+  three package sites CLAUDE.md counts. The figures are the same, and kingfisher dark is
+  unmeasured. **Repair:** teach `parseColor` `color-mix()`, then add the entry.
+- **Links to the old addresses take one extra hop.** The family links elsewhere that point at
+  the old addresses now take one 302 through `/vue/`. **Repair:** point them at `/vue/`.
+- **The switch link's hash is read at render.** A hash-only change does not re-render the
+  switch, so its link keeps the previous hash until the next render. **Repair:** subscribe to
+  `hashchange`, if anyone moves between anchors and then switches.
 
 ### Neither instrument drives a hover or a focus state
 

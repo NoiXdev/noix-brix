@@ -22,6 +22,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `slice-h.html`               | the session, update, build and pick surfaces                                  | 2    |
 | `wave-3-layout.html`         | the three frames, the sidebar menu, Section and Box, the mode switch          | 3    |
 | `comments.html`              | the comment family: both densities, the thread, the composer, the level model | 3    |
+| `framework-switch.html`      | the playground's framework switch in the top bar, the page at the root        | —    |
 
 `index.html` carries a review bar along its top: that is part of the review tool, not part
 of the design.
@@ -1639,3 +1640,50 @@ draws `focus-within` as `rgb(255,255,255) 0 0 0 2px, rgb(55,71,79) 0 0 0 4px` wh
 `rich-editor` inside it computes `box-shadow: none` — the strip worked. The root's own
 `overflow: hidden` does not clip its own shadow, and no ancestor clips either: walking every
 ancestor for `overflow: hidden|clip` returned an empty list.
+
+## `framework-switch.html` — what it shows
+
+Approved on 2026-12-06, for the two playgrounds served from one address.
+
+1. **The top bar's framework switch.** A two-segment group beside the wordmark is both the
+   marker and the switch: the current framework is the selected segment, and the other one
+   opens the same path in the other playground. Where the page has no React counterpart yet,
+   the React segment is shown disabled with "Not ported yet" beside it; it does not jump to
+   another page.
+2. **The page at the root address.** Two choices, Vue and React, each with its standing read
+   from the catalogue and a link into its playground. The page that used to be at the root
+   stays as the first page inside each playground, and the wordmark leads there.
+
+The record is static: it has no review bar and draws one theme in light mode. It fixes the
+shape and the wording, and the shipped parts take their colours from the roles like the rest
+of the shell.
+
+**Deviations of the shipped parts** (`FrameworkSwitch.vue` and `FrameworkSwitch.tsx` in the two
+playgrounds, and `LandingPage.vue`, which `apps/playground/landing.html` loads):
+
+- **The group has a border and no fill.** It draws `border border-muted-foreground`, where the
+  record fills it with `--muted`.
+- **The selected segment is the accent tint with a primary edge.** `border-primary
+bg-accent-tint text-primary-on-wash`, the classes of the segmented-choice family restated, in
+  place of the record's page-coloured chip with a hairline. The ink is the pairing
+  `SegmentedChoice` draws, `--primary-on-wash` on `--accent-tint`, which the gate does not measure
+  (CLAUDE.md, invariant 3, the second limit): 8.28 / 8.21 / 6.04 / 5.18 / 7.08 by hand in the five
+  theme and mode pairs with a flat value, kingfisher dark unmeasured. `aria-current="true"` on a
+  span is announced inconsistently, so the text and the tint carry the state, not the attribute.
+- **"Not ported yet" is visually hidden below the `sm` breakpoint.** It is `sr-only` there and
+  in reading order at every width, and it is the disabled segment's description
+  (`aria-describedby`). The segment is a disabled link (`role="link"` with `aria-disabled`, no
+  `href`, not focusable). The hint never wraps (`whitespace-nowrap`). The record draws it at every
+  width.
+- **The disabled segment is `opacity-50`**, exactly as drawn, with `cursor-not-allowed`, which
+  the record does not show.
+- **The root page's file is `landing.html`**, a second entry of the Vue playground, and its
+  choices are `Card` family components, so their radius, ring and padding are that family's and
+  not the record's outline and `16px 20px`. Its action is `buttonVariants`, not a hand-drawn
+  link.
+- **Segment padding is `px-2.5` (10px)**, the family's, where the record draws 12px.
+- **The root page's heading is foreground-coloured with no mark beside it**, and the page has no
+  muted panel behind the cards. The mark is in the header instead.
+- **Spacing and type are on Tailwind's scale, in rem**, not in the record's pixels. Two sizes
+  stay arbitrary: the segment label is `text-[11.5px]` (the record has 12px) and the wordmark
+  on the root page is `text-[15px]`, as in the shell's top bar.

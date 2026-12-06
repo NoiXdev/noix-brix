@@ -1239,6 +1239,13 @@ code:
   states") is pressed, which keeps the choice in `sessionStorage` under the key in
   `apps/playground/src/lib/openStatesState.ts`, shared with the Vue page. A hover or
   a focus state beyond those is not driven, so a family that needs one has to bring that first.
+- **The release image serves both playgrounds**: the Vue one under `/vue/`, the React reference
+  under `/react/`, a choice page at `/`, and any other old address, `/table` say, redirected to
+  `/vue/table`. Each top bar carries a framework switch that opens the same page in the other
+  playground, or shows the other segment disabled where the page is not ported. The addresses
+  are build settings: Vite's `--base` and `VITE_PEER_URL`, `VITE_VUE_URL`, `VITE_REACT_URL`;
+  unset, they derive from the hostname and the other dev port, so `pnpm dev` is unchanged on
+  5179 and 5180. Two ports are two storages, so the appearance is carried only in the image.
 
 ## House rules
 
