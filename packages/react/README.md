@@ -92,3 +92,7 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   is a header over a content region; `accent` names an accent set for its subtree and draws a bar
   on the header, which must be a direct child. A `Box` is a border, a radius, padding and the page
   surface, with no head.
+- `UpdateNotice`: tells the reader a newer build is deployed. It takes `available` and calls
+  `onReload` and `onDismiss`; it never reloads the page itself. `closeIcon` draws your own glyph.
+  Pair it with `createUpdateCheck`, which returns a store: `available` is a plain getter and
+  `subscribe(listener)` tells you when it changes, so read it with `useSyncExternalStore`.

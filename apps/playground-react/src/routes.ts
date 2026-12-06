@@ -16,6 +16,7 @@ import { RecordAvatarView } from './views/RecordAvatarView';
 import { SearchSelectView } from './views/SearchSelectView';
 import { SegmentedChoiceView } from './views/SegmentedChoiceView';
 import { TextareaView } from './views/TextareaView';
+import { UpdateNoticeView } from './views/UpdateNoticeView';
 
 /**
  * Every family page of the React reference, one entry per family. Each family's commit appends its entry.
@@ -52,4 +53,5 @@ export const routes: FamilyRoute[] = [
     { path: '/search-select', family: 'search-select', view: SearchSelectView },
     { path: '/segmented-choice', family: 'segmented-choice', view: SegmentedChoiceView },
     { path: '/textarea', family: 'textarea', view: TextareaView },
+    { path: '/update-notice', family: 'update-notice', view: UpdateNoticeView },
 ];

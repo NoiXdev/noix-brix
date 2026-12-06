@@ -49,3 +49,6 @@ export {
     SectionHeader,
     SectionTitle,
 } from './components/containers';
+export { UpdateNotice } from './components/update-notice';
+export { UPDATE_POLL_MS, createUpdateCheck } from './lib/updateCheck';
+export type { UpdateCheck, UpdateCheckOptions } from './lib/updateCheck';
