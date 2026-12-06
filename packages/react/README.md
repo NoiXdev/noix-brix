@@ -81,3 +81,6 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   whatever you answer with. With `creatable`, a term that matches nothing offers a quick-create row
   and `onCreate` receives it. The arrows stop at the ends of the list, and `chevronIcon`,
   `searchIcon` and `clearIcon` draw your own glyphs.
+- `RecordAvatar`: the square that opens a record's page, with its picture or its initials on a
+  gradient of the theme's two accents. `src` of null or empty means no picture, `alt` names the
+  picture, and `shape="round"` draws the circle for a person's account.

@@ -1,0 +1,1 @@
+export { RecordAvatar } from './RecordAvatar';

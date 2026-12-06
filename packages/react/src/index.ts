@@ -38,3 +38,4 @@ export { Combobox } from './components/combobox';
 export { SearchSelect } from './components/search-select';
 export type { SearchSelectOption } from './components/search-select';
 export { BuildStamp } from './components/build-stamp';
+export { RecordAvatar } from './components/record-avatar';

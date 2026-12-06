@@ -26,6 +26,7 @@ describe('the root barrel', () => {
             'LimitedTextarea',
             'PinField',
             'Rating',
+            'RecordAvatar',
             'SearchSelect',
             'SegmentedChoice',
             'TextLimitCounter',

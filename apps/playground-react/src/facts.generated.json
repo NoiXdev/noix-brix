@@ -113,6 +113,16 @@
     "source": "brix",
     "tests": 1
   },
+  "record-avatar": {
+    "composes": {},
+    "deps": [],
+    "files": 3,
+    "fixed": 0,
+    "lines": 237,
+    "roles": 1,
+    "source": "brix",
+    "tests": 1
+  },
   "search-select": {
     "composes": {
       "icon": { "deps": [], "files": 30, "fixed": 0, "lines": 977, "roles": 0, "tests": 1 }

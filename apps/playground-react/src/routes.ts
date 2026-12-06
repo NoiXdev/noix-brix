@@ -10,6 +10,7 @@ import { KeycapView } from './views/KeycapView';
 import { LabelView } from './views/LabelView';
 import { PinFieldView } from './views/PinFieldView';
 import { RatingView } from './views/RatingView';
+import { RecordAvatarView } from './views/RecordAvatarView';
 import { SearchSelectView } from './views/SearchSelectView';
 import { SegmentedChoiceView } from './views/SegmentedChoiceView';
 import { TextareaView } from './views/TextareaView';
@@ -43,6 +44,7 @@ export const routes: FamilyRoute[] = [
     { path: '/label', family: 'label', view: LabelView },
     { path: '/pin-field', family: 'pin-field', view: PinFieldView },
     { path: '/rating', family: 'rating', view: RatingView },
+    { path: '/record-avatar', family: 'record-avatar', view: RecordAvatarView },
     { path: '/search-select', family: 'search-select', view: SearchSelectView },
     { path: '/segmented-choice', family: 'segmented-choice', view: SegmentedChoiceView },
     { path: '/textarea', family: 'textarea', view: TextareaView },
