@@ -609,19 +609,22 @@ describe('SearchSelect', () => {
             expect(document.activeElement).toBe(trigger());
         });
 
-        it('closes on a press outside, without taking focus back', () => {
+        it('closes on a click outside, without taking focus back', () => {
             setup();
             open();
             fireEvent.pointerDown(document.body);
+            expect(hasSearch()).toBe(true);
+            fireEvent.click(document.body, { detail: 1 });
 
             expect(hasSearch()).toBe(false);
             expect(document.activeElement).not.toBe(trigger());
         });
 
-        it('stays open on a press inside the panel', () => {
+        it('stays open on a click inside the panel', () => {
             setup();
             open();
             fireEvent.pointerDown(panel());
+            fireEvent.click(panel(), { detail: 1 });
 
             expect(hasSearch()).toBe(true);
         });

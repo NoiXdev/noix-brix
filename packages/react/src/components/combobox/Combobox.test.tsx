@@ -265,7 +265,9 @@ describe('Combobox', () => {
             expect(input().getAttribute('aria-expanded')).toBe('true');
         });
 
-        it('closes on a press outside, and not on one inside', () => {
+        // A pointer click is a press and then a click with a click count; a bare click with no
+        // count is a keyboard activation.
+        it('closes on a click outside, and not on one inside', () => {
             render(
                 <div>
                     <Combobox value={null} options={options} />
@@ -274,10 +276,14 @@ describe('Combobox', () => {
             );
             key('ArrowDown');
 
-            fireEvent.pointerDown(option(2));
+            // The list is inside; its own click chooses and closes, so the field is clicked.
+            fireEvent.pointerDown(input());
+            fireEvent.click(input(), { detail: 1 });
             expect(input().getAttribute('aria-expanded')).toBe('true');
 
             fireEvent.pointerDown(screen.getByText('elsewhere'));
+            expect(input().getAttribute('aria-expanded')).toBe('true');
+            fireEvent.click(screen.getByText('elsewhere'), { detail: 1 });
             expect(input().getAttribute('aria-expanded')).toBe('false');
             expect(screen.queryByRole('listbox')).toBeNull();
         });
