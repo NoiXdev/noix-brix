@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AppearancePicker } from '@noix-dev/brix-react';
 import { familyCount, portedCount } from './catalogue';
 import { CatalogueNav } from './components/CatalogueNav';
+import { FrameworkSwitch } from './components/FrameworkSwitch';
 import { LogoMark } from './components/LogoMark';
 import { devViewOn } from './lib/devView';
 import { Link, navigate, usePathname } from './lib/navigation';
@@ -68,11 +69,12 @@ export function App() {
                         Brix
                     </span>
                 </Link>
-                <span className="text-muted-foreground hidden text-xs sm:inline">
-                    react playground
-                </span>
+                <span className="text-muted-foreground hidden text-xs sm:inline">playground</span>
+                <FrameworkSwitch />
+                {/* From `sm` up only: beside the framework switch the strip no longer fits a phone,
+                    where it pushed the header past the window. */}
                 {dev ? (
-                    <div className="text-muted-foreground ml-3 flex items-center gap-[9px] text-[11.5px]">
+                    <div className="text-muted-foreground ml-3 hidden items-center gap-[9px] text-[11.5px] sm:flex">
                         <div
                             className="bg-muted hidden h-[5px] w-[104px] overflow-hidden rounded-full sm:block"
                             aria-hidden="true"

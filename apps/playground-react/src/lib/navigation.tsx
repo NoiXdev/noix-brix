@@ -1,4 +1,6 @@
 import { useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+// Framework-free arithmetic from the Vue playground, by path, as `App.tsx` imports `themes`.
+import { stripBase, withBase } from '../../../playground/src/lib/peer';
 
 /**
  * Path-based navigation, without a router: the shell matches one path against one table and
@@ -6,10 +8,18 @@ import { useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
  * browser's own, so the back button, a reload and a pasted URL all work, and a link is a real
  * `<a href>` a reader can open in a new tab.
  *
+ * The application may be served under a base path (`/react/` behind a proxy). Everything here
+ * speaks in paths INSIDE the application, `/table`, and only the address bar carries the prefix:
+ * `usePathname` strips it, `navigate` and `Link` add it back. A route table, a `Link to` and a
+ * test therefore read the same under any base.
+ *
  * `pushState` fires no event, so a navigation made here announces itself; `popstate` covers
  * the back and forward buttons.
  */
 const NAVIGATED = 'brix-playground:navigated';
+
+// Fixed for the life of the page, so read once.
+const base = import.meta.env.BASE_URL;
 
 function subscribe(listener: () => void): () => void {
     window.addEventListener('popstate', listener);
@@ -21,7 +31,7 @@ function subscribe(listener: () => void): () => void {
     };
 }
 
-const pathname = () => window.location.pathname;
+const pathname = () => stripBase(window.location.pathname, base);
 
 export function usePathname(): string {
     return useSyncExternalStore(subscribe, pathname);
@@ -32,8 +42,9 @@ export function usePathname(): string {
  * view survives through `sessionStorage` (`lib/devView.ts`), not through the URL.
  */
 export function navigate(path: string, { replace = false }: { replace?: boolean } = {}): void {
-    if (replace) window.history.replaceState({}, '', path);
-    else window.history.pushState({}, '', path);
+    const href = withBase(path, base);
+    if (replace) window.history.replaceState({}, '', href);
+    else window.history.pushState({}, '', href);
     window.dispatchEvent(new Event(NAVIGATED));
 }
 
@@ -67,7 +78,7 @@ export function Link({
 
     return (
         <a
-            href={to}
+            href={withBase(to, base)}
             aria-current={current ? 'page' : undefined}
             className={className}
             onClick={follow}

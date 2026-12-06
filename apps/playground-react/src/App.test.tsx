@@ -71,6 +71,14 @@ describe('the shell', () => {
         window.localStorage.clear();
     });
 
+    test('carries the framework switch beside the shell label', async () => {
+        await app('/');
+        const header = document.querySelector('header')!;
+        expect(header.textContent).toContain('playground');
+        expect(header.textContent).not.toContain('react playground');
+        expect(header.contains(screen.getByTestId('framework-switch'))).toBe(true);
+    });
+
     test('keeps the picker out of the narrow-screen menu, which holds the navigation only', async () => {
         await app('/');
         const menu = document.querySelector('details')!;
