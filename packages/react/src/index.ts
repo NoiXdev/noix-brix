@@ -62,6 +62,23 @@ export {
     SelectTrigger,
     SelectValue,
 } from './components/select';
+export {
+    MenuCheckboxItem,
+    MenuContent,
+    MenuGroup,
+    MenuItem,
+    MenuLabel,
+    MenuRadioGroup,
+    MenuRadioItem,
+    MenuRoot,
+    MenuSeparator,
+    MenuSub,
+    MenuSubContent,
+    MenuSubTrigger,
+    MenuTrigger,
+    menuItemHintClass,
+    menuLabelClass,
+} from './components/menu';
 export { PinField } from './components/pin-field';
 export { Combobox } from './components/combobox';
 export { SearchSelect } from './components/search-select';

@@ -102,6 +102,18 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   a form. `children` may be a function of `{ value, open }`. The trigger takes `size` and `icon`,
   an item `indicatorIcon`, and the list `position`, `scrollUpIcon` and `scrollDownIcon`. An item
   whose value is `''` is the cleared one and shows the placeholder again.
+- `Menu`: the parts of a dropdown menu, each yours to place: `MenuRoot`, `MenuTrigger`,
+  `MenuContent`, `MenuItem`, `MenuGroup`, `MenuLabel`, `MenuSeparator`, `MenuCheckboxItem`,
+  `MenuRadioGroup`, `MenuRadioItem`, `MenuSub`, `MenuSubTrigger`, `MenuSubContent`, and the
+  classes `menuItemHintClass` and `menuLabelClass`. `open`, `defaultOpen` and `onOpenChange` hold the root's
+  state and a sub-menu's, and both take `children` as a function of `{ open }`. A row reports
+  `onSelect` and closes the menu unless the handler prevents the event's default. A tickable row
+  holds `value` (`true`, `false` or `'indeterminate'`) with `defaultValue` and `onValueChange`, a
+  radio group holds `value` as a string (once given, `undefined` clears it), and the tick and
+  the sub-menu's chevron are `indicatorIcon`. The trigger opens on a press, Enter, Space or ArrowDown; the arrows stop at the
+  ends, ArrowRight and ArrowLeft step into and out of a sub-panel, and Escape closes the menu and
+  returns to the trigger. The trigger's `aria-expanded`, `aria-controls`, `aria-haspopup` and
+  `data-state` are the menu's: a child cannot overwrite them.
 - `PinField`: a code field, one box per digit. `value`, `defaultValue` and `onValueChange` hold
   the digits as a string, and `onComplete` fires when a person finishes a code, by typing or by
   a paste. Typing, a paste across the boxes, Backspace and the arrow keys work as you expect;
