@@ -42,3 +42,5 @@ compile to nothing and the build stays green.
   parts that compose, in two sizes.
 - `Button`, with `buttonVariants` and the type `ButtonVariants`: seven variants and nine sizes.
   `asChild` draws the single child element as the button, and `as` names another element.
+- `Input`: a text field in two geometries, `default` and `lg`. `value`, `defaultValue` and
+  `onValueChange` hold its text; every other `input` prop passes through.

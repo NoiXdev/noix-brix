@@ -29,6 +29,16 @@
     "source": "brix",
     "tests": 1
   },
+  "input": {
+    "composes": {},
+    "deps": [],
+    "files": 3,
+    "fixed": 0,
+    "lines": 250,
+    "roles": 13,
+    "source": "brix",
+    "tests": 1
+  },
   "keycap": {
     "composes": {},
     "deps": [],
