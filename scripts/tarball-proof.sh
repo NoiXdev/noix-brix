@@ -38,8 +38,10 @@
 #   @noix-dev/brix-tokens/themes/registry.json  the registered themes
 #   @noix-dev/brix-tokens/theme-check        `checkTheme`, run on the packed graphite stylesheet
 #   @noix-dev/brix-react                     the React barrel: a Badge, a Button, the label provider and its hooks,
-#                                        and four families built on `radix-ui` (a Checkbox, a Dialog
-#                                        holding a Select, a menu with one row)
+#                                        four families built on `radix-ui` (a Checkbox, a Dialog
+#                                        holding a Select, a menu with one row) and three that
+#                                        import no library of their own (a ConfirmDialog, a
+#                                        ToastHost, a Pagination)
 #   @noix-dev/brix-react/styles.css          its Tailwind source declaration
 # The one entry left: `./package.json`, in all four. Nothing imports it — a resolver reads it
 # — so there is no door here to open.
@@ -81,12 +83,14 @@
 # and `@tailwindcss/vite` and NOTHING else, installing the four tarballs with `react`,
 # `react-dom` and `typescript`. It renders `Badge`, `Button` and an `Input` inside a `FormField`, within
 # `UiLabelsProvider`, and a `Checkbox`, a `Dialog` holding a `Select` and a `MenuRoot` with one
-# `MenuItem`, the families that wrap `radix-ui` (ADR 0023), and must build with no further configuration (no `optimizeDeps`, no `ssr.noExternal`, no plugin `include`): the
+# `MenuItem`, the families that wrap `radix-ui` (ADR 0023), and a `ConfirmDialog`, a `ToastHost` and a
+# `Pagination`, three families that import no library of their own, and must build with no further configuration (no `optimizeDeps`, no `ssr.noExternal`, no plugin `include`): the
 # package ships `.tsx` source out of `node_modules`, and whether a stranger's bundler compiles
 # it unaided is exactly what this build answers. It asserts the emitted CSS holds a utility only
 # the Badge source writes, one only the Button source writes and one each only the `FormField` and
 # `Input` sources write, that the bundle carries both of those two, that it carries each of the
-# four primitive families and the library under them, and that the emitted JavaScript holds no `vue`.
+# four primitive families and the library under them, that it carries each of the three composing
+# families, and that the emitted JavaScript holds no `vue`.
 #
 # A FIFTH installs `@noix-dev/brix-core` alone, with no framework plugin, asserts that neither
 # `vue` nor `react` nor `radix-ui` is in the install, and imports `mergeUiLabels`, `toast` and `applyThemeName`
@@ -883,7 +887,10 @@ CSS
 # and the CSS can be asserted to carry both families, not only the first two. And four of the
 # seven families that wrap `radix-ui`: a `Checkbox`, a `Dialog` holding a `Select` (a portaled
 # family inside another) and a `MenuRoot` with one `MenuItem`, every part imported by name, so a
-# name the barrel does not export fails the build and names it.
+# name the barrel does not export fails the build and names it. And three families that import no
+# library of their own: a `ConfirmDialog` (built on the `Dialog`), a `ToastHost` (the viewport a
+# modal dialog leaves reachable) and a `Pagination` (built on the menu and the `ConfirmDialog`),
+# imported by name the same way.
 # Plain `.jsx` on purpose: the only `.tsx` in this application is what arrived in the tarball.
 cat >"$REACT_APP/src/main.jsx" <<'JS'
 import {
@@ -891,6 +898,7 @@ import {
     Badge,
     Button,
     Checkbox,
+    ConfirmDialog,
     Dialog,
     FormField,
     Input,
@@ -898,6 +906,7 @@ import {
     MenuItem,
     MenuRoot,
     MenuTrigger,
+    Pagination,
     Select,
     SelectContent,
     SelectItem,
@@ -906,6 +915,7 @@ import {
     Table,
     TableBody,
     TableEmpty,
+    ToastHost,
     UiLabelsProvider,
     useUiLabels,
 } from '@noix-dev/brix-react';
@@ -952,6 +962,9 @@ createRoot(document.getElementById('app')).render(
                 <MenuItem onSelect={() => {}}>Rear wheel truing</MenuItem>
             </MenuContent>
         </MenuRoot>
+        <ConfirmDialog open title="Delete the repair job?" onConfirm={() => {}} onOpenChange={() => {}} />
+        <ToastHost />
+        <Pagination currentPage={1} lastPage={4} total={83} perPage={25} onPageChange={() => {}} />
     </UiLabelsProvider>,
 );
 JS
@@ -1055,6 +1068,25 @@ grep -qF 'data-[size=sm]:h-7' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry Select"
 grep -qF 'menu-item' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry MenuItem"
+# The three composing families, each imported by name above, with a witness held to the same
+# rule as the four before them (checked just below, on the source tree, and in no file of
+# `radix-ui`, React or the core by grep): `confirm-dialog-confirm` is the confirming button's
+# `data-testid` in `components/confirm-dialog/ConfirmDialog.tsx`, `toast-close` a toast's close
+# button's in `components/toast/ToastHost.tsx`, and `page-show-all-dialog` the prompt's in
+# `components/pagination/Pagination.tsx`. The host's own marker, `toast-host`, would not do: the
+# dialog family writes it too, because a press on a toast must not dismiss a dialog.
+for witness in 'confirm-dialog-confirm' 'toast-close' 'page-show-all-dialog'; do
+    writers="$(grep -rlF -- "$witness" "$REPO/packages/react/src" |
+        grep -vE '\.test\.tsx?$|/src/test/' | wc -l | tr -d ' ')"
+    [ "$writers" = 1 ] ||
+        fail "the witness '$witness' is written in $writers shipped files of packages/react/src, not one"
+done
+grep -qF 'confirm-dialog-confirm' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry ConfirmDialog"
+grep -qF 'toast-close' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry ToastHost"
+grep -qF 'page-show-all-dialog' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry Pagination"
 # And the library itself, through those families rather than around them: `data-radix-focus-guard`
 # is written by Radix's focus guards, which its dialog mounts, and in no file of the brix packages.
 grep -qF 'data-radix-focus-guard' "${REACT_JS_FILES[@]}" ||
@@ -1159,7 +1191,8 @@ echo "     The date library itself is installed there, via reka-ui, so for it on
 echo "  4. a fourth installs the four tarballs into a Vite application with the React plugin and"
 echo "     Tailwind's alone and renders, inside the label provider, two Badges, a Button, an Input"
 echo "     inside a FormField, a Table with a TableEmpty row, an AppearancePicker, a Checkbox, a"
-echo "     Dialog holding a Select and a menu with one row (PROVES: the shipped .tsx compiles in a"
+echo "     Dialog holding a Select, a menu with one row, a ConfirmDialog, a ToastHost and a"
+echo "     Pagination (PROVES: the shipped .tsx compiles in a"
 echo "     stranger's toolchain with no further configuration, the package's @source reaches the"
 echo "     emitted CSS, radix-ui arrives through the package's own dependencies and reaches the"
 echo "     bundle through the families that wrap it, and no Vue reaches a React bundle)."

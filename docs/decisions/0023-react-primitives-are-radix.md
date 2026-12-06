@@ -223,6 +223,28 @@ How the behaviour differs from the Vue families, each kept, and how each was est
   `defaultValue` the bar starts on the first item of its first render, so a bar whose items
   arrive later selects nothing (`docs/residuals.md`).
 
+### Inherited by the families that compose them
+
+The composites slice's families (`ConfirmDialog`, the session dialogs, `ToastHost`, `ResultWindow`,
+`Dropdown`, `SplitButton`, `RowActions`, `UserMenu`, `Pagination` and `MorphSelect`) import none
+of the library: `src/primitives.test.ts` holds that, and its list of seven directories was not
+extended. What a consumer of one of them sees differently from the Vue twin is what a part
+underneath does, and these are the places it shows:
+
+- **Every menu trigger among them opens on the pointer down**: `Dropdown`'s trigger,
+  `SplitButton`'s arrow, `RowActions`' kebab, `UserMenu`'s avatar and `Pagination`'s size button.
+- **A consumer handler a family hands on to a part meets the part's veto.** A `preventDefault()`
+  in an `onPointerDown` given to `Dropdown` lands on its `MenuTrigger` and keeps the menu shut
+  (probed, not pinned).
+- **A menu row's `tabindex` roves**: the focused row is `0` and the others `-1`, where reka
+  writes `-1` on every row (pinned in the `SplitButton` and `RowActions` suites). Tab is held
+  inside the panel in both.
+- **The menu engine has no virtual anchor**, so `RowActions`' right-click path is a second
+  `MenuRoot` whose trigger is a hidden span at the cursor, and the kebab's `aria-expanded` stays
+  `false` while that menu is open.
+- **`MorphSelect`'s type select reports nothing when the chosen type is chosen again**, the
+  `Select` rule above; the Vue family reports `null` and searches again (probed).
+
 What is left open from this list, with what would close each, is in `docs/residuals.md`.
 
 ## Consequence
@@ -243,6 +265,8 @@ content part (`collisionPadding`, `sticky`, `onPointerDownOutside`, `onFocusOuts
 `Select`'s on its root, and every `Menu*` part's on the matching Radix part (`loop`,
 `textValue`, …). The Vue families hand reka's props through `$attrs` the same way, so the
 design is the same on both sides, but a swap would change or drop those pass-through props for
-a consumer, not only the internals. No consumer imports the library through brix. If the unified package turns out to pull more than the seven need into a consumer's
+a consumer, not only the internals. The composing families import none of it, but one is shaped
+by a gap in it: `RowActions` has two menu roots because the menu engine offers no virtual
+anchor, so a library that offered one would fold it back into one. No consumer imports the library through brix. If the unified package turns out to pull more than the seven need into a consumer's
 bundle, the per-primitive packages are a swap of import specifiers inside seven directories,
 and `primitives.test.ts` is the one line that has to change with it.

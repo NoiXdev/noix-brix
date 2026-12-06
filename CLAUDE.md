@@ -1075,6 +1075,14 @@ third has a second axis that moves **between lists**, and that axis has no end t
   two interchangeably and a list that wraps under one of them is a list that loses its place.
   Arriving from no highlight at all is not an end: ArrowUp with nothing highlighted goes to
   the last row in both.
+
+  **`ResultWindow` is listbox-shaped and wraps**, in both packages: ArrowDown on the last row
+  goes to the first and ArrowUp on the first goes to the last. That is the Vue family's existing
+  behaviour (its docblock says the arrow keys wrap and its suite pins "wraps at both ends"), and
+  the React port restates it rather than departing from its original. It is recorded here, not
+  decided: whether the window should clamp by the rule above is with the owner, and if it
+  should, both families change together.
+
 - **A radio-group-shaped control wraps**, which is what the ARIA radio group pattern asks
   for. `SegmentedChoice` wraps.
 - **A navigation tree's chain nests: its own axis neither wraps nor clamps.** `ArrowRight` on a
@@ -1223,7 +1231,12 @@ code:
   the order and the veto. `Tabs` is the one of the seven without it: its consumer handlers land
   on the root, which has no handler of its own, so a press on a tab runs the tab's handler
   first and the root's after it, and nothing the root does can veto the change already asked
-  for. And `{...rest}` is spread **before** the component's own state attributes (`role`,
+  for. A family that composes those parts (`Dropdown`, `Pagination`, `MorphSelect` and the rest
+  of the composites slice) imports no `radix-ui` itself, which `primitives.test.ts` holds, so the
+  "no veto" rule above qualifies there: the one way a veto reaches such a family is through a
+  part it hands the consumer's handler to, which then applies its own rule. A `preventDefault()`
+  in an `onPointerDown` given to `Dropdown` lands on its `MenuTrigger` and keeps the menu shut
+  (probed, not pinned). And `{...rest}` is spread **before** the component's own state attributes (`role`,
   `type`, `tabIndex`, `aria-expanded`, `aria-controls`, `aria-value*`) and its `data-slot`, so a
   consumer cannot overwrite them, where a Vue fallthrough can. The library spreads a consumer's
   props over its own state attributes, and with `asChild` the child's win, so in the seven
@@ -1258,8 +1271,29 @@ code:
   `defaultVariants`), a ternary or `&&`, and the constants and functions of the same family
   directory that it names, read where they are used. A word in a comment, a `data-testid`, an aria
   string or a message is never a token. **The check has limits, and a green run says nothing about
-  them:** per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by split-button and row-actions, and `buttonVariants(...)` from `../button`, used by filter-check-menu and `data-table/ColumnMenu.vue`); the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition; a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; the keys of an object a function returns are not read (`return { 'ring-2': on }`, where its values are); a second declarator in one `const` is not a symbol (`const A = 'p-1', B = 'ring-2'` never reads `B`); and, loud, a default in the parameter list of an arrow function that a class position calls is read as a class on the side that writes it (`({ x = 'ring-2' }) => 'p-1'` reads `ring-2` too, where a `function` declaration's does not); a property, a call result and `classList.add(...)` are unseen, and of a concatenation the literal halves are read but the joined class is not (`'p-' + n` yields `p-`); a `class:` or `className:` property in a `.vue` `<script>` is not a position, because only the template is read there, so `rich-editor/RichEditor.vue`'s `CONTENT_CLASS` (43 words, handed on as `{ class: cn(CONTENT_CLASS, …) }`) reads as nothing, which has to be closed before that family is ported; and a literal class attribute in a `.tsx` that holds a quote inside an arbitrary value (`className="[&_[data-slot='x']]:m-2 p-1"`, `content-['*']`) reads as nothing, the whole attribute, where the same string inside `cn(…)` is read. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. A string hoisted into a same-directory constant on one side only passes when the
+  them:** per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by dropdown, split-button, row-actions, user-menu and keycap in both packages, and `buttonVariants(...)` from `../button`, used by filter-check-menu and `data-table/ColumnMenu.vue`, and by the React split button's arrow); the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition; a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; the keys of an object a function returns are not read (`return { 'ring-2': on }`, where its values are); a second declarator in one `const` is not a symbol (`const A = 'p-1', B = 'ring-2'` never reads `B`); and, loud, a default in the parameter list of an arrow function that a class position calls is read as a class on the side that writes it (`({ x = 'ring-2' }) => 'p-1'` reads `ring-2` too, where a `function` declaration's does not); a property, a call result and `classList.add(...)` are unseen, and of a concatenation the literal halves are read but the joined class is not (`'p-' + n` yields `p-`); a `class:` or `className:` property in a `.vue` `<script>` is not a position, because only the template is read there, so `rich-editor/RichEditor.vue`'s `CONTENT_CLASS` (43 words, handed on as `{ class: cn(CONTENT_CLASS, …) }`) reads as nothing, which has to be closed before that family is ported; and a literal class attribute in a `.tsx` that holds a quote inside an arbitrary value (`className="[&_[data-slot='x']]:m-2 p-1"`, `content-['*']`) reads as nothing, the whole attribute, where the same string inside `cn(…)` is read. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. A string hoisted into a same-directory constant on one side only passes when the
   render is equal, which is the point; a `cva` compound entry's `class` is read, its selectors are not.
+- **A lowercase Vue module beside a component of the same name is renamed on the React side.**
+  The Vue `dropdown/dropdown.ts` and `row-actions/rowActions.ts` sit beside `Dropdown.vue` and
+  `RowActions.vue`, which the extension keeps apart. Beside `Dropdown.tsx` they would not be: on a
+  case-insensitive filesystem `./Dropdown` resolved to the types-only module and every render
+  failed. So the React modules are `dropdown/dropdownItem.ts` and `row-actions/rowAction.ts`
+  (each says why in its header), and the next family with that shape takes another name
+  the same way.
+- **A Vue module that holds its state in refs is restated as a store.** The session monitor is
+  `packages/react/src/sessionMonitor.ts`: the same options, constants and format functions as the
+  Vue `lib/sessionMonitor.ts`, with `phase`, `reason` and `remainingMs` as plain getters and
+  `subscribe(listener)` saying when one changed, the shape `createUpdateCheck` already has.
+  `useSessionMonitor(monitor)` reads the three, as `useToasts` reads the toast queue. It is a
+  name the Vue package does not have, held by `src/entry.test.ts`'s list of runtime exports; its
+  return type `SessionState` is React's alone too, and as a type it is in no runtime list, so
+  only the code that imports it holds it. The monitor
+  therefore exists twice, once per package (`docs/residuals.md`).
+- **A composing family's menu opens on the pointer down.** `Dropdown`, `SplitButton`'s arrow,
+  `RowActions`' kebab, `UserMenu`'s avatar and `Pagination`'s size button are `MenuTrigger`s, so
+  they open on the pointer down of a primary press, and on Enter, Space and ArrowDown, where the
+  Vue families open on the click (ADR 0023). A suite opens them with `pointerDown`, and a bare
+  `click` opens nothing, which all five suites pin.
 - **The label context does not meet the Vue key.** It is created once and kept on `globalThis`
   under `Symbol.for('noix.brix.ui-labels.react')`, for the reason invariant 7 gives. A Vue
   provider does not feed a React tree, on purpose (ADR 0020).

@@ -117,7 +117,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   after `duration` milliseconds (`null` keeps it) and waits while the pointer or focus is on it;
   an error, and a success that carries a link, stay until closed. `successIcon`, `errorIcon` and
   `closeIcon` replace the glyphs and `className` moves the viewport. A toast's link is a plain
-  anchor to `to`, since this package knows no router. A press on a toast does not close a dialog.
+  anchor to a string `to`, since this package knows no router; any other `to` draws its label
+  with no `href`. A press on a toast does not close a dialog.
 - `ResultWindow`, with the types `ResultRow` and `ResultSection`: the window a product opens to
   search and jump, a field over grouped rows with the match marked in both lines. It does not
   search: `sections` is the answer, and `onSelect` is called with what the chosen row `opens`,
@@ -157,8 +158,9 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   it, a search field for the entries of that type. `value` is `{ type, id }` or `null`, with
   `onValueChange` and `defaultValue` (once a `value` has been given it stays the caller's, and
   `undefined` reads as `null`). `types` lists the kinds and `search(type, q)` answers with the
-  entries. Choosing a type reports `null` and loads that type's list; a `null` coming back in
-  empties the entry and keeps the type. `initialOption` labels the current value before any
+  entries. Choosing a type reports `null` and loads that type's list, and choosing the type
+  that is already chosen does neither; a `null` coming back in empties the entry and keeps the
+  type. `initialOption` labels the current value before any
   search has run, `placeholder`, `entityPlaceholder` and `entityLabel` replace the wording, and
   `clearIcon` replaces the glyph on the clear button. `id`, `aria-describedby` and the other
   attributes land on the type trigger, `aria-invalid` on both halves, `className` and `style` on
