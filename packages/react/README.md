@@ -57,3 +57,7 @@ compile to nothing and the build stays green.
 - `SegmentedChoice`, with the type `SegmentedOption`: one of a few options, all of them visible,
   as a radio group. `value`, `defaultValue` and `onValueChange` hold the choice. Tab lands on the
   chosen option once, the arrow keys move and choose, wrapping at the ends, and Home and End jump.
+- `Rating`: a row of stars, one to `stars` given or none yet. `value`, `defaultValue` and
+  `onValueChange` hold the score, and `null` is none. Editable it is one tab stop, a slider the
+  arrow keys, Home, End, Backspace and Delete step; `readonly` makes it a static image. `icon`
+  draws your own glyph.
