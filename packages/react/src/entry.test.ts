@@ -83,6 +83,7 @@ describe('the root barrel', () => {
             'SelectTrigger',
             'SelectValue',
             'SessionDialogs',
+            'SplitButton',
             'Switch',
             'TOAST_HOST_ATTRIBUTE',
             'Table',

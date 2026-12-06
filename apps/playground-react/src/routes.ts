@@ -29,6 +29,7 @@ import { SearchSelectView } from './views/SearchSelectView';
 import { SegmentedChoiceView } from './views/SegmentedChoiceView';
 import { SelectView } from './views/SelectView';
 import { SessionView } from './views/SessionView';
+import { SplitButtonView } from './views/SplitButtonView';
 import { SwitchView } from './views/SwitchView';
 import { TableView } from './views/TableView';
 import { TabsView } from './views/TabsView';
@@ -90,6 +91,7 @@ export const routes: FamilyRoute[] = [
     { path: '/segmented-choice', family: 'segmented-choice', view: SegmentedChoiceView },
     { path: '/select', family: 'select', view: SelectView },
     { path: '/session', family: 'session', view: SessionView },
+    { path: '/split-button', family: 'split-button', view: SplitButtonView },
     { path: '/switch', family: 'switch', view: SwitchView },
     { path: '/table', family: 'table', view: TableView },
     { path: '/tabs', family: 'tabs', view: TabsView },

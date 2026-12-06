@@ -133,6 +133,12 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   the press of the pointer. `open`, `defaultOpen` and `onOpenChange` hold the state, `side` and
   `align` place the panel and `panelClass` styles it. A tickable row keeps the panel open unless
   it sets `closeOnSelect`.
+- `SplitButton`, with the type `SplitButtonItem`: a filled primary button with an arrow joined to
+  it. The main part reports `primary`, the arrow opens a menu of `items` (a label, an optional
+  `hint`), and `onSelect` is called with the value of what was chosen. `disabled` disables both
+  parts, so nothing is emitted and nothing opens; with no items there is only the main part. The
+  arrow opens on the press of the pointer, is named by `menuLabel` (default: the contract's
+  `moreActions`) and draws `triggerIcon` in place of the chevron.
 - `Select`, with `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectItemText`,
   `SelectGroup`, `SelectLabel`, `SelectSeparator`, `SelectScrollUpButton` and
   `SelectScrollDownButton`: pick one option from a list that opens under the field. `value`,

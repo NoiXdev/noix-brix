@@ -299,6 +299,18 @@
     "source": "brix",
     "tests": 2
   },
+  "split-button": {
+    "composes": {
+      "icon": { "deps": [], "files": 30, "fixed": 0, "lines": 977, "roles": 0, "tests": 1 }
+    },
+    "deps": [],
+    "files": 4,
+    "fixed": 0,
+    "lines": 697,
+    "roles": 0,
+    "source": "brix",
+    "tests": 1
+  },
   "switch": {
     "composes": {},
     "deps": ["radix-ui"],

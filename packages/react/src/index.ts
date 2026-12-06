@@ -56,6 +56,8 @@ export { ResultWindow } from './components/result-window';
 export type { ResultRow, ResultSection } from './components/result-window';
 export { Dropdown } from './components/dropdown';
 export type { DropdownItem } from './components/dropdown';
+export { SplitButton } from './components/split-button';
+export type { SplitButtonItem } from './components/split-button';
 export {
     Select,
     SelectContent,
