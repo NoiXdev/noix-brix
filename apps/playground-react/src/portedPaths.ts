@@ -1,0 +1,46 @@
+/**
+ * The pages this application has, without their views: the path of each and, for a family's
+ * page, the family. The Vue playground's framework switch needs the list to tell which pages
+ * its counterpart can open, and it compiles this file, so it holds no import: a view would pull
+ * JSX into the Vue build.
+ *
+ * It restates `routes.ts` in the same order. `routes.test.ts` holds the two equal, and
+ * `catalogue.test.ts` holds the family count to `portedCount`, so a page added to one side only
+ * fails there. Add an entry here in the commit that adds the route.
+ */
+export interface PortedPage {
+    path: string;
+    family?: string;
+}
+
+export const portedPages: readonly PortedPage[] = [
+    { path: '/appearance', family: 'appearance-picker' },
+    { path: '/badge', family: 'badge' },
+    { path: '/button', family: 'button' },
+    { path: '/build-stamp', family: 'build-stamp' },
+    { path: '/card', family: 'card' },
+    { path: '/combobox', family: 'combobox' },
+    { path: '/containers', family: 'containers' },
+    { path: '/file-preview', family: 'file-preview' },
+    { path: '/file-upload', family: 'file-upload' },
+    { path: '/form-field', family: 'form-field' },
+    { path: '/frame-centred' },
+    { path: '/frame-sidebar' },
+    { path: '/frames', family: 'frames' },
+    { path: '/input', family: 'input' },
+    { path: '/keycap', family: 'keycap' },
+    { path: '/label', family: 'label' },
+    { path: '/pin-field', family: 'pin-field' },
+    { path: '/rating', family: 'rating' },
+    { path: '/record-avatar', family: 'record-avatar' },
+    { path: '/search-select', family: 'search-select' },
+    { path: '/segmented-choice', family: 'segmented-choice' },
+    { path: '/table', family: 'table' },
+    { path: '/textarea', family: 'textarea' },
+    { path: '/update-notice', family: 'update-notice' },
+];
+
+/** Pages with a family are the ported families; the rest are pages of the Vue catalogue's groups of pages. */
+export const portedFamilyCount: number = portedPages.filter(
+    (page) => page.family !== undefined,
+).length;

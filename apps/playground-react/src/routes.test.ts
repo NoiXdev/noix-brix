@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import facts from './facts.generated.json';
+import { portedPages } from './portedPaths';
 import { routes } from './routes';
 
 /**
@@ -44,5 +45,14 @@ describe('the route table', () => {
         // `/` is the shell's own start page, drawn when no route matches.
         expect(paths).not.toContain('/');
         for (const path of paths) expect(path).toMatch(/^\/[a-z0-9-]+$/);
+    });
+
+    test("is restated, path and family, by the Vue shell's list of ported pages", () => {
+        // `portedPaths.ts` repeats this table without the views, because the Vue playground
+        // compiles it and cannot import JSX. Fails if a route is added, moved or renamed on one
+        // side only.
+        expect(portedPages).toEqual(
+            routes.map(({ path, family }) => (family === undefined ? { path } : { path, family })),
+        );
     });
 });

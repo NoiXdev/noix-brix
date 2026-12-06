@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
 
 /**
@@ -101,5 +103,24 @@ describe('the catalogue', () => {
         const { familyCount, portedCount } = await load();
         expect(portedCount).toBe(1);
         expect(familyCount).toBe(57);
+    });
+});
+
+describe('the ported pages list', () => {
+    test('counts the same families as the catalogue does', async () => {
+        // Fails if `portedPaths.ts` and `routes.ts` disagree on which routes are families.
+        // The real route table is loaded here, so the fixture above is put aside.
+        vi.doUnmock('./routes');
+        vi.resetModules();
+        const { portedFamilyCount } = await import('./portedPaths');
+        const { portedCount } = await import('./catalogue');
+        expect(portedFamilyCount).toBe(portedCount);
+        expect(portedFamilyCount).toBeGreaterThan(0);
+    });
+
+    test('imports nothing, so the Vue playground can compile it', () => {
+        // A view import, a re-export or a dynamic import would pull JSX into the Vue application's build.
+        const source = readFileSync(resolve(__dirname, 'portedPaths.ts'), 'utf8');
+        expect(source).not.toMatch(/^\s*(import\s|export\b[^;]*\bfrom\s)|\bimport\(/m);
     });
 });
