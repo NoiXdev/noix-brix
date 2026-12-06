@@ -51,6 +51,16 @@
     "source": "brix",
     "tests": 1
   },
+  "file-preview": {
+    "composes": {},
+    "deps": [],
+    "files": 3,
+    "fixed": 0,
+    "lines": 284,
+    "roles": 4,
+    "source": "brix",
+    "tests": 1
+  },
   "form-field": {
     "composes": {},
     "deps": [],
