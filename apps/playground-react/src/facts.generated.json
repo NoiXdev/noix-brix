@@ -9,6 +9,16 @@
     "source": "brix",
     "tests": 1
   },
+  "autofill": {
+    "composes": {},
+    "deps": [],
+    "files": 3,
+    "fixed": 0,
+    "lines": 1226,
+    "roles": 7,
+    "source": "brix",
+    "tests": 1
+  },
   "badge": {
     "composes": {},
     "deps": ["class-variance-authority"],

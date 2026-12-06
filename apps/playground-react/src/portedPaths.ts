@@ -15,6 +15,7 @@ export interface PortedPage {
 
 export const portedPages: readonly PortedPage[] = [
     { path: '/appearance', family: 'appearance-picker' },
+    { path: '/autofill', family: 'autofill' },
     { path: '/badge', family: 'badge' },
     { path: '/button', family: 'button' },
     { path: '/build-stamp', family: 'build-stamp' },

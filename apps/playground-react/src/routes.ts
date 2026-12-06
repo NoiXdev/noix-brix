@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { AppearanceView } from './views/AppearanceView';
+import { AutofillView } from './views/AutofillView';
 import { BadgeView } from './views/BadgeView';
 import { ButtonView } from './views/ButtonView';
 import { BuildStampView } from './views/BuildStampView';
@@ -71,6 +72,7 @@ export interface FamilyRoute {
 
 export const routes: FamilyRoute[] = [
     { path: '/appearance', family: 'appearance-picker', view: AppearanceView },
+    { path: '/autofill', family: 'autofill', view: AutofillView },
     { path: '/badge', family: 'badge', view: BadgeView },
     { path: '/button', family: 'button', view: ButtonView },
     { path: '/build-stamp', family: 'build-stamp', view: BuildStampView },

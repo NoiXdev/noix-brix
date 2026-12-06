@@ -265,6 +265,18 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `bell` and `check` draw your own glyphs. Tab inside the panel loops and Escape closes it with
   focus back on the bell. Attributes and `className` land on the bell button, and a consumer
   `aria-expanded`, `aria-controls` or `data-state` never reaches it.
+- `AutoFillDialog`: a searchable list of entries in a dialog, behind every "take over" button.
+  `entries` are `{ value, label }`; every string (`title`, `hint`, `searchPlaceholder`,
+  `cancelLabel`, `alreadyLabel`, `emptyLabel`, `closeLabel`) and `confirmLabel(count)` enter by
+  prop. Without `multiple`, a click calls `onPick(label)` and asks `onOpenChange(false)`. With
+  `multiple`, ticks stay until the confirming button calls `onConfirm(labels)` in the list's order;
+  the caller closes the dialog, so a refusal in `error` can keep it open. `disabledLabels` (trimmed,
+  case-insensitive) show as taken, `limitLeft` caps the ticks, `busy` locks the buttons and refuses
+  Escape, a press outside and the X, and `confirmDisabled` is the caller's own reason to wait.
+  Opening empties the search and the ticks. `ref` reaches `setTicked(labels)`. `children` replace
+  the list and the buttons, `headerAction` sits beside the hint, `extra` between the search and the
+  list, and `entry` is a render function of `{ label, value }` drawn beside each ticked entry.
+  `onCloseAutoFocus` is handed to the dialog. Attributes and `className` land on its panel.
 - `RecordAvatar`: the square that opens a record's page, with its picture or its initials on a
   gradient of the theme's two accents. `src` of null or empty means no picture, `alt` names the
   picture, and `shape="round"` draws the circle for a person's account.

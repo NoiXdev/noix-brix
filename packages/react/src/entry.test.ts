@@ -9,6 +9,7 @@ describe('the root barrel', () => {
     it('exports exactly the helpers, the labels, the toasts and the ported families at this point', () => {
         expect(Object.keys(barrel).sort()).toEqual([
             'AppearancePicker',
+            'AutoFillDialog',
             'Badge',
             'Box',
             'BuildStamp',
@@ -136,8 +137,10 @@ describe('the root barrel', () => {
 // The README's "Component families" list is prose, and a family that landed without a bullet, or
 // a bullet for one that never did, would read as true. It is machine-comparable by one rule: the
 // first code span of each bullet in that section is the family, in PascalCase (`Badge`, and
-// `DataTable` for `data-table`). The other side is the reference application's facts file, which
-// is generated from the tree and holds one key per ported family.
+// `DataTable` for `data-table`), except where the component's name is not its directory's: the
+// family `autofill` is the component `AutoFillDialog`, mapped below. The other side is the
+// reference application's facts file, which is generated from the tree and holds one key per
+// ported family.
 describe('the README', () => {
     it('lists exactly the families the reference application holds facts for', () => {
         const read = (relative: string): string =>
@@ -146,8 +149,10 @@ describe('the README', () => {
         const section = (read('../README.md').split('## Component families')[1] ?? '').split(
             '\n## ',
         )[0]!;
+        const directoryOf: Record<string, string> = { 'auto-fill-dialog': 'autofill' };
         const listed = [...section.matchAll(/^- `([A-Z][A-Za-z0-9]*)`/gm)]
             .map((match) => match[1]!.replace(/(?<!^)[A-Z]/g, (c) => `-${c}`).toLowerCase())
+            .map((family) => directoryOf[family] ?? family)
             .sort();
         const facts = Object.keys(
             JSON.parse(read('../../../apps/playground-react/src/facts.generated.json')),
