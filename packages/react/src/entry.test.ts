@@ -55,6 +55,7 @@ describe('the root barrel', () => {
             'MenuSubContent',
             'MenuSubTrigger',
             'MenuTrigger',
+            'MorphSelect',
             'Pagination',
             'PinField',
             'PopoverPanel',

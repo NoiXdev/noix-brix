@@ -1,0 +1,192 @@
+import { useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import { useControllableState } from '../../lib/useControllableState';
+import { Combobox } from '../combobox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../select';
+import type { SelectTriggerProps } from '../select/SelectTrigger';
+
+type Related = { type: string; id: number };
+type Entry = { id: number; label: string };
+
+export type MorphSelectProps = Omit<
+    SelectTriggerProps,
+    'children' | 'size' | 'icon' | 'value' | 'defaultValue' | 'className' | 'style'
+> & {
+    /** The type and the entry chosen, or `null` for none. `null` is a controlled, empty field. */
+    value?: Related | null;
+    /** The value the field starts on while it keeps its own. */
+    defaultValue?: Related | null;
+    onValueChange?: (value: Related | null) => void;
+    types: { value: string; label: string }[];
+    search: (type: string, q: string) => Promise<Entry[]>;
+    /** Placeholder for the type select. Overrides the label contract's `typePlaceholder`. */
+    placeholder?: string;
+    /** Placeholder for the entity Combobox, once a type is selected. */
+    entityPlaceholder?: string;
+    /** Accessible name of the entry combobox, which a `FormField` label cannot also name. */
+    entityLabel?: string;
+    /**
+     * Preloaded label for the current `value`, so the Combobox doesn't render empty until a
+     * search runs (e.g. edit-form population).
+     */
+    initialOption?: Entry;
+    /** The glyph on the entry's clear button. Defaults to the package's own cross. */
+    clearIcon?: ReactNode;
+    /** Lands on the outer box. */
+    className?: string;
+    /** Lands on the outer box. */
+    style?: CSSProperties;
+};
+
+const keyOf = (model: Related | null): string | null =>
+    model === null ? null : `${model.type}\u0000${model.id}`;
+
+/**
+ * Adds `initialOption` to the list when the model points at it and the list does not hold it
+ * yet, so the Combobox's label lookup resolves without a search. A real search replaces the list
+ * for the active type, and this never overwrites an already-loaded matching entry.
+ */
+function seeded(options: Entry[], model: Related | null, initial: Entry | undefined): Entry[] {
+    if (model === null || initial === undefined) return options;
+    if (initial.id !== model.id || options.some((o) => o.id === initial.id)) return options;
+    return [{ id: initial.id, label: initial.label }];
+}
+
+/**
+ * Two controls that make one value: a type, then an entry of that type. Choosing a type
+ * clears the entry and loads the new type's list through `search`.
+ *
+ * Both halves are keyboard-operable: the type is a `Select` (Tab to it, Enter or ArrowDown to
+ * open, arrows and Enter to choose), the entry is a `Combobox` (see its keyboard notes). `id`,
+ * `aria-describedby` and every other DOM prop — what a `FormField` hands its control — land on
+ * the type trigger, the first control, which is what the field's label should point at.
+ * `className` and `style` stay on the outer box. `aria-invalid` is the one that goes to both
+ * halves, because one invalid field marks both.
+ *
+ * `value` is `{ type, id }` or `null`, with `onValueChange` and `defaultValue`. Once a defined
+ * value has been given the caller keeps owning it, and `undefined` then reads as `null`. A type
+ * change reports `null` once; a value the parent sets moves the type with it, and `null` only
+ * empties the entry, never the type, so a parent that echoes the reported `null` back does not
+ * wipe the type just picked. `data-testid="morph-type"` is the family's own and is written
+ * after the consumer's props.
+ *
+ * Differences from the Vue family, which come from the parts it is built on (ADR 0023): choosing
+ * the type that is already chosen reports nothing and does not search again, where the Vue
+ * select reports it.
+ */
+export function MorphSelect({
+    value,
+    defaultValue,
+    onValueChange,
+    types,
+    search,
+    placeholder,
+    entityPlaceholder,
+    entityLabel,
+    initialOption,
+    clearIcon,
+    className,
+    style,
+    ...rest
+}: MorphSelectProps) {
+    const labels = useUiLabels();
+    const [model, setModel] = useControllableState<Related | null | undefined>({
+        value,
+        defaultValue: defaultValue ?? null,
+        onChange: onValueChange as ((next: Related | null | undefined) => void) | undefined,
+        // Once given a value, the caller keeps it: a later `undefined` clears the choice.
+        latch: true,
+    });
+    const current = model ?? null;
+
+    const [type, setType] = useState<string>(current?.type ?? '');
+    const [entityId, setEntityId] = useState<number | null>(current?.id ?? null);
+    const [options, setOptions] = useState<Entry[]>(() => seeded([], current, initialOption));
+    const [loading, setLoading] = useState(false);
+
+    // Keep in sync if the parent resets the value (e.g. form load). A null value only clears the
+    // entry, never the type: a type change reports null by design, and a parent that binds the
+    // value round-trips that null straight back here, where resetting the type would wipe what
+    // the user just picked before they get to choose an entry for it. Adjusted while rendering,
+    // from the value last seen, so no frame draws the old entry beside the new type.
+    const key = keyOf(current);
+    const [seenKey, setSeenKey] = useState(key);
+    if (seenKey !== key) {
+        setSeenKey(key);
+        if (current !== null) {
+            setType(current.type);
+            setEntityId(current.id);
+        } else {
+            setEntityId(null);
+        }
+        setOptions(seeded(options, current, initialOption));
+    }
+
+    async function fetchOptions(q: string): Promise<void> {
+        if (!type) {
+            setOptions([]);
+            return;
+        }
+        setLoading(true);
+        try {
+            setOptions(await search(type, q));
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    async function changeType(next: string): Promise<void> {
+        setType(next);
+        setEntityId(null);
+        setModel(null);
+        if (!next) {
+            setOptions([]);
+            return;
+        }
+        // The list is the new type's, so it is fetched for `next`, which the closure above has
+        // not seen yet.
+        setLoading(true);
+        try {
+            setOptions(await search(next, ''));
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    function changeEntity(id: number | null): void {
+        setEntityId(id);
+        setModel(id === null ? null : { type, id });
+    }
+
+    return (
+        <div style={style} className={cn('flex gap-2', className)}>
+            <Select value={type} onValueChange={(next) => void changeType(next)}>
+                <SelectTrigger {...rest} className="w-44" data-testid="morph-type">
+                    <SelectValue placeholder={placeholder ?? labels.typePlaceholder} />
+                </SelectTrigger>
+                <SelectContent>
+                    {types.map((t) => (
+                        <SelectItem key={t.value} value={t.value}>
+                            {t.label}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+            <div className="flex-1">
+                <Combobox
+                    value={entityId}
+                    options={options}
+                    loading={loading}
+                    placeholder={entityPlaceholder ?? labels.entryPlaceholder}
+                    aria-label={entityLabel ?? labels.entryLabel}
+                    aria-invalid={rest['aria-invalid']}
+                    clearIcon={clearIcon}
+                    onValueChange={changeEntity}
+                    onSearch={(q) => void fetchOptions(q)}
+                />
+            </div>
+        </div>
+    );
+}

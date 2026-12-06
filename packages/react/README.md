@@ -153,6 +153,16 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   chosen; a disabled row reports nothing, and with no items the panel is the identity and the
   leaving row. `onOpenChange` reports opening and closing. The avatar opens on the press of the
   pointer, the menu is not modal, and `className` and attributes land on the avatar's button.
+- `MorphSelect`: one value that points at different kinds of record. A type select and, beside
+  it, a search field for the entries of that type. `value` is `{ type, id }` or `null`, with
+  `onValueChange` and `defaultValue` (once a `value` has been given it stays the caller's, and
+  `undefined` reads as `null`). `types` lists the kinds and `search(type, q)` answers with the
+  entries. Choosing a type reports `null` and loads that type's list; a `null` coming back in
+  empties the entry and keeps the type. `initialOption` labels the current value before any
+  search has run, `placeholder`, `entityPlaceholder` and `entityLabel` replace the wording, and
+  `clearIcon` replaces the glyph on the clear button. `id`, `aria-describedby` and the other
+  attributes land on the type trigger, `aria-invalid` on both halves, `className` and `style` on
+  the outer box.
 - `Pagination`: the strip under a list. It shows the range on screen and the page position from
   `currentPage`, `lastPage`, `total` and `perPage`, and calls `onPageChange` with the page an
   arrow asks for. A page past the last is shown as the last, and asked for once when the inputs

@@ -35,6 +35,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/keycap', family: 'keycap' },
     { path: '/label', family: 'label' },
     { path: '/menu', family: 'menu' },
+    { path: '/morph-select', family: 'morph-select' },
     { path: '/pagination', family: 'pagination' },
     { path: '/pin-field', family: 'pin-field' },
     { path: '/popover-panel', family: 'popover-panel' },
