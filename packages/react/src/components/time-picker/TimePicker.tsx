@@ -1,0 +1,578 @@
+import {
+    formatTime,
+    hourOptions,
+    isWholeTime,
+    minuteOptions,
+    parseTime,
+} from '@noix-dev/brix-core';
+import { useEffect, useId, useRef, useState } from 'react';
+import type {
+    ChangeEvent,
+    ComponentPropsWithRef,
+    CSSProperties,
+    FocusEvent,
+    KeyboardEvent,
+    ReactNode,
+} from 'react';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import { nodeOr } from '../../lib/slotContent';
+import { useControllableState } from '../../lib/useControllableState';
+import { ClockIcon } from '../icon';
+import { Label } from '../label';
+import { PopoverPanel } from '../popover-panel';
+
+interface TimePickerLabels {
+    timePickerHour: string;
+    timePickerMinute: string;
+    timePickerChoose: string;
+}
+
+export type TimePickerProps = Omit<
+    ComponentPropsWithRef<'input'>,
+    'value' | 'defaultValue' | 'children' | 'className' | 'style' | 'type'
+> & {
+    /** `'HH:MM'` (`'HH:MM:SS'` is shortened); `''` for no time. */
+    value?: string;
+    /** The time the field starts on while it keeps its own. */
+    defaultValue?: string;
+    onValueChange?: (value: string) => void;
+    label?: string;
+    /** The error message. It marks the input invalid and is announced with it. */
+    error?: string;
+    /** A line under the field, announced with it. */
+    hint?: string;
+    /** The raster of the minute column. */
+    minuteStep?: number;
+    /** Overrides the three words below member by member; the rest keep the contract's. */
+    labels?: Partial<TimePickerLabels>;
+    /** Lands on the outer element. */
+    className?: string;
+    /** Lands on the outer element. */
+    style?: CSSProperties;
+    /**
+     * The clock button's glyph. Anything that draws nothing (`undefined`, `null`, `false`, `true`,
+     * an empty or whitespace-only string, an empty fragment) draws the package's own clock, as a
+     * Vue slot that renders nothing falls back to its default; `0` is content.
+     */
+    clockIcon?: ReactNode;
+};
+
+type Column = 'hour' | 'minute';
+
+/** The hour a column's tab stop starts on when nothing is chosen. */
+const FALLBACK_HOUR = '08';
+/** Up and Down by this many rows is about what a column shows at once. */
+const PAGE = 6;
+
+const OPTION =
+    'text-foreground hover:bg-muted aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:hover:bg-primary block w-full rounded-[calc(var(--radius)-6px)] px-2 py-[5px] text-left text-sm tabular-nums transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-selected:font-semibold';
+
+function target(event: KeyboardEvent, index: number, length: number): number | null {
+    switch (event.key) {
+        case 'ArrowUp':
+            return Math.max(index - 1, 0);
+        case 'ArrowDown':
+            return Math.min(index + 1, length - 1);
+        case 'PageUp':
+            return Math.max(index - PAGE, 0);
+        case 'PageDown':
+            return Math.min(index + PAGE, length - 1);
+        case 'Home':
+            return 0;
+        case 'End':
+            return length - 1;
+        default:
+            return null;
+    }
+}
+
+const HOURS = hourOptions();
+
+/**
+ * A time-of-day field: a text input that takes `hh:mm`, and a panel of two columns, hours on
+ * the left and minutes on the right. The model is `'HH:MM'` and `''` for no time at all, never
+ * midnight, as `value`, `onValueChange` and `defaultValue`. `HH:MM:SS` is accepted and shortened
+ * to `HH:MM`, once and at once (the field reports the short form after it mounts, and when the
+ * parent gives it another long one), so a form seeded straight from an API never holds the long
+ * one. Once a defined `value` has been given the caller keeps owning it, and a later `undefined`
+ * reads as no time.
+ *
+ * WHY TWO COLUMNS and not 96 ready-made times: two taps instead of a scroll through ninety-six
+ * entries, and rows big enough for a thumb. The native control this replaces is good on a
+ * phone, so a cramped panel would be a downgrade there.
+ *
+ * TYPING. A whole time (`14:45`, or `9:30`) commits as it is typed; anything shorter does not,
+ * and the text is not rewritten under the fingers. Leaving the field with text that is not a
+ * time puts the last committed one back: someone who typed `14:4` and tabbed away meant a
+ * time, and clearing the field would be the harsher answer. Clearing the text empties the model.
+ * Text that is not a time (`25:99`, half a time, spaces inside it) is never reported, whatever is
+ * pressed: only a string the field has formatted (`HH:MM`, or `''`) ever reaches `onValueChange`.
+ * Spaces round a time are ignored. A time typed without the colon (`1430`, as a numeric keypad
+ * produces it) commits live ONLY at four digits. Three digits (`930`) are a time too, but `143`
+ * is also the start of `1430`, so they are read on Enter or on leaving the field and never while
+ * the fingers are still moving. A model that is no time at all (`25:99`, `abc`) shows as an
+ * empty field and is left alone: nothing is reported over it.
+ *
+ * THE PANEL is the `PopoverPanel` shell, named by its trigger: the clock button's accessible
+ * name, `timePickerChoose` ("Choose a time"), is what a screen reader announces for the panel,
+ * so it reads as a purpose and not as an action. It is anchored to that button, and its right
+ * edge is held to the button's so it opens inward under the field. The trigger is a full-height,
+ * 36px-wide target and not a glyph-sized box: where the field is the only way in, the glyph's
+ * own box would be the smallest target on the screen.
+ *
+ * A pick sets only its own half and leaves the panel open, since choosing a time takes two
+ * taps and the second must not land on a closed panel. On an empty field the half not yet
+ * picked is `00`, so one tap always leaves a whole time behind. A minute the raster does not
+ * hold (`09:07` with the default step of 15) is added to the column, in its place, and shown
+ * as chosen: the value in force is never hidden by the grid it was not picked from. Picking
+ * another minute takes it off again.
+ *
+ * KEYBOARD. Both columns hold ONE tab stop between them, on the option in force (the hour,
+ * or 08 when nothing is chosen: the earliest hour a day usually starts, rather than midnight),
+ * and every other option is `tabIndex={-1}`, so Tab does not walk twenty-four hours and four
+ * minutes. The panel has no focus trap, and what Tab does there is the engine's loop, as in the
+ * Vue family (probed): with a single stop, Tab and Shift+Tab are taken, focus stays on it and the
+ * panel stays open. Up and Down, PageUp and PageDown, Home and End move within a column; Left and
+ * Right cross to the other. Moving picks nothing: Enter or Space on the focused option does,
+ * through its own click. Escape closes the panel and nothing behind it, and focus returns to the
+ * clock button.
+ *
+ * DENSITY, MEASURED. The field box is the `input` slot and the inner input and the trigger both
+ * fill it, so a page's density settings size all three together and nothing overflows. On the
+ * playground page's form section (the only place the page-density rule's whole ancestor chain
+ * `[data-brix-page-shape] [data-slot=form-section] [data-slot=form-field]` exists), measured on a
+ * form-section instance with nothing forced in the DOM, in pixels:
+ *
+ *   normal   box 36   input 34   trigger 34
+ *   compact  box 28   input 26   trigger 26
+ *   dense    box 26   input 24   trigger 24
+ *
+ * The playground's variant and state sections are outside that chain by design, as every
+ * family's are, so their boxes stay 36.
+ *
+ * THE GLYPH is the `clockIcon` node prop (ADR 0013).
+ *
+ * CONTRAST, MEASURED with `packages/tokens/src/contrast.ts` over the six theme and mode pairs
+ * (kingfisher light and dark, graphite light and dark, noix light and dark). The row's hover
+ * wash is `--foreground` on `--muted`, the pairing `PinField` records too, and a CSS `:hover`
+ * cannot be set from a script, so the playground's walk never reads it:
+ *
+ *   --foreground on --muted:  18.15 14.48 16.31 12.18 15.96 12.58
+ *
+ * (`PinField` quotes 18.16 and 14.50 for the first two, read through a canvas; the maths and the
+ * canvas differ in the second decimal and agree on every conclusion.)
+ *
+ * WORDING comes from the labels contract (`timePickerHour`, `timePickerMinute`,
+ * `timePickerChoose`); `labels` overrides member by member and the rest keep the contract's.
+ *
+ * Attributes (`id`, `name`, `data-testid`, `aria-*`, handlers, the ref) land on the input;
+ * `className` and `style` on the outer element. The input's own `type`, `inputMode`,
+ * `autoComplete`, `value`, `placeholder`, `required`, `disabled`, `aria-invalid` and
+ * `aria-describedby` come after the consumer's props (a consumer's `aria-describedby` is kept in
+ * front of the family's ids, and its `aria-invalid` stands until an `error` is given). A consumer
+ * `onChange`, `onKeyDown` and `onBlur` run first and the family's own work after them; there is no
+ * veto. The clock button is the shell's trigger, so a consumer `aria-expanded`, `aria-controls` or
+ * `data-state` lands on the input like every other attribute and never reaches the button, which
+ * always says what the panel is doing (the Vue family's attributes land on the input too, and
+ * its shell would let a child's win on the button). The outer element, its label and the field
+ * box carry the `form-field`, `label` and `input` slots, so a page's density settings reach this
+ * field as they reach every other.
+ */
+export function TimePicker({
+    value,
+    defaultValue,
+    onValueChange,
+    label,
+    placeholder,
+    required = false,
+    disabled = false,
+    error,
+    hint,
+    minuteStep = 15,
+    labels,
+    className,
+    style,
+    clockIcon,
+    id,
+    'aria-describedby': consumerDescribedBy,
+    'aria-invalid': consumerInvalid,
+    onChange: consumerOnChange,
+    onKeyDown: consumerOnKeyDown,
+    onBlur: consumerOnBlur,
+    ...rest
+}: TimePickerProps) {
+    const contract = useUiLabels();
+    const text: TimePickerLabels = {
+        timePickerHour: contract.timePickerHour,
+        timePickerMinute: contract.timePickerMinute,
+        timePickerChoose: contract.timePickerChoose,
+        // Members given as `undefined` are dropped, not spread: they would blank the contract's word.
+        ...(Object.fromEntries(
+            Object.entries(labels ?? {}).filter(([, v]) => v !== undefined),
+        ) as Partial<TimePickerLabels>),
+    };
+
+    const [model, setModel] = useControllableState<string | undefined>({
+        value,
+        defaultValue: defaultValue ?? '',
+        onChange: onValueChange as ((next: string | undefined) => void) | undefined,
+        // Once given a value, the caller keeps it: a later `undefined` shows no time.
+        latch: true,
+    });
+    const stored = model ?? '';
+    const emit = (next: string): void => setModel(next);
+
+    /**
+     * The trigger's name is the panel's name (the shell names the panel after it), so on a form
+     * with two of these ("Start time", "End time") it carries the field as well as the action.
+     * It is the trigger's own `aria-label`, not an `aria-labelledby` pointing at the label: the
+     * panel reaches the trigger by `aria-labelledby`, and a name computed through one reference
+     * ignores the trigger's own `aria-labelledby`, so only a label on the trigger itself is
+     * carried across.
+     */
+    const triggerName = label ? `${text.timePickerChoose}, ${label}` : text.timePickerChoose;
+
+    const generated = useId();
+    const fieldId = id ?? generated;
+    const hintId = `${generated}-hint`;
+    const errorId = `${generated}-error`;
+    const hourHeadingId = `${generated}-hour`;
+    const minuteHeadingId = `${generated}-minute`;
+
+    /** The model as the parts it holds, or null when it is empty or no time. */
+    const parts = parseTime(stored);
+    /** The canonical string for the model: `'09:30'`, or `''`. */
+    const canonical = parts ? formatTime(parts) : '';
+    const chosenHour = parts ? canonical.slice(0, 2) : null;
+    const chosenMinute = parts ? canonical.slice(3) : null;
+
+    const [typed, setTyped] = useState(canonical);
+    // The model settling on another time replaces the text. Adjusted while rendering, from the time
+    // last seen, so no frame draws the old text beside the new time.
+    const [seen, setSeen] = useState(canonical);
+    if (seen !== canonical) {
+        setSeen(canonical);
+        setTyped(canonical);
+    }
+
+    // A model that is present but not canonical is corrected on the spot, and not only in what is
+    // shown: a form seeded with `HH:MM:SS` that never touches this field would otherwise send the
+    // long form back untouched. An empty model is left alone, because reporting `''` over an absent
+    // value would make a pristine form dirty, and so is one that is no time at all.
+    const latestEmit = useRef(emit);
+    useEffect(() => {
+        latestEmit.current = emit;
+    });
+    // The pair just reported, so that an effect run twice in a row for one pair reports once:
+    // under `<StrictMode>` React runs every effect a second time on mount, and the Vue family's
+    // watch reports once. A run that reports nothing clears it, so a long value that comes back
+    // after the model settled (a form reset) is reported again, as the Vue watch reports it.
+    // Outside `<StrictMode>` the effect runs only when the pair changes, and a changed pair
+    // never equals the one held, so this skips nothing there.
+    const reported = useRef<string | null>(null);
+    useEffect(() => {
+        if (!stored || canonical === '' || canonical === stored) {
+            reported.current = null;
+            return;
+        }
+        const pair = `${stored}\n${canonical}`;
+        if (reported.current === pair) return;
+        reported.current = pair;
+        latestEmit.current(canonical);
+    }, [stored, canonical]);
+
+    function commitTyped(raw: string): void {
+        const parsed = parseTime(raw);
+        if (parsed && formatTime(parsed) !== model) emit(formatTime(parsed));
+    }
+
+    function onInputChange(event: ChangeEvent<HTMLInputElement>): void {
+        consumerOnChange?.(event);
+        const raw = event.target.value;
+        setTyped(raw);
+        if (raw.trim() === '') {
+            if (canonical !== '') emit('');
+            return;
+        }
+        // A colon-free entry commits live ONLY at four digits. Four is terminal (no valid form is
+        // longer), whereas `143` and `1430` are both times and one is the prefix of the other: a
+        // live commit at three digits would rewrite the field to `01:43` under the fingers.
+        // Three digits wait for the blur or Enter.
+        if (!raw.includes(':') && raw.trim().length < 4) return;
+        commitTyped(raw);
+    }
+
+    function onInputKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+        consumerOnKeyDown?.(event);
+        if (event.key === 'Enter') commitTyped(typed);
+    }
+
+    function onInputBlur(event: FocusEvent<HTMLInputElement>): void {
+        consumerOnBlur?.(event);
+        if (typed.trim() === '' || !isWholeTime(typed)) {
+            setTyped(canonical);
+            return;
+        }
+        commitTyped(typed);
+        setTyped(formatTime(parseTime(typed)!));
+    }
+
+    // --- The panel. ---
+
+    const [open, setOpen] = useState(false);
+    const raster = minuteOptions(minuteStep);
+    const minutes =
+        chosenMinute !== null && !raster.includes(chosenMinute)
+            ? [...raster, chosenMinute].sort()
+            : raster;
+    const columns: Record<Column, string[]> = { hour: HOURS, minute: minutes };
+
+    // The lists are state, not refs, so that finding them (they mount after `open` turns true,
+    // portalled by the popover engine) runs the centring below.
+    const [hourList, setHourList] = useState<HTMLDivElement | null>(null);
+    const [minuteList, setMinuteList] = useState<HTMLDivElement | null>(null);
+
+    /** The one option in the tab order, for both columns together. */
+    const [stop, setStop] = useState<{ column: Column; value: string }>({
+        column: 'hour',
+        value: FALLBACK_HOUR,
+    });
+    /** The stop, unless the option it names has gone (an off-raster minute taken off the column). */
+    const tabStop = columns[stop.column].includes(stop.value)
+        ? stop
+        : { column: 'hour' as Column, value: chosenHour ?? FALLBACK_HOUR };
+
+    function optionEl(column: Column, optionValue: string): HTMLElement | null {
+        const list = column === 'hour' ? hourList : minuteList;
+        return list?.querySelector<HTMLElement>(`[data-value="${optionValue}"]`) ?? null;
+    }
+
+    function moveTo(column: Column, optionValue: string): void {
+        // Focus first: an option with `tabIndex={-1}` takes focus all the same, and the stop then
+        // follows it on the next render.
+        optionEl(column, optionValue)?.focus();
+        setStop({ column, value: optionValue });
+    }
+
+    /** Whether this opening has been centred yet: the lists may mount after `open` turns true. */
+    const centred = useRef(false);
+
+    function changeOpen(next: boolean): void {
+        centred.current = false;
+        if (next) setStop({ column: 'hour', value: chosenHour ?? FALLBACK_HOUR });
+        setOpen(next);
+    }
+
+    // Centred when the lists EXIST, not on a fixed tick after `open` turns true. Scrolled by hand
+    // (`scrollIntoView()` also scrolls every scrollable ancestor, and the window with them). Both
+    // columns are centred on what is chosen in them: a fine raster (a step of 5 gives twelve
+    // minutes, and a window shows about six) would otherwise open with the chosen minute out of
+    // sight. A jsdom test with stubbed measures cannot tell a first opening from a later one.
+    useEffect(() => {
+        if (!open || centred.current || !hourList || !minuteList) return;
+        centred.current = true;
+        const centre = (list: HTMLElement, optionValue: string): void => {
+            const cell = list.querySelector<HTMLElement>(`[data-value="${optionValue}"]`);
+            if (cell) {
+                // `offsetTop` is measured from the nearest positioned ancestor, which is why the
+                // lists are `relative`: without it the figure carried the panel's padding and the
+                // heading.
+                list.scrollTop = cell.offsetTop - list.clientHeight / 2 + cell.clientHeight / 2;
+            }
+        };
+        centre(hourList, chosenHour ?? FALLBACK_HOUR);
+        if (chosenMinute !== null) centre(minuteList, chosenMinute);
+    }, [open, hourList, minuteList, chosenHour, chosenMinute]);
+
+    function pickHour(hour: string): void {
+        emit(`${hour}:${chosenMinute ?? '00'}`);
+        setStop({ column: 'hour', value: hour });
+    }
+
+    function pickMinute(minute: string): void {
+        emit(`${chosenHour ?? '00'}:${minute}`);
+        setStop({ column: 'minute', value: minute });
+    }
+
+    function onOptionKeyDown(event: KeyboardEvent, column: Column, optionValue: string): void {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            const other: Column = column === 'hour' ? 'minute' : 'hour';
+            const wanted = other === 'hour' ? chosenHour : chosenMinute;
+            const list = columns[other];
+            const next = wanted !== null && list.includes(wanted) ? wanted : list[0]!;
+            if ((event.key === 'ArrowRight') === (column === 'hour')) {
+                event.preventDefault();
+                moveTo(other, next);
+            }
+            return;
+        }
+        const list = columns[column];
+        const index = target(event, list.indexOf(optionValue), list.length);
+        if (index === null) return;
+        event.preventDefault();
+        moveTo(column, list[index]!);
+    }
+
+    const describedBy =
+        [consumerDescribedBy, hint ? hintId : null, error ? errorId : null]
+            .filter(Boolean)
+            .join(' ') || undefined;
+
+    return (
+        <div data-slot="form-field" className={cn('grid gap-1.5', className)} style={style}>
+            {label ? (
+                <Label htmlFor={fieldId}>
+                    {label}
+                    {required ? (
+                        <span aria-hidden="true" className="text-destructive">
+                            *
+                        </span>
+                    ) : null}
+                </Label>
+            ) : null}
+            {/* The field box is the `input` slot: it is what a page's density settings size. */}
+            <div
+                data-slot="input"
+                className={cn(
+                    'border-muted-foreground dark:bg-input/30 relative flex h-9 w-full min-w-0 items-center rounded-lg border bg-transparent transition-colors',
+                    'focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2',
+                    'has-[input[aria-invalid=true]]:border-destructive has-[input[aria-invalid=true]]:ring-destructive/20 dark:has-[input[aria-invalid=true]]:ring-destructive/40 has-[input[aria-invalid=true]]:ring-3',
+                    disabled && 'bg-input/50 dark:bg-input/80 cursor-not-allowed opacity-50',
+                )}
+            >
+                <input
+                    {...rest}
+                    id={fieldId}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={typed}
+                    placeholder={placeholder}
+                    required={required}
+                    disabled={disabled}
+                    aria-invalid={error ? 'true' : consumerInvalid}
+                    aria-describedby={describedBy}
+                    className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent pr-9 pl-2.5 text-base tabular-nums outline-none disabled:cursor-not-allowed md:text-sm"
+                    onChange={onInputChange}
+                    onKeyDown={onInputKeyDown}
+                    onBlur={onInputBlur}
+                />
+                <PopoverPanel
+                    open={open}
+                    onOpenChange={changeOpen}
+                    disabled={disabled}
+                    align="end"
+                    trigger={
+                        /*
+                         * An inset focus ring, and why: the field box draws its own outset focus ring
+                         * (2px, with a 2px offset) as soon as the input OR this button holds
+                         * focus, and this button sits flush on the box's right edge, so its own
+                         * outset ring would land on those same 4px. The inset ring says which of
+                         * the two has it, inside the box.
+                         */
+                        <button
+                            type="button"
+                            aria-label={triggerName}
+                            disabled={disabled}
+                            className="text-muted-foreground hover:text-foreground absolute inset-y-0 right-0 grid w-9 place-items-center rounded-r-lg transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset disabled:pointer-events-none"
+                        >
+                            {nodeOr(clockIcon, <ClockIcon />)}
+                        </button>
+                    }
+                    panel={
+                        <div className="flex w-44 gap-2">
+                            <div className="flex min-w-0 flex-1 flex-col">
+                                <p
+                                    id={hourHeadingId}
+                                    className="text-muted-foreground mb-1 px-1 text-xs font-medium"
+                                >
+                                    {text.timePickerHour}
+                                </p>
+                                <div
+                                    ref={setHourList}
+                                    role="listbox"
+                                    aria-labelledby={hourHeadingId}
+                                    className="relative flex max-h-44 flex-col gap-0.5 overflow-auto pr-0.5"
+                                >
+                                    {HOURS.map((hour) => (
+                                        <button
+                                            key={hour}
+                                            type="button"
+                                            role="option"
+                                            data-value={hour}
+                                            aria-selected={chosenHour === hour}
+                                            tabIndex={
+                                                tabStop.column === 'hour' && tabStop.value === hour
+                                                    ? 0
+                                                    : -1
+                                            }
+                                            className={OPTION}
+                                            onClick={() => pickHour(hour)}
+                                            onKeyDown={(event) =>
+                                                onOptionKeyDown(event, 'hour', hour)
+                                            }
+                                        >
+                                            {hour}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="flex min-w-0 flex-1 flex-col">
+                                <p
+                                    id={minuteHeadingId}
+                                    className="text-muted-foreground mb-1 px-1 text-xs font-medium"
+                                >
+                                    {text.timePickerMinute}
+                                </p>
+                                <div
+                                    ref={setMinuteList}
+                                    role="listbox"
+                                    aria-labelledby={minuteHeadingId}
+                                    className="relative flex max-h-44 flex-col gap-0.5 overflow-auto pr-0.5"
+                                >
+                                    {minutes.map((minute) => (
+                                        <button
+                                            key={minute}
+                                            type="button"
+                                            role="option"
+                                            data-value={minute}
+                                            aria-selected={chosenMinute === minute}
+                                            tabIndex={
+                                                tabStop.column === 'minute' &&
+                                                tabStop.value === minute
+                                                    ? 0
+                                                    : -1
+                                            }
+                                            className={OPTION}
+                                            onClick={() => pickMinute(minute)}
+                                            onKeyDown={(event) =>
+                                                onOptionKeyDown(event, 'minute', minute)
+                                            }
+                                        >
+                                            {minute}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    }
+                />
+            </div>
+            {hint ? (
+                <p
+                    id={hintId}
+                    data-testid="time-picker-hint"
+                    className="text-muted-foreground text-xs"
+                >
+                    {hint}
+                </p>
+            ) : null}
+            {error ? (
+                <p id={errorId} role="alert" className="text-destructive text-sm">
+                    {error}
+                </p>
+            ) : null}
+        </div>
+    );
+}

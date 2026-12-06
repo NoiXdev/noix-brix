@@ -395,6 +395,18 @@
     "source": "brix",
     "tests": 4
   },
+  "time-picker": {
+    "composes": {
+      "icon": { "deps": [], "files": 30, "fixed": 0, "lines": 977, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core"],
+    "files": 3,
+    "fixed": 0,
+    "lines": 1652,
+    "roles": 25,
+    "source": "brix",
+    "tests": 1
+  },
   "toast": {
     "composes": {
       "icon": { "deps": [], "files": 30, "fixed": 0, "lines": 977, "roles": 0, "tests": 1 }

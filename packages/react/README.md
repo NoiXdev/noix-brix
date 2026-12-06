@@ -219,6 +219,17 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   the wording, and `chevronIcon`, `expandIcon`, `collapseIcon` and `clearIcon` draw your own
   glyphs. Attributes land on the trigger button, `className` and `style` on the outer element, and
   a consumer `aria-expanded`, `aria-controls` or `data-state` never reaches the trigger.
+- `TimePicker`: a time-of-day field. A text input takes `hh:mm` (`9:30` and `0930` are read as
+  `09:30`), and the clock button opens a panel of two columns, hours and minutes. `value` is
+  `HH:MM` or `''` for none, with `defaultValue` and `onValueChange`; `HH:MM:SS` is shortened, and
+  text that is not a time is never reported. A whole time commits as it is typed, three digits
+  wait for Enter or blur, and leaving the field with half a time puts the last one back. A minute
+  the `minuteStep` raster does not hold is kept in its column as chosen. The columns are one tab
+  stop: arrows, PageUp, PageDown, Home and End move, Left and Right cross, a click or Enter picks,
+  Escape closes. `label`, `required`, `disabled`, `error`, `hint` and `placeholder` shape the
+  field, `labels` replaces the wording and `clockIcon` draws your own glyph. Attributes land on
+  the input, `className` and `style` on the outer element, and a consumer `aria-expanded`,
+  `aria-controls` or `data-state` never reaches the clock button.
 - `RecordAvatar`: the square that opens a record's page, with its picture or its initials on a
   gradient of the theme's two accents. `src` of null or empty means no picture, `alt` names the
   picture, and `shape="round"` draws the circle for a person's account.
