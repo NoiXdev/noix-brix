@@ -420,6 +420,41 @@ describe('SearchSelect', () => {
             expect(onValueChange).toHaveBeenLastCalledWith(1);
         });
 
+        // A key that leaves the highlight where it is must not arm the scroll: the next move
+        // is the pointer's, and a row the pointer is over is already where the pointer is.
+        it('does not scroll a pointer-highlighted row into view after a key that moved nothing', () => {
+            const scrollIntoView = vi.fn();
+            const original = Element.prototype.scrollIntoView;
+            Element.prototype.scrollIntoView = scrollIntoView;
+            try {
+                setup();
+                open();
+                key('Home');
+                expect(scrollIntoView).toHaveBeenCalledTimes(1);
+                scrollIntoView.mockClear();
+
+                key('Home');
+                fireEvent.mouseMove(option(2));
+                expect(scrollIntoView).not.toHaveBeenCalled();
+            } finally {
+                Element.prototype.scrollIntoView = original;
+            }
+        });
+
+        it('keeps a consumer aria-expanded, role and aria-haspopup off the trigger', () => {
+            // aria-expanded, role and aria-haspopup are the shell's, so a consumer cannot lie.
+            setup({
+                'aria-expanded': true,
+                role: 'button',
+                'aria-haspopup': 'dialog',
+            } as Partial<Props>);
+            expect(trigger().getAttribute('aria-expanded')).toBe('false');
+            expect(trigger().getAttribute('role')).toBe('combobox');
+            expect(trigger().getAttribute('aria-haspopup')).toBe('listbox');
+            open();
+            expect(trigger().getAttribute('aria-expanded')).toBe('true');
+        });
+
         it('chooses nothing on Enter while no option is highlighted', () => {
             const { onValueChange } = setup();
             open();

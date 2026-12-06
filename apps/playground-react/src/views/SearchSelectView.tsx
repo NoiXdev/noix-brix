@@ -177,7 +177,7 @@ export function SearchSelectView() {
             title="Search select"
             openStates={openStates}
             lead="A button that opens a searchable list and picks one entry from it. Open it and focus
-              is in the search field: the down and up arrows move (and wrap), Home and End jump,
+              is in the search field: the down and up arrows move, Home and End jump,
               Enter chooses, Escape closes, and Tab closes and carries on. Focus always lands back
               on the button. A chosen value has its own clear button, a real button in the tab
               order, and the search can offer to create what it did not find."

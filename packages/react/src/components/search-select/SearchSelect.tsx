@@ -74,7 +74,8 @@ interface Placed {
  *
  * `className` lands on the outer box, which is what the panel is measured against. Every other
  * DOM prop lands on the trigger, and a handler a consumer passes (`onClick`, `onKeyDown`) runs
- * beside this component's own.
+ * beside this component's own. The trigger's own `type`, `role`, `aria-haspopup`,
+ * `aria-expanded` and `aria-controls` come after the consumer's props and cannot be overwritten.
  */
 export function SearchSelect({
     value,
@@ -339,7 +340,7 @@ export function SearchSelect({
         if (index < 0) {
             return;
         }
-        scrollToActive.current = true;
+        if (index !== activeIndex) scrollToActive.current = true;
         setActiveIndex(index);
     }
 
@@ -456,14 +457,14 @@ export function SearchSelect({
             <button
                 id={id}
                 ref={setTrigger}
-                type="button"
                 data-testid="search-select-trigger"
+                disabled={disabled}
+                {...rest}
+                type="button"
                 role="combobox"
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 aria-controls={open ? listId : undefined}
-                disabled={disabled}
-                {...rest}
                 className="flex h-8 w-full items-center gap-1.5 rounded-lg border border-muted-foreground bg-transparent px-2.5 py-1 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30 dark:aria-invalid:ring-destructive/40"
                 onClick={onTriggerClick}
                 onKeyDown={onTriggerKeyDown}
