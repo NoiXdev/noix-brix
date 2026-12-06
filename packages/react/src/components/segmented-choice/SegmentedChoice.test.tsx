@@ -205,10 +205,15 @@ describe('SegmentedChoice', () => {
             );
         });
 
-        it('jumps to the ends with Home and End', () => {
-            expect(choose('all', 'End', 'all').onValueChange).toHaveBeenCalledWith('customer');
+        it('jumps to the ends with Home and End, and moves focus there', () => {
+            // Each key starts on the far end, so a handler that did nothing could not pass.
+            const end = choose('shop', 'End', 'shop');
+            expect(end.onValueChange).toHaveBeenCalledWith('customer');
+            expect(document.activeElement).toBe(option(end.container, 'customer'));
             cleanup();
-            expect(choose('all', 'Home', 'all').onValueChange).toHaveBeenCalledWith('shop');
+            const home = choose('customer', 'Home', 'customer');
+            expect(home.onValueChange).toHaveBeenCalledWith('shop');
+            expect(document.activeElement).toBe(option(home.container, 'shop'));
         });
 
         it('lets Home and End skip a disabled end', () => {

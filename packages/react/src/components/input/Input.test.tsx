@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Input } from './Input';
@@ -55,6 +55,25 @@ describe('Input', () => {
         input.dispatchEvent(new Event('input', { bubbles: true }));
         expect(input.value).toBe('GraXvel 54');
         expect(input.selectionStart).toBe(4);
+    });
+
+    it('lets value win when it comes with a defaultValue', () => {
+        const { container } = render(<Input value="Gravel" defaultValue="Road" />);
+        expect(field(container).value).toBe('Gravel');
+    });
+
+    it('takes a numeric value and reports it as text', () => {
+        const onValueChange = vi.fn();
+        const { container } = render(<Input value={42} onValueChange={onValueChange} />);
+        expect(field(container).value).toBe('42');
+        fireEvent.change(field(container), { target: { value: '43' } });
+        expect(onValueChange).toHaveBeenCalledWith('43');
+    });
+
+    it('hands a ref to the input element', () => {
+        const ref = createRef<HTMLInputElement>();
+        const { container } = render(<Input ref={ref} />);
+        expect(ref.current).toBe(field(container));
     });
 
     it('still runs a consumer onChange as well', () => {
