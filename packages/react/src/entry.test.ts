@@ -95,6 +95,7 @@ describe('the root barrel', () => {
             'Tabs',
             'TextLimitCounter',
             'Textarea',
+            'ToastHost',
             'UPDATE_POLL_MS',
             'UiLabelsProvider',
             'UpdateNotice',

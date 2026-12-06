@@ -112,6 +112,12 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `reason` and `busy`, opens the warning two minutes before the end and the notice once it has
   ended, and calls `onStay`, `onLogout` and `onSignIn`. Neither dialog closes on Escape or a press
   outside, and the warning's focus starts on staying signed in.
+- `Toast`: `ToastHost`, the one toast stack of an app, top-right, newest on top, drawn in `body` above an
+  open dialog. Mount it once; the queue is `toast` from `@noix-dev/brix-core`. A success closes
+  after `duration` milliseconds (`null` keeps it) and waits while the pointer or focus is on it;
+  an error, and a success that carries a link, stay until closed. `successIcon`, `errorIcon` and
+  `closeIcon` replace the glyphs and `className` moves the viewport. A toast's link is a plain
+  anchor to `to`, since this package knows no router. A press on a toast does not close a dialog.
 - `Select`, with `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectItemText`,
   `SelectGroup`, `SelectLabel`, `SelectSeparator`, `SelectScrollUpButton` and
   `SelectScrollDownButton`: pick one option from a list that opens under the field. `value`,

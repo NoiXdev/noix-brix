@@ -50,6 +50,7 @@ export {
 } from './components/dialog';
 export type { DialogEdge, DialogSize } from './components/dialog';
 export { ConfirmDialog } from './components/confirm-dialog';
+export { ToastHost } from './components/toast';
 export { IdleTimer, SessionDialogs } from './components/session';
 export {
     Select,

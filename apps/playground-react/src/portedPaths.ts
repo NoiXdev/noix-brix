@@ -46,6 +46,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/table', family: 'table' },
     { path: '/tabs', family: 'tabs' },
     { path: '/textarea', family: 'textarea' },
+    { path: '/toast', family: 'toast' },
     { path: '/update-notice', family: 'update-notice' },
 ];
 

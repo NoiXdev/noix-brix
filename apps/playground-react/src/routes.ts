@@ -31,6 +31,7 @@ import { SwitchView } from './views/SwitchView';
 import { TableView } from './views/TableView';
 import { TabsView } from './views/TabsView';
 import { TextareaView } from './views/TextareaView';
+import { ToastView } from './views/ToastView';
 import { UpdateNoticeView } from './views/UpdateNoticeView';
 
 /**
@@ -89,5 +90,6 @@ export const routes: FamilyRoute[] = [
     { path: '/table', family: 'table', view: TableView },
     { path: '/tabs', family: 'tabs', view: TabsView },
     { path: '/textarea', family: 'textarea', view: TextareaView },
+    { path: '/toast', family: 'toast', view: ToastView },
     { path: '/update-notice', family: 'update-notice', view: UpdateNoticeView },
 ];
