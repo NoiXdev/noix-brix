@@ -4,6 +4,7 @@ import { type Component, defineComponent, h } from 'vue';
 import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
 import { provideUiLabels } from '../../labels';
 import DataTable from './DataTable.vue';
+import { PINNED_CELL_HOVER_WASH, PINNED_CELL_SELECTED_WASH } from './pinned';
 import SortableHead from './SortableHead.vue';
 import type { DataTableColumn, TableSort } from './types';
 
@@ -1108,6 +1109,309 @@ describe('DataTable', () => {
             for (const glyph of ['columns', 'chevron', 'search']) {
                 expect(document.querySelector(`[data-glyph="${glyph}"]`), glyph).not.toBeNull();
             }
+        });
+    });
+
+    /**
+     * `selectedKeys` puts a box column in front of the row: a box per row and one in the head
+     * for the page. Binding the prop is the switch, `[]` included; the list is the caller's, and
+     * the table never adds or removes a key whose row it does not draw or `selectable` refuses.
+     */
+    describe('row selection', () => {
+        interface Bike {
+            key: string | number;
+            name: string;
+            bay: string;
+        }
+
+        const bikes: Bike[] = [
+            { key: 'a', name: 'Tourer', bay: 'North' },
+            { key: 'b', name: 'Fixie', bay: 'North' },
+            { key: 'c', name: 'Cargo', bay: 'South' },
+        ];
+
+        const bikeColumns: DataTableColumn[] = [
+            { key: 'name', label: 'Bike' },
+            { key: 'bay', label: 'Bay' },
+        ];
+
+        interface SelectOptions {
+            selectedKeys?: (string | number)[];
+            selectable?: (row: Bike) => boolean;
+            rows?: Bike[];
+            withExpanded?: boolean;
+            withActions?: boolean;
+            rowActivatable?: boolean;
+            flush?: boolean;
+            groupByBay?: boolean;
+            collapsedGroups?: (string | number)[];
+        }
+
+        function mountSelecting(options: SelectOptions = {}) {
+            const slots: Record<string, unknown> = {
+                'cell:name': ({ row }: { row: Bike }) =>
+                    h('span', { 'data-testid': `name-${String(row.key)}` }, row.name),
+                'cell:bay': ({ row }: { row: Bike }) => h('span', row.bay),
+            };
+            if (options.withExpanded) {
+                slots.expanded = () => h('div');
+            }
+            if (options.withActions) {
+                slots.actions = () => h('span');
+            }
+            const props: Record<string, unknown> = {
+                columns: bikeColumns,
+                rows: options.rows ?? bikes,
+                rowKey: (row: unknown) => (row as Bike).key,
+                visibleKeys: ['name', 'bay'],
+                sort: null,
+                selectable: options.selectable as ((row: unknown) => boolean) | undefined,
+                rowActivatable: options.rowActivatable,
+                flush: options.flush,
+            };
+            // Left out rather than passed as `undefined`, so "unbound" is the caller's absence.
+            if ('selectedKeys' in options) {
+                props.selectedKeys = options.selectedKeys;
+            }
+            if (options.groupByBay) {
+                props.groupKey = (row: unknown) => (row as Bike).bay;
+                props.collapsedGroups = options.collapsedGroups ?? [];
+            }
+            const wrapper = mount(DataTable, { props: props as never, slots: slots as never });
+            mounted.push(wrapper);
+            return wrapper;
+        }
+
+        const head = (wrapper: VueWrapper) => wrapper.get('[data-testid="data-table-select-all"]');
+        const box = (wrapper: VueWrapper, key: string | number) =>
+            wrapper.get(`[data-testid="data-table-select-${key}"]`);
+        const lastSelection = (wrapper: VueWrapper) =>
+            wrapper.emitted<[(string | number)[]]>('update:selectedKeys')!.at(-1)![0];
+
+        it('draws no column when selectedKeys is not bound, and keeps the colspan', () => {
+            const wrapper = mountSelecting();
+
+            expect(wrapper.find('[data-testid="data-table-select-all"]').exists()).toBe(false);
+            expect(wrapper.find('[data-selection-cell]').exists()).toBe(false);
+            expect(wrapper.findAll('thead th')).toHaveLength(2);
+            expect(wrapper.findAll('tbody tr')[0]!.findAll('td')).toHaveLength(2);
+            expect(wrapper.get('tbody tr').attributes('data-state')).toBeUndefined();
+
+            const empty = mountSelecting({ rows: [] });
+            expect(empty.get('[data-testid="data-table-empty"] td').attributes('colspan')).toBe(
+                '2',
+            );
+        });
+
+        it('draws the column when bound to an empty list, and counts it in the colspan', () => {
+            const wrapper = mountSelecting({ selectedKeys: [] });
+
+            expect(wrapper.findAll('[data-testid="data-table-select-all"]')).toHaveLength(1);
+            expect(wrapper.findAll('[data-selection-cell]')).toHaveLength(3);
+            for (const bike of bikes) {
+                expect(box(wrapper, bike.key).attributes('role')).toBe('checkbox');
+            }
+
+            const empty = mountSelecting({ selectedKeys: [], rows: [] });
+            expect(empty.get('[data-testid="data-table-empty"] td').attributes('colspan')).toBe(
+                '3',
+            );
+        });
+
+        it('puts the box cell first, before the caret cell', () => {
+            const wrapper = mountSelecting({ selectedKeys: [], withExpanded: true });
+
+            const headCells = wrapper.findAll('thead th');
+            expect(headCells[0]!.find('[data-testid="data-table-select-all"]').exists()).toBe(true);
+            const cells = wrapper.get('[data-row-key="a"]').findAll('td');
+            expect(cells[0]!.attributes()).toHaveProperty('data-selection-cell');
+            expect(cells[1]!.find('[data-testid="data-table-expand-a"]').exists()).toBe(true);
+        });
+
+        it("asks to add a row's key at the end, or to remove it, keeping keys of other pages", async () => {
+            const adding = mountSelecting({ selectedKeys: ['x'] });
+            await box(adding, 'b').trigger('click');
+            expect(adding.emitted('update:selectedKeys')).toEqual([[['x', 'b']]]);
+
+            const removing = mountSelecting({ selectedKeys: ['x', 'b'] });
+            await box(removing, 'b').trigger('click');
+            expect(removing.emitted('update:selectedKeys')).toEqual([[['x']]]);
+        });
+
+        it('reads none, some and all of the page in the header box', () => {
+            expect(head(mountSelecting({ selectedKeys: [] })).attributes('aria-checked')).toBe(
+                'false',
+            );
+            expect(head(mountSelecting({ selectedKeys: ['b'] })).attributes('aria-checked')).toBe(
+                'mixed',
+            );
+            expect(
+                head(mountSelecting({ selectedKeys: ['a', 'b', 'c'] })).attributes('aria-checked'),
+            ).toBe('true');
+        });
+
+        it('adds the missing page keys from indeterminate, and removes them from checked', async () => {
+            const some = mountSelecting({ selectedKeys: ['x', 'b'] });
+            await head(some).trigger('click');
+            expect(lastSelection(some)).toEqual(['x', 'b', 'a', 'c']);
+
+            const all = mountSelecting({ selectedKeys: ['x', 'a', 'b', 'c'] });
+            await head(all).trigger('click');
+            expect(lastSelection(all)).toEqual(['x']);
+        });
+
+        describe('with a row selectable refuses', () => {
+            const notCargo = (row: Bike) => row.key !== 'c';
+
+            it("disables the refused row's box and leaves it out of the count", async () => {
+                const wrapper = mountSelecting({ selectedKeys: ['a', 'b'], selectable: notCargo });
+
+                expect(box(wrapper, 'c').attributes()).toHaveProperty('disabled');
+                expect(box(wrapper, 'a').attributes()).not.toHaveProperty('disabled');
+                expect(head(wrapper).attributes('aria-checked')).toBe('true');
+
+                const none = mountSelecting({ selectedKeys: [], selectable: notCargo });
+                await head(none).trigger('click');
+                expect(lastSelection(none)).toEqual(['a', 'b']);
+            });
+
+            it('draws a refused row already in the list checked, and never removes its key', async () => {
+                const wrapper = mountSelecting({
+                    selectedKeys: ['c', 'a', 'b'],
+                    selectable: notCargo,
+                });
+
+                expect(box(wrapper, 'c').attributes('aria-checked')).toBe('true');
+                expect(box(wrapper, 'c').attributes()).toHaveProperty('disabled');
+                await head(wrapper).trigger('click');
+                expect(lastSelection(wrapper)).toEqual(['c']);
+            });
+        });
+
+        it('disables the header box, unchecked, when there is no key to pick', () => {
+            const refused = mountSelecting({ selectedKeys: ['a'], selectable: () => false });
+            expect(head(refused).attributes()).toHaveProperty('disabled');
+            expect(head(refused).attributes('aria-checked')).toBe('false');
+
+            const empty = mountSelecting({ selectedKeys: ['a'], rows: [] });
+            expect(head(empty).attributes()).toHaveProperty('disabled');
+            expect(head(empty).attributes('aria-checked')).toBe('false');
+        });
+
+        it('does not count the rows of a folded group, and keeps their keys', async () => {
+            const wrapper = mountSelecting({
+                selectedKeys: ['c', 'a', 'b'],
+                groupByBay: true,
+                collapsedGroups: ['South'],
+            });
+
+            // Only the drawn rows, `a` and `b`, are this page; both are chosen.
+            expect(head(wrapper).attributes('aria-checked')).toBe('true');
+            await head(wrapper).trigger('click');
+            expect(lastSelection(wrapper)).toEqual(['c']);
+
+            const none = mountSelecting({
+                selectedKeys: [],
+                groupByBay: true,
+                collapsedGroups: ['South'],
+            });
+            await head(none).trigger('click');
+            expect(lastSelection(none)).toEqual(['a', 'b']);
+        });
+
+        it('marks a chosen row selected, with the half wash, and an unchosen row not at all', () => {
+            const wrapper = mountSelecting({ selectedKeys: ['a'] });
+            const chosen = wrapper.get('[data-row-key="a"]');
+
+            expect(chosen.attributes('data-state')).toBe('selected');
+            expect(wrapper.get('[data-row-key="b"]').attributes('data-state')).toBeUndefined();
+            // The half wash replaces `TableRow`'s full one rather than sitting beside it.
+            expect(chosen.classes()).toContain('data-[state=selected]:bg-muted/50');
+            expect(chosen.classes()).not.toContain('data-[state=selected]:bg-muted');
+        });
+
+        it("gives a flush table's pinned actions cell the chosen row's wash", () => {
+            const wrapper = mountSelecting({ selectedKeys: [], flush: true, withActions: true });
+
+            expect(wrapper.get('[data-actions-cell]').classes()).toEqual(
+                expect.arrayContaining(
+                    [PINNED_CELL_HOVER_WASH, PINNED_CELL_SELECTED_WASH].flatMap((s) =>
+                        s.split(' '),
+                    ),
+                ),
+            );
+        });
+
+        it("does not activate the row on a press in the box's own cell", async () => {
+            const wrapper = mountSelecting({ selectedKeys: [], rowActivatable: true });
+
+            await wrapper.get('[data-row-key="a"] [data-selection-cell]').trigger('click');
+            await box(wrapper, 'a').trigger('click');
+            expect(wrapper.emitted('rowActivate')).toBeUndefined();
+
+            await wrapper.get('[data-testid="name-a"]').trigger('click');
+            expect(wrapper.emitted('rowActivate')).toEqual([[bikes[0]]]);
+        });
+
+        it('takes 0 and the empty string as keys', async () => {
+            const odd: Bike[] = [
+                { key: 0, name: 'Tandem', bay: 'North' },
+                { key: '', name: 'Unicycle', bay: 'North' },
+            ];
+
+            const zero = mountSelecting({ selectedKeys: [], rows: odd });
+            await box(zero, 0).trigger('click');
+            expect(lastSelection(zero)).toEqual([0]);
+
+            const blank = mountSelecting({ selectedKeys: [0], rows: odd });
+            await box(blank, '').trigger('click');
+            expect(lastSelection(blank)).toEqual([0, '']);
+        });
+
+        describe('wording', () => {
+            it('names both boxes from the contract when nothing is provided', () => {
+                const wrapper = mountSelecting({ selectedKeys: [] });
+
+                expect(head(wrapper).attributes('aria-label')).toBe(
+                    DEFAULT_UI_LABELS.tableSelectAllRows,
+                );
+                expect(head(wrapper).attributes('aria-label')).toBe('Select all rows on this page');
+                expect(box(wrapper, 'a').attributes('aria-label')).toBe('Select row');
+            });
+
+            // German values, as the appearance picker's suite uses: a value in another language
+            // is the one kind that cannot match the English default by coincidence, so the
+            // assertion proves the provided catalogue is read.
+            it('takes both names from a provided catalogue', () => {
+                const Host = defineComponent({
+                    setup() {
+                        provideUiLabels({
+                            tableSelectRow: 'Zeile auswählen',
+                            tableSelectAllRows: 'Alle Zeilen dieser Seite auswählen',
+                        });
+                        return () =>
+                            h(
+                                DataTable as Component,
+                                {
+                                    columns: bikeColumns,
+                                    rows: bikes,
+                                    rowKey: (row: unknown) => (row as Bike).key,
+                                    visibleKeys: ['name'],
+                                    sort: null,
+                                    selectedKeys: [],
+                                },
+                                { 'cell:name': ({ row }: { row: Bike }) => h('b', row.name) },
+                            );
+                    },
+                });
+                const wrapper = mount(Host);
+                mounted.push(wrapper);
+
+                expect(head(wrapper).attributes('aria-label')).toBe(
+                    'Alle Zeilen dieser Seite auswählen',
+                );
+                expect(box(wrapper, 'b').attributes('aria-label')).toBe('Zeile auswählen');
+            });
         });
     });
 });

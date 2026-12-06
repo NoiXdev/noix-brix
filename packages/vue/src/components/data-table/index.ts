@@ -14,5 +14,12 @@ export { default as TableLoadingRow } from './TableLoadingRow.vue';
 export { default as TableProgressRow } from './TableProgressRow.vue';
 export { nextSort } from './sort';
 export { isRowActivationTarget } from './rowActivation';
-export { PINNED_CELL, PINNED_CELL_WASH, PINNED_CELL_HOVER_WASH } from './pinned';
+export {
+    PINNED_CELL,
+    PINNED_CELL_WASH,
+    PINNED_CELL_HOVER_WASH,
+    PINNED_CELL_SELECTED_WASH,
+} from './pinned';
+export { headSelection, withPageSelected, withRowSelected } from './selection';
+export type { SelectionKey } from './selection';
 export type { DataTableColumn, DataTableSortChoice, TableSort } from './types';

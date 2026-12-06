@@ -10,7 +10,7 @@
 # It opens every door the four `exports` maps declare, which is what "the public surface"
 # means when a package ships source:
 #   @noix-dev/brix-vue                           the component barrel (a Button, a Badge, a Dialog, a TimePicker,
-#                                        and all ten of the data table's parts, each imported and used once)
+#                                        and fourteen of the data table's parts, each imported and used once)
 #   @noix-dev/brix-vue/date-picker              the three date families, one subpath each: the doors that
 #   @noix-dev/brix-vue/date-range-picker        carry `@internationalized/date` (ADR 0014)
 #   @noix-dev/brix-vue/date-time-picker
@@ -239,6 +239,7 @@ import {
     ExpandCaret,
     PINNED_CELL,
     PINNED_CELL_HOVER_WASH,
+    PINNED_CELL_SELECTED_WASH,
     PINNED_CELL_WASH,
     SearchSelect,
     SortableHead,
@@ -247,8 +248,11 @@ import {
     TableLoadingRow,
     TableProgressRow,
     TimePicker,
+    headSelection,
     isRowActivationTarget,
     nextSort,
+    withPageSelected,
+    withRowSelected,
 } from '@noix-dev/brix-vue';
 // The three date families, through their own subpaths: the one place the proof opens ADR 0014's
 // doors. `@internationalized/date` is installed in this application (it is a declared
@@ -343,12 +347,12 @@ createApp({
                 ],
             }),
             h('span', SYNTAX_ROLES.length),
-            // The data table's parts (ADR 0022), all ten, through the root barrel with no
+            // The data table's parts (ADR 0022), all fourteen, through the root barrel with no
             // subpath, and used in a table built by hand, which is what they are published for.
-            // A NAMED IMPORT is the real check: the bundler fails the build on a name the
-            // package does not export, so each of the ten is imported above and used once here,
-            // where a bundler cannot drop it before resolving it. `DataTable` itself is not
-            // imported: the proof asks whether the parts are in the barrel on their own.
+            // A NAMED IMPORT is the real check: the bundler fails the build on a name the package
+            // does not export, so each one is imported above and used once here, where a bundler
+            // cannot drop it before resolving it. `DataTable` itself is not imported:
+            // the proof asks whether the parts are in the barrel on their own.
             h(ColumnMenu, { columns: [], visibleKeys: [] }),
             h('table', [
                 h('thead', [
@@ -361,10 +365,13 @@ createApp({
                 h('tbody', [
                     h(TableLoadingRow, { colspan: 1 }),
                     h('tr', [
-                        h('td', { class: [PINNED_CELL, PINNED_CELL_HOVER_WASH] }, [
+                        h('td', { 'data-selection-cell': '' }, headSelection(['tag'], []).disabled ? 'off' : 'on'),
+                        h('td', { class: [PINNED_CELL, PINNED_CELL_HOVER_WASH, PINNED_CELL_SELECTED_WASH] }, [
                             h(ExpandCaret, { expanded: false, 'aria-label': 'Expand group' }),
                             nextSort(null, 'tag')?.direction,
                             typeof isRowActivationTarget,
+                            withRowSelected([], 'tag', true).length,
+                            withPageSelected([], ['tag'], true).length,
                         ]),
                     ]),
                 ]),

@@ -10,9 +10,9 @@
 // is needed on the row. `DataTable` applies them only when it is `flush`; a hand-built table applies them whenever it
 // wants a pinned cell.
 //
-// The three are meant to be used as a pair per cell, never alone: a head cell takes
-// `PINNED_CELL` and `PINNED_CELL_WASH`; a body cell takes `PINNED_CELL` and
-// `PINNED_CELL_HOVER_WASH`.
+// They are meant to be used together per cell, never alone: a head cell takes `PINNED_CELL`
+// and `PINNED_CELL_WASH`; a body cell takes `PINNED_CELL` and `PINNED_CELL_HOVER_WASH`, and
+// `PINNED_CELL_SELECTED_WASH` as well in a table whose rows can be chosen.
 //
 // There is no lift for an open menu: the menus of this package are portalled to the document
 // body, so one opened from a pinned cell is never inside it and sits above the table whatever
@@ -40,3 +40,13 @@ export const PINNED_CELL_WASH = 'bg-[color-mix(in_oklab,var(--muted)_50%,var(--c
  */
 export const PINNED_CELL_HOVER_WASH =
     '[tr:hover>&]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]';
+
+/**
+ * A pinned BODY cell's fill while its row is chosen: the same mix again, so the pinned cell takes
+ * the chosen row's wash instead of staying card-coloured beside it. Selects
+ * `tr[data-state=selected] > cell`, which is the state `DataTable` writes on a chosen row and
+ * answers with `bg-muted/50`: the half wash rather than `TableRow`'s full `bg-muted`, because
+ * `--muted-foreground` on full `--muted` reads 4.34 in kingfisher light, under 4.5.
+ */
+export const PINNED_CELL_SELECTED_WASH =
+    '[tr[data-state=selected]>&]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]';

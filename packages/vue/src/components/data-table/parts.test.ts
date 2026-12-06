@@ -8,18 +8,24 @@ import {
     ExpandCaret,
     PINNED_CELL,
     PINNED_CELL_HOVER_WASH,
+    PINNED_CELL_SELECTED_WASH,
     PINNED_CELL_WASH,
     SortableHead,
     TableLoadingRow,
     TableProgressRow,
     defaultVisibleKeys,
+    headSelection,
     isRowActivationTarget,
     nextSort,
+    withPageSelected,
+    withRowSelected,
     type DataTableColumn,
+    type SelectionKey,
     type TableSort,
 } from '../../index';
 import * as door from './index';
-import { Table, TableBody, TableCell, TableHeader, TableRow } from '../table';
+import { Checkbox } from '../checkbox';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../table';
 
 // The parts `DataTable` is built from are public (ADR 0022), and everything below is what that
 // promises: each one works in a table that is NOT a `DataTable`, built by hand from the table
@@ -33,16 +39,20 @@ const NAMES = [
     'ExpandCaret',
     'PINNED_CELL',
     'PINNED_CELL_HOVER_WASH',
+    'PINNED_CELL_SELECTED_WASH',
     'PINNED_CELL_WASH',
     'SortableHead',
     'TableLoadingRow',
     'TableProgressRow',
+    'headSelection',
     'isRowActivationTarget',
     'nextSort',
+    'withPageSelected',
+    'withRowSelected',
 ];
 
 describe('the public surface', () => {
-    it('lets the ten parts out of the family door, with the two it already had', () => {
+    it('lets the fourteen parts out of the family door, with the two it already had', () => {
         expect(Object.keys(door).sort()).toEqual(
             ['DataTable', 'defaultVisibleKeys', ...NAMES].sort(),
         );
@@ -163,6 +173,10 @@ describe('ExpandCaret and isRowActivationTarget, in a row built by hand', () => 
                                     },
                                 },
                                 () => [
+                                    h(TableCell, {
+                                        'data-testid': 'box-cell',
+                                        'data-selection-cell': '',
+                                    }),
                                     h(TableCell, { 'data-testid': 'plain' }, () => 'Ada'),
                                     h(TableCell, { 'data-actions-cell': '' }, () =>
                                         h('span', { 'data-testid': 'in-actions' }, '⋮'),
@@ -196,6 +210,90 @@ describe('ExpandCaret and isRowActivationTarget, in a row built by hand', () => 
         await wrapper.get('[data-testid="in-actions"]').trigger('click');
         expect(activations).toBe(1);
     });
+
+    it('does not activate the row on a press in a cell marked as the selection cell', async () => {
+        let activations = 0;
+        const wrapper = build(
+            () => activations++,
+            () => {},
+        );
+        // The cell itself, beside where its box would be: a near miss meant for the box.
+        await wrapper.get('[data-testid="box-cell"]').trigger('click');
+        expect(activations).toBe(0);
+    });
+});
+
+describe('the selection arithmetic, driving boxes in a table built by hand', () => {
+    it('keeps a foreign key in place, appends the page in row order, and removes only the page', async () => {
+        const drawn = ref<SelectionKey[]>(['a', 'b', 'c']);
+        // `x` is the key of no drawn row: another page's, say.
+        const selected = ref<SelectionKey[]>(['x']);
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () => {
+                    const head = headSelection(drawn.value, selected.value);
+                    return h(Table, null, () => [
+                        h(TableHeader, null, () =>
+                            h(TableRow, null, () =>
+                                h(TableHead, null, () =>
+                                    h(Checkbox, {
+                                        'data-testid': 'head-box',
+                                        modelValue: head.checked,
+                                        disabled: head.disabled,
+                                        'onUpdate:modelValue': (on: boolean) =>
+                                            (selected.value = withPageSelected(
+                                                selected.value,
+                                                drawn.value,
+                                                on,
+                                            )),
+                                    }),
+                                ),
+                            ),
+                        ),
+                        h(TableBody, null, () =>
+                            drawn.value.map((key) =>
+                                h(TableRow, { key }, () =>
+                                    h(TableCell, { 'data-selection-cell': '' }, () =>
+                                        h(Checkbox, {
+                                            'data-testid': `box-${key}`,
+                                            modelValue: selected.value.includes(key),
+                                            'onUpdate:modelValue': (on: boolean) =>
+                                                (selected.value = withRowSelected(
+                                                    selected.value,
+                                                    key,
+                                                    on,
+                                                )),
+                                        }),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ]);
+                },
+            }),
+        );
+        const headBox = () => wrapper.get('[data-testid="head-box"]');
+
+        expect(headBox().attributes('aria-checked')).toBe('false');
+        await wrapper.get('[data-testid="box-b"]').trigger('click');
+        expect(selected.value).toEqual(['x', 'b']);
+        expect(headBox().attributes('aria-checked')).toBe('mixed');
+
+        await headBox().trigger('click');
+        expect(selected.value).toEqual(['x', 'b', 'a', 'c']);
+        expect(headBox().attributes('aria-checked')).toBe('true');
+
+        await headBox().trigger('click');
+        expect(selected.value).toEqual(['x']);
+
+        // An empty page has no key to pick: the head box is disabled and unchecked.
+        drawn.value = [];
+        selected.value = ['x', 'a'];
+        await flushPromises();
+        expect(headBox().attributes()).toHaveProperty('disabled');
+        expect(headBox().attributes('aria-checked')).toBe('false');
+        wrapper.unmount();
+    });
 });
 
 describe('the pinned-cell strings, on a cell built by hand', () => {
@@ -218,10 +316,11 @@ describe('the pinned-cell strings, on a cell built by hand', () => {
         expect(classes).toContain('bg-card');
     });
 
-    it('paint one colour: the header wash and the hover wash are the same mix', () => {
+    it('paint one colour: the header, hover and selected washes are the same mix', () => {
         const mix = 'color-mix(in_oklab,var(--muted)_50%,var(--card))';
         expect(PINNED_CELL_WASH).toBe(`bg-[${mix}]`);
         expect(PINNED_CELL_HOVER_WASH).toBe(`[tr:hover>&]:bg-[${mix}]`);
+        expect(PINNED_CELL_SELECTED_WASH).toBe(`[tr[data-state=selected]>&]:bg-[${mix}]`);
     });
 });
 

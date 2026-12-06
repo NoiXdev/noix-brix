@@ -2,6 +2,7 @@
 import { useUiLabels } from '../../labels';
 import { computed, type FunctionalComponent, h } from 'vue';
 import { cn } from '../../lib/cn';
+import { Checkbox } from '../checkbox';
 import {
     Table,
     TableBody,
@@ -14,8 +15,14 @@ import {
 import ColumnMenu from './ColumnMenu.vue';
 import ExpandCaret from './ExpandCaret.vue';
 import { defaultVisibleKeys } from './columns';
-import { PINNED_CELL, PINNED_CELL_HOVER_WASH, PINNED_CELL_WASH } from './pinned';
+import {
+    PINNED_CELL,
+    PINNED_CELL_HOVER_WASH,
+    PINNED_CELL_SELECTED_WASH,
+    PINNED_CELL_WASH,
+} from './pinned';
 import { isRowActivationTarget } from './rowActivation';
+import { headSelection, type SelectionKey, withPageSelected, withRowSelected } from './selection';
 import { nextSort } from './sort';
 import SortableHead from './SortableHead.vue';
 import TableLoadingRow from './TableLoadingRow.vue';
@@ -23,17 +30,27 @@ import TableProgressRow from './TableProgressRow.vue';
 import type { DataTableColumn, TableSort } from './types';
 
 /**
- * A table that sorts, hides and shows columns, activates rows, opens a panel under a row,
- * folds rows under group headers, and pins a trailing actions cell against the right edge
- * while wide columns scroll. It composes the `table` primitives and the parts published beside
- * it (ADR 0022: `SortableHead`, `ExpandCaret`, `ColumnMenu`, `TableLoadingRow`,
- * `TableProgressRow`, `nextSort`, `isRowActivationTarget` and the pinned-cell strings), keeps
- * nothing private beneath them, and draws nothing they already draw: the empty and the
- * first-load state are `TableEmpty`, and `aria-busy` is the `Table`'s own.
+ * A table that sorts, hides and shows columns, activates rows, picks rows, opens a panel under
+ * a row, folds rows under group headers, and pins a trailing actions cell against the right edge
+ * while wide columns scroll. It composes the `table` primitives, `Checkbox` and the parts
+ * published beside it (ADR 0022: `SortableHead`, `ExpandCaret`, `ColumnMenu`, `TableLoadingRow`,
+ * `TableProgressRow`, `nextSort`, `isRowActivationTarget`, the selection arithmetic and the
+ * pinned-cell strings), keeps nothing private beneath them, and draws nothing they already draw:
+ * the empty and the first-load state are `TableEmpty`, and `aria-busy` is the `Table`'s own.
  *
  * WHAT THE CALLER OWNS. Everything that changes is the caller's: `visibleKeys`, `sort`,
- * `expandedKeys` and `collapsedGroups` come in as props and go out as `update:*` events; the
- * table asks for a change and draws what it is given back.
+ * `expandedKeys`, `collapsedGroups` and `selectedKeys` come in as props and go out as `update:*`
+ * events; the table asks for a change and draws what it is given back.
+ *
+ * SELECTION. Binding `selectedKeys` is the column's switch: bound, `[]` included, a box leads
+ * every row and one leads the head; unbound, the table draws, spans and emits exactly what it
+ * did without it, which is why the prop has no default. The header box works on the PAGE KEYS,
+ * the keys of the rows that are drawn (a row under a folded group is not) and that `selectable`
+ * allows. Every other key in the list — another page's, a folded row's, a refused row's — is
+ * never added and never removed: the table cannot see that row, so it does not decide about it.
+ * A refused row whose key is in the list draws its box checked and disabled, because the list
+ * says it is chosen and the table does not contradict what it was given. The arithmetic is
+ * `selection.ts`, published, so a table built by hand picks by the same rules.
  *
  * EVERY COLUMN HIDDEN. `visibleKeys` is the caller's, so it can name nothing that exists (a
  * stored preference outliving a column). The column menu never offers that state, but the
@@ -42,8 +59,10 @@ import type { DataTableColumn, TableSort } from './types';
  * draws the empty state across what is left — so the way back is still on screen.
  *
  * WORDING comes from the label contract (`tableEmpty`, `tableLoading`, `tableExpandRow`,
- * `tableCollapseRow`, `tableExpandGroup`, `tableCollapseGroup`, `tableActions`, and the column
- * menu's and the sort menu's). `emptyText` and `loadingText` beat it for one call site.
+ * `tableCollapseRow`, `tableExpandGroup`, `tableCollapseGroup`, `tableActions`, `tableSelectRow`,
+ * `tableSelectAllRows`, and the column menu's and the sort menu's). `emptyText` and
+ * `loadingText` beat it for one call site. The boxes' checked state is their own
+ * `aria-checked`, so one name per box is enough.
  *
  * THE GLYPHS are slots (ADR 0013): `expand-icon` for every row caret and group caret, and
  * `columns-icon`, `chevron-icon` and `search-icon` for the column menu.
@@ -82,6 +101,12 @@ const props = withDefaults(
         // Group keys whose rows are hidden under their header. Owned by the caller, like
         // `expandedKeys`.
         collapsedGroups?: (string | number)[];
+        // Row keys that are chosen. Owned by the caller, like `expandedKeys`, with one
+        // difference: binding it at all is what draws the box column, so it has no default and
+        // an absent prop stays `undefined`.
+        selectedKeys?: (string | number)[];
+        // Whether a row may be picked. Unset, every row may. A refused row draws a disabled box.
+        selectable?: (row: T) => boolean;
     }>(),
     {
         loading: false,
@@ -92,6 +117,9 @@ const props = withDefaults(
         flush: false,
         groupKey: undefined,
         collapsedGroups: () => [],
+        // No default: `undefined` is the switch that leaves the box column out.
+        selectedKeys: undefined,
+        selectable: undefined,
     },
 );
 
@@ -101,6 +129,7 @@ const emit = defineEmits<{
     (e: 'rowActivate', row: T): void;
     (e: 'update:expandedKeys', keys: (string | number)[]): void;
     (e: 'update:collapsedGroups', keys: (string | number)[]): void;
+    (e: 'update:selectedKeys', keys: (string | number)[]): void;
 }>();
 
 // One `cell:<key>` slot per column renders that column's cell body; `actions` renders the
@@ -144,6 +173,8 @@ const emptyLabel = computed(() => props.emptyText ?? labels.value.tableEmpty);
 
 const hasActions = computed(() => slots.actions !== undefined);
 const hasExpansion = computed(() => slots.expanded !== undefined);
+// Bound at all, `[]` included: the switch for the box column.
+const hasSelection = computed(() => props.selectedKeys !== undefined);
 
 const expanded = computed(() => new Set(props.expandedKeys));
 
@@ -231,12 +262,56 @@ const visibleColumns = computed(() => {
 const colspan = computed(() =>
     Math.max(
         1,
-        visibleColumns.value.length + (hasActions.value ? 1 : 0) + (hasExpansion.value ? 1 : 0),
+        visibleColumns.value.length +
+            (hasActions.value ? 1 : 0) +
+            (hasExpansion.value ? 1 : 0) +
+            (hasSelection.value ? 1 : 0),
     ),
 );
 
 // No column to draw means no row to draw: a row of no cells is nothing, not a record.
 const showsRows = computed(() => props.rows.length > 0 && visibleColumns.value.length > 0);
+
+const chosen = computed(() => new Set(props.selectedKeys));
+
+function isChosen(row: T): boolean {
+    return chosen.value.has(props.rowKey(row));
+}
+
+function isSelectable(row: T): boolean {
+    return props.selectable === undefined || props.selectable(row);
+}
+
+// The keys the header box works on: the rows the body draws, not those under a folded group,
+// and only the rows `selectable` allows. With no row drawn (loading, empty, every column
+// hidden) there are none, and the header box is disabled.
+const pageKeys = computed<SelectionKey[]>(() => {
+    if (!hasSelection.value || !showsRows.value) {
+        return [];
+    }
+    return sections.value
+        .filter((section) => section.key === null || !collapsed.value.has(section.key))
+        .flatMap((section) => section.rows)
+        .filter(isSelectable)
+        .map((row) => props.rowKey(row));
+});
+
+// A chosen row's wash is the row's own hover wash, and it narrows `TableRow`'s full
+// `data-[state=selected]:bg-muted` (`cn` keeps the later of the two): `--muted-foreground` on
+// full `--muted` reads 4.34 in kingfisher light, under 4.5, and on the half wash over a card
+// 4.53 / 6.36 / 5.37 / 6.70 / 5.33 / 7.07 (kingfisher, graphite, noix; light then dark), measured
+// with `packages/tokens/src/contrast.ts`.
+const SELECTED_ROW_WASH = 'data-[state=selected]:bg-muted/50';
+
+const head = computed(() => headSelection(pageKeys.value, props.selectedKeys ?? []));
+
+function selectRow(row: T, on: boolean): void {
+    emit('update:selectedKeys', withRowSelected(props.selectedKeys ?? [], props.rowKey(row), on));
+}
+
+function selectPage(on: boolean): void {
+    emit('update:selectedKeys', withPageSelected(props.selectedKeys ?? [], pageKeys.value, on));
+}
 
 function cycleSort(key: string): void {
     emit('update:sort', nextSort(props.sort, key));
@@ -308,6 +383,15 @@ const BoundColumnMenu: FunctionalComponent = () =>
         >
             <TableHeader>
                 <TableRow :class="cn(flush && 'bg-muted/50 hover:bg-muted/50')">
+                    <TableHead v-if="hasSelection" class="w-px">
+                        <Checkbox
+                            data-testid="data-table-select-all"
+                            :aria-label="labels.tableSelectAllRows"
+                            :model-value="head.checked"
+                            :disabled="head.disabled"
+                            @update:model-value="selectPage"
+                        />
+                    </TableHead>
                     <TableHead v-if="hasExpansion" class="w-px">
                         <span class="sr-only">{{ labels.tableExpandRow }}</span>
                     </TableHead>
@@ -384,14 +468,27 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                 <TableRow
                                     data-testid="data-table-row"
                                     :data-row-key="rowKey(row)"
+                                    :data-state="
+                                        hasSelection && isChosen(row) ? 'selected' : undefined
+                                    "
                                     :class="
                                         cn(
                                             rowActivatable && 'cursor-pointer',
                                             hasExpansion && isExpanded(row) && 'border-b-0',
+                                            hasSelection && SELECTED_ROW_WASH,
                                         )
                                     "
                                     @click="onRowClick($event, row)"
                                 >
+                                    <TableCell v-if="hasSelection" class="w-px" data-selection-cell>
+                                        <Checkbox
+                                            :data-testid="`data-table-select-${rowKey(row)}`"
+                                            :aria-label="labels.tableSelectRow"
+                                            :model-value="isChosen(row)"
+                                            :disabled="!isSelectable(row)"
+                                            @update:model-value="(on) => selectRow(row, on)"
+                                        />
+                                    </TableCell>
                                     <TableCell v-if="hasExpansion" class="w-px pr-0">
                                         <ExpandCaret
                                             :data-testid="`data-table-expand-${rowKey(row)}`"
@@ -424,6 +521,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                             cn(
                                                 'text-right',
                                                 flush && [PINNED_CELL, PINNED_CELL_HOVER_WASH],
+                                                flush && hasSelection && PINNED_CELL_SELECTED_WASH,
                                             )
                                         "
                                         data-actions-cell
