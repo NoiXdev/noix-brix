@@ -4,6 +4,7 @@ import { ButtonView } from './views/ButtonView';
 import { BuildStampView } from './views/BuildStampView';
 import { CardView } from './views/CardView';
 import { ComboboxView } from './views/ComboboxView';
+import { ContainersView } from './views/ContainersView';
 import { FilePreviewView } from './views/FilePreviewView';
 import { FormFieldView } from './views/FormFieldView';
 import { InputView } from './views/InputView';
@@ -39,6 +40,7 @@ export const routes: FamilyRoute[] = [
     { path: '/build-stamp', family: 'build-stamp', view: BuildStampView },
     { path: '/card', family: 'card', view: CardView },
     { path: '/combobox', family: 'combobox', view: ComboboxView },
+    { path: '/containers', family: 'containers', view: ContainersView },
     { path: '/file-preview', family: 'file-preview', view: FilePreviewView },
     { path: '/form-field', family: 'form-field', view: FormFieldView },
     { path: '/input', family: 'input', view: InputView },

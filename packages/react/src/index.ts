@@ -40,3 +40,12 @@ export type { SearchSelectOption } from './components/search-select';
 export { BuildStamp } from './components/build-stamp';
 export { RecordAvatar } from './components/record-avatar';
 export { FilePreview } from './components/file-preview';
+export {
+    Box,
+    Section,
+    SectionAction,
+    SectionContent,
+    SectionDescription,
+    SectionHeader,
+    SectionTitle,
+} from './components/containers';

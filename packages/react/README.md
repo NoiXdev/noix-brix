@@ -87,3 +87,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
 - `FilePreview`: the thumbnail of an uploaded file. It renders nothing without `hasFile`, shows a
   pending frame (words from `label`) while `previewUrl` is null or the picture fails to load, and
   tries again when `previewUrl` changes. `round` draws the circular form.
+- `Containers`: `Box` and `Section` with its parts (`SectionHeader`, `SectionTitle`,
+  `SectionDescription`, `SectionAction`, `SectionContent`), two surfaces beside `Card`. A `Section`
+  is a header over a content region; `accent` names an accent set for its subtree and draws a bar
+  on the header, which must be a direct child. A `Box` is a border, a radius, padding and the page
+  surface, with no head.
