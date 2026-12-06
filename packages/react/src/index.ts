@@ -30,3 +30,5 @@ export {
     textLimitState,
 } from './components/textarea';
 export type { TextLimitState } from './components/textarea';
+export { SegmentedChoice } from './components/segmented-choice';
+export type { SegmentedOption } from './components/segmented-choice';

@@ -22,6 +22,7 @@ describe('the root barrel', () => {
             'Keycap',
             'Label',
             'LimitedTextarea',
+            'SegmentedChoice',
             'TextLimitCounter',
             'Textarea',
             'UiLabelsProvider',

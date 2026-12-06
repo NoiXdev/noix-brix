@@ -6,6 +6,7 @@ import { FormFieldView } from './views/FormFieldView';
 import { InputView } from './views/InputView';
 import { KeycapView } from './views/KeycapView';
 import { LabelView } from './views/LabelView';
+import { SegmentedChoiceView } from './views/SegmentedChoiceView';
 import { TextareaView } from './views/TextareaView';
 
 /**
@@ -33,5 +34,6 @@ export const routes: FamilyRoute[] = [
     { path: '/input', family: 'input', view: InputView },
     { path: '/keycap', family: 'keycap', view: KeycapView },
     { path: '/label', family: 'label', view: LabelView },
+    { path: '/segmented-choice', family: 'segmented-choice', view: SegmentedChoiceView },
     { path: '/textarea', family: 'textarea', view: TextareaView },
 ];
