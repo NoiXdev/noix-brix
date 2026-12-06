@@ -1,5 +1,4 @@
-import { useId } from 'react';
-import { Button, Keycap } from '@noix-dev/brix-react';
+import { Button, FormField, Input, Keycap } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
@@ -10,17 +9,7 @@ const shortcuts: { label: string; keys: string[] }[] = [
     { label: 'Send the quote', keys: ['⌘', '⇧', '↵'] },
 ];
 
-// The same arrangement as the Vue page, with the families that are not ported yet as plain markup
-// carrying the Vue families' own class strings. Swap in `FormField` and `Input` as each lands.
-const INPUT =
-    'dark:bg-input/30 border-muted-foreground focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive disabled:bg-input/50 dark:disabled:bg-input/80 h-8 rounded-lg border bg-transparent px-2.5 py-1 text-base transition-colors file:h-6 file:text-sm file:font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 md:text-sm w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50';
-const LABEL =
-    'gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed';
-
 export function KeycapView() {
-    const fieldId = useId();
-    const noteId = `${fieldId}-note`;
-
     return (
         <FamilyPage
             family="keycap"
@@ -71,24 +60,19 @@ export function KeycapView() {
                       beside it."
                 >
                     <div className="grid max-w-md gap-3">
-                        <div data-slot="form-field" className="grid gap-1.5">
-                            <label data-slot="label" htmlFor={fieldId} className={LABEL}>
-                                Search the jobs
-                            </label>
-                            <input
-                                id={fieldId}
-                                data-slot="input"
-                                defaultValue=""
-                                aria-describedby={noteId}
-                                className={INPUT}
-                            />
-                            <div id={noteId}>
+                        <FormField
+                            label="Search the jobs"
+                            note={
                                 <span className="inline-flex items-center gap-1.5">
                                     Focus this field from anywhere with{' '}
                                     <Keycap keys={['Ctrl', 'K']} />
                                 </span>
-                            </div>
-                        </div>
+                            }
+                        >
+                            {({ id, describedBy }) => (
+                                <Input id={id} defaultValue="" aria-describedby={describedBy} />
+                            )}
+                        </FormField>
                         <div className="flex items-center gap-2">
                             <Button className="gap-2">
                                 Save <Keycap keys={['Ctrl', 'S']} />

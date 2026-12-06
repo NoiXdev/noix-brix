@@ -24,4 +24,16 @@ describe('the card page', () => {
         );
         expect(sizes.filter((size) => size === '3xl')).toHaveLength(2);
     });
+
+    it('draws its field with the ported form field and input', () => {
+        const { container } = render(<CardView />);
+
+        const field = Array.from(container.querySelectorAll('[data-slot="form-field"]')).find(
+            (el) => el.querySelector('[data-slot="label"]')?.textContent === 'Bike',
+        );
+        expect(field).toBeDefined();
+        const input = field!.querySelector<HTMLInputElement>('input[data-slot="input"]')!;
+        expect(input).not.toBeNull();
+        expect(field!.querySelector('label')!.htmlFor).toBe(input.id);
+    });
 });

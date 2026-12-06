@@ -5,6 +5,8 @@ import {
     CardContent,
     CardHeader,
     CardTitle,
+    FormField,
+    Input,
     type Tone,
 } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
@@ -35,9 +37,6 @@ function shelfLabel(inStock: number, reorderAt: number): string {
 
 const DOT = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
 
-// The Vue page draws a form field, an input and two buttons around the badge. The form field
-// and the input are not ported yet, so they are plain markup carrying the same roles; they are
-// replaced by the components as each lands.
 export function BadgeView() {
     return (
         <FamilyPage
@@ -124,19 +123,22 @@ export function BadgeView() {
                       the field it describes."
                 >
                     <div className="grid max-w-md gap-3">
-                        <div className="grid gap-1.5">
-                            <label htmlFor="badge-job" className="text-sm font-medium">
-                                Job
-                            </label>
-                            <input
-                                id="badge-job"
-                                defaultValue="W-1054"
-                                className="border-muted-foreground bg-background h-9 rounded-md border px-3 text-sm"
-                            />
-                            <span>
-                                <Badge tone="teal">In the workshop</Badge>
-                            </span>
-                        </div>
+                        <FormField
+                            label="Job"
+                            note={
+                                <span>
+                                    <Badge tone="teal">In the workshop</Badge>
+                                </span>
+                            }
+                        >
+                            {({ id, describedBy }) => (
+                                <Input
+                                    id={id}
+                                    defaultValue="W-1054"
+                                    aria-describedby={describedBy}
+                                />
+                            )}
+                        </FormField>
                         <label className="flex items-center gap-2 text-sm">
                             <input type="checkbox" defaultChecked />
                             Tell the customer when it is done

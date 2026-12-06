@@ -118,7 +118,7 @@ export function FormFieldView() {
                             )}
                         </FormField>
                         <div className="flex items-center gap-2">
-                            {/* A plain checkbox: `Checkbox` is not ported yet. */}
+                            {/* A plain checkbox, as on the Vue page. */}
                             <input id="form-field-notify" type="checkbox" defaultChecked />
                             <Label htmlFor="form-field-notify">
                                 Tell the customer when it is done

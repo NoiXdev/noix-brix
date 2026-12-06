@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import {
     Badge,
     Button,
@@ -9,6 +8,8 @@ import {
     CardFooter,
     CardHeader,
     CardTitle,
+    FormField,
+    Input,
 } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -34,16 +35,7 @@ const PHOTO_STAND_IN =
 
 const KEBAB = ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'];
 
-// The same arrangement as the Vue page, with the families that are not ported yet as plain markup
-// carrying the Vue families' own class strings. Swap in `FormField` and `Input` as each lands.
-const INPUT =
-    'dark:bg-input/30 border-muted-foreground focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive disabled:bg-input/50 dark:disabled:bg-input/80 h-8 rounded-lg border bg-transparent px-2.5 py-1 text-base transition-colors file:h-6 file:text-sm file:font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 md:text-sm w-full min-w-0 outline-none file:inline-flex file:border-0 file:bg-transparent file:text-foreground placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50';
-const LABEL =
-    'gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed';
-
 export function CardView() {
-    const fieldId = useId();
-
     return (
         <FamilyPage
             family="card"
@@ -160,17 +152,9 @@ export function CardView() {
                             <CardTitle>Book a job in</CardTitle>
                         </CardHeader>
                         <CardContent className="grid gap-3">
-                            <div data-slot="form-field" className="grid gap-1.5">
-                                <label data-slot="label" htmlFor={fieldId} className={LABEL}>
-                                    Bike
-                                </label>
-                                <input
-                                    id={fieldId}
-                                    data-slot="input"
-                                    defaultValue="Gravel 700c, frame 54"
-                                    className={INPUT}
-                                />
-                            </div>
+                            <FormField label="Bike">
+                                {({ id }) => <Input id={id} defaultValue="Gravel 700c, frame 54" />}
+                            </FormField>
                             <label className="flex items-center gap-2 text-sm">
                                 <input type="checkbox" defaultChecked />
                                 Tell the customer when it is done

@@ -30,4 +30,19 @@ describe('the keycap page', () => {
             expect(separators).toBe(caps - 1);
         }
     });
+
+    it('draws its field with the ported form field and input', () => {
+        const { container } = render(<KeycapView />);
+
+        const field = Array.from(container.querySelectorAll('[data-slot="form-field"]')).find(
+            (el) => el.querySelector('[data-slot="label"]')?.textContent === 'Search the jobs',
+        );
+        expect(field).toBeDefined();
+        const input = field!.querySelector<HTMLInputElement>('input[data-slot="input"]')!;
+        expect(input).not.toBeNull();
+        expect(field!.querySelector('label')!.htmlFor).toBe(input.id);
+        // The note is announced with the field, and carries the shortcut.
+        const note = document.getElementById(input.getAttribute('aria-describedby')!)!;
+        expect(note.querySelector('[data-slot="keycap"]')).not.toBeNull();
+    });
 });
