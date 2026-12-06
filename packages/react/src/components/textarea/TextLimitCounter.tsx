@@ -1,10 +1,10 @@
 import { formatLabel } from '@noix-dev/brix-core';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { textLimitState } from './textLimit';
 
-export interface TextLimitCounterProps {
+export type TextLimitCounterProps = Omit<ComponentProps<'div'>, 'id' | 'children'> & {
     count: number;
     limit: number | null;
     /** Overrides the label contract's `textLimitReached`. */
@@ -21,7 +21,7 @@ export interface TextLimitCounterProps {
     locale?: string;
     /** Lands on the root, so a field can name the counter as its description. */
     id?: string;
-}
+};
 
 /** How long a spoken message stays in the live region before it is emptied. */
 const ANNOUNCEMENT_MS = 4000;
@@ -36,6 +36,9 @@ const ANNOUNCEMENT_MS = 4000;
  * reaching the limit, going over it — says what the visible message says at that moment,
  * and is emptied again after a few seconds so that nobody browsing the page later finds a
  * stale excess there. A field that mounts already at its limit announces nothing.
+ *
+ * Every other DOM prop lands on the root, ahead of `id`, `data-testid` and `data-state`, which
+ * a consumer cannot replace; `className` is merged and wins a conflict.
  */
 export function TextLimitCounter({
     count,
@@ -44,6 +47,8 @@ export function TextLimitCounter({
     overText,
     locale,
     id,
+    className,
+    ...rest
 }: TextLimitCounterProps) {
     const labels = useUiLabels();
     const state = textLimitState(count, limit);
@@ -79,10 +84,14 @@ export function TextLimitCounter({
 
     return (
         <div
+            {...rest}
             id={id}
             data-testid="text-limit-counter"
             data-state={state}
-            className="mt-1 flex justify-between gap-2 text-xs text-muted-foreground"
+            className={cn(
+                'mt-1 flex justify-between gap-2 text-xs text-muted-foreground',
+                className,
+            )}
         >
             <span
                 data-testid="text-limit-message"

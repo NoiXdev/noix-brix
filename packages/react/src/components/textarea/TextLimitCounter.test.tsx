@@ -132,6 +132,32 @@ describe('TextLimitCounter', () => {
         expect(root(container).id).toBe('notes-counter');
     });
 
+    describe('root attributes', () => {
+        it('lands className on the root and lets it win a conflict', () => {
+            const { container } = counter({ count: 1, limit: 10, className: 'gap-4 mt-3' });
+            const classes = root(container).classList;
+            expect(classes.contains('flex')).toBe(true);
+            expect(classes.contains('gap-4')).toBe(true);
+            expect(classes.contains('mt-3')).toBe(true);
+            expect(classes.contains('gap-2')).toBe(false);
+            expect(classes.contains('mt-1')).toBe(false);
+        });
+
+        it('lands a data attribute on the root', () => {
+            const { container } = render(
+                <TextLimitCounter count={1} limit={10} data-extra="yes" />,
+            );
+            expect(root(container).getAttribute('data-extra')).toBe('yes');
+        });
+
+        it('does not let a consumer overwrite data-testid or data-state', () => {
+            const { container } = render(
+                <TextLimitCounter count={1} limit={10} data-testid="other" data-state="over" />,
+            );
+            expect(root(container).getAttribute('data-state')).toBe('ok');
+        });
+    });
+
     describe('colour roles', () => {
         it('inks the reached state in the warning-on-wash role and nothing fixed', () => {
             const { container } = counter({ count: 5, limit: 5 });
