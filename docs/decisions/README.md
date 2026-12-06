@@ -31,6 +31,7 @@ The repository's own files are the long version. These say _why_.
 | [0020](0020-core-has-no-framework.md)               | Core has no framework peer; delivery of labels and toasts is the component package's |
 | [0021](0021-exported-theme-check.md)                | The contract and the theme check are exported, as a function and not a binary        |
 | [0022](0022-data-table-parts-are-public.md)         | The parts `DataTable` is built from are public; nothing is kept private beneath them |
+| [0023](0023-react-primitives-are-radix.md)          | The React package's headless primitives are `radix-ui`, a dependency                 |
 
 Adding one: next number, same four sections, a row here. Superseding one: leave the file,
 add a line at its top pointing at the new number. The numbers are stable; the files are not

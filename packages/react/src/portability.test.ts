@@ -134,4 +134,10 @@ describe('Tailwind source declaration', () => {
             expect.arrayContaining(['src', '!src/**/*.test.ts', '!src/**/*.test.tsx']),
         );
     });
+
+    // `src/test/` holds what the suites share (the DOM shims the primitives need under jsdom),
+    // which is test support and not part of the package.
+    it('leaves the suites’ shared support out of the tarball', () => {
+        expect(manifest.files).toContain('!src/test/**');
+    });
 });

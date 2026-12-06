@@ -924,6 +924,17 @@ JS
 (cd "$REACT_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
     fail "the react install failed"
 
+# `radix-ui`, the headless primitive library (ADR 0023), arrives through the React package's own
+# `dependencies` and through nothing else: this application's manifest does not name it, so
+# finding it installed, and resolvable from the package's own directory, proves the tarball
+# carries the declaration. Nothing renders a primitive yet; the families that do are later work.
+grep -qF '"radix-ui"' "$REACT_APP/package.json" &&
+    fail "the react application's own manifest names radix-ui: the install below would prove nothing"
+compgen -G "$REACT_APP/node_modules/.pnpm/radix-ui@*" >/dev/null ||
+    fail "the react application has no radix-ui installed: the react package's dependencies did not carry it"
+(cd "$REACT_APP/node_modules/@noix-dev/brix-react" && node -e "require.resolve('radix-ui/package.json')") ||
+    fail "radix-ui does not resolve from the installed react package"
+
 (cd "$REACT_APP" && pnpm exec vite build) ||
     fail "the react build failed: the shipped .tsx did not compile with the React and Tailwind plugins alone"
 

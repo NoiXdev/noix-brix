@@ -15,7 +15,8 @@
   "files": [
     "src",
     "!src/**/*.test.ts",
-    "!src/**/*.test.tsx"
+    "!src/**/*.test.tsx",
+    "!src/test/**"
   ],
   "scripts": {
     "lint": "eslint . --max-warnings 0",
@@ -27,6 +28,7 @@
     "@noix-dev/brix-tokens": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "radix-ui": "^1.8.2",
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
