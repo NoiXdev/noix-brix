@@ -127,7 +127,7 @@ jobs:
       dry_run: ${{ inputs.dry_run || github.ref != 'refs/heads/main' }}
     secrets: inherit
 
-  # The playground image follows the library release instead of cutting one of
+  # The demo image, which serves both playgrounds, follows the library release instead of cutting one of
   # its own. It is a demo OF these packages, so it has nothing to release: a
   # second release-cutting workflow in this repository would tag `vX.Y.Z` too
   # and collide with the one above. The shared workflow called here builds and
@@ -151,7 +151,7 @@ jobs:
       # dispatched commit is the one BEFORE the release: the tag is the tree
       # that carries the number. On a rehearsal there is no tag, and empty
       # builds the commit that triggered the run. The image is the same either
-      # way — the playground builds from the workspace and stamps no version
+      # way — the playgrounds build from the workspace and stamp no version
       # into the bundle — so this is for traceability: the tag is the tree a
       # reader can check out, and the commit the image's label should name.
       ref: ${{ (!inputs.dry_run && github.ref == 'refs/heads/main') && needs.release.outputs.tag || '' }}

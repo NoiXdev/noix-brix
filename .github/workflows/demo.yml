@@ -1,8 +1,8 @@
 name: Demo
 run-name: Rebuild the demo ${{ inputs.version }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
-# Rebuilds the playground image at a version that already exists, and pushes
-# it. It cuts no release: the demo carries the library's version, and
+# Rebuilds the demo image, which serves both playgrounds, at a version that
+# already exists, and pushes it. It cuts no release: the demo carries the library's version, and
 # `release.yml` is what produces it — this file exists for the case where that
 # release's image job failed, or where the image has to be rebuilt without a
 # release.

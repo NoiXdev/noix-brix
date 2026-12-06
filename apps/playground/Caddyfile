@@ -6,13 +6,13 @@
 		respond "ok" 200
 	}
 
-	# A file under /assets/ that really exists carries a content hash in its name, so
+	# A file under /vue/assets/ or /react/assets/ that really exists carries a content hash in its name, so
 	# its contents can never change — a new build writes a new name. That is exactly
 	# what `immutable` is for, and it is worth saying out loud: leaving the header off
 	# only hands the decision to the browser's heuristics.
 	#
-	# Everything else must be revalidated, because index.html — which is also served
-	# for every client-side route — points at the hashed files of the build it came
+	# Everything else must be revalidated, because each application's index.html —
+	# which is also served for every client-side route of that application — points at the hashed files of the build it came
 	# from. A request for a hashed file that is NO LONGER there (a stale tab asking for
 	# an old hash) fails the `file` matcher, falls through to index.html, and so takes
 	# `no-cache` with the rest, which is what it must do.
@@ -22,20 +22,48 @@
 	# block are a contest over the same field and the blanket one can win it. Here
 	# every request matches exactly one of them, so there is no contest to lose.
 	@hashed {
-		path /assets/*
+		path /vue/assets/* /react/assets/*
 		file
 	}
 	@revalidate {
 		not {
-			path /assets/*
+			path /vue/assets/* /react/assets/*
 			file
 		}
 	}
 	header @hashed Cache-Control "public, max-age=31536000, immutable"
 	header @revalidate Cache-Control "no-cache"
 
-	handle {
-		try_files {path} /index.html
+	# The page that lets a visitor choose a framework. It is built by the Vue
+	# application as a second entry, so it lives in that tree; it is served at / by
+	# rewrite, which keeps the address bare.
+	handle / {
+		rewrite * /vue/landing.html
 		file_server
+	}
+
+	# Without the slash a relative request would resolve against the parent and
+	# miss the application, and the file server would only add it on a directory.
+	# `{?query}` keeps `?dev` through the redirect, which would otherwise drop it.
+	redir /vue /vue/{?query}
+	redir /react /react/{?query}
+
+	# Each application is a single-page app with real URLs, so an unknown path
+	# under its prefix is a client route and gets that application's index.html,
+	# never the other's.
+	handle /vue/* {
+		try_files {path} /vue/index.html
+		file_server
+	}
+	handle /react/* {
+		try_files {path} /react/index.html
+		file_server
+	}
+
+	# Everything else is an address from before two playgrounds shared the image,
+	# when the Vue one lived at the root. Bookmarks and links to /table still land
+	# where they did, and `{uri}` carries the query along (`?dev` among it).
+	handle {
+		redir * /vue{uri} 302
 	}
 }

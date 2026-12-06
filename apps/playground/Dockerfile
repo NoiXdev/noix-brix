@@ -5,8 +5,13 @@
 #     docker build -f apps/playground/Dockerfile .
 #
 # which is what the organisation's shared docker workflow does (`context: .`,
-# `file: apps/playground/Dockerfile`). The playground imports three workspace
-# packages, so a narrower context could not install or build it anyway.
+# `file: apps/playground/Dockerfile`). The two playgrounds import the workspace
+# packages, so a narrower context could not install or build either anyway.
+#
+# One image serves both: the Vue playground under /vue/, the React reference
+# under /react/, and a page at / that lets a visitor choose. They share an image
+# because they are one demo of one design system, and a theme chosen in one has
+# to be the theme in the other, which needs one origin.
 # Node 22, the version `ci.yml` and `release.yml` run and the floor the root
 # manifest's `engines` names. The image is the acceptance gate for a wave, so it
 # has to be built on the runtime the gates were green on: a newer major here
@@ -25,19 +30,33 @@ COPY apps/playground/package.json apps/playground/
 COPY packages/tokens/package.json packages/tokens/
 COPY packages/core/package.json packages/core/
 COPY packages/vue/package.json packages/vue/
+COPY packages/react/package.json packages/react/
+COPY apps/playground-react/package.json apps/playground-react/
 # Frozen, so the image is built from the versions the repository was tested with
 # and never silently resolves something newer.
 RUN pnpm install --frozen-lockfile
 
 # Now the sources, which is the layer that changes on every commit.
 COPY . .
-RUN pnpm --filter playground build
+# Two builds, each told where it will live. `--base` is what makes every asset
+# URL and every router link carry the prefix; without it a page under /react/
+# would ask for /assets/ and get the other application's files. Each build is
+# also told where the other one is (`VITE_PEER_URL`) for its framework switch,
+# and the Vue build also makes the page at /, so it is told where both
+# live (`VITE_VUE_URL`, `VITE_REACT_URL`).
+RUN VITE_PEER_URL=/react/ VITE_VUE_URL=/vue/ VITE_REACT_URL=/react/ \
+    pnpm --filter playground exec vite build --base=/vue/
+RUN VITE_PEER_URL=/vue/ \
+    pnpm --filter playground-react exec vite build --base=/react/
 
 FROM caddy:2-alpine
-# No entrypoint and no generated config file: the playground has no runtime
-# settings. Everything it shows comes from the three packages it was built with.
+# No entrypoint and no generated config file: the playgrounds have no runtime
+# settings. Everything they show comes from the packages they were built with,
+# and the addresses they link to each other by are fixed at build time above.
 COPY apps/playground/Caddyfile /etc/caddy/Caddyfile
-COPY --from=build /repo/apps/playground/dist /srv
+# The Vue build's dist also holds landing.html, which the Caddyfile serves at /.
+COPY --from=build /repo/apps/playground/dist /srv/vue
+COPY --from=build /repo/apps/playground-react/dist /srv/react
 EXPOSE 80
 # The Caddyfile answers /healthz, so an orchestrator can tell a container that is
 # serving from one that is merely running.
