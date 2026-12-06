@@ -1,0 +1,463 @@
+import { PALETTE, normaliseHex } from '@noix-dev/brix-core';
+import { useId, useRef, useState } from 'react';
+import type { ComponentPropsWithRef, CSSProperties, KeyboardEvent, ReactNode } from 'react';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import { nodeOr } from '../../lib/slotContent';
+import { useControllableState } from '../../lib/useControllableState';
+import { ChevronDownIcon, ChevronUpIcon, XIcon } from '../icon';
+import { Label } from '../label';
+import { PopoverPanel } from '../popover-panel';
+
+interface ColourPickerLabels {
+    colourPickerChoose: string;
+    colourPickerNone: string;
+    colourPickerCustom: string;
+}
+
+export type ColourPickerProps = Omit<
+    ComponentPropsWithRef<'button'>,
+    'value' | 'defaultValue' | 'children' | 'className' | 'style' | 'disabled' | 'onChange'
+> & {
+    /** `'#RRGGBB'`; `''` for no colour. */
+    value?: string;
+    /** The colour the field starts on while it keeps its own. */
+    defaultValue?: string;
+    onValueChange?: (value: string) => void;
+    label?: string;
+    required?: boolean;
+    disabled?: boolean;
+    /** The error message. It marks the field invalid and is announced with it. */
+    error?: string;
+    /** A line under the field, announced with it. */
+    hint?: string;
+    /** Overrides the three words below member by member; the rest keep the contract's. */
+    labels?: Partial<ColourPickerLabels>;
+    /** Lands on the outer element. */
+    className?: string;
+    /** Lands on the outer element. */
+    style?: CSSProperties;
+    /**
+     * The field's arrow. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an
+     * empty or whitespace-only string, an empty fragment) draws the package's own chevron, as a
+     * Vue slot that renders nothing falls back to its default; `0` is content.
+     */
+    chevronIcon?: ReactNode;
+    /** The custom row's disclosure while it is closed. Falls back to the chevron as `chevronIcon` does. */
+    expandIcon?: ReactNode;
+    /** The custom row's disclosure while it is open. Falls back to the chevron as `chevronIcon` does. */
+    collapseIcon?: ReactNode;
+    /** The glyph on the "No colour" entry. Falls back to the cross as `chevronIcon` does. */
+    clearIcon?: ReactNode;
+};
+
+const COLUMNS = 10;
+
+const DOT = 'size-4 flex-none rounded-full border border-foreground/15';
+
+/**
+ * A colour field: a round swatch and the hex beside it, and a panel of fifty swatches, a
+ * disclosure for typing a hex of one's own, and an entry for no colour at all. The model is
+ * `'#RRGGBB'` and `''` for none, as `value`, `onValueChange` and `defaultValue`. It replaces the
+ * native colour input, which cannot be empty: it always holds a colour, so "no colour chosen"
+ * and "black" are the same value there, and a form that must tell them apart has no way to.
+ * Here empty is a real value and the field says so ("No colour", dashed swatch), and it is not
+ * black. Once a defined `value` has been given the caller keeps owning it, and a later
+ * `undefined` reads as no colour.
+ *
+ * THE PANEL is the `PopoverPanel` shell, named by its trigger. The trigger is the whole field,
+ * and its own `aria-label` composes the action with the field's label ("Choose a colour,
+ * Category colour"), so two pickers on one form open panels that are announced differently. It
+ * is the trigger's own `aria-label`, not an `aria-labelledby` pointing at the label: the panel
+ * reaches the trigger by `aria-labelledby`, and a name computed through one reference ignores
+ * the second. The value the field shows is attached to the trigger as its description.
+ *
+ * KEYBOARD. The grid is ONE tab stop: the listbox itself takes focus when the panel opens and
+ * names the active swatch with `aria-activedescendant`, and no swatch is focusable. Fifty tab
+ * stops would be fifty presses to get past the field, and a roving tabindex would still put
+ * focus on one of fifty buttons; the listbox owns focus, the swatches are only options.
+ * Arrows move one swatch (Left and Right) or one row (Up and Down) and stop at the ends, Home
+ * and End go to the ends, and Enter or Space picks the active one. Moving picks nothing. The
+ * panel has no focus trap and does not close on Tab: the engine's focus loop takes Tab from the
+ * last control round to the listbox and Shift+Tab from the listbox to the last control, and the
+ * panel stays open (the Vue family does the same). Escape closes the panel and nothing behind
+ * it, and focus returns to the trigger.
+ *
+ * A COLOUR THE PALETTE DOES NOT HOLD (typed by someone, or stored by an older version) is shown
+ * as chosen, through the custom row: the row is open when the panel is, and its field carries
+ * the hex. No swatch is marked, because none is it. A stored colour is compared in its
+ * normalised form, so `#0d4f4f` marks the same swatch as `#0D4F4F`. A stored value that is not a
+ * hex at all (`red`) is shown as it is stored, with no swatch painted, and "No colour" replaces
+ * it.
+ *
+ * THE CUSTOM ROW commits on Enter, and only on Enter: `#abc` is a whole colour on the way to
+ * `#abcdef`, so committing as typed would change the model under the fingers, and leaving the
+ * field commits nothing either, because a blur is not a decision (a click on blank space in the
+ * panel, or on a button in a browser that does not focus buttons, blurs it with the panel still
+ * open). The draft lives as long as the panel is open and nothing that happens meanwhile touches
+ * it, except that the parent giving the field another colour replaces it; closing the panel any
+ * other way (Escape, a click outside) discards it, and the next opening starts from the held
+ * colour. Text that is not a hex (spaces inside it, the wrong length, any other character) is
+ * marked invalid on Enter, is not committed, and the mark goes at the next change of the text.
+ * Spaces round a hex are ignored.
+ *
+ * THE ACTIVE SWATCH'S RING IS NOT GATED on `group-focus-visible:`, and the two sibling pickers
+ * agree on that. MEASURED in a browser: after the panel's programmatic `list.focus()` the listbox
+ * holds focus and the active cell does NOT match `:focus-visible` (a programmatic `.focus()` sets
+ * none, CLAUDE.md "Measuring this system in a browser"), so the gate would draw nothing, while
+ * `aria-activedescendant` still announced each swatch and no test would notice. Ungated, the ring
+ * is drawn (`0 0 0 2px` of the background, then `0 0 0 4px` of `--foreground`). It shows whenever
+ * a swatch is active, and one always is (`active` is a valid index from the first render), so the
+ * ring stays on that swatch while focus sits on Custom, the hex field or No colour: it marks where
+ * the grid's cursor is, not where focus is, and the cursor does not leave the grid.
+ *
+ * THE GLYPHS are node props (ADR 0013): `chevronIcon` (the field's), `expandIcon` and
+ * `collapseIcon` (the custom row's disclosure, closed and open) and `clearIcon` (the "No
+ * colour" entry).
+ *
+ * CONTRAST, MEASURED with `packages/tokens/src/contrast.ts` over the six theme and mode pairs
+ * (kingfisher light and dark, graphite light and dark, noix light and dark), on the `--popover`
+ * each sits on. The playground's walk reads text only, and a swatch carries none:
+ *
+ *   --ring on --popover (the chosen swatch's outline)  9.34 12.11 9.65 6.46 3.28 7.51
+ *   --foreground on --popover (the active swatch's ring) 19.79 17.16 17.80 14.11 17.39 14.59
+ *   --muted-foreground on --popover (the custom row's edge) 4.73 6.91 5.60 7.20 5.54 7.61
+ *
+ * The custom row's field draws `border-muted-foreground`, the resting edge of every field in the
+ * catalogue; it drew `--input` until a review measured that at 1.26 1.57 1.28 1.50 1.26 1.66 over
+ * the same ground, an order of magnitude under the 3:1 an edge needs. A swatch's own edge is
+ * `--foreground/15`, which over the popover reads 1.40 1.55 1.37 1.53 1.36 1.52: it is decoration
+ * on a filled swatch, whose colour is what tells swatches apart, and is recorded rather than
+ * raised.
+ *
+ * WORDING comes from the labels contract (`colourPickerChoose`, `colourPickerNone`,
+ * `colourPickerCustom`); `labels` overrides member by member and the rest keep the contract's.
+ *
+ * Attributes (`id`, `name`, `data-testid`, `aria-*`, handlers, the ref) land on the trigger;
+ * `className` and `style` on the outer element. The trigger's own `type`, `aria-label`,
+ * `aria-required`, `aria-describedby` and `aria-invalid` come after the consumer's props (a
+ * consumer's `aria-describedby` is kept in front of the family's ids, and its `aria-invalid`
+ * stands until an `error` is given), and the shell takes `aria-expanded`, `aria-controls` and
+ * `data-state` off the trigger: a consumer value for one of those three never reaches it, where
+ * the Vue shell lets it win. The outer element, its label and the field box carry the
+ * `form-field`, `label` and `input` slots, so a page's density settings reach this field as they
+ * reach every other.
+ */
+export function ColourPicker({
+    value,
+    defaultValue,
+    onValueChange,
+    label,
+    required = false,
+    disabled = false,
+    error,
+    hint,
+    labels,
+    className,
+    style,
+    chevronIcon,
+    expandIcon,
+    collapseIcon,
+    clearIcon,
+    id,
+    'aria-describedby': consumerDescribedBy,
+    'aria-invalid': consumerInvalid,
+    ...rest
+}: ColourPickerProps) {
+    const contract = useUiLabels();
+    const text: ColourPickerLabels = {
+        colourPickerChoose: contract.colourPickerChoose,
+        colourPickerNone: contract.colourPickerNone,
+        colourPickerCustom: contract.colourPickerCustom,
+        // Members given as `undefined` are dropped, not spread: they would blank the contract's word.
+        ...(Object.fromEntries(
+            Object.entries(labels ?? {}).filter(([, v]) => v !== undefined),
+        ) as Partial<ColourPickerLabels>),
+    };
+
+    const [model, setModel] = useControllableState<string | undefined>({
+        value,
+        defaultValue: defaultValue ?? '',
+        onChange: onValueChange as ((next: string | undefined) => void) | undefined,
+        // Once given a value, the caller keeps it: a later `undefined` shows no colour.
+        latch: true,
+    });
+    const stored = model ?? '';
+
+    /**
+     * The trigger's name is the panel's name (the shell names the panel after it), so on a form
+     * with two of these it carries the field as well as the action. It is the trigger's own
+     * `aria-label`, not an `aria-labelledby` pointing at the label: see the docblock.
+     */
+    const triggerName = label ? `${text.colourPickerChoose}, ${label}` : text.colourPickerChoose;
+
+    const generated = useId();
+    const fieldId = id ?? generated;
+    const hintId = `${generated}-hint`;
+    const errorId = `${generated}-error`;
+    const valueId = `${generated}-value`;
+    const listId = `${generated}-list`;
+    const customId = `${generated}-custom`;
+
+    /** The model in its normalised form; null when it is empty or not a colour at all. */
+    const colour = normaliseHex(stored);
+    /** What the field shows: the normalised hex, or whatever is stored when that is not a hex. */
+    const shown = colour ?? stored;
+    const isEmpty = shown.trim() === '';
+    const isCustom = colour !== null && !PALETTE.includes(colour);
+
+    // --- The panel. ---
+
+    const [open, setOpen] = useState(false);
+    const [customOpen, setCustomOpen] = useState(false);
+    const [active, setActive] = useState(0);
+    const list = useRef<HTMLDivElement | null>(null);
+
+    const [typed, setTyped] = useState(colour ?? '');
+    const [typedInvalid, setTypedInvalid] = useState(false);
+    // The parent giving the field another colour replaces the draft. Adjusted while rendering,
+    // from the colour last seen, so no frame draws the old draft beside the new colour.
+    const [seenColour, setSeenColour] = useState(colour);
+    if (seenColour !== colour) {
+        setSeenColour(colour);
+        setTyped(colour ?? '');
+        setTypedInvalid(false);
+    }
+
+    function changeOpen(next: boolean): void {
+        if (next) {
+            setCustomOpen(isCustom);
+            setTyped(colour ?? '');
+            setTypedInvalid(false);
+            const chosen = colour ? PALETTE.indexOf(colour) : -1;
+            setActive(chosen >= 0 ? chosen : 0);
+        }
+        setOpen(next);
+    }
+
+    function pick(next: string): void {
+        // Clearing is judged against what is stored, not against what parses: a stored value that is
+        // not a hex (`red`) has no colour, yet it is not empty, and "No colour" must still replace it.
+        const changed = next === '' ? stored !== '' : next !== colour;
+        if (changed) setModel(next);
+        setOpen(false);
+    }
+
+    function onListKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
+        const last = PALETTE.length - 1;
+        switch (event.key) {
+            case 'ArrowLeft':
+                setActive((current) => Math.max(current - 1, 0));
+                break;
+            case 'ArrowRight':
+                setActive((current) => Math.min(current + 1, last));
+                break;
+            case 'ArrowUp':
+                setActive((current) => Math.max(current - COLUMNS, 0));
+                break;
+            case 'ArrowDown':
+                setActive((current) => Math.min(current + COLUMNS, last));
+                break;
+            case 'Home':
+                setActive(0);
+                break;
+            case 'End':
+                setActive(last);
+                break;
+            case 'Enter':
+            case ' ':
+                pick(PALETTE[active]!);
+                break;
+            default:
+                return;
+        }
+        event.preventDefault();
+    }
+
+    function onCustomKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        const normal = normaliseHex(typed);
+        if (normal === null) {
+            setTypedInvalid(true);
+            return;
+        }
+        setTypedInvalid(false);
+        setTyped(normal);
+        pick(normal);
+    }
+
+    const describedBy =
+        [consumerDescribedBy, valueId, hint ? hintId : null, error ? errorId : null]
+            .filter(Boolean)
+            .join(' ') || undefined;
+
+    const typedColour = normaliseHex(typed);
+
+    return (
+        <div data-slot="form-field" className={cn('grid gap-1.5', className)} style={style}>
+            {label ? (
+                <Label htmlFor={fieldId}>
+                    {label}
+                    {required ? (
+                        <span aria-hidden="true" className="text-destructive">
+                            *
+                        </span>
+                    ) : null}
+                </Label>
+            ) : null}
+            {/* The field box is the `input` slot: it is what a page's density settings size. */}
+            <div
+                data-slot="input"
+                className={cn(
+                    'border-muted-foreground dark:bg-input/30 relative flex h-9 w-full min-w-0 items-center rounded-lg border bg-transparent transition-colors',
+                    'focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background focus-within:ring-2 focus-within:ring-offset-2',
+                    'has-[button[aria-invalid=true]]:border-destructive has-[button[aria-invalid=true]]:ring-destructive/20 dark:has-[button[aria-invalid=true]]:ring-destructive/40 has-[button[aria-invalid=true]]:ring-3',
+                    disabled && 'bg-input/50 dark:bg-input/80 cursor-not-allowed opacity-50',
+                )}
+            >
+                <PopoverPanel
+                    open={open}
+                    onOpenChange={changeOpen}
+                    disabled={disabled}
+                    // The grid owns focus while the panel is open: the listbox, not the panel.
+                    onOpenAutoFocus={(event) => {
+                        event.preventDefault();
+                        list.current?.focus();
+                    }}
+                    trigger={
+                        <button
+                            {...rest}
+                            id={fieldId}
+                            type="button"
+                            aria-label={triggerName}
+                            aria-required={required || undefined}
+                            aria-describedby={describedBy}
+                            aria-invalid={error ? 'true' : consumerInvalid}
+                            className="flex h-full w-full min-w-0 items-center gap-2 rounded-lg bg-transparent px-2.5 text-left text-base outline-none disabled:pointer-events-none md:text-sm"
+                        >
+                            <span
+                                data-testid="colour-dot"
+                                className={cn(
+                                    DOT,
+                                    isEmpty && 'border-muted-foreground border-dashed',
+                                )}
+                                style={colour ? { backgroundColor: colour } : undefined}
+                            />
+                            <span
+                                id={valueId}
+                                className={cn(
+                                    'flex-1 truncate tabular-nums',
+                                    isEmpty && 'text-muted-foreground',
+                                )}
+                            >
+                                {isEmpty ? text.colourPickerNone : shown}
+                            </span>
+                            {nodeOr(
+                                chevronIcon,
+                                <ChevronDownIcon className="text-muted-foreground" />,
+                            )}
+                        </button>
+                    }
+                    panel={
+                        <div className="w-[262px] max-w-full">
+                            <div
+                                id={listId}
+                                ref={list}
+                                role="listbox"
+                                tabIndex={0}
+                                aria-label={text.colourPickerChoose}
+                                aria-activedescendant={`${listId}-${active}`}
+                                className="grid grid-cols-10 gap-1.5 rounded-sm p-1 outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset"
+                                onKeyDown={onListKeyDown}
+                            >
+                                {PALETTE.map((swatch, index) => (
+                                    <div
+                                        id={`${listId}-${index}`}
+                                        key={swatch}
+                                        role="option"
+                                        aria-label={swatch}
+                                        aria-selected={colour === swatch}
+                                        data-active={index === active ? 'true' : undefined}
+                                        style={{ backgroundColor: swatch }}
+                                        className="border-foreground/15 size-5 cursor-pointer rounded-full border aria-selected:outline-ring aria-selected:outline-2 aria-selected:outline-offset-2 data-active:ring-2 data-active:ring-foreground data-active:ring-offset-2 data-active:ring-offset-popover"
+                                        onClick={() => pick(swatch)}
+                                    />
+                                ))}
+                            </div>
+                            <button
+                                type="button"
+                                aria-expanded={customOpen}
+                                aria-controls={customId}
+                                className="text-muted-foreground hover:bg-muted hover:text-foreground mt-2 flex w-full items-center gap-2 rounded-[calc(var(--radius)-6px)] px-2 py-1.5 text-left text-sm transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset"
+                                onClick={() => setCustomOpen(!customOpen)}
+                            >
+                                <span className="flex-1">{text.colourPickerCustom}</span>
+                                {customOpen
+                                    ? nodeOr(collapseIcon, <ChevronUpIcon className="size-3" />)
+                                    : nodeOr(expandIcon, <ChevronDownIcon className="size-3" />)}
+                            </button>
+                            {customOpen ? (
+                                <div
+                                    id={customId}
+                                    className="border-muted-foreground bg-background mx-0.5 mt-1 flex items-center gap-2 rounded-[calc(var(--radius)-6px)] border px-2 py-1.5"
+                                >
+                                    <span
+                                        className={DOT}
+                                        style={
+                                            typedColour
+                                                ? { backgroundColor: typedColour }
+                                                : undefined
+                                        }
+                                    />
+                                    <input
+                                        value={typed}
+                                        type="text"
+                                        spellCheck={false}
+                                        autoComplete="off"
+                                        aria-label={text.colourPickerCustom}
+                                        aria-invalid={typedInvalid ? 'true' : undefined}
+                                        className={cn(
+                                            'min-w-0 flex-1 bg-transparent text-sm uppercase tabular-nums outline-none',
+                                            typedInvalid && 'text-destructive',
+                                        )}
+                                        onChange={(event) => {
+                                            setTyped(event.target.value);
+                                            setTypedInvalid(false);
+                                        }}
+                                        onKeyDown={onCustomKeyDown}
+                                    />
+                                </div>
+                            ) : null}
+                            <button
+                                type="button"
+                                aria-pressed={isEmpty}
+                                className="text-muted-foreground hover:bg-muted hover:text-foreground mt-2 flex w-full items-center gap-2 rounded-[calc(var(--radius)-6px)] px-2 py-1.5 text-left text-sm transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-pressed:text-foreground aria-pressed:font-semibold"
+                                onClick={() => pick('')}
+                            >
+                                <span className="border-muted-foreground grid size-5 flex-none place-items-center rounded-full border border-dashed">
+                                    {nodeOr(clearIcon, <XIcon className="size-3" />)}
+                                </span>
+                                {text.colourPickerNone}
+                            </button>
+                        </div>
+                    }
+                />
+            </div>
+            {hint ? (
+                <p
+                    id={hintId}
+                    data-testid="colour-picker-hint"
+                    className="text-muted-foreground text-xs"
+                >
+                    {hint}
+                </p>
+            ) : null}
+            {error ? (
+                <p id={errorId} role="alert" className="text-destructive text-sm">
+                    {error}
+                </p>
+            ) : null}
+        </div>
+    );
+}

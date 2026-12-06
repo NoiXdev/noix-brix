@@ -63,6 +63,7 @@ export type { RowAction } from './components/row-actions';
 export { UserMenu } from './components/user-menu';
 export { Pagination } from './components/pagination';
 export { MorphSelect } from './components/morph-select';
+export { ColourPicker } from './components/colour-picker';
 export {
     Select,
     SelectContent,

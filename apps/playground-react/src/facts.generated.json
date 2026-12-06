@@ -61,6 +61,18 @@
     "source": "brix",
     "tests": 1
   },
+  "colour-picker": {
+    "composes": {
+      "icon": { "deps": [], "files": 30, "fixed": 0, "lines": 977, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core"],
+    "files": 3,
+    "fixed": 0,
+    "lines": 1460,
+    "roles": 35,
+    "source": "brix",
+    "tests": 1
+  },
   "combobox": {
     "composes": {
       "icon": { "deps": [], "files": 30, "fixed": 0, "lines": 977, "roles": 0, "tests": 1 }

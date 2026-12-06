@@ -20,6 +20,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/build-stamp', family: 'build-stamp' },
     { path: '/card', family: 'card' },
     { path: '/checkbox', family: 'checkbox' },
+    { path: '/colour-picker', family: 'colour-picker' },
     { path: '/combobox', family: 'combobox' },
     { path: '/confirm-dialog', family: 'confirm-dialog' },
     { path: '/containers', family: 'containers' },

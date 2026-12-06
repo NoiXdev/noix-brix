@@ -210,6 +210,15 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   whatever you answer with. With `creatable`, a term that matches nothing offers a quick-create row
   and `onCreate` receives it. The arrows stop at the ends of the list, and `chevronIcon`,
   `searchIcon` and `clearIcon` draw your own glyphs.
+- `ColourPicker`: a colour field. A round swatch and the hex beside it open a panel of fifty
+  swatches, a row for typing a hex of your own and an entry for no colour. `value` is `#RRGGBB` or
+  `''` for none, with `defaultValue` and `onValueChange`; a colour the palette does not hold is
+  shown as chosen through the custom row, and a typed hex commits on Enter only. The grid is one
+  tab stop: arrows move one swatch or row and stop at the ends, Enter or Space picks, Escape
+  closes. `label`, `required`, `disabled`, `error` and `hint` shape the field, `labels` replaces
+  the wording, and `chevronIcon`, `expandIcon`, `collapseIcon` and `clearIcon` draw your own
+  glyphs. Attributes land on the trigger button, `className` and `style` on the outer element, and
+  a consumer `aria-expanded`, `aria-controls` or `data-state` never reaches the trigger.
 - `RecordAvatar`: the square that opens a record's page, with its picture or its initials on a
   gradient of the theme's two accents. `src` of null or empty means no picture, `alt` names the
   picture, and `shape="round"` draws the circle for a person's account.
