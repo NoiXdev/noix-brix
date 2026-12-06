@@ -71,6 +71,11 @@ const sort = ref<TableSort>({ column: 'dueOn', direction: 'asc' });
 const stages = ref<string[]>([]);
 const expandedKeys = ref<(string | number)[]>(['W-1043']);
 const collapsedGroups = ref<(string | number)[]>(['cancelled']);
+// W-1042 is on the page; W-1099 is a job on another page, which the table keeps through every
+// change and the count includes.
+const selectedKeys = ref<(string | number)[]>(['W-1042', 'W-1099']);
+// A job that has left the bench cannot be picked.
+const canPick = (job: RepairJob): boolean => job.stage !== 'collected';
 const done = ref('nothing yet');
 
 const stageOrder = Object.keys(stageLabels) as JobStage[];
@@ -236,7 +241,10 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                       menu. Six stages, so six groups: the whole header row folds its group. The
                       contrast panel reads the column menu's `off` tag at 4.34 in kingfisher light,
                       below 4.5: that pairing is parked in CLAUDE.md, not unknown, and this tag is
-                      its second site beside the badge's default tone."
+                      its second site beside the badge's default tone. A box leads each row: collected jobs
+                      cannot be picked, and the header box takes every pickable job that is drawn, so jobs under a folded stage stay as they are. The
+                      count in the toolbar is the length of the list, so it includes W-1099, a job
+                      on another page that the table keeps chosen."
             >
                 <div :data-testid="MAIN" class="max-w-3xl">
                     <Card class="gap-0 py-3">
@@ -245,7 +253,9 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                             v-model:sort="sort"
                             v-model:expanded-keys="expandedKeys"
                             v-model:collapsed-groups="collapsedGroups"
+                            v-model:selected-keys="selectedKeys"
                             flush
+                            :selectable="canPick"
                             :columns="columns"
                             :rows="rows"
                             :row-key="(job: RepairJob) => job.id"
@@ -261,6 +271,16 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                                     collapse-label="Finished jobs from here"
                                     searchable
                                 />
+                                <span class="text-muted-foreground text-sm tabular-nums"
+                                    >{{ selectedKeys.length }} selected</span
+                                >
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    :disabled="selectedKeys.length === 0"
+                                    @click="selectedKeys = []"
+                                    >Clear selection</Button
+                                >
                                 <component :is="columnMenu" />
                             </template>
                             <template #group="{ groupKey, rows: inGroup }">
