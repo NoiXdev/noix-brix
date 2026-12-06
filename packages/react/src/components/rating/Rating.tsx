@@ -14,8 +14,8 @@ export type RatingProps = Omit<
     stars?: number;
     readonly?: boolean;
     /**
-     * A static name for the group. A consumer's own `aria-label` still wins over it, as a
-     * fallthrough attribute does on the Vue twin.
+     * A static name for the group. A consumer's own `aria-label` still wins over it; it is
+     * the one attribute a consumer may overwrite.
      */
     label?: string;
     /**
@@ -126,10 +126,10 @@ export function Rating({
      * nothing, so walking left on an unrated control stays unrated.
      */
     const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
-        // The consumer's handler runs after this one and cannot veto it, as a fallthrough
-        // `@keydown` does on the Vue twin.
-        handleOwnKey(event);
+        // The consumer's handler runs first; the component's own always runs after it and
+        // cannot be vetoed, as in every other ported family.
         onKeyDown?.(event);
+        handleOwnKey(event);
     };
 
     const handleOwnKey = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -160,10 +160,10 @@ export function Rating({
         // Readonly: static stars, no interaction.
         return (
             <div
-                role="img"
-                aria-label={ariaLabel}
                 onKeyDown={onKeyDown}
                 {...rest}
+                role="img"
+                aria-label={rest['aria-label'] ?? ariaLabel}
                 className={cn('inline-flex items-center gap-0.5', className)}
             >
                 {range.map((i) => (
@@ -193,14 +193,14 @@ export function Rating({
     // Editable: focusable slider + clickable star buttons.
     return (
         <div
+            {...rest}
             role="slider"
             tabIndex={0}
             aria-valuenow={current}
             aria-valuetext={valueText}
             aria-valuemin={0}
             aria-valuemax={stars}
-            aria-label={ariaLabel}
-            {...rest}
+            aria-label={rest['aria-label'] ?? ariaLabel}
             className={cn(
                 'inline-flex items-center rounded-md',
                 'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none',

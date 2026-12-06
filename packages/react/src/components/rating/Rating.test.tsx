@@ -241,8 +241,9 @@ describe('Rating', () => {
             expect(onValueChange).not.toHaveBeenCalled();
         });
 
-        // The Vue twin merges a fallthrough keydown after its own handler and gives it no veto.
-        it('calls a consumer onKeyDown after the change was requested, with the event', () => {
+        // A consumer's handler runs first and the component's own always runs after it, with no
+        // veto: the rule every ported family follows.
+        it('calls a consumer onKeyDown before the change is requested, with the event', () => {
             const order: string[] = [];
             const { container } = render(
                 <Rating
@@ -252,7 +253,7 @@ describe('Rating', () => {
                 />,
             );
             press(container, 'ArrowRight');
-            expect(order).toEqual(['change', 'key:ArrowRight']);
+            expect(order).toEqual(['key:ArrowRight', 'change']);
         });
 
         it('does not let a consumer onKeyDown veto the change by preventing default', () => {
@@ -517,6 +518,22 @@ describe('Rating', () => {
             expect(ro.container.querySelector('[role="img"]')!.getAttribute('aria-label')).toBe(
                 'Mine',
             );
+        });
+
+        it('does not let a consumer overwrite the state attributes, on both branches', () => {
+            // role and tabIndex are not props, so a stray one can only arrive through a spread.
+            const stray: object = { role: 'button', tabIndex: 5 };
+            const editable = render(
+                <Rating value={4} {...stray} aria-valuenow={9} aria-valuemax={99} />,
+            );
+            const root = slider(editable.container);
+            expect(root).not.toBeNull();
+            expect(root.getAttribute('tabindex')).toBe('0');
+            expect(root.getAttribute('aria-valuenow')).toBe('4');
+            expect(root.getAttribute('aria-valuemax')).toBe('10');
+            cleanup();
+            const ro = render(<Rating value={4} readonly {...stray} />);
+            expect(ro.container.querySelector('[role="img"]')).not.toBeNull();
         });
 
         it('lets a static label win over groupLabel', () => {
