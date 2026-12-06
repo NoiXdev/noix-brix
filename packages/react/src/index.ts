@@ -38,6 +38,17 @@ export { Switch } from './components/switch';
 export { Tabs } from './components/tabs';
 export type { TabItem } from './components/tabs';
 export { PopoverPanel } from './components/popover-panel';
+export {
+    DEFAULT_DIALOG_EDGE,
+    DEFAULT_DIALOG_SIZE,
+    Dialog,
+    DIALOG_EDGES,
+    DIALOG_SIZES,
+    DialogSurface,
+    edgeTakesWidth,
+    TOAST_HOST_ATTRIBUTE,
+} from './components/dialog';
+export type { DialogEdge, DialogSize } from './components/dialog';
 export { PinField } from './components/pin-field';
 export { Combobox } from './components/combobox';
 export { SearchSelect } from './components/search-select';

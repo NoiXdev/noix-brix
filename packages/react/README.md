@@ -85,6 +85,14 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   panel is non-modal, named by its trigger, closes on Escape or a press outside and hands focus
   back. The trigger's `aria-expanded`, `aria-controls` and `data-state` are the shell's: a child
   cannot overwrite them.
+- `Dialog`, with `DialogSurface`, `TOAST_HOST_ATTRIBUTE`, `DIALOG_SIZES`, `DEFAULT_DIALOG_SIZE`,
+  `DIALOG_EDGES`, `DEFAULT_DIALOG_EDGE`, `edgeTakesWidth` and the types `DialogSize` and
+  `DialogEdge`: a modal panel over a scrim. `open`, `defaultOpen` and `onOpenChange` hold the
+  state; `title`, `description`, `footer` and `closeIcon` take a string or a node, the body is
+  `children`. `persistent` holds it open against Escape and a press outside, `hideClose` drops
+  the cross, `size` names the width and `edge` draws it from a side, the top or the bottom.
+  Focus goes back to whatever held it when it opened, and a press inside a toast host does not
+  close it. `DialogSurface` is the same panel with no chrome, named by `label`.
 - `PinField`: a code field, one box per digit. `value`, `defaultValue` and `onValueChange` hold
   the digits as a string, and `onComplete` fires when a person finishes a code, by typing or by
   a paste. Typing, a paste across the boxes, Backspace and the arrow keys work as you expect;

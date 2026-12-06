@@ -1,0 +1,214 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { Dialog as DialogPrimitive } from 'radix-ui';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import { useControllableState } from '../../lib/useControllableState';
+import { Button } from '../button';
+import { XIcon } from '../icon';
+import { DialogSurface, type DialogSurfaceProps } from './DialogSurface';
+
+export type DialogProps = Omit<
+    DialogSurfaceProps,
+    'label' | 'described' | 'title' | 'open' | 'defaultOpen' | 'onOpenChange'
+> & {
+    /** Whether the dialog is open. Give it and the caller owns it; leave it out and it keeps its own. */
+    open?: boolean;
+    /** Whether the dialog starts open while it keeps its own state. */
+    defaultOpen?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    /** The heading, and the dialog's accessible name: a string, or a node that holds more (a glyph beside the words). */
+    title?: ReactNode;
+    /** Read out by a screen reader and not drawn: a string, or a node. */
+    description?: ReactNode;
+    /** The row under the body, above a rule. Not drawn when it is not given. */
+    footer?: ReactNode;
+    /** The close button's glyph, in place of the package's cross (ADR 0013). */
+    closeIcon?: ReactNode;
+    /** The close button's accessible name. Defaults to the `close` label of the contract. */
+    closeLabel?: string;
+    /**
+     * Keeps the dialog open on Escape and on a click outside, for content a slip must not lose.
+     * The X and the caller's own buttons still close it.
+     */
+    persistent?: boolean;
+    /**
+     * Draws no close button. Escape and a press outside still close it: pair it with
+     * `persistent` for a dialog that must be answered with its own buttons.
+     */
+    hideClose?: boolean;
+};
+
+/** A node prop that was passed: what a Vue slot's presence says. `false` is "not passed". */
+const given = (node: ReactNode): boolean => node !== undefined && node !== null && node !== false;
+
+/**
+ * A modal panel over a scrim: a title, a body that scrolls, an optional footer row and a close
+ * button. `open` in, `onOpenChange` out (or `defaultOpen` and its own state), and it has no
+ * trigger of its own, so the opener is whatever the caller already has; the focus goes back to
+ * it on close.
+ *
+ * It is `DialogSurface` plus its chrome: the surface owns the overlay composition, the colour,
+ * the scrim, `persistent`, the toast-host exception, the focus return and the role, and its
+ * docblock carries what was measured about each. `Dialog` contributes the grid, the gap and the
+ * padding through the surface's `className`, so the content element is one element and carries
+ * the same classes it always has. With neither a heading nor a close button there is nothing for
+ * a header row to hold, so it is not drawn and the grid has two rows instead of three.
+ *
+ * AN EDGE IS A MODE OF THIS SAME COMPONENT. `edge` draws the panel against a side or the top or
+ * bottom of the viewport instead of the middle, so a slide-over is a `Dialog` with `edge="end"`:
+ * the same title, body and footer, the same props, the same events, and the header row, the
+ * scrolling body and the footer are untouched. This component adds no geometry for it; it only
+ * hands the prop to the surface. The two switches keep their meanings from an edge, too:
+ * `hideClose` still removes only the close button, and `persistent` still holds the panel open
+ * against Escape and a press outside while the close button keeps working.
+ *
+ * The close glyph is `closeIcon`, a node prop (ADR 0013). `null` or `false` draws the cross, as
+ * the Vue `close-icon` slot falls back to it when it renders nothing.
+ *
+ * THE ACCESSIBLE NAME has two routes, and one must resolve or the dialog is announced as
+ * "dialog" and nothing else (a warning says so in development):
+ *   - `title`, a string or a node that holds more than a string (a glyph beside the words);
+ *   - an `aria-label`, for a dialog that shows no heading. It reaches the content element and is
+ *     also passed to the surface as its `label`, drawn as a visually hidden title. **If a
+ *     `title` is also given, the label is ignored**: the visible heading names the dialog.
+ *
+ * `hideClose` drops the close button for a dialog that must be answered with its own buttons.
+ * It does not stop Escape or a press outside from closing it: a confirm dialog wants
+ * `hideClose` **and** `persistent`.
+ *
+ * `aria-describedby`: a consumer's own value is kept, never erased, and it replaces the link to
+ * `description` rather than joining it, as the Vue dialog's does; the description is then drawn
+ * but not linked.
+ *
+ * `className` reaches the panel only; the overlay takes none.
+ *
+ * `label` AND `described` ARE NOT PROPS HERE. They are the surface's, and the dialog sets both
+ * itself (from `aria-label` and from its description). Use `aria-label` to name a dialog that
+ * shows no heading.
+ */
+export function Dialog({
+    open,
+    defaultOpen = false,
+    onOpenChange,
+    title,
+    description,
+    footer,
+    closeIcon,
+    closeLabel,
+    hideClose,
+    className,
+    children,
+    ...consumer
+}: DialogProps) {
+    const labels = useUiLabels();
+    // The surface's own two, which the dialog sets itself; a value that arrives anyway is dropped.
+    const rest: Record<string, unknown> = { ...consumer };
+    delete rest.label;
+    delete rest.described;
+
+    const [current, setCurrent] = useControllableState<boolean>({
+        value: open,
+        defaultValue: defaultOpen,
+        onChange: onOpenChange,
+    });
+
+    const ariaLabelValue = rest['aria-label'];
+    const ariaLabel =
+        typeof ariaLabelValue === 'string' && ariaLabelValue.trim() !== '' ? ariaLabelValue : null;
+    const hasHeading = given(title) && title !== '';
+    const hasDescription = given(description);
+    const hasHeader = hasHeading || !hideClose;
+    const isNamed = hasHeading || ariaLabel !== null;
+    // A consumer's own `aria-describedby` replaces the link (see the docblock), so the
+    // description is drawn as a plain element the engine does not register.
+    // A value, not the key's presence: `aria-describedby={hint ? id : undefined}` with no hint
+    // leaves the description linked.
+    const Description = rest['aria-describedby'] !== undefined ? 'p' : DialogPrimitive.Description;
+
+    // Same register as the Vue dialog's warning. It looks again after a grace period instead of
+    // at the moment of opening, so a title that arrives later (loaded from an API) does not
+    // provoke a false alarm, and it is dropped if the dialog closes or unmounts first. The guard
+    // is `process.env.NODE_ENV`, which every bundler of a React application defines (React reads
+    // it itself), so a consumer's production build stays silent. It is deliberately not Vite's
+    // own environment object, which a bundler other than Vite leaves undefined.
+    const named = useRef({ open: current, isNamed });
+    useEffect(() => {
+        named.current = { open: current, isNamed };
+    });
+    useEffect(() => {
+        if (!current || process.env.NODE_ENV === 'production') return;
+        const timer = setTimeout(() => {
+            if (named.current.open && !named.current.isNamed) {
+                console.warn(
+                    'Warning: `Dialog` requires a title for the component to be accessible for screen reader users.\n\n' +
+                        'Give it a `title` or an `aria-label` attribute.',
+                );
+            }
+        }, NAME_GRACE_MS);
+        return () => clearTimeout(timer);
+    }, [current]);
+
+    return (
+        <DialogSurface
+            {...rest}
+            open={current}
+            onOpenChange={setCurrent}
+            described={hasDescription}
+            label={hasHeading ? undefined : (ariaLabel ?? undefined)}
+            className={cn(
+                'grid gap-4 p-6',
+                hasHeader
+                    ? 'grid-rows-[auto_minmax(0,1fr)_auto]'
+                    : 'grid-rows-[minmax(0,1fr)_auto]',
+                className,
+            )}
+        >
+            {hasHeader ? (
+                <div className="flex items-start justify-between gap-4">
+                    {hasHeading ? (
+                        <DialogPrimitive.Title className="text-primary text-lg font-bold tracking-tight">
+                            {title}
+                        </DialogPrimitive.Title>
+                    ) : null}
+                    {/* `Button` is the recipe's own site for the focus ring (full strength, on a
+                        `--background` gap), so the close button inherits it rather than
+                        restating it. */}
+                    {!hideClose ? (
+                        <DialogPrimitive.Close asChild>
+                            <Button
+                                variant="ghost"
+                                size="icon-sm"
+                                className="text-muted-foreground ml-auto shrink-0"
+                                aria-label={closeLabel ?? labels.close}
+                                data-testid="dialog-close"
+                            >
+                                {given(closeIcon) ? closeIcon : <XIcon />}
+                            </Button>
+                        </DialogPrimitive.Close>
+                    ) : null}
+                </div>
+            ) : null}
+            {/* Screen-reader-only description: supplies an accessible description without
+                altering the visuals. It sits outside the header row, so a dialog without one
+                draws no row for it. */}
+            {hasDescription ? <Description className="sr-only">{description}</Description> : null}
+            {/* The scrolling body clips in both axes (a scrolling axis makes the other clip too),
+                so it owes the focus ring's 4px the way the scrolling tab list does: `p-1` for the
+                ring, an equal `-m-1` so nothing moves. A field in a dialog is the ordinary case —
+                the "form inside a dialog" demo is one — and before this was paid its ring was
+                cut on all four sides, measured on the playground. The panel's own `p-6` and the
+                grid's `gap-4` absorb the negative margin, so no edge moves. */}
+            <div className="-m-1 min-h-0 overflow-y-auto p-1">{children}</div>
+            {given(footer) ? (
+                <div
+                    data-testid="dialog-footer"
+                    className="border-border flex flex-wrap items-center justify-end gap-2 border-t pt-4"
+                >
+                    {footer}
+                </div>
+            ) : null}
+        </DialogSurface>
+    );
+}
+
+const NAME_GRACE_MS = 1500;

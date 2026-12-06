@@ -1,0 +1,245 @@
+import { useEffect, useLayoutEffect, useRef, type ComponentPropsWithRef } from 'react';
+import { Dialog as DialogPrimitive } from 'radix-ui';
+import { cn } from '../../lib/cn';
+import { useControllableState } from '../../lib/useControllableState';
+import {
+    DIALOG_EDGE_TRANSITION,
+    DIALOG_EDGES,
+    edgeTakesWidth,
+    type DialogEdge,
+} from './dialogEdges';
+import { DEFAULT_DIALOG_SIZE, DIALOG_SIZES, type DialogSize } from './dialogSizes';
+import { TOAST_HOST_ATTRIBUTE } from './toastHost';
+
+type ContentProps = ComponentPropsWithRef<typeof DialogPrimitive.Content>;
+
+export type DialogSurfaceProps = Omit<ContentProps, 'asChild' | 'forceMount'> & {
+    /** Whether the surface is open. Give it and the caller owns it; leave it out and it keeps its own. */
+    open?: boolean;
+    /** Whether the surface starts open while it keeps its own state. */
+    defaultOpen?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    /**
+     * Keeps the dialog open on Escape and on a click outside, for content a slip must not lose.
+     * A control of the caller's own still closes it.
+     */
+    persistent?: boolean;
+    /**
+     * Names a surface that draws no heading of its own, as a visually hidden title.
+     * A surface whose children render a title of their own needs none.
+     */
+    label?: string;
+    /**
+     * Says whether anything in this surface describes it. Kept for the Vue surface's contract;
+     * the engine here links a drawn description by itself and generates no id when there is
+     * none, so `false` has nothing to clear (ADR 0023). A caller's own `aria-describedby` is
+     * kept whatever this says.
+     */
+    described?: boolean;
+    /**
+     * The panel's width, as a named step of `DIALOG_SIZES`. Width only: the panel's maximum
+     * height is fixed and there is no height prop. The default is the width the dialog has
+     * always had. A caller's own `className` still wins over the step. A top or bottom edge is
+     * full width and ignores it, with a development warning; cap such a sheet with
+     * `className="max-w-md"` instead.
+     */
+    size?: DialogSize;
+    /**
+     * Draws the panel from an edge instead of the middle. Absent is the centred dialog, which
+     * is not the same as `'end'`: see `dialogEdges.ts`. The size step governs a side panel
+     * (`start`, `end`) and is ignored by a top or bottom one.
+     */
+    edge?: DialogEdge;
+};
+
+/** What the engine writes on the content element, which a consumer's prop must not replace. */
+const CONTENT_STATE = ['data-state', 'tabIndex'];
+
+/**
+ * Names the engine writes and a consumer may set on purpose (a `role="alertdialog"`, its own
+ * `aria-describedby`). A key present with the value `undefined` still overrides in a spread, so
+ * `role={cond ? 'alertdialog' : undefined}` would erase `role="dialog"`: an `undefined` one is
+ * dropped and the engine's value stands.
+ */
+const CONSUMER_OPTIONAL = ['role', 'id', 'aria-labelledby', 'aria-describedby'];
+
+// An edge the map does not know (a dynamic `edge="right"`) falls back to the centred dialog rather
+// than leaving a `fixed` box with no insets.
+const CENTRED = 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2';
+const known = (edge: DialogEdge | undefined): boolean => !!edge && edge in DIALOG_EDGES;
+
+/**
+ * The overlay composition with nothing on it: a panel over a scrim, and no padding, no grid, no
+ * gap, no header row and no close button. `Dialog` is this plus its chrome; a surface that wants
+ * none of that — a command window, which is a search field and a list and has no heading — mounts
+ * this and draws what it wants. `open` in, `onOpenChange` out, and no trigger.
+ *
+ * **This is the overlay composition the rest of the package builds on**: the engine's dialog root
+ * around a portal holding an overlay and a content element. The portal has no container, so the
+ * surface lands as a child of `document.body`, which is also the only place the playground's
+ * contrast walk can see it. The engine stacks layers itself: with two dialogs open, Escape and an
+ * outside press reach the innermost only — `Dialog.test.tsx` drives both rather than assuming
+ * them.
+ *
+ * FOCUS goes back to whatever held it when the surface opened. The engine hands it back to its
+ * own trigger part and to nothing else, and this surface has no trigger, so the surface records
+ * the focused element as it opens and restores it as it closes. A caller's `onCloseAutoFocus`
+ * runs first; one that calls `preventDefault()` keeps the focus wherever it puts it.
+ *
+ * COLOUR. The panel is `--popover`: the role for a surface that floats over the page. It is
+ * the same colour as `--card` in all six theme/mode pairs, so the choice moves no pixel and
+ * is made on meaning. It is **not** `--background`, and that matters in dark, where the
+ * popover is lighter than the page: every figure for text inside the panel is taken against
+ * the panel.
+ *
+ * THE SCRIM is a fixed swatch, deliberately. `bg-black/40` is the one fixed-palette utility
+ * left in this family: a scrim's whole job is to darken whatever is behind it, and black is
+ * the end of the scale in both modes. There is no `--overlay` role, and no pair in the gate
+ * could express one — a pair is ink on a ground, and a scrim is neither. No scrim colour at any
+ * alpha separates a dark panel from a dark page by 3:1 (black itself tops out at 1.26), so the
+ * role would be a colour nothing can check that changes nothing in dark.
+ *
+ * NAME IT. The engine names a dialog from a title it finds in the content, and a surface with no
+ * heading has none. Give it a `label`, drawn as a visually hidden title; a surface that has
+ * neither is announced as "dialog" and nothing else. (`Dialog` warns about this in development;
+ * the surface does not, because it cannot see a title nested inside a component of yours.)
+ *
+ * DESCRIPTION. The engine writes `aria-describedby` only while a description part is drawn in
+ * the content, and generates no id otherwise, so there is nothing dangling and nothing to warn
+ * about. A consumer's own `aria-describedby` is never erased; the engine joins it to a drawn
+ * description's id. A surface that describes itself with *visible* text links it with its own
+ * `aria-describedby`.
+ *
+ * ROLE. A consumer's `role="alertdialog"` replaces the engine's `role="dialog"`: the engine
+ * spreads the content props after its own, and `Dialog.test.tsx` mounts it, on the surface and
+ * on `Dialog`, to prove it. There is no `role` prop. `data-state` and the panel's
+ * `tabIndex` (`-1`, written by the engine's focus scope) are the engine's and a consumer value
+ * for either is dropped.
+ *
+ * `className` reaches the panel only; the overlay takes none. It merges after the surface's own
+ * classes, so a caller's `max-w-sm` wins over the `size` step's width. `size` names the width
+ * (see `dialogSizes.ts`); it is the one axis the surface takes.
+ */
+export function DialogSurface({
+    open,
+    defaultOpen = false,
+    onOpenChange,
+    className,
+    persistent,
+    label,
+    size,
+    edge,
+    onOpenAutoFocus,
+    onCloseAutoFocus,
+    onInteractOutside: consumerInteractOutside,
+    onEscapeKeyDown: consumerEscapeKeyDown,
+    children,
+    ...consumer
+}: DialogSurfaceProps) {
+    // The engine spreads a consumer's props over its own state attribute, so it never reaches it.
+    const rest: Record<string, unknown> = { ...consumer };
+    for (const name of CONTENT_STATE) delete rest[name];
+    for (const name of CONSUMER_OPTIONAL) if (rest[name] === undefined) delete rest[name];
+    // `described` has nothing to clear in this engine (see the prop's note): it is a prop, so it
+    // never reaches the element as an attribute.
+    delete rest.described;
+
+    const [current, setCurrent] = useControllableState<boolean>({
+        value: open,
+        defaultValue: defaultOpen,
+        onChange: onOpenChange,
+    });
+
+    // The element that held the focus when the surface opened. A layout effect runs before the
+    // engine's focus scope moves the focus in (that is an ordinary effect), so this reads the
+    // opener and never the surface's own first control.
+    const returnTo = useRef<HTMLElement | null>(null);
+    useLayoutEffect(() => {
+        if (current) {
+            const active = document.activeElement;
+            returnTo.current = active instanceof HTMLElement ? active : null;
+        }
+    }, [current]);
+
+    // The toast stack sits outside the dialog (see the toast host). Reaching for a toast's close
+    // button or link while a dialog is open is not "clicking outside": it must not dismiss the
+    // dialog and lose its input. The toast host marks itself with `TOAST_HOST_ATTRIBUTE`.
+    function onInteractOutside(
+        event: Parameters<NonNullable<ContentProps['onInteractOutside']>>[0],
+    ) {
+        consumerInteractOutside?.(event);
+        const detail = (event as CustomEvent<{ originalEvent?: Event }>).detail;
+        const target = detail?.originalEvent?.target ?? event.target;
+        if (
+            persistent ||
+            (target instanceof Element && target.closest(`[${TOAST_HOST_ATTRIBUTE}]`) !== null)
+        ) {
+            event.preventDefault();
+        }
+    }
+
+    function onEscapeKeyDown(event: KeyboardEvent): void {
+        consumerEscapeKeyDown?.(event);
+        if (persistent) {
+            event.preventDefault();
+        }
+    }
+
+    function onClose(event: Event): void {
+        onCloseAutoFocus?.(event);
+        if (event.defaultPrevented) return;
+        // Taken over from the engine, whose own handler would focus its (absent) trigger part.
+        event.preventDefault();
+        (returnTo.current ?? document.body).focus({ preventScroll: true });
+        returnTo.current = null;
+    }
+
+    // A block edge is full width, so the size step has nothing to govern and is dropped. That is
+    // the right behaviour, but silence plus an obvious override that misfires is a dead end, so
+    // say so in development. The guard is `process.env.NODE_ENV`, like `Dialog`'s name check.
+    const sizeIgnored = current && size !== undefined && !!edge && !edgeTakesWidth(edge);
+    useEffect(() => {
+        if (sizeIgnored && process.env.NODE_ENV !== 'production') {
+            console.warn(
+                `Warning: \`size\` has no effect on a \`${edge}\` edge, which is full width. ` +
+                    'Cap it with a class such as `max-w-md` instead.',
+            );
+        }
+        // Once per change of the condition, as the Vue surface's watcher.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [sizeIgnored]);
+
+    return (
+        <DialogPrimitive.Root open={current} onOpenChange={setCurrent}>
+            <DialogPrimitive.Portal>
+                {/* The one fixed-palette colour left in this family; see the note above. */}
+                <DialogPrimitive.Overlay
+                    data-testid="dialog-overlay"
+                    className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
+                />
+                <DialogPrimitive.Content
+                    {...rest}
+                    className={cn(
+                        'fixed z-50 max-h-[90vh] w-[95vw]',
+                        'bg-popover text-popover-foreground ring-foreground/10 rounded-2xl shadow-xl ring-1 focus:outline-none',
+                        known(edge) ? DIALOG_EDGES[edge!] : CENTRED,
+                        known(edge) ? DIALOG_EDGE_TRANSITION : undefined,
+                        !known(edge) || edgeTakesWidth(edge!)
+                            ? DIALOG_SIZES[size ?? DEFAULT_DIALOG_SIZE]
+                            : undefined,
+                        className,
+                    )}
+                    onOpenAutoFocus={onOpenAutoFocus}
+                    onCloseAutoFocus={onClose}
+                    onInteractOutside={onInteractOutside}
+                    onEscapeKeyDown={onEscapeKeyDown}
+                >
+                    {label ? (
+                        <DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
+                    ) : null}
+                    {children}
+                </DialogPrimitive.Content>
+            </DialogPrimitive.Portal>
+        </DialogPrimitive.Root>
+    );
+}

@@ -22,6 +22,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/checkbox', family: 'checkbox' },
     { path: '/combobox', family: 'combobox' },
     { path: '/containers', family: 'containers' },
+    { path: '/dialog', family: 'dialog' },
     { path: '/file-preview', family: 'file-preview' },
     { path: '/file-upload', family: 'file-upload' },
     { path: '/form-field', family: 'form-field' },
