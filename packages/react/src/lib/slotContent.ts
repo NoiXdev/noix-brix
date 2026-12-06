@@ -38,3 +38,13 @@ export function hasContent(node: ReactNode): boolean {
     }
     return true;
 }
+
+/**
+ * The node a node prop draws: what the caller passed when it holds content by `hasContent`,
+ * and `fallback` otherwise. A Vue slot that renders nothing falls back to its default, so
+ * `null`, `undefined`, `true`, `false`, an empty or whitespace-only string and an empty fragment
+ * all draw the fallback here; `0` is content, because React draws it. Private to the package.
+ */
+export function nodeOr(node: ReactNode, fallback: ReactNode): ReactNode {
+    return hasContent(node) ? node : fallback;
+}

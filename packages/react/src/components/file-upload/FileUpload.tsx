@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { nodeOr } from '../../lib/slotContent';
 import { PlusIcon, TriangleAlertIcon } from '../icon';
 
 type FileUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect'> & {
@@ -28,19 +29,19 @@ type FileUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect'> & {
     /** Files above this size are not handed on; a message under the dropzone names them. */
     maxBytes?: number;
     /**
-     * The plus in the dropzone. `undefined`, `null` and `false` draw the default `PlusIcon`, as a
-     * Vue slot that renders nothing falls back to its default.
+     * The plus in the dropzone. Anything that draws nothing (`undefined`, `null`, `false`, `true`,
+     * an empty or whitespace-only string, an empty fragment) draws the default `PlusIcon`, as a
+     * Vue slot that renders nothing falls back to its default; `0` is content.
      */
     icon?: ReactNode;
     /**
-     * The triangle before each refusal message. `undefined`, `null` and `false` draw the default
-     * `TriangleAlertIcon`, as a Vue slot that renders nothing falls back to its default.
+     * The triangle before each refusal message. Anything that draws nothing (`undefined`, `null`,
+     * `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the default
+     * `TriangleAlertIcon`, as a Vue slot that renders nothing falls back to its default; `0` is
+     * content.
      */
     warningIcon?: ReactNode;
 };
-
-const drawn = (node: ReactNode, fallback: ReactNode): ReactNode =>
-    node === undefined || node === null || node === false ? fallback : node;
 
 /**
  * A dropzone: click it, press Enter or Space on it, or drop files onto it. It hands each
@@ -250,7 +251,7 @@ export function FileUpload({
                     onChange={handleChange}
                 />
                 <span className="bg-primary/10 text-primary-on-wash flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
-                    {drawn(icon, <PlusIcon className="size-5" />)}
+                    {nodeOr(icon, <PlusIcon className="size-5" />)}
                 </span>
                 <div className="min-w-0">
                     <div className="text-foreground text-sm font-semibold">{shownLabel}</div>
@@ -264,7 +265,7 @@ export function FileUpload({
                     data-testid="file-upload-too-large"
                     className="text-destructive mt-1.5 flex items-center gap-1 text-xs"
                 >
-                    {drawn(warningIcon, <TriangleAlertIcon className="size-3.5 shrink-0" />)}
+                    {nodeOr(warningIcon, <TriangleAlertIcon className="size-3.5 shrink-0" />)}
                     {message}
                 </p>
             ))}

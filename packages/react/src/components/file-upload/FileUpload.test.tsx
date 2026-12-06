@@ -1,8 +1,21 @@
+import type { ReactNode } from 'react';
 import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { FileUpload } from './FileUpload';
+
+// What draws nothing, and so falls back to the default glyph, as a Vue slot that renders
+// nothing does.
+const NOTHING: [string, ReactNode][] = [
+    ['undefined', undefined],
+    ['null', null],
+    ['false', false],
+    ['true', true],
+    ['an empty string', ''],
+    ['whitespace', '  '],
+    ['an empty fragment', <></>],
+];
 
 afterEach(cleanup);
 
@@ -494,14 +507,19 @@ describe('FileUpload', () => {
             expect(refusals(container)[0]!.querySelector('svg')).not.toBeNull();
         });
 
-        it('draws the default glyphs for an icon of null or false, as an empty slot falls back', () => {
-            for (const empty of [null, false, undefined]) {
-                const { container } = render(<FileUpload icon={empty} warningIcon={empty} />);
-                expect(zoneOf(container).querySelector('svg')).not.toBeNull();
-                drop(container, [fileOfSize(230 * MB, 'big.pdf')]);
-                expect(refusals(container)[0]!.querySelector('svg')).not.toBeNull();
-                cleanup();
-            }
+        it.each(NOTHING)('draws the default glyphs for icons of %s', (_name, empty) => {
+            const { container } = render(<FileUpload icon={empty} warningIcon={empty} />);
+            expect(zoneOf(container).querySelector('svg')).not.toBeNull();
+            drop(container, [fileOfSize(230 * MB, 'big.pdf')]);
+            expect(refusals(container)[0]!.querySelector('svg')).not.toBeNull();
+        });
+
+        it('draws an icon of 0, because React draws it', () => {
+            const { container } = render(<FileUpload icon={0} />);
+            const zone = zoneOf(container);
+            expect(zone.querySelector('svg')).toBeNull();
+            // The glyph's own box holds the 0 and nothing else.
+            expect(zone.querySelector('.rounded-lg')!.textContent).toBe('0');
         });
     });
 

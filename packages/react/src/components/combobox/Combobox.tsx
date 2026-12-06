@@ -8,6 +8,7 @@ import type {
 } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { nodeOr } from '../../lib/slotContent';
 import { useClickOutside } from '../../lib/useClickOutside';
 import { useControllableState } from '../../lib/useControllableState';
 import { useDebouncedCallback } from '../../lib/useDebouncedCallback';
@@ -44,7 +45,11 @@ export type ComboboxProps = Omit<
     emptyText?: string;
     loading?: boolean;
     disabled?: boolean;
-    /** The glyph on the clear button. Defaults to the package's own cross. */
+    /**
+     * The glyph on the clear button. Anything that draws nothing (`undefined`, `null`, `false`,
+     * `true`, an empty or whitespace-only string, an empty fragment) draws the package's own
+     * cross, as a Vue slot that renders nothing falls back to its default; `0` is content.
+     */
     clearIcon?: ReactNode;
 };
 
@@ -319,7 +324,7 @@ export function Combobox({
                         className="text-muted-foreground hover:text-foreground"
                         onClick={clear}
                     >
-                        {clearIcon ?? <XIcon />}
+                        {nodeOr(clearIcon, <XIcon />)}
                     </button>
                 ) : null}
             </div>

@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { describe, expect, it } from 'vitest';
-import { hasContent } from './slotContent';
+import { hasContent, nodeOr } from './slotContent';
 
 describe('hasContent', () => {
     it('is false for a region that was not passed', () => {
@@ -133,5 +133,28 @@ describe('hasContent', () => {
 
     it('counts a portal as filled', () => {
         expect(hasContent(createPortal(<p>x</p>, document.body))).toBe(true);
+    });
+});
+
+describe('nodeOr', () => {
+    const fallback = <i>default</i>;
+
+    it.each([
+        ['undefined', undefined],
+        ['null', null],
+        ['false', false],
+        ['true', true],
+        ['an empty string', ''],
+        ['whitespace', '  \n'],
+        ['an empty fragment', <></>],
+    ])('draws the fallback for %s, as a Vue slot that renders nothing does', (_name, node) => {
+        expect(nodeOr(node, fallback)).toBe(fallback);
+    });
+
+    it('draws what the caller passed when it holds content, 0 included', () => {
+        const mine = <b>mine</b>;
+        expect(nodeOr(mine, fallback)).toBe(mine);
+        expect(nodeOr('x', fallback)).toBe('x');
+        expect(nodeOr(0, fallback)).toBe(0);
     });
 });

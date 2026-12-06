@@ -1,8 +1,20 @@
-import { createRef, useState } from 'react';
+import { createRef, useState, type ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { Combobox } from './Combobox';
+
+// What draws nothing, and so falls back to the default glyph, as a Vue slot that renders
+// nothing does.
+const NOTHING: [string, ReactNode][] = [
+    ['undefined', undefined],
+    ['null', null],
+    ['false', false],
+    ['true', true],
+    ['an empty string', ''],
+    ['whitespace', '  '],
+    ['an empty fragment', <></>],
+];
 
 const options = [
     { id: 1, label: 'Ines Kowalski' },
@@ -551,6 +563,20 @@ describe('Combobox', () => {
         const button = custom.container.querySelector('[aria-label="Clear selection"]')!;
         expect(button.querySelector('[data-testid="mine"]')).not.toBeNull();
         expect(button.querySelector('svg')).toBeNull();
+    });
+
+    it.each(NOTHING)('draws its own cross for a clearIcon of %s', (_name, clearIcon) => {
+        const { container } = render(
+            <Combobox value={2} options={options} clearIcon={clearIcon} />,
+        );
+        expect(container.querySelector('[aria-label="Clear selection"] svg')).not.toBeNull();
+    });
+
+    it('draws a clearIcon of 0, because React draws it', () => {
+        const { container } = render(<Combobox value={2} options={options} clearIcon={0} />);
+        const button = container.querySelector('[aria-label="Clear selection"]')!;
+        expect(button.querySelector('svg')).toBeNull();
+        expect(button.textContent).toBe('0');
     });
 
     it('keeps its focus ring apart from its own edge, and names a role once', () => {

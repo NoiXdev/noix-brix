@@ -9,6 +9,7 @@ import type {
 } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { nodeOr } from '../../lib/slotContent';
 import { useClickOutside } from '../../lib/useClickOutside';
 import { useControllableState } from '../../lib/useControllableState';
 import { useDebouncedCallback } from '../../lib/useDebouncedCallback';
@@ -41,11 +42,23 @@ export type SearchSelectProps = Omit<
     serverFilter?: boolean;
     /** Lands on the outer box, which is what the panel is measured against. */
     className?: string;
-    /** The arrow at the trigger's end. Defaults to the package's own chevron. */
+    /**
+     * The arrow at the trigger's end. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or
+     * whitespace-only string, an empty fragment) draws the package's own chevron, as a Vue slot that renders
+     * nothing falls back to its default; `0` is content.
+     */
     chevronIcon?: ReactNode;
-    /** The glyph beside the search field. Defaults to the package's own magnifier. */
+    /**
+     * The glyph beside the search field. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or
+     * whitespace-only string, an empty fragment) draws the package's own magnifier, as a Vue slot that renders
+     * nothing falls back to its default; `0` is content.
+     */
     searchIcon?: ReactNode;
-    /** The glyph on the clear button. Defaults to the package's own cross. */
+    /**
+     * The glyph on the clear button. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or
+     * whitespace-only string, an empty fragment) draws the package's own cross, as a Vue slot that renders
+     * nothing falls back to its default; `0` is content.
+     */
     clearIcon?: ReactNode;
 };
 
@@ -479,7 +492,7 @@ export function SearchSelect({
                     {selectedLabel || placeholder}
                 </span>
                 <span className="shrink-0 text-muted-foreground">
-                    {chevronIcon ?? <ChevronDownIcon />}
+                    {nodeOr(chevronIcon, <ChevronDownIcon />)}
                 </span>
             </button>
             {clearable && model !== null && !disabled ? (
@@ -489,7 +502,7 @@ export function SearchSelect({
                     className="absolute top-1/2 right-8 -translate-y-1/2 rounded text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                     onClick={clear}
                 >
-                    {clearIcon ?? <XIcon />}
+                    {nodeOr(clearIcon, <XIcon />)}
                 </button>
             ) : null}
 
@@ -502,7 +515,7 @@ export function SearchSelect({
                 >
                     <div className="flex items-center gap-2 border-b border-border px-2.5 py-2">
                         <span className="shrink-0 text-muted-foreground">
-                            {searchIcon ?? <SearchIcon />}
+                            {nodeOr(searchIcon, <SearchIcon />)}
                         </span>
                         <input
                             ref={searchRef}

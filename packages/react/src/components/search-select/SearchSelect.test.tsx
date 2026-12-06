@@ -1,8 +1,20 @@
-import { createRef, useState } from 'react';
+import { createRef, useState, type ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { SearchSelect } from './SearchSelect';
+
+// What draws nothing, and so falls back to the default glyph, as a Vue slot that renders
+// nothing does.
+const NOTHING: [string, ReactNode][] = [
+    ['undefined', undefined],
+    ['null', null],
+    ['false', false],
+    ['true', true],
+    ['an empty string', ''],
+    ['whitespace', '  '],
+    ['an empty fragment', <></>],
+];
 
 const options = [
     { value: 1, label: 'Ines Kowalski' },
@@ -885,6 +897,21 @@ describe('SearchSelect', () => {
             expect(panel().querySelector('[data-testid="mine"]')).not.toBeNull();
             expect(panel().querySelector('svg')).toBeNull();
             expect(trigger().querySelector('svg')).not.toBeNull();
+        });
+
+        it.each(NOTHING)('draws its own three glyphs for icons of %s', (_name, empty) => {
+            setup({ value: 2, chevronIcon: empty, clearIcon: empty, searchIcon: empty });
+            open();
+            expect(trigger().querySelector('svg')).not.toBeNull();
+            expect(screen.getByLabelText('Clear selection').querySelector('svg')).not.toBeNull();
+            expect(panel().querySelector('svg')).not.toBeNull();
+        });
+
+        it('draws an icon of 0, because React draws it', () => {
+            setup({ value: 2, clearIcon: 0 });
+            const button = screen.getByLabelText('Clear selection');
+            expect(button.querySelector('svg')).toBeNull();
+            expect(button.textContent).toBe('0');
         });
     });
 

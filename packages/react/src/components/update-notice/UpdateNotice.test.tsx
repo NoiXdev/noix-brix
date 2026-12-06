@@ -1,6 +1,19 @@
+import type { ReactNode } from 'react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UpdateNotice } from './UpdateNotice';
+
+// What draws nothing, and so falls back to the default glyph, as a Vue slot that renders
+// nothing does.
+const NOTHING: [string, ReactNode][] = [
+    ['undefined', undefined],
+    ['null', null],
+    ['false', false],
+    ['true', true],
+    ['an empty string', ''],
+    ['whitespace', '  '],
+    ['an empty fragment', <></>],
+];
 
 afterEach(() => {
     cleanup();
@@ -154,15 +167,17 @@ describe('UpdateNotice', () => {
         );
     });
 
-    it('falls back to the drawn icon for null and false, as a Vue slot that renders nothing does', () => {
-        for (const closeIcon of [null, false, undefined]) {
-            const { container } = shown({ closeIcon });
-            expect(
-                container.querySelector('[data-testid="update-dismiss"] svg'),
-                String(closeIcon),
-            ).not.toBeNull();
-            cleanup();
-        }
+    it.each(NOTHING)('falls back to the drawn icon for a closeIcon of %s', (_name, closeIcon) => {
+        const { container } = shown({ closeIcon });
+        expect(container.querySelector('[data-testid="update-dismiss"] svg')).not.toBeNull();
+    });
+
+    it('draws a closeIcon of 0, because React draws it', () => {
+        const dismiss = shown({ closeIcon: 0 }).container.querySelector(
+            '[data-testid="update-dismiss"]',
+        )!;
+        expect(dismiss.querySelector('svg')).toBeNull();
+        expect(dismiss.textContent).toBe('0');
     });
 
     it('spends the second line and the glyph at 85 % alpha, not a perceptual mix', () => {

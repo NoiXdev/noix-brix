@@ -1,6 +1,7 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { nodeOr } from '../../lib/slotContent';
 import { XIcon } from '../icon';
 
 type UpdateNoticeProps = Omit<ComponentProps<'div'>, 'children'> & {
@@ -11,8 +12,9 @@ type UpdateNoticeProps = Omit<ComponentProps<'div'>, 'children'> & {
     /** The reader waved the notice away. */
     onDismiss?: () => void;
     /**
-     * The dismiss glyph. `undefined`, `null` and `false` draw the default `XIcon`, as a Vue slot
-     * that renders nothing falls back to its default.
+     * The dismiss glyph. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an
+     * empty or whitespace-only string, an empty fragment) draws the default `XIcon`, as a Vue
+     * slot that renders nothing falls back to its default; `0` is content.
      */
     closeIcon?: ReactNode;
 };
@@ -108,11 +110,7 @@ export function UpdateNotice({
                 className="text-primary-foreground/85 hover:text-primary-foreground focus-visible:ring-primary-foreground grid size-5 flex-none cursor-pointer place-items-center rounded focus-visible:ring-2 focus-visible:outline-none"
                 onClick={() => onDismiss?.()}
             >
-                {closeIcon === undefined || closeIcon === null || closeIcon === false ? (
-                    <XIcon className="size-3.5" strokeWidth="2.4" />
-                ) : (
-                    closeIcon
-                )}
+                {nodeOr(closeIcon, <XIcon className="size-3.5" strokeWidth="2.4" />)}
             </button>
         </div>
     );
