@@ -33,6 +33,9 @@
 #   @noix-dev/brix-tokens/themes/*.css       a theme stylesheet
 #   @noix-dev/brix-tokens/fonts.css          the optional font shortcut
 #   @noix-dev/brix-tokens/contrast           the shared colour maths
+#   @noix-dev/brix-tokens/contract.json      the role contract (read by the theme check below)
+#   @noix-dev/brix-tokens/themes/registry.json  the registered themes
+#   @noix-dev/brix-tokens/theme-check        `checkTheme`, run on the packed graphite stylesheet
 #   @noix-dev/brix-react                     the React barrel: a Badge, a Button, the label provider and its hooks
 #   @noix-dev/brix-react/styles.css          its Tailwind source declaration
 # The one entry left: `./package.json`, in all four. Nothing imports it — a resolver reads it
@@ -49,7 +52,11 @@
 # because @vue/compiler-sfc resolves the components' imported prop types through it, and
 # every package here ships `.ts` through its `exports` map, so it is not obvious whether a
 # plain `.ts` module needs the same declaration. It does not — esbuild transpiles it — and
-# this scenario is what keeps that answer true.
+# this scenario is what keeps that answer true. It also opens the three subpaths a consumer's
+# own theme check rests on (`./contract.json`, `./themes/registry.json`, `./theme-check`) and
+# RUNS the check: `./theme-check` is `.ts` and Node does not run TypeScript from `node_modules`,
+# so the check is bundled for Node by Vite's SSR build and executed on the packed graphite
+# stylesheet, read from the install, and must report `ok`.
 #
 # A THIRD application is the one ADR 0014's whole argument rests on: it installs the packages
 # WITHOUT `cropperjs`, imports `Button` from the root barrel and no subpath door, and proves two
@@ -528,6 +535,48 @@ grep -q 'contrast' "${TOKENS_JS_FILES[@]}" >/dev/null 2>&1 ||
     fail "the tokens-only bundle does not look like it holds the colour maths"
 echo "tokens-only js: $(cat "${TOKENS_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#TOKENS_JS_FILES[@]} file(s), totals across chunks, typescript not installed"
 
+# The theme check, run for real. A consumer's test runner transpiles `.ts` out of
+# `node_modules`; this application has Vite, so Vite's SSR build stands in for it: it bundles the
+# three new subpaths into one Node module (`ssr.noExternal`), which then reads the packed graphite
+# stylesheet from the install and checks it as a theme of its own.
+cat >"$TOKENS_APP/src/check.js" <<'JS'
+import { readFileSync } from 'node:fs';
+import contract from '@noix-dev/brix-tokens/contract.json';
+import registry from '@noix-dev/brix-tokens/themes/registry.json';
+import { checkTheme, formatThemeReport } from '@noix-dev/brix-tokens/theme-check';
+
+if (!Array.isArray(contract.roles) || contract.roles.length === 0) {
+    throw new Error('the packed contract has no roles');
+}
+if (registry.graphite !== './themes/graphite.css') {
+    throw new Error('the packed registry does not map graphite to its stylesheet');
+}
+const css = readFileSync(
+    `${process.cwd()}/node_modules/@noix-dev/brix-tokens/src/themes/graphite.css`,
+    'utf8',
+);
+const report = checkTheme(css, { theme: 'graphite' });
+if (!report.ok || report.readings.length === 0) {
+    throw new Error(formatThemeReport(report));
+}
+console.log(`theme check: graphite ok, ${report.readings.length} readings, ${contract.roles.length} roles`);
+JS
+cat >"$TOKENS_APP/vite.check.config.js" <<'JS'
+export default {
+    ssr: { noExternal: true },
+    build: {
+        ssr: 'src/check.js',
+        outDir: 'dist-check',
+        emptyOutDir: true,
+        rollupOptions: { output: { format: 'es', entryFileNames: 'check.mjs' } },
+    },
+};
+JS
+(cd "$TOKENS_APP" && pnpm exec vite build --config vite.check.config.js) ||
+    fail "the theme check did not build from the packed subpaths (contract.json, themes/registry.json, theme-check)"
+(cd "$TOKENS_APP" && node dist-check/check.mjs) ||
+    fail "the theme check did not run, or did not call the packed graphite stylesheet ok"
+
 # 7. The optional half: nothing in the root barrel may import `@internationalized/date`,
 # `cropperjs`, `chart.js`, or any of the eight editor packages.
 #
@@ -905,7 +954,9 @@ echo "     door resolves, and both libraries reach the bundle through it and not
 echo "     The comment composer's door is there too (PROVES: a door that carries NO library of its"
 echo "     own, only a static import of the rich editor's family, resolves and reaches the bundle)."
 echo "  2. a second builds against @noix-dev/brix-tokens alone with no typescript (PROVES: a lone .ts"
-echo "     export needs no typescript peer)."
+echo "     export needs no typescript peer), and runs checkTheme on the packed graphite stylesheet"
+echo "     through the contract.json, themes/registry.json and theme-check subpaths (PROVES: the"
+echo "     consumer's theme check resolves from the tarball and calls a complete theme ok)."
 echo "  3. a third installs WITHOUT cropperjs and imports the root barrel. By the INSTALL it PROVES that"
 echo "     the barrel builds with the cropper absent (what a consumer who never renders one gets); it"
 echo "     would NOT catch the barrel reaching the cropper, which still builds. By the MODULE GRAPH it"

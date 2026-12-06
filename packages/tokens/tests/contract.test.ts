@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { declaredIn, rawDeclarations } from './css';
+import { rawDeclarations } from '../src/css';
+import { checkTheme } from '../src/themeCheck';
 import contract from '../src/contract.json';
 import type { Vision } from '../src/perceptual';
 import registry from '../src/themes/registry.json';
@@ -69,17 +70,29 @@ describe('token contract', () => {
 
     it('declares every role token in both modes, for every theme', () => {
         for (const [theme, file] of Object.entries(registry)) {
-            const css = read(file);
-            for (const role of contract.roles) {
-                expect(
-                    declaredIn(css, `[data-brix-theme='${theme}']`, role.token),
-                    `${theme} light ${role.token}`,
-                ).toBe(true);
-                expect(
-                    declaredIn(css, `.dark [data-brix-theme='${theme}']`, role.token),
-                    `${theme} dark ${role.token}`,
-                ).toBe(true);
-            }
+            const report = checkTheme(read(file), { theme });
+            // The light rule and the dark rule written as a descendant; the same-element dark
+            // form is held by the next test, so each failure names one selector.
+            const asserted = report.missingRoles.filter(
+                (entry) => entry.selector !== `[data-brix-theme='${theme}'].dark`,
+            );
+            expect(
+                asserted.map((entry) => `${theme} ${entry.mode} ${entry.role}`),
+                `${theme} roles`,
+            ).toEqual([]);
+            expect(
+                report.missingSelectors.filter(
+                    (selector) => selector !== `[data-brix-theme='${theme}'].dark`,
+                ),
+                `${theme} selectors`,
+            ).toEqual([]);
+            // A role that is declared but resolves to nothing (a dangling or circular var())
+            // draws nothing exactly as an unbound one does, and the old reader caught it by
+            // resolving the whole block.
+            expect(
+                report.unreadable.map((entry) => `${theme} ${entry.kind} ${entry.label}`),
+                `${theme} unreadable`,
+            ).toEqual([]);
         }
     });
 
@@ -91,13 +104,14 @@ describe('token contract', () => {
      */
     it('binds dark mode whether the mode class sits on the theme element or above it', () => {
         for (const [theme, file] of Object.entries(registry)) {
-            const css = read(file);
-            for (const role of contract.roles) {
-                expect(
-                    declaredIn(css, `[data-brix-theme='${theme}'].dark`, role.token),
-                    `${theme} dark, same element, ${role.token}`,
-                ).toBe(true);
-            }
+            const same = `[data-brix-theme='${theme}'].dark`;
+            const report = checkTheme(read(file), { theme });
+            expect(report.missingSelectors, `${theme} dark, same element`).not.toContain(same);
+            expect(
+                report.missingRoles
+                    .filter((entry) => entry.selector === same)
+                    .map((entry) => `${theme} dark, same element, ${entry.role}`),
+            ).toEqual([]);
         }
     });
 

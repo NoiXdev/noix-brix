@@ -183,28 +183,67 @@ serving light values, because the light selector matches that element too and a
 declaration on the element beats anything inherited. Role names are identical
 across themes, which is what makes themes interchangeable.
 
-### What you cannot do yet from an install
+### Check your theme
 
-**The contract is readable but not reachable, and the checks do not ship.** What
-that costs, plainly: a theme you write in your own application gets no
-completeness check and no contrast check, which is the half the contract exists
-for.
+The package exports the contract and the check that holds this repository's own
+themes to it. Three subpaths:
 
-- The role list lives in `src/contract.json` and the theme index in
-  `src/themes/registry.json`. Both files are inside the installed package on
-  disk, so you can read them — but neither is an `exports` subpath, so
-  `import '@noix-dev/brix-tokens/src/contract.json'` fails with
-  `ERR_PACKAGE_PATH_NOT_EXPORTED`. Resolving `@noix-dev/brix-tokens/package.json`
-  and joining the path works today and is not a supported interface.
-- `pnpm theme:check` is this repository's own script. The suite behind it is not
-  in the published package, so there is nothing to run against your theme.
-- So the failure mode is the one the contract was written to prevent: a role you
-  forget is a light value on a dark ground, or a token that resolves to nothing,
-  with a green build and no message. Until the subpaths and a runnable check
-  ship, copy `graphite` — the reference palette, written to be copied — and
-  change values rather than writing a theme from a blank file, and view every
-  screen in both modes before you believe it.
+- `@noix-dev/brix-tokens/contract.json` — the roles, and every pairing the
+  contract measures.
+- `@noix-dev/brix-tokens/themes/registry.json` — the themes that ship, by name.
+- `@noix-dev/brix-tokens/theme-check` — `checkTheme(css, { theme })` and
+  `formatThemeReport(report)`.
 
-**Named next step:** export `./contract.json` and `./themes/registry.json` as
-subpaths, and ship a check a consumer can run. A system only its author can
-verify a theme against is the thing this package is meant not to be.
+`checkTheme` takes your stylesheet's text and the theme's name, looks for the
+light selector and both dark selectors, and measures every entry of the contract
+in both modes. It returns a report; it does not throw on your stylesheet. A value
+the colour maths cannot read (a `color-mix()`, a typo, a translucent colour with
+no ground) is listed in the report with the reason. So is a role whose value
+does not resolve: a `var()` that names a property the rule does not declare, a
+`var()` that refers back to itself, and a `var(--x, fallback)`, which the check
+refuses rather than guessing which branch applies. Declare the property instead.
+Each of these makes `report.ok` false.
+
+There is no command to run, on purpose: the check ships as TypeScript source, as
+the rest of the package does, and Node does not run TypeScript from
+`node_modules`. Call it from the test runner you already have. With Vitest:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { checkTheme, formatThemeReport } from '@noix-dev/brix-tokens/theme-check';
+
+it('binds the Brix contract, readably, in both modes', () => {
+  const css = readFileSync('src/themes/harbor.css', 'utf8');
+  const report = checkTheme(css, { theme: 'harbor' });
+  expect(report.ok, formatThemeReport(report)).toBe(true);
+});
+```
+
+Vitest needs no setting for this: it transpiles the `.ts` it finds in
+`node_modules`. If your own `tsc` type-checks the test, the project needs
+`"moduleResolution": "bundler"` (the package's exports map, its extensionless
+relative imports and its JSON import all rely on it; `bundler` turns
+`resolveJsonModule` on unless you set it to `false`). Under `node16`, `nodenext`
+or `node10` the compiler rejects the package's source.
+
+`report.ok` is true when no role is missing in either mode, all three selectors
+exist, no enforced entry is under its floor and no enforced entry is unreadable.
+The report also holds the figure and the floor of every reading, so a failure
+names the pairing, the mode, the selector and the number.
+
+What the check does **not** cover:
+
+- **Accent sets** (`data-brix-accent`) are not walked. A theme that ships them
+  has to look at each one in both modes.
+- **The recorded ranges** are not applied. The contract marks some entries as
+  recorded rather than enforced, with the range they read in the three shipped
+  palettes. Your theme gets their figures in the report, never a failure: those
+  ranges describe other palettes.
+- **Pairings the contract does not list.** Passing means the contract's
+  pairings are readable, not that your theme is accessible. A component can draw
+  a combination of roles that no entry measures.
+
+Still view every screen in both modes before you believe a theme. Copying
+`graphite` and changing values, rather than starting from a blank file, remains
+the quickest way to a complete one.

@@ -1,5 +1,8 @@
 # 0003 — The token contract: 48 roles, both modes, both dark preludes
 
+Amended by [0021](0021-exported-theme-check.md): the consumer limit described under
+"Consequence" is closed; the contract and a runnable check are now export subpaths.
+
 ## Context
 
 Themes are only interchangeable if they bind the same names. Left to prose, a new theme

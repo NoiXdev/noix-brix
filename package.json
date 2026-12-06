@@ -13,7 +13,7 @@
     "build": "pnpm -r --if-present run build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "theme:check": "pnpm --filter @noix-dev/brix-tokens exec vitest run tests/contract.test.ts tests/contrast.test.ts",
+    "theme:check": "pnpm --filter @noix-dev/brix-tokens exec vitest run tests/contract.test.ts tests/contrast.test.ts tests/themeCheck.test.ts",
     "records:check": "node scripts/design-record-check.mjs",
     "scrub:check": "node scripts/scrub-check.mjs",
     "components:check": "node scripts/component-test-check.mjs",

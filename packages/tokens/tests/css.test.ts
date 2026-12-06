@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { declaredBy, declaredIn, normalise, rawDeclarations, splitTopLevel } from './css';
+import { declaredBy, declaredIn, normalise, rawDeclarations, splitTopLevel } from '../src/css';
 
 /**
  * The reader in css.ts is the whole of the evidence behind the contract and the frozen
@@ -50,6 +50,52 @@ describe('at-rule nesting', () => {
                 '@theme inline',
             ),
         ).toEqual({ '--color-background': 'var(--background)' });
+    });
+});
+
+describe('selector spellings', () => {
+    const wanted = "[data-brix-theme='x']";
+
+    it('reads the attribute with either quote or none', () => {
+        for (const spelling of [
+            "[data-brix-theme='x']",
+            '[data-brix-theme="x"]',
+            '[data-brix-theme=x]',
+            "[ data-brix-theme = 'x' ]",
+        ]) {
+            expect(rawDeclarations(`${spelling} { --a: 1; }`, wanted), spelling).toEqual({
+                '--a': '1',
+            });
+        }
+    });
+
+    it('reads the compound with the class in front as the one with it behind', () => {
+        const css = ".dark[data-brix-theme='x'] { --a: 1; }";
+        expect(rawDeclarations(css, "[data-brix-theme='x'].dark")).toEqual({ '--a': '1' });
+        expect(
+            rawDeclarations("[data-brix-theme='x'].dark { --a: 1; }", ".dark[data-brix-theme='x']"),
+        ).toEqual({ '--a': '1' });
+        // A descendant is not a compound.
+        expect(rawDeclarations(css, ".dark [data-brix-theme='x']")).toEqual({});
+    });
+
+    it('treats @layer as unconditional and every other at-rule as conditional', () => {
+        const layered = `@layer base { ${wanted} { --a: 1; } }`;
+        expect(rawDeclarations(layered, wanted)).toEqual({ '--a': '1' });
+        expect(rawDeclarations(`@layer a { @layer b { ${wanted} { --a: 1; } } }`, wanted)).toEqual({
+            '--a': '1',
+        });
+        for (const rule of [
+            '@media (min-width: 1px)',
+            '@supports (color: red)',
+            '@container (min-width: 1px)',
+        ]) {
+            expect(rawDeclarations(`${rule} { ${wanted} { --a: 1; } }`, wanted), rule).toEqual({});
+        }
+        // A layer inside a condition is still conditional.
+        expect(
+            rawDeclarations(`@media print { @layer a { ${wanted} { --a: 1; } } }`, wanted),
+        ).toEqual({});
     });
 });
 

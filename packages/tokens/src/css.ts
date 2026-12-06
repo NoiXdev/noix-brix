@@ -1,5 +1,5 @@
 /**
- * A very small CSS reader for the token tests. It is deliberately not a CSS parser:
+ * A very small CSS reader for the token checks. It is deliberately not a CSS parser:
  * it finds rule blocks, splits their selector lists and reads their custom-property
  * declarations, which is everything the contract, contrast and frozen-value tests need.
  *
@@ -134,16 +134,38 @@ function splitStatements(text: string): string[] {
 }
 
 /**
+ * A selector in one spelling, so two spellings of the same rule compare equal: the attribute's
+ * value in single quotes whichever way it was written (a formatter turns `'x'` into `"x"`, and
+ * a bare `x` is valid), and a class compounded in front of an attribute behind it
+ * (`.dark[data-brix-theme='x']` is `[data-brix-theme='x'].dark`). A descendant, written with a
+ * space, is a different selector and stays one.
+ */
+export function canonicalSelector(selector: string): string {
+    return normalise(selector)
+        .trim()
+        .replace(
+            /\[\s*([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\]\s'"]+))\s*\]/g,
+            (_match, name: string, double?: string, single?: string, bare?: string) =>
+                `[${name}='${double ?? single ?? bare}']`,
+        )
+        .replace(/(\.[\w-]+)(\[[^\]]+\])/g, '$2$1');
+}
+
+/**
  * Every custom property `selector` declares, exactly as written, merged over the
  * unconditional rules that carry it. Rules nested in an at-rule are ignored: a value
  * that only applies at some widths, or in some colour scheme, is not what the selector
- * binds. `selector` may be an at-rule prelude of its own, such as `@theme inline`.
+ * binds. `@layer` is the one at-rule that is not a condition — it orders the cascade and
+ * every rule inside it applies — so blocks nested only in layers count. `selector` may be
+ * an at-rule prelude of its own, such as `@theme inline`, and is compared by
+ * `canonicalSelector`, so quote style and compound order do not matter.
  */
 export function rawDeclarations(css: string, selector: string): Record<string, string> {
-    const wanted = normalise(selector).trim();
+    const wanted = canonicalSelector(selector);
     const own: Record<string, string> = {};
     for (const block of blocks(css)) {
-        if (block.atRules.length > 0 || !block.selectors.includes(wanted)) continue;
+        if (!block.atRules.every((prelude) => /^@layer\b/.test(prelude))) continue;
+        if (!block.selectors.some((written) => canonicalSelector(written) === wanted)) continue;
         for (const [name, value] of Object.entries(block.declarations)) {
             if (name.startsWith('--')) own[name] = value;
         }
@@ -175,6 +197,19 @@ export function declaredBy(
         resolved[name] = resolve(raw, name, [], selector);
     }
     return resolved;
+}
+
+/**
+ * One declaration's value with its `var(--x)` references followed, against `raw`. Throws as
+ * `declaredBy` does; it exists so a caller can resolve the tokens it needs one at a time
+ * instead of failing on a declaration it never reads.
+ */
+export function resolveDeclaration(
+    raw: Record<string, string>,
+    name: string,
+    where: string,
+): string {
+    return resolve(raw, name, [], where);
 }
 
 function resolve(raw: Record<string, string>, name: string, seen: string[], where: string): string {

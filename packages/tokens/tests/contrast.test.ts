@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { declaredBy } from './css';
+import { declaredBy } from '../src/css';
 import { contrastRatio, formatHex, parseColor, relativeLuminance, wash } from '../src/contrast';
-import { perceptualDistance, type Vision } from '../src/perceptual';
+import type { Vision } from '../src/perceptual';
+import { checkTheme, type ThemeReport } from '../src/themeCheck';
 import contract from '../src/contract.json';
 import registry from '../src/themes/registry.json';
 
@@ -19,6 +20,12 @@ import registry from '../src/themes/registry.json';
  * Every registered theme is held to the bar, in both modes, which is what lets anyone add
  * a theme later without reading a word of this package: write the roles, run
  * `pnpm theme:check`.
+ *
+ * **The measuring is `checkTheme`'s, not this file's.** The three shipped themes are read
+ * through the function the package exports (`@noix-dev/brix-tokens/theme-check`), so the gate
+ * here and the check a consumer runs on a theme of their own are one logic. What this file adds
+ * on top is what the function deliberately leaves out: the recorded ranges of the unenforced
+ * entries, which describe these palettes and nobody else's, and the figures pinned by hand.
  */
 const srcDir = resolve(import.meta.dirname, '../src');
 
@@ -162,98 +169,68 @@ interface Measurement {
     enforced?: boolean;
 }
 
+/** The report for each registered theme, taken once: `checkTheme` is the one measuring. */
+const reports = new Map<string, ThemeReport>();
+function reportOf(theme: string): ThemeReport {
+    let report = reports.get(theme);
+    if (report === undefined) {
+        report = checkTheme(read(registry[theme as keyof typeof registry]), { theme });
+        reports.set(theme, report);
+    }
+    return report;
+}
+
+/** The old mode label for a selector, so a failure message still says which spelling failed. */
+function labelOf(theme: string, selector: string): string {
+    return MODES.find((mode) => mode.selector(theme) === selector)?.label ?? selector;
+}
+
 /**
- * Every measurement the gate makes. Each one is taken inside its own try, so a single value
- * the maths cannot read — a colour function nobody taught it, a role left unbound — becomes
- * one named failure instead of an exception that takes the whole file's collection with it.
+ * Every pair and indicator measurement the gate makes, read off the report. A value the maths
+ * cannot read is an entry of its own with an `error`, so a single bad value is one named
+ * failure instead of an exception that takes the whole file's collection with it.
  */
 function measure(): Measurement[] {
     const out: Measurement[] = [];
-    for (const [theme, file] of Object.entries(registry)) {
-        for (const { label, selector } of MODES) {
-            for (const entry of [...pairs, ...indicators] as Entry[]) {
-                const override = entry.modes?.[modeOf(label)];
-                // `null` says the pairing is not drawn in this mode — the field's dark fill
-                // has no light counterpart at all — and measuring it there would report a
-                // figure for something no screen shows.
-                if (override === null) {
-                    continue;
-                }
-                const effective = { ...entry, ...(override ?? {}) } as Entry;
-                const where = {
+    for (const theme of Object.keys(registry)) {
+        const report = reportOf(theme);
+        for (const reading of report.readings) {
+            if (reading.kind !== 'pair' && reading.kind !== 'indicator') continue;
+            out.push({
+                theme,
+                mode: labelOf(theme, reading.selector),
+                pair: reading.label,
+                min: reading.floor,
+                ratio: reading.value,
+                recorded: reading.recorded,
+                enforced: reading.enforced,
+            });
+        }
+        for (const missing of report.missingRoles) {
+            for (const blocked of missing.blocks) {
+                if (blocked.kind !== 'pair' && blocked.kind !== 'indicator') continue;
+                out.push({
                     theme,
-                    mode: label,
-                    pair: describeEntry(effective),
-                    min: effective.min,
-                    recorded: entry.recorded,
-                    enforced: entry.enforced !== false,
-                };
-                try {
-                    const css = read(file);
-                    const [ink, ground] = inkAndGround(css, selector(theme), effective);
-                    out.push({ ...where, ratio: contrastRatio(ink, ground) });
-                } catch (error) {
-                    out.push({
-                        ...where,
-                        error: error instanceof Error ? error.message : String(error),
-                    });
-                }
+                    mode: labelOf(theme, missing.selector),
+                    pair: blocked.label,
+                    min: Number.NaN,
+                    error: `${missing.selector} declares no ${missing.role}`,
+                });
             }
+        }
+        for (const entry of report.unreadable) {
+            if (entry.kind !== 'pair' && entry.kind !== 'indicator') continue;
+            out.push({
+                theme,
+                mode: labelOf(theme, entry.selector),
+                pair: entry.label,
+                min: Number.NaN,
+                enforced: entry.enforced,
+                error: entry.reason,
+            });
         }
     }
     return out;
-}
-
-/**
- * What the entry has the gate compare, resolved against one theme and mode.
- *
- * A **pair** is ink on a ground: the ground is the entry's wash, and the ink sits on it.
- *
- * An **indicator** is the other thing WCAG asks about (1.4.11): a filled shape or an edge
- * against what surrounds it, at 3:1 rather than 4.5:1. Here the ink and the ground come
- * apart in a way they never do for a pair, because a translucent edge composites over
- * whatever is **behind** the element while being read against whatever it has to be told
- * apart from — an outset `ring-1` is painted outside the border box, so it composites over
- * the page and is read against the panel it rings. `over` and `against` are therefore
- * separate fields, and an edge with two sides is two entries rather than one figure that is
- * wrong on one of them.
- *
- * `wash(ink, ground, 1)` carries both kinds of translucency on one path, which is what lets
- * this measure the four figures the prose used to composite by hand. It is the identity for
- * an opaque ink — the share is `1 * alpha`, so a full share of an opaque colour is that
- * colour — and for a role a theme *declares* translucent (kingfisher's dark `--border` is
- * `oklch(1 0 0 / 10%)`) it spends that declared alpha on the ground, which is the only thing
- * such a value can mean on a screen. An explicit `alpha` on top of a translucent role
- * stacks, as two layers would.
- */
-function inkAndGround(css: string, selector: string, entry: Entry): [string, string] {
-    if (isIndicator(entry)) {
-        return [
-            wash(
-                resolved(css, selector, entry.ink),
-                resolved(css, selector, entry.over ?? entry.against),
-                entry.alpha ?? 1,
-            ),
-            resolved(css, selector, entry.against),
-        ];
-    }
-    return [resolved(css, selector, entry.text), surface(css, selector, entry)];
-}
-
-function isIndicator(entry: Entry): entry is Indicator {
-    return 'ink' in entry;
-}
-
-/** How a measurement names its entry in a failure message. */
-function describeEntry(entry: Entry): string {
-    if (isIndicator(entry)) {
-        const ink =
-            entry.alpha === undefined
-                ? entry.ink
-                : `${entry.alpha * 100}% ${entry.ink} over ${entry.over}`;
-        return `${ink} against ${entry.against}`;
-    }
-    return describePair(entry);
 }
 
 describe('the contrast gate', () => {
@@ -513,57 +490,51 @@ interface SetMeasurement {
 
 /**
  * Every measurement of one set entry for one theme's stylesheet: each role against the
- * entry's ground, and every pair under every vision. The `series` and `syntax` entries have
- * one shape and differ only in ground and floors, so one function measures both. A role the
- * theme does not bind does not shrink the set; each measurement that needs it is reported as
- * an error, so a theme that binds three of five is still measured on all five.
+ * entry's ground, and every pair under every vision, read off `checkTheme`'s report. The
+ * `series` and `syntax` entries have one shape and differ only in ground and floors. A role
+ * the theme does not bind does not shrink the set; each measurement that needs it is reported
+ * as an error, so a theme that binds three of five is still measured on all five.
  */
-function measureSet(entry: SetEntry, theme: string, css: string): SetMeasurement[] {
-    const out: SetMeasurement[] = [];
-    for (const { label, selector } of MODES) {
-        const sel = selector(theme);
-        const read = (token: string): string => resolved(css, sel, token);
-        const take = (m: Omit<SetMeasurement, 'theme' | 'mode'>, fn: () => number): void => {
-            try {
-                out.push({ theme, mode: label, ...m, value: fn() });
-            } catch (error) {
-                out.push({
+function measureSet(kind: 'series' | 'syntax', theme: string, css: string): SetMeasurement[] {
+    const report = checkTheme(css, { theme });
+    return [
+        ...report.readings
+            .filter((reading) => reading.kind === kind)
+            .map((reading) => ({
+                theme,
+                mode: labelOf(theme, reading.selector),
+                subject: reading.label,
+                min: reading.floor,
+                value: reading.value,
+            })),
+        ...report.unreadable
+            .filter((entry) => entry.kind === kind)
+            .map((entry) => ({
+                theme,
+                mode: labelOf(theme, entry.selector),
+                subject: entry.label,
+                min: Number.NaN,
+                error: entry.reason,
+            })),
+        // A measurement a missing role blocks is folded into the role's entry in the report; it
+        // is still one measurement of the set and still an error naming the role.
+        ...report.missingRoles.flatMap((missing) =>
+            missing.blocks
+                .filter((blocked) => blocked.kind === kind)
+                .map((blocked) => ({
                     theme,
-                    mode: label,
-                    ...m,
-                    error: error instanceof Error ? error.message : String(error),
-                });
-            }
-        };
-        for (const token of entry.tokens) {
-            take(
-                {
-                    subject: `${token} against ${entry.against}`,
-                    min: entry.minAgainst,
-                },
-                () => contrastRatio(read(token), read(entry.against)),
-            );
-        }
-        for (const [i, first] of entry.tokens.entries()) {
-            for (const second of entry.tokens.slice(i + 1)) {
-                for (const vision of entry.visions) {
-                    take(
-                        {
-                            subject: `${first} and ${second} under ${vision}`,
-                            min: entry.minDistance,
-                        },
-                        () => perceptualDistance(read(first), read(second), vision),
-                    );
-                }
-            }
-        }
-    }
-    return out;
+                    mode: labelOf(theme, missing.selector),
+                    subject: blocked.label,
+                    min: Number.NaN,
+                    error: `${missing.selector} declares no ${missing.role}`,
+                })),
+        ),
+    ];
 }
 
-function measureAllOf(entry: SetEntry): SetMeasurement[] {
-    return Object.entries(registry).flatMap(([theme, file]) =>
-        measureSet(entry, theme, read(file)),
+function measureAllOf(kind: 'series' | 'syntax'): SetMeasurement[] {
+    return Object.keys(registry).flatMap((theme) =>
+        measureSet(kind, theme, read(registry[theme as keyof typeof registry])),
     );
 }
 
@@ -587,7 +558,7 @@ describe.each([
     ['series', series],
     ['syntax', syntax],
 ] as const)('the %s gate', (name, entry) => {
-    const all = measureAllOf(entry);
+    const all = measureAllOf(name);
     const total = Object.keys(registry).length * countPerTheme(entry);
 
     it(`takes all ${total} ${name} measurements, so it cannot pass by measuring nothing`, () => {
@@ -643,7 +614,7 @@ describe('the set gate on a partly bound theme', () => {
             --series-2: #4d3a05;
             --series-3: #096c45;
         }`;
-        const measured = measureSet(series, 'partial', css);
+        const measured = measureSet('series', 'partial', css);
         expect(measured.length).toBe(countPerTheme(series));
         const errors = measured.filter((m) => m.error !== undefined);
         // Two roles missing: their two card measurements and, of the ten pairs, the seven

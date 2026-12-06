@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { normalise, splitTopLevel } from './css';
+import { normalise, splitTopLevel } from '../src/css';
 
 /**
  * The density look lives in density.css, keyed on `data-brix-table-density` and

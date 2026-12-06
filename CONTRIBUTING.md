@@ -83,7 +83,8 @@ pair the contract declares at 4.5:1 or better in both modes. When it fails, the 
 what changes.
 
 That gate covers the pairs `contract.json` declares and nothing else — it is not a statement
-that a theme is accessible. `CLAUDE.md` lists the pairings the components draw that no gate
+that a theme is accessible. It measures through `checkTheme`, the function the tokens package
+exports as `@noix-dev/brix-tokens/theme-check` for consumers' own themes (ADR 0021). `CLAUDE.md` lists the pairings the components draw that no gate
 measures, with their figures.
 
 ## Where the reasoning lives

@@ -5,8 +5,8 @@ applications: a contract of 71 role tokens bound in light and dark, three
 themes, the two density axes, and the Tailwind wiring that turns the roles into
 utilities such as `bg-primary` and `text-muted-foreground`.
 
-No JavaScript and no build step — the package ships CSS, and your application's
-Tailwind compiles it.
+No build step — the package ships CSS, which your application's Tailwind
+compiles, and a few TypeScript modules your bundler reads from source.
 
 ## Install
 
@@ -46,6 +46,37 @@ and `data-brix-page-density` for pages, both on the root element, where the valu
 A theme names a font family in `--font-sans` and nothing fetches it. For the
 shortcut, `@import '@noix-dev/brix-tokens/fonts.css'` fetches the family the shipped
 themes name.
+
+## Check a theme of your own
+
+A theme you write binds the same 71 roles in both modes. The package exports the
+contract and a check, so you can test that yours does:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { checkTheme, formatThemeReport } from '@noix-dev/brix-tokens/theme-check';
+
+it('binds the Brix contract, readably, in both modes', () => {
+  const report = checkTheme(readFileSync('src/themes/harbor.css', 'utf8'), { theme: 'harbor' });
+  expect(report.ok, formatThemeReport(report)).toBe(true);
+});
+```
+
+Vitest needs no setting for this. If your own `tsc` type-checks the test, use
+`"moduleResolution": "bundler"`; `node16`, `nodenext` and `node10` reject the
+package's source.
+
+`checkTheme` never throws on your stylesheet: a value it cannot read is in the
+report, and so is a role whose `var()` is dangling, circular or written with a
+fallback (declare the property instead); each fails `report.ok`. It does not walk accent sets, does not apply the contract's recorded
+ranges (they describe the shipped palettes) and measures only the pairings the
+contract lists. There is no command, because Node does not run TypeScript from
+`node_modules`.
+
+Subpaths: `.` (the stylesheet), `./themes/*.css`, `./themes/registry.json`,
+`./contract.json`, `./theme-check`, `./fonts.css`, `./contrast`, `./canvasColor`
+and `./perceptual`.
 
 ## Components
 

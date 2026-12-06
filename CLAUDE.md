@@ -3,14 +3,14 @@
 A design system for Vue 3, React 19 and Tailwind CSS 4 applications, in four published
 packages plus two demo applications:
 
-| Path                    | Package                 | What it owns                                               |
-| ----------------------- | ----------------------- | ---------------------------------------------------------- |
-| `packages/tokens`       | `@noix-dev/brix-tokens` | CSS only: the role contract, the themes, the density rules |
-| `packages/core`         | `@noix-dev/brix-core`   | Framework-free TypeScript: appearance, the label contract  |
-| `packages/vue`          | `@noix-dev/brix-vue`    | Vue 3 components built on the roles                        |
-| `packages/react`        | `@noix-dev/brix-react`  | React components built on the roles                        |
-| `apps/playground`       | —                       | The demo: every component, every theme, both modes         |
-| `apps/playground-react` | —                       | The React reference: the ported families, same pages       |
+| Path                    | Package                 | What it owns                                              |
+| ----------------------- | ----------------------- | --------------------------------------------------------- |
+| `packages/tokens`       | `@noix-dev/brix-tokens` | CSS, the colour maths, the contract and its theme check   |
+| `packages/core`         | `@noix-dev/brix-core`   | Framework-free TypeScript: appearance, the label contract |
+| `packages/vue`          | `@noix-dev/brix-vue`    | Vue 3 components built on the roles                       |
+| `packages/react`        | `@noix-dev/brix-react`  | React components built on the roles                       |
+| `apps/playground`       | —                       | The demo: every component, every theme, both modes        |
+| `apps/playground-react` | —                       | The React reference: the ported families, same pages      |
 
 `README.md` is the consumer's view and `docs/decisions/` records why the structure is what
 it is. This file is the contributor's view: the rules that are not visible from the code,
@@ -752,7 +752,7 @@ that is the whole defence, so do not quietly reword it away.
 
 There is no compile step and no `dist`. Each package's `files` names `src` and nothing
 else — the three packages whose suites live inside `src` exclude them there — and the
-`exports` map points straight at source: `.css` in the tokens package, `.ts`, `.tsx` and `.css`
+`exports` map points straight at source: `.css`, `.ts` (the colour maths, the theme check) and `.json` (the contract, the registry; ADR 0021) in the tokens package — where `src/css.ts`, the reader the check uses, ships in the tarball but is not an export and is private, reachable only through `./theme-check` — `.ts`, `.tsx` and `.css`
 in the components packages (the React package's barrel is a `.ts` file that re-exports `.tsx`
 components), and in `core` both `.ts` and the label catalogues as
 `./catalogues/*.json` (`de.json` and `en.json` are public API, not internals), plus

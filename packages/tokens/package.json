@@ -10,6 +10,9 @@
   "exports": {
     ".": "./src/index.css",
     "./themes/*.css": "./src/themes/*.css",
+    "./themes/registry.json": "./src/themes/registry.json",
+    "./contract.json": "./src/contract.json",
+    "./theme-check": "./src/themeCheck.ts",
     "./fonts.css": "./src/fonts.css",
     "./contrast": "./src/contrast.ts",
     "./canvasColor": "./src/canvasColor.ts",

@@ -29,6 +29,7 @@ The repository's own files are the long version. These say _why_.
 | [0018](0018-stacking-order.md)                      | One stacking scale, recorded and pinned by a test over the sources                   |
 | [0019](0019-namespaced-dom-attributes.md)           | Attributes brix puts on elements it does not own carry `data-brix-`                  |
 | [0020](0020-core-has-no-framework.md)               | Core has no framework peer; delivery of labels and toasts is the component package's |
+| [0021](0021-exported-theme-check.md)                | The contract and the theme check are exported, as a function and not a binary        |
 
 Adding one: next number, same four sections, a row here. Superseding one: leave the file,
 add a line at its top pointing at the new number. The numbers are stable; the files are not

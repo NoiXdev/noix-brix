@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { declaredBy } from './css';
+import { declaredBy } from '../src/css';
 import contract from '../src/contract.json';
 import frozen from './fixtures/kingfisher-frozen.json';
 
