@@ -79,6 +79,12 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   maps each item's `value` to its content. `variant` is `underline` or `pill`, `listLabel` names
   the bar, and `forceMount` keeps every panel in the page. The arrow keys wrap at the ends and
   select; Home and End jump.
+- `PopoverPanel`: the shell a dropdown hangs on. `trigger` takes ONE element, which is the anchor
+  and the trigger at once, and `panel` takes the content; `open`, `defaultOpen` and `onOpenChange`
+  hold the state, `disabled` keeps it shut, and `side`, `align` and `sideOffset` place it. The
+  panel is non-modal, named by its trigger, closes on Escape or a press outside and hands focus
+  back. The trigger's `aria-expanded`, `aria-controls` and `data-state` are the shell's: a child
+  cannot overwrite them.
 - `PinField`: a code field, one box per digit. `value`, `defaultValue` and `onValueChange` hold
   the digits as a string, and `onComplete` fires when a person finishes a code, by typing or by
   a paste. Typing, a paste across the boxes, Backspace and the arrow keys work as you expect;

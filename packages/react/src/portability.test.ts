@@ -79,6 +79,12 @@ describe('portability', () => {
     // Derived by the token wiring rather than bound by a theme, so not contract roles.
     const DERIVED = new Set(['--radius-sm', '--radius-md', '--radius-lg', '--radius-xl']);
 
+    // The headless library writes these custom properties on its own elements at runtime
+    // (`--radix-popover-content-available-height`); they are not roles a theme binds. A copied
+    // class reads them through a `--reka-…` alias the part sets (ADR 0023). Exempt by the
+    // prefix and nothing wider: `--radix-` followed by at least one name character.
+    const LIBRARY = /^--radix-[\w-]+$/;
+
     /** Every role-shaped name `source` uses that the contract does not define. */
     const unknownRoles = (source: string): string[] => {
         const named = new Set<string>();
@@ -87,7 +93,9 @@ describe('portability', () => {
             /(?:bg|text|border|ring|from|via|to|shadow|outline|decoration|divide|accent|caret|fill|stroke)-(brand(?:-[a-z]+)*|primary(?:-[a-z-]+)*)\b/g;
         for (const match of source.matchAll(utility)) named.add(`--${match[1]}`);
 
-        return [...named].filter((token) => !DERIVED.has(token) && !roles.has(token));
+        return [...named].filter(
+            (token) => !DERIVED.has(token) && !LIBRARY.test(token) && !roles.has(token),
+        );
     };
 
     // A utility naming a role that does not exist compiles to nothing, and no test says a
@@ -98,6 +106,11 @@ describe('portability', () => {
         expect(unknownRoles('class="bg-primary text-brand-nonsense"')).toEqual([
             '--brand-nonsense',
         ]);
+        expect(
+            unknownRoles(
+                'a:var(--radix-popover-content-available-height) b:var(--radix) c:var(--radix-) d:var(--radixx-foo) e:var(--brand-nonsense)',
+            ),
+        ).toEqual(['--radix', '--radix-', '--radixx-foo', '--brand-nonsense']);
     });
 
     it('names only roles the token contract defines', () => {

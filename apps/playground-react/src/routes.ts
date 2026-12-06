@@ -17,6 +17,7 @@ import { InputView } from './views/InputView';
 import { KeycapView } from './views/KeycapView';
 import { LabelView } from './views/LabelView';
 import { PinFieldView } from './views/PinFieldView';
+import { PopoverPanelView } from './views/PopoverPanelView';
 import { RatingView } from './views/RatingView';
 import { RecordAvatarView } from './views/RecordAvatarView';
 import { SearchSelectView } from './views/SearchSelectView';
@@ -69,6 +70,7 @@ export const routes: FamilyRoute[] = [
     { path: '/keycap', family: 'keycap', view: KeycapView },
     { path: '/label', family: 'label', view: LabelView },
     { path: '/pin-field', family: 'pin-field', view: PinFieldView },
+    { path: '/popover-panel', family: 'popover-panel', view: PopoverPanelView },
     { path: '/rating', family: 'rating', view: RatingView },
     { path: '/record-avatar', family: 'record-avatar', view: RecordAvatarView },
     { path: '/search-select', family: 'search-select', view: SearchSelectView },

@@ -33,6 +33,7 @@ describe('the root barrel', () => {
             'Label',
             'LimitedTextarea',
             'PinField',
+            'PopoverPanel',
             'Rating',
             'RecordAvatar',
             'SearchSelect',
