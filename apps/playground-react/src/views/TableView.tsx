@@ -11,6 +11,7 @@ import {
     TableHeader,
     TableRow,
 } from '@noix-dev/brix-react';
+import { CheckboxStandIn } from '../components/CheckboxStandIn';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import { customerOf, repairJobs, stageLabels } from '../../../playground/src/fixtures/workshop';
@@ -27,63 +28,6 @@ const densities = [
     { label: 'Dense', value: 'dense' },
 ] as const;
 const few = jobs.slice(0, 4);
-
-// The same arrangement as the Vue page, with the family that is not ported yet as plain markup
-// carrying the Vue family's class strings: `Checkbox`, which swaps in when it lands.
-const CHECKBOX_CLASS =
-    'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50';
-
-function CheckboxStandIn({
-    checked,
-    label,
-    onChange,
-}: {
-    checked: boolean | 'indeterminate';
-    label: string;
-    onChange: (on: boolean) => void;
-}) {
-    return (
-        <button
-            type="button"
-            role="checkbox"
-            aria-checked={checked === 'indeterminate' ? 'mixed' : checked}
-            aria-label={label}
-            data-state={
-                checked === 'indeterminate' ? 'indeterminate' : checked ? 'checked' : 'unchecked'
-            }
-            className={CHECKBOX_CLASS}
-            onClick={() => onChange(checked !== true)}
-        >
-            {checked === 'indeterminate' ? (
-                <svg
-                    className="text-primary-foreground h-3.5 w-3.5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    aria-hidden="true"
-                    focusable="false"
-                >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 12h12" />
-                </svg>
-            ) : checked ? (
-                <svg
-                    className="text-primary-foreground h-3.5 w-3.5"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    focusable="false"
-                >
-                    <path d="m5 12 5 5 9-10" />
-                </svg>
-            ) : null}
-        </button>
-    );
-}
 
 export function TableView() {
     const [picked, setPicked] = useState<Set<string>>(new Set(['W-1043']));
@@ -131,8 +75,8 @@ export function TableView() {
                                     <TableHead className="w-8">
                                         <CheckboxStandIn
                                             checked={allPicked}
-                                            label="Select every job"
-                                            onChange={toggleAll}
+                                            aria-label="Select every job"
+                                            onCheckedChange={toggleAll}
                                         />
                                     </TableHead>
                                     <TableHead>Tag</TableHead>
@@ -153,8 +97,8 @@ export function TableView() {
                                         <TableCell>
                                             <CheckboxStandIn
                                                 checked={picked.has(job.id)}
-                                                label={`Select ${job.id}`}
-                                                onChange={(on) => toggle(job.id, on)}
+                                                aria-label={`Select ${job.id}`}
+                                                onCheckedChange={(on) => toggle(job.id, on)}
                                             />
                                         </TableCell>
                                         <TableCell className="font-medium">{job.id}</TableCell>

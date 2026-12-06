@@ -10,15 +10,11 @@ import {
     LimitedTextarea,
     Textarea,
 } from '@noix-dev/brix-react';
+import { CheckboxStandIn } from '../components/CheckboxStandIn';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
 const LIMIT = 80;
-
-// The same arrangement as the Vue page, with the family that is not ported yet as plain markup
-// carrying the Vue family's class strings: `Checkbox`, which swaps in when it lands.
-const CHECKBOX_CLASS =
-    'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border border-muted-foreground transition data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50';
 
 export function TextareaView() {
     const [plain, setPlain] = useState(
@@ -201,33 +197,11 @@ export function TextareaView() {
                             )}
                         </FormField>
                         <div className="flex items-center gap-2">
-                            <button
+                            <CheckboxStandIn
                                 id="notify-customer"
-                                type="button"
-                                role="checkbox"
-                                aria-checked={notify}
-                                data-state={notify ? 'checked' : 'unchecked'}
-                                className={CHECKBOX_CLASS}
-                                onClick={() => setNotify(!notify)}
-                            >
-                                {notify ? (
-                                    <svg
-                                        className="text-primary-foreground h-3.5 w-3.5"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="3"
-                                        aria-hidden="true"
-                                        focusable="false"
-                                    >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            d="M5 12l5 5L20 7"
-                                        />
-                                    </svg>
-                                ) : null}
-                            </button>
+                                checked={notify}
+                                onCheckedChange={setNotify}
+                            />
                             <Label htmlFor="notify-customer">
                                 Tell the customer when it is done
                             </Label>

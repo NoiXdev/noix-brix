@@ -97,7 +97,6 @@ afterEach(() => {
     cleanup();
     vi.useRealTimers();
     document.documentElement.removeAttribute('data-brix-theme');
-    document.documentElement.removeAttribute('data-brix-accent');
     window.localStorage.clear();
     setDriveOpenStates(false);
     window.sessionStorage.clear();
