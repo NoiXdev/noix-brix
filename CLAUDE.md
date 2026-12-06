@@ -1192,8 +1192,8 @@ same hole from the other side: with it off there is no walk whose result could g
 ## For React contributors
 
 `packages/react` ports the Vue families one at a time; `pnpm parity:check` says which are done
-and fails on a ported family that differs from its Vue original, in what a port cannot change: the
-colour utilities as written, the `data-slot` values and the exported names. What is not visible from the
+and fails on a ported family that differs from its Vue original, in what a port cannot change: every
+utility as written, the `data-slot` values and the exported names. What is not visible from the
 code:
 
 - **The prop translation is fixed**, so a consumer who knows one package can read the other.
@@ -1209,16 +1209,20 @@ code:
   consumer cannot overwrite them, where a Vue fallthrough can. The exceptions are deliberate and
   named: a consumer's `aria-label` wins over the computed one on `Rating` and `Combobox`.
 - **Class strings are restated, never shared.** The two packages hold their own copy of each
-  string, and `parity:check` holds each family's colour utilities (variants and opacity suffix
-  kept, a multiset), `data-slot` values and exported names equal, naming what each side has
-  alone. A React tree with no family is an error, never a pass. A React directory with an index that the barrel does not export fails too. A mismatch is fixed in the component. It is never answered with an exception, so
-  `EXCEPTIONS` in the script stays empty until the owner decides otherwise. **The check has three
-  limits, and a green run says nothing about them.** It compares colour utilities only, so a
-  removed ring width, offset, `ring-inset` or `opacity-50` passes. It compares per family and
-  not per part, so two branches swapped, or a `data-slot` dropped from one of two parts that
-  share its value, passes. And a `data-slot` read from a variable has no literal to compare and
-  is not seen. The converse also holds: a shared class string hoisted into a constant on one
-  side only fails the check although the rendered markup is equal.
+  string, and `parity:check` holds each family's utilities (every class token in a class position,
+  variants, `!`, opacity suffix and arbitrary values kept, a multiset), `data-slot` values and
+  exported names equal, naming what each side has alone. A dropped `focus-visible:ring-2`,
+  `ring-offset-2`, `ring-inset`, `disabled:opacity-50`, `z-50` or `px-3` fails with every colour
+  unchanged. A React tree with no family is an error, never a pass. A React directory with an index that the barrel does not export fails too. A mismatch is fixed in the component. It is never answered with an exception, so
+  `EXCEPTIONS` in the script stays empty until the owner decides otherwise. **A class position is**
+  `class`, `:class` and any `…-class` attribute in a `.vue` template, and `className`, `…Class` and
+  `…ClassName` as an attribute or an object property in a `.ts` or `.tsx`; inside one, the string
+  and template literals of `cn(…)`, `cva(…)` (its base and variant values, not its keys or
+  `defaultVariants`), a ternary or `&&`, and the constants and functions of the same family
+  directory that it names, read where they are used. A word in a comment, a `data-testid`, an aria
+  string or a message is never a token. **The check has limits, and a green run says nothing about
+  them:** per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by split-button and row-actions, and `buttonVariants(...)` from `../button`, used by filter-check-menu and `data-table/ColumnMenu.vue`); the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition; a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; a property, a call result, concatenation and `classList.add(...)` are unseen. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. A string hoisted into a same-directory constant on one side only passes when the
+  render is equal, which is the point; a `cva` compound entry's `class` is read, its selectors are not.
 - **The label context does not meet the Vue key.** It is created once and kept on `globalThis`
   under `Symbol.for('noix.brix.ui-labels.react')`, for the reason invariant 7 gives. A Vue
   provider does not feed a React tree, on purpose (ADR 0020).

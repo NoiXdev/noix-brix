@@ -471,14 +471,14 @@ describe('familyFacts, over the React tree', () => {
         assert.throws(() => familySignatures(root, 'react'), /no famil/i);
     });
 
-    it('lists a family signature: tokens as written, slots, exported names', () => {
+    it('lists a family signature: every utility as written, slots, exported names', () => {
         const sig = familySignatures(
             tree({
                 ...reactTree,
                 [`${REACT}/components/chip/Chip.tsx`]: [
                     'export const Chip = () => <i data-slot="chip" className="hover:bg-primary/20 bg-primary bg-white bg-primary" />;',
                     "const edge = <b {...{ 'data-slot': 'chip-edge' }} className=\"dark:aria-invalid:text-primary-foreground/40 !bg-[#fff]\" />;",
-                    "const sel = 'in-[data-slot=\\'x\\'] bg-[var(--primary)]';",
+                    "const sel = <b className={'in-[data-slot=\\'x\\'] bg-[var(--primary)]'} />;",
                     '',
                 ].join('\n'),
                 [`${REACT}/components/chip/index.ts`]: [
@@ -500,6 +500,7 @@ describe('familyFacts, over the React tree', () => {
             'bg-white',
             'dark:aria-invalid:text-primary-foreground/40',
             'hover:bg-primary/20',
+            "in-[data-slot='x']",
         ]);
         assert.deepEqual(sig.chip.slots, ['chip', 'chip-edge']);
         assert.deepEqual(sig.chip.exports, [
@@ -525,7 +526,7 @@ describe('familyFacts, over the React tree', () => {
         assert.throws(() => familySignatures(tree(star), 'react'), /chip: .*export \*/);
     });
 
-    it('lists an arbitrary role value, with its variants, without changing the counts', () => {
+    it('lists an arbitrary value, with its variants, without changing the counts', () => {
         const files = {
             ...reactTree,
             [`${REACT}/components/chip/Chip.tsx`]:
@@ -534,6 +535,7 @@ describe('familyFacts, over the React tree', () => {
         const root = tree(files);
         assert.deepEqual(familySignatures(root, 'react').chip.tokens, [
             'dark:hover:bg-[var(--primary)]/50',
+            'text-[10px]',
         ]);
         assert.equal(familyFacts(root, 'react').chip.roles, 0);
         assert.equal(familyFacts(root, 'react').chip.fixed, 0);

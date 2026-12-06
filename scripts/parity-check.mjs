@@ -8,10 +8,13 @@ import { familySignatures, unreachedDirectories } from './family-facts.mjs';
 //
 // WHAT IS COMPARED is what a port cannot change, though the two trees are written in two
 // syntaxes (`class="…"` against `className={…}`, a template against JSX):
-//   - `tokens`: every colour utility as written, variants, `!` and opacity suffix kept, as a
-//     multiset. A swapped role with the same count fails, `hover:bg-primary/20` against
-//     `/30` fails, and so does a missing `bg-primary` or an extra `bg-white`. Order is
-//     not compared: the two syntaxes order a class string differently for no reason of design.
+//   - `tokens`: EVERY utility a family writes in a class position (`scripts/class-tokens.mjs`
+//     says which), as written: variants, `!`, opacity suffix and arbitrary values kept, as a
+//     multiset. A dropped `focus-visible:ring-2`, `ring-offset-2`, `ring-inset`,
+//     `disabled:opacity-50`, `z-50` or `px-3` fails with every colour unchanged; so does a
+//     swapped role, `hover:bg-primary/20` against `/30`, an extra `bg-white`, and
+//     `dark:hover:x` against `hover:dark:x`. Order within the family is not compared: the two
+//     syntaxes order a class string differently for no reason of design.
 //   - `slots`: the literal `data-slot` values. A part that lost its slot loses the selectors
 //     (and the density rules) that reach it.
 //   - `exports`: the names the family's `index.ts` exports, types included. A consumer who
@@ -32,10 +35,13 @@ import { familySignatures, unreachedDirectories } from './family-facts.mjs';
 //     on the Vue side too (`icon`) is not a family on either side and passes.
 //   - A React tree with no family at all is an error (`familySignatures` throws), never a pass.
 //
-// LIMITS. A `data-slot` written as a literal, or as an expression holding string literals
-// (`{a ? 'x' : 'y'}`), is compared. One read from a variable (`data-slot={slot}`) has no literal
-// to read and is not seen. A utility built by string concatenation is invisible, as it is to
-// the facts bar; the house style does not build them.
+// LIMITS. The comparison is per family, not per part: two branches swapped, or a `data-slot`
+// dropped from one of two parts that share its value, passes. A `data-slot` written as a
+// literal, or as an expression holding string literals (`{a ? 'x' : 'y'}`), is compared; one
+// read from a variable (`data-slot={slot}`) has no literal to read and is not seen. A class is
+// read where a class position names it, and a constant or function of the family's own
+// directory is read where it is used; a string reached any other way (another directory's
+// constant, a property, a call result, a call's arguments, concatenation) is not seen.
 //
 // EXCEPTIONS are keyed by family, each naming ONE field and why it may differ. The list is
 // empty on purpose and pinned by name in the suite: a legitimate difference (a utility the

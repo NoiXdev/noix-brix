@@ -248,14 +248,10 @@ else records the list, on purpose.
   light a row would still read as one. The refusal exists for exactly that case.
   **Repair:** open with a click, or clear the highlight before the pointer moves, and add a
   case that the state refuses when the pointer lights nothing.
-- **The three limits of `parity:check` are recorded and not closed.** It compares colour
-  utilities only (a removed ring width, offset, `ring-inset` or `opacity-50` passes), per family
-  and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that
-  share its value, passes), and sees no `data-slot` read from a variable; a class string hoisted
-  into a shared constant on one side only fails although the render is equal. They are written
-  in CLAUDE.md's "For React contributors"; the script's own comment names only the third.
-  **Repair:** a next-slice gate task: compare every utility class, key the signature by part
-  (the element that carries a slot), and resolve a constant before comparing.
+- **The limits of `parity:check` that remain.** It compares every utility a family writes in a
+  class position, as written, but: per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by split-button and row-actions, and `buttonVariants(...)` from `../button`, used by filter-check-menu and `data-table/ColumnMenu.vue`); the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition; a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; a property, a call result, concatenation and `classList.add(...)` are unseen. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. They are written in CLAUDE.md's "For React contributors".
+  **Repair:** key the signature by part, follow imports across family directories when `menu` and
+  the other internal directories are ported, and compare `cva` defaults and variant keys.
 - **`Label` has no `asChild`.** `packages/react/src/components/label/Label.tsx:9` takes `as`
   where the Vue twin's primitive also accepts `asChild`. A consumer that draws the label as its
   own element has to name the tag. **Repair:** accept `asChild` through `Slot` once a caller needs

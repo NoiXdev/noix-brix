@@ -182,6 +182,92 @@ describe('parityCheck, over a throwaway tree', () => {
         ]);
     });
 
+    describe('every utility, not only the colours', () => {
+        const chip = (classes) => ({
+            'packages/react/src/index.ts': "export { Chip } from './components/chip';\n",
+            'packages/react/src/components/chip/index.ts': "export { Chip } from './Chip';\n",
+            'packages/react/src/components/chip/Chip.tsx': `export const Chip = () => <i data-slot="chip" className="${classes}" />;\n`,
+        });
+        const twin = (classes) => ({
+            ...tokens,
+            'packages/vue/src/index.ts': "export { Chip } from './components/chip';\n",
+            'packages/vue/src/components/chip/index.ts':
+                "export { default as Chip } from './Chip.vue';\n",
+            'packages/vue/src/components/chip/Chip.vue': `<template><i data-slot="chip" class="${classes}" /></template>\n`,
+        });
+        const RECIPE =
+            'bg-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-inset disabled:opacity-50 z-50 px-3';
+
+        for (const dropped of [
+            'focus-visible:ring-2',
+            'focus-visible:ring-offset-2',
+            'ring-inset',
+            'disabled:opacity-50',
+            'z-50',
+            'px-3',
+        ]) {
+            it(`fails a port that drops ${dropped} with every colour unchanged`, () => {
+                const kept = RECIPE.split(' ')
+                    .filter((token) => token !== dropped)
+                    .join(' ');
+                const r = parityCheck(tree({ ...twin(RECIPE), ...chip(kept) }), {});
+                assert.equal(r.mismatched.length, 1);
+                assert.equal(r.mismatched[0].field, 'tokens');
+                assert.deepEqual(r.mismatched[0].onlyVue, [dropped]);
+                assert.deepEqual(r.mismatched[0].onlyReact, []);
+            });
+        }
+
+        it('passes a family equal in every utility, in any order', () => {
+            const reversed = RECIPE.split(' ').reverse().join(' ');
+            const r = parityCheck(tree({ ...twin(RECIPE), ...chip(reversed) }), {});
+            assert.deepEqual(r.mismatched, []);
+        });
+
+        it('fails a variant order that differs: as written means as written', () => {
+            const r = parityCheck(
+                tree({ ...twin('dark:hover:underline'), ...chip('hover:dark:underline') }),
+                {},
+            );
+            assert.deepEqual(r.mismatched[0].onlyVue, ['dark:hover:underline']);
+            assert.deepEqual(r.mismatched[0].onlyReact, ['hover:dark:underline']);
+        });
+
+        it('passes a string hoisted into a constant on one side only, when the render is equal', () => {
+            const hoisted = {
+                ...chip('bg-primary'),
+                'packages/react/src/components/chip/Chip.tsx':
+                    "const EDGE = 'ring-inset px-3';\nexport const Chip = () => <i data-slot=\"chip\" className={cn('bg-primary', EDGE)} />;\n",
+            };
+            const r = parityCheck(tree({ ...twin('bg-primary ring-inset px-3'), ...hoisted }), {});
+            assert.deepEqual(r.mismatched, []);
+        });
+
+        it('fails a hoisted constant that lost a utility on the way', () => {
+            const hoisted = {
+                ...chip('bg-primary'),
+                'packages/react/src/components/chip/Chip.tsx':
+                    "const EDGE = 'ring-inset';\nexport const Chip = () => <i data-slot=\"chip\" className={cn('bg-primary', EDGE)} />;\n",
+            };
+            const r = parityCheck(tree({ ...twin('bg-primary ring-inset px-3'), ...hoisted }), {});
+            assert.deepEqual(r.mismatched[0].onlyVue, ['px-3']);
+        });
+
+        it('does not take a word in a comment, a test id or an aria string for a utility', () => {
+            const vueSide = {
+                ...twin('bg-primary'),
+                'packages/vue/src/components/chip/Chip.vue':
+                    '<template><i data-slot="chip" data-testid="bg-white px-3" aria-label="z-50 ring-inset" class="bg-primary" /></template>\n<script setup lang="ts">\n// disabled:opacity-50 in a comment\nconst note = "focus-visible:ring-2";\n</script>\n',
+            };
+            const reactSide = {
+                ...chip('bg-primary'),
+                'packages/react/src/components/chip/Chip.tsx':
+                    '// ring-offset-2 in a comment\nexport const Chip = () => <i data-slot="chip" data-testid="mt-9" aria-label="z-10 opacity-25" className="bg-primary" />;\n',
+            };
+            assert.deepEqual(parityCheck(tree({ ...vueSide, ...reactSide }), {}).mismatched, []);
+        });
+    });
+
     it('compares string literals inside a data-slot expression', () => {
         const slots = (a, b) => ({
             ...react(),

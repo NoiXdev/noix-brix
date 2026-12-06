@@ -2,6 +2,8 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
+import { classTokens } from './class-tokens.mjs';
+import { stripComments, withoutComments } from './source-comments.mjs';
 
 // The facts bar on each playground page (and, for the React tree, the same figures beside it): where a family came from, how big it is, what it
 // drags in, how many role utilities it binds, how many fixed-palette colours it has left, and
@@ -140,11 +142,6 @@ const FIXED = new RegExp(`^(?:white|black|(?:${HUES})(?:-\\d+)?)$`);
 
 const read = (path) => readFileSync(path, 'utf8');
 
-/** Comment text is prose, and a barrel's notes name the very paths this reads. */
-function stripComments(source) {
-    return source.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:])\/\/[^\n]*/g, '$1');
-}
-
 /** Every target in an `exports` map, through conditions and fallback arrays alike. */
 function* exportTargets(node) {
     if (typeof node === 'string') yield node;
@@ -266,12 +263,6 @@ const COLOUR_LITERAL =
 
 /** An arbitrary-value colour utility: `<prefix>-[…]`, variants and `!` before it. */
 const ARBITRARY = new RegExp(`(?<![\\w-])(?:${COLOUR_PREFIXES.join('|')})-\\[([^\\]\\s]*)\\]`, 'g');
-
-/**
- * Comments are prose: `//` and block comments in TypeScript, `<!-- -->` in a template.
- * A comment saying "not bg-white" must not count as a binding.
- */
-const withoutComments = (source) => stripComments(source).replace(/<!--[\s\S]*?-->/g, ' ');
 
 /**
  * Count role and fixed-palette colour utilities in one source file, and list each one as it is
@@ -488,22 +479,21 @@ export function familySignatures(root, framework) {
     const config = framework_(framework);
     const names = foundFamilies(root, config);
     if (names.length === 0) return {};
-    const roles = roleNames(root);
     const result = {};
     for (const name of names.sort()) {
         const dir = resolve(root, config.components, name);
-        const tokens = [];
+        const sources = [];
         const slots = new Set();
         for (const file of files(dir)) {
             if (config.testSuffixes.some((suffix) => file.endsWith(suffix))) continue;
             if (!config.sourceSuffixes.some((suffix) => file.endsWith(suffix))) continue;
             const text = read(file);
-            tokens.push(...colourUtilities(text, roles).tokens);
+            sources.push({ path: file, text });
             for (const slot of slotValues(text)) slots.add(slot);
         }
         const index = join(dir, 'index.ts');
         result[name] = {
-            tokens: tokens.sort(),
+            tokens: classTokens(sources),
             slots: [...slots].sort(),
             exports: existsSync(index) ? exportedNames(read(index), name) : [],
         };
