@@ -70,3 +70,9 @@ compile to nothing and the build stays green.
   quarter of a second, and `options` is whatever you answer with. The arrow keys, Home, End,
   Enter and Escape are written out, the arrows stop at the ends of the list, and `clearIcon`
   draws your own glyph on the clear button.
+- `SearchSelect`: a button that opens a searchable list and picks one entry from it. `value` is the
+  chosen option's value or `null`, with `defaultValue` and `onValueChange`; matching is local, or
+  with `serverFilter` the control reports `onSearch` after a quarter of a second and `options` is
+  whatever you answer with. With `creatable`, a term that matches nothing offers a quick-create row
+  and `onCreate` receives it. The arrows stop at the ends of the list, and `chevronIcon`,
+  `searchIcon` and `clearIcon` draw your own glyphs.

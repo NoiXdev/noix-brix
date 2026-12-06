@@ -1,0 +1,1040 @@
+import { createRef, useState } from 'react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { UiLabelsProvider } from '../../labels';
+import { SearchSelect } from './SearchSelect';
+
+const options = [
+    { value: 1, label: 'Ines Kowalski' },
+    { value: 2, label: 'Tomas Rivera' },
+    { value: 3, label: 'Priya Nair' },
+];
+
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+});
+
+type Props = React.ComponentProps<typeof SearchSelect>;
+
+const trigger = (): HTMLButtonElement =>
+    screen.getByTestId<HTMLButtonElement>('search-select-trigger');
+const search = (): HTMLInputElement => screen.getByTestId<HTMLInputElement>('search-select-search');
+const panel = (): HTMLElement => screen.getByTestId('search-select-panel');
+const option = (value: number): HTMLElement => screen.getByTestId(`search-select-option-${value}`);
+const create = (): HTMLElement => screen.getByTestId('search-select-create');
+const hasSearch = (): boolean => screen.queryByTestId('search-select-search') !== null;
+const root = (container: HTMLElement): HTMLElement =>
+    container.querySelector<HTMLElement>('[data-slot="search-select"]')!;
+const open = (): boolean => fireEvent.click(trigger());
+const key = (name: string): boolean => fireEvent.keyDown(search(), { key: name });
+const type = (text: string): boolean => fireEvent.change(search(), { target: { value: text } });
+
+function setup(props: Partial<Props> = {}) {
+    const onValueChange = vi.fn();
+    const onCreate = vi.fn();
+    const onSearch = vi.fn();
+    const view = render(
+        <SearchSelect
+            value={null}
+            options={options}
+            onValueChange={onValueChange}
+            onCreate={onCreate}
+            onSearch={onSearch}
+            {...props}
+        />,
+    );
+    return { ...view, onValueChange, onCreate, onSearch };
+}
+
+/** A parent that takes every choice, the way a form does. */
+function Host(props: Partial<Props>) {
+    const [value, setValue] = useState<string | number | null>(null);
+    return <SearchSelect value={value} onValueChange={setValue} options={options} {...props} />;
+}
+
+describe('SearchSelect', () => {
+    it('marks its root so the page-density styles can find it', () => {
+        const { container } = setup();
+
+        expect(root(container)).not.toBeNull();
+        expect(root(container).getAttribute('data-slot')).toBe('search-select');
+    });
+
+    /**
+     * `packages/tokens/src/density.css` selects `[data-slot='search-select'] > button` for
+     * all four compact and dense height rules. A wrapper element between the two makes every
+     * one of them miss: the control keeps its 32 px while the `input` and `select-trigger`
+     * beside it go to 28 px, with no error and nothing else to notice it.
+     */
+    it('keeps the trigger a direct child of the slot element, which the density rules select', () => {
+        const { container } = setup();
+
+        expect(trigger().parentElement).toBe(root(container));
+    });
+
+    it('positions the clear button against the slot element, filled and empty alike', () => {
+        const { container } = setup({ value: 2 });
+        const clear = screen.getByLabelText('Clear selection');
+
+        // `absolute` resolves against the nearest positioned ancestor. That is the root, which
+        // is also the box the trigger fills, so the offsets below mean what they meant when
+        // the trigger still had a wrapper of its own.
+        expect(clear.parentElement).toBe(root(container));
+        expect(root(container).classList.contains('relative')).toBe(true);
+        for (const name of ['absolute', 'top-1/2', 'right-8', '-translate-y-1/2']) {
+            expect(clear.classList.contains(name)).toBe(true);
+        }
+
+        // Open, the panel joins the root as a `fixed` sibling and takes no space, so the
+        // root's box — and with it the clear button's offsets — is the trigger's box still.
+        open();
+        expect(panel().classList.contains('fixed')).toBe(true);
+        expect(clear.parentElement).toBe(root(container));
+    });
+
+    /**
+     * Pins the bug this positioning exists for: an absolutely positioned panel
+     * is clipped by the nearest scrolling ancestor, and inside a dialog that is
+     * the dialog's own body, so the list was cut off at the dialog's edge.
+     */
+    describe('positioning', () => {
+        it('takes the panel out of the flow so no scrolling ancestor can clip it', () => {
+            setup();
+            open();
+
+            expect(panel().classList.contains('fixed')).toBe(true);
+            expect(panel().classList.contains('absolute')).toBe(false);
+        });
+
+        it('places the panel against the trigger and matches its width', () => {
+            const { container } = setup();
+            root(container).getBoundingClientRect = () =>
+                ({
+                    left: 120,
+                    right: 420,
+                    top: 80,
+                    bottom: 108,
+                    width: 300,
+                    height: 28,
+                }) as DOMRect;
+
+            open();
+
+            const style = panel().getAttribute('style') ?? '';
+            expect(style).toContain('left: 120px');
+            expect(style).toContain('width: 300px');
+            expect(style).toContain('top: 112px');
+        });
+
+        // jsdom has no layout, so the panel measures zero high and the flip cannot trigger
+        // here; this pins that the position still comes off the trigger rather than drifting.
+        it('places the panel from the trigger even at the bottom edge', () => {
+            const { container } = setup();
+            root(container).getBoundingClientRect = () =>
+                ({
+                    left: 10,
+                    right: 210,
+                    top: window.innerHeight - 40,
+                    bottom: window.innerHeight - 12,
+                    width: 200,
+                    height: 28,
+                }) as DOMRect;
+
+            open();
+
+            const style = panel().getAttribute('style') ?? '';
+            expect(style).toContain('left: 10px');
+            expect(style).toContain(`top: ${window.innerHeight - 12 + 4}px`);
+        });
+
+        it('follows the trigger when the page scrolls, and stops once closed', () => {
+            const { container } = setup();
+            let top = 80;
+            root(container).getBoundingClientRect = () =>
+                ({
+                    left: 10,
+                    right: 210,
+                    top,
+                    bottom: top + 28,
+                    width: 200,
+                    height: 28,
+                }) as DOMRect;
+
+            open();
+            expect(panel().getAttribute('style')).toContain('top: 112px');
+
+            top = 200;
+            act(() => {
+                window.dispatchEvent(new Event('scroll'));
+            });
+            expect(panel().getAttribute('style')).toContain('top: 232px');
+
+            key('Escape');
+            top = 400;
+            act(() => {
+                window.dispatchEvent(new Event('scroll'));
+            });
+            open();
+            expect(panel().getAttribute('style')).toContain('top: 432px');
+        });
+    });
+
+    it('shows the placeholder when nothing is selected', () => {
+        setup({ placeholder: 'Pick a mechanic' });
+        expect(trigger().textContent).toContain('Pick a mechanic');
+    });
+
+    it('says "Select…" when no placeholder is given', () => {
+        setup();
+        expect(trigger().textContent).toContain('Select…');
+    });
+
+    it('shows the selected label for a numeric value', () => {
+        setup({ value: 2 });
+        expect(trigger().textContent).toContain('Tomas Rivera');
+    });
+
+    it('opens on trigger click and lists every option', () => {
+        setup();
+        open();
+        expect(hasSearch()).toBe(true);
+        expect(screen.getAllByTestId(/^search-select-option-/)).toHaveLength(3);
+    });
+
+    it('filters options client-side as the user types', () => {
+        setup();
+        open();
+        type('pri');
+        const visible = screen.getAllByTestId(/^search-select-option-/);
+        expect(visible).toHaveLength(1);
+        expect(visible[0]!.textContent).toContain('Priya Nair');
+    });
+
+    it('emits the native value type when an option is picked', () => {
+        const { onValueChange } = setup();
+        open();
+        fireEvent.click(option(1));
+        expect(onValueChange).toHaveBeenLastCalledWith(1);
+    });
+
+    it('closes the menu after a selection', () => {
+        setup();
+        open();
+        fireEvent.click(option(1));
+        expect(hasSearch()).toBe(false);
+    });
+
+    it('clears the selection when the clear button is pressed', () => {
+        const { onValueChange } = setup({ value: 2 });
+        fireEvent.click(screen.getByLabelText('Clear selection'));
+        expect(onValueChange).toHaveBeenLastCalledWith(null);
+    });
+
+    it('hides the clear button when not clearable', () => {
+        setup({ value: 2, clearable: false });
+        expect(screen.queryByLabelText('Clear selection')).toBeNull();
+    });
+
+    it('hides the clear button when disabled, and does not open', () => {
+        setup({ value: 2, disabled: true });
+        expect(screen.queryByLabelText('Clear selection')).toBeNull();
+        open();
+        expect(hasSearch()).toBe(false);
+    });
+
+    it('does not open when disabled', () => {
+        setup({ disabled: true });
+        open();
+        expect(hasSearch()).toBe(false);
+        expect(trigger().disabled).toBe(true);
+    });
+
+    it('does not open from the keyboard when disabled', () => {
+        setup({ disabled: true });
+        fireEvent.keyDown(trigger(), { key: 'ArrowDown' });
+        expect(hasSearch()).toBe(false);
+    });
+
+    it('shows the empty state when nothing matches', () => {
+        setup({ emptyText: 'Nothing on the bench' });
+        open();
+        type('zzz');
+        expect(panel().textContent).toContain('Nothing on the bench');
+        expect(screen.queryAllByTestId(/^search-select-option-/)).toHaveLength(0);
+    });
+
+    it('shows a loading row instead of the options while loading', () => {
+        setup({ loading: true });
+        open();
+        expect(panel().textContent).toContain('Loading…');
+        expect(screen.queryAllByTestId(/^search-select-option-/)).toHaveLength(0);
+    });
+
+    it('offers a quick-create row for an unmatched term when creatable', () => {
+        const { onCreate } = setup({ creatable: true });
+        open();
+        type('Sam Brooks');
+        expect(create().textContent).toContain('Sam Brooks');
+        fireEvent.click(create());
+        expect(onCreate).toHaveBeenLastCalledWith('Sam Brooks');
+    });
+
+    it('trims the term it offers to create', () => {
+        const { onCreate } = setup({ creatable: true });
+        open();
+        type('  Sam Brooks  ');
+        fireEvent.click(create());
+        expect(onCreate).toHaveBeenLastCalledWith('Sam Brooks');
+    });
+
+    it('does not offer quick-create on an exact (case-insensitive) match', () => {
+        setup({ creatable: true });
+        open();
+        type('ines kowalski');
+        expect(screen.queryByTestId('search-select-create')).toBeNull();
+    });
+
+    it('never offers quick-create when not creatable', () => {
+        setup();
+        open();
+        type('Sam Brooks');
+        expect(screen.queryByTestId('search-select-create')).toBeNull();
+    });
+
+    it('does not filter internally but reports a debounced search when server-filtered', () => {
+        vi.useFakeTimers();
+        const { onSearch } = setup({ serverFilter: true });
+        open();
+        type('an');
+        // all options stay visible: the parent owns filtering
+        expect(screen.getAllByTestId(/^search-select-option-/)).toHaveLength(3);
+        expect(onSearch).not.toHaveBeenCalled();
+        act(() => {
+            vi.advanceTimersByTime(300);
+        });
+        expect(onSearch).toHaveBeenLastCalledWith('an');
+    });
+
+    it('reports no search when it filters locally', () => {
+        vi.useFakeTimers();
+        const { onSearch } = setup();
+        open();
+        type('an');
+        act(() => {
+            vi.advanceTimersByTime(300);
+        });
+        expect(onSearch).not.toHaveBeenCalled();
+    });
+
+    describe('with the keyboard', () => {
+        it('opens from the trigger with ArrowDown and ArrowUp, and puts focus in the search field', () => {
+            for (const name of ['ArrowDown', 'ArrowUp']) {
+                const { unmount } = setup();
+                trigger().focus();
+                fireEvent.keyDown(trigger(), { key: name });
+
+                expect(trigger().getAttribute('aria-expanded')).toBe('true');
+                expect(document.activeElement).toBe(search());
+                unmount();
+            }
+        });
+
+        it('opens on a click, which is what Enter and Space on a button become', () => {
+            setup();
+            open();
+            expect(trigger().getAttribute('aria-expanded')).toBe('true');
+            expect(document.activeElement).toBe(search());
+        });
+
+        it('closes again on a second click on the trigger, and keeps focus there', () => {
+            setup();
+            open();
+            fireEvent.click(trigger());
+            expect(hasSearch()).toBe(false);
+            expect(document.activeElement).toBe(trigger());
+        });
+
+        it('moves down and up, and chooses with Enter', () => {
+            const { onValueChange } = setup();
+            open();
+
+            key('ArrowDown');
+            key('ArrowDown');
+            key('Enter');
+            expect(onValueChange).toHaveBeenLastCalledWith(2);
+        });
+
+        /**
+         * The clamp is deliberate, not an oversight: CLAUDE.md's control-state recipe has a
+         * listbox-shaped control stop at the ends, `Combobox` stops, and a user moves between
+         * the two interchangeably. This control used to wrap.
+         */
+        it('stops at the last row rather than wrapping round to the first', () => {
+            const { onValueChange } = setup();
+            open();
+
+            for (let i = 0; i < 5; i += 1) {
+                key('ArrowDown');
+            }
+            key('Enter');
+
+            expect(onValueChange).toHaveBeenLastCalledWith(3);
+        });
+
+        it('stops at the first row rather than wrapping round to the last', () => {
+            const { onValueChange } = setup();
+            open();
+
+            key('ArrowDown');
+            key('ArrowUp');
+            key('ArrowUp');
+            key('Enter');
+
+            expect(onValueChange).toHaveBeenLastCalledWith(1);
+        });
+
+        // Arriving from no highlight at all is not an end, and `Combobox` does the same.
+        it('enters the list at the last row when ArrowUp comes with nothing highlighted', () => {
+            const { onValueChange } = setup();
+            open();
+
+            key('ArrowUp');
+            key('Enter');
+
+            expect(onValueChange).toHaveBeenLastCalledWith(3);
+        });
+
+        it('jumps to the first and last option with Home and End', () => {
+            const { onValueChange } = setup();
+            open();
+
+            key('End');
+            key('Enter');
+            expect(onValueChange).toHaveBeenLastCalledWith(3);
+
+            open();
+            key('End');
+            key('Home');
+            key('Enter');
+            expect(onValueChange).toHaveBeenLastCalledWith(1);
+        });
+
+        it('chooses nothing on Enter while no option is highlighted', () => {
+            const { onValueChange } = setup();
+            open();
+            key('Enter');
+            expect(onValueChange).not.toHaveBeenCalled();
+        });
+
+        it('does not let Enter submit the form around an open list', () => {
+            setup();
+            open();
+            expect(key('Enter')).toBe(false);
+        });
+
+        it('closes on Escape without choosing, and gives focus back to the trigger', () => {
+            const { onValueChange } = setup();
+            open();
+            key('Escape');
+
+            expect(hasSearch()).toBe(false);
+            expect(onValueChange).not.toHaveBeenCalled();
+            expect(document.activeElement).toBe(trigger());
+        });
+
+        it('consumes Escape while open, so an enclosing dismissable stays', () => {
+            setup();
+            const outer = vi.fn();
+            document.body.addEventListener('keydown', outer);
+            try {
+                open();
+                key('Escape');
+                expect(outer).not.toHaveBeenCalled();
+                expect(hasSearch()).toBe(false);
+
+                // Closed again, an Escape on the control belongs to whatever is outside.
+                fireEvent.keyDown(trigger(), { key: 'Escape' });
+                expect(outer).toHaveBeenCalledTimes(1);
+            } finally {
+                document.body.removeEventListener('keydown', outer);
+            }
+        });
+
+        it('does not highlight a disabled option under the pointer', () => {
+            setup({
+                options: [
+                    { value: 1, label: 'Ines Kowalski' },
+                    { value: 2, label: 'Tomas Rivera', disabled: true },
+                ],
+            });
+            open();
+            fireEvent.mouseMove(option(2));
+            expect(document.querySelector('[data-active]')).toBeNull();
+            fireEvent.mouseMove(option(1));
+            expect(document.querySelector('[data-active]')).not.toBeNull();
+        });
+
+        it('does not choose a disabled option on a click', () => {
+            const { onValueChange } = setup({
+                options: [{ value: 1, label: 'Ines Kowalski', disabled: true }],
+            });
+            open();
+            fireEvent.click(option(1));
+            expect(onValueChange).not.toHaveBeenCalled();
+            expect(hasSearch()).toBe(true);
+        });
+
+        it('points aria-activedescendant at nothing while the rows are not rendered', () => {
+            const { rerender } = setup();
+            open();
+            key('ArrowDown');
+            expect(search().hasAttribute('aria-activedescendant')).toBe(true);
+
+            rerender(<SearchSelect value={null} options={options} loading />);
+
+            expect(search().hasAttribute('aria-activedescendant')).toBe(false);
+        });
+
+        it('does not confirm a highlight set before a load while no row is rendered', () => {
+            const { rerender, onValueChange } = setup();
+            open();
+            key('ArrowDown');
+            rerender(
+                <SearchSelect
+                    value={null}
+                    options={options}
+                    loading
+                    onValueChange={onValueChange}
+                />,
+            );
+
+            key('Enter');
+
+            expect(onValueChange).not.toHaveBeenCalled();
+        });
+
+        /**
+         * The row is ink on a wash, and `--primary-on-wash` is the role that means exactly
+         * that; `text-primary` is the role for ink on the page. Measured over a 5% wash of
+         * `--primary` on `--popover` the washed ink is 5.40-10.94 across the six theme/mode
+         * pairs. The panel's own instrument cannot check this: the row is `v-if`-gated, so it
+         * is outside the walk and a clean panel says nothing about it.
+         */
+        it('inks the create row with the role that means ink on a wash', () => {
+            setup({ creatable: true });
+            open();
+            type('Sam Brooks');
+
+            expect(create().classList.contains('text-primary-on-wash')).toBe(true);
+            expect(create().classList.contains('text-primary')).toBe(false);
+        });
+
+        it('keeps the quick-create row halved and dashed, the documented deviation', () => {
+            setup({ creatable: true });
+            open();
+            type('Sam Brooks');
+
+            expect(create().classList.contains('border-dashed')).toBe(true);
+            expect(create().classList.contains('border-primary/35')).toBe(true);
+        });
+
+        it('keeps the plus sign out of the accessible name of the create row', () => {
+            setup({ creatable: true });
+            open();
+            type('Sam Brooks');
+            const plus = create().querySelector('span')!;
+            expect(plus.textContent).toBe('＋');
+            expect(plus.getAttribute('aria-hidden')).toBe('true');
+        });
+
+        it('gives focus back to the trigger after choosing', () => {
+            setup();
+            open();
+            key('ArrowDown');
+            key('Enter');
+
+            expect(document.activeElement).toBe(trigger());
+        });
+
+        it('gives focus back to the trigger after a click on an option', () => {
+            setup();
+            open();
+            fireEvent.click(option(2));
+
+            expect(document.activeElement).toBe(trigger());
+        });
+
+        it('closes on Tab and leaves focus on the trigger, so Tab moves on from there', () => {
+            setup();
+            open();
+            key('Tab');
+
+            expect(hasSearch()).toBe(false);
+            expect(document.activeElement).toBe(trigger());
+        });
+
+        it('closes on a press outside, without taking focus back', () => {
+            setup();
+            open();
+            fireEvent.pointerDown(document.body);
+
+            expect(hasSearch()).toBe(false);
+            expect(document.activeElement).not.toBe(trigger());
+        });
+
+        it('stays open on a press inside the panel', () => {
+            setup();
+            open();
+            fireEvent.pointerDown(panel());
+
+            expect(hasSearch()).toBe(true);
+        });
+
+        it('keeps a mousedown on the list from moving focus off the search field', () => {
+            setup();
+            open();
+            const list = screen.getByRole('listbox');
+            expect(list.getAttribute('tabindex')).toBe('-1');
+            expect(fireEvent.mouseDown(list)).toBe(false);
+        });
+
+        it('starts the highlight on the chosen option when opened over a value', () => {
+            setup({ value: 2 });
+            open();
+
+            expect(search().getAttribute('aria-activedescendant')).toBe(option(2).id);
+        });
+
+        it('starts with no highlight when it is opened over nothing, and again after a close', () => {
+            setup();
+            open();
+            key('ArrowDown');
+            key('Escape');
+            open();
+
+            expect(search().hasAttribute('aria-activedescendant')).toBe(false);
+            expect(search().value).toBe('');
+        });
+
+        it('skips disabled options when moving', () => {
+            const { onValueChange } = setup({
+                options: [
+                    { value: 1, label: 'Ines Kowalski' },
+                    { value: 2, label: 'Tomas Rivera', disabled: true },
+                    { value: 3, label: 'Priya Nair' },
+                ],
+            });
+            open();
+            key('ArrowDown');
+            key('ArrowDown');
+            key('Enter');
+
+            expect(onValueChange).toHaveBeenLastCalledWith(3);
+        });
+
+        it('keeps the highlight on the same entry when new results arrive, and drops it if it is gone', () => {
+            const { rerender } = setup({ serverFilter: true });
+            open();
+            key('ArrowDown');
+            key('ArrowDown');
+            expect(option(2).hasAttribute('data-active')).toBe(true);
+
+            rerender(
+                <SearchSelect value={null} options={[options[1]!, options[2]!]} serverFilter />,
+            );
+            expect(option(2).hasAttribute('data-active')).toBe(true);
+
+            rerender(<SearchSelect value={null} options={[options[0]!]} serverFilter />);
+            expect(document.querySelector('[data-active]')).toBeNull();
+        });
+
+        /**
+         * The create row sits one past the last option, so its index moves when the list
+         * does. Under `serverFilter` with `creatable` the list arrives late, and a highlight
+         * left where it was became a highlight on whichever option had taken that index —
+         * Enter then chose an option the user never highlighted instead of creating.
+         */
+        it('keeps the highlight on the create row when a late result list arrives', () => {
+            const { rerender, onValueChange, onCreate } = setup({
+                options: [],
+                creatable: true,
+                serverFilter: true,
+            });
+            open();
+            type('Sam Brooks');
+            key('ArrowDown');
+            expect(create().hasAttribute('data-active')).toBe(true);
+
+            // The parent answers the search, and the three options push the create row down.
+            rerender(
+                <SearchSelect
+                    value={null}
+                    options={options}
+                    creatable
+                    serverFilter
+                    onValueChange={onValueChange}
+                    onCreate={onCreate}
+                />,
+            );
+
+            expect(create().hasAttribute('data-active')).toBe(true);
+            expect(option(1).hasAttribute('data-active')).toBe(false);
+
+            key('Enter');
+
+            expect(onCreate).toHaveBeenLastCalledWith('Sam Brooks');
+            expect(onValueChange).not.toHaveBeenCalled();
+        });
+
+        it('reaches the quick-create row with the arrow keys and chooses it with Enter', () => {
+            const { onCreate } = setup({ creatable: true });
+            open();
+            type('Sam Brooks');
+            key('ArrowDown');
+            key('Enter');
+
+            expect(onCreate).toHaveBeenLastCalledWith('Sam Brooks');
+        });
+
+        it('highlights the quick-create row under the pointer', () => {
+            setup({ creatable: true });
+            open();
+            type('Sam Brooks');
+            fireEvent.mouseMove(create());
+
+            expect(create().hasAttribute('data-active')).toBe(true);
+            expect(create().classList.contains('ring-ring')).toBe(true);
+        });
+
+        it('can be cleared from the keyboard: the clear button is a real button in the tab order', () => {
+            const { onValueChange } = setup({ value: 2 });
+            const clear = screen.getByLabelText('Clear selection');
+            expect(clear.tagName).toBe('BUTTON');
+            expect(clear.getAttribute('type')).toBe('button');
+            expect(clear.hasAttribute('tabindex')).toBe(false);
+
+            fireEvent.click(clear);
+
+            expect(onValueChange).toHaveBeenLastCalledWith(null);
+            expect(document.activeElement).toBe(trigger());
+        });
+
+        it('keeps the clear button out of the trigger, which may not contain a button', () => {
+            setup({ value: 2 });
+            expect(trigger().querySelector('button')).toBeNull();
+            expect(trigger().querySelector('[role="button"]')).toBeNull();
+        });
+    });
+
+    describe('for a screen reader', () => {
+        it('is a combobox over a listbox of options', () => {
+            setup();
+            expect(trigger().getAttribute('role')).toBe('combobox');
+            expect(trigger().getAttribute('aria-haspopup')).toBe('listbox');
+            expect(trigger().getAttribute('aria-expanded')).toBe('false');
+            // The list is rendered only while open, so naming it while it is closed is a
+            // dangling IDREF.
+            expect(trigger().hasAttribute('aria-controls')).toBe(false);
+
+            open();
+
+            const listbox = screen.getByRole('listbox');
+            expect(trigger().getAttribute('aria-expanded')).toBe('true');
+            expect(trigger().getAttribute('aria-controls')).toBe(listbox.id);
+            expect(search().getAttribute('aria-controls')).toBe(listbox.id);
+            expect(
+                [...listbox.querySelectorAll('[role="option"]')].map((o) => o.textContent),
+            ).toEqual(options.map((o) => o.label));
+        });
+
+        it('names the search field, since it has no visible label', () => {
+            setup({ searchPlaceholder: 'Search the bench…' });
+            open();
+            expect(search().getAttribute('aria-label')).toBe('Search the bench…');
+        });
+
+        it('announces the highlighted option through aria-activedescendant', () => {
+            setup();
+            open();
+            expect(search().hasAttribute('aria-activedescendant')).toBe(false);
+
+            key('ArrowDown');
+
+            expect(search().getAttribute('aria-activedescendant')).toBe(option(1).id);
+            expect(option(1).hasAttribute('data-active')).toBe(true);
+            // The wash behind it is too faint to say where the keyboard is on its own.
+            expect(option(1).classList.contains('ring-ring')).toBe(true);
+            expect(option(2).classList.contains('ring-ring')).toBe(false);
+        });
+
+        it('marks the chosen option as selected and only that one', () => {
+            setup({ value: 3 });
+            open();
+
+            expect(
+                screen
+                    .getAllByRole('option')
+                    .filter((o) => o.getAttribute('aria-selected') === 'true')
+                    .map((o) => o.textContent),
+            ).toEqual(['Priya Nair']);
+        });
+
+        it('marks a disabled option as disabled', () => {
+            setup({ options: [{ value: 1, label: 'Ines Kowalski', disabled: true }] });
+            open();
+            expect(screen.getByRole('option').getAttribute('aria-disabled')).toBe('true');
+        });
+
+        /**
+         * The trigger is the bordered element and the one a `FormField` names, so the invalid
+         * edge belongs there. Without it the playground's own page printed a red message
+         * beside a control that still looked valid, next door to an `Input` that drew an edge.
+         * The edge is at full strength: `border-destructive/50` measured 2.34-2.72 against
+         * the page, under the 3:1 an edge needs, against 4.90-7.50 for the full one.
+         */
+        it('draws an invalid edge on the trigger, at full strength', () => {
+            setup({ 'aria-invalid': 'true' });
+            const edge = trigger();
+            const classes = [...edge.classList];
+
+            expect(edge.getAttribute('aria-invalid')).toBe('true');
+            expect(classes).toContain('aria-invalid:border-destructive');
+            expect(classes).toContain('aria-invalid:ring-3');
+            expect(classes.filter((c) => c.includes('border-destructive/'))).toEqual([]);
+        });
+
+        it('takes the id and the description a form field hands it, on the trigger', () => {
+            setup({ id: 'assignee', 'aria-describedby': 'assignee-error' });
+            expect(trigger().getAttribute('id')).toBe('assignee');
+            expect(trigger().getAttribute('aria-describedby')).toBe('assignee-error');
+        });
+    });
+
+    describe('its three glyphs', () => {
+        it('draws its own chevron, search glyph and cross', () => {
+            setup({ value: 2 });
+            open();
+
+            expect(trigger().querySelector('svg')).not.toBeNull();
+            expect(screen.getByLabelText('Clear selection').querySelector('svg')).not.toBeNull();
+            expect(panel().querySelector('svg')).not.toBeNull();
+        });
+
+        it('lets a consumer replace the chevron, and only the chevron', () => {
+            const { container: before } = setup({ value: 2 });
+            const count = before.querySelectorAll('svg').length;
+            cleanup();
+
+            const { container } = setup({ value: 2, chevronIcon: <b data-testid="mine">v</b> });
+            expect(screen.queryByTestId('mine')).not.toBeNull();
+            expect(trigger().querySelector('svg')).toBeNull();
+            // The cross is still the package's own.
+            expect(container.querySelectorAll('svg')).toHaveLength(count - 1);
+        });
+
+        it('lets a consumer replace the cross, and only the cross', () => {
+            setup({ value: 2, clearIcon: <b data-testid="mine">x</b> });
+            const button = screen.getByLabelText('Clear selection');
+            expect(button.querySelector('[data-testid="mine"]')).not.toBeNull();
+            expect(button.querySelector('svg')).toBeNull();
+            expect(trigger().querySelector('svg')).not.toBeNull();
+        });
+
+        it('lets a consumer replace the search glyph, and only that', () => {
+            setup({ searchIcon: <b data-testid="mine">?</b> });
+            open();
+            expect(panel().querySelector('[data-testid="mine"]')).not.toBeNull();
+            expect(panel().querySelector('svg')).toBeNull();
+            expect(trigger().querySelector('svg')).not.toBeNull();
+        });
+    });
+
+    describe('the label contract', () => {
+        const german = {
+            clearSelection: 'Auswahl entfernen',
+            loadingResults: 'Lädt…',
+            noMatches: 'Keine Treffer',
+            createOption: '„{term}“ anlegen',
+            search: 'Suchen…',
+        };
+
+        it('names the clear button and the search field from the contract', () => {
+            render(
+                <UiLabelsProvider labels={german}>
+                    <SearchSelect value={2} options={options} />
+                </UiLabelsProvider>,
+            );
+
+            expect(screen.queryByLabelText('Auswahl entfernen')).not.toBeNull();
+
+            open();
+            expect(search().placeholder).toBe('Suchen…');
+            expect(search().getAttribute('aria-label')).toBe('Suchen…');
+        });
+
+        it('names the loading row and the empty row from the contract', () => {
+            const { unmount } = render(
+                <UiLabelsProvider labels={german}>
+                    <SearchSelect value={null} options={options} loading />
+                </UiLabelsProvider>,
+            );
+            open();
+            expect(panel().textContent).toContain('Lädt…');
+            expect(panel().textContent).not.toContain('Loading…');
+            unmount();
+
+            render(
+                <UiLabelsProvider labels={german}>
+                    <SearchSelect value={null} options={[]} />
+                </UiLabelsProvider>,
+            );
+            open();
+            expect(panel().textContent).toContain('Keine Treffer');
+            expect(panel().textContent).not.toContain('No matches');
+        });
+
+        /**
+         * The create row is a template and not a prefix the component glues the query onto:
+         * the quotation marks and the word order are the catalogue's, and the German wording
+         * puts the query first, where a prefix could not.
+         */
+        it('builds the create row from the contract template, query and all', () => {
+            render(
+                <UiLabelsProvider labels={german}>
+                    <SearchSelect value={null} options={options} creatable />
+                </UiLabelsProvider>,
+            );
+            open();
+            type('Sam Brooks');
+
+            expect(create().textContent).toContain('„Sam Brooks“ anlegen');
+        });
+
+        it('lets the two props beat the contract, and says a word with nothing filled', () => {
+            const { unmount } = render(
+                <UiLabelsProvider labels={german}>
+                    <SearchSelect
+                        value={null}
+                        options={[]}
+                        searchPlaceholder="Search the bench…"
+                        emptyText="Nothing on the bench"
+                    />
+                </UiLabelsProvider>,
+            );
+            open();
+            expect(search().placeholder).toBe('Search the bench…');
+            expect(panel().textContent).toContain('Nothing on the bench');
+            unmount();
+
+            setup({ options: [], creatable: true });
+            open();
+            expect(search().placeholder).toBe('Search…');
+            expect(panel().textContent).toContain('No matches');
+            type('Sam Brooks');
+            expect(create().textContent).toContain('Create “Sam Brooks”');
+        });
+    });
+
+    it('keeps its focus ring apart from its own edge, and names a role once', () => {
+        const { container } = setup({ creatable: true });
+        open();
+        type('Sam Brooks');
+        const html = container.innerHTML;
+
+        // The trigger's own ring, as class tokens: `toContain` over the markup accepts
+        // `ring-ring/50` as a hit for `ring-ring`, and a halved ring is the defect this is
+        // meant to rule out — 1.79-3.92 against the page, under the 3:1 a non-text indicator
+        // needs. The rest stays over the markup on purpose, because it covers four elements
+        // at once: the trigger, the clear button, the option rows and the create row.
+        const classes = [...trigger().classList];
+        expect(classes).toContain('focus-visible:ring-ring');
+        expect(classes).toContain('focus-visible:ring-2');
+        expect(classes).toContain('focus-visible:ring-offset-2');
+        expect(classes).toContain('focus-visible:ring-offset-background');
+        expect(classes).toContain('border-muted-foreground');
+
+        expect(html).toContain('ring-offset-background');
+        expect(html).not.toMatch(/ring-ring\/\d/);
+        expect(html).not.toMatch(/dark:(ring|border|text)/);
+        expect(html).not.toMatch(/-teal/);
+    });
+
+    describe('as a React component', () => {
+        it('shows the parent’s value when the parent ignores the change', () => {
+            const onValueChange = vi.fn();
+            render(<SearchSelect value={2} options={options} onValueChange={onValueChange} />);
+            open();
+            fireEvent.click(option(1));
+
+            expect(onValueChange).toHaveBeenLastCalledWith(1);
+            expect(trigger().textContent).toContain('Tomas Rivera');
+        });
+
+        it('follows the value a parent hands it', () => {
+            render(<Host />);
+            open();
+            fireEvent.click(option(3));
+            expect(trigger().textContent).toContain('Priya Nair');
+
+            fireEvent.click(screen.getByLabelText('Clear selection'));
+            expect(trigger().textContent).toContain('Select…');
+        });
+
+        it('keeps its own value when uncontrolled, from defaultValue', () => {
+            render(<SearchSelect defaultValue={2} options={options} />);
+            expect(trigger().textContent).toContain('Tomas Rivera');
+
+            open();
+            fireEvent.click(option(1));
+            expect(trigger().textContent).toContain('Ines Kowalski');
+
+            fireEvent.click(screen.getByLabelText('Clear selection'));
+            expect(trigger().textContent).toContain('Select…');
+        });
+
+        it('merges a consumer className onto the outer box, and wins over its own', () => {
+            const { container } = setup({ className: 'w-64 mt-2' });
+            expect(root(container).classList.contains('w-64')).toBe(true);
+            expect(root(container).classList.contains('w-full')).toBe(false);
+            expect(root(container).classList.contains('relative')).toBe(true);
+            expect(trigger().classList.contains('w-64')).toBe(false);
+        });
+
+        it('hands the ref to the trigger, and the other attributes with it', () => {
+            const ref = createRef<HTMLButtonElement>();
+            render(
+                <SearchSelect
+                    ref={ref}
+                    value={null}
+                    options={options}
+                    name="customer"
+                    title="Customer"
+                />,
+            );
+            expect(ref.current).toBe(trigger());
+            expect(trigger().getAttribute('name')).toBe('customer');
+            expect(trigger().getAttribute('title')).toBe('Customer');
+        });
+
+        it('runs a consumer’s click and key handlers beside its own', () => {
+            const onClick = vi.fn();
+            const onKeyDown = vi.fn();
+            render(
+                <SearchSelect
+                    value={null}
+                    options={options}
+                    onClick={onClick}
+                    onKeyDown={onKeyDown}
+                />,
+            );
+            fireEvent.keyDown(trigger(), { key: 'ArrowDown' });
+            expect(onKeyDown).toHaveBeenCalledTimes(1);
+            expect(hasSearch()).toBe(true);
+
+            fireEvent.click(trigger());
+            expect(onClick).toHaveBeenCalledTimes(1);
+            expect(hasSearch()).toBe(false);
+        });
+    });
+});

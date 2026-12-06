@@ -1,0 +1,66 @@
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { SearchSelectView } from './SearchSelectView';
+
+afterEach(cleanup);
+
+const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+describe('the search select page', () => {
+    it('renders its sections', () => {
+        const { container } = render(<SearchSelectView />);
+
+        const text = container.textContent ?? '';
+        expect(text).toContain('Empty, with a value, and creatable');
+        expect(text).toContain('Filtered by the caller');
+        expect(text).toContain('Focus, loading, no matches and disabled');
+        expect(text).toContain('Among its neighbours, with an error');
+        expect(container.querySelectorAll('[role="combobox"]').length).toBe(10);
+    });
+
+    it('puts the ids the measured states look for on one trigger each', () => {
+        const { container } = render(<SearchSelectView />);
+        expect(container.querySelector('#search-select-with-a-value')).not.toBeNull();
+        expect(container.querySelector('#search-select-creatable')).not.toBeNull();
+    });
+
+    it('appends a created entry to the list and selects it', () => {
+        const { container } = render(<SearchSelectView />);
+        const creatable = container.querySelector<HTMLElement>('#search-select-creatable')!;
+
+        fireEvent.click(creatable);
+        fireEvent.change(container.querySelector('[data-testid="search-select-search"]')!, {
+            target: { value: 'Alex Nakamura' },
+        });
+        fireEvent.click(container.querySelector('[data-testid="search-select-create"]')!);
+
+        expect(creatable.textContent).toContain('Alex Nakamura');
+    });
+
+    it('narrows the caller-filtered list to what the page answers, after the debounce', async () => {
+        const { container } = render(<SearchSelectView />);
+        const buttons = container.querySelectorAll<HTMLElement>('[role="combobox"]');
+        const remote = [...buttons].find((b) =>
+            b.textContent?.includes('Search the customer book'),
+        )!;
+
+        fireEvent.click(remote);
+        fireEvent.change(container.querySelector('[data-testid="search-select-search"]')!, {
+            target: { value: 'priya' },
+        });
+        await wait(300);
+
+        const rows = container.querySelectorAll('[data-testid^="search-select-option-"]');
+        expect([...rows].map((r) => r.textContent)).toEqual(['Priya Nair']);
+    });
+
+    it('shows the error on a save with nothing chosen, on the trigger', () => {
+        const { container } = render(<SearchSelectView />);
+
+        fireEvent.submit(container.querySelector('form')!);
+
+        const trigger = container.querySelector('form [role="combobox"]')!;
+        expect(trigger.getAttribute('aria-invalid')).toBe('true');
+        expect(container.textContent).toContain('Choose whose bicycle this is.');
+    });
+});
