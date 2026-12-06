@@ -32,6 +32,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/frame-centred' },
     { path: '/frame-sidebar' },
     { path: '/frames', family: 'frames' },
+    { path: '/icon-picker', family: 'icon-picker' },
     { path: '/input', family: 'input' },
     { path: '/keycap', family: 'keycap' },
     { path: '/label', family: 'label' },

@@ -65,6 +65,7 @@ export { Pagination } from './components/pagination';
 export { MorphSelect } from './components/morph-select';
 export { ColourPicker } from './components/colour-picker';
 export { TimePicker } from './components/time-picker';
+export { IconPicker } from './components/icon-picker';
 export {
     Select,
     SelectContent,

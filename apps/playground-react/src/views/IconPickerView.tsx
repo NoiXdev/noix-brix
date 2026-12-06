@@ -1,0 +1,179 @@
+import { useState } from 'react';
+import { Button, IconPicker } from '@noix-dev/brix-react';
+import { DemoBlock } from '../components/DemoBlock';
+import { FamilyPage } from '../components/FamilyPage';
+import type { OpenState } from '../../../playground/src/lib/measureContrast';
+import { closePicker, inside, openPicker } from '../../../playground/src/lib/popoverDrive';
+
+/**
+ * What the page hands the contrast instrument on top of the resting page. The panel is
+ * portalled and drawn only while open, so the search field, the grouped grid and the "No
+ * symbol" entry are absent from the page until one of these runs.
+ *
+ * - **Open on a catalogue symbol**: the search field, the group headings and the grid, with
+ *   the chosen cell filled by `--primary`.
+ * - **Open on a symbol the catalogue lacks**: the same, with the synthetic "Currently chosen"
+ *   group on top of the grid. It is the only state that puts that heading on the page.
+ * - **Open on no symbol**: the "No symbol" entry pressed, so its semibold ink is read.
+ *
+ * The chosen cell's ink is an emoji on `--primary`, and the walk reads text ink, not glyphs:
+ * that pairing is not measurable here and is taken by hand, or not at all.
+ *
+ * Each opens by a click on the field's own button, found by the field's label, and throws
+ * when the panel does not appear or the thing the state exists to show is not in it.
+ */
+const openStates: OpenState[] = [
+    {
+        name: 'the icon panel open on a catalogue symbol',
+        open: async () => {
+            const panel = await openPicker('Trophy');
+            inside(panel, '[role="option"][aria-selected="true"]', 'chosen cell');
+            inside(panel, 'input[role="combobox"]', 'search field');
+        },
+        close: () => closePicker('Trophy'),
+    },
+    {
+        name: 'the icon panel open on a symbol outside the catalogue',
+        open: async () => {
+            const panel = await openPicker('Kite');
+            inside(panel, '[role="group"]', 'group');
+            if (!panel.textContent?.includes('Currently chosen')) {
+                throw new Error('the open panel has no "Currently chosen" group');
+            }
+        },
+        close: () => closePicker('Kite'),
+    },
+    {
+        name: 'the icon panel open on no symbol',
+        open: async () => {
+            const panel = await openPicker('Pin');
+            inside(panel, 'button[aria-pressed="true"]', 'pressed "No symbol" entry');
+        },
+        close: () => closePicker('Pin'),
+    },
+];
+
+export function IconPickerView() {
+    const [chosen, setChosen] = useState('🏆');
+    const [empty, setEmpty] = useState('');
+    // A symbol the catalogue does not hold, so the panel puts it in a group of its own on top.
+    const [foreign, setForeign] = useState('🪁');
+    const [disabled, setDisabled] = useState('🎯');
+    const [invalid, setInvalid] = useState('');
+
+    const [badge, setBadge] = useState('🎉');
+    const [sign, setSign] = useState('');
+    const [saved, setSaved] = useState('none yet');
+
+    return (
+        <FamilyPage
+            family="icon-picker"
+            crumb="More pickers · Icon picker"
+            title="Icon picker"
+            openStates={openStates}
+            lead="One symbol from a searchable catalogue of 190, in ten groups. The model
+              is the symbol itself, an empty string for none. A stored symbol the catalogue does
+              not hold is kept, and shown in a group of its own at the top of the panel, so the
+              field never loses what it was given."
+            variants={
+                <DemoBlock
+                    title="A symbol, none, and a symbol outside the catalogue"
+                    note="Open the second to see the top group. The three fields carry different
+                      labels because the button's name is composed from the label."
+                >
+                    <div className="grid max-w-xl gap-4">
+                        <IconPicker
+                            value={chosen}
+                            onValueChange={setChosen}
+                            label="Trophy"
+                            className="w-64"
+                        />
+                        <IconPicker
+                            value={foreign}
+                            onValueChange={setForeign}
+                            label="Kite"
+                            className="w-64"
+                        />
+                        <IconPicker
+                            value={empty}
+                            onValueChange={setEmpty}
+                            label="Pin"
+                            className="w-64"
+                        />
+                    </div>
+                </DemoBlock>
+            }
+            states={
+                <DemoBlock
+                    title="Disabled, and refused"
+                    note="A disabled field keeps its symbol and cannot open. An `error` turns the
+                      border and ring and is announced with the field."
+                >
+                    <div className="grid max-w-xl gap-4">
+                        <IconPicker
+                            value={disabled}
+                            onValueChange={setDisabled}
+                            label="Locked"
+                            disabled
+                            className="w-64"
+                        />
+                        <IconPicker
+                            value={invalid}
+                            onValueChange={setInvalid}
+                            label="Required"
+                            required
+                            error="Choose a symbol for the category."
+                            className="w-64"
+                        />
+                    </div>
+                </DemoBlock>
+            }
+            form={
+                <DemoBlock
+                    title="Symbols in a form"
+                    note="The field carries its own label and hint."
+                >
+                    <form
+                        className="grid max-w-xl gap-3"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            setSaved('Saved');
+                        }}
+                    >
+                        <IconPicker
+                            value={badge}
+                            onValueChange={setBadge}
+                            label="Badge"
+                            hint="Shown beside the title."
+                        />
+                        <IconPicker value={sign} onValueChange={setSign} label="Sign" />
+                        <div className="flex items-center gap-2">
+                            <Button type="submit">Save</Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setSaved('Cancelled')}
+                            >
+                                Cancel
+                            </Button>
+                        </div>
+                        <p className="text-muted-foreground text-xs">Last action: {saved}</p>
+                    </form>
+                </DemoBlock>
+            }
+            usage={
+                <DemoBlock title="Usage">
+                    <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
+                        <code>{`import { IconPicker } from '@noix-dev/brix-react';
+
+<IconPicker value={symbol} onValueChange={setSymbol} label="Badge" searchNames={{ '🏆': ['pokal'] }} />
+
+The model is the symbol, or an empty string. The button is named
+"Choose a symbol, <label>". \`searchNames\` adds search words in the reader's language.
+It is on the root barrel: no subpath is needed.`}</code>
+                    </pre>
+                </DemoBlock>
+            }
+        />
+    );
+}

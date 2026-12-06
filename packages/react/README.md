@@ -230,6 +230,17 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   field, `labels` replaces the wording and `clockIcon` draws your own glyph. Attributes land on
   the input, `className` and `style` on the outer element, and a consumer `aria-expanded`,
   `aria-controls` or `data-state` never reaches the clock button.
+- `IconPicker`: a symbol field. The chosen symbol opens a panel with a search field above the
+  symbols, laid out in groups under their own headings, and an entry for no symbol. `value` is the
+  symbol itself or `''` for none, with `defaultValue` and `onValueChange`; a symbol the set does
+  not hold is kept and shown in a group of its own on top, and a query that matches nothing says
+  so. Focus stays in the search field: Left and Right move one symbol (only where the caret has
+  nowhere left to go), Up and Down move six, Enter picks, Escape closes. `icons`, `groupOrder` and
+  `searchNames` replace the symbols, their order and add search words. `label`, `required`,
+  `disabled`, `error` and `hint` shape the field, `labels` replaces the wording, and
+  `chevronIcon`, `searchIcon` and `clearIcon` draw your own glyphs. Attributes land on the trigger
+  button, `className` and `style` on the outer element, and a consumer `aria-expanded`,
+  `aria-controls` or `data-state` never reaches the trigger.
 - `RecordAvatar`: the square that opens a record's page, with its picture or its initials on a
   gradient of the theme's two accents. `src` of null or empty means no picture, `alt` names the
   picture, and `shape="round"` draws the circle for a person's account.

@@ -38,6 +38,7 @@ describe('the root barrel', () => {
             'FrameSidebar',
             'FrameSplit',
             'IDLE_TIMER_ORANGE_MS',
+            'IconPicker',
             'IdleTimer',
             'Input',
             'Keycap',
