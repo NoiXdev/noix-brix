@@ -118,6 +118,13 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   an error, and a success that carries a link, stay until closed. `successIcon`, `errorIcon` and
   `closeIcon` replace the glyphs and `className` moves the viewport. A toast's link is a plain
   anchor to `to`, since this package knows no router. A press on a toast does not close a dialog.
+- `ResultWindow`, with the types `ResultRow` and `ResultSection`: the window a product opens to
+  search and jump, a field over grouped rows with the match marked in both lines. It does not
+  search: `sections` is the answer, and `onSelect` is called with what the chosen row `opens`,
+  after which it asks to close. `open`, `defaultOpen` and `onOpenChange`, and `query`,
+  `defaultQuery` and `onQueryChange`, hold its state. While `pending` Enter is held and the row is
+  opened once the answer lands; `failed` shows the failure. The arrow keys wrap at both ends, and
+  `magnifier` replaces the glyph in front of the field.
 - `Select`, with `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectItemText`,
   `SelectGroup`, `SelectLabel`, `SelectSeparator`, `SelectScrollUpButton` and
   `SelectScrollDownButton`: pick one option from a list that opens under the field. `value`,

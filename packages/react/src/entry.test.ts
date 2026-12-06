@@ -58,6 +58,7 @@ describe('the root barrel', () => {
             'PopoverPanel',
             'Rating',
             'RecordAvatar',
+            'ResultWindow',
             'SESSION_KEEPALIVE_MS',
             'SESSION_MARGIN_MS',
             'SESSION_WARNING_MS',

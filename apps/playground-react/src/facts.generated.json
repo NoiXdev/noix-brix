@@ -231,6 +231,18 @@
     "source": "brix",
     "tests": 1
   },
+  "result-window": {
+    "composes": {
+      "icon": { "deps": [], "files": 30, "fixed": 0, "lines": 977, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core"],
+    "files": 4,
+    "fixed": 0,
+    "lines": 1504,
+    "roles": 12,
+    "source": "brix",
+    "tests": 1
+  },
   "search-select": {
     "composes": {
       "icon": { "deps": [], "files": 30, "fixed": 0, "lines": 977, "roles": 0, "tests": 1 }

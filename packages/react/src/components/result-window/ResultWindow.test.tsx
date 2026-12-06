@@ -1,0 +1,979 @@
+import { Profiler } from 'react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { installDomShims } from '../../test/dom';
+import * as barrel from '../../index';
+import { UiLabelsProvider } from '../../index';
+import { ResultWindow, type ResultWindowProps } from './ResultWindow';
+import { splitMatches, type ResultSection } from './results';
+
+installDomShims();
+
+const sections: ResultSection[] = [
+    {
+        key: 'records',
+        heading: 'Records',
+        rows: [
+            { id: 'r1', label: 'Frame ready', secondary: 'Order 2041', opens: '/orders/2041' },
+            { id: 'r2', label: 'Wheel delivered', secondary: 'Order 2042', opens: '/orders/2042' },
+        ],
+    },
+    { key: 'pages', heading: 'Pages', rows: [{ id: 'p1', label: 'Settings', opens: '/settings' }] },
+];
+
+/** The engine mounts on a layout effect and moves the focus on an effect and a timer. */
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+
+afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+});
+
+type Props = Partial<ResultWindowProps> & Record<string, unknown>;
+
+/**
+ * Mounts a controlled window, as the Vue suite mounts one with `open` and `query` given, and
+ * hands back the three callbacks (the Vue `emitted` record) and a `setProps` that re-renders
+ * with the props merged, as `wrapper.setProps` does.
+ */
+async function mountWindow(props: Props = {}) {
+    const onSelect = vi.fn();
+    const onOpenChange = vi.fn();
+    const onQueryChange = vi.fn();
+    let current: Props = {
+        open: true,
+        sections,
+        query: '',
+        onSelect,
+        onOpenChange,
+        onQueryChange,
+        ...props,
+    };
+    const result = render(<ResultWindow {...(current as ResultWindowProps)} />);
+    await settle();
+    return {
+        onSelect,
+        onOpenChange,
+        onQueryChange,
+        async setProps(next: Props) {
+            current = { ...current, ...next };
+            result.rerender(<ResultWindow {...(current as ResultWindowProps)} />);
+            await settle();
+        },
+    };
+}
+
+const q = <T extends HTMLElement = HTMLElement>(selector: string) =>
+    document.body.querySelector<T>(selector);
+const qa = (selector: string) => [...document.body.querySelectorAll<HTMLElement>(selector)];
+const field = () => q<HTMLInputElement>('[data-slot="input"]')!;
+const panel = () => q('[role="dialog"]')!;
+const headings = () => qa('[data-slot="result-heading"]').map((el) => el.textContent?.trim());
+const rows = () => qa('[data-slot="result-row"]');
+const rowAt = (index: number): HTMLElement => {
+    const row = rows()[index];
+    if (row === undefined) {
+        throw new Error(`no row at ${index}`);
+    }
+    return row;
+};
+const selectedRow = () => rows().find((row) => row.getAttribute('aria-selected') === 'true');
+const status = () => q('[data-testid="result-status"]');
+
+async function press(key: string) {
+    fireEvent.keyDown(field(), { key });
+    await settle();
+}
+
+/** Puts `scrollIntoView` in place for the body, and back as it was found afterwards. */
+async function withScroll(scroll: unknown, body: () => Promise<void>) {
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView');
+    if (scroll === undefined) {
+        // @ts-expect-error removed on purpose: the DOM this case stands for has none
+        delete Element.prototype.scrollIntoView;
+    } else {
+        Element.prototype.scrollIntoView = scroll as Element['scrollIntoView'];
+    }
+    try {
+        await body();
+    } finally {
+        if (had) Object.defineProperty(Element.prototype, 'scrollIntoView', had);
+    }
+}
+
+describe('ResultWindow', () => {
+    describe('sections', () => {
+        it('draws a heading per section that has rows, and none for an empty one', async () => {
+            await mountWindow({
+                sections: [
+                    sections[0]!,
+                    { key: 'empty', heading: 'Nothing here', rows: [] },
+                    sections[1]!,
+                ],
+            });
+
+            expect(headings()).toEqual(['Records', 'Pages']);
+            expect(document.body.textContent).not.toContain('Nothing here');
+            expect(rows()).toHaveLength(3);
+        });
+
+        // Task pin: a section with no rows takes no place in the selection either.
+        it('walks past a section with no rows, as though it were not there', async () => {
+            await mountWindow({
+                sections: [
+                    sections[0]!,
+                    { key: 'empty', heading: 'Nothing here', rows: [] },
+                    sections[1]!,
+                ],
+            });
+
+            await press('ArrowDown');
+            await press('ArrowDown');
+            expect(selectedRow()?.textContent).toContain('Settings');
+            expect(qa('[role="group"]')).toHaveLength(2);
+        });
+    });
+
+    describe('selection', () => {
+        it('selects the first row to begin with', async () => {
+            await mountWindow();
+            expect(selectedRow()?.textContent).toContain('Frame ready');
+        });
+
+        // The Vue family wraps at both ends and its suite pins that: this restates it. It is NOT
+        // the listbox clamp of CLAUDE.md's "Keyboard ends"; see the component's docblock.
+        it('moves with the arrow keys, and wraps at both ends', async () => {
+            await mountWindow();
+
+            await press('ArrowDown');
+            expect(selectedRow()?.textContent).toContain('Wheel delivered');
+            await press('ArrowDown');
+            expect(selectedRow()?.textContent).toContain('Settings');
+            await press('ArrowDown');
+            expect(selectedRow()?.textContent).toContain('Frame ready');
+            await press('ArrowUp');
+            expect(selectedRow()?.textContent).toContain('Settings');
+        });
+
+        // Task pin: there is no "nothing highlighted" while rows are on screen, because the first
+        // row is selected from the start, so ArrowUp at the start wraps to the last row.
+        it('goes to the last row on ArrowUp straight after opening', async () => {
+            await mountWindow();
+            await press('ArrowUp');
+            expect(selectedRow()?.textContent).toContain('Settings');
+            expect(field().getAttribute('aria-activedescendant')).toBe(selectedRow()?.id);
+        });
+
+        it('names the selected row as the field’s active descendant', async () => {
+            await mountWindow();
+            await press('ArrowDown');
+
+            expect(selectedRow()?.id).not.toBe('');
+            expect(field().getAttribute('aria-activedescendant')).toBe(selectedRow()?.id);
+        });
+
+        it('keeps the row that opens the same thing when it moves to another position', async () => {
+            const win = await mountWindow();
+            await press('ArrowDown');
+            expect(selectedRow()?.textContent).toContain('Wheel delivered');
+
+            // The target was flat index 1 and is now index 0, under a different row id: an
+            // implementation that remembered the position would select `Chain` instead.
+            await win.setProps({
+                sections: [
+                    {
+                        key: 'records',
+                        heading: 'Records',
+                        rows: [
+                            { id: 'x2', label: 'Wheel (refreshed)', opens: '/orders/2042' },
+                            { id: 'x1', label: 'Chain', opens: '/orders/2099' },
+                        ],
+                    },
+                ],
+            });
+
+            expect(selectedRow()?.textContent).toContain('Wheel (refreshed)');
+        });
+
+        // Task pin: a query that changes under a highlighted row keeps the row while the answer
+        // still holds what it opens, and falls to the first row once it does not.
+        it('keeps the highlighted row through a query change, and falls back when it is gone', async () => {
+            const win = await mountWindow();
+            await press('ArrowDown');
+            expect(selectedRow()?.textContent).toContain('Wheel delivered');
+
+            await win.setProps({ query: 'whe' });
+            expect(selectedRow()?.textContent).toContain('Wheel delivered');
+            expect(selectedRow()?.querySelector('mark')?.textContent).toBe('Whe');
+
+            await win.setProps({ query: 'set', sections: [sections[1]!] });
+            expect(selectedRow()?.textContent).toContain('Settings');
+            expect(
+                rows().filter((row) => row.getAttribute('aria-selected') === 'true'),
+            ).toHaveLength(1);
+        });
+
+        // Reddened by building the ids from `row.id` and `section.key` again: the duplicate ids and
+        // the space then make `aria-activedescendant` resolve to the wrong element or to none.
+        describe('with ids that are the consumer’s own', () => {
+            const awkward: ResultSection[] = [
+                {
+                    key: 'people',
+                    heading: 'People',
+                    rows: [
+                        { id: '7', label: 'Seven the person', opens: '/people/7' },
+                        { id: 'a b', label: 'Spaced', opens: '/people/ab' },
+                    ],
+                },
+                {
+                    key: 'people',
+                    heading: 'Orders',
+                    rows: [{ id: '7', label: 'Seven the order', opens: '/orders/7' }],
+                },
+            ];
+
+            it('gives every option and heading a unique id with no whitespace in it', async () => {
+                vi.spyOn(console, 'error').mockImplementation(() => {});
+                await mountWindow({ sections: awkward });
+                const ids = [...rows(), ...qa('[data-slot="result-heading"]')].map((el) => el.id);
+
+                expect(new Set(ids).size).toBe(ids.length);
+                expect(ids.every((id) => id !== '' && !/\s/.test(id))).toBe(true);
+            });
+
+            it('points the active descendant at the row that is highlighted, in every position', async () => {
+                vi.spyOn(console, 'error').mockImplementation(() => {});
+                await mountWindow({ sections: awkward });
+                for (const expected of [
+                    'Seven the person',
+                    'Spaced',
+                    'Seven the order',
+                    'Seven the person',
+                ]) {
+                    const target = document.getElementById(
+                        field().getAttribute('aria-activedescendant') ?? '',
+                    );
+                    expect(target?.textContent).toContain(expected);
+                    expect(target).toBe(selectedRow());
+                    await press('ArrowDown');
+                }
+            });
+
+            it('names each group by its own heading, though two sections share a key', async () => {
+                vi.spyOn(console, 'error').mockImplementation(() => {});
+                await mountWindow({ sections: awkward });
+                const names = qa('[role="group"]').map(
+                    (group) =>
+                        document.getElementById(group.getAttribute('aria-labelledby') ?? '')
+                            ?.textContent,
+                );
+
+                expect(names.map((name) => name?.trim())).toEqual(['People', 'Orders']);
+            });
+
+            it('scrolls the row it lands on, not the first row with the same id', async () => {
+                vi.spyOn(console, 'error').mockImplementation(() => {});
+                const scroll = vi.fn();
+                await withScroll(scroll, async () => {
+                    await mountWindow({ sections: awkward });
+                    await press('ArrowDown');
+                    await press('ArrowDown');
+                    expect((scroll.mock.contexts.at(-1) as HTMLElement).textContent).toContain(
+                        'Seven the order',
+                    );
+                });
+            });
+        });
+
+        // Reddened by comparing `current === row` again: one object placed in two sections then
+        // marks both of its rows selected.
+        it('marks one row selected when the same row object sits in two sections', async () => {
+            const shared = { id: 'dup', label: 'Shared row', opens: '/shared' };
+            await mountWindow({
+                sections: [
+                    { key: 'a', heading: 'A', rows: [shared] },
+                    { key: 'b', heading: 'B', rows: [shared] },
+                ],
+            });
+
+            expect(
+                rows().filter((row) => row.getAttribute('aria-selected') === 'true'),
+            ).toHaveLength(1);
+            await press('ArrowDown');
+            expect(selectedRow()).toBe(rowAt(1));
+        });
+
+        it('walks the arrow keys past rows that open the same thing', async () => {
+            await mountWindow({
+                sections: [
+                    {
+                        key: 'recent',
+                        heading: 'Recent',
+                        rows: [{ id: 'a', label: 'Ines (recent)', opens: '/customers/7' }],
+                    },
+                    {
+                        key: 'customers',
+                        heading: 'Customers',
+                        rows: [
+                            { id: 'b', label: 'Ines (customer)', opens: '/customers/7' },
+                            { id: 'c', label: 'Beyond', opens: '/beyond' },
+                        ],
+                    },
+                ],
+            });
+
+            await press('ArrowDown');
+            expect(selectedRow()?.textContent).toContain('Ines (customer)');
+            await press('ArrowDown');
+            expect(selectedRow()?.textContent).toContain('Beyond');
+            await press('ArrowUp');
+            expect(selectedRow()?.textContent).toContain('Ines (customer)');
+            await press('ArrowUp');
+            expect(selectedRow()?.textContent).toContain('Ines (recent)');
+        });
+
+        it('scrolls the row the arrow keys land on into view', async () => {
+            const scroll = vi.fn();
+            await withScroll(scroll, async () => {
+                await mountWindow();
+                await press('ArrowDown');
+
+                expect(scroll).toHaveBeenCalledTimes(1);
+                expect(scroll).toHaveBeenCalledWith({ block: 'nearest' });
+                expect((scroll.mock.contexts[0] as HTMLElement).id).toBe(selectedRow()?.id);
+            });
+        });
+
+        it('moves without error where the DOM cannot scroll', async () => {
+            await withScroll(undefined, async () => {
+                await mountWindow();
+                await press('ArrowDown');
+                expect(selectedRow()?.textContent).toContain('Wheel delivered');
+            });
+        });
+
+        it('does not open a row on the Enter that commits a composition', async () => {
+            const win = await mountWindow();
+            fireEvent.keyDown(field(), { key: 'Enter', isComposing: true });
+            await settle();
+
+            expect(win.onSelect).not.toHaveBeenCalled();
+        });
+
+        it('quiets the secondary line with a role, and takes the wash’s ink when selected', async () => {
+            await mountWindow();
+            const secondary = (index: number) =>
+                rowAt(index).querySelector<HTMLElement>('[data-slot="result-secondary"]')!;
+
+            expect(secondary(0).classList.contains('text-accent-foreground')).toBe(true);
+            expect(secondary(1).classList.contains('text-muted-foreground')).toBe(true);
+            expect(
+                qa('[data-slot="result-secondary"]').some((el) => /opacity/.test(el.className)),
+            ).toBe(false);
+        });
+
+        it('falls back to the first row of the first section that has rows', async () => {
+            const win = await mountWindow();
+            await press('ArrowDown');
+
+            await win.setProps({
+                sections: [
+                    { key: 'empty', heading: 'Empty first', rows: [] },
+                    {
+                        key: 'other',
+                        heading: 'Other',
+                        rows: [
+                            { id: 'o1', label: 'First of other', opens: '/o1' },
+                            { id: 'o2', label: 'Second of other', opens: '/o2' },
+                        ],
+                    },
+                ],
+            });
+
+            expect(selectedRow()?.textContent).toContain('First of other');
+            expect(selectedRow()?.getAttribute('data-slot')).toBe('result-row');
+            expect(
+                rows().filter((row) => row.getAttribute('aria-selected') === 'true'),
+            ).toHaveLength(1);
+        });
+
+        it('emits the opens of the selected row on Enter', async () => {
+            const win = await mountWindow();
+            await press('ArrowDown');
+            await press('Enter');
+
+            expect(win.onSelect.mock.calls).toEqual([['/orders/2042']]);
+        });
+
+        it('emits the opens of a row that is clicked', async () => {
+            const win = await mountWindow();
+            fireEvent.click(rowAt(2));
+            await settle();
+
+            expect(win.onSelect.mock.calls).toEqual([['/settings']]);
+        });
+
+        it('selects the row the pointer moves over', async () => {
+            await mountWindow();
+            fireEvent.pointerMove(rowAt(2));
+            await settle();
+
+            expect(selectedRow()).toBe(rowAt(2));
+        });
+
+        // Reddened by setting the selection on every pointer move: each pixel over a row then
+        // re-rendered the window, where the Vue refs are assigned equal values and trigger nothing.
+        it('renders nothing new while the pointer moves over the row already selected', async () => {
+            const commits = vi.fn();
+            render(
+                <Profiler id="window" onRender={commits}>
+                    <ResultWindow open sections={sections} query="" />
+                </Profiler>,
+            );
+            await settle();
+            fireEvent.pointerMove(rowAt(1));
+            await settle();
+            const settled = commits.mock.calls.length;
+
+            fireEvent.pointerMove(rowAt(1));
+            fireEvent.pointerMove(rowAt(1));
+            await settle();
+            expect(commits.mock.calls.length).toBe(settled);
+            expect(selectedRow()).toBe(rowAt(1));
+        });
+
+        // Reddened by dropping the `false` from `choose()`.
+        it('asks to close with the selection, on Enter and on a click alike', async () => {
+            const win = await mountWindow();
+            await press('Enter');
+            expect(win.onSelect.mock.calls).toEqual([['/orders/2041']]);
+            expect(win.onOpenChange.mock.calls).toEqual([[false]]);
+
+            fireEvent.click(rowAt(2));
+            await settle();
+            expect(win.onSelect.mock.calls).toEqual([['/orders/2041'], ['/settings']]);
+            expect(win.onOpenChange.mock.calls).toEqual([[false], [false]]);
+        });
+
+        it('asks to close once the held Enter is released, with the selection', async () => {
+            const win = await mountWindow({ pending: true });
+            await press('Enter');
+            expect(win.onOpenChange).not.toHaveBeenCalled();
+
+            await win.setProps({ pending: false });
+            expect(win.onSelect.mock.calls).toEqual([['/orders/2041']]);
+            expect(win.onOpenChange.mock.calls).toEqual([[false]]);
+        });
+
+        it('asks to close nothing when Enter finds no row', async () => {
+            const win = await mountWindow({ sections: [] });
+            await press('Enter');
+
+            expect(win.onOpenChange).not.toHaveBeenCalled();
+        });
+
+        it('emits nothing on Enter when there are no rows', async () => {
+            const win = await mountWindow({ sections: [] });
+            await press('Enter');
+
+            expect(win.onSelect).not.toHaveBeenCalled();
+        });
+
+        // Task pin: sections that are all empty are no rows too, and the arrows do nothing.
+        it('emits nothing and moves nowhere when every section is empty', async () => {
+            const win = await mountWindow({
+                sections: [
+                    { key: 'a', heading: 'A', rows: [] },
+                    { key: 'b', heading: 'B', rows: [] },
+                ],
+            });
+            await press('ArrowDown');
+            await press('ArrowUp');
+            await press('Enter');
+
+            expect(rows()).toHaveLength(0);
+            expect(field().hasAttribute('aria-activedescendant')).toBe(false);
+            expect(win.onSelect).not.toHaveBeenCalled();
+            expect(win.onOpenChange).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('pending', () => {
+        it('holds Enter while pending, and emits the selection once pending clears', async () => {
+            const win = await mountWindow({ pending: true });
+
+            await press('Enter');
+            expect(win.onSelect).not.toHaveBeenCalled();
+
+            // The new answer arrives with a different row first: that is what is opened.
+            await win.setProps({
+                pending: false,
+                sections: [
+                    {
+                        key: 'new',
+                        heading: 'New',
+                        rows: [{ id: 'n1', label: 'Fresh answer', opens: '/fresh' }],
+                    },
+                ],
+            });
+
+            expect(win.onSelect.mock.calls).toEqual([['/fresh']]);
+        });
+
+        it('does not emit on its own when pending clears without an Enter', async () => {
+            const win = await mountWindow({ pending: true });
+            await win.setProps({ pending: false });
+
+            expect(win.onSelect).not.toHaveBeenCalled();
+        });
+
+        it('opens the held selection once, not on every later change', async () => {
+            const win = await mountWindow({ pending: true });
+            await press('Enter');
+            await win.setProps({ pending: false });
+            await win.setProps({ pending: true });
+            await win.setProps({ pending: false });
+
+            expect(win.onSelect).toHaveBeenCalledTimes(1);
+        });
+
+        // Reddened by not forgetting the held Enter on close: it then survives the close and opens
+        // a record the person never chose on the next answer.
+        it('forgets a held Enter when the window closes, and opens nothing on the next answer', async () => {
+            const win = await mountWindow({ pending: true });
+            await press('Enter');
+            await win.setProps({ open: false });
+            await win.setProps({ open: true, pending: false });
+
+            expect(win.onSelect).not.toHaveBeenCalled();
+            expect(win.onOpenChange).not.toHaveBeenCalled();
+        });
+
+        // Reddened by releasing the held Enter before the close is seen: with `open` and `pending`
+        // turning false in one update, the release then chose a row in a window already closed.
+        it('opens nothing when the window closes in the same update that clears pending', async () => {
+            const win = await mountWindow({ pending: true });
+            await press('Enter');
+            await win.setProps({ open: false, pending: false });
+
+            expect(win.onSelect).not.toHaveBeenCalled();
+            expect(win.onOpenChange).not.toHaveBeenCalled();
+
+            // And the Enter is gone, not waiting: a reopen with a later answer opens nothing.
+            await win.setProps({ open: true, pending: true });
+            await win.setProps({ pending: false });
+            expect(win.onSelect).not.toHaveBeenCalled();
+        });
+
+        it('does not open a row from an answer that failed', async () => {
+            const win = await mountWindow({ pending: true });
+            await press('Enter');
+            await win.setProps({ pending: false, failed: true });
+
+            expect(win.onSelect).not.toHaveBeenCalled();
+        });
+
+        // Task pin: a held Enter on an answer that lands empty opens nothing and asks nothing.
+        it('opens nothing when the held Enter meets an empty answer', async () => {
+            const win = await mountWindow({ pending: true });
+            await press('Enter');
+            await win.setProps({ pending: false, sections: [] });
+
+            expect(win.onSelect).not.toHaveBeenCalled();
+            expect(win.onOpenChange).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('highlighting', () => {
+        const marks = (row: HTMLElement) =>
+            [...row.querySelectorAll('mark')].map((mark) => mark.textContent);
+
+        it('highlights the match in the label, case-insensitively', async () => {
+            await mountWindow({ query: 'frame' });
+            expect(marks(rowAt(0))).toEqual(['Frame']);
+            expect(marks(rowAt(1))).toEqual([]);
+        });
+
+        it('takes the longest term first', async () => {
+            await mountWindow({
+                query: 'wh whee',
+                sections: [
+                    {
+                        key: 's',
+                        heading: 'S',
+                        rows: [{ id: 'a', label: 'Wheelbase', opens: '/a' }],
+                    },
+                ],
+            });
+            // Shortest first would mark `Wh` and leave `eelbase` plain.
+            expect(marks(rowAt(0))).toEqual(['Whee']);
+        });
+
+        it('highlights a row that matches only on its secondary line, there', async () => {
+            await mountWindow({ query: '2042' });
+            const row = rowAt(1);
+
+            expect(marks(row)).toEqual(['2042']);
+            expect(row.querySelector('[data-slot="result-secondary"] mark')?.textContent).toBe(
+                '2042',
+            );
+            expect(row.querySelector('[data-slot="result-label"] mark')).toBeNull();
+        });
+
+        it('highlights both lines when both match', async () => {
+            await mountWindow({ query: 'order frame' });
+            expect(marks(rowAt(0))).toEqual(['Frame', 'Order']);
+        });
+
+        it('draws a query that contains markup as the characters typed', async () => {
+            await mountWindow({
+                query: '<b>',
+                sections: [
+                    {
+                        key: 's',
+                        heading: 'S',
+                        rows: [{ id: 'a', label: 'a <b>bold</b> row', opens: '/a' }],
+                    },
+                ],
+            });
+
+            expect(rowAt(0).querySelector('b')).toBeNull();
+            expect(marks(rowAt(0))).toEqual(['<b>']);
+            expect(rowAt(0).textContent).toContain('a <b>bold</b> row');
+        });
+
+        it('takes characters that mean something in a pattern literally', async () => {
+            await mountWindow({
+                query: '(a+',
+                sections: [
+                    { key: 's', heading: 'S', rows: [{ id: 'a', label: 'x (a+ y', opens: '/a' }] },
+                ],
+            });
+            expect(marks(rowAt(0))).toEqual(['(a+']);
+        });
+
+        it('draws no mark for an empty or blank query', async () => {
+            await mountWindow({ query: '   ' });
+            expect(qa('mark')).toHaveLength(0);
+        });
+
+        it('splits text into segments without building markup', () => {
+            expect(splitMatches('abcd', 'ab abc')).toEqual([
+                { text: 'abc', match: true },
+                { text: 'd', match: false },
+            ]);
+            expect(splitMatches('a<i>b', '<i>')).toEqual([
+                { text: 'a', match: false },
+                { text: '<i>', match: true },
+                { text: 'b', match: false },
+            ]);
+            expect(splitMatches('plain', '')).toEqual([{ text: 'plain', match: false }]);
+        });
+    });
+
+    describe('empty and failed', () => {
+        it('draws the empty state when there are no rows', async () => {
+            await mountWindow({ sections: [{ key: 'e', heading: 'E', rows: [] }] });
+
+            expect(q('[data-testid="result-empty"]')?.textContent).toContain('No results');
+            expect(q('[role="listbox"]')).toBeNull();
+        });
+
+        it('draws no empty state while rows are showing', async () => {
+            await mountWindow();
+            expect(q('[data-testid="result-empty"]')).toBeNull();
+        });
+
+        it('draws the failure state, and not the rows or the empty state', async () => {
+            await mountWindow({ failed: true });
+
+            expect(q('[data-testid="result-failed"]')?.textContent).toContain(
+                'The results could not be loaded',
+            );
+            expect(q('[data-testid="result-empty"]')).toBeNull();
+            expect(rows()).toHaveLength(0);
+        });
+    });
+
+    describe('the field', () => {
+        it('derives its expanded state from the rows it has', async () => {
+            const win = await mountWindow();
+            expect(field().getAttribute('aria-expanded')).toBe('true');
+            expect(field().getAttribute('aria-controls')).toBe(q('[role="listbox"]')?.id);
+
+            await win.setProps({ sections: [] });
+            expect(field().getAttribute('aria-expanded')).toBe('false');
+        });
+
+        it('is a combobox over a listbox, with options in groups', async () => {
+            await mountWindow();
+            expect(field().getAttribute('role')).toBe('combobox');
+            expect(q('[role="listbox"]')).not.toBeNull();
+            expect(qa('[role="option"]')).toHaveLength(3);
+            expect(qa('[role="group"]')).toHaveLength(2);
+        });
+
+        it('reports what is typed as the query', async () => {
+            const win = await mountWindow();
+            fireEvent.change(field(), { target: { value: 'whe' } });
+            await settle();
+
+            expect(win.onQueryChange.mock.calls).toEqual([['whe']]);
+        });
+
+        it('shows the query it is given', async () => {
+            await mountWindow({ query: 'frame' });
+            expect(field().value).toBe('frame');
+        });
+
+        it('keeps a query of its own when none is given', async () => {
+            const win = await mountWindow({ query: undefined, defaultQuery: 'fr' });
+            expect(field().value).toBe('fr');
+            fireEvent.change(field(), { target: { value: 'fra' } });
+            await settle();
+
+            expect(field().value).toBe('fra');
+            expect(win.onQueryChange.mock.calls).toEqual([['fra']]);
+            expect(marks()).toEqual(['Fra']);
+
+            function marks() {
+                return qa('mark').map((mark) => mark.textContent);
+            }
+        });
+
+        it('asks to close on Escape', async () => {
+            const win = await mountWindow();
+            fireEvent.keyDown(document, { key: 'Escape' });
+            await settle();
+
+            expect(win.onOpenChange.mock.calls).toEqual([[false]]);
+        });
+
+        it('closes itself when it keeps its own open state', async () => {
+            const onSelect = vi.fn();
+            render(<ResultWindow defaultOpen sections={sections} onSelect={onSelect} />);
+            await settle();
+            await press('Enter');
+
+            expect(onSelect.mock.calls).toEqual([['/orders/2041']]);
+            expect(q('[role="dialog"]')).toBeNull();
+        });
+    });
+
+    describe('the live region', () => {
+        it('announces the result count, and the count again when the answer changes', async () => {
+            const win = await mountWindow();
+            expect(status()?.getAttribute('role')).toBe('status');
+            expect(status()?.getAttribute('aria-live')).toBe('polite');
+            const region = status();
+            expect(region?.textContent).toContain('Results: 3');
+
+            await win.setProps({ sections: [sections[1]!] });
+
+            // The same element, with new text: a region replaced is not announced.
+            expect(status()).toBe(region);
+            expect(region?.textContent).toContain('Results: 1');
+            expect(region?.textContent).not.toContain('Results: 3');
+        });
+
+        it('announces a change of scope, once, and not an unchanged one', async () => {
+            const win = await mountWindow();
+            expect(status()?.textContent).not.toContain('Showing');
+
+            await win.setProps({ sections: [sections[1]!] });
+            expect(status()?.textContent).toContain('Showing: Pages');
+
+            // Same headings, different rows: the scope did not change.
+            await win.setProps({
+                sections: [
+                    {
+                        key: 'pages',
+                        heading: 'Pages',
+                        rows: [
+                            { id: 'p1', label: 'Settings', opens: '/settings' },
+                            { id: 'p2', label: 'Profile', opens: '/profile' },
+                        ],
+                    },
+                ],
+            });
+            expect(status()?.textContent).toContain('Results: 2');
+            expect(status()?.textContent).not.toContain('Showing');
+        });
+
+        it('announces the failure', async () => {
+            const win = await mountWindow();
+            await win.setProps({ failed: true });
+
+            expect(status()?.textContent).toContain('The results could not be loaded');
+        });
+
+        it('announces the empty answer', async () => {
+            const win = await mountWindow();
+            await win.setProps({ sections: [] });
+
+            expect(status()?.textContent).toContain('No results');
+        });
+
+        it('says nothing new while an answer is pending', async () => {
+            const win = await mountWindow();
+            const before = status()?.textContent;
+            await win.setProps({ pending: true, sections: [] });
+
+            expect(status()?.textContent).toBe(before);
+        });
+    });
+
+    describe('copy and naming', () => {
+        it('names the dialog from the registry and draws the hints and placeholder', async () => {
+            await mountWindow();
+            const dialog = panel();
+            const title = document.getElementById(dialog.getAttribute('aria-labelledby')!);
+
+            expect(title?.textContent).toBe('Search and jump to');
+            expect(field().getAttribute('placeholder')).toBe('Type to search');
+            expect(field().getAttribute('aria-label')).toBe('Search');
+            const hints = q('[data-testid="result-hints"]')?.textContent ?? '';
+            expect(hints).toContain('Move');
+            expect(hints).toContain('Open');
+            expect(hints).toContain('Close');
+            expect(qa('[data-testid="result-hints"] kbd').map((el) => el.textContent)).toEqual([
+                '↑',
+                '↓',
+                '↵',
+                'Esc',
+            ]);
+        });
+
+        // Reddened by naming the listbox `resultWindowName` again: the dialog's name is then
+        // announced a second time on arriving in the list.
+        it('does not give the dialog and the listbox the same accessible name', async () => {
+            await mountWindow();
+            const title = document.getElementById(panel().getAttribute('aria-labelledby')!);
+
+            expect(q('[role="listbox"]')?.getAttribute('aria-label')).toBeTruthy();
+            expect(q('[role="listbox"]')?.getAttribute('aria-label')).not.toBe(title?.textContent);
+        });
+
+        it('takes every piece of fixed copy from the registry, none of it English in German', async () => {
+            render(
+                <UiLabelsProvider
+                    labels={{
+                        resultWindowName: 'Suchen und springen zu',
+                        resultWindowField: 'Suche',
+                        resultWindowPlaceholder: 'Suchbegriff eingeben',
+                        resultWindowEmpty: 'Keine Ergebnisse',
+                        resultWindowFailed: 'Fehlgeschlagen',
+                        resultWindowCount: 'Ergebnisse: {count}',
+                        resultWindowScope: 'Angezeigt: {scope}',
+                        resultWindowHintMove: 'Bewegen',
+                        resultWindowHintOpen: 'Öffnen',
+                        resultWindowHintClose: 'Schließen',
+                    }}
+                >
+                    <ResultWindow open sections={sections} query="" />
+                </UiLabelsProvider>,
+            );
+            await settle();
+
+            const dialog = panel();
+            expect(
+                document.getElementById(dialog.getAttribute('aria-labelledby')!)?.textContent,
+            ).toBe('Suchen und springen zu');
+            expect(field().getAttribute('placeholder')).toBe('Suchbegriff eingeben');
+            expect(status()?.textContent).toContain('Ergebnisse: 3');
+            const hints = q('[data-testid="result-hints"]')?.textContent ?? '';
+            expect(hints).toContain('Bewegen');
+            expect(hints).not.toMatch(/Move|Open|Close/);
+            expect(dialog.textContent).not.toMatch(/Search|Type to|Results:/);
+        });
+
+        it('draws no heading of its own and logs no missing-description warning', async () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            await mountWindow();
+
+            expect(panel().hasAttribute('aria-describedby')).toBe(false);
+            expect(warn.mock.calls.some((args) => String(args[0]).includes('Description'))).toBe(
+                false,
+            );
+            expect(warn).not.toHaveBeenCalled();
+        });
+
+        it('draws nothing while closed', async () => {
+            await mountWindow({ open: false });
+            expect(q('[role="dialog"]')).toBeNull();
+        });
+    });
+
+    describe('the magnifier slot', () => {
+        it('draws a glyph by default', async () => {
+            await mountWindow();
+            expect(q('[data-testid="result-magnifier"] svg')).not.toBeNull();
+        });
+
+        it('replaces the drawn glyph with a caller’s slot content', async () => {
+            await mountWindow({ magnifier: <span data-testid="mine">find</span> });
+            expect(q('[data-testid="mine"]')).not.toBeNull();
+            expect(q('[data-testid="result-magnifier"] svg')).toBeNull();
+        });
+
+        // A Vue slot that renders nothing falls back to its default; so does a node that is nothing.
+        it('draws the glyph for a magnifier that holds nothing', async () => {
+            await mountWindow({ magnifier: null });
+            expect(q('[data-testid="result-magnifier"] svg')).not.toBeNull();
+        });
+
+        it('is not reachable through the barrel under an icon name', () => {
+            expect(Object.keys(barrel).filter((name) => name.endsWith('Icon'))).toEqual([]);
+            expect(barrel.ResultWindow).toBe(ResultWindow);
+        });
+    });
+
+    // The fallthrough, as the Vue component's root gives it: through the surface onto the panel.
+    describe('what a consumer can pass', () => {
+        it('lands a data attribute and a test id on the panel', async () => {
+            await mountWindow({ 'data-testid': 'mine', 'data-extra': 'yes' });
+            expect(q('[data-testid="mine"]')).toBe(panel());
+            expect(panel().getAttribute('data-extra')).toBe('yes');
+        });
+
+        it('lets a className of the consumer win over its own padding', async () => {
+            await mountWindow({ className: 'p-4' });
+            const tokens = panel().className.split(/\s+/);
+            expect(tokens).toContain('p-4');
+            expect(tokens).not.toContain('p-0');
+            expect(tokens).toContain('overflow-hidden');
+        });
+
+        it('keeps its own data-slot values and the field’s whatever the consumer passes', async () => {
+            await mountWindow({ 'data-slot': 'mine' });
+            expect(panel().getAttribute('data-slot')).toBe('mine');
+            expect(rows().every((row) => row.getAttribute('data-slot') === 'result-row')).toBe(
+                true,
+            );
+            expect(qa('[data-slot="result-heading"]')).toHaveLength(2);
+            expect(field().getAttribute('data-slot')).toBe('input');
+        });
+
+        it('erases nothing when a consumer prop arrives as undefined', async () => {
+            const win = await mountWindow({
+                role: undefined,
+                'aria-labelledby': undefined,
+                'data-state': undefined,
+                className: undefined,
+                pending: undefined,
+                failed: undefined,
+                magnifier: undefined,
+            });
+            expect(panel().getAttribute('role')).toBe('dialog');
+            expect(panel().getAttribute('aria-labelledby')).toBeTruthy();
+            expect(panel().getAttribute('data-state')).toBe('open');
+            expect(panel().className).toContain('p-0');
+            expect(q('[data-testid="result-magnifier"] svg')).not.toBeNull();
+            expect(rows()).toHaveLength(3);
+            // `pending: undefined` is the default false, so Enter is not held: it chooses at once.
+            await press('Enter');
+            expect(win.onSelect.mock.calls).toEqual([['/orders/2041']]);
+        });
+    });
+});
