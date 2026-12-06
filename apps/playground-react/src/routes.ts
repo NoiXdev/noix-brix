@@ -20,6 +20,7 @@ import { InputView } from './views/InputView';
 import { KeycapView } from './views/KeycapView';
 import { LabelView } from './views/LabelView';
 import { MenuView } from './views/MenuView';
+import { PaginationView } from './views/PaginationView';
 import { PinFieldView } from './views/PinFieldView';
 import { PopoverPanelView } from './views/PopoverPanelView';
 import { RatingView } from './views/RatingView';
@@ -84,6 +85,7 @@ export const routes: FamilyRoute[] = [
     { path: '/keycap', family: 'keycap', view: KeycapView },
     { path: '/label', family: 'label', view: LabelView },
     { path: '/menu', family: 'menu', view: MenuView },
+    { path: '/pagination', family: 'pagination', view: PaginationView },
     { path: '/pin-field', family: 'pin-field', view: PinFieldView },
     { path: '/popover-panel', family: 'popover-panel', view: PopoverPanelView },
     { path: '/rating', family: 'rating', view: RatingView },

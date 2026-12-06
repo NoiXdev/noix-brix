@@ -153,6 +153,15 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   chosen; a disabled row reports nothing, and with no items the panel is the identity and the
   leaving row. `onOpenChange` reports opening and closing. The avatar opens on the press of the
   pointer, the menu is not modal, and `className` and attributes land on the avatar's button.
+- `Pagination`: the strip under a list. It shows the range on screen and the page position from
+  `currentPage`, `lastPage`, `total` and `perPage`, and calls `onPageChange` with the page an
+  arrow asks for. A page past the last is shown as the last, and asked for once when the inputs
+  change and agree with each other and the result is not empty; an empty result reads as page 1
+  of 1 and asks for nothing. `pageSizeSwitch` adds a menu of page sizes that calls
+  `onPerPageChange`, and "show all" asks first. `pageLabel` replaces the position text,
+  `showAll` marks the list as showing everything, and
+  `previousIcon`, `nextIcon` and `triggerIcon` replace the glyphs. The size button opens on the
+  press of the pointer and the menu is not modal.
 - `Select`, with `SelectTrigger`, `SelectValue`, `SelectContent`, `SelectItem`, `SelectItemText`,
   `SelectGroup`, `SelectLabel`, `SelectSeparator`, `SelectScrollUpButton` and
   `SelectScrollDownButton`: pick one option from a list that opens under the field. `value`,
