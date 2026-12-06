@@ -241,6 +241,18 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `chevronIcon`, `searchIcon` and `clearIcon` draw your own glyphs. Attributes land on the trigger
   button, `className` and `style` on the outer element, and a consumer `aria-expanded`,
   `aria-controls` or `data-state` never reaches the trigger.
+- `FilterCheckMenu`: a filter dropdown of checkboxes. A trigger with the selection's count opens a
+  panel with one level of groups, an optional count beside each entry, an optional search field
+  (`searchable`), an optional tail behind a reveal (`collapseAfter`, `collapseLabel`) and a reset.
+  `value` is the flat list of selected values, with `defaultValue` and `onValueChange`; an empty
+  list means unfiltered, and values no entry stands for are kept through every press. A group's
+  box is indeterminate while some of its children are chosen. ArrowDown and ArrowUp move through
+  the panel and wrap, Tab and Shift+Tab close it with focus back on the trigger, Escape closes it.
+  `revealLabel`, `hideLabel`, `childrenLabel`, `searchPlaceholder`, `emptyLabel` and `resetLabel`
+  replace the contract's wording one by one, `locale` groups the counts, and
+  `chevronIcon`, `expandIcon` and `collapseIcon` draw your own glyphs. Attributes and `className`
+  land on the trigger button, and a consumer `aria-expanded`, `aria-controls` or `data-state` never
+  reaches it.
 - `RecordAvatar`: the square that opens a record's page, with its picture or its initials on a
   gradient of the theme's two accents. `src` of null or empty means no picture, `alt` names the
   picture, and `shape="round"` draws the circle for a person's account.

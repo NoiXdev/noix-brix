@@ -13,6 +13,7 @@ import { DialogView } from './views/DialogView';
 import { DropdownView } from './views/DropdownView';
 import { FilePreviewView } from './views/FilePreviewView';
 import { FileUploadView } from './views/FileUploadView';
+import { FilterMenuView } from './views/FilterMenuView';
 import { FormFieldView } from './views/FormFieldView';
 import { FrameCentredView } from './views/FrameCentredView';
 import { FrameSidebarView } from './views/FrameSidebarView';
@@ -82,6 +83,7 @@ export const routes: FamilyRoute[] = [
     { path: '/dropdown', family: 'dropdown', view: DropdownView },
     { path: '/file-preview', family: 'file-preview', view: FilePreviewView },
     { path: '/file-upload', family: 'file-upload', view: FileUploadView },
+    { path: '/filter-menu', family: 'filter-check-menu', view: FilterMenuView },
     { path: '/form-field', family: 'form-field', view: FormFieldView },
     { path: '/frame-centred', view: FrameCentredView, bleed: true },
     { path: '/frame-sidebar', view: FrameSidebarView, bleed: true },

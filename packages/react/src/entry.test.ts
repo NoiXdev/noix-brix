@@ -33,6 +33,7 @@ describe('the root barrel', () => {
             'Dropdown',
             'FilePreview',
             'FileUpload',
+            'FilterCheckMenu',
             'FormField',
             'FrameCentred',
             'FrameSidebar',

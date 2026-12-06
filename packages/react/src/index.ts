@@ -66,6 +66,8 @@ export { MorphSelect } from './components/morph-select';
 export { ColourPicker } from './components/colour-picker';
 export { TimePicker } from './components/time-picker';
 export { IconPicker } from './components/icon-picker';
+export { FilterCheckMenu } from './components/filter-check-menu';
+export type { FilterCheckOption } from './components/filter-check-menu';
 export {
     Select,
     SelectContent,
