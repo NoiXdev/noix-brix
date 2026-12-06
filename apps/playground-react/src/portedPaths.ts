@@ -19,6 +19,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/button', family: 'button' },
     { path: '/build-stamp', family: 'build-stamp' },
     { path: '/card', family: 'card' },
+    { path: '/checkbox', family: 'checkbox' },
     { path: '/combobox', family: 'combobox' },
     { path: '/containers', family: 'containers' },
     { path: '/file-preview', family: 'file-preview' },

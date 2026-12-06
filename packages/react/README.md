@@ -69,6 +69,9 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `onValueChange` hold the score, and `null` is none. Editable it is one tab stop, a slider the
   arrow keys, Home, End, Backspace and Delete step; `readonly` makes it a static image. `icon`
   draws your own glyph.
+- `Checkbox`: one box for a yes-or-no answer. `value` (`true`, `false` or `'indeterminate'`),
+  `defaultValue` and `onValueChange` hold it; a press always reports a plain boolean, also from
+  the half-ticked state, which is display only. `check` and `indeterminate` draw your own glyphs.
 - `PinField`: a code field, one box per digit. `value`, `defaultValue` and `onValueChange` hold
   the digits as a string, and `onComplete` fires when a person finishes a code, by typing or by
   a paste. Typing, a paste across the boxes, Backspace and the arrow keys work as you expect;

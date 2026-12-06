@@ -20,6 +20,7 @@ describe('the root barrel', () => {
             'CardFooter',
             'CardHeader',
             'CardTitle',
+            'Checkbox',
             'Combobox',
             'FilePreview',
             'FileUpload',

@@ -49,6 +49,18 @@
     "source": "brix",
     "tests": 1
   },
+  "checkbox": {
+    "composes": {
+      "icon": { "deps": [], "files": 30, "fixed": 0, "lines": 977, "roles": 0, "tests": 1 }
+    },
+    "deps": ["radix-ui"],
+    "files": 3,
+    "fixed": 0,
+    "lines": 323,
+    "roles": 8,
+    "source": "brix",
+    "tests": 1
+  },
   "combobox": {
     "composes": {
       "icon": { "deps": [], "files": 30, "fixed": 0, "lines": 977, "roles": 0, "tests": 1 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
     Button,
+    Checkbox,
     Table,
     TableBody,
     TableCaption,
@@ -11,7 +12,6 @@ import {
     TableHeader,
     TableRow,
 } from '@noix-dev/brix-react';
-import { CheckboxStandIn } from '../components/CheckboxStandIn';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import { customerOf, repairJobs, stageLabels } from '../../../playground/src/fixtures/workshop';
@@ -73,10 +73,10 @@ export function TableView() {
                             <TableHeader>
                                 <TableRow>
                                     <TableHead className="w-8">
-                                        <CheckboxStandIn
-                                            checked={allPicked}
+                                        <Checkbox
+                                            value={allPicked}
                                             aria-label="Select every job"
-                                            onCheckedChange={toggleAll}
+                                            onValueChange={toggleAll}
                                         />
                                     </TableHead>
                                     <TableHead>Tag</TableHead>
@@ -95,10 +95,10 @@ export function TableView() {
                                         data-state={picked.has(job.id) ? 'selected' : undefined}
                                     >
                                         <TableCell>
-                                            <CheckboxStandIn
-                                                checked={picked.has(job.id)}
+                                            <Checkbox
+                                                value={picked.has(job.id)}
                                                 aria-label={`Select ${job.id}`}
-                                                onCheckedChange={(on) => toggle(job.id, on)}
+                                                onValueChange={(on) => toggle(job.id, on)}
                                             />
                                         </TableCell>
                                         <TableCell className="font-medium">{job.id}</TableCell>

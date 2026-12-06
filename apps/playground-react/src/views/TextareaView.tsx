@@ -5,12 +5,12 @@ import {
     CardContent,
     CardHeader,
     CardTitle,
+    Checkbox,
     FormField,
     Label,
     LimitedTextarea,
     Textarea,
 } from '@noix-dev/brix-react';
-import { CheckboxStandIn } from '../components/CheckboxStandIn';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
@@ -197,10 +197,10 @@ export function TextareaView() {
                             )}
                         </FormField>
                         <div className="flex items-center gap-2">
-                            <CheckboxStandIn
+                            <Checkbox
                                 id="notify-customer"
-                                checked={notify}
-                                onCheckedChange={setNotify}
+                                value={notify}
+                                onValueChange={setNotify}
                             />
                             <Label htmlFor="notify-customer">
                                 Tell the customer when it is done
