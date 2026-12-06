@@ -3,12 +3,11 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { h } from 'vue';
 import TableLoadingRow from './TableLoadingRow.vue';
-import TableProgressRow from './TableProgressRow.vue';
 
-// Both are rows, so they mount inside a table to keep the DOM valid.
-function inTable(row: unknown, props: { colspan: number; label?: string }, inHead = false) {
+// A row, so it mounts inside a table to keep the DOM valid.
+function inTable(row: unknown, props: { colspan: number; label?: string }) {
     return mount({
-        render: () => h('table', [h(inHead ? 'thead' : 'tbody', [h(row as never, props)])]),
+        render: () => h('table', [h('tbody', [h(row as never, props)])]),
     });
 }
 
@@ -30,16 +29,5 @@ describe('TableLoadingRow', () => {
         });
 
         expect(wrapper.get('[role="status"]').text()).toBe(DEFAULT_UI_LABELS.tableLoading);
-    });
-});
-
-describe('TableProgressRow', () => {
-    it('shows a labelled progress bar across the given columns', () => {
-        const wrapper = inTable(TableProgressRow, { colspan: 3, label: 'Loading' }, true);
-
-        const bar = wrapper.get('[data-testid="data-table-progress"]');
-        expect(bar.attributes('role')).toBe('progressbar');
-        expect(bar.attributes('aria-label')).toBe('Loading');
-        expect(bar.element.closest('td')?.getAttribute('colspan')).toBe('3');
     });
 });

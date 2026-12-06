@@ -1,5 +1,8 @@
 # 0018 — One stacking scale, recorded and pinned by a test over the sources
 
+Amended by [0022](0022-data-table-parts-are-public.md): the pinned-cell constant this record
+names as `PINNED` is `PINNED_CELL` now.
+
 ## Context
 
 Brix draws its layers with Tailwind's `z-` utilities, and until now the scale existed only as a

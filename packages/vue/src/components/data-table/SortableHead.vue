@@ -24,6 +24,24 @@ import type { DataTableColumn, TableSort } from './types';
  * with `sortChoices` names the exact sort instead, since one click cannot say which field and
  * which way.
  *
+ * WHAT IT IS. A `TableHead` (`<th>`), so it belongs directly in a header `TableRow`. The
+ * `sort` prop is the table's whole sort and the head reads only its own part of it: a plain
+ * column is sorted when `sort.column` is its `key`, a `sortChoices` column when `sort.column` is
+ * any of its choices' `column`. Without `sortable` or `sortChoices` it draws the label alone,
+ * with no button and no `aria-sort`.
+ *
+ * EVENTS. `cycle(key)` carries the column's own `key` (never `sortKey`) and means "advance this
+ * column": the caller answers with `nextSort(sort, key)` and writes the result back. `choose(sort)`
+ * carries the exact sort the menu picked, or `null` for "clear sort", and is written back as it
+ * is. Nothing here keeps state, so a caller that never writes back sees a head that never moves.
+ *
+ * WHAT THE CALLER OWES. A header row inside a `Table`; the sort state; wording only if it
+ * wants other than the contract's (the labels above are read through `useUiLabels`, which falls
+ * back to the English defaults with no provider). The head carries `px-0` when sortable, because
+ * the button supplies the padding; a table that pads its first and last head by a selector
+ * (`DataTable`'s flush mode does) must account for that. The `data-testid`s
+ * (`sortable-head-button`, `-indicator`, `-menu`, `-choice-…`) are kept as written.
+ *
  * The direction marks (▲ ▼ ↕ in the head, ↑ ↓ in the menu) are characters, `aria-hidden`: the
  * state they show is carried by `aria-sort` on the head. They are not glyph slots, for the
  * reason `RowActions` gives its kebab: the package has no drawing of its own for them and a

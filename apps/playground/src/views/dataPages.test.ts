@@ -1,3 +1,4 @@
+import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -71,6 +72,88 @@ describe('the data table page', () => {
         // jsdom has no layout: the scroller has no overflow, so there is nothing pinned.
         await expect(state.open()).rejects.toThrow(/does not scroll sideways/);
         expect(state.addsNoElement).toBe(true);
+    });
+});
+
+describe('the table built by hand', () => {
+    const built = (id: string): HTMLElement | null =>
+        document.querySelector(`[data-testid="datatable-built"] [data-testid="${id}"]`);
+
+    it('draws two grouping levels and a bay with no job, which still says so', async () => {
+        mount(DataTableView, { attachTo: document.body });
+        await flushPromises();
+
+        const bays = [...document.querySelectorAll('[data-testid="built-bay"]')];
+        expect(bays.map((bay) => bay.getAttribute('data-group-key'))).toEqual([
+            'bay-1',
+            'bay-2',
+            'bay-3',
+        ]);
+        expect(document.querySelectorAll('[data-testid="built-stage"]').length).toBeGreaterThan(2);
+        expect(built('built-bay-empty')?.textContent).toContain('No job is on this bay');
+    });
+
+    it('loads with exactly one stage folded, its rows absent, and names the carets from the contract', async () => {
+        mount(DataTableView, { attachTo: document.body });
+        await flushPromises();
+
+        const folded = [
+            ...document.querySelectorAll<HTMLElement>(
+                '[data-testid="datatable-built"] button[aria-expanded="false"]',
+            ),
+        ];
+        expect(folded).toHaveLength(1);
+        const header = folded[0]!.closest('tr');
+        expect(header?.getAttribute('data-group-key')).toBe('bay-1/collected');
+        expect(folded[0]!.getAttribute('aria-label')).toBe(DEFAULT_UI_LABELS.tableExpandGroup);
+        const rowKeys = [...document.querySelectorAll('[data-testid="built-row"]')].map((row) =>
+            row.getAttribute('data-row-key'),
+        );
+        expect(rowKeys).not.toContain('W-1045');
+        expect(rowKeys).not.toContain('W-1051');
+        expect(rowKeys).toContain('W-1042');
+        const open = document.querySelector(
+            '[data-testid="datatable-built"] [data-group-key="bay-1"] button',
+        );
+        expect(open?.getAttribute('aria-label')).toBe(DEFAULT_UI_LABELS.tableCollapseGroup);
+    });
+
+    it('folds a bay from its header and opens a row only from a plain cell', async () => {
+        const page = mount(DataTableView, { attachTo: document.body });
+        await flushPromises();
+        const rows = (): number => document.querySelectorAll('[data-testid="built-row"]').length;
+
+        const before = rows();
+        const caret = document.querySelector<HTMLElement>(
+            '[data-group-key="bay-1"] button[aria-expanded]',
+        );
+        caret?.click();
+        await flushPromises();
+        expect(rows()).toBeLessThan(before);
+
+        const row = document.querySelector<HTMLElement>('[data-testid="built-row"]');
+        row?.querySelector<HTMLElement>('button')?.click();
+        await flushPromises();
+        expect(page.text()).toContain('button W-');
+        row?.querySelector<HTMLElement>('td')?.click();
+        await flushPromises();
+        expect(page.text()).toContain('row W-');
+    });
+
+    it('sorts through SortableHead and nextSort', async () => {
+        mount(DataTableView, { attachTo: document.body });
+        await flushPromises();
+        const heads = document.querySelectorAll<HTMLElement>(
+            '[data-testid="datatable-built"] th[aria-sort]',
+        );
+        expect(heads[0]?.getAttribute('aria-sort')).toBe('ascending');
+        heads[0]?.querySelector('button')?.click();
+        await flushPromises();
+        expect(
+            document
+                .querySelector('[data-testid="datatable-built"] th[aria-sort]')
+                ?.getAttribute('aria-sort'),
+        ).toBe('descending');
     });
 });
 

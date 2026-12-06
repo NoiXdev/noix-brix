@@ -41,8 +41,18 @@ export {
     SectionTitle,
 } from './components/containers';
 export {
+    ColumnMenu,
     DataTable,
     defaultVisibleKeys,
+    ExpandCaret,
+    isRowActivationTarget,
+    nextSort,
+    PINNED_CELL,
+    PINNED_CELL_HOVER_WASH,
+    PINNED_CELL_WASH,
+    SortableHead,
+    TableLoadingRow,
+    TableProgressRow,
     type DataTableColumn,
     type DataTableSortChoice,
     type TableSort,

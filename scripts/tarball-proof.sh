@@ -9,7 +9,8 @@
 #
 # It opens every door the four `exports` maps declare, which is what "the public surface"
 # means when a package ships source:
-#   @noix-dev/brix-vue                           the component barrel (a Button, a Badge, a Dialog, a TimePicker)
+#   @noix-dev/brix-vue                           the component barrel (a Button, a Badge, a Dialog, a TimePicker,
+#                                        and all ten of the data table's parts, each imported and used once)
 #   @noix-dev/brix-vue/date-picker              the three date families, one subpath each: the doors that
 #   @noix-dev/brix-vue/date-range-picker        carry `@internationalized/date` (ADR 0014)
 #   @noix-dev/brix-vue/date-time-picker
@@ -230,7 +231,25 @@ CSS
 
 cat >"$APP/src/main.js" <<'JS'
 import { createApp, h } from 'vue';
-import { Badge, Button, Dialog, SearchSelect, Switch, Tabs, TimePicker } from '@noix-dev/brix-vue';
+import {
+    Badge,
+    Button,
+    Dialog,
+    ColumnMenu,
+    ExpandCaret,
+    PINNED_CELL,
+    PINNED_CELL_HOVER_WASH,
+    PINNED_CELL_WASH,
+    SearchSelect,
+    SortableHead,
+    Switch,
+    Tabs,
+    TableLoadingRow,
+    TableProgressRow,
+    TimePicker,
+    isRowActivationTarget,
+    nextSort,
+} from '@noix-dev/brix-vue';
 // The three date families, through their own subpaths: the one place the proof opens ADR 0014's
 // doors. `@internationalized/date` is installed in this application (it is a declared
 // dependency above); the scenario at the end does not declare it.
@@ -324,6 +343,32 @@ createApp({
                 ],
             }),
             h('span', SYNTAX_ROLES.length),
+            // The data table's parts (ADR 0022), all ten, through the root barrel with no
+            // subpath, and used in a table built by hand, which is what they are published for.
+            // A NAMED IMPORT is the real check: the bundler fails the build on a name the
+            // package does not export, so each of the ten is imported above and used once here,
+            // where a bundler cannot drop it before resolving it. `DataTable` itself is not
+            // imported: the proof asks whether the parts are in the barrel on their own.
+            h(ColumnMenu, { columns: [], visibleKeys: [] }),
+            h('table', [
+                h('thead', [
+                    h('tr', [
+                        h(SortableHead, { column: { key: 'tag', label: 'Tag', sortable: true }, sort: null }),
+                        h('th', { class: [PINNED_CELL, PINNED_CELL_WASH] }),
+                    ]),
+                    h(TableProgressRow, { colspan: 1, label: 'Reloading' }),
+                ]),
+                h('tbody', [
+                    h(TableLoadingRow, { colspan: 1 }),
+                    h('tr', [
+                        h('td', { class: [PINNED_CELL, PINNED_CELL_HOVER_WASH] }, [
+                            h(ExpandCaret, { expanded: false, 'aria-label': 'Expand group' }),
+                            nextSort(null, 'tag')?.direction,
+                            typeof isRowActivationTarget,
+                        ]),
+                    ]),
+                ]),
+            ]),
             h(Tabs, {
                 modelValue: 'parts',
                 listLabel: 'Job sections',
@@ -395,6 +440,24 @@ grep -q 'tabs-list' "${JS_FILES[@]}" ||
 # shell under it. It proves the family resolves with no subpath; it says nothing of the other four.
 grep -q 'popover-panel' "${JS_FILES[@]}" ||
     fail "built JS has no popover shell: the barrel did not carry the time picker"
+# The data table's parts, through the root barrel and used without `DataTable`. Each witness is a
+# string written in one file of the family and nowhere else this application imports:
+# `sortable-head-button` is `SortableHead`'s test id, `expand-caret-glyph` is `ExpandCaret`'s, and
+# `data-table-loading`, `data-table-progress` and `column-menu-trigger` are the rows' and the menu's,
+# and `sticky right-0 bg-card` is `PINNED_CELL` itself, a value rather than a class a component
+# writes, so it is in the bundle only if the constant arrived through the barrel.
+grep -q 'sortable-head-button' "${JS_FILES[@]}" ||
+    fail "built JS has no sortable head: the barrel did not carry the data table's parts"
+grep -q 'expand-caret-glyph' "${JS_FILES[@]}" ||
+    fail "built JS has no expand caret: the barrel did not carry the data table's parts"
+grep -q 'data-table-loading' "${JS_FILES[@]}" ||
+    fail "built JS has no loading row: the barrel did not carry TableLoadingRow"
+grep -q 'data-table-progress' "${JS_FILES[@]}" ||
+    fail "built JS has no progress row: the barrel did not carry TableProgressRow"
+grep -q 'column-menu-trigger' "${JS_FILES[@]}" ||
+    fail "built JS has no column menu: the barrel did not carry ColumnMenu"
+grep -q 'sticky right-0 bg-card' "${JS_FILES[@]}" ||
+    fail "built JS has no pinned-cell string: the barrel did not carry the data table's constants"
 # What this does NOT prove, said plainly: `vite build` compiles and bundles, it never runs the
 # application. So every family above is proven to resolve through the packed `exports` map and
 # to compile in a stranger's own toolchain — and nothing here is rendered, mounted or

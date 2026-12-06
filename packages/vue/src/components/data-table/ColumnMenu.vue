@@ -14,6 +14,15 @@ import type { DataTableColumn } from './types';
  * The control that hides and shows a table's columns: a trigger, and a panel of checkboxes
  * with a search field, a show-all and a reset.
  *
+ * WHAT THE CALLER OWES. It is a toolbar control and goes anywhere outside the table; it needs
+ * no `Table` around it and reads nothing from one. `columns` is the full list and `visibleKeys`
+ * the keys currently shown, both the caller's. `update:visibleKeys` carries the new keys in
+ * column-definition order, with every `alwaysVisible` key that was present kept; `reset` carries
+ * nothing and asks the caller to restore its defaults, which is `defaultVisibleKeys(columns)`
+ * unless the caller keeps a preference of its own. The menu hides nothing itself: the table
+ * draws only the columns whose key is in `visibleKeys`, and that filter is the table's (a
+ * hand-built one applies it as `DataTable` does, keeping `alwaysVisible` columns regardless).
+ *
  * THE PANEL is the `PopoverPanel` shell, named by its trigger (so the trigger's text, the
  * contract's `tableColumns`, is the panel's name). The shell supplies dismissal on an outside
  * press, Escape with focus back on the trigger, and the portal; it supplies no focus trap, so

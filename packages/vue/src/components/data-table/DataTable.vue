@@ -14,7 +14,7 @@ import {
 import ColumnMenu from './ColumnMenu.vue';
 import ExpandCaret from './ExpandCaret.vue';
 import { defaultVisibleKeys } from './columns';
-import { PINNED, PINNED_HOVER_WASH, PINNED_WASH } from './pinned';
+import { PINNED_CELL, PINNED_CELL_HOVER_WASH, PINNED_CELL_WASH } from './pinned';
 import { isRowActivationTarget } from './rowActivation';
 import { nextSort } from './sort';
 import SortableHead from './SortableHead.vue';
@@ -25,9 +25,11 @@ import type { DataTableColumn, TableSort } from './types';
 /**
  * A table that sorts, hides and shows columns, activates rows, opens a panel under a row,
  * folds rows under group headers, and pins a trailing actions cell against the right edge
- * while wide columns scroll. It composes the `table` primitives and draws nothing they
- * already draw: the empty and the first-load state are `TableEmpty`, and `aria-busy` is the
- * `Table`'s own.
+ * while wide columns scroll. It composes the `table` primitives and the parts published beside
+ * it (ADR 0022: `SortableHead`, `ExpandCaret`, `ColumnMenu`, `TableLoadingRow`,
+ * `TableProgressRow`, `nextSort`, `isRowActivationTarget` and the pinned-cell strings), keeps
+ * nothing private beneath them, and draws nothing they already draw: the empty and the
+ * first-load state are `TableEmpty`, and `aria-busy` is the `Table`'s own.
  *
  * WHAT THE CALLER OWNS. Everything that changes is the caller's: `visibleKeys`, `sort`,
  * `expandedKeys` and `collapsedGroups` come in as props and go out as `update:*` events; the
@@ -320,7 +322,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
                     <TableHead
                         v-if="hasActions"
                         data-testid="data-table-actions-head"
-                        :class="cn('w-px', flush && [PINNED, PINNED_WASH])"
+                        :class="cn('w-px', flush && [PINNED_CELL, PINNED_CELL_WASH])"
                     >
                         <span class="sr-only">{{ labels.tableActions }}</span>
                     </TableHead>
@@ -419,7 +421,10 @@ const BoundColumnMenu: FunctionalComponent = () =>
                                     <TableCell
                                         v-if="hasActions"
                                         :class="
-                                            cn('text-right', flush && [PINNED, PINNED_HOVER_WASH])
+                                            cn(
+                                                'text-right',
+                                                flush && [PINNED_CELL, PINNED_CELL_HOVER_WASH],
+                                            )
                                         "
                                         data-actions-cell
                                     >

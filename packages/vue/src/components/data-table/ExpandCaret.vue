@@ -7,6 +7,16 @@ import { ChevronRightIcon } from '../icon';
  * down when open. `aria-expanded` follows `expanded`; the caller names it (`aria-label`) and
  * wires the click.
  *
+ * It is a bare `<button type="button">` and nothing else: no event of its own and no state. A
+ * click is the native one, so `@click` falls through to the button, and it bubbles. `DataTable`
+ * folds a group by letting the caret's click bubble into a handler on the group's header row,
+ * and opens a row's panel by a handler on the caret itself; a hand-built table picks either.
+ * `aria-label` (what the caret does: expand or collapse) and `aria-controls` (the panel it
+ * opens, when open) are the caller's, as are `data-testid` and any other attribute; they all
+ * fall through to the button. It needs no table around it. It draws the recipe's outset focus ring (2px of ring
+ * outside a 2px gap), so it needs 4px of room from any clipping edge; the table's default cell
+ * padding provides that, and a caller placing it against an `overflow` edge owes the rest.
+ *
  * The glyph is the `icon` slot (ADR 0013). The turn belongs to the wrapper around it and not
  * to the chevron, so a glyph of the caller's turns with the state too.
  */

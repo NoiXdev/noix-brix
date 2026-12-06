@@ -1,10 +1,25 @@
 <script setup lang="ts">
 import {
+    Button,
     Card,
     DataTable,
+    ExpandCaret,
     FilterCheckMenu,
+    PINNED_CELL,
+    PINNED_CELL_HOVER_WASH,
+    PINNED_CELL_WASH,
     RowActions,
+    SortableHead,
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
     defaultVisibleKeys,
+    isRowActivationTarget,
+    nextSort,
+    useUiLabels,
     type DataTableColumn,
     type RowAction,
     type TableSort,
@@ -12,6 +27,7 @@ import {
 import { computed, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
+import { bays, jobsInBay } from '../fixtures/bays';
 import { stageOptions, STAGE_FOLD } from '../fixtures/stageFilter';
 import {
     type JobStage,
@@ -124,6 +140,78 @@ const partKeys = ref(defaultVisibleKeys(partColumns));
 const noSort = ref<TableSort>(null);
 const emptyRows = ref<RepairJob[]>([]);
 const stageGroup = (job: RepairJob): string => job.stage;
+
+/**
+ * The hand-built table: bays, then the stages inside each bay, from the table primitives and the
+ * published parts alone. It is the shape `DataTable` cannot draw: two grouping levels, and a bay
+ * (the frame jig) that holds no job and still draws its header and says so. Everything the
+ * family keeps for the caller is the caller's here too: the sort, the folded groups and the
+ * rows' order.
+ */
+const BUILT = 'datatable-built';
+const builtColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Tag', sortable: true },
+    { key: 'customer', label: 'Customer', sortable: true },
+    { key: 'service', label: 'Service' },
+    { key: 'hours', label: 'Hours', sortable: true, align: 'right' },
+    { key: 'total', label: 'Total', sortable: true, align: 'right' },
+];
+// The columns, and the pinned cell after them.
+const builtSpan = builtColumns.length + 1;
+const builtSort = ref<TableSort>({ column: 'id', direction: 'asc' });
+// Group keys: a bay is its id, a stage inside a bay is `<bay id>/<stage>`.
+const builtFolded = ref<string[]>(['bay-1/collected']);
+const builtOpened = ref('nothing yet');
+// The caret's name is the contract's, as `DataTable` reads it.
+const labels = useUiLabels();
+const caretLabel = (folded: boolean): string =>
+    folded ? labels.value.tableExpandGroup : labels.value.tableCollapseGroup;
+
+const builtTree = computed(() => {
+    const by = builtSort.value;
+    const sign = by?.direction === 'desc' ? -1 : 1;
+    const ordered = (jobs: RepairJob[]): RepairJob[] =>
+        [...jobs].sort((a, b) => {
+            if (by === null) return 0;
+            const x = sortValue(a, by.column);
+            const y = sortValue(b, by.column);
+
+            return (x < y ? -1 : x > y ? 1 : 0) * sign;
+        });
+
+    return bays.map((bay) => {
+        const jobs = jobsInBay(bay.id);
+
+        return {
+            bay,
+            count: jobs.length,
+            stages: stageOrder
+                .map((stage) => ({
+                    key: `${bay.id}/${stage}`,
+                    stage,
+                    jobs: ordered(jobs.filter((job) => job.stage === stage)),
+                }))
+                .filter((group) => group.jobs.length > 0),
+        };
+    });
+});
+
+function toggleBuilt(key: string): void {
+    builtFolded.value = builtFolded.value.includes(key)
+        ? builtFolded.value.filter((k) => k !== key)
+        : [...builtFolded.value, key];
+}
+
+// As `DataTable` does it: the whole header folds its group, except a link or a field in it.
+function onBuiltGroupClick(event: MouseEvent, key: string): void {
+    const target = event.target;
+    if (target instanceof Element && target.closest('a, input, select, textarea, label')) return;
+    toggleBuilt(key);
+}
+
+function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
+    if (isRowActivationTarget(event)) builtOpened.value = `row ${job.id}`;
+}
 </script>
 
 <template>
@@ -226,6 +314,153 @@ const stageGroup = (job: RepairJob): string => job.stage;
                     </p>
                 </div>
             </DemoBlock>
+            <DemoBlock
+                title="Built by hand from the parts"
+                note="Two grouping levels, bay then stage, and a bay with no job on it: a shape the
+                      listing above cannot draw. It is `Table` and its rows and cells with
+                      `SortableHead`, `nextSort`, `ExpandCaret`, `isRowActivationTarget` and the
+                      pinned-cell strings, and nothing else. Heads sort, a click on a header row
+                      folds its group, and a click on a plain cell opens the row while the button in
+                      the pinned cell keeps its own click. Scroll it sideways: the last cell stays."
+            >
+                <div :data-testid="BUILT" class="max-w-xl">
+                    <Card class="gap-0 py-3">
+                        <Table
+                            container-class="border-t border-border"
+                            class="[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4 [&_td]:whitespace-nowrap"
+                        >
+                            <TableHeader>
+                                <TableRow class="bg-muted/50 hover:bg-muted/50">
+                                    <SortableHead
+                                        v-for="column in builtColumns"
+                                        :key="column.key"
+                                        :column="column"
+                                        :sort="builtSort"
+                                        @cycle="(key) => (builtSort = nextSort(builtSort, key))"
+                                    />
+                                    <TableHead :class="[PINNED_CELL, PINNED_CELL_WASH]">
+                                        <span class="sr-only">Actions</span>
+                                    </TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                <template v-for="group in builtTree" :key="group.bay.id">
+                                    <TableRow
+                                        data-testid="built-bay"
+                                        :data-group-key="group.bay.id"
+                                        class="bg-primary/5 hover:bg-primary/10 cursor-pointer"
+                                        @click="onBuiltGroupClick($event, group.bay.id)"
+                                    >
+                                        <TableCell :colspan="builtSpan" class="py-2">
+                                            <div class="flex items-center gap-2">
+                                                <ExpandCaret
+                                                    :expanded="!builtFolded.includes(group.bay.id)"
+                                                    :aria-label="
+                                                        caretLabel(
+                                                            builtFolded.includes(group.bay.id),
+                                                        )
+                                                    "
+                                                />
+                                                <span class="font-medium">{{
+                                                    group.bay.name
+                                                }}</span>
+                                                <span class="text-xs tabular-nums">{{
+                                                    group.count
+                                                }}</span>
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                    <template v-if="!builtFolded.includes(group.bay.id)">
+                                        <TableRow v-if="group.stages.length === 0">
+                                            <TableCell
+                                                data-testid="built-bay-empty"
+                                                :colspan="builtSpan"
+                                                class="text-muted-foreground py-3 pl-9 text-xs"
+                                                >No job is on this bay.</TableCell
+                                            >
+                                        </TableRow>
+                                        <template v-for="run in group.stages" :key="run.key">
+                                            <TableRow
+                                                data-testid="built-stage"
+                                                :data-group-key="run.key"
+                                                class="bg-primary/5 hover:bg-primary/10 cursor-pointer"
+                                                @click="onBuiltGroupClick($event, run.key)"
+                                            >
+                                                <TableCell :colspan="builtSpan" class="py-2">
+                                                    <div class="flex items-center gap-2 pl-6">
+                                                        <ExpandCaret
+                                                            :expanded="
+                                                                !builtFolded.includes(run.key)
+                                                            "
+                                                            :aria-label="
+                                                                caretLabel(
+                                                                    builtFolded.includes(run.key),
+                                                                )
+                                                            "
+                                                        />
+                                                        <span class="font-medium">{{
+                                                            stageLabels[run.stage]
+                                                        }}</span>
+                                                        <span class="text-xs tabular-nums">{{
+                                                            run.jobs.length
+                                                        }}</span>
+                                                    </div>
+                                                </TableCell>
+                                            </TableRow>
+                                            <template v-if="!builtFolded.includes(run.key)">
+                                                <TableRow
+                                                    v-for="job in run.jobs"
+                                                    :key="job.id"
+                                                    data-testid="built-row"
+                                                    :data-row-key="job.id"
+                                                    class="cursor-pointer"
+                                                    @click="onBuiltRowClick($event, job)"
+                                                >
+                                                    <TableCell>
+                                                        <span class="font-medium">{{
+                                                            job.id
+                                                        }}</span>
+                                                    </TableCell>
+                                                    <TableCell>{{
+                                                        customerOf(job)?.name
+                                                    }}</TableCell>
+                                                    <TableCell>{{ job.service }}</TableCell>
+                                                    <TableCell class="text-right tabular-nums">{{
+                                                        formatHours(job.hours)
+                                                    }}</TableCell>
+                                                    <TableCell class="text-right tabular-nums">{{
+                                                        formatMoney(job.totalCents)
+                                                    }}</TableCell>
+                                                    <TableCell
+                                                        data-actions-cell
+                                                        :class="[
+                                                            'text-right',
+                                                            PINNED_CELL,
+                                                            PINNED_CELL_HOVER_WASH,
+                                                        ]"
+                                                    >
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            @click="
+                                                                builtOpened = `button ${job.id}`
+                                                            "
+                                                            >Open</Button
+                                                        >
+                                                    </TableCell>
+                                                </TableRow>
+                                            </template>
+                                        </template>
+                                    </template>
+                                </template>
+                            </TableBody>
+                        </Table>
+                    </Card>
+                    <p class="text-muted-foreground mt-2 text-sm">
+                        Opened: <b class="text-foreground">{{ builtOpened }}</b>
+                    </p>
+                </div>
+            </DemoBlock>
         </template>
 
         <template #states>
@@ -309,6 +544,23 @@ const stageGroup = (job: RepairJob): string => job.stage;
   &lt;template #cell:id="{ row }"&gt;&#123;&#123; row.id &#125;&#125;&lt;/template&gt;
   &lt;template #actions="{ row }"&gt;&lt;RowActions :actions="actionsFor(row)" /&gt;&lt;/template&gt;
 &lt;/DataTable&gt;</code></pre>
+            </DemoBlock>
+            <DemoBlock
+                title="Usage, by hand"
+                note="The parts `DataTable` is built from are exported, so a table of another shape
+                      is assembled from `Table` and these. The pinned-cell strings go on the
+                      trailing head and cells, and `data-actions-cell` marks the cell whose clicks
+                      `isRowActivationTarget` leaves alone. A caret's `aria-label` is the contract's
+                      `tableExpandGroup` or `tableCollapseGroup`, read through `useUiLabels`."
+            >
+                <pre
+                    class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
+                ><code>&lt;TableRow @click="(e) =&gt; isRowActivationTarget(e) &amp;&amp; open(job)"&gt;
+  &lt;TableCell&gt;&#123;&#123; job.id &#125;&#125;&lt;/TableCell&gt;
+  &lt;TableCell data-actions-cell :class="[PINNED_CELL, PINNED_CELL_HOVER_WASH]"&gt;…&lt;/TableCell&gt;
+&lt;/TableRow&gt;
+
+&lt;SortableHead :column="column" :sort="sort" @cycle="(key) =&gt; (sort = nextSort(sort, key))" /&gt;</code></pre>
             </DemoBlock>
         </template>
     </FamilyPage>

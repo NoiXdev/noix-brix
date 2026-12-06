@@ -168,12 +168,12 @@
       "icon": { "deps": [], "files": 30, "fixed": 0, "lines": 1010, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 20,
+    "files": 22,
     "fixed": 0,
-    "lines": 2984,
+    "lines": 3464,
     "roles": 37,
     "source": "brix",
-    "tests": 8
+    "tests": 10
   },
   "date-picker": {
     "composes": {
