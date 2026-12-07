@@ -41,7 +41,8 @@
 #                                        four families built on `radix-ui` (a Checkbox, a Dialog
 #                                        holding a Select, a menu with one row) and three that
 #                                        import no library of their own (a ConfirmDialog, a
-#                                        ToastHost, a Pagination)
+#                                        ToastHost, a Pagination), a NavSidebar drawn from `items`
+#                                        and a DataTable
 #   @noix-dev/brix-react/styles.css          its Tailwind source declaration
 # The one entry left: `./package.json`, in all four. Nothing imports it — a resolver reads it
 # — so there is no door here to open.
@@ -84,13 +85,15 @@
 # `react-dom` and `typescript`. It renders `Badge`, `Button` and an `Input` inside a `FormField`, within
 # `UiLabelsProvider`, and a `Checkbox`, a `Dialog` holding a `Select` and a `MenuRoot` with one
 # `MenuItem`, the families that wrap `radix-ui` (ADR 0023), and a `ConfirmDialog`, a `ToastHost` and a
-# `Pagination`, three families that import no library of their own, and must build with no further configuration (no `optimizeDeps`, no `ssr.noExternal`, no plugin `include`): the
+# `Pagination`, three families that import no library of their own, and a `NavSidebar` drawn from
+# `items` and a `DataTable`, and must build with no further configuration (no `optimizeDeps`, no `ssr.noExternal`, no plugin `include`): the
 # package ships `.tsx` source out of `node_modules`, and whether a stranger's bundler compiles
 # it unaided is exactly what this build answers. It asserts the emitted CSS holds a utility only
 # the Badge source writes, one only the Button source writes and one each only the `FormField` and
 # `Input` sources write, that the bundle carries both of those two, that it carries each of the
 # four primitive families and the library under them, that it carries each of the three composing
-# families, and that the emitted JavaScript holds no `vue`.
+# families, that it carries the navigation column and the data table, and that the emitted
+# JavaScript holds no `vue`.
 #
 # A FIFTH installs `@noix-dev/brix-core` alone, with no framework plugin, asserts that neither
 # `vue` nor `react` nor `radix-ui` is in the install, and imports `mergeUiLabels`, `toast` and `applyThemeName`
@@ -892,7 +895,9 @@ CSS
 # modal dialog leaves reachable) and a `Pagination` (built on the menu and the `ConfirmDialog`),
 # imported by name the same way. And three more of that kind: a `ColourPicker` and a
 # `NotificationList` (each hangs its panel on the `PopoverPanel` shell) and an `AddressField`
-# (its form is a `Dialog`), imported by name the same way.
+# (its form is a `Dialog`), imported by name the same way. And a `NavSidebar` drawn from `items`
+# (the object door, whose rows reach the flyout part on `radix-ui` when the column is a rail) and a
+# `DataTable` (its column menu hangs on the `PopoverPanel` shell), imported by name the same way.
 # Plain `.jsx` on purpose: the only `.tsx` in this application is what arrived in the tarball.
 cat >"$REACT_APP/src/main.jsx" <<'JS'
 import {
@@ -903,6 +908,7 @@ import {
     Checkbox,
     ColourPicker,
     ConfirmDialog,
+    DataTable,
     Dialog,
     FormField,
     Input,
@@ -910,6 +916,7 @@ import {
     MenuItem,
     MenuRoot,
     MenuTrigger,
+    NavSidebar,
     NotificationList,
     Pagination,
     Select,
@@ -978,6 +985,30 @@ createRoot(document.getElementById('app')).render(
             row={({ item }) => item.id}
         />
         <AddressField label="Workshop address" />
+        <NavSidebar
+            aria-label="Workshop"
+            current="/jobs"
+            items={[
+                {
+                    section: 'Bench',
+                    children: [
+                        { label: 'Repair jobs', to: '/jobs' },
+                        { label: 'Parts', children: [{ label: 'Spokes', to: '/parts/spokes' }] },
+                    ],
+                },
+            ]}
+        />
+        <DataTable
+            columns={[
+                { key: 'job', label: 'Job', sortable: true },
+                { key: 'customer', label: 'Customer' },
+            ]}
+            rows={[{ job: 'W-1042', customer: 'Ada' }]}
+            rowKey={(row) => row.job}
+            visibleKeys={['job', 'customer']}
+            sort={null}
+            cells={{ job: ({ row }) => row.job, customer: ({ row }) => row.customer }}
+        />
     </UiLabelsProvider>,
 );
 JS
@@ -1119,6 +1150,23 @@ grep -qF 'notification-list-trigger' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry NotificationList"
 grep -qF 'address-edit' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry AddressField"
+# The two families of the navigation and data table slice, each imported by name above, with a
+# witness held to the same rule (checked just below, on the source tree, and in no file of
+# `radix-ui`, React or the core by grep): `nav-sidebar` is the column's `data-slot` in
+# `components/nav/NavSidebar.tsx`, and `data-table-toolbar` the toolbar's `data-testid` in
+# `components/data-table/DataTable.tsx`. (`nav-sidebar` is also prose in the tokens package's
+# `contract.json`, which nothing in this application imports.) The table's own `data-testid`,
+# `data-table`, would not do: `src/index.ts` writes it as part of an import specifier.
+for witness in 'nav-sidebar' 'data-table-toolbar'; do
+    writers="$(grep -rlF -- "$witness" "$REPO/packages/react/src" |
+        grep -vE '\.test\.tsx?$|/src/test/' | wc -l | tr -d ' ')"
+    [ "$writers" = 1 ] ||
+        fail "the witness '$witness' is written in $writers shipped files of packages/react/src, not one"
+done
+grep -qF 'nav-sidebar' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry NavSidebar"
+grep -qF 'data-table-toolbar' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry DataTable"
 # And the library itself, through those families rather than around them: `data-radix-focus-guard`
 # is written by Radix's focus guards, which its dialog mounts, and in no file of the brix packages.
 grep -qF 'data-radix-focus-guard' "${REACT_JS_FILES[@]}" ||
@@ -1224,7 +1272,8 @@ echo "  4. a fourth installs the four tarballs into a Vite application with the 
 echo "     Tailwind's alone and renders, inside the label provider, two Badges, a Button, an Input"
 echo "     inside a FormField, a Table with a TableEmpty row, an AppearancePicker, a Checkbox, a"
 echo "     Dialog holding a Select, a menu with one row, a ConfirmDialog, a ToastHost, a"
-echo "     Pagination, a ColourPicker, a NotificationList and an AddressField (PROVES: the shipped"
+echo "     Pagination, a ColourPicker, a NotificationList, an AddressField, a NavSidebar drawn"
+echo "     from items and a DataTable (PROVES: the shipped"
 echo "     .tsx compiles in a stranger's toolchain with no further configuration, the package's"
 echo "     @source reaches the emitted CSS, radix-ui arrives through the package's own dependencies"
 echo "     and reaches the bundle through the families that wrap it, and no Vue reaches a React"

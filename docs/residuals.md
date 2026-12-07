@@ -39,7 +39,7 @@ with the consumer able to override the tag. Both change the rendered element of 
 component, so both want a mockup-gate pass for the type scale and a sweep of the pages that
 compose them.
 
-### Row selection leaves ten things open
+### Row selection leaves nine things open
 
 `packages/vue/src/components/data-table/DataTable.vue` draws the box column when `selectedKeys` is
 bound; the record is `docs/design/README.md` under `row-selection.html`. Left open on purpose:
@@ -49,9 +49,6 @@ bound; the record is `docs/design/README.md` under `row-selection.html`. Left op
   rule for a group whose rows are partly picked, which is a design pass first.
 - **There is no range pick.** Shift and a second press do nothing special. **Repair:** an anchor
   key in the table and a rule for what a range spans under sort and under folded groups.
-- **No React port.** `DataTable` has no React family yet, so `headSelection`, `withRowSelected` and
-  `withPageSelected` are published for Vue only. **Repair:** port the family; the arithmetic in
-  `selection.ts` is framework-free.
 - **The chosen wash is a ground no `pairs` entry measures.** `--muted-foreground` on `bg-muted/50`
   over a card reads 4.53 / 6.36 / 5.37 / 6.70 / 5.33 / 7.07 (kingfisher, graphite, noix; light then
   dark), checked by hand and in the browser on 2026-12-06, and it is permanent, not transient.
@@ -95,9 +92,15 @@ plain `<a href>` to a string `to` (`packages/react/src/components/toast/ToastHos
 its docblock says so): following it is a full navigation, and a `to` that is not a string is drawn
 with its label and no `href`, so it is not followed at all.
 
-**Repair:** one change closes both: accept the link component through a prop, the way the
-navigation family accepts its own, in both packages. Short of that, the Vue host can resolve the
-router link only where a link is actually rendered.
+The navigation family takes no link component through a prop in either package. The Vue row
+resolves the registered router link with `resolveDynamicComponent`, which falls back to a plain
+anchor without the warning (`packages/vue/src/components/nav/NavItem.vue:95`); the React row is
+always an anchor and hands a press to the consumer's `onNavigate`. So the React package now answers
+the same router gap two ways: `onNavigate` in `nav`, a plain anchor in `ToastHost`.
+
+**Repair:** in Vue, resolve the router link the way the navigation row does, or only where a link
+is actually rendered. In React, give `ToastHost` the navigation family's `onNavigate`, so the
+package answers the gap one way. Either is a contract change with an owner.
 
 ### What the toast progress slice changed and left open
 
@@ -397,8 +400,12 @@ AddressField` and the records commit `docs: record what the popover slice left o
 owner-decisions plan that settled sixteen of those entries: the commits from `refactor(core):
 hold panelFocus once for both packages` to `feat: export AutoFillDialogHandle from both
 packages`, and the records commit `docs: record the owner's decisions on the composite and
-popover slices`. Every anchor in this section was verified against the tree on 2026-12-07, after
-that plan; the sections above keep their own date.
+popover slices`, then the navigation and data table slice: `docs(decisions): record the engine
+part of the React nav flyout`, `feat(react): add Nav`, `feat(react): add DataTable` and the
+records commit `docs: record what the nav and data table slice left open`.
+Every anchor in this section was verified against the tree on 2026-12-07 after the
+owner-decisions plan, and every one into a file the navigation and data table slice changed was
+verified again after that slice; the sections above keep their own date.
 
 ### Server rendering is not promised
 
@@ -452,9 +459,10 @@ exists. The React walk's driving is exercised by a test page
 (`apps/playground-react/src/components/FamilyPage.test.tsx`) and by the real pages that declare
 open states (`views/AddressFieldView.tsx:21`, `views/AppearanceView.tsx:67`,
 `views/AutofillView.tsx:60`, `views/ColourPickerView.tsx:25`, `views/ComboboxView.tsx:67`,
-`views/ConfirmDialogView.tsx:52`, `views/DialogView.tsx:105`, `views/DropdownView.tsx:73`,
-`views/FileUploadView.tsx:31`, `views/FilterMenuView.tsx:133`, `views/IconPickerView.tsx:25`,
-`views/MenuView.tsx:114`, `views/NotificationListView.tsx:61`, `views/PaginationView.tsx:89`,
+`views/ConfirmDialogView.tsx:52`, `views/DataTableView.tsx:267`, `views/DialogView.tsx:105`,
+`views/DropdownView.tsx:73`, `views/FileUploadView.tsx:31`, `views/FilterMenuView.tsx:99`,
+`views/IconPickerView.tsx:25`, `views/MenuView.tsx:114`, `views/NavView.tsx:150`,
+`views/NotificationListView.tsx:61`, `views/PaginationView.tsx:89`,
 `views/PopoverPanelView.tsx:14`, `views/ResultWindowView.tsx:137`, `views/RowActionsView.tsx:153`,
 `views/SearchSelectView.tsx:105`, `views/SelectView.tsx:77`, `views/SessionView.tsx:103`,
 `views/SplitButtonView.tsx:70`, `views/TimePickerView.tsx:21`, `views/ToastView.tsx:130`,
@@ -519,7 +527,7 @@ else records the list, on purpose.
   **Repair:** open with a click, or clear the highlight before the pointer moves, and add a
   case that the state refuses when the pointer lights nothing.
 - **The limits of `parity:check` that remain.** It compares every utility a family writes in a
-  class position, as written, but: per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by dropdown, split-button, row-actions, user-menu and keycap in both packages, and `buttonVariants(...)` from `../button`, used by filter-check-menu and `data-table/ColumnMenu.vue`, and by the React split button's arrow); the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition; a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; the keys of an object a function returns are not read (`return { 'ring-2': on }` from a helper a class position calls adds nothing, while its values are); a second declarator in one `const` is not a symbol (`const A = 'p-1', B = 'ring-2'` reads `A` and never `B`); and, loud, a default in the parameter list of an arrow function that a class position calls is read as a class on the side that writes it (`const f = ({ x = 'ring-2' }) => 'p-1'` reads `ring-2` too, where a `function` declaration's does not); a property, a call result and `classList.add(...)` are unseen, and of a concatenation the literal halves are read but the joined class is not (`'p-' + n` yields `p-`); a `class:` or `className:` property in a `.vue` `<script>` is not a position, because only the template is read there, so `rich-editor/RichEditor.vue`'s `CONTENT_CLASS` (43 words, handed on as `{ class: cn(CONTENT_CLASS, …) }`) reads as nothing, which has to be closed before that family is ported; and a literal class attribute in a `.tsx` that holds a quote inside an arbitrary value (`className="[&_[data-slot='x']]:m-2 p-1"`, `content-['*']`) reads as nothing, the whole attribute, where the same string inside `cn(…)` is read. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. They are written in CLAUDE.md's "For React contributors".
+  class position, as written, but: per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by dropdown, split-button, row-actions, user-menu and keycap in both packages, and `buttonVariants(...)` from `../button`, used by filter-check-menu and the data table's `ColumnMenu`, in both packages, and by the React split button's arrow; and `menuLabelClass` from `../menu`, used by dropdown and the data table's sort head in both packages); the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition; a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; the keys of an object a function returns are not read (`return { 'ring-2': on }` from a helper a class position calls adds nothing, while its values are); a second declarator in one `const` is not a symbol (`const A = 'p-1', B = 'ring-2'` reads `A` and never `B`); and, loud, a default in the parameter list of an arrow function that a class position calls is read as a class on the side that writes it (`const f = ({ x = 'ring-2' }) => 'p-1'` reads `ring-2` too, where a `function` declaration's does not); a property, a call result and `classList.add(...)` are unseen, and of a concatenation the literal halves are read but the joined class is not (`'p-' + n` yields `p-`); a `class:` or `className:` property in a `.vue` `<script>` is not a position, because only the template is read there, so `rich-editor/RichEditor.vue`'s `CONTENT_CLASS` (43 words, handed on as `{ class: cn(CONTENT_CLASS, …) }`) reads as nothing, which has to be closed before that family is ported; and a literal class attribute in a `.tsx` that holds a quote inside an arbitrary value (`className="[&_[data-slot='x']]:m-2 p-1"`, `content-['*']`) reads as nothing, the whole attribute, where the same string inside `cn(…)` is read. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. They are written in CLAUDE.md's "For React contributors".
   The cross-directory limit is met on the React side now: the React `menuItemHintClass` is
   exported from `packages/react/src/components/menu/menuClasses.ts`, and the React dropdown,
   split button, row actions, user menu and keycap import it from `../menu`, as their Vue twins do,
@@ -616,12 +624,12 @@ else records the list, on purpose.
   `scripts/component-test-check.mjs:114`: several components in one file need one suite
   between them. **Repair:** `react/no-multi-comp` for `packages/react`.
 - **The React proof application is plain `.jsx`.**
-  `scripts/tarball-proof.sh:896` (the comment above the `main.jsx` it writes), on purpose, so the shipped `.tsx` is the only TypeScript in
+  `scripts/tarball-proof.sh:901` (the comment above the `main.jsx` it writes), on purpose, so the shipped `.tsx` is the only TypeScript in
   it; but nothing type-checks that `.tsx` under a consumer's tsconfig. **Repair:** a `.tsx` entry
   and a `tsc --noEmit` step in the proof application.
 - **The framework-free proof application carries no `pnpm.overrides`.**
-  The `package.json` it writes (`scripts/tarball-proof.sh:1151-1163`) has no `pnpm` block, where
-  the other two applications pin core and tokens to the tarballs (`:209` and `:862`). Fine while
+  The `package.json` it writes (`scripts/tarball-proof.sh:1199-1211`) has no `pnpm` block, where
+  the other two applications pin core and tokens to the tarballs (`:212` and `:865`). Fine while
   core has no dependencies. **Repair:** add them the
   day it gains one.
 - **The keycap page's test does not assert the family it names.**
@@ -670,17 +678,20 @@ else records the list, on purpose.
   region and its grid column. The Vue helper has the same limit. **Repair:** none without
   rendering; a caller decides before the element exists (`bar={hasBar ? <Bar /> : null}`).
 - **The frame pages carry no instrument, in either playground.** `/frame-sidebar` and
-  `/frame-centred` are family-less bleed pages (`apps/playground-react/src/routes.ts:93-94`,
+  `/frame-centred` are family-less bleed pages (`apps/playground-react/src/routes.ts:96-97`,
   `apps/playground/src/routes.ts:376` and `:382`), so no `FamilyPage` mounts and no contrast walk
-  reads them; `/frames` (`routes.ts:95`) is the page that does. The two playgrounds agree.
+  reads them; `/frames` (`routes.ts:98`) is the page that does. The two playgrounds agree.
   **Repair:** a reading wrapper that walks a page without a family, or a family entry per frame
   page.
-- **The React playground still draws one stand-in.** `NavSidebarStandIn`
-  (`apps/playground-react/src/views/FrameSidebarView.tsx:90`) carries the Vue family's class
-  strings, because NavSidebar is not ported. The sidebar's links go to `/jobs`, `/jobs/w-1042` and
-  `/nav` (`FrameSidebarView.tsx:57`, `:58` and `:67`), which the React router does not have, so
-  they lead nowhere. **Repair:** swap it for the family in its own commit when it is ported, which
-  also gives the links their pages or removes them.
+- **Two rows of the React frame sidebar lead to the start page.** The stand-in is gone: the page
+  draws the ported `NavSidebar` and routes through `onNavigate`. Its `Jobs table` and `Job record`
+  rows go to `/jobs` and `/jobs/w-1042` (`apps/playground-react/src/views/FrameSidebarView.tsx:51`
+  and `:52`), which the React router does not have, so they land on the start page
+  (`apps/playground-react/src/routes.ts:67`); the Vue playground has both pages
+  (`apps/playground/src/routes.ts:394` and `:400`). The rows of the navigation page go to
+  addresses neither playground has (`/overview` and the rest, `views/NavView.tsx:82`), and both
+  send those to the start page (`apps/playground/src/routes.ts:418-420`). **Repair:** port the two
+  job pages, or drop the two rows from the React page.
 - **`data-testid` is written on both sides of the consumer's spread.** `RecordAvatar` writes it
   before `{...rest}` (`packages/react/src/components/record-avatar/RecordAvatar.tsx:56-57`), so a
   consumer's own `data-testid` wins, as the Vue fallthrough lets it win there
@@ -693,7 +704,11 @@ else records the list, on purpose.
   and `ToastHost` writes its own after the spread
   (`packages/react/src/components/toast/ToastHost.tsx:467-469`), as its Vue file's
   `inheritAttrs: false` binding does (`ToastHost.vue:418-419`). Each port follows its own Vue
-  original, and the two originals disagree. **Repair:** one rule for both packages,
+  original, and the two originals disagree. The data table slice added the one port that does
+  not: `DataTable` writes its own after the spread
+  (`packages/react/src/components/data-table/DataTable.tsx:450-452`, pinned at
+  `DataTable.test.tsx:1630`), where the Vue root takes a consumer's through the fallthrough
+  (`packages/vue/src/components/data-table/DataTable.vue:356`, no `inheritAttrs: false`). **Repair:** one rule for both packages,
   that a hook the component's own tests and playground read is never the consumer's to replace
   (or always is), applied to both families in both packages.
 - **Neither shell has an accent-set switch, so no page walks the accent sets.** The React shell's
@@ -962,7 +977,7 @@ decide or to do. **Probed** means what it means in the subsection above.
   panel outside its content. **Repair:** a page with each popover family in a dialog, checked by
   hand.
 - **The filter menu's first open state timed out once.** In the browser sweep,
-  `views/FilterMenuView.tsx:135` ("the filter menu open, tail revealed, a group expanded") was
+  `views/FilterMenuView.tsx:101` ("the filter menu open, tail revealed, a group expanded") was
   reported not opened once, in noix light, `open()` not finishing within `STATE_DEADLINE_MS`
   (`apps/playground/src/lib/measureContrast.ts:258`, 2000ms), and three reruns were clean. The
   state opens the panel, then waits on two expansions in turn. Its waits are the Vue page's
@@ -1111,6 +1126,174 @@ means in the subsections above.
   **Repair:** an `entry.test.ts`-style case per package that pins the handle's members, or a
   parity rule that compares exported type shapes.
 
+### What the navigation and data table slice left open
+
+The slice ported `nav` and `data-table`. `nav` imports `radix-ui` in its private flyout panel
+only, and the amendment at the end of ADR 0023 records the part, what it undoes and what a
+consumer sees differently from the Vue engine's hover card. `data-table` composes `Checkbox`,
+`Table`, `Menu` and `PopoverPanel` and imports no library of its own. These are the entries with
+something still to decide or to do. **Probed** means what it means in the subsections above.
+
+- **`onNavigate` is a React-only prop, because the React package knows no router.** The Vue
+  `NavItem` resolves the application's globally registered router link and falls back to a plain
+  anchor; the React row is always an anchor, so a row press would reload a single-page
+  application. `NavSidebar` and a lone `NavItem` therefore take `onNavigate(to, event)`, typed
+  `(to: string, event: MouseEvent<HTMLAnchorElement>) => void`
+  (`packages/react/src/components/nav/navRegistry.ts:40`), delivered by context to every row the
+  column draws, in the drawer and in every flyout panel (`navRegistry.ts:43`). It is called for a
+  primary press without modifier keys on a row with `to`, after the consumer's own `onClick` and
+  not when that prevented the default (`NavItem.tsx:188-189`), and only when the row's `target`
+  is absent, empty or `_self` in any case (`NavItem.tsx:70-75`), as vue-router's link leaves any
+  other target to the browser. Pinned at `NavItem.test.tsx:433` and in `NavFlyout.test.tsx`,
+  "following a link". A followed link in a panel closes the whole chain whether or not the event
+  was cancelled. A row's `href` is its `to` as written, so a consumer served under a base path
+  puts the base in `to` and `current` and takes it off in `onNavigate`; the React playground does
+  that with `hrefFor`, `basedNodes` and `followRow` (`apps/playground-react/src/lib/navigation.tsx:98`,
+  `:103` and `:118`), and the README says so. **Repair:** none planned. A router adapter, or a
+  row that renders a consumer's link component, is a decision with the owner, and would be a
+  second way in that the Vue family does not have either.
+- **The Vue chain does not follow a mouse press on a link of an outer panel while an inner one is
+  open; the React chain does.** Probed on the Vue family: the press dismisses the whole chain on
+  the pointer down (reka's layer reads a press in an earlier layer as outside), so the link leaves
+  the document before its click and is not followed, whether the chain was opened by keyboard or
+  by pointer; a touch press is deferred to the click and the link stays. The Vue handler asks only
+  whether the press is on a row that opened a link (`packages/vue/src/components/nav/NavFlyout.vue:145-147`,
+  `:306-308`). The React `ownsTrigger` also counts a link inside any panel of the chain as the
+  chain's own (`packages/react/src/components/nav/NavFlyout.tsx:199-205`), so the link is
+  followed and the chain closes, by a ruling of the slice; `NavFlyout.test.tsx:990` is the case
+  that fails without that rule, and `:968` and `:1001` pin the rest (the engine's deferral of a
+  primary press keeps `:968` green on its own). Confirmed in a browser on the React page. It is
+  recorded as a Vue defect, not fixed. **Repair:** the owner decides; the same link rule in the
+  Vue `ownsTrigger`, and a Vue case.
+- **The navigation family's public shapes differ from the Vue family's in four places.**
+  `NavNode.icon` is a node (`packages/react/src/components/nav/navNode.ts:13`), where the Vue node
+  carries a component to render; `NavSection.title` is one node prop (`NavSection.tsx:16`) that
+  stands for the Vue `title` prop and `#title` slot together, so "the slot wins over the prop" has
+  no React form; `top` is a render function of `{ collapsed, toggle }` and `children` may be one
+  of `{ collapsed }` (`NavSidebar.tsx:36` and `:38`), the scoped slots' fixed translation; and
+  `onNavigate`, above. Three smaller differences come with them: the rail's missing-name warning
+  says "children" and "prop" where the Vue one says "default slot" and "attribute"
+  (`NavItem.tsx:171`); a row registers with its group in a layout effect, so the group's
+  "holds" label is there before the first paint, where the Vue row's is a tick later
+  (`NavItem.tsx:140-143`); and a row whose label or `current` changes withdraws and registers
+  again, which moves it to the end of the group's registration order (only the first current row
+  is read, as in Vue). **Repair:** none needed; each is the translation's or React's shape.
+- **The Vue cases the slice could not express as written.**
+  - `packages/vue/src/components/nav/NavItem.test.ts:33` renders the consumer's router link; the
+    React package has none, and the `onNavigate` cases cover the press instead.
+  - `NavItem.test.ts:378` ("schedules nothing during a server render") and
+    `NavSidebar.test.ts:393` (a labelled drawer rendered on the server) need a server render,
+    which is not promised (the entry above); `NavItem.test.tsx` pins that the warning timer is
+    cleared on unmount.
+  - `NavSection.test.ts:132` is half-expressed: `NavSection.test.tsx:138` takes a node as the
+    title, and "wins over the prop" has nothing to win over.
+  - `NavFlyout.test.ts:282` reads the side, the alignment and the offsets off the engine's props;
+    the React cases (`NavFlyout.test.tsx:297`, `:305` and `:311`) read the drawn transform under a
+    viewport and a row rect they supply, because jsdom computes no layout.
+  - `packages/vue/src/components/data-table/DataTable.test.ts:222` has the head's instance emit
+    its choice; `DataTable.test.tsx:282` opens the head's menu and presses the entry.
+  - `DataTable.test.ts:940` listens for the stopped Escape on the table's parent element;
+    `DataTable.test.tsx:1220` listens on `document.body`, the first node a stopped key does not
+    reach under React's root listener.
+
+  The Vue `KeepAlive` case (`NavItem.test.ts:457`) is expressed, with React's `<Activity>`
+  (`NavItem.test.tsx:214`); `Activity` is in the workspace's React 19.3.1, and the family itself
+  does not use it. **Repair:** none.
+
+- **A data table head's sort menu opens on the pointer down, and its suite does not pin the bare
+  click.** `SortableHead` with `sortChoices` draws a `MenuTrigger`, so it opens on the pointer
+  down of a primary press as the composing families' menus do, where the Vue head opens on the
+  click; a bare click opens nothing (probed). `SortableHead.test.tsx:196` opens it with
+  `pointerDown`, and no case says that a click alone opens nothing, as the five other families'
+  suites do. **Repair:** that case in `SortableHead.test.tsx`.
+- **The data table's six pure modules exist once per package.** `types.ts`, `columns.ts`,
+  `pinned.ts`, `rowActivation.ts`, `selection.ts` and `sort.ts` under
+  `packages/react/src/components/data-table/` are byte copies of the Vue files beside
+  `packages/vue/src/components/data-table/`, and so are the four suites of them; none imports a
+  framework. Nothing compares the copies, so a fix to one is not a fix to the other, the shape of
+  the session monitor's and the confirm guard's entries above. **Repair:** move them to
+  `@noix-dev/brix-core`, which adds their names to core's barrel; the owner decides.
+- **Two rows whose keys differ only in type share one DOM id, in both packages.** The expanded
+  panel's id is `data-table-panel-` followed by the key as a string
+  (`packages/react/src/components/data-table/DataTable.tsx:277`,
+  `packages/vue/src/components/data-table/DataTable.vue:187`), so rows keyed `1` and `'1'` get the
+  same id and each caret's `aria-controls` names both panels; the per-row test ids
+  (`data-table-expand-1`) repeat the same way, and so does the id across two tables on one page
+  whose rows share a key. The React table draws such rows as two rows on purpose and its suite pins
+  that, so the shared id is what is left. **Repair:** an id scoped to the table or tagged with the
+  key's type, in both packages; it changes what a consumer's test can select, so the owner decides.
+- **A press that ends a text selection activates a row, in both packages.** `isRowActivationTarget`
+  (`packages/react/src/components/data-table/rowActivation.ts:24-31`, the Vue file identical) reads
+  the press's target and nothing else, so selecting text in a plain cell of an activatable row
+  and letting go reports `onRowActivate`. The slice's review focus expected no activation; the
+  React family follows the Vue one (probed on the Vue family) and pins it
+  (`DataTable.test.tsx:1019`). **Repair:** the owner decides; if a selection should not activate,
+  a check for a non-collapsed selection inside the row, in the shared module, in both packages.
+- **The React data table cancels Escape from a listener on `window` while rows are expanded.**
+  Not a difference from the Vue family, which keeps a `Dialog` open on the first Escape too, but a
+  mechanism a consumer should know of. The React `Dialog` answers Escape from a capture-phase
+  listener on the document, before the table's React handler, so the table adds a capture-phase
+  `keydown` listener on `window` while `expanded` is given and a row is expanded, and cancels an
+  Escape whose target is inside its root (`packages/react/src/components/data-table/DataTable.tsx:342-357`).
+  The dialog's layer then leaves it alone and the table's own handler collapses the rows; the
+  next Escape is not cancelled and closes the dialog. An Escape in a panel the table portals out
+  (the column menu, a sort menu, a row's actions menu) is not inside the root and is left to that
+  panel. Pinned in `DataTable.test.tsx`, "inside a Dialog" (`:1268`). THE COST, stated in the
+  docblock (`DataTable.tsx:189-193`) and the README: while rows are expanded every handler inside
+  the table, a consumer's `onKeyDown` included, sees that Escape already cancelled, and a handler
+  that gives up on a cancelled key gives up on it. **Repair:** none planned; if a control inside
+  a table needs an uncancelled Escape, the guard moves to the dialog, which is a decision with the
+  owner.
+- **"Left to that panel" holds for the package's own shells, not for a consumer's portal.** The
+  shells end React's dispatch at their portal (ADR 0024). A node a consumer portals out of a cell
+  or an expanded panel with its own `createPortal`, and no shell, still bubbles to the table,
+  because React events follow the component tree. Probed: a press there calls `onRowActivate` on
+  a `rowActivatable` row (`DataTable.tsx:427` and `:580`), and an Escape there, in a
+  table with a row expanded inside a `Dialog`, closes the dialog and collapses the rows with one
+  key (the window guard leaves it alone, its target being outside the root, and the root's
+  `onKeyDown` at `DataTable.tsx:359-364` still runs). The Vue table hears neither, since a
+  teleported node is outside its root element. The docblock says so (`DataTable.tsx:183-187`).
+  **Repair:** none planned; a test that the event's target is inside the root, in
+  `onRootKeyDown` and in the row's press handler, would close it, and is a decision with the
+  owner.
+- **What the browser walks found, and what they did not reach.** Walked on 2026-12-07 in the
+  React reference with a focused document, open states armed, in all six theme and mode pairs:
+  - `/nav`: 423 to 427 readings and 2 declared states per pair, none below 4.5. By hand, the
+    chain behaved as ADR 0023's amendment now says under "Confirmed in a browser, and what is
+    left", and the drawer opened at the start edge, was named, closed on Escape and returned the
+    focus to its opener. Not checked: the panel flipping at the viewport edge, and flicker on fast
+    pointer travel.
+  - `/frame-sidebar`: the family drawn in all six pairs, with no console error. It is a pattern
+    page and carries no instrument (the frame pages' entry above).
+  - `/data-table`: 1187 readings and 3 declared states per pair. The one finding is the column
+    menu's `off` tag, read at 4.35 in kingfisher light, the parked `neutral` pairing CLAUDE.md
+    lists (it gives 4.34, computed with `contrast.ts`; the second decimal was not traced), which
+    the Vue page prints too. By hand: the column menu (search, ArrowDown, Escape with the focus
+    back on its trigger), select all with refused rows left unselected, a group fold, a sort by
+    press and by Enter, and Escape collapsing an expanded row. Not checked: Escape with a row
+    expanded inside a `Dialog`, which only the jsdom cases above drive.
+
+  **Repair:** the flip and the flicker by hand; a page with a data table inside a dialog,
+  checked by hand.
+
+- **The two playgrounds declare the data table's sort menu state under different names.** The
+  React page's state is the Vue page's name plus "the first row highlighted"
+  (`apps/playground-react/src/views/DataTableView.tsx:188`): it drives a pointer highlight on the
+  first entry and refuses the reading when it does not light, where the Vue state leaves the
+  keyboard open as it lands. Nothing keys on the name across the pages. Under jsdom the first
+  entry is lit by the keyboard open's focus before the pointer moves, so the view's case does not
+  show that the pointer is what lights it; the browser walk above, with a focused document, read
+  the state. The navigation page's drawer state differs in mechanics only: the React page presses
+  the page's own button and closes the drawer with Escape (`views/NavView.tsx:183`), where the
+  Vue page sets its ref. **Repair:** the same highlight in the Vue state, which would make the
+  names one.
+- **The React stage options restate the Vue fixture.** `apps/playground-react/src/fixtures/stageFilter.ts`
+  restates `apps/playground/src/fixtures/stageFilter.ts`, because the Vue fixture's option type is
+  the Vue package's, and the filter menu page and the data table page both take it from there.
+  Nothing compares the two, so a change to the Vue fixture leaves both React pages behind it.
+  **Repair:** the option type from a module that names no framework, then one fixture for both
+  playgrounds (the same move as the opaque `.vue` imports above).
+
 ## Recorded elsewhere
 
 Listed only so this file is not read as the whole picture.
@@ -1126,7 +1309,8 @@ Listed only so this file is not read as the whole picture.
   pointer down, the opener's focus restored by the surface, the rows that take no `asChild`, and
   the rest) are in `docs/decisions/0023-react-primitives-are-radix.md`, "Found while porting the
   seven families", and what the families that compose them inherit is in the same record under
-  "Inherited by the families that compose them".
+  "Inherited by the families that compose them". The navigation flyout's are in the amendment at
+  the end of that record, "Visible differences from the Vue engine's hover card".
 - The React reference's select and menu pages measure nothing in an unfocused browser pane; the
   trap and the recipe that held are in `CLAUDE.md`, "Measuring this system in a browser".
 - What the React shells' portal boundary stops, where it sits and why it ends React's dispatch

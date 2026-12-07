@@ -230,14 +230,16 @@ How the behaviour differs from the Vue families, each kept, and how each was est
 The composites slice's families (`ConfirmDialog`, the session dialogs, `ToastHost`, `ResultWindow`,
 `Dropdown`, `SplitButton`, `RowActions`, `UserMenu`, `Pagination` and `MorphSelect`) and the
 popover slice's (`ColourPicker`, `TimePicker`, `IconPicker`, `FilterCheckMenu` and
-`NotificationList` on `PopoverPanel`, `AutoFillDialog` and `AddressField` on `Dialog`) import none
+`NotificationList` on `PopoverPanel`, `AutoFillDialog` and `AddressField` on `Dialog`), and
+`DataTable` (its `ColumnMenu` on `PopoverPanel`, its sort head's menu on `Menu`), import none
 of the library: `src/primitives.test.ts` holds that, and its list of seven directories was not
 extended for them (it has eight since the amendment below, for `nav`'s own flyout). What a
 consumer of one of them sees differently from the Vue twin is what a part underneath does, and
 these are the places it shows:
 
 - **Every menu trigger among them opens on the pointer down**: `Dropdown`'s trigger,
-  `SplitButton`'s arrow, `RowActions`' kebab, `UserMenu`'s avatar and `Pagination`'s size button.
+  `SplitButton`'s arrow, `RowActions`' kebab, `UserMenu`'s avatar, `Pagination`'s size button
+  and a `DataTable` head with `sortChoices` (probed; its suite does not pin the bare click).
 - **A consumer handler a family hands on to a part meets the part's veto.** A `preventDefault()`
   in an `onPointerDown` given to `Dropdown` lands on its `MenuTrigger` and keeps the menu shut
   (probed, not pinned). One in an `onClick` given to `FilterCheckMenu` or `NotificationList` lands
@@ -314,8 +316,9 @@ imports the library; that the import stays in the flyout is the family's own rul
 family builds the panel on reka's hover card, and `NavFlyout.vue` and `navChain.ts` say why and
 what that part is made to undo. Radix offers the same two parts to choose from, and both were
 built as a two-link chain (a panel holding a row that opens a second panel) and measured under
-jsdom (probed). No browser was used; "Still to confirm in a browser" at the end of this
-amendment lists what rests on jsdom and the library source only.
+jsdom (probed). The decision was made without a browser; the family was then walked in one, and
+"Confirmed in a browser, and what is left" at the end of this amendment says what that walk
+confirmed and what still rests on jsdom and the library source only.
 
 ### The part: `Popover`, with a virtual anchor
 
@@ -373,9 +376,10 @@ rule (the hover card, as the Vue twin's part) does not apply.
   props are spread, so the passed values win, and no warning is logged (probed: both panels of
   the chain carried `role="group"`, the passed `id` and an `aria-labelledby` naming their title,
   under both engines). Nothing is
-  rendered through `Popover.Title`, so the engine writes no `aria-labelledby` of its own. A
-  consumer's `role`, `id` and `aria-labelledby` are removed before they reach the part, as on
-  every Radix part here, so the family's values are the ones that win.
+  rendered through `Popover.Title`, so the engine writes no `aria-labelledby` of its own. The
+  flyout is private and takes no consumer props at all, so there is nothing to remove before the
+  part, where every exported Radix part here removes a consumer's `role`, `id` and
+  `aria-labelledby`; the family's values are the only ones passed.
 - **The panel's own `tabIndex`**: the focus scope writes `tabIndex={-1}` on the content element.
   Passing `tabIndex: undefined` on `Popover.Content` removes it (the slot merge lets the child's
   key win, probed), so the panel, like the Vue one, is not a focus target itself.
@@ -387,7 +391,8 @@ rule (the hover card, as the Vue twin's part) does not apply.
   `keydown` listener on the panel element that calls `stopPropagation()` for Tab: React's root
   listener on the portal container never sees that Tab, so the scope's handler does not run,
   and the browser's own Tab is untouched because nothing cancels it (probed: not cancelled, focus
-  not moved; jsdom moves no focus on Tab, so the real movement is unconfirmed). The cost is
+  not moved; jsdom moves no focus on Tab, so the movement itself rests on the browser walk in
+  the closing section, which confirmed forward Tab between the rows only). The cost is
   that no React `onKeyDown` handler inside the panel hears Tab, a consumer's included (React
   capture handlers still do), and neither does a native bubble-phase `keydown` listener on
   `body` or the document, such as an application's own shortcut layer.
@@ -409,7 +414,10 @@ rule (the hover card, as the Vue twin's part) does not apply.
   Vue file. The controlled `open` never changes in answer to it, and no warning is logged
   (probed).
 - **The panel's boundary**: the content element is the outermost element the flyout renders in
-  its portal, so it spreads `portalBoundaryProps` after the consumer's props (ADR 0024).
+  its portal, so it spreads `portalBoundaryProps()` (ADR 0024) after the props it sets itself,
+  and composes the two handlers the panel needs, `onKeyDown` and `onClick`, with the boundary's,
+  its own running first. It is called with no argument, because no consumer handler reaches the
+  panel.
 
 ### Dismissal
 
@@ -434,10 +442,21 @@ rule (the hover card, as the Vue twin's part) does not apply.
   press for the second, in both engines. With the hover card that dismissed the whole chain on
   the pointer down, before the link's click could reach it; with the popover it dismissed it on
   the click (both probed). A handler that also counts a press inside any panel above as the
-  chain's own kept both panels and the link connected through its click (probed). reka's layer
-  also reads a press in a layer earlier in the document as outside (`isLayerExist`, read in
-  `reka-ui` 2.12.0, not probed), so the Vue chain is expected to behave the same; it was not
-  mounted to confirm.
+  chain's own kept both panels and the link connected through its click (probed). The React
+  family follows such a link by two mechanisms. For a primary press it is the engine's deferral
+  that does it: the inner layer dismisses on the click, after the link's own click has been
+  followed, with or without anything in the family. For a press with another button, which the
+  engine answers at the pointer down, `ownsTrigger` (`NavFlyout.tsx`) counts a press on a link
+  inside any panel of the chain as the chain's own, so the chain is kept and the link stays in
+  the document (pinned in `NavFlyout.test.tsx`, "following a link": the non-primary case is the
+  one that fails without that rule; a press elsewhere in an outer panel still dismisses).
+  The Vue chain does not (probed, mounting the Vue family): reka's layer also reads a press in a
+  layer earlier in the document as outside (`isLayerExist`, read in `reka-ui` 2.12.0), and a
+  mouse press on a link of the outer panel with an inner one open dismissed the whole chain on
+  the pointer down, so the link left the document before its click and was not followed, whether
+  the chain was opened by keyboard or by pointer. A touch press was deferred to the click and the
+  link stayed. That is recorded as a Vue defect for the owner to decide (`docs/residuals.md`),
+  not fixed here.
 
 ### Visible differences from the Vue engine's hover card
 
@@ -454,25 +473,39 @@ rule (the hover card, as the Vue twin's part) does not apply.
 - **No `user-select` toggling on a press in the panel**: that is the hover card's selection
   guard, which reka's hover card has and Radix's popover does not (read in `reka-ui` 2.12.0 and
   in both Radix sources).
+- **A mouse press on a link of an outer panel, with an inner panel open, follows the link**,
+  where the Vue chain dismisses on the pointer down and the link is not followed; the paragraph
+  on dismissal above has why, and the Vue side is a defect to decide.
 - **The grace area and the open and close delays** are the family's own in both packages
   (`navChain.ts`'s 200 and 300 ms); neither engine supplies them here.
 
-### Still to confirm in a browser
+### Confirmed in a browser, and what is left
 
 Everything above marked "probed" was measured under jsdom, and the rest was read in the
-installed library source; nothing in this amendment was run in a browser. These claims rest on
-jsdom and the source only and are to be confirmed in a browser once the flyout exists:
+installed library source. The family was then walked by hand in the React reference on
+2026-12-07, with a focused document (`/nav`, and `/frame-sidebar` for the column alone). That
+walk confirmed:
 
-- the drawn position: the panel to the right of its row, top-aligned, 4px off it, and its
-  flip and shift 8px inside the viewport's edge (jsdom computes no layout; the figures above
-  come from a mocked rect and viewport);
+- the drawn position: a rail row's panel opens to its right, aligned to the row's start, and a
+  nested panel opens beside its own row (the 4px offset was not measured);
+- real Tab movement, forward: Tab moves between a panel's rows and is neither trapped nor looped
+  there, so the native listener leaves the browser's own Tab intact between the rows;
+- the keyboard chain: `ArrowRight` enters a panel, `ArrowDown` clamps at its last row,
+  `ArrowLeft` closes one link, and Escape closes the whole chain and returns focus to the rail
+  row;
+- real pointer input: a hover opens the chain two links deep and takes no focus, and a press on
+  a link of the outer panel with the inner one open is followed.
+
+Not checked in a browser, and still resting on jsdom and the source:
+
+- the flip and shift 8px inside the viewport's edge (the figures above come from a mocked rect
+  and viewport). An attempt to force the flip in the preview pane failed: the pane's viewport
+  emulation scales the page instead of narrowing it, so the row never neared the edge;
+- Shift+Tab inside a panel, and Tab or Shift+Tab leaving a panel past its last or first row,
+  which is where the focus guards on `body` would catch or hold a keyboard user;
 - that the panel follows its row when the column scrolls, in a real scroll;
-- real Tab movement: that Tab and Shift+Tab leave a panel's rows by the browser's own order
-  past the native listener, and that the two focus guards on `body` do not catch or hold a
-  keyboard user;
-- no flicker while the engine's requests are ignored (criterion 7 was read as "no panel
-  removed" in the DOM, not watched on screen);
-- that an outside press, a press on a trigger row and a press on a link behave with real
-  pointer events as with the synthetic ones the probe dispatched (`isTrusted` changes when the
-  deferred dismissal runs, read in `@radix-ui/react-dismissable-layer` 1.2.2), and that a link
-  pressed in a panel is still followed.
+- no flicker while the engine's requests are ignored, including on fast pointer travel between
+  panels (criterion 7 was read as "no panel removed" in the DOM, not watched on screen);
+- an outside press and a press on a trigger row with real pointer events, and a press with a
+  button other than the primary on a link (`isTrusted` changes when the deferred dismissal runs,
+  read in `@radix-ui/react-dismissable-layer` 1.2.2).

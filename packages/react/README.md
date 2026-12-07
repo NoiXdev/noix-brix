@@ -313,10 +313,11 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   and `onOpenChange` in the column; in the rail its panel is its own. A `NavItem` with `to` is a
   plain anchor; the package knows no router, so give `onNavigate(to, event)` to `NavSidebar` (or
   to one row) and it is called for a primary press without modifier keys on a row with no
-  `target` other than `_self`: cancel the event and route. Following a link in a panel closes the
-  whole chain. `icon` draws a row's or a group's glyph, and a row in the rail needs one and a
-  `label` when its children are not plain text. Attributes and `className` land on the `<nav>`,
-  the band, the group and the row.
+  `target` other than `_self`: cancel the event and route. A row's `href` is its `to` as written,
+  so under a base path put the base in `to` and `current`, and take it off again in `onNavigate`.
+  Following a link in a panel closes the whole chain. `icon` draws a row's or a group's glyph,
+  and a row in the rail needs one and a `label` when its children are not plain text. Attributes
+  and `className` land on the `<nav>`, the band, the group and the row.
 - `RecordAvatar`: the square that opens a record's page, with its picture or its initials on a
   gradient of the theme's two accents. `src` of null or empty means no picture, `alt` names the
   picture, and `shape="round"` draws the circle for a person's account.

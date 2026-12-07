@@ -914,9 +914,9 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 `--background` and `--card` are the same colour in all three themes (1.00), and in dark they
 are **1.08–1.10** apart.
 
-**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Five kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **twenty-eight declarations**, out of
-the **thirty-eight** lines that grep prints. The other ten are not declarations: eight
+**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Six kinds of
+site keep `ring-2 ring-inset`, with no offset and no gap — **twenty-nine declarations**, out of
+the **thirty-nine** lines that grep prints. The other ten are not declarations: eight
 assertions and comments in the suites (`portability.test.ts` three, and one each in
 `SplitButton`, `Menu`, `Select`, `ColumnMenu` and `AutoFillDialog`) and two comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
@@ -1002,6 +1002,20 @@ It is the same `opacity-50` the multiple mode's `Checkbox` fades with, so one di
 ships two different "unavailable" looks; an earlier port carried upstream's
 `disabled:text-muted-foreground` and no focus style across untouched.
 
+**The sixth kind is one declaration in one family**: the navigation row
+(`nav/navClasses.ts`, the row's base string), drawn by every row and group trigger of `nav`. It
+stays inset because an outset ring clips at the list's edge and the active row's bar hangs
+outside its start edge; its figures, against the column and against a filled row, are in
+invariant 3 above. Earlier revisions of this section counted five kinds, twenty-eight and
+thirty-eight, and had missed it.
+
+**The React package draws the same kinds from the same class strings, except the first**, whose
+date families are not ported. `grep -rn ring-inset packages/react/src` prints **forty** lines:
+**twenty-one** declarations (the second kind's five, the third kind's thirteen, and one each of
+the fourth, fifth and sixth), **three** comments in production source (`menuClasses.ts`'s note,
+the sort head's deviation comment and a docblock in `AutoFillDialog.tsx`) and **sixteen** lines
+in the suites. The counts above are the Vue package's; do not fold these into them.
+
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot
 rather than a figure: **a highlighted row is only on the page while something highlights it**,
 and until that slice's closing task nothing in the playground did. A keyboard-driven open
@@ -1071,11 +1085,12 @@ third has a second axis that moves **between lists**, and that axis has no end t
   returns to the row the chain started from; `Enter` (or a press) **follows** a link and closes
   the whole chain with it, and on a row that has children opens that row's panel instead;
   `ArrowUp` and `ArrowDown` clamp **within** a panel, by the listbox rule above, and never step
-  into another link. `NavGroup` and `NavFlyout` are the first of these. What makes it a third
-  pattern and not a variant of the other two is that second axis: there, the arrows walk one
-  list and the argument is what happens at its ends. Here one axis walks a list, by the listbox
-  rule unchanged, and the other walks the tree — where the question is not what happens at an
-  end but which link you are in, so the key that leaves a list is not the key that ends it.
+  into another link. `NavGroup` and `NavFlyout` are the first of these, in both packages. What
+  makes it a third pattern and not a variant of the other two is that second axis: there, the
+  arrows walk one list and the argument is what happens at its ends. Here one axis walks a list,
+  by the listbox rule unchanged, and the other walks the tree — where the question is not what
+  happens at an end but which link you are in, so the key that leaves a list is not the key that
+  ends it.
   It governs the **flyout** shape only: a tree that draws its children in place is a column of
   ordinary rows and a stack of disclosures, the arrows are the browser's, and `ArrowRight` does
   nothing there. A flyout chain is a disclosure and not a menu: the rows in it are links, each
@@ -1092,12 +1107,25 @@ third has a second axis that moves **between lists**, and that axis has no end t
   `NavFlyout` does. A later engine that stops writing it costs nothing; one that writes it
   somewhere else is what the family's own test would catch.
 
+  **The React chain meets the same two halves on another engine.** Its panel is Radix's
+  `Popover` (ADR 0023's amendment), which writes nothing on the rows, so there is nothing to take
+  off; what it adds is a focus scope that loops Tab inside the panel. The React `NavFlyout`
+  undoes that with a native `keydown` listener on the panel that stops Tab before React's
+  listener sees it, so the browser's own Tab moves on untouched, and passes `tabIndex` as
+  `undefined` so the panel is not a focus target itself. The cost is that no React `onKeyDown`
+  inside the panel, and no native bubble-phase listener on `body` or the document, hears that Tab.
+  It also cancels the scope's focus on opening (`onOpenAutoFocus`), which took focus on a pointer
+  open, and the dismissal on focus leaving the panel (`onFocusOutside`), which closed the chain
+  when focus went back to the rail's row.
+
   **A dismissal returns focus to the row only if the chain was holding it.** `ArrowLeft` and
   `Escape` from inside the chain put it back on the trigger, as the pattern says. Escape and a
   press outside reach the engine's layer wherever the user is, and a chain the pointer opened
   asked for no focus at all — so focusing the trigger unconditionally took the caret out of the
   field being typed in. The question is asked at the link the dismissal arrives at, which is the
-  innermost open one, and the answer travels up to the root with the request.
+  innermost open one, and the answer travels up to the root with the request. The React chain
+  asks it at the same link: Radix answers Escape only from the innermost open panel's layer, and
+  the panel calls the chain's `closeAll` from there.
 
 ## Measuring this system in a browser
 
@@ -1209,8 +1237,10 @@ code:
   props, and both are the reverse of a Vue fallthrough. A consumer's event handler runs first
   and the component's own always runs after it. In a family the package draws itself there is
   no veto (`Label`'s double-click guard is the one exception: it stands down when the
-  consumer's `onMouseDown` already prevented the default). In the seven families that wrap
-  `radix-ui` (ADR 0023) a consumer handler that calls `preventDefault()` **does** veto the
+  consumer's `onMouseDown` already prevented the default). In the families that wrap
+  `radix-ui` (ADR 0023: seven, and `nav`, whose flyout panel is an eighth importer and is
+  private, so no consumer prop reaches its library part and what follows has nothing to act on
+  there) a consumer handler that calls `preventDefault()` **does** veto the
   part's own, because that is the library's contract and it is kept; each of those suites pins
   the order and the veto. It does not reach the dialog's focus loop: a `preventDefault()` in an
   `onKeyDown` given to `DialogSurface` leaves Tab cycling inside the panel (probed;
@@ -1218,8 +1248,8 @@ code:
   on the root, which has no handler of its own, so a press on a tab runs the tab's handler
   first and the root's after it, and nothing the root does can veto the change already asked
   for. A family that composes those parts (`Dropdown`, `Pagination`, `MorphSelect`,
-  `ColourPicker`, `AddressField` and the rest of the composites and popover slices) imports no
-  `radix-ui` itself, which `primitives.test.ts` holds, so the
+  `ColourPicker`, `AddressField`, `DataTable` and the rest of the composites and popover slices)
+  imports no `radix-ui` itself, which `primitives.test.ts` holds, so the
   "no veto" rule above qualifies there: the one way a veto reaches such a family is through a
   part it hands the consumer's handler to, which then applies its own rule. A `preventDefault()`
   in an `onPointerDown` given to `Dropdown` lands on its `MenuTrigger` and keeps the menu shut
@@ -1250,14 +1280,15 @@ code:
 - **A shell that portals ends React's dispatch at its portal.** React events follow the
   component tree, so the outermost element each shell renders in its portal (the popover panel,
   the dialog's scrim and panel, the menu panel and sub-panel, the select list, the toast viewport,
-  `RowActions`' cursor anchor) spreads `portalBoundaryProps` from `lib/portalBoundary.ts` after
-  the consumer's props: a press, a key or any other event React bubbles from inside reaches no
-  handler above the family, as a Vue family's teleported content reaches none, while a handler
-  given to that element still runs first and the native event still reaches `document`. A new
-  shell that portals takes the same spread. It does not stop enter and leave, which React
-  computes from the tree, nor focus and blur from a menu's sub-panel, which stop at the menu
-  panel because the engine's typeahead reset reads them; and it works only because React reads
-  `isPropagationStopped()` before each handler (ADR 0024, `docs/residuals.md`).
+  `RowActions`' cursor anchor, the navigation flyout panel) spreads `portalBoundaryProps` from
+  `lib/portalBoundary.ts` after the consumer's props: a press, a key or any other event React
+  bubbles from inside reaches no handler above the family, as a Vue family's teleported content
+  reaches none, while a handler given to that element still runs first and the native event
+  still reaches `document`. A new shell that portals takes the same spread. It does not stop
+  enter and leave, which React computes from the tree, nor focus and blur from a menu's
+  sub-panel, which stop at the menu panel because the engine's typeahead reset reads them; and it
+  works only because React reads `isPropagationStopped()` before each handler (ADR 0024,
+  `docs/residuals.md`).
 - **Focus return and the confirm guard are shared helpers, not per-family code.** A menu row
   holds the menu's trigger with core's `holdFocusReturn` as it is chosen, and `DialogSurface`
   takes it as it opens and returns the focus there when its opener has left the document
@@ -1283,7 +1314,7 @@ code:
   `defaultVariants`), a ternary or `&&`, and the constants and functions of the same family
   directory that it names, read where they are used. A word in a comment, a `data-testid`, an aria
   string or a message is never a token. **The check has limits, and a green run says nothing about
-  them:** per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by dropdown, split-button, row-actions, user-menu and keycap in both packages, and `buttonVariants(...)` from `../button`, used by filter-check-menu and `data-table/ColumnMenu.vue`, and by the React split button's arrow); the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition; a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; the keys of an object a function returns are not read (`return { 'ring-2': on }`, where its values are); a second declarator in one `const` is not a symbol (`const A = 'p-1', B = 'ring-2'` never reads `B`); and, loud, a default in the parameter list of an arrow function that a class position calls is read as a class on the side that writes it (`({ x = 'ring-2' }) => 'p-1'` reads `ring-2` too, where a `function` declaration's does not); a property, a call result and `classList.add(...)` are unseen, and of a concatenation the literal halves are read but the joined class is not (`'p-' + n` yields `p-`); a `class:` or `className:` property in a `.vue` `<script>` is not a position, because only the template is read there, so `rich-editor/RichEditor.vue`'s `CONTENT_CLASS` (43 words, handed on as `{ class: cn(CONTENT_CLASS, …) }`) reads as nothing, which has to be closed before that family is ported; and a literal class attribute in a `.tsx` that holds a quote inside an arbitrary value (`className="[&_[data-slot='x']]:m-2 p-1"`, `content-['*']`) reads as nothing, the whole attribute, where the same string inside `cn(…)` is read. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. A string hoisted into a same-directory constant on one side only passes when the
+  them:** per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by dropdown, split-button, row-actions, user-menu and keycap in both packages, and `buttonVariants(...)` from `../button`, used by filter-check-menu and the data table's `ColumnMenu`, in both packages, and by the React split button's arrow; and `menuLabelClass` from `../menu`, used by dropdown and the data table's sort head in both packages); the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition; a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; the keys of an object a function returns are not read (`return { 'ring-2': on }`, where its values are); a second declarator in one `const` is not a symbol (`const A = 'p-1', B = 'ring-2'` never reads `B`); and, loud, a default in the parameter list of an arrow function that a class position calls is read as a class on the side that writes it (`({ x = 'ring-2' }) => 'p-1'` reads `ring-2` too, where a `function` declaration's does not); a property, a call result and `classList.add(...)` are unseen, and of a concatenation the literal halves are read but the joined class is not (`'p-' + n` yields `p-`); a `class:` or `className:` property in a `.vue` `<script>` is not a position, because only the template is read there, so `rich-editor/RichEditor.vue`'s `CONTENT_CLASS` (43 words, handed on as `{ class: cn(CONTENT_CLASS, …) }`) reads as nothing, which has to be closed before that family is ported; and a literal class attribute in a `.tsx` that holds a quote inside an arbitrary value (`className="[&_[data-slot='x']]:m-2 p-1"`, `content-['*']`) reads as nothing, the whole attribute, where the same string inside `cn(…)` is read. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. A string hoisted into a same-directory constant on one side only passes when the
   render is equal, which is the point; a `cva` compound entry's `class` is read, its selectors are not.
 - **A lowercase Vue module beside a component of the same name is renamed on the React side.**
   The Vue `dropdown/dropdown.ts` and `row-actions/rowActions.ts` sit beside `Dropdown.vue` and
@@ -1310,11 +1341,22 @@ code:
   its one stop, and the other popover families loop focus inside the panel, each as its Vue twin
   does. The toast's clock is the same kind of helper: `toastClockLength` and `startToastClock`
   are in `packages/core/src/toastClock.ts`, and both `ToastHost`s draw their countdown from it.
+  The data table's six pure modules (`types`, `columns`, `pinned`, `rowActivation`, `selection`,
+  `sort`) are not yet such helpers: they exist once per package, copied unchanged, and whether
+  they move to core is the owner's decision (`docs/residuals.md`).
 - **A composing family's menu opens on the pointer down.** `Dropdown`, `SplitButton`'s arrow,
   `RowActions`' kebab, `UserMenu`'s avatar and `Pagination`'s size button are `MenuTrigger`s, so
   they open on the pointer down of a primary press, and on Enter, Space and ArrowDown, where the
   Vue families open on the click (ADR 0023). A suite opens them with `pointerDown`, and a bare
-  `click` opens nothing, which all five suites pin.
+  `click` opens nothing, which all five suites pin. A data table head with `sortChoices` is a
+  sixth: its menu opens the same way (probed), and its suite opens it with `pointerDown` but does
+  not pin the bare click (`docs/residuals.md`).
+- **The navigation family takes one prop the Vue family does not.** The Vue row resolves the
+  application's router link and the React package knows no router, so `NavSidebar` (and a lone
+  `NavItem`) take `onNavigate(to, event)`: called for a primary press without modifier keys on a
+  row with `to` and no `target` other than `_self`, after the consumer's own `onClick` and not
+  when that prevented the default. The consumer cancels the event and routes. It reaches every
+  row the column draws, in the drawer and in every flyout panel (`docs/residuals.md`).
 - **The label context does not meet the Vue key.** It is created once and kept on `globalThis`
   under `Symbol.for('noix.brix.ui-labels.react')`, for the reason invariant 7 gives. A Vue
   provider does not feed a React tree, on purpose (ADR 0020).

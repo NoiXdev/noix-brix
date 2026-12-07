@@ -91,9 +91,10 @@ opened. `onScroll` and `onScrollEnd` never left the target in the first place.
   sets and React reads before each handler along the tree. The native event is not stopped, so a
   listener on `document` — the library's, or a consumer's — hears it as it would a Vue family's.
 - **Where it sits:** the popover panel; the dialog's scrim and panel; the menu panel; the select
-  list; the toast viewport; the cursor anchor of `RowActions`. A handler a consumer gives to one
-  of those elements (a shell's `onClick`, `onKeyDown`, …) still runs, first, and the library's
-  own handler on that element after it, so ADR 0023's veto rules are unchanged.
+  list; the toast viewport; the cursor anchor of `RowActions`; the navigation flyout panel. A
+  handler a consumer gives to one of those elements (a shell's `onClick`, `onKeyDown`, …) still
+  runs, first, and the library's own handler on that element after it, so ADR 0023's veto rules
+  are unchanged.
 - **`MenuSubContent` takes the boundary for every event except `onFocus` and `onBlur`**
   (`portalBoundaryProps(rest, ['onFocus', 'onBlur'])`): the library needs the blur to cross
   between its own nested parts, and the owner's fallback keeps the bubble for exactly what the
