@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { toast } from '@noix-dev/brix-core';
-import { Button, Dialog, FormField, Input, ToastHost } from '@noix-dev/brix-vue';
+import {
+    Button,
+    Dialog,
+    FormField,
+    Input,
+    SegmentedChoice,
+    Switch,
+    ToastHost,
+} from '@noix-dev/brix-vue';
 import { nextTick, onBeforeUnmount, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -22,15 +30,55 @@ const note = ref(headline?.note ?? '');
  */
 const held = ref(false);
 
+/** The host's two options, chosen on the page: where the bar sits, and whether a hidden window stops the clocks. */
+type BarMode = 'edge' | 'inline' | 'none';
+const barMode = ref<BarMode>('edge');
+const barOptions = [
+    { value: 'edge', label: 'edge' },
+    { value: 'inline', label: 'inline' },
+    { value: 'none', label: 'none' },
+];
+const pauseOnBlur = ref(true);
+
+/** `SegmentedChoice` emits a bare string; narrowed rather than cast, so an unknown one is ignored. */
+function chooseBar(value: string): void {
+    if (value === 'edge' || value === 'inline' || value === 'none') {
+        barMode.value = value;
+    }
+}
+
+/**
+ * Every timer a demo starts, so that leaving the page stops the simulated work. A task whose
+ * timer is gone simply never settles, and the queue is cleared on the way out as well.
+ */
+const timers = new Set<ReturnType<typeof setTimeout>>();
+function later(run: () => void, ms: number): void {
+    const id = setTimeout(() => {
+        timers.delete(id);
+        run();
+    }, ms);
+    timers.add(id);
+}
+function every(run: () => void, ms: number): ReturnType<typeof setInterval> {
+    const id = setInterval(run, ms);
+    timers.add(id);
+    return id;
+}
+function stop(id: ReturnType<typeof setInterval>): void {
+    clearInterval(id);
+    timers.delete(id);
+}
+
 /**
  * What the page hands the contrast instrument on top of the resting page. A toast exists only
  * while it is shown, and it is teleported to `document.body`, so without these states the
  * surface — `--popover`, a different ground from the page and in dark a lighter one — would
  * be measured as a page with no toast on it.
  *
- * One state per kind the queue holds: a success (which also carries the link), an error with
- * the fallback wording, and the stack with both kinds at its limit. The queue has no neutral
- * kind to declare; the stack state is the third surface.
+ * Five states: a success (which also carries the link), an error with the fallback wording, the
+ * stack with both of those kinds at its limit, a task with measured progress and a task of
+ * unknown length. No state shows a timed toast with its countdown running: the note above the
+ * two task states says why.
  *
  * The surface is looked up when the state is **driven**, not when it is declared, and `show`
  * throws, naming the test id it looked for, when that toast is not on the page after the open:
@@ -90,9 +138,35 @@ const openStates: OpenState[] = [
             }),
         close: () => hide('toast-host'),
     },
+    // A task keeps no clock, so these two hold nothing running but the bar. The measured bar is
+    // a transition that ends; the indeterminate bar and the badge's turning circle loop, and the
+    // walk does not wait for a loop (`stillSettling` skips an infinite animation), so neither
+    // holds the reading. A timed toast with its countdown is deliberately not declared: its
+    // bar drains for as long as the toast has a clock and the walk would wait for it.
+    {
+        name: 'a task with measured progress',
+        open: () =>
+            show('toast-task', () => {
+                const task = toast.task('Importing the parts list', '48 of 120 parts');
+                task.progress(0.4, '48 of 120 parts');
+            }),
+        close: () => hide('toast-task'),
+    },
+    {
+        name: 'a task of unknown length',
+        open: () => show('toast-task', () => void toast.task('Syncing the shelf stock')),
+        close: () => hide('toast-task'),
+    },
 ];
 
-onBeforeUnmount(() => toast.clear());
+onBeforeUnmount(() => {
+    for (const id of timers) {
+        clearTimeout(id);
+        clearInterval(id);
+    }
+    timers.clear();
+    toast.clear();
+});
 
 function saved(): void {
     toast.success('Job note saved', { to: '/dialog', label: 'Open the job →' });
@@ -102,6 +176,66 @@ function failed(): void {
 }
 function reasoned(): void {
     toast.error('The job could not be closed', 'It still has a part on order.');
+}
+
+const PARTS = 120;
+/** A task that reports how far it has come: the bar fills and the message counts. */
+function importParts(): void {
+    const task = toast.task('Importing the parts list', `0 of ${PARTS} parts`);
+    let done = 0;
+    const id = every(() => {
+        done = Math.min(PARTS, done + 8);
+        task.progress(done / PARTS, `${done} of ${PARTS} parts`);
+        if (done === PARTS) {
+            stop(id);
+            later(() => task.success('Parts list imported'), 300);
+        }
+    }, 250);
+}
+/** A task with no length to report: the bar sweeps until the outcome arrives. */
+function syncShelf(): void {
+    const task = toast.task('Syncing the shelf stock');
+    later(() => task.success('Shelf stock synced'), 4000);
+}
+/** A task that gets part of the way and then fails, in place. */
+function importSupplier(): void {
+    const task = toast.task('Importing the supplier list', '0 of 60 parts');
+    later(() => task.progress(0.4, '24 of 60 parts'), 800);
+    later(
+        () => task.error('The supplier list could not be imported', 'Row 25 has no part number.'),
+        2000,
+    );
+}
+/** `toast.promise` with a reporter: the work receives `report` and the toast follows it. */
+function printLabels(): void {
+    const LABELS = 12;
+    void toast.promise(
+        (report) =>
+            new Promise<number>((resolve) => {
+                let printed = 0;
+                const id = every(() => {
+                    printed += 1;
+                    report(printed / LABELS, `${printed} of ${LABELS} labels`);
+                    if (printed === LABELS) {
+                        stop(id);
+                        resolve(LABELS);
+                    }
+                }, 250);
+            }),
+        {
+            loading: 'Printing the shelf labels',
+            success: (count) => `${count} labels printed`,
+            error: 'The labels could not be printed',
+        },
+    );
+}
+function savedLong(): void {
+    toast.success('Chain waxed, ready for collection', null, { duration: 15_000 });
+}
+function failedLong(): void {
+    toast.error('The part is on back order', 'Check the shelf again tomorrow.', {
+        duration: 10_000,
+    });
 }
 function flood(): void {
     for (const title of ['Chain waxed', 'Tyres pumped', 'Brakes trued', 'Bell fitted']) {
@@ -118,10 +252,13 @@ function flood(): void {
         :open-states="openStates"
         lead="A short notice that something was saved or failed, in the top corner and over
               whatever is open. A success closes itself after six seconds and waits while the
-              pointer or the keyboard is on it; an error stays until it is closed, and so does a
-              success that carries a link, whose link would otherwise expire before a keyboard
-              user could reach it. At most three are shown and the oldest goes first. You drive
-              the queue from anywhere and mount one host."
+              pointer, the keyboard or a hidden window has it; an error stays until it is closed,
+              and so does a success that carries a link, whose link would otherwise expire before
+              a keyboard user could reach it. Either can be given a duration of its own. A toast
+              with a clock draws the time it has left as a bar. A task toast shows work that is
+              still running, with a bar that fills or sweeps, and turns into a success or an error
+              in place. Three are shown and the oldest goes first, but a running task is never
+              dropped, so more can be up. You drive the queue from anywhere and mount one host."
     >
         <template #variants>
             <DemoBlock
@@ -142,6 +279,51 @@ function flood(): void {
         </template>
 
         <template #states>
+            <DemoBlock
+                title="Tasks: measured, open-ended, failing"
+                note="A task toast stays until its work ends and then becomes the outcome, in the
+                      same place. The bar fills for measured work and sweeps when the length is
+                      unknown; the message under the title says where it is. The close control only
+                      hides the notice: the work goes on, and its outcome arrives as a new toast
+                      when it ends. A task has no clock, so nothing here expires. `toast.promise`
+                      starts a task from a promise and passes the work a reporter."
+            >
+                <div class="flex flex-wrap gap-3">
+                    <Button @click="importParts">Import the parts list</Button>
+                    <Button variant="outline" @click="syncShelf">Sync the shelf stock</Button>
+                    <Button variant="outline" @click="importSupplier">Import a bad list</Button>
+                    <Button variant="outline" @click="printLabels">Print the shelf labels</Button>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="The bar, the clock and the window"
+                note="The bar takes the toast's tone: green on a success, red on an error that was
+                      given a duration. `edge` draws it along the lower edge and keeps the height;
+                      `inline` draws a line of its own under the message, and the toast grows; `none`
+                      draws no bar and the clock runs just the same. Switch the window away from
+                      the page and the clocks stop, then run on with the time they had left;
+                      switch the option off and they keep running."
+            >
+                <div class="mb-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+                    <SegmentedChoice
+                        :model-value="barMode"
+                        :options="barOptions"
+                        group-label="Progress bar"
+                        testid-prefix="toast-bar"
+                        @update:model-value="chooseBar"
+                    />
+                    <label class="flex items-center gap-2">
+                        <Switch id="pause-on-blur" v-model="pauseOnBlur" size="sm" />
+                        Pause when the window loses focus
+                    </label>
+                </div>
+                <div class="flex flex-wrap gap-3">
+                    <Button variant="outline" @click="savedLong">A success for 15 seconds</Button>
+                    <Button variant="outline" @click="failedLong">An error for 10 seconds</Button>
+                </div>
+            </DemoBlock>
+
             <DemoBlock
                 title="The limit, hover and staying put"
                 note="Four successes at once leave three, the oldest gone. Rest the pointer on a
@@ -185,14 +367,22 @@ function flood(): void {
             <DemoBlock title="Usage">
                 <pre
                     class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
-                ><code>&lt;ToastHost /&gt;  &lt;!-- once, near the root --&gt;
+                ><code>&lt;ToastHost progress="edge" /&gt;  &lt;!-- once, near the root --&gt;
 
 import { toast } from '@noix-dev/brix-core';
 toast.success('Job saved', { to: '/jobs/1042' });
-toast.error('Saving failed', 'The job is closed.');</code></pre>
+toast.error('Saving failed', 'The job is closed.', { duration: 10_000 });
+
+const task = toast.task('Importing the parts list');
+task.progress(0.4, '48 of 120 parts');
+task.success('Parts list imported');</code></pre>
             </DemoBlock>
         </template>
     </FamilyPage>
 
-    <ToastHost :duration="held ? null : undefined" />
+    <ToastHost
+        :duration="held ? null : undefined"
+        :progress="barMode"
+        :pause-on-window-blur="pauseOnBlur"
+    />
 </template>

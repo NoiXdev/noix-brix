@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Button, ConfirmDialog, FormField, Input } from '@noix-dev/brix-vue';
-import { nextTick, ref } from 'vue';
+import { nextTick, onBeforeUnmount, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import { repairJobs } from '../fixtures/workshop';
@@ -28,6 +28,69 @@ function confirmDelete(): void {
     }, 1200);
 }
 
+const JOBS = 38;
+const archiving = ref(false);
+const archiveBusy = ref(false);
+const archiveProgress = ref<number | null>(0);
+const archiveLabel = ref(`0 of ${JOBS}`);
+const waiting = ref(false);
+const waitingBusy = ref(false);
+
+/** Every timer a demo starts, so that leaving the page stops the simulated work. */
+const timers = new Set<ReturnType<typeof setTimeout>>();
+onBeforeUnmount(() => {
+    for (const id of timers) {
+        clearTimeout(id);
+        clearInterval(id);
+    }
+    timers.clear();
+});
+
+function setArchive(done: number): void {
+    archiveProgress.value = done / JOBS;
+    archiveLabel.value = `${done} of ${JOBS}`;
+}
+
+/**
+ * Stands in for a batch on the server: it is the page, not the dialog, that sets `busy`, feeds
+ * `progress` and `progressLabel`, and closes the dialog when the work is done.
+ */
+function archiveJobs(): void {
+    if (archiveBusy.value) return;
+    archiveBusy.value = true;
+    setArchive(0);
+    let done = 0;
+    const id = setInterval(() => {
+        done += 1;
+        setArchive(done);
+        if (done < JOBS) return;
+        clearInterval(id);
+        timers.delete(id);
+        // One beat on a full line before the dialog goes.
+        const end = setTimeout(() => {
+            timers.delete(end);
+            archiveBusy.value = false;
+            archiving.value = false;
+            lastAction.value = `${JOBS} collected jobs were archived.`;
+        }, 400);
+        timers.add(end);
+    }, 80);
+    timers.add(id);
+}
+
+/** The same, with no length to report: the line sweeps until the answer comes. */
+function checkShelf(): void {
+    if (waitingBusy.value) return;
+    waitingBusy.value = true;
+    const end = setTimeout(() => {
+        timers.delete(end);
+        waitingBusy.value = false;
+        waiting.value = false;
+        lastAction.value = 'The shelf count matches the books.';
+    }, 2500);
+    timers.add(end);
+}
+
 /**
  * What the page hands the contrast instrument on top of the resting page. The dialog draws
  * nothing until it is open and reka teleports it to `document.body`, so without this state the
@@ -42,14 +105,15 @@ function confirmDelete(): void {
  * surface under its own name, which is worse than no answer.
  */
 const MEASURED = 'confirm-dialog-measured';
+const BATCH = 'confirm-dialog-batch';
 
-const find = (): HTMLElement | null =>
-    document.querySelector<HTMLElement>(`[data-testid="${MEASURED}"]`);
+const find = (testid: string): HTMLElement | null =>
+    document.querySelector<HTMLElement>(`[data-testid="${testid}"]`);
 
 /** Reka mounts its content through a Presence on the next tick or two; wait for it, briefly. */
-async function until(present: boolean): Promise<void> {
+async function until(testid: string, present: boolean): Promise<void> {
     await nextTick();
-    for (let tries = 0; tries < 20 && (find() !== null) !== present; tries += 1) {
+    for (let tries = 0; tries < 20 && (find(testid) !== null) !== present; tries += 1) {
         await new Promise((resolve) => setTimeout(resolve, 10));
     }
 }
@@ -59,8 +123,8 @@ const openStates: OpenState[] = [
         name: 'the destructive confirmation open',
         open: async () => {
             refused.value = true;
-            await until(true);
-            if (find() === null) {
+            await until(MEASURED, true);
+            if (find(MEASURED) === null) {
                 throw new Error(
                     `no confirm dialog with data-testid "${MEASURED}" on the page after open`,
                 );
@@ -68,7 +132,29 @@ const openStates: OpenState[] = [
         },
         close: async () => {
             refused.value = false;
-            await until(false);
+            await until(MEASURED, false);
+        },
+    },
+    // The batch dialog held part-way, with no timer behind it: the line is `--primary` on its
+    // track, drawn only while `busy`, and a running batch would still be moving while the walk
+    // reads. Nobody can reach this state from a button, so nobody is left behind a locked dialog.
+    {
+        name: 'the busy dialog at 12 of 38',
+        open: async () => {
+            archiving.value = true;
+            archiveBusy.value = true;
+            setArchive(12);
+            await until(BATCH, true);
+            if (find(BATCH) === null) {
+                throw new Error(
+                    `no confirm dialog with data-testid "${BATCH}" on the page after open`,
+                );
+            }
+        },
+        close: async () => {
+            archiveBusy.value = false;
+            archiving.value = false;
+            await until(BATCH, false);
         },
     },
 ];
@@ -83,7 +169,9 @@ const openStates: OpenState[] = [
         lead="The one question asked before something that is hard to take back. It names what is
               about to happen and to what, and has two answers. The focus starts on Cancel, so
               Enter never deletes. It does not close itself when you confirm: you do, once the
-              server has agreed, and until then it can show why it refused."
+              server has agreed, and until then it can show why it refused. While it is busy it
+              can also show how far the work has come, or that it is still going, and you close
+              it when the work ends."
     >
         <template #variants>
             <DemoBlock
@@ -157,6 +245,43 @@ const openStates: OpenState[] = [
                     error="A job with parts on order cannot be deleted."
                     confirm-label="Delete"
                     @confirm="refused = true"
+                />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Busy with progress"
+                note="A batch of 38 jobs: the page sets `busy`, feeds `progress` as a fraction and
+                      `progressLabel` as the words under the line, and closes the dialog when the
+                      last job is done. The line is drawn only while busy; the buttons stay locked
+                      and Escape does nothing. With a `progress` of `null` the line sweeps instead,
+                      for work whose length nobody knows, and holds still under reduced motion."
+            >
+                <div class="flex flex-wrap gap-3">
+                    <Button variant="outline" @click="archiving = true">Archive 38 jobs</Button>
+                    <Button variant="outline" @click="waiting = true">Count the shelf</Button>
+                </div>
+
+                <ConfirmDialog
+                    v-model:open="archiving"
+                    :data-testid="BATCH"
+                    title="Archive the collected jobs?"
+                    :subject="`${JOBS} collected jobs`"
+                    description="They leave the bench list and stay searchable."
+                    confirm-label="Archive"
+                    :busy="archiveBusy"
+                    :progress="archiveProgress"
+                    :progress-label="archiveLabel"
+                    @confirm="archiveJobs"
+                />
+                <ConfirmDialog
+                    v-model:open="waiting"
+                    title="Count the shelf against the books?"
+                    description="The shop's server compares every part."
+                    confirm-label="Count"
+                    :busy="waitingBusy"
+                    :progress="null"
+                    progress-label="Waiting for the server"
+                    @confirm="checkShelf"
                 />
             </DemoBlock>
         </template>
