@@ -238,10 +238,11 @@ export function PaginationView() {
                 <DemoBlock
                     title="Under a list that a filter narrows"
                     note="The list holds page 3 of three. Narrow it with the filter and this page does
-                      not correct its own page, so its table is empty. The pager shows the last
-                      page, steps back from there, and asks this page for it once with
-                      `onPageChange`; this demo ignores that on purpose so the empty table stays
-                      visible. A real list applies it."
+                      not correct its own page, so the page it holds is past the end. The pager shows
+                      the last page, steps back from there, and asks this page for it once with
+                      `onPageChange`; this demo applies that, as a real list does, so the table moves
+                      to the last page that has rows. Hold page 3 puts it past the end again, and
+                      the pager asks once more."
                 >
                     <div className="grid max-w-xl gap-3">
                         <FormField label="Filter the parts">
