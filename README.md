@@ -16,7 +16,8 @@ pick a theme, and build screens on the same tokens everywhere.
   theme and mode in the other. Locally the two stay on ports 5179 and 5180; the switch works
   across them, but each port has its own storage, so the appearance is not carried. The
   addresses are build settings: Vite's `--base` and `VITE_PEER_URL`, `VITE_VUE_URL` and
-  `VITE_REACT_URL`; unset, they derive from the hostname and the other dev port.
+  `VITE_REACT_URL`; unset, they derive from the hostname and the other dev port. Each family
+  page links to its page in the component reference at docs.noix.dev; `VITE_DOCS_URL` moves it.
 
 | Package                 | What it is                                                                                                           |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------- |

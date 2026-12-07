@@ -16,6 +16,7 @@ import {
     type WalkState,
 } from '../lib/contrastWalk';
 import { devViewOn } from '../lib/devView';
+import { docsUrl, hasDocs } from '../lib/docs';
 import { CopyText } from './CopyText';
 import { DemoBlockLevel } from './DemoBlock';
 
@@ -378,7 +379,23 @@ export function FamilyPage({
                     </span>
                 ) : null}
             </div>
-            <h1 className="font-heading mb-1 text-[25px] font-extrabold tracking-tight">{title}</h1>
+            <h1 className="font-heading mr-3 mb-1 inline-block text-[25px] font-extrabold tracking-tight">
+                {title}
+            </h1>
+            {hasDocs(family) ? (
+                // `noopener` is what the link is specified to carry; `noreferrer` would also
+                // withhold the playground's address from the docs, which nothing here needs.
+                // eslint-disable-next-line react/jsx-no-target-blank
+                <a
+                    data-slot="family-docs-link"
+                    href={docsUrl(family)}
+                    target="_blank"
+                    rel="noopener"
+                    className="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background rounded text-[12.5px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                >
+                    Docs
+                </a>
+            ) : null}
             <p className="text-muted-foreground mb-4 max-w-[66ch] text-sm">
                 <CopyText text={lead} />
             </p>

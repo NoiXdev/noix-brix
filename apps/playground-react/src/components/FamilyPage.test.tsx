@@ -14,6 +14,7 @@ import {
     whyUnread,
 } from '../../../playground/src/lib/measureContrast';
 import { devViewOn } from '../lib/devView';
+import { hasDocs } from '../lib/docs';
 import { DemoBlock } from './DemoBlock';
 import { setDriveOpenStates } from '../../../playground/src/lib/openStatesState';
 import { BEFORE_FIRST_WALK } from '../lib/contrastWalk';
@@ -33,6 +34,12 @@ vi.mock('../../../playground/src/lib/measureContrast', async (importOriginal) =>
     // element as faded; what these cases are about is which sentence an answer lands in.
     whyUnread: vi.fn(() => 'no-ground' as const),
 }));
+
+/** The real family list, with the one answer a case needs to change wrapped so it can be. */
+vi.mock('../lib/docs', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../lib/docs')>();
+    return { ...actual, hasDocs: vi.fn(actual.hasDocs) };
+});
 
 vi.mock('../lib/devView', () => ({ devViewOn: vi.fn(() => true) }));
 
@@ -84,6 +91,7 @@ const slot = (name: string) => document.querySelector(`[data-slot="${name}"]`);
 const panel = () => slot('contrast-panel')?.textContent ?? '';
 
 beforeEach(() => {
+    vi.mocked(hasDocs).mockReset().mockReturnValue(true);
     vi.mocked(devViewOn).mockReturnValue(true);
     vi.mocked(readContrast).mockReset().mockReturnValue(null);
     vi.mocked(settleDelay).mockReset().mockReturnValue(0);
@@ -100,6 +108,26 @@ afterEach(() => {
     window.localStorage.clear();
     setDriveOpenStates(false);
     window.sessionStorage.clear();
+});
+
+describe('the docs link', () => {
+    const link = () => document.querySelector<HTMLAnchorElement>('a[data-slot="family-docs-link"]');
+
+    test('sits beside the title and opens the family docs page in a new tab', () => {
+        render(page());
+        const a = link();
+        expect(a?.textContent).toBe('Docs');
+        expect(a?.getAttribute('href')).toBe('https://docs.noix.dev/brix/components/keycap/#react');
+        expect(a?.getAttribute('target')).toBe('_blank');
+        expect(a?.getAttribute('rel')).toBe('noopener');
+        expect(a?.parentElement).toBe(document.querySelector('h1')?.parentElement);
+    });
+
+    test('is absent when the family has no docs page', () => {
+        vi.mocked(hasDocs).mockReturnValue(false);
+        render(page());
+        expect(link()).toBeNull();
+    });
 });
 
 describe('the family page', () => {

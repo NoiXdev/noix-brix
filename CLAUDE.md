@@ -1380,6 +1380,8 @@ code:
   are build settings: Vite's `--base` and `VITE_PEER_URL`, `VITE_VUE_URL`, `VITE_REACT_URL`;
   unset, they derive from the hostname and the other dev port, so `pnpm dev` is unchanged on
   5179 and 5180. Two ports are two storages, so the appearance is carried only in the image.
+  `VITE_DOCS_URL` is a build setting of both too: it is where each family page's "Docs" link
+  points (the component reference), `https://docs.noix.dev` when unset.
 
 ## House rules
 

@@ -43,10 +43,13 @@ COPY . .
 # would ask for /assets/ and get the other application's files. Each build is
 # also told where the other one is (`VITE_PEER_URL`) for its framework switch,
 # and the Vue build also makes the page at /, so it is told where both
-# live (`VITE_VUE_URL`, `VITE_REACT_URL`).
-RUN VITE_PEER_URL=/react/ VITE_VUE_URL=/vue/ VITE_REACT_URL=/react/ \
+# live (`VITE_VUE_URL`, `VITE_REACT_URL`). Both also link each family page to the component
+# reference; `VITE_DOCS_URL` moves that off the published site, and unset (the default build
+# argument) it stays on https://docs.noix.dev.
+ARG VITE_DOCS_URL=
+RUN VITE_PEER_URL=/react/ VITE_VUE_URL=/vue/ VITE_REACT_URL=/react/ VITE_DOCS_URL=$VITE_DOCS_URL \
     pnpm --filter playground exec vite build --base=/vue/
-RUN VITE_PEER_URL=/vue/ \
+RUN VITE_PEER_URL=/vue/ VITE_DOCS_URL=$VITE_DOCS_URL \
     pnpm --filter playground-react exec vite build --base=/react/
 
 FROM caddy:2-alpine
