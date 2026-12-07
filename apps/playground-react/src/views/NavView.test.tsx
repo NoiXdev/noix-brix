@@ -1,0 +1,297 @@
+import { act, cleanup, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { installDomShims } from '../../../../packages/react/src/test/dom';
+import type { OpenState } from '../../../playground/src/lib/measureContrast';
+import type { FamilyPageProps } from '../components/FamilyPage';
+
+// The page declares its open states beside the component, so the only way to reach them is
+// through what it hands `FamilyPage`; the real page is rendered around them.
+const declared: { family: string | undefined; current: OpenState[] | undefined } = {
+    family: undefined,
+    current: undefined,
+};
+vi.mock('../components/FamilyPage', async (importOriginal) => {
+    const real = await importOriginal<typeof import('../components/FamilyPage')>();
+    return {
+        ...real,
+        FamilyPage: (props: FamilyPageProps) => {
+            declared.family = props.family;
+            declared.current = props.openStates;
+            return real.FamilyPage(props);
+        },
+    };
+});
+
+import { NavView } from './NavView';
+
+installDomShims();
+afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+});
+
+/**
+ * What this suite can and cannot be, restated from the Vue page's suite case for case. jsdom
+ * computes no layout and resolves no cascade, so every figure this family draws — the column's
+ * 216px in a flex row, the panel's position beside the rail, the hidden separator of the first
+ * band, the focus ring's colour — has to be read in a browser and is not asserted here. What is
+ * asserted is the page's STRUCTURE: that the demonstrations the readings are taken against are on
+ * the page and in the shape they are read in, that both doors draw one menu, and that the two
+ * surfaces the contrast walk cannot see at rest can be opened and closed in turn.
+ */
+function mountPage() {
+    return render(<NavView />, {
+        container: document.body.appendChild(document.createElement('div')),
+    });
+}
+
+const ROWS = '[data-slot="nav-item"], [data-slot="nav-group-trigger"]';
+
+const flyouts = (): number => document.querySelectorAll('[data-slot="nav-flyout"]').length;
+
+const byTestId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+
+/** Every row of one column, in document order, as the text and the state it draws. */
+function rowsOf(door: string): string[] {
+    return [...byTestId(door)!.querySelectorAll(ROWS)].map((row) => {
+        const expanded = row.getAttribute('aria-expanded');
+        const state = [
+            row.getAttribute('aria-current') === 'page' ? 'current' : '',
+            expanded === null ? '' : `expanded=${expanded}`,
+        ]
+            .filter(Boolean)
+            .join(' ');
+
+        return `${(row.textContent ?? '').replace(/\s+/g, ' ').trim()} [${state}]`;
+    });
+}
+
+describe('the navigation page', () => {
+    it('takes its facts from the nav family and names the two surfaces the walk has to open', () => {
+        // Reddened by: dropping one of the two states, which is how a surface goes unmeasured
+        // while the panel still reports a clean page.
+        mountPage();
+        expect(declared.family).toBe('nav');
+        expect(declared.current?.map((state) => state.name)).toEqual([
+            "the rail's cascade, two links deep",
+            'the drawer over the page',
+        ]);
+    });
+
+    it('draws one menu through both doors: the same rows, the same disclosure, the same current page', () => {
+        // Reddened by: renaming one label in `items`, dropping the `current` from the markup
+        // door's Manufacturers row, or starting `assembliesOpen` at true.
+        mountPage();
+        const markup = rowsOf('door-markup');
+
+        expect(markup).toEqual(rowsOf('door-object'));
+        expect(markup).toEqual([
+            'Overview []',
+            'Catalog [expanded=true]',
+            'Manufacturers [current]',
+            'Assemblies [expanded=false]',
+            'Wheels [expanded=false]',
+            'Rims []',
+            'Spokes []',
+            'Drivetrain []',
+            'Price lists []',
+            'Users []',
+            'Settings []',
+        ]);
+    });
+
+    it('keeps the expanded column in a flex row, beside a pane that does not shrink', () => {
+        // Reddened by: making the demonstration's wrapper a `grid`, or putting the column in a
+        // box of its own beside the pane rather than in the row with it.
+        mountPage();
+        const row = byTestId('depths')!;
+        expect(row.classList).toContain('flex');
+
+        const first = row.firstElementChild;
+        expect(first?.getAttribute('data-slot')).toBe('nav-sidebar');
+        expect(first?.nextElementSibling?.textContent).toContain('over-constrained');
+    });
+
+    it('draws the column four levels deep, the deepest row inside three groups', () => {
+        // Reddened by: flattening `items` so Wheels holds no children of its own, which leaves
+        // the indent's CLAMP undrawn.
+        mountPage();
+        const depths = byTestId('depths')!;
+        const deepest = [...depths.querySelectorAll('[data-slot="nav-item"]')].find(
+            (row) => row.textContent?.trim() === 'Rims',
+        );
+        expect(deepest, 'the row at the fourth level').toBeDefined();
+
+        let kids = 0;
+        for (let el: Element | null = deepest!; el !== null; el = el.parentElement) {
+            if (el.getAttribute('data-slot') === 'nav-group-kids') kids += 1;
+        }
+        expect(kids).toBe(3);
+        const pads = [...depths.querySelectorAll('[data-slot="nav-group-kids"]')].map((kid) =>
+            [...kid.classList].find((name) => name.startsWith('ps-')),
+        );
+        expect(pads).toEqual(['ps-[22px]', 'ps-[15px]', 'ps-[13px]']);
+    });
+
+    it('opens the cascade two links deep, beside the panel above it rather than inside it', async () => {
+        // Reddened by: pressing the row inside the first panel and expecting one panel, which is
+        // what a flyout that opened its children in place would leave behind.
+        mountPage();
+        const states = declared.current!;
+        expect(flyouts()).toBe(0);
+
+        await act(async () => {
+            await states[0]!.open();
+        });
+        expect(flyouts()).toBe(2);
+        const [first, second] = [...document.querySelectorAll('[data-slot="nav-flyout"]')];
+        expect(first!.contains(second!)).toBe(false);
+        expect(second!.textContent).toContain('Wheels');
+
+        await act(async () => {
+            await states[0]!.close();
+        });
+        expect(flyouts()).toBe(0);
+    });
+
+    it('opens the drawer as a dialog over the page, with the column inside the panel', async () => {
+        // Reddened by: dropping `drawer` from the demonstration's column, which draws it in the
+        // page instead and leaves the walk reading a menu with no scrim over anything.
+        mountPage();
+        const states = declared.current!;
+        expect(byTestId('nav-drawer')).toBeNull();
+
+        await act(async () => {
+            await states[1]!.open();
+        });
+        const panel = document.querySelector('[role="dialog"]');
+        const column = byTestId('nav-drawer');
+        expect(panel).not.toBeNull();
+        expect(panel!.contains(column)).toBe(true);
+        expect(document.querySelectorAll('[data-testid="dialog-overlay"]')).toHaveLength(1);
+
+        await act(async () => {
+            await states[1]!.close();
+        });
+        expect(byTestId('nav-drawer')).toBeNull();
+    });
+
+    it('draws a shut group that names the page it holds', () => {
+        // Reddened by: starting `shutGroupOpen` at true, which draws the current row one level in
+        // and takes the label away.
+        mountPage();
+        const group = byTestId('shut-group')!;
+
+        expect(
+            group.querySelector('[data-slot="nav-group-trigger"]')!.getAttribute('aria-expanded'),
+        ).toBe('false');
+        expect(group.querySelector('[data-slot="nav-group-holds"]')!.textContent).toContain(
+            'Price lists',
+        );
+    });
+
+    it('draws one accent strip, in the document’s own theme and not in a nested one', () => {
+        // Reddened by: putting `data-brix-theme` back on the strip or on anything inside it, and
+        // by dropping a band's shut group, which is where the ink an accent set rebinds is drawn.
+        mountPage();
+        const strip = byTestId('themes')!;
+
+        expect(strip.querySelectorAll('[data-brix-theme]')).toHaveLength(0);
+        expect(strip.getAttribute('data-brix-theme')).toBeNull();
+        const bands = [...strip.querySelectorAll('[data-slot="nav-section"]')];
+        expect(bands.map((band) => band.getAttribute('data-brix-accent'))).toEqual([
+            'teal',
+            'amber',
+            'indigo',
+        ]);
+        expect(
+            bands.map((band) => band.querySelectorAll('[data-slot="nav-group-holds"]').length),
+        ).toEqual([1, 1, 1]);
+    });
+
+    it('shows a rail with a top render function above its first band and a rail without one', () => {
+        // Reddened by: leaving one band in either rail, which leaves nothing on the page drawing
+        // a separator that is NOT hidden.
+        mountPage();
+
+        for (const rail of ['rail-with-top', 'rail-plain']) {
+            const column = byTestId(rail)!;
+            expect(column.querySelectorAll('[data-slot="nav-section"]'), rail).toHaveLength(2);
+            expect(
+                column.querySelectorAll('[data-slot="nav-section-rail-sep"]'),
+                rail,
+            ).toHaveLength(2);
+        }
+        expect(
+            byTestId('rail-with-top')!.querySelectorAll('[data-testid="rail-toggle"]'),
+        ).toHaveLength(1);
+        expect(
+            byTestId('rail-plain')!.querySelectorAll('[data-testid="rail-toggle"]'),
+        ).toHaveLength(0);
+    });
+
+    it('says why the contrast panel reports rows it took no reading of', () => {
+        // Reddened by: removing the sentence from the states note.
+        mountPage();
+        const text = (document.body.textContent ?? '').replace(/\s+/g, ' ');
+
+        expect(text).toContain('mounted and hidden');
+        expect(text).toContain('no reading of');
+    });
+
+    it('hands a row press to the application’s navigation instead of reloading the page', () => {
+        // React-only: the package knows no router, so the page routes through `onNavigate`.
+        // Reddened by: dropping `onNavigate` from a column, which leaves the press to the browser.
+        mountPage();
+        const before = window.location.pathname;
+        const row = [
+            ...byTestId('depths')!.querySelectorAll<HTMLAnchorElement>('a[data-slot="nav-item"]'),
+        ].find((link) => link.textContent?.trim() === 'Overview')!;
+        const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+        act(() => {
+            row.dispatchEvent(event);
+        });
+
+        expect(event.defaultPrevented).toBe(true);
+        expect(window.location.pathname).toBe('/overview');
+        window.history.replaceState({}, '', before);
+    });
+
+    it('writes the base path into every row and the current page under a non-root base, and routes without it', async () => {
+        // A row's `href` is its `to` verbatim, so under `/react/` a middle press or "open in new
+        // tab" follows exactly what the page wrote. Reddened by: writing a bare `to` or `current`
+        // in any column, or a `followRow` that does not take the base off again.
+        vi.stubEnv('BASE_URL', '/react/');
+        window.history.replaceState({}, '', '/react/nav');
+        vi.resetModules();
+        try {
+            const { NavView: Based } = await import('./NavView');
+            render(<Based />);
+
+            const hrefs = [
+                ...document.querySelectorAll<HTMLAnchorElement>('a[data-slot="nav-item"]'),
+            ].map((link) => link.getAttribute('href') ?? '');
+            expect(hrefs.length).toBeGreaterThan(0);
+            expect(hrefs.filter((href) => !href.startsWith('/react/'))).toEqual([]);
+            // `current` is compared with the based `to`, so the marked row is still found.
+            const marked = [...byTestId('depths')!.querySelectorAll('[aria-current="page"]')];
+            expect(marked.map((row) => row.textContent?.trim())).toEqual(['Rims']);
+
+            const row = [
+                ...byTestId('depths')!.querySelectorAll<HTMLAnchorElement>(
+                    'a[data-slot="nav-item"]',
+                ),
+            ].find((link) => link.textContent?.trim() === 'Overview')!;
+            expect(row.getAttribute('href')).toBe('/react/overview');
+            act(() => {
+                row.dispatchEvent(
+                    new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }),
+                );
+            });
+            expect(window.location.pathname).toBe('/react/overview');
+        } finally {
+            vi.unstubAllEnvs();
+            window.history.replaceState({}, '', '/');
+        }
+    });
+});

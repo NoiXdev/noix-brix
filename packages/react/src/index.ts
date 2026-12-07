@@ -73,6 +73,8 @@ export type { Notification, NotificationFilter } from './components/notification
 export { AutoFillDialog } from './components/autofill';
 export type { AutoFillDialogHandle } from './components/autofill';
 export { AddressField } from './components/address-field';
+export { NavGroup, NavItem, NavSection, NavSidebar } from './components/nav';
+export type { NavNode } from './components/nav';
 export {
     Select,
     SelectContent,

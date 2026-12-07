@@ -1,0 +1,172 @@
+import { useState } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { cn } from '../../lib/cn';
+import { Dialog } from '../dialog';
+import { navSidebarClass, navSidebarDrawerClass, navSidebarRailClass } from './navClasses';
+import type { NavNode } from './navNode';
+import { NavNodes } from './NavNodes';
+import { NAV_COLLAPSED, NAV_NAVIGATE } from './navRegistry';
+import type { NavNavigate } from './navRegistry';
+
+export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
+    /** The rail. The consumer owns it (ADR 0017). */
+    collapsed?: boolean;
+    /** Asked for through the `toggle` `top` is handed; nothing inside the column toggles the rail. */
+    onCollapsedChange?: (collapsed: boolean) => void;
+    /** The drawer. Absent means the column is in the page, not over it. */
+    drawer?: boolean;
+    /** Whether the drawer is open. The consumer owns it. */
+    open?: boolean;
+    /** Asked for when the drawer is dismissed (Escape, a press on the scrim). */
+    onOpenChange?: (open: boolean) => void;
+    /** The object door. Absent means the markup door. */
+    items?: NavNode[];
+    /** The object door's current page, matched against a node's `to`. */
+    current?: string;
+    /**
+     * Delivered to every row the column draws, in the column, in the drawer and in every flyout
+     * panel of the rail; a row's own `onNavigate` stands in for it. Called with the destination
+     * and the press for a primary press without modifier keys on a row that has `to` and no
+     * `target` other than `_self`, after the row's own `onClick`; cancel the event and route. Not
+     * given, a row is a plain anchor. A row followed in a flyout panel closes the whole chain,
+     * whether or not the event was cancelled. React-only.
+     */
+    onNavigate?: NavNavigate;
+    /** Drawn above the rows, handed the rail state and a `toggle` that asks for the other one. */
+    top?: (state: { collapsed: boolean; toggle: () => void }) => ReactNode;
+    /** The markup door's rows, or a function handed the rail state that returns them. */
+    children?: ReactNode | ((state: { collapsed: boolean }) => ReactNode);
+};
+
+/**
+ * The navigation column, in three widths: 216px in the page, the 56px rail, and a drawer over
+ * the page. It is written in one of two ways that draw the same menu: as markup (`NavSection`,
+ * `NavGroup` and `NavItem` as children) or as an object (`items`, walked into those same three
+ * components). With `items` the children are not drawn.
+ *
+ * `collapsed` (the rail) and `open` (the drawer) belong to the consumer (ADR 0017); the column
+ * only asks for a change, and holds neither, so there is no `defaultCollapsed` or `defaultOpen`.
+ * Nothing inside it toggles the rail, so `onCollapsedChange` is called through the `toggle` the
+ * `top` render function is handed, for a consumer who wants the button there. `top` is handed
+ * `{ collapsed, toggle }` so a search field can shrink with the rail.
+ *
+ * CHILDREN MAY BE A FUNCTION HANDED `{ collapsed }`, for the reason the markup door exists. The
+ * three components read the rail through a context that is not exported from the package barrel
+ * and is not meant to be, but the argument for markup over an object is that an object door
+ * breaks at the first row that is not a menu item (a separator carrying a count, a live status
+ * line), and those are exactly the rows that have to shrink when the column does. `collapsed`
+ * is the RAIL, false in a drawer, which is always the expanded column.
+ *
+ * THE ONE ASYMMETRY BETWEEN THE DOORS. They draw the same rows, but not the same behaviour: a
+ * markup group's `open` is the consumer's, while an object group's is kept inside the column,
+ * because a `NavNode` carries no open state to own. It opens by default when it holds the current
+ * page, and a press overrides that until the column unmounts. A consumer who must drive open
+ * state writes markup.
+ *
+ * ROUTING (React-only). The Vue rows hand their links to the application's registered
+ * `RouterLink`; this package knows no router, so a row is a plain anchor unless `onNavigate` is
+ * given, which reaches every row the column draws, through a context that crosses the drawer's
+ * portal and the portals of the rail's flyout panels.
+ *
+ * THE WIDTHS. `w-54` is 216px and `w-14` is 56px. A class name is not a drawn width, so what is
+ * drawn is read in the browser, not here.
+ *
+ * THE DRAWER is the shipped edge `Dialog` (`edge="start"`), which owns the scrim, the focus
+ * trap and dismissal; Escape and a press on the scrim arrive here as `onOpenChange`. The panel
+ * takes `w-54 max-w-[85vw]` through the dialog's `className`, which merges after its edge map's
+ * `w-[95vw]`, and `p-0 gap-0` so the column, not the dialog's padding, is what fills it. A
+ * drawer is always the expanded column; `collapsed` is ignored there. It has no close button of
+ * its own (`hideClose`): the scrim and Escape dismiss it.
+ *
+ * THE LANDMARK. The column is a `<nav>`. Several navigation landmarks on a page each need their
+ * own accessible name, so pass `aria-label` (or `aria-labelledby`): DOM props land on the
+ * `<nav>`. In a drawer they also name the dialog, which has no heading: an `aria-label` is used
+ * as it stands, and an `aria-labelledby` is resolved to the text of the element it points at
+ * when the drawer is drawn (the `Dialog` itself reads only `aria-label`).
+ *
+ * A ROW IN THE RAIL NEEDS AN ICON (see `NavItem`): the rail prints no labels.
+ *
+ * The consumer's props are spread before `data-slot`, so they cannot overwrite the selector
+ * anchor.
+ */
+export function NavSidebar({
+    collapsed,
+    onCollapsedChange,
+    drawer,
+    open,
+    onOpenChange,
+    items,
+    current,
+    onNavigate,
+    top,
+    className,
+    children,
+    ...rest
+}: NavSidebarProps) {
+    // The object door's groups' open state, keyed by node path (see NavNodes).
+    const [openState, setOpenState] = useState<Record<string, boolean>>({});
+    const rail = !drawer && !!collapsed;
+
+    // Read on every render: the element an `aria-labelledby` points at is read from the document
+    // when the drawer is drawn.
+    function dialogName(): string | undefined {
+        const label = rest['aria-label'];
+        if (typeof label === 'string' && label.trim()) return label;
+        const ids = rest['aria-labelledby'];
+        // No document in a server render: there is nothing to read the name from.
+        if (typeof ids !== 'string' || typeof document === 'undefined') return undefined;
+        const text = ids
+            .split(/\s+/)
+            .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+            .filter(Boolean)
+            .join(' ');
+        return text || undefined;
+    }
+
+    const column = (
+        <NAV_COLLAPSED value={rail}>
+            <NAV_NAVIGATE value={onNavigate}>
+                <nav
+                    {...rest}
+                    data-slot="nav-sidebar"
+                    className={cn(
+                        navSidebarClass,
+                        rail && navSidebarRailClass,
+                        drawer && navSidebarDrawerClass,
+                        className,
+                    )}
+                >
+                    {top?.({ collapsed: rail, toggle: () => onCollapsedChange?.(!rail) })}
+                    {items ? (
+                        <NavNodes
+                            nodes={items}
+                            current={current}
+                            state={openState}
+                            onStateChange={(key, value) =>
+                                setOpenState((state) => ({ ...state, [key]: value }))
+                            }
+                        />
+                    ) : typeof children === 'function' ? (
+                        children({ collapsed: rail })
+                    ) : (
+                        children
+                    )}
+                </nav>
+            </NAV_NAVIGATE>
+        </NAV_COLLAPSED>
+    );
+
+    if (!drawer) return column;
+    return (
+        <Dialog
+            open={!!open}
+            edge="start"
+            hideClose
+            aria-label={dialogName()}
+            className="max-w-[85vw] w-54 gap-0 p-0"
+            onOpenChange={(value) => onOpenChange?.(value)}
+        >
+            {column}
+        </Dialog>
+    );
+}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Badge, FrameSidebar, Switch, cn } from '@noix-dev/brix-react';
-import { Link } from '../lib/navigation';
+import { Badge, FrameSidebar, NavSidebar, Switch } from '@noix-dev/brix-react';
+import type { NavNode } from '@noix-dev/brix-react';
+import { basedNodes, followRow, hrefFor } from '../lib/navigation';
 import {
     customerOf,
     repairJobs,
@@ -21,10 +22,13 @@ import { formatDate, formatMoney } from '../../../playground/src/lib/format';
  * not by a constant written here. The content region is the only thing that scrolls; the bar and
  * the column hold still.
  *
- * THE LINKS. The package imports no router, so the navigation arrives through the prop. The
- * rows go to the pages of this playground, which is what lets a reader leave the demonstration.
- * Where the page is not ported to this application yet, the shell sends the reader to its start
- * page.
+ * THE LINKS. The package imports no router, so the navigation arrives through the prop, and the
+ * column hands each press to this application's own navigation through `onNavigate`. The rows go
+ * to the pages of this playground, which is what lets a reader leave the demonstration. Where the
+ * page is not ported to this application yet, the shell sends the reader to its start page. A
+ * row's `to` is its `href` verbatim, so `to` and `current` carry the base path the application is
+ * served under (`basedNodes`, `hrefFor`) and `followRow` takes it off again: without it, a middle
+ * press on a row under `/react/` would leave this playground.
  *
  * THE THREE SWITCHES draw the frame with a region left out, because "renders nothing" is the
  * behaviour a reader most needs to see: with the bar off, the body takes the whole height; with
@@ -40,17 +44,7 @@ import { formatDate, formatMoney } from '../../../playground/src/lib/format';
  * on; keep them, and take a later re-measurement on the same ones.
  */
 
-interface NavItemNode {
-    label: string;
-    to: string;
-}
-
-interface NavSectionNode {
-    section: string;
-    children: NavItemNode[];
-}
-
-const items: NavSectionNode[] = [
+const items: NavNode[] = basedNodes([
     {
         section: 'Workshop',
         children: [
@@ -67,63 +61,7 @@ const items: NavSectionNode[] = [
             { label: 'Navigation', to: '/nav' },
         ],
     },
-];
-
-// `NavSidebar`, which is not ported yet, as plain markup carrying the Vue family's exact class
-// strings (`packages/vue/src/components/nav/navClasses.ts`), drawn the way its object door draws
-// two sections of links at depth 0: the column, a band per section, a row per link. It swaps for
-// the family when `NavSidebar` lands.
-const NAV_SIDEBAR_CLASS =
-    'flex w-54 shrink-0 flex-col gap-px overflow-y-auto border-e border-sidebar-border bg-sidebar px-2 pt-2 pb-3';
-const NAV_SECTION_CLASS = 'grid shrink-0 gap-px';
-const NAV_SECTION_HEAD_CLASS = 'flex items-center gap-1.5 px-2 pt-[11px] pb-1';
-const NAV_SECTION_TITLE_CLASS =
-    'min-w-0 truncate text-[9.5px] font-extrabold tracking-[0.08em] text-muted-foreground uppercase';
-const NAV_ROW_CLASS =
-    'relative flex w-full min-w-0 cursor-default items-center gap-[9px] rounded-md px-2 font-medium text-sidebar-foreground no-underline outline-none select-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
-const NAV_ROW_INTERACTIVE_CLASS = 'cursor-pointer';
-const NAV_ROW_CURRENT_CLASS =
-    'bg-sidebar-accent text-primary-on-wash font-[650] before:absolute before:-start-2 before:inset-y-1.5 before:w-[3px] before:rounded-e-[3px] before:bg-accent-base before:content-[""]';
-const NAV_ROW_DEPTH_0_CLASS = 'h-[31px] text-[13px]';
-const NAV_LABEL_CLASS = 'min-w-0 flex-1 truncate text-start';
-
-function NavSidebarStandIn({
-    nodes,
-    current,
-    ...rest
-}: {
-    nodes: NavSectionNode[];
-    current: string;
-    'aria-label': string;
-}) {
-    return (
-        <nav {...rest} data-slot="nav-sidebar" className={cn(NAV_SIDEBAR_CLASS)}>
-            {nodes.map((node) => (
-                <div key={node.section} data-slot="nav-section" className={NAV_SECTION_CLASS}>
-                    <div data-slot="nav-section-header" className={NAV_SECTION_HEAD_CLASS}>
-                        <span data-slot="nav-section-title" className={NAV_SECTION_TITLE_CLASS}>
-                            {node.section}
-                        </span>
-                    </div>
-                    {node.children.map((child) => (
-                        <Link
-                            key={child.to}
-                            to={child.to}
-                            className={cn(
-                                NAV_ROW_CLASS,
-                                NAV_ROW_DEPTH_0_CLASS,
-                                NAV_ROW_INTERACTIVE_CLASS,
-                                child.to === current && NAV_ROW_CURRENT_CLASS,
-                            )}
-                        >
-                            <span className={NAV_LABEL_CLASS}>{child.label}</span>
-                        </Link>
-                    ))}
-                </div>
-            ))}
-        </nav>
-    );
-}
+]);
 
 /** More rows than any window shows, so the content region has something to scroll. */
 const rows = repairJobs.map((job) => ({
@@ -154,10 +92,11 @@ export function FrameSidebarView() {
                 }
                 nav={
                     showNav ? (
-                        <NavSidebarStandIn
+                        <NavSidebar
                             aria-label="Frame demonstration"
-                            nodes={items}
-                            current="/frame-sidebar"
+                            items={items}
+                            current={hrefFor('/frame-sidebar')}
+                            onNavigate={followRow}
                         />
                     ) : null
                 }

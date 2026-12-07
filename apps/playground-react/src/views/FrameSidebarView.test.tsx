@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { repairJobs, spareParts } from '../../../playground/src/fixtures/workshop';
 import { routes } from '../routes';
 import { FrameSidebarView } from './FrameSidebarView';
@@ -99,5 +99,44 @@ describe('the frame sidebar page', () => {
 
         toggle(container, id);
         expect(container.querySelector(region)).not.toBeNull();
+    });
+
+    it('writes the base path into every row and the current page under a non-root base, and routes without it', async () => {
+        // A row's `href` is its `to` verbatim. The stand-in this page drew before the family
+        // landed used the playground's `Link`, which based its `href`; the family does not, so the
+        // page has to. Reddened by: a bare `to` in `items`, a bare `current`, or a `followRow`
+        // that does not take the base off again.
+        vi.stubEnv('BASE_URL', '/react/');
+        window.history.replaceState({}, '', '/react/frame-sidebar');
+        vi.resetModules();
+        try {
+            const { FrameSidebarView: Based } = await import('./FrameSidebarView');
+            const { container } = render(<Based />);
+            const links = [...container.querySelector(NAV)!.querySelectorAll('a')];
+
+            expect(links.map((link) => link.getAttribute('href'))).toEqual([
+                '/react/jobs',
+                '/react/jobs/w-1042',
+                '/react/frames',
+                '/react/frame-sidebar',
+                '/react/frame-centred',
+                '/react/nav',
+            ]);
+            expect(
+                links
+                    .filter((link) => link.getAttribute('aria-current') === 'page')
+                    .map((link) => link.textContent),
+            ).toEqual(['Frame sidebar']);
+
+            act(() => {
+                links[2]!.dispatchEvent(
+                    new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }),
+                );
+            });
+            expect(window.location.pathname).toBe('/react/frames');
+        } finally {
+            vi.unstubAllEnvs();
+            window.history.replaceState({}, '', '/');
+        }
     });
 });

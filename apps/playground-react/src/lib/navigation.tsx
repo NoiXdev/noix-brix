@@ -1,4 +1,5 @@
 import { useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
+import type { NavNode } from '@noix-dev/brix-react';
 // Framework-free arithmetic from the Vue playground, by path, as `App.tsx` imports `themes`.
 import { stripBase, withBase } from '../../../playground/src/lib/peer';
 
@@ -86,4 +87,35 @@ export function Link({
             {children}
         </a>
     );
+}
+
+/**
+ * A path inside the application as the address bar writes it, for an anchor this module does not
+ * draw: a navigation row's `to`. The family writes `to` into `href` verbatim and has no second
+ * field for it, so an application served under a base path puts the base in `to`; otherwise a
+ * middle press or "open in new tab" on a row would leave the application.
+ */
+export function hrefFor(path: string): string {
+    return withBase(path, base);
+}
+
+/** `NavNode`s with the base put into every `to`, as `hrefFor` explains. */
+export function basedNodes(nodes: NavNode[]): NavNode[] {
+    return nodes.map((node) => {
+        if ('section' in node) return { ...node, children: basedNodes(node.children) };
+        return {
+            ...node,
+            ...(node.to === undefined ? {} : { to: hrefFor(node.to) }),
+            ...(node.children === undefined ? {} : { children: basedNodes(node.children) }),
+        };
+    });
+}
+
+/**
+ * A navigation column's `onNavigate`: the press is cancelled and routed here instead of
+ * reloading the page. `to` arrives with the base in it (`hrefFor`), so it is taken off first.
+ */
+export function followRow(to: string, event: MouseEvent<HTMLAnchorElement>): void {
+    event.preventDefault();
+    navigate(stripBase(to, base));
 }

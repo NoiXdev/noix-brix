@@ -1,0 +1,43 @@
+import { createContext } from 'react';
+import type { MouseEvent } from 'react';
+
+/** What an item tells its enclosing group about itself. */
+export interface NavEntry {
+    label: string;
+    current: boolean;
+}
+
+export interface NavGroupApi {
+    /**
+     * An item announces itself; the returned function withdraws it. An item whose label or
+     * current state changes withdraws what it said and announces again, where the Vue item hands
+     * the group a ref the group reads.
+     */
+    register(entry: Readonly<NavEntry>): () => void;
+}
+
+/**
+ * Provided by a navigation group so the items inside it can announce their label and whether
+ * they are the current page. A shut group reads those to name the page it holds.
+ *
+ * The family's contexts are module-level and not kept on `globalThis`, unlike the label
+ * context: an application never provides them, so two copies of the package cannot be asked to
+ * meet here. The Vue keys are module-local `Symbol()`s for the same reason.
+ */
+export const NAV_GROUP = createContext<NavGroupApi | null>(null);
+
+/** 0 inside a section, 1 inside its first group, and so on. Unbounded. */
+export const NAV_DEPTH = createContext(0);
+
+/** The rail state, provided by NavSidebar so a row can drop its label. */
+export const NAV_COLLAPSED = createContext(false);
+
+/**
+ * What a row hands a primary press on its link to, so an application can route it (see
+ * `NavSidebar`'s `onNavigate`). React-only: the Vue row hands its link to the application's
+ * registered `RouterLink` instead.
+ */
+export type NavNavigate = (to: string, event: MouseEvent<HTMLAnchorElement>) => void;
+
+/** The column's `onNavigate`, delivered to every row it draws. */
+export const NAV_NAVIGATE = createContext<NavNavigate | undefined>(undefined);
