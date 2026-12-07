@@ -265,8 +265,9 @@ underneath does, and these are the places it shows:
   writes `-1` on every row (pinned in the `SplitButton` and `RowActions` suites). Tab is held
   inside the panel in both.
 - **The menu engine has no virtual anchor**, so `RowActions`' right-click path is a second
-  `MenuRoot` whose trigger is a hidden span at the cursor, and the kebab's `aria-expanded` stays
-  `false` while that menu is open.
+  `MenuRoot` whose trigger is a hidden span at the cursor, mounted only while that menu is held.
+  The family restates the kebab's `aria-expanded` (and `aria-controls`) for that menu, so the
+  kebab reports it open as the Vue kebab does; its `data-state` stays `closed` meanwhile.
 - **`MorphSelect`'s type select reports nothing when the chosen type is chosen again**, the
   `Select` rule above; the Vue family ignores it too, so neither package reports `null` or
   searches again.

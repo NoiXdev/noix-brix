@@ -2,6 +2,7 @@ import {
     useCallback,
     useEffect,
     useId,
+    useLayoutEffect,
     useRef,
     useState,
     type ComponentPropsWithRef,
@@ -76,7 +77,11 @@ function RowActionsPanel({
  * so the right-click path has a trigger of its own, an empty `position: fixed` box at the
  * cursor (zero size, no pointer events, hidden from assistive technology), portalled to the
  * body so that a transformed ancestor of the row, such as the centred `Dialog`, cannot become
- * the containing block of that fixed box and move the anchor off the cursor. The panel is then
+ * the containing block of that fixed box and move the anchor off the cursor. That second root,
+ * its anchor and its portal exist only while a cursor point is held: the right press mounts them
+ * already open, in one render, and they go once that menu has finished closing and the focus is
+ * back (its panel's `onCloseAutoFocus`, below). A resting row adds nothing to the body, so a table
+ * of five hundred rows does not carry five hundred empty anchors. The panel is then
  * placed by the same collision logic on both paths: it flips a panel that would leave the
  * window and shifts one that is too wide. That covers *where* the panel goes and nothing about
  * how tall it is: a menu with more actions than the window has room for is capped by
@@ -113,6 +118,18 @@ function RowActionsPanel({
  * then returns the focus to the element the menu held as the row was chosen. Each row holds the
  * kebab before the menu holds its own trigger (the first hold in a task wins, `menu/menuReturn.ts`),
  * so a dialog opened from either path gives the focus back to the kebab, never to the anchor.
+ *
+ * KEBAB STATE. The kebab says `aria-expanded="true"` while either menu is open, as the Vue kebab
+ * does, and while the cursor menu is open its `aria-controls` names that menu's panel. The part
+ * does not let a consumer write those two (`menu/MenuTrigger.tsx` takes them off a child and off
+ * the props, so the trigger always says what its menu is doing), and this family does not try to
+ * pass them in. It restates them on the kebab after every commit, from the one open state that
+ * drives both roots: the kebab root's own value already stands whenever that root is the open
+ * one or nothing is open, and on the cursor path the row's menu is open and the kebab says so,
+ * which is what the part's rule protects. Two things still differ from the Vue kebab: its
+ * `data-state` is its own root's, `closed` on the cursor path, where Vue's says `open`; and the
+ * cursor panel is labelled by the anchor, which carries the kebab's label, where the Vue panel
+ * is labelled by the kebab.
  *
  * A RIGHT-CLICK INSIDE THE OPEN PANEL is ignored by the row, and by a consumer's `onContextMenu`.
  * React delivers an event along the component tree, and the panel is a child of the row there
@@ -152,12 +169,22 @@ export function RowActions({
     ...rest
 }: RowActionsProps) {
     const labels = useUiLabels();
-    const [open, setOpen] = useState(false);
-    /** Where a right-click happened; `null` when the menu belongs to the kebab. */
-    const [point, setPoint] = useState<{ x: number; y: number } | null>(null);
+    /**
+     * Whether a menu is open, and where a right-click happened. `point` is `null` when the menu
+     * belongs to the kebab, and it is what mounts the cursor path's root: it is set with `open` by
+     * the right press and held until that menu has finished closing (`returnToKebab`), so one
+     * state carries both and a press can never mount the root without opening it.
+     */
+    const [menu, setMenu] = useState<{
+        open: boolean;
+        point: { x: number; y: number } | null;
+    }>({ open: false, point: null });
+    const { open, point } = menu;
+    const cursorOpen = open && point !== null;
     /** This instance's prefix for hint ids, so two rows on a page never share one. */
     const uid = useId();
     const kebabRef = useRef<HTMLButtonElement>(null);
+    const anchorRef = useRef<HTMLSpanElement>(null);
     /** Set by a press outside the right-click panel, so closing it does not take the focus. */
     const pressedOutside = useRef(false);
 
@@ -171,17 +198,22 @@ export function RowActions({
         }
         event.preventDefault();
         pressedOutside.current = false;
-        setPoint({ x: event.clientX, y: event.clientY });
-        setOpen(true);
+        setMenu({ open: true, point: { x: event.clientX, y: event.clientY } });
     }
+
+    const setOpen = useCallback(
+        (next: boolean) => setMenu((current) => ({ ...current, open: next })),
+        [],
+    );
 
     // The engine's own toggles (the kebab, Escape, an outside press, a chosen row) come through
     // here, and none of them has a cursor.
     function onKebabOpenChange(next: boolean): void {
         if (next) {
-            setPoint(null);
+            setMenu({ open: true, point: null });
+        } else {
+            setOpen(false);
         }
-        setOpen(next);
     }
 
     // The engine's default focuses the panel itself on a pointer open and the first row on a
@@ -211,9 +243,45 @@ export function RowActions({
             kebabRef.current?.focus({ preventScroll: true });
         }
         pressedOutside.current = false;
+        // The engine has finished closing the cursor menu and handed back the focus, so its root
+        // can go. A right press that opened it again in the meantime keeps it.
+        setMenu((current) => (current.open ? current : { open: false, point: null }));
     }
 
-    const closeMenu = useCallback(() => setOpen(false), []);
+    const closeMenu = useCallback(() => setOpen(false), [setOpen]);
+
+    /**
+     * The kebab speaks for both paths (KEBAB STATE in the docblock). Its own trigger writes the
+     * kebab root's state, which is closed while the cursor menu is open, so after every commit
+     * this restates `aria-expanded` as the row's state and, while the cursor menu is open, points
+     * `aria-controls` at that menu's panel. On every other commit the kebab root's own value is
+     * already the truth and stands; a value this wrote and React never rewrites is taken back.
+     */
+    useLayoutEffect(() => {
+        const kebab = kebabRef.current;
+        if (kebab === null) {
+            return;
+        }
+        // Written only when it differs, so a render that changes nothing leaves the kebab's
+        // attributes (and any observer of them) alone.
+        const write = (name: string, value: string | null): void => {
+            if (kebab.getAttribute(name) === value) {
+                return;
+            }
+            if (value === null) {
+                kebab.removeAttribute(name);
+            } else {
+                kebab.setAttribute(name, value);
+            }
+        };
+        write('aria-expanded', String(open));
+        const cursorPanel = cursorOpen ? anchorRef.current?.getAttribute('aria-controls') : null;
+        if (cursorPanel) {
+            write('aria-controls', cursorPanel);
+        } else if (!open) {
+            write('aria-controls', null);
+        }
+    });
 
     useEffect(() => {
         if (!open) {
@@ -312,8 +380,8 @@ export function RowActions({
     // A zero-size box at the cursor, which is all the collision logic asks of an anchor.
     const anchorStyle: CSSProperties = {
         position: 'fixed',
-        left: point?.x ?? 0,
-        top: point?.y ?? 0,
+        left: point?.x,
+        top: point?.y,
         width: 0,
         height: 0,
         pointerEvents: 'none',
@@ -346,27 +414,30 @@ export function RowActions({
                     {rows}
                 </RowActionsPanel>
             </MenuRoot>
-            <MenuRoot open={open && point !== null} onOpenChange={setOpen}>
-                {createPortal(
-                    <MenuTrigger asChild>
-                        <span
-                            aria-hidden="true"
-                            aria-label={label}
-                            style={anchorStyle}
-                            {...portalBoundaryProps()}
-                        />
-                    </MenuTrigger>,
-                    document.body,
-                )}
-                <RowActionsPanel
-                    align="start"
-                    onOpenAutoFocus={focusFirstAction}
-                    onCloseAutoFocus={returnToKebab}
-                    onInteractOutside={markPressedOutside}
-                >
-                    {rows}
-                </RowActionsPanel>
-            </MenuRoot>
+            {point !== null && (
+                <MenuRoot open={cursorOpen} onOpenChange={setOpen}>
+                    {createPortal(
+                        <MenuTrigger asChild>
+                            <span
+                                ref={anchorRef}
+                                aria-hidden="true"
+                                aria-label={label}
+                                style={anchorStyle}
+                                {...portalBoundaryProps()}
+                            />
+                        </MenuTrigger>,
+                        document.body,
+                    )}
+                    <RowActionsPanel
+                        align="start"
+                        onOpenAutoFocus={focusFirstAction}
+                        onCloseAutoFocus={returnToKebab}
+                        onInteractOutside={markPressedOutside}
+                    >
+                        {rows}
+                    </RowActionsPanel>
+                </MenuRoot>
+            )}
         </div>
     );
 }

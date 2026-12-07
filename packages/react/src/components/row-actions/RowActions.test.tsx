@@ -1011,16 +1011,136 @@ describe('RowActions: what the React part adds', () => {
         expect(anchor?.style.left).toBe('40px');
     });
 
-    it('keeps the anchor out of the row, under the body, and the kebab collapsed meanwhile', async () => {
+    it('keeps the anchor out of the row, under the body, and the kebab expanded meanwhile', async () => {
         const { row } = await mountRow();
         await rightClick(row);
         const anchor = body.querySelector<HTMLElement>('span[aria-haspopup="menu"]');
         expect(anchor).not.toBeNull();
         expect(row.contains(anchor)).toBe(false);
         expect(anchor?.parentElement).toBe(body);
-        // The kebab belongs to the other path: it reports closed while the cursor menu is open.
-        expect(kebabOf().getAttribute('aria-expanded')).toBe('false');
+        // Both paths open one menu of this row, so the kebab says it is open on either, as the
+        // Vue kebab does, and names the panel that is open.
+        expect(kebabOf().getAttribute('aria-expanded')).toBe('true');
+        expect(kebabOf().getAttribute('aria-controls')).toBe(menuOf()?.id);
+        // Where the two packages still differ: the engine's `data-state` on the kebab is its own
+        // root's, which stays closed on the cursor path; the Vue kebab says `open`.
         expect(kebabOf().getAttribute('data-state')).toBe('closed');
+    });
+
+    it('adds nothing to the body while it rests, however many rows there are', async () => {
+        const host = document.createElement('div');
+        body.appendChild(host);
+        const before = body.children.length;
+        render(
+            <>
+                {['a', 'b', 'c', 'd', 'e'].map((name) => (
+                    <RowActions key={name} actions={actions()} kebabTestid={`kebab-${name}`} />
+                ))}
+            </>,
+            { container: host },
+        );
+        await settle();
+        expect(body.children.length).toBe(before);
+        expect(body.querySelector('span[aria-haspopup]')).toBeNull();
+    });
+
+    it('opens the cursor menu at the point in one right press', async () => {
+        const { row } = await mountRow();
+        expect(body.querySelector('span[aria-haspopup]')).toBeNull();
+        fireEvent.contextMenu(row, { clientX: 70, clientY: 50 });
+        // Before any timer has run: the press itself mounted the root and opened it, so the panel
+        // and the anchor are already on the page, and nothing waited for a later interaction.
+        expect(menuOf()).not.toBeNull();
+        expect(body.querySelector('span[aria-haspopup="menu"]')).not.toBeNull();
+        await settle();
+        expect(menuOf()).not.toBeNull();
+        const anchor = body.querySelector<HTMLElement>('span[aria-haspopup="menu"]');
+        expect(anchor?.style.left).toBe('70px');
+        expect(anchor?.style.top).toBe('50px');
+        expect(anchor?.getAttribute('aria-expanded')).toBe('true');
+        expect(focusedTestid()).toBe('rename');
+    });
+
+    it('keeps the cursor menu a right press reopened between its close and the engine hand-back', async () => {
+        const { row } = await mountRow();
+        await rightClick(row, 40, 30);
+        // Escape closes the menu, and the right press follows in the same tick, before the
+        // engine's zero-delay hand-back that would take the second menu's root away.
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+        fireEvent.contextMenu(row, { clientX: 120, clientY: 90 });
+        await settle();
+        expect(body.querySelectorAll('[role="menu"]')).toHaveLength(1);
+        const anchors = body.querySelectorAll<HTMLElement>('span[aria-haspopup]');
+        expect(anchors).toHaveLength(1);
+        expect(anchors[0]!.style.left).toBe('120px');
+        expect(kebabOf().getAttribute('aria-expanded')).toBe('true');
+    });
+
+    it('writes nothing to the kebab when the row is drawn again with its menu closed', async () => {
+        function Parent() {
+            const [n, setN] = useState(0);
+            return (
+                <>
+                    <button data-testid="again" onClick={() => setN(n + 1)}>
+                        {n}
+                    </button>
+                    <RowActions actions={actions()} />
+                </>
+            );
+        }
+        render(<Parent />);
+        await settle();
+        const seen: string[] = [];
+        const observer = new MutationObserver((records) =>
+            records.forEach((record) => seen.push(record.attributeName ?? '')),
+        );
+        observer.observe(kebabOf(), { attributes: true });
+        fireEvent.click(body.querySelector('[data-testid="again"]')!);
+        await settle();
+        fireEvent.click(body.querySelector('[data-testid="again"]')!);
+        await settle();
+        observer.disconnect();
+        expect(body.querySelector('[data-testid="again"]')?.textContent).toBe('2');
+        expect(seen).toEqual([]);
+    });
+
+    it('takes the anchor away once the cursor menu has closed, and the kebab says so', async () => {
+        const { row } = await mountRow();
+        const before = body.children.length;
+        await rightClick(row);
+        await press(document.activeElement, 'Escape');
+        expect(menuOf()).toBeNull();
+        expect(document.activeElement).toBe(kebabOf());
+        expect(body.querySelector('span[aria-haspopup]')).toBeNull();
+        expect(body.children.length).toBe(before);
+        expect(kebabOf().getAttribute('aria-expanded')).toBe('false');
+        expect(kebabOf().hasAttribute('aria-controls')).toBe(false);
+
+        // The kebab's own path is the engine's, unchanged, after a cursor menu has been and gone.
+        await openKebab();
+        expect(kebabOf().getAttribute('aria-expanded')).toBe('true');
+        expect(kebabOf().getAttribute('aria-controls')).toBe(menuOf()?.id);
+        await press(document.activeElement, 'Escape');
+        expect(kebabOf().getAttribute('aria-expanded')).toBe('false');
+        expect(kebabOf().hasAttribute('aria-controls')).toBe(false);
+    });
+
+    it('takes the anchor away after a left or right press outside and after a chosen row', async () => {
+        const { row } = await mountRow();
+        await rightClick(row);
+        await outsidePress();
+        expect(body.querySelector('span[aria-haspopup]')).toBeNull();
+        // A right press outside leaves the focus alone, and the anchor goes all the same.
+        await rightClick(row);
+        fireEvent.pointerDown(document.body, { button: 2, pointerType: 'mouse' });
+        await settle();
+        expect(menuOf()).toBeNull();
+        expect(body.querySelector('span[aria-haspopup]')).toBeNull();
+        await rightClick(row);
+        await click(item('rename'));
+        expect(menuOf()).toBeNull();
+        expect(body.querySelector('span[aria-haspopup]')).toBeNull();
+        expect(kebabOf().getAttribute('aria-expanded')).toBe('false');
     });
 
     it('moves the right-click anchor to the new cursor when the menu is opened again', async () => {
@@ -1139,7 +1259,9 @@ describe('RowActions: events from inside its portals', () => {
 
     it('keeps an event on the cursor menu’s anchor from the row', async () => {
         const onClick = vi.fn();
-        await mountRow(actions(), { onClick });
+        const { row } = await mountRow(actions(), { onClick });
+        // The anchor exists only while the cursor menu is held.
+        await rightClick(row);
         const anchor = [...body.querySelectorAll<HTMLElement>('span[aria-haspopup]')].find(
             (span) => span.style.position === 'fixed',
         )!;
