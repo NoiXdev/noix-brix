@@ -1235,7 +1235,8 @@ code:
   named slot is a prop that takes a node or a render function. Fallthrough attributes are DOM props, and `className`
   lands on the same element the Vue class does. Two rules follow from how React composes
   props. A consumer's event handler runs first
-  and the component's own always runs after it, except where the consumer's lands on an
+  and the component's own always runs after it (measured in jsdom with synthetic events, not in a
+  real browser), except where the consumer's lands on an
   ancestor of the element that acts: a press on one of `Rating`'s stars runs the star's own
   first and the root's `onClick` after it, in both packages, as the React `Tabs` does below
   and the Vue `Tabs` was measured to do as well. A Vue
@@ -1267,7 +1268,7 @@ code:
   lands on the `PopoverPanel` trigger and keeps the panel shut (pinned in both suites). And
   `{...rest}` is spread **before** the component's own state attributes (`role`,
   `type`, `tabIndex`, `aria-expanded`, `aria-controls`, `aria-value*`) and its `data-slot`, so a
-  consumer cannot overwrite them, where a Vue fallthrough can (measured on `Button`, `Switch`,
+  consumer cannot overwrite them (read from the React code, not probed), where a Vue fallthrough can (measured on `Button`, `Switch`,
   `Rating`, the `Tabs` root and `MenuItem`; the `role`, `type`, `aria-*` state and `data-state`
   the engine writes on `Checkbox` and `SelectTrigger` survive a Vue fallthrough), except on a popover trigger: the
   Vue `PopoverPanel` takes `aria-expanded`, `aria-controls` and `data-state` off its trigger
@@ -1422,13 +1423,16 @@ code:
   a sentence legitimately moves, move its pattern with it — never delete the entry, which
   would leave a number reading as guarded while nothing guards it.
 - **A change to a component's public API or its doc comments regenerates the API data in the same
-  commit.** `pnpm api` writes `docs/api/<family>.json`, and `pnpm api:check` fails on a file that
-  differs from the source. A new family gets its "Docs" link on both playgrounds' family pages by
+  commit.** `pnpm api` writes `docs/api/<family>.json` and
+  `docs/api/reference/functions.json`, the reference for the exported functions, hooks and
+  constants. `pnpm api:check` fails in three ways: on a file that differs from the source (or a
+  family with no summary or no catalogue place), on a runtime export of a barrel or a subpath
+  door that neither data set documents, and on a functions entry with no description. A new family gets its "Docs" link on both playgrounds' family pages by
   having a JSON file, with nothing to add by hand. The slice that changes the data also runs
   `npm run brix:sync` in `noix-docs` and commits the result there, with a difference note on the
   page where the two packages behave differently; nothing in CI notices docs that are behind
-  (`docs/residuals.md`). Those docs go live before a playground image that carries the link is
-  released, or the link answers 404 until they do.
+  (`docs/residuals.md`). By the owner's decision those docs go live first, before a playground
+  image that carries the link is released, or the link answers 404 until they do.
 - **Density is a user preference, never a theme property.** A theme says what the
   application looks like; density says how much of it fits on a screen. No theme file
   touches `data-brix-table-density` or `data-brix-page-density`.
@@ -1465,7 +1469,7 @@ pnpm components:check # every component has a test
 pnpm commits:check    # Conventional Commits over what a push would send
 pnpm facts:check      # both playgrounds' generated facts bars, against the source
 pnpm parity:check     # every ported React family against its Vue family: every utility, slots, exports
-pnpm api:check        # docs/api/<family>.json, the component API the docs render, against the source; and every family has a summary and a catalogue page
+pnpm api:check        # docs/api/ (families and reference/functions.json) against the source; every family has a summary and a page; every export is documented
 pnpm records:check    # the design records: token copies byte-identical, no unkeyed attribute write
 pnpm proof            # packs the four packages and builds strangers' applications from the tarballs, a React one and a framework-free one among them
 pnpm numbers:check    # the counted figures in this file and the spec, against the generated sources

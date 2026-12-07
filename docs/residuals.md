@@ -425,6 +425,11 @@ compiled components in its `dist` (`engineDefault` and `chainDefault`).
   free of the bivariance wrapper and of indexed access.
 - **An engine prop has no description, on purpose.** Its library's wording is not this package's
   to print, and an empty description of a non-brix prop is not counted as missing.
+- **The reference names the engines' packages as a prop's or event's `source`, by decision.** The
+  owner decided on 2026-12-07 that `reka-ui` and `radix-ui` stay in the data and on the docs site,
+  so a reader can see which props come from the engine and which are brix's own. In practice
+  nothing is removed or renamed in the data, and an engine release can change what the reference
+  shows without a brix change.
 
 **The events.**
 
@@ -436,59 +441,59 @@ compiled components in its `dist` (`engineDefault` and `chainDefault`).
   today and no suite case covers it. **Repair:** an allowlist of the engine packages that
   already set a prop's `source`, or a refusal of the workspace scope.
 
-**`domTarget` is `null` for every component.** The element that takes fallthrough attributes is
-read from a `@domTarget <element>` tag in a component's docblock, and no component carries the
-tag, so the reference never says where `class` or `id` land. Deriving it from the template or
-the render function was not attempted. **Repair:** the tag on each component, or a derivation
-from the root element, which differs per package.
+**`domTarget` is dropped by decision.** The owner decided on 2026-12-07 that the reference does
+not say which element takes the attributes a consumer passes. The generator still reads a
+`@domTarget <element>` tag, and no component carries it, so `domTarget` stays in the data as
+`null` and nothing renders it; the docs' line about it is gone. Adding the tag to a component
+would bring nothing, because nothing uses the value.
 
-**Exports that belong to no family file are not in the reference.** The generator documents a
-name only when it resolves to a file under `src/components/<family>/`. What the barrels export
-from outside that tree has no family and so no entry:
+**Exported functions have a reference now.** `scripts/reference-api.mjs` is called by
+`scripts/component-api.mjs`: `pnpm api` also writes `docs/api/reference/functions.json`, and
+`pnpm api:check` fails on a stale file, on an entry with no description, and on a runtime export
+of a barrel or a subpath door that neither the family files nor the functions file documents.
+The file covers the label provider and its hook, `useToasts`, the update check, the session
+monitor, `cn` and the value exports of the families (recipes, constants, helper functions) of
+both component packages. What is still open there:
 
-- the label provider and its hook (`provideUiLabels` and `useUiLabels` in Vue,
-  `UiLabelsProvider` and `useUiLabels` in React), from `labels`;
-- `useToasts`, from `toasts`;
-- the update check (`createUpdateCheck`, `UPDATE_POLL_MS` and the types `UpdateCheck` and `UpdateCheckOptions`), from
-  `lib/updateCheck`, although the `update-notice` page names `createUpdateCheck` in prose;
-- the session monitor (`createSessionMonitor`, the format functions, the timing constants, and
-  the types; in React also `useSessionMonitor` and `SessionState`), from `lib/sessionMonitor` or
-  `sessionMonitor`, although the `session` page documents the two components that take one;
-- `cn`, from `lib/cn`.
+- **Core's own exports are not in it.** `@noix-dev/brix-core`'s barrel is not walked; a name core
+  exports reaches the reference only when a component package re-exports it from a barrel or a
+  door.
+- **Six exported names may not belong in the public API, and the owner decides.**
+  `TOAST_HOST_ATTRIBUTE`, `edgeTakesWidth`, `DIALOG_EDGES`, `textLimitFieldClass`, `DIALOG_SIZES`
+  and `DEFAULT_DIALOG_SIZE` are documented in the functions data as they stand. **Repair:** for
+  each, either keep it and its entry, or take it out of the barrel and regenerate.
+- **Limits of the reading, parked.** A helper that shared a recorded component's name would be
+  skipped. A name exported by both the barrel and a door would be listed twice. A `class` export
+  would be classed a constant. A signature longer than 160 characters is recorded as `null`. A
+  description is the first paragraph of the docblock as written, which is several sentences long
+  in about eighteen entries.
+- **The docs-gap check was re-read and is right.** `docsGaps` walks the catalogue's syntax tree
+  already and counts only the shipped entries of the component groups; nothing was changed.
 
-In addition, a value export of a family that is not a component (a `cva` recipe, a constant, a
-helper function such as `nextSort`) is not in schema 1, and a type is listed by name only. The
-consumer reference for all of these is `docs/usage.md`. **Repair:** a second kind of entry in
-the schema, `functions` and `constants`, with a family of their own for each of the modules above;
-a schema change with an owner on the docs side too.
+**Usage examples are the next project.** The reference has tables only: props, events, slots,
+models, exposed members, imports and peers, and now functions. A page has no example, and no
+source carries one to generate it from. The owner decided on 2026-12-07 that examples are the
+next project, with a spec of its own; the shape (an example per family, kept next to its suite so
+a suite can compile it, written in the demo world) is for that spec to settle.
 
-**Usage examples are the second wave.** The reference has tables only: props, events, slots,
-models, exposed members, imports and peers. A page has no example, and no source carries one to
-generate it from. **Repair:** an example per family, kept in the family's directory next to its
-suite so that a suite can compile it, written in the demo world.
+**The sync into the docs repository is a manual step, by decision.** `npm run brix:sync` in
+noix-docs copies the files, and `npm run brix:sync -- --check` says whether the copy is current.
+The owner decided on 2026-12-07 that the docs are checked against this repository by hand: no CI
+job, and no token for a cross-repository read. `pnpm api:check` here compares the data with the
+source, not with the docs repository; what it holds on that side is the shape the sync accepts,
+since it fails on a family with no summary or no page in a component group of the playground
+catalogue, the two states the sync refuses before copying anything. A change to a component's API
+that regenerates `docs/api/` therefore leaves the published reference behind until someone runs
+the sync there, and the rule in `CLAUDE.md`, "House rules", puts that step in the same slice.
 
-**The sync into the docs repository is a manual step.** `npm run brix:sync` in noix-docs copies
-the files, and `npm run brix:sync -- --check` says whether the copy is current. Nothing in this
-repository's CI runs either, and `pnpm api:check` here compares the data with the source, not
-with the docs repository. What it does hold on that side is the shape the sync accepts: it fails
-on a family with no summary or no page in a component group of the playground catalogue, the
-two states the sync refuses before copying anything. A change to a component's API that regenerates `docs/api/` therefore
-leaves the published reference behind until someone runs the sync there. The rule in
-`CLAUDE.md`, "House rules", puts that step in the same slice. **Repair:** a workflow in noix-docs
-that checks out this repository at its default branch and runs the check, which needs a token
-for the cross-repository read; that is a decision with the owner.
-
-**Going live depends on the docs being there first.** Each family page of both playgrounds links
-to `https://docs.noix.dev/brix/components/<family>/` (unless `VITE_DOCS_URL` names another
-address) as soon as the family has a file in `docs/api/`, and nothing checks that the page at
-that address exists. So a playground image that carries the links is only correct once the
-reference is live: released before the docs repository has been synced, merged and deployed,
-every link it carries answers 404. The same holds one family at a time afterwards: a new
-family's link answers 404 until the docs repository has been synced and deployed with it. The
-reverse order has a cost of its own, since docs synced and deployed ahead of a release describe
-props that no published package has yet. Which repository goes live first, and whether the sync
-follows the change or the release, is the owner's decision; until it is made, the docs go live
-first. **Repair:** the decision, written into this entry and into the House rule in `CLAUDE.md`.
+**Going live depends on the docs being there first, by decision.** Each family page of both
+playgrounds links to `https://docs.noix.dev/brix/components/<family>/` (unless `VITE_DOCS_URL`
+names another address) as soon as the family has a file in `docs/api/`, and nothing checks that
+the page at that address exists. The owner decided on 2026-12-07 that the docs go live before a
+playground image that carries the links: released before the docs repository has been synced,
+merged and deployed, every link it carries answers 404, and the same holds one family at a time
+for a new family. The cost of this order is that docs deployed ahead of a release describe props
+that no published package has yet.
 
 ## The React slice
 
@@ -1305,8 +1310,8 @@ something still to decide or to do. **Probed** means what it means in the subsec
   copies in the Vue and the React package. They now live in `packages/core/src/dataTable/` and
   both packages import them from `@noix-dev/brix-core`, re-exporting the same names from
   `./components/data-table`, so no consumer import changed. `pinned.ts` stays in each package
-  because it holds class strings, which do not leave a component package, so it is still the one
-  module of the six that exists twice.
+  because it holds class strings, which do not leave a component package, so it is the one of the data table's six pure modules that still exists twice. Five moved,
+  not six, for that reason.
 - **The data table's per-row test ids repeat across key types and tables, in both packages.** The
   expanded panels have ids of their own: `rowPanelId`
   (`packages/core/src/dataTable/panelId.ts`) builds each from the table instance's own id, a tag
