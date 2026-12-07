@@ -67,9 +67,25 @@
 
 /* The data table's reload bar: a third-width bar sweeps across its track. Declared here, with
    the `@source` above, because the class that uses it lives only inside a component and a
-   consuming application's own theme cannot be expected to carry it. */
+   consuming application's own theme cannot be expected to carry it. The toast's indeterminate
+   task bar is the same sweep and uses it too.
+
+   The toast's countdown drains its bar from full to nothing. The 6s here is a placeholder:
+   `ToastHost` sets `animation-duration` to the clock's own length and a negative
+   `animation-delay` of the time already run, inline, so the bar begins where the clock is; a
+   held clock takes the animation off and freezes the bar at an explicit width. */
 @theme {
     --animate-table-progress: table-progress 1.1s ease-in-out infinite;
+    --animate-toast-countdown: toast-countdown 6s linear forwards;
+
+    @keyframes toast-countdown {
+        from {
+            width: 100%;
+        }
+        to {
+            width: 0;
+        }
+    }
 
     @keyframes table-progress {
         from {

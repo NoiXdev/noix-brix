@@ -1,35 +1,104 @@
 <script setup lang="ts">
-import { TOAST_SUCCESS_MS, toast } from '@noix-dev/brix-core';
+import {
+    TOAST_SUCCESS_MS,
+    startToastClock,
+    toast,
+    toastClockLength,
+    type ToastClock,
+    type ToastHoldCause,
+    type ToastItem,
+} from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { useToasts } from '../../toasts';
-import { onBeforeUnmount, resolveComponent, useAttrs, watch } from 'vue';
-import { CheckIcon, XIcon } from '../icon';
+import {
+    onBeforeUnmount,
+    onMounted,
+    resolveComponent,
+    shallowReactive,
+    useAttrs,
+    useId,
+    watch,
+} from 'vue';
+import { CheckIcon, LoaderCircleIcon, XIcon } from '../icon';
 import { TOAST_HOST_ATTRIBUTE } from '../dialog/toastHost';
 import { type ClassValue, cn } from '../../lib/cn';
 
 /**
- * The one toast stack of an app, top-right, newest on top. Successes close by themselves
- * (paused while the pointer is on one or focus is inside one, so a keyboard user's link or close
- * button does not expire under them); errors stay until closed. Nothing here takes focus. The queue every
- * caller drives is `toast` from `@noix-dev/brix-core`; this is the one component that draws it.
+ * The one toast stack of an app, top-right, newest on top. A toast closes by itself when it has
+ * a clock (the rule is below), stays until closed when it has none, and nothing here takes focus.
+ * The queue every caller drives is `toast` from `@noix-dev/brix-core`; this is the one component
+ * that draws it.
  *
- * **A success that carries a link also stays until it is closed.** See `arm` for why: the
- * viewport is teleported to `body`, so the link is one of the last tab stops on the page, and a
- * six-second clock expires long before a keyboard user can reach it. Pausing on focus does not
- * help with arriving.
+ * **THE CLOCK RULE** is core's `toastClockLength`. A toast has a clock when its own `duration` is
+ * a number; or when it gave none (`undefined`), is a success, carries no link, and the host's
+ * `duration` is not `null`. A task never has one, and gets one the moment it turns into a success
+ * or an error in place, by the same rule. So by default a plain success closes after the host's
+ * `duration`, and an error and a success with a link stay until closed unless the caller gave
+ * that toast a duration. A length that is not a finite number above 0 (`Infinity`, `NaN`, `0`, a
+ * negative) is no clock, and a finite one is capped at `TOAST_CLOCK_MAX_MS` (2^31-1 ms).
  *
- * `duration` is how long a success stays, in milliseconds. `null` switches auto-dismiss off
- * (errors never had it, nor has a success with a link). It is a prop, not a constant, so a page
- * that has to *look at* a toast (the playground's contrast walk reads a page some 200 ms after
- * opening it) can keep one up.
+ * The link is the reason the default is not simply "a success". The viewport is teleported to
+ * `body`, so the link is one of the last tab stops on the page, and a six-second clock expires
+ * long before a keyboard user can reach it. Pausing on focus does not help with arriving.
+ *
+ * `duration` is how long a host-timed success stays, in milliseconds. `null` switches that
+ * default off; a toast that names its own duration keeps it either way. A change restarts the
+ * clocks it set with the new length, bar and all. It is a prop, not a
+ * constant, so a page that has to *look at* a toast (the playground's contrast walk reads a page
+ * some 200 ms after opening it) can keep one up.
+ *
+ * **THE PAUSE.** The clock is core's `startToastClock`, and it keeps its remainder: held, it
+ * stops where it is, and it runs on with
+ * what was left, never from the full term again (a visible countdown would draw that as a jump
+ * back to full). It is held while any of these holds, and runs only when none does: the pointer
+ * is on the toast; focus is inside it (a keyboard user's link or close button must not expire
+ * under them); and, while `pauseOnWindowBlur` is true (the default), the window has lost focus or
+ * the document is hidden. One set of listeners per host (`window` `blur` and `focus`, `document`
+ * `visibilitychange`), removed on unmount. Turning `pauseOnWindowBlur` off while the window holds
+ * a clock lets it run on. A held toast carries `data-paused`.
+ *
+ * **Where the window starts.** At mount only `document.visibilityState` is read: a hidden
+ * document starts away, anything else starts present, and only a `blur` makes it away after
+ * that. `document.hasFocus()` is never read, because a document that has never had focus (a page
+ * opened by a script, a browser pane, jsdom) reports `false`, and reading it would hold every
+ * clock until a `focus` event that may never come.
+ *
+ * **THE BAR.** `progress` places it, once for the host, and the toast carries the mode as
+ * `data-progress`:
+ *
+ * - `'edge'` (the default): a 3px bar along the lower edge, inside the toast's radius, on a
+ *   `bg-muted` track. The toast keeps its height, so switching the bar off changes nothing.
+ * - `'inline'`: a 4px rounded line on its own row under the message, on the same track; a
+ *   measured task's percentage sits at its end. The toast grows by that row.
+ * - `'none'`: no bar at all. The clocks run exactly as before, and a measured task's percentage
+ *   is in the message line, as it is with `'edge'`.
+ *
+ * A toast with a clock draws a countdown, `aria-hidden`, whose position is DERIVED from the
+ * clock and never left to wherever an animation happens to be. While the clock runs the fill is
+ * one CSS animation (`animate-toast-countdown`, declared in `styles.css`) of the clock's full
+ * length, with a negative `animation-delay` of the time already run, so it begins at
+ * remainder / length. While the clock is held the fill has no animation (`animation-name: none`)
+ * and an explicit `width` of remainder / length. Every start, hold, resume, restart and mode
+ * switch mounts a new fill element (keyed), because only a new element restarts an animation —
+ * and because a hidden document produces no frames, so a play-state change made while hidden
+ * need never reach the animation, while the next element after coming back is computed afresh.
+ * No timer runs per frame; the one timeout is the clock's own. Under
+ * `prefers-reduced-motion: reduce` it is not drawn (`motion-reduce:hidden`). A task draws a
+ * `role="progressbar"` named by its title (`aria-labelledby`), with `aria-valuenow` only when
+ * measured; an indeterminate one sweeps (`animate-table-progress`) and stands still, in the middle
+ * of its track, under reduced motion. The bar is never the only cue: the clock is the toast going
+ * away, the percentage is in text, and the outcome replaces the task in place.
  *
  * COLOUR. Every colour here is a role, and no `dark:` variant survives. The surface is
  * `--popover`, the role for something that floats over the page, which in dark is lighter than
  * the page, so every figure for ink in a toast is taken against the panel and not the page. The
- * tone is the 4px left edge and the glyph badge: `--success` / `--destructive` for the edge, a
- * 10% wash of the same role with its `-on-wash` ink for the badge. The three greys became
- * `--popover-foreground` (the title), `--muted-foreground` (the message and the close control) and
- * `--primary` (the link). Figures and the reasoning are in the task report for this port.
+ * tone is the 4px left edge and the glyph badge: `--success` / `--destructive` / `--primary` (a
+ * task) for the edge, a 10% wash of the same role with its `-on-wash` ink for the badge. The
+ * three greys became `--popover-foreground` (the title), `--muted-foreground` (the message and
+ * the close control) and `--primary` (the link). The countdown takes its toast's tone,
+ * `--success` on a success and `--destructive` on an error that was given a duration; a task's bar
+ * is `--primary`; all three on a `--muted` track. Every one of these pairings
+ * is an entry in `contract.json` whose `site` names this file; the figures live there.
  *
  * POSITION. `top-4 right-4`, fixed, and a consumer can move it: `<ToastHost class="top-14" />`
  * clears a top bar. The root is a `Teleport`, which takes no `class` of its own, so
@@ -53,81 +122,154 @@ import { type ClassValue, cn } from '../../lib/cn';
  * `body`, a sibling of the app root and of the dialog portals: a modal dialog `aria-hidden`s
  * everything outside itself except live regions, and an error has to be announced even then.
  *
- * Glyphs are named slots (ADR 0013): `success-icon`, `error-icon` and `close-icon`.
+ * A task's toast is a polite `status`, like a success, and its close control only hides it: the
+ * task goes on, and its outcome arrives as a new toast.
+ *
+ * A task is announced when it appears (its title) and when it turns into its outcome in place
+ * (the new title and kind), not on every `progress()` call. So a task's toast carries
+ * `aria-atomic="false"`, and its message line and its percentage, the parts that change during
+ * the run, sit in an element with `aria-live="off"`; the progressbar keeps its values for a user
+ * who moves to it. A success and an error carry neither attribute. This follows the ARIA
+ * definitions and was not checked with a screen reader.
+ *
+ * Glyphs are named slots (ADR 0013): `success-icon`, `error-icon`, `task-icon` (by default a
+ * turning circle, still under reduced motion) and `close-icon`.
  */
 defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
 
-const props = withDefaults(defineProps<{ duration?: number | null }>(), {
-    duration: TOAST_SUCCESS_MS,
-});
+const props = withDefaults(
+    defineProps<{
+        duration?: number | null;
+        progress?: 'edge' | 'inline' | 'none';
+        pauseOnWindowBlur?: boolean;
+    }>(),
+    {
+        duration: TOAST_SUCCESS_MS,
+        progress: 'edge',
+        pauseOnWindowBlur: true,
+    },
+);
 
 const toasts = useToasts();
 const labels = useUiLabels();
 // Every app registers RouterLink globally; this package must not import vue-router itself.
 const routerLink = resolveComponent('RouterLink');
+const uid = useId();
 
-const timers = new Map<number, ReturnType<typeof setTimeout>>();
-// Toasts under the pointer: the list watcher must not re-arm these when the list changes.
+const clocks = new Map<number, ToastClock>();
+/**
+ * What the template reads of a clock, taken whenever the clock starts, holds, resumes or the bar
+ * is mounted afresh: its length, whether it is held, how far it had run at that moment, and a
+ * key. A new key mounts a new fill element, which is the only way to restart its animation.
+ * Present only for a toast that has a clock.
+ */
+interface ClockView {
+    total: number;
+    held: boolean;
+    elapsed: number;
+    key: number;
+}
+const shown = shallowReactive(new Map<number, ClockView>());
+let nextKey = 1;
+// Toasts under the pointer, and toasts with focus inside them: kept here as well as in the clock,
+// so a toast that has no clock yet (a task) starts the one it turns into already held.
 const hovered = new Set<number>();
-// Toasts with focus inside them: the same pause, for a keyboard user.
 const focused = new Set<number>();
-const paused = (id: number): boolean => hovered.has(id) || focused.has(id);
+// The window's two causes, kept apart because they arrive and leave on different events.
+let blurred = false;
+let hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
 
-function disarm(id: number): void {
-    const timer = timers.get(id);
-    if (timer !== undefined) {
-        clearTimeout(timer);
-        timers.delete(id);
+const windowHolds = (): boolean => props.pauseOnWindowBlur && (blurred || hidden);
+
+function causesOf(id: number): ToastHoldCause[] {
+    const causes: ToastHoldCause[] = [];
+    if (hovered.has(id)) {
+        causes.push('pointer');
     }
+    if (focused.has(id)) {
+        causes.push('focus');
+    }
+    if (windowHolds()) {
+        causes.push('window');
+    }
+
+    return causes;
 }
 
 /**
- * A clock runs only for a success that is still in the queue, carries **no link**, and only
- * while `duration` allows.
- *
- * The link is the reason this is not simply "a success". The viewport is teleported to `body`,
- * so a toast's link and close button are the **last** tab stops on the page and nothing moves
- * focus there. The pause-on-focus above is right, but it only helps once focus has arrived, and
- * six seconds is not enough to tab the length of a page. A link nobody can reach is not an
- * offer. So a success that carries one stays until it is dismissed — which is what an error
- * already does, so it is the family's own logic rather than a new rule, and it does not depend
- * on the application remembering to pass a `duration`.
+ * Tells the template where a clock is. Without `fresh` nothing changes while the clock stays in
+ * the state it was in, so a second cause arriving on a held clock mounts nothing new.
  */
-function arm(id: number): void {
-    disarm(id);
-    const ms = props.duration;
-    if (ms === null) {
+function show(id: number, fresh = false): void {
+    const clock = clocks.get(id);
+    if (clock === undefined) {
         return;
     }
-    const item = toasts.value.find((entry) => entry.id === id);
-    if (item === undefined || item.kind !== 'success' || item.link !== null) {
+    if (!fresh && shown.get(id)?.held === clock.held) {
         return;
     }
-    timers.set(
+    shown.set(id, {
+        total: clock.total,
+        held: clock.held,
+        elapsed: clock.elapsed(),
+        key: nextKey++,
+    });
+}
+
+function hold(id: number, cause: ToastHoldCause, on: boolean): void {
+    const clock = clocks.get(id);
+    if (clock === undefined) {
+        return;
+    }
+    if (on) {
+        clock.hold(cause);
+    } else {
+        clock.release(cause);
+    }
+    show(id);
+}
+
+function applyWindow(): void {
+    for (const id of [...clocks.keys()]) {
+        hold(id, 'window', windowHolds());
+    }
+}
+
+function drop(id: number): void {
+    clocks.get(id)?.stop();
+    clocks.delete(id);
+    shown.delete(id);
+}
+
+function start(id: number, ms: number): void {
+    clocks.set(
         id,
-        setTimeout(() => {
-            timers.delete(id);
-            toast.dismiss(id);
-        }, ms),
+        startToastClock(
+            ms,
+            () => {
+                drop(id);
+                toast.dismiss(id);
+            },
+            causesOf(id),
+        ),
     );
+    show(id, true);
 }
 
 function enter(id: number): void {
     hovered.add(id);
-    disarm(id);
+    hold(id, 'pointer', true);
 }
 
 function leave(id: number): void {
     hovered.delete(id);
-    if (!paused(id)) {
-        arm(id);
-    }
+    hold(id, 'pointer', false);
 }
 
 function focusIn(id: number): void {
     focused.add(id);
-    disarm(id);
+    hold(id, 'focus', true);
 }
 
 /**
@@ -141,8 +283,8 @@ function focusIn(id: number): void {
  * focusin  target=close        related=slot-button
  * ```
  *
- * The two events land in the same task. Without the guard the `focusout` arms a timer and the
- * `focusin` a line later calls `disarm`, so no time passes between them and the toast's life is
+ * The two events land in the same task. Without the guard the `focusout` runs the clock and the
+ * `focusin` a line later holds it again, so no time passes between them and the toast's life is
  * identical either way — a link-free success with a focusable `success-icon` slot, two controls
  * and real `.focus()` moves stays up for `TOAST_SUCCESS_MS * 3` with the guard **and** with it
  * deleted. A case written against that sequence is a case that cannot fail, and this suite had
@@ -159,16 +301,15 @@ function focusOut(id: number, event: FocusEvent): void {
         return;
     }
     focused.delete(id);
-    if (!paused(id)) {
-        arm(id);
-    }
+    hold(id, 'focus', false);
 }
 
 function sync(): void {
-    const live = new Set(toasts.value.map((item) => item.id));
-    for (const id of [...timers.keys()]) {
-        if (!live.has(id)) {
-            disarm(id);
+    const live = new Map(toasts.value.map((item) => [item.id, item]));
+    for (const [id, clock] of [...clocks]) {
+        const item = live.get(id);
+        if (item === undefined || toastClockLength(item, props.duration) !== clock.total) {
+            drop(id);
         }
     }
     for (const id of [...hovered, ...focused]) {
@@ -178,29 +319,95 @@ function sync(): void {
         }
     }
     for (const item of toasts.value) {
-        if (item.kind === 'success' && !timers.has(item.id) && !paused(item.id)) {
-            arm(item.id);
+        const ms = toastClockLength(item, props.duration);
+        if (ms !== null && !clocks.has(item.id)) {
+            start(item.id, ms);
         }
     }
 }
 
 watch(toasts, sync, { immediate: true });
-// A clock already running was set with the old duration; every one starts over with the new.
+// A clock the host's duration set was set with the old value; each of those starts over with the
+// new one, and so does its bar. A toast that named its own duration keeps its clock.
 watch(
     () => props.duration,
     () => {
-        for (const id of [...timers.keys()]) {
-            disarm(id);
+        for (const item of toasts.value) {
+            if (item.duration === undefined) {
+                drop(item.id);
+            }
         }
         sync();
     },
 );
+watch(() => props.pauseOnWindowBlur, applyWindow);
+// A bar mounted by a mode switch starts where its clock is now, not where it was last shown.
+watch(
+    () => props.progress,
+    () => {
+        for (const id of [...clocks.keys()]) {
+            show(id, true);
+        }
+    },
+);
+
+// The handlers apply at once rather than through a watcher, so a clock is held in the same task
+// the window went away in.
+function onWindowBlur(): void {
+    blurred = true;
+    applyWindow();
+}
+
+function onWindowFocus(): void {
+    blurred = false;
+    applyWindow();
+}
+
+function onVisibility(): void {
+    hidden = document.visibilityState === 'hidden';
+    applyWindow();
+}
+
+onMounted(() => {
+    window.addEventListener('blur', onWindowBlur);
+    window.addEventListener('focus', onWindowFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+});
 
 onBeforeUnmount(() => {
-    for (const id of [...timers.keys()]) {
-        disarm(id);
+    window.removeEventListener('blur', onWindowBlur);
+    window.removeEventListener('focus', onWindowFocus);
+    document.removeEventListener('visibilitychange', onVisibility);
+    for (const id of [...clocks.keys()]) {
+        drop(id);
     }
 });
+
+const titleId = (id: number): string => `${uid}-toast-${id}-title`;
+/** A task's measured progress as a whole percentage, or `null` while it is indeterminate. */
+const percent = (item: ToastItem): number | null =>
+    item.kind === 'task' && item.progress !== null ? Math.round(item.progress * 100) : null;
+const countdown = (item: ToastItem): boolean => props.progress !== 'none' && shown.has(item.id);
+/**
+ * The fill's inline style. Running: the full length, started `elapsed` ms in, so it begins at
+ * remainder / length. Held: no animation, frozen at remainder / length.
+ */
+function countdownStyle(id: number): Record<string, string> {
+    const clock = shown.get(id);
+    if (clock === undefined) {
+        return {};
+    }
+
+    return clock.held
+        ? {
+              animationName: 'none',
+              width: `${((clock.total - clock.elapsed) / clock.total) * 100}%`,
+          }
+        : {
+              animationDuration: `${clock.total}ms`,
+              animationDelay: `${-clock.elapsed}ms`,
+          };
+}
 </script>
 
 <template>
@@ -222,14 +429,23 @@ onBeforeUnmount(() => {
                 :key="item.id"
                 :data-testid="`toast-${item.kind}`"
                 :data-toast-id="item.id"
+                :data-progress="progress"
+                :data-paused="shown.get(item.id)?.held ? '' : undefined"
                 :role="item.kind === 'error' ? 'alert' : 'status'"
                 :aria-live="item.kind === 'error' ? 'assertive' : 'polite'"
-                class="border-border bg-popover text-popover-foreground pointer-events-auto flex gap-2.5 rounded-xl border border-l-4 px-3 py-2.5 text-[12.5px] shadow-2xl"
-                :class="item.kind === 'error' ? 'border-l-destructive' : 'border-l-success'"
-                @mouseenter="item.kind === 'success' && enter(item.id)"
-                @mouseleave="item.kind === 'success' && leave(item.id)"
-                @focusin="item.kind === 'success' && focusIn(item.id)"
-                @focusout="item.kind === 'success' && focusOut(item.id, $event)"
+                :aria-atomic="item.kind === 'task' ? 'false' : undefined"
+                class="border-border bg-popover text-popover-foreground pointer-events-auto relative flex gap-2.5 overflow-hidden rounded-xl border border-l-4 px-3 py-2.5 text-[12.5px] shadow-2xl"
+                :class="
+                    item.kind === 'error'
+                        ? 'border-l-destructive'
+                        : item.kind === 'task'
+                          ? 'border-l-primary'
+                          : 'border-l-success'
+                "
+                @mouseenter="enter(item.id)"
+                @mouseleave="leave(item.id)"
+                @focusin="focusIn(item.id)"
+                @focusout="focusOut(item.id, $event)"
             >
                 <span
                     aria-hidden="true"
@@ -237,22 +453,96 @@ onBeforeUnmount(() => {
                     :class="
                         item.kind === 'error'
                             ? 'bg-destructive/10 text-destructive-on-wash'
-                            : 'bg-success/10 text-success-on-wash'
+                            : item.kind === 'task'
+                              ? 'bg-primary/10 text-primary-on-wash'
+                              : 'bg-success/10 text-success-on-wash'
                     "
                 >
                     <slot v-if="item.kind === 'error'" name="error-icon">!</slot>
+                    <slot v-else-if="item.kind === 'task'" name="task-icon"
+                        ><LoaderCircleIcon
+                            class="size-3 animate-spin motion-reduce:animate-none"
+                            stroke-width="3"
+                    /></slot>
                     <slot v-else name="success-icon"
                         ><CheckIcon class="size-3" stroke-width="3"
                     /></slot>
                 </span>
                 <div class="min-w-0 flex-1">
-                    <b data-testid="toast-title" class="block font-semibold">{{ item.title }}</b>
-                    <span
-                        v-if="item.kind === 'error' || item.message"
-                        data-testid="toast-message"
-                        class="text-muted-foreground block text-xs"
-                        >{{ item.message ?? labels.writeError }}</span
+                    <b
+                        :id="titleId(item.id)"
+                        data-testid="toast-title"
+                        class="block font-semibold"
+                        >{{ item.title }}</b
                     >
+                    <span
+                        v-if="
+                            item.kind === 'error' ||
+                            item.message ||
+                            (percent(item) !== null && progress !== 'inline')
+                        "
+                        data-testid="toast-message"
+                        :aria-live="item.kind === 'task' ? 'off' : undefined"
+                        class="text-muted-foreground block text-xs"
+                        >{{
+                            item.kind === 'error'
+                                ? (item.message ?? labels.writeError)
+                                : item.message
+                        }}<template v-if="percent(item) !== null && progress !== 'inline'"
+                            >{{ item.message ? ' ' : ''
+                            }}<span data-testid="toast-percent" class="font-semibold tabular-nums"
+                                >{{ percent(item) }}%</span
+                            ></template
+                        ></span
+                    >
+                    <div
+                        v-if="progress === 'inline' && item.kind === 'task'"
+                        class="mt-1.5 flex items-center gap-2"
+                    >
+                        <span
+                            data-slot="toast-progress"
+                            role="progressbar"
+                            :aria-labelledby="titleId(item.id)"
+                            aria-valuemin="0"
+                            aria-valuemax="100"
+                            :aria-valuenow="percent(item) ?? undefined"
+                            class="bg-muted relative h-1 flex-1 overflow-hidden rounded-full"
+                        >
+                            <span
+                                v-if="item.progress === null"
+                                class="bg-primary animate-table-progress absolute inset-y-0 left-0 w-1/3 rounded-full motion-reduce:translate-x-full motion-reduce:animate-none"
+                            />
+                            <span
+                                v-else
+                                class="bg-primary block h-full rounded-full"
+                                :style="{ width: `${percent(item)}%` }"
+                            />
+                        </span>
+                        <span
+                            v-if="percent(item) !== null"
+                            data-testid="toast-percent"
+                            aria-live="off"
+                            class="text-muted-foreground text-xs font-semibold tabular-nums"
+                            >{{ percent(item) }}%</span
+                        >
+                    </div>
+                    <div
+                        v-else-if="progress === 'inline' && countdown(item)"
+                        class="mt-1.5 flex items-center gap-2 motion-reduce:hidden"
+                    >
+                        <span
+                            data-slot="toast-progress"
+                            aria-hidden="true"
+                            class="bg-muted relative h-1 flex-1 overflow-hidden rounded-full motion-reduce:hidden"
+                        >
+                            <span
+                                :key="shown.get(item.id)?.key"
+                                class="animate-toast-countdown block h-full rounded-full"
+                                :class="item.kind === 'error' ? 'bg-destructive' : 'bg-success'"
+                                :style="countdownStyle(item.id)"
+                            />
+                        </span>
+                    </div>
                     <component
                         :is="routerLink"
                         v-if="item.link"
@@ -272,6 +562,39 @@ onBeforeUnmount(() => {
                 >
                     <slot name="close-icon"><XIcon class="size-3.5" /></slot>
                 </button>
+                <span
+                    v-if="progress === 'edge' && item.kind === 'task'"
+                    data-slot="toast-progress"
+                    role="progressbar"
+                    :aria-labelledby="titleId(item.id)"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    :aria-valuenow="percent(item) ?? undefined"
+                    class="bg-muted absolute inset-x-0 bottom-0 h-[3px] overflow-hidden"
+                >
+                    <span
+                        v-if="item.progress === null"
+                        class="bg-primary animate-table-progress absolute inset-y-0 left-0 w-1/3 motion-reduce:translate-x-full motion-reduce:animate-none"
+                    />
+                    <span
+                        v-else
+                        class="bg-primary block h-full"
+                        :style="{ width: `${percent(item)}%` }"
+                    />
+                </span>
+                <span
+                    v-else-if="progress === 'edge' && countdown(item)"
+                    data-slot="toast-progress"
+                    aria-hidden="true"
+                    class="bg-muted absolute inset-x-0 bottom-0 h-[3px] motion-reduce:hidden"
+                >
+                    <span
+                        :key="shown.get(item.id)?.key"
+                        class="animate-toast-countdown block h-full"
+                        :class="item.kind === 'error' ? 'bg-destructive' : 'bg-success'"
+                        :style="countdownStyle(item.id)"
+                    />
+                </span>
             </div>
         </div>
     </Teleport>

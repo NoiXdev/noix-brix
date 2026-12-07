@@ -23,6 +23,7 @@ export { default as ItalicIcon } from './ItalicIcon.vue';
 export { default as LinkIcon } from './LinkIcon.vue';
 export { default as ListIcon } from './ListIcon.vue';
 export { default as ListOrderedIcon } from './ListOrderedIcon.vue';
+export { default as LoaderCircleIcon } from './LoaderCircleIcon.vue';
 export { default as PenLineIcon } from './PenLineIcon.vue';
 export { default as PlusIcon } from './PlusIcon.vue';
 export { default as RotateCcwIcon } from './RotateCcwIcon.vue';

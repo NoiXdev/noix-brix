@@ -16,6 +16,7 @@ import { ItalicIcon } from './ItalicIcon';
 import { LinkIcon } from './LinkIcon';
 import { ListIcon } from './ListIcon';
 import { ListOrderedIcon } from './ListOrderedIcon';
+import { LoaderCircleIcon } from './LoaderCircleIcon';
 import { PenLineIcon } from './PenLineIcon';
 import { PlusIcon } from './PlusIcon';
 import { RotateCcwIcon } from './RotateCcwIcon';
@@ -46,6 +47,7 @@ const ICONS = [
     ['LinkIcon', LinkIcon],
     ['ListIcon', ListIcon],
     ['ListOrderedIcon', ListOrderedIcon],
+    ['LoaderCircleIcon', LoaderCircleIcon],
     ['PenLineIcon', PenLineIcon],
     ['PlusIcon', PlusIcon],
     ['RotateCcwIcon', RotateCcwIcon],

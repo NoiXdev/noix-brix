@@ -15,6 +15,20 @@ const RouterLinkStub = defineComponent({
     },
 });
 
+/**
+ * Draws the teleport's content in place, and keeps it. The stub test-utils ships for `teleport`
+ * mounts its content afresh on every render of the host, so an element held across a pause (the
+ * close button that has focus, the countdown bar whose animation must not restart) is detached
+ * from the document by the first re-render. A real `Teleport` keeps its children (probed: the
+ * toast's element survives a hover with the real one and not with that stub).
+ */
+const TeleportInPlace = defineComponent({
+    name: 'TeleportInPlace',
+    setup(_props, { slots }) {
+        return () => h('div', slots.default?.());
+    },
+});
+
 const mounted: VueWrapper[] = [];
 
 /**
@@ -36,7 +50,7 @@ function mountHost(
         attrs: options.attrs,
         global: {
             components: { RouterLink: RouterLinkStub },
-            stubs: options.teleport === true ? {} : { teleport: true },
+            stubs: options.teleport === true ? {} : { teleport: TeleportInPlace },
         },
     });
     mounted.push(wrapper);
@@ -203,7 +217,10 @@ describe('ToastHost', () => {
         expect(titles(wrapper)).toEqual([]);
     });
 
-    it('pauses while hovered and gets its full time back afterwards', async () => {
+    // The clock keeps its remainder. It used to restart from the full term on leaving, which a
+    // visible countdown would draw as a jump back to full; the second assertion is the one that
+    // fails if the restart comes back.
+    it('pauses while hovered and runs on with the time it had left', async () => {
         const wrapper = mountHost();
         toast.success('Job saved');
         await nextTick();
@@ -217,7 +234,7 @@ describe('ToastHost', () => {
         expect(wrapper.find('[data-testid="toast-success"]').exists()).toBe(true);
 
         await item.trigger('mouseleave');
-        vi.advanceTimersByTime(TOAST_SUCCESS_MS - 1);
+        vi.advanceTimersByTime(999);
         await nextTick();
         expect(wrapper.find('[data-testid="toast-success"]').exists()).toBe(true);
 
@@ -244,7 +261,7 @@ describe('ToastHost', () => {
         await nextTick();
         expect(titles(wrapper)).toContain('A');
 
-        // Leaving gives A its full time back.
+        // A was hovered before any of its time ran, so leaving gives it the whole term.
         await hovered.trigger('mouseleave');
         vi.advanceTimersByTime(TOAST_SUCCESS_MS);
         await nextTick();
@@ -255,10 +272,11 @@ describe('ToastHost', () => {
         // A success with **no** link, because a success that carries one is never armed at all
         // (the case below). Its close button is the only focusable thing in it, and it is the
         // last tab stop on the page, which is the whole reason the pause exists.
-        it('keeps a success up while focus is inside it, and gives the full time back after', async () => {
+        it('keeps a success up while focus is inside it, and runs on with what was left', async () => {
             const wrapper = mountHost();
             toast.success('Job saved');
             await nextTick();
+            vi.advanceTimersByTime(2_000);
             const close = wrapper.get<HTMLElement>('[data-testid="toast-close"]');
             close.element.focus();
             await nextTick();
@@ -270,7 +288,7 @@ describe('ToastHost', () => {
 
             close.element.blur();
             await nextTick();
-            vi.advanceTimersByTime(TOAST_SUCCESS_MS - 1);
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS - 2_000 - 1);
             await nextTick();
             expect(titles(wrapper)).toEqual(['Job saved']);
             vi.advanceTimersByTime(1);
@@ -586,11 +604,15 @@ describe('ToastHost', () => {
         // either a hue that no theme can recolour or a role restated by hand (CLAUDE.md, §3 and §5a).
         it('names roles only, with no fixed palette and no dark variant', async () => {
             const wrapper = mountHost();
-            toast.success('Job saved', { to: '/jobs/7' });
+            toast.success('Job saved', { to: '/jobs/7' }, { duration: 6_000 });
             toast.error('Saving failed');
+            toast.task('Truing 8 wheels').progress(0.5);
             await nextTick();
 
             const html = wrapper.html();
+            expect(html).toContain('border-l-primary');
+            expect(html).toContain('text-primary-on-wash');
+            expect(html).toContain('animate-toast-countdown');
             expect(html).not.toMatch(/dark:/);
             expect(html).not.toMatch(
                 /\b(?:bg|text|border|ring|border-l)-(?:white|black|gray|red|emerald|teal)\b/,
@@ -619,6 +641,664 @@ describe('ToastHost', () => {
                     expect(classes, `${selector} ${cls}`).toContain(cls);
                 }
             }
+        });
+    });
+
+    describe('the clock rule', () => {
+        it('gives an error a clock when that toast names a duration', async () => {
+            const wrapper = mountHost();
+            toast.error('Parts order failed', null, { duration: 3_000 });
+            await nextTick();
+            expect(
+                wrapper.find('[data-testid="toast-error"] [data-slot="toast-progress"]').exists(),
+            ).toBe(true);
+
+            vi.advanceTimersByTime(2_999);
+            await nextTick();
+            expect(titles(wrapper)).toEqual(['Parts order failed']);
+            vi.advanceTimersByTime(1);
+            await nextTick();
+            expect(titles(wrapper)).toEqual([]);
+        });
+
+        it('gives a success with a link a clock only when that toast names a duration', async () => {
+            const wrapper = mountHost();
+            toast.success('Job 4417 saved', { to: '/jobs/4417' }, { duration: 2_000 });
+            toast.success('Job 4418 saved', { to: '/jobs/4418' });
+            await nextTick();
+
+            vi.advanceTimersByTime(2_000);
+            await nextTick();
+            expect(titles(wrapper)).toEqual(['Job 4418 saved']);
+            // The one without a duration of its own has no clock and no bar.
+            expect(wrapper.find('[data-slot="toast-progress"]').exists()).toBe(false);
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS * 10);
+            await nextTick();
+            expect(titles(wrapper)).toEqual(['Job 4418 saved']);
+        });
+
+        it('lets a toast keep its own duration when the host has none', async () => {
+            const wrapper = mountHost({ props: { duration: null } });
+            toast.success('Wheel trued', null, { duration: 1_000 });
+            toast.success('Chain fitted');
+            await nextTick();
+
+            vi.advanceTimersByTime(1_000);
+            await nextTick();
+            expect(titles(wrapper)).toEqual(['Chain fitted']);
+        });
+
+        it('lets a toast switch its clock off with a null duration', async () => {
+            const wrapper = mountHost();
+            toast.success('Wheel trued', null, { duration: null });
+            await nextTick();
+
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS * 10);
+            await nextTick();
+            expect(titles(wrapper)).toEqual(['Wheel trued']);
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
+        it('never gives a task a clock, and starts one when it turns into a success in place', async () => {
+            const wrapper = mountHost();
+            const task = toast.task('Truing 8 wheels');
+            await nextTick();
+            const id = useId(wrapper, 'Truing 8 wheels');
+
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS * 10);
+            await nextTick();
+            expect(vi.getTimerCount()).toBe(0);
+            expect(wrapper.find('[data-testid="toast-task"]').exists()).toBe(true);
+
+            task.success('Wheels trued');
+            await nextTick();
+            // The same entry, now a success, with a clock of the full term.
+            expect(useId(wrapper, 'Wheels trued')).toBe(id);
+            expect(vi.getTimerCount()).toBe(1);
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS - 1);
+            await nextTick();
+            expect(titles(wrapper)).toEqual(['Wheels trued']);
+            vi.advanceTimersByTime(1);
+            await nextTick();
+            expect(titles(wrapper)).toEqual([]);
+        });
+
+        it('holds the new clock of a task that turns into a success under the pointer', async () => {
+            const wrapper = mountHost();
+            const task = toast.task('Truing 8 wheels');
+            await nextTick();
+            await wrapper.get('[data-testid="toast-task"]').trigger('mouseenter');
+
+            task.success('Wheels trued');
+            await nextTick();
+            const item = wrapper.get('[data-testid="toast-success"]');
+            expect(item.attributes('data-paused')).toBe('');
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS * 2);
+            await nextTick();
+            expect(titles(wrapper)).toEqual(['Wheels trued']);
+
+            await item.trigger('mouseleave');
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS);
+            await nextTick();
+            expect(titles(wrapper)).toEqual([]);
+        });
+    });
+
+    describe('the window pause', () => {
+        const blurWindow = () => window.dispatchEvent(new Event('blur'));
+        const focusWindow = () => window.dispatchEvent(new Event('focus'));
+
+        it('holds a clock while the window is away and runs on with what was left', async () => {
+            const wrapper = mountHost();
+            toast.success('Job saved');
+            await nextTick();
+            vi.advanceTimersByTime(2_000);
+
+            blurWindow();
+            await nextTick();
+            expect(wrapper.get('[data-testid="toast-success"]').attributes('data-paused')).toBe('');
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS * 5);
+            await nextTick();
+            expect(titles(wrapper)).toEqual(['Job saved']);
+
+            focusWindow();
+            await nextTick();
+            expect(
+                wrapper.get('[data-testid="toast-success"]').attributes('data-paused'),
+            ).toBeUndefined();
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS - 2_000 - 1);
+            await nextTick();
+            expect(titles(wrapper)).toEqual(['Job saved']);
+            vi.advanceTimersByTime(1);
+            await nextTick();
+            expect(titles(wrapper)).toEqual([]);
+        });
+
+        it('holds a clock while the document is hidden', async () => {
+            const visibility = vi.spyOn(document, 'visibilityState', 'get');
+            const wrapper = mountHost();
+            toast.success('Job saved');
+            await nextTick();
+
+            visibility.mockReturnValue('hidden');
+            document.dispatchEvent(new Event('visibilitychange'));
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS * 5);
+            await nextTick();
+            expect(titles(wrapper)).toEqual(['Job saved']);
+
+            visibility.mockReturnValue('visible');
+            document.dispatchEvent(new Event('visibilitychange'));
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS);
+            await nextTick();
+            expect(titles(wrapper)).toEqual([]);
+        });
+
+        // Review Focus 2. Two causes hold one clock; taking either away alone is not enough, and
+        // when the last goes the clock has the remainder it had when the first arrived.
+        it('runs on only when both pointer and window are gone, with the remainder it had', async () => {
+            const wrapper = mountHost();
+            toast.success('Job saved');
+            await nextTick();
+            const item = wrapper.get('[data-testid="toast-success"]');
+            vi.advanceTimersByTime(1_000);
+
+            await item.trigger('mouseenter');
+            vi.advanceTimersByTime(1_000);
+            blurWindow();
+            vi.advanceTimersByTime(1_000);
+
+            // The pointer leaves first: the window still holds it.
+            await item.trigger('mouseleave');
+            expect(item.attributes('data-paused')).toBe('');
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS * 3);
+            await nextTick();
+            expect(titles(wrapper)).toEqual(['Job saved']);
+
+            // Back to the window with the pointer on it again: still held.
+            await item.trigger('mouseenter');
+            focusWindow();
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS * 3);
+            await nextTick();
+            expect(titles(wrapper)).toEqual(['Job saved']);
+
+            await item.trigger('mouseleave');
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS - 1_000 - 1);
+            await nextTick();
+            expect(titles(wrapper)).toEqual(['Job saved']);
+            vi.advanceTimersByTime(1);
+            await nextTick();
+            expect(titles(wrapper)).toEqual([]);
+        });
+
+        it('ignores the window when pauseOnWindowBlur is false', async () => {
+            const wrapper = mountHost({ props: { pauseOnWindowBlur: false } });
+            toast.success('Job saved');
+            await nextTick();
+
+            blurWindow();
+            await nextTick();
+            expect(
+                wrapper.get('[data-testid="toast-success"]').attributes('data-paused'),
+            ).toBeUndefined();
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS);
+            await nextTick();
+            expect(titles(wrapper)).toEqual([]);
+        });
+
+        it('runs a clock on when pauseOnWindowBlur turns false while the window holds it', async () => {
+            const wrapper = mountHost();
+            toast.success('Job saved');
+            await nextTick();
+            vi.advanceTimersByTime(4_000);
+            blurWindow();
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS * 3);
+
+            await wrapper.setProps({ pauseOnWindowBlur: false });
+            vi.advanceTimersByTime(1_999);
+            await nextTick();
+            expect(titles(wrapper)).toEqual(['Job saved']);
+            vi.advanceTimersByTime(1);
+            await nextTick();
+            expect(titles(wrapper)).toEqual([]);
+        });
+
+        // The rule the docblock states: at mount only `visibilityState` is read. jsdom's
+        // `document.hasFocus()` is false (as is a browser pane's, or a page opened by a script),
+        // and reading it would freeze every clock until a focus event that may never come.
+        it('starts present when the document has never had focus, and away when it is hidden', async () => {
+            vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+            const present = mountHost();
+            toast.success('Job saved');
+            await nextTick();
+            expect(
+                present.get('[data-testid="toast-success"]').attributes('data-paused'),
+            ).toBeUndefined();
+            present.unmount();
+            mounted.splice(mounted.indexOf(present), 1);
+            toast.clear();
+
+            vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+            const hidden = mountHost();
+            toast.success('Job saved');
+            await nextTick();
+            expect(hidden.get('[data-testid="toast-success"]').attributes('data-paused')).toBe('');
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS * 3);
+            await nextTick();
+            expect(titles(hidden)).toEqual(['Job saved']);
+        });
+
+        it('listens once per host and stops listening when it unmounts', async () => {
+            const windowAdd = vi.spyOn(window, 'addEventListener');
+            const windowRemove = vi.spyOn(window, 'removeEventListener');
+            const documentAdd = vi.spyOn(document, 'addEventListener');
+            const documentRemove = vi.spyOn(document, 'removeEventListener');
+            const named = (spy: typeof windowAdd, names: string[]) =>
+                spy.mock.calls.filter(([type]) => names.includes(type));
+
+            const wrapper = mountHost();
+            expect(named(windowAdd, ['blur', 'focus'])).toHaveLength(2);
+            expect(named(documentAdd, ['visibilitychange'])).toHaveLength(1);
+
+            wrapper.unmount();
+            mounted.splice(mounted.indexOf(wrapper), 1);
+            expect(named(windowRemove, ['blur', 'focus']).map(([, fn]) => fn)).toEqual(
+                named(windowAdd, ['blur', 'focus']).map(([, fn]) => fn),
+            );
+            expect(named(documentRemove, ['visibilitychange'])).toHaveLength(1);
+        });
+    });
+
+    describe('the countdown bar', () => {
+        const bar = (wrapper: VueWrapper) =>
+            wrapper.get<HTMLElement>('[data-testid="toast-success"] [data-slot="toast-progress"]');
+        const fill = (wrapper: VueWrapper) => bar(wrapper).get<HTMLElement>('span');
+
+        /** A running fill: a fresh animation of the full length, started `elapsed` ms in. */
+        const runningFrom = (el: HTMLElement, total: number, elapsed: number) => {
+            expect(el.style.animationDuration).toBe(`${total}ms`);
+            expect(el.style.animationDelay).toBe(`${-elapsed}ms`);
+            expect(el.style.animationName).toBe('');
+            expect(el.style.width).toBe('');
+        };
+        /** A held fill: no animation, frozen at the remainder's share of the length. */
+        const heldAt = (el: HTMLElement, total: number, remaining: number) => {
+            expect(el.style.animationName).toBe('none');
+            expect(el.style.width).toBe(`${(remaining / total) * 100}%`);
+        };
+
+        it('is one CSS animation the length of the clock, hidden from assistive technology', async () => {
+            const wrapper = mountHost({ props: { duration: 4_000 } });
+            toast.success('Job saved');
+            await nextTick();
+
+            expect(bar(wrapper).attributes('aria-hidden')).toBe('true');
+            expect(bar(wrapper).attributes('role')).toBeUndefined();
+            expect(bar(wrapper).classes()).toContain('motion-reduce:hidden');
+            expect(fill(wrapper).classes()).toEqual(
+                expect.arrayContaining(['bg-success', 'animate-toast-countdown']),
+            );
+            runningFrom(fill(wrapper).element, 4_000, 0);
+            // No timer runs per frame: the clock's one timeout is the only one.
+            expect(vi.getTimerCount()).toBe(1);
+        });
+
+        it('freezes at the remainder while held, and starts a fresh animation from there after', async () => {
+            const wrapper = mountHost();
+            toast.success('Job saved');
+            await nextTick();
+            const first = fill(wrapper).element;
+            const item = wrapper.get('[data-testid="toast-success"]');
+            vi.advanceTimersByTime(1_500);
+
+            await item.trigger('mouseenter');
+            expect(item.attributes('data-paused')).toBe('');
+            heldAt(fill(wrapper).element, TOAST_SUCCESS_MS, TOAST_SUCCESS_MS - 1_500);
+
+            vi.advanceTimersByTime(60_000);
+            await item.trigger('mouseleave');
+            expect(item.attributes('data-paused')).toBeUndefined();
+            runningFrom(fill(wrapper).element, TOAST_SUCCESS_MS, 1_500);
+            // A new element: an animation is restarted only by mounting a new one.
+            expect(fill(wrapper).element).not.toBe(first);
+        });
+
+        // A cause that arrives on a clock already held changes nothing the bar draws, so it mounts
+        // nothing new: the frozen fill stays the same element at the same width.
+        it('keeps the same frozen fill when a second cause arrives on a held clock', async () => {
+            const wrapper = mountHost();
+            toast.success('Job saved');
+            await nextTick();
+            vi.advanceTimersByTime(1_000);
+            await wrapper.get('[data-testid="toast-success"]').trigger('mouseenter');
+            const frozen = fill(wrapper).element;
+
+            window.dispatchEvent(new Event('blur'));
+            await nextTick();
+            expect(fill(wrapper).element).toBe(frozen);
+            heldAt(fill(wrapper).element, TOAST_SUCCESS_MS, TOAST_SUCCESS_MS - 1_000);
+        });
+
+        // A hidden document produces no frames, so a play-state change made while hidden need
+        // never reach the animation. The position is therefore derived again on the way back.
+        it('starts at remainder over length when the document comes back after five minutes', async () => {
+            const visibility = vi.spyOn(document, 'visibilityState', 'get');
+            const wrapper = mountHost();
+            toast.success('Job saved');
+            await nextTick();
+            vi.advanceTimersByTime(2_000);
+
+            visibility.mockReturnValue('hidden');
+            document.dispatchEvent(new Event('visibilitychange'));
+            await nextTick();
+            heldAt(fill(wrapper).element, TOAST_SUCCESS_MS, TOAST_SUCCESS_MS - 2_000);
+            vi.advanceTimersByTime(5 * 60_000);
+
+            visibility.mockReturnValue('visible');
+            document.dispatchEvent(new Event('visibilitychange'));
+            await nextTick();
+            runningFrom(fill(wrapper).element, TOAST_SUCCESS_MS, 2_000);
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS - 2_000);
+            await nextTick();
+            expect(titles(wrapper)).toEqual([]);
+        });
+
+        // Review finding M1: a host duration that changes mid-clock restarts the clock with the
+        // new length, and the bar restarts with it rather than running on at the old one.
+        it('restarts the bar with the clock when the host duration changes mid-clock', async () => {
+            const wrapper = mountHost();
+            toast.success('Job saved');
+            await nextTick();
+            const first = fill(wrapper).element;
+            vi.advanceTimersByTime(3_000);
+
+            await wrapper.setProps({ duration: 10_000 });
+            expect(fill(wrapper).element).not.toBe(first);
+            runningFrom(fill(wrapper).element, 10_000, 0);
+            vi.advanceTimersByTime(9_999);
+            await nextTick();
+            expect(titles(wrapper)).toEqual(['Job saved']);
+            vi.advanceTimersByTime(1);
+            await nextTick();
+            expect(titles(wrapper)).toEqual([]);
+        });
+
+        it('mounts a bar at the remainder when the mode switches from none mid-clock', async () => {
+            const wrapper = mountHost({ props: { progress: 'none' } });
+            toast.success('Job saved');
+            await nextTick();
+            vi.advanceTimersByTime(2_000);
+
+            await wrapper.setProps({ progress: 'edge' });
+            runningFrom(fill(wrapper).element, TOAST_SUCCESS_MS, 2_000);
+
+            // And held at that moment, frozen at the remainder.
+            await wrapper.get('[data-testid="toast-success"]').trigger('mouseenter');
+            await wrapper.setProps({ progress: 'inline' });
+            heldAt(fill(wrapper).element, TOAST_SUCCESS_MS, TOAST_SUCCESS_MS - 2_000);
+        });
+
+        it('starts a full bar when a task turns into a success in place', async () => {
+            const wrapper = mountHost();
+            const task = toast.task('Truing 8 wheels');
+            await nextTick();
+            vi.advanceTimersByTime(4_000);
+
+            task.success('Wheels trued');
+            await nextTick();
+            runningFrom(fill(wrapper).element, TOAST_SUCCESS_MS, 0);
+        });
+
+        it('takes the tone of an error that was given a duration', async () => {
+            const wrapper = mountHost();
+            toast.error('Parts order failed', null, { duration: 3_000 });
+            await nextTick();
+
+            const errorFill = wrapper.get<HTMLElement>(
+                '[data-testid="toast-error"] [data-slot="toast-progress"] span',
+            );
+            expect(errorFill.classes()).toContain('bg-destructive');
+            expect(errorFill.classes()).not.toContain('bg-success');
+            runningFrom(errorFill.element, 3_000, 0);
+        });
+
+        it('is drawn only for a toast with a clock', async () => {
+            const wrapper = mountHost();
+            toast.error('Parts order failed');
+            toast.success('Job 4417 saved', { to: '/jobs/4417' });
+            await nextTick();
+
+            expect(wrapper.find('[data-slot="toast-progress"]').exists()).toBe(false);
+            expect(wrapper.find('[data-paused]').exists()).toBe(false);
+        });
+
+        it('sits at the lower edge by default, under the message inline, and nowhere with none', async () => {
+            const edge = mountHost();
+            toast.success('Job saved');
+            await nextTick();
+            const item = edge.get('[data-testid="toast-success"]');
+            expect(item.attributes('data-progress')).toBe('edge');
+            expect(item.classes()).toEqual(expect.arrayContaining(['relative', 'overflow-hidden']));
+            expect(bar(edge).element.parentElement).toBe(item.element);
+            expect(bar(edge).classes()).toEqual(
+                expect.arrayContaining([
+                    'absolute',
+                    'inset-x-0',
+                    'bottom-0',
+                    'h-[3px]',
+                    'bg-muted',
+                ]),
+            );
+            edge.unmount();
+            mounted.splice(mounted.indexOf(edge), 1);
+            toast.clear();
+
+            const inline = mountHost({ props: { progress: 'inline' } });
+            toast.success('Job saved');
+            await nextTick();
+            expect(inline.get('[data-testid="toast-success"]').attributes('data-progress')).toBe(
+                'inline',
+            );
+            expect(bar(inline).classes()).toEqual(
+                expect.arrayContaining(['h-1', 'flex-1', 'rounded-full', 'bg-muted']),
+            );
+            // Its own row inside the text column, after the message, not on the toast's edge.
+            const column = inline.get('[data-testid="toast-title"]').element.parentElement;
+            expect(column?.contains(bar(inline).element)).toBe(true);
+            inline.unmount();
+            mounted.splice(mounted.indexOf(inline), 1);
+            toast.clear();
+
+            const none = mountHost({ props: { progress: 'none' } });
+            toast.success('Job saved');
+            await nextTick();
+            expect(none.get('[data-testid="toast-success"]').attributes('data-progress')).toBe(
+                'none',
+            );
+            expect(none.find('[data-slot="toast-progress"]').exists()).toBe(false);
+            // No bar is not no clock.
+            vi.advanceTimersByTime(TOAST_SUCCESS_MS);
+            await nextTick();
+            expect(titles(none)).toEqual([]);
+        });
+    });
+
+    describe('a task', () => {
+        const item = (wrapper: VueWrapper) => wrapper.get('[data-testid="toast-task"]');
+        const bar = (wrapper: VueWrapper) =>
+            wrapper.get<HTMLElement>('[data-testid="toast-task"] [data-slot="toast-progress"]');
+
+        it('is a polite status in the primary tone with a spinner badge', async () => {
+            const wrapper = mountHost();
+            toast.task('Syncing the parts shelf', 'Counting stock');
+            await nextTick();
+
+            expect(item(wrapper).attributes('role')).toBe('status');
+            expect(item(wrapper).attributes('aria-live')).toBe('polite');
+            expect(item(wrapper).classes()).toContain('border-l-primary');
+            expect(item(wrapper).classes()).not.toContain('border-l-success');
+            const badge = item(wrapper).get('[aria-hidden="true"]');
+            expect(badge.classes()).toEqual(
+                expect.arrayContaining(['bg-primary/10', 'text-primary-on-wash']),
+            );
+            const spinner = badge.get('svg');
+            expect(spinner.attributes('aria-hidden')).toBe('true');
+            // It turns, and stands still under reduced motion.
+            expect(spinner.classes()).toEqual(
+                expect.arrayContaining(['animate-spin', 'motion-reduce:animate-none']),
+            );
+        });
+
+        // A task is announced when it appears and when it turns into its outcome, not on every
+        // report: what changes during the run is kept out of the polite region's reading.
+        it.each(['edge', 'inline', 'none'] as const)(
+            "keeps a running task's message and percentage out of the announcement (%s)",
+            async (mode) => {
+                const wrapper = mountHost({ props: { progress: mode } });
+                const task = toast.task('Importing the parts list', '8 of 120 parts');
+                task.progress(0.5);
+                await nextTick();
+
+                expect(item(wrapper).attributes('role')).toBe('status');
+                expect(item(wrapper).attributes('aria-atomic')).toBe('false');
+                const message = item(wrapper).get('[data-testid="toast-message"]');
+                expect(message.attributes('aria-live')).toBe('off');
+                const percent = item(wrapper).get('[data-testid="toast-percent"]');
+                expect(percent.element.closest('[aria-live="off"]')).not.toBeNull();
+                // The bar keeps its value for a user who moves to it.
+                if (mode !== 'none') {
+                    expect(bar(wrapper).attributes('aria-valuenow')).toBe('50');
+                }
+            },
+        );
+
+        it('leaves a success, an error and a task turned success announced whole', async () => {
+            const wrapper = mountHost();
+            toast.error('Saving failed', 'Disk full');
+            const task = toast.task('Importing the parts list', '8 of 120 parts');
+            task.progress(0.5);
+            task.success('Parts list imported');
+            toast.success('Job saved');
+            await nextTick();
+
+            const toasts = wrapper.findAll('[data-toast-id]');
+            expect(toasts).toHaveLength(3);
+            for (const each of toasts) {
+                expect(each.attributes('aria-atomic')).toBeUndefined();
+                expect(each.find('[aria-live="off"]').exists()).toBe(false);
+            }
+        });
+
+        it("makes the message line's text the message, with a percentage after one space", async () => {
+            const wrapper = mountHost();
+            const lines = () =>
+                wrapper
+                    .findAll('[data-testid="toast-message"]')
+                    .map((line) => line.element.textContent);
+            toast.task('Reading').progress(0.5);
+            toast.task('Importing', '8 of 120 parts').progress(0.5);
+            toast.task('Syncing', 'Counting stock');
+            await nextTick();
+            expect(lines()).toEqual(['Counting stock', '8 of 120 parts 50%', '50%']);
+
+            toast.clear();
+            toast.error('Saving failed', 'Disk full');
+            toast.error('Saving failed');
+            await nextTick();
+            expect(lines()).toEqual(['Something went wrong. Please try again.', 'Disk full']);
+        });
+
+        it('takes its own glyph through task-icon', async () => {
+            const wrapper = mountHost({
+                slots: { 'task-icon': '<i data-testid="mine-task">~</i>' },
+            });
+            toast.task('Syncing the parts shelf');
+            await nextTick();
+
+            expect(item(wrapper).find('[data-testid="mine-task"]').exists()).toBe(true);
+            expect(item(wrapper).find('svg.animate-spin').exists()).toBe(false);
+        });
+
+        it('draws an indeterminate bar as a progressbar named by the title, with no value', async () => {
+            const wrapper = mountHost();
+            toast.task('Syncing the parts shelf');
+            await nextTick();
+
+            const title = item(wrapper).get('[data-testid="toast-title"]');
+            expect(title.attributes('id')).toBeTruthy();
+            expect(bar(wrapper).attributes('role')).toBe('progressbar');
+            expect(bar(wrapper).attributes('aria-labelledby')).toBe(title.attributes('id'));
+            expect(bar(wrapper).attributes('aria-valuemin')).toBe('0');
+            expect(bar(wrapper).attributes('aria-valuemax')).toBe('100');
+            expect(bar(wrapper).attributes('aria-valuenow')).toBeUndefined();
+            expect(bar(wrapper).attributes('aria-hidden')).toBeUndefined();
+            expect(bar(wrapper).get('span').classes()).toEqual(
+                expect.arrayContaining([
+                    'bg-primary',
+                    'animate-table-progress',
+                    'motion-reduce:animate-none',
+                    // Still, in the middle of its track: a third wide, moved by its own width.
+                    'w-1/3',
+                    'motion-reduce:translate-x-full',
+                ]),
+            );
+            // An indeterminate task shows no percentage anywhere.
+            expect(item(wrapper).text()).not.toContain('%');
+        });
+
+        it('draws a measured bar with its value and the percentage in the message line', async () => {
+            const wrapper = mountHost();
+            const task = toast.task('Truing 8 wheels');
+            task.progress(0.62, '5 of 8 on the stand');
+            await nextTick();
+
+            expect(bar(wrapper).attributes('aria-valuenow')).toBe('62');
+            expect(bar(wrapper).get('span').element.style.width).toBe('62%');
+            expect(bar(wrapper).get('span').classes()).toContain('bg-primary');
+            expect(bar(wrapper).get('span').classes()).not.toContain('animate-table-progress');
+            expect(item(wrapper).get('[data-testid="toast-message"]').text()).toBe(
+                '5 of 8 on the stand 62%',
+            );
+            // The edge bar has no figure of its own beside it.
+            expect(item(wrapper).findAll('[data-testid="toast-percent"]')).toHaveLength(1);
+        });
+
+        it('puts the percentage at the end of the line in the inline mode', async () => {
+            const wrapper = mountHost({ props: { progress: 'inline' } });
+            const task = toast.task('Truing 8 wheels', '5 of 8 on the stand');
+            task.progress(0.625);
+            await nextTick();
+
+            expect(item(wrapper).get('[data-testid="toast-message"]').text()).toBe(
+                '5 of 8 on the stand',
+            );
+            const percent = item(wrapper).get('[data-testid="toast-percent"]');
+            expect(percent.text()).toBe('63%');
+            expect(percent.element.previousElementSibling).toBe(bar(wrapper).element);
+            expect(bar(wrapper).attributes('aria-valuenow')).toBe('63');
+        });
+
+        it('draws no bar with none, and still says the percentage in the message line', async () => {
+            const wrapper = mountHost({ props: { progress: 'none' } });
+            const task = toast.task('Truing 8 wheels');
+            task.progress(0.5);
+            await nextTick();
+
+            expect(item(wrapper).find('[data-slot="toast-progress"]').exists()).toBe(false);
+            expect(item(wrapper).find('[role="progressbar"]').exists()).toBe(false);
+            expect(item(wrapper).get('[data-testid="toast-message"]').text()).toBe('50%');
+        });
+
+        it('closes with its close control and nothing else happens to the task', async () => {
+            const wrapper = mountHost();
+            const task = toast.task('Truing 8 wheels');
+            await nextTick();
+
+            await item(wrapper).get('[data-testid="toast-close"]').trigger('click');
+            expect(wrapper.find('[data-testid="toast-task"]').exists()).toBe(false);
+            // The outcome still arrives, as a new toast.
+            task.success('Wheels trued');
+            await nextTick();
+            expect(titles(wrapper)).toEqual(['Wheels trued']);
         });
     });
 

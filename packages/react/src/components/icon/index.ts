@@ -23,6 +23,7 @@ export { ItalicIcon } from './ItalicIcon';
 export { LinkIcon } from './LinkIcon';
 export { ListIcon } from './ListIcon';
 export { ListOrderedIcon } from './ListOrderedIcon';
+export { LoaderCircleIcon } from './LoaderCircleIcon';
 export { PenLineIcon } from './PenLineIcon';
 export { PlusIcon } from './PlusIcon';
 export { RotateCcwIcon } from './RotateCcwIcon';
