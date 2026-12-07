@@ -354,7 +354,9 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   and every other attribute to its scrolling container, as the Vue family does, so an
   `aria-label` passed to `Table` names the container, not the table.
 - `DataTable`, with `SortableHead`, `ExpandCaret`, `ColumnMenu`, `TableLoadingRow`,
-  `TableProgressRow`, `nextSort`, `defaultVisibleKeys`, `isRowActivationTarget`, `headSelection`,
+  `TableProgressRow`, `nextSort`, `defaultVisibleKeys`, `isRowActivationTarget` (pass it the row as
+  the second argument when you hand it the native event, or any text selection on the page blocks
+  the press), `headSelection`,
   `withPageSelected`, `withRowSelected`, the four `PINNED_CELL…` class strings and the types
   `DataTableColumn`, `DataTableSortChoice`, `TableSort` and `SelectionKey`: a listing with a
   column menu, sortable heads, groups, a panel under a row, a box per row and a trailing actions

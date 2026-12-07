@@ -1,7 +1,9 @@
 /**
  * Whether a click on a body row should activate the row (open it, expand it): true for a click on
  * the plain cells, false for one on a genuine control, in the trailing actions cell or the
- * selection cell, or while a text selection reaches into the row.
+ * selection cell, or while a text selection reaches into the row. A caller whose event's
+ * `currentTarget` is not the row, as with the native event a React handler hands on, passes the row
+ * as the second argument, or any text selection in the page blocks the press.
  *
  * Called from the row's own click handler with the event it received.
  *
