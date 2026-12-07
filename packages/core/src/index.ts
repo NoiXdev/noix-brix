@@ -11,4 +11,5 @@ export * from './panelFocus';
 export * from './postalAddress';
 export * from './timeOfDay';
 export * from './toast';
+export * from './toastClock';
 export * from './uploadLimit';

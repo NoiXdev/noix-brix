@@ -36,6 +36,13 @@ describe('package exports', () => {
         expect(typeof barrel.returnFocusTo).toBe('function');
     });
 
+    it('offers the toast clock from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.startToastClock).toBe('function');
+        expect(typeof barrel.toastClockLength).toBe('function');
+        expect(barrel.TOAST_CLOCK_MAX_MS).toBe(2 ** 31 - 1);
+    });
+
     it('imports no framework anywhere in the shipped source', () => {
         const offenders: string[] = [];
         const walk = (dir: string): void => {

@@ -1,4 +1,4 @@
-export type ToastKind = 'success' | 'error';
+export type ToastKind = 'success' | 'error' | 'task';
 
 export interface ToastLink {
     /** A `RouteLocationRaw`; typed loosely because this package does not depend on vue-router. */
@@ -17,13 +17,41 @@ export interface ToastItem {
      */
     message: string | null;
     link: ToastLink | null;
+    /** A task's fraction, 0 to 1; `null` is indeterminate. `null` for the other kinds. */
+    progress: number | null;
+    /** `undefined`: the host's rule. `null`: no clock. A number: that many milliseconds. */
+    duration: number | null | undefined;
+}
+
+export interface ToastOptions {
+    /** Milliseconds; `null` is no clock. Omitted: the host decides. */
+    duration?: number | null;
+}
+
+/** The handle `toast.task` returns. Every method is a no-op once the task has settled. */
+export interface ToastTask {
+    readonly id: number;
+    /** `message` omitted keeps the current one; `null` clears it. */
+    progress(fraction: number | null, message?: string | null): void;
+    success(title: string, link?: ToastLink | null, options?: ToastOptions): void;
+    error(title: string, message?: string | null, options?: ToastOptions): void;
+    /** Removes the toast and cancels nothing: a later settle arrives as a new toast. */
+    dismiss(): void;
+}
+
+export type ToastReport = (fraction: number | null, message?: string | null) => void;
+
+export interface ToastPromiseWords<T> {
+    loading: string;
+    success: string | ((value: T) => string);
+    error: string | ((reason: unknown) => string);
 }
 
 /**
  * How long a success stays up. Errors stay until closed, and so does a success that carries a
- * `link`: the host's viewport is teleported to `body`, which puts the link among the last tab
- * stops on the page, and a clock this short expires before a keyboard user can reach it. The
- * host's `arm` holds the reasoning.
+ * `link`, unless the toast names a duration: the host's viewport is portalled to `body`, which
+ * puts the link among the last tab stops on the page, and a clock this short expires before a
+ * keyboard user can reach it. `toastClockLength` holds the rule.
  */
 export const TOAST_SUCCESS_MS = 6_000;
 export const TOAST_MAX = 3;
@@ -45,23 +73,184 @@ function publish(next: readonly ToastItem[]): void {
 // twice would let a timer armed for one entry dismiss another.
 let nextId = 1;
 
-function push(item: Omit<ToastItem, 'id'>): void {
-    // Newest first; whatever falls beyond the limit is the oldest.
-    publish([{ id: nextId++, ...item }, ...items].slice(0, TOAST_MAX));
+function push(item: Omit<ToastItem, 'id'>): number {
+    const id = nextId++;
+    const next = [{ id, ...item }, ...items];
+    // Newest first, so the oldest is last. A task is never dropped and neither is the entry just
+    // pushed; with nothing else to drop the queue is allowed to exceed the limit.
+    while (next.length > TOAST_MAX) {
+        let index = -1;
+        for (let i = next.length - 1; i > 0; i--) {
+            if (next[i]!.kind !== 'task') {
+                index = i;
+                break;
+            }
+        }
+        if (index === -1) {
+            break;
+        }
+        next.splice(index, 1);
+    }
+    publish(next);
+
+    return id;
+}
+
+/** Replaces the item with this id in place (new object, new array, same index). */
+function update(id: number, change: Partial<Omit<ToastItem, 'id'>>): boolean {
+    const index = items.findIndex((item) => item.id === id);
+    if (index === -1) {
+        return false;
+    }
+    const next = [...items];
+    next[index] = { ...items[index]!, ...change };
+    publish(next);
+
+    return true;
+}
+
+function remove(id: number): void {
+    // An id that is already gone changes nothing, and must not hand watchers a new array.
+    if (items.some((item) => item.id === id)) {
+        publish(items.filter((item) => item.id !== id));
+    }
+}
+
+function createTask(title: string, message: string | null): ToastTask {
+    const id = push({
+        kind: 'task',
+        title,
+        message,
+        link: null,
+        progress: null,
+        duration: undefined,
+    });
+    let settled = false;
+
+    const settle = (outcome: Omit<ToastItem, 'id' | 'progress'>): void => {
+        if (settled) {
+            return;
+        }
+        settled = true;
+        // Dismissed or cleared meanwhile: the outcome still has to reach the person, as a new toast.
+        if (!update(id, { ...outcome, progress: null })) {
+            push({ ...outcome, progress: null });
+        }
+    };
+
+    return {
+        id,
+        progress(fraction, next) {
+            if (settled) {
+                return;
+            }
+            const change: Partial<Omit<ToastItem, 'id'>> = {
+                progress:
+                    fraction === null || Number.isNaN(fraction)
+                        ? null
+                        : Math.min(1, Math.max(0, fraction)),
+            };
+            if (next !== undefined) {
+                change.message = next;
+            }
+            update(id, change);
+        },
+        success(next, link = null, options) {
+            settle({
+                kind: 'success',
+                title: next,
+                message: null,
+                link,
+                duration: options?.duration,
+            });
+        },
+        error(next, message = null, options) {
+            settle({
+                kind: 'error',
+                title: next,
+                message,
+                link: null,
+                duration: options?.duration,
+            });
+        },
+        dismiss() {
+            remove(id);
+        },
+    };
 }
 
 export const toast = {
-    success(title: string, link: ToastLink | null = null): void {
-        push({ kind: 'success', title, message: null, link });
+    success(title: string, link: ToastLink | null = null, options?: ToastOptions): void {
+        push({
+            kind: 'success',
+            title,
+            message: null,
+            link,
+            progress: null,
+            duration: options?.duration,
+        });
     },
-    error(title: string, message: string | null = null): void {
-        push({ kind: 'error', title, message, link: null });
+    error(title: string, message: string | null = null, options?: ToastOptions): void {
+        push({
+            kind: 'error',
+            title,
+            message,
+            link: null,
+            progress: null,
+            duration: options?.duration,
+        });
+    },
+    task(title: string, message: string | null = null): ToastTask {
+        return createTask(title, message);
+    },
+    /**
+     * Shows `words.loading` as a task and settles it as the work does. The returned promise is
+     * the work's own: same value, same rejection reason. A formatter in `words` that throws is
+     * swallowed, and the returned promise is unaffected. When the work resolved and
+     * `words.success` throws, the task still settles as a success, titled `words.loading`: the
+     * work did succeed, and an error toast would invite a retry of work already done. When the
+     * work rejected and `words.error` throws, the task settles as an error titled `words.error`
+     * when that is a string, else `words.loading`. This module's own handlers never reject, so
+     * they raise no unhandled rejection; a caller that ignores the returned promise of work that
+     * rejects gets that promise's own unhandled rejection from the runtime, as with any promise.
+     */
+    promise<T>(
+        work: Promise<T> | ((report: ToastReport) => Promise<T>),
+        words: ToastPromiseWords<T>,
+    ): Promise<T> {
+        const task = createTask(words.loading, null);
+        // A words function that throws must neither leak nor leave the task spinning.
+        // The async wrapper turns a synchronous throw into a rejection.
+        const result = (async () => (typeof work === 'function' ? work(task.progress) : work))();
+        result.then(
+            (value) => {
+                try {
+                    task.success(
+                        typeof words.success === 'function' ? words.success(value) : words.success,
+                    );
+                } catch {
+                    task.success(words.loading);
+                }
+            },
+            (reason: unknown) => {
+                try {
+                    task.error(
+                        typeof words.error === 'function' ? words.error(reason) : words.error,
+                        apiErrorMessage(reason),
+                    );
+                } catch {
+                    task.error(
+                        typeof words.error === 'string' ? words.error : words.loading,
+                        apiErrorMessage(reason),
+                    );
+                }
+            },
+        );
+
+        return result;
     },
     dismiss(id: number): void {
-        // An id that is already gone changes nothing, and must not hand watchers a new array.
-        if (items.some((item) => item.id === id)) {
-            publish(items.filter((item) => item.id !== id));
-        }
+        remove(id);
     },
     clear(): void {
         // An empty queue changes nothing, and must not wake a subscriber.
@@ -71,7 +260,13 @@ export const toast = {
     },
 };
 
-/** The live toasts, newest first, at most {@link TOAST_MAX}; the same array until the queue changes. */
+/**
+ * The live toasts, newest first; the same array until the queue changes. A push trims the queue
+ * to {@link TOAST_MAX}, dropping the oldest entries that are not running tasks and never the one
+ * pushed, so running tasks can hold it above the limit. A task that settles stays where it is,
+ * so after tasks settle the queue can stay above the limit until the next push, which then trims
+ * it back and can drop several entries at once.
+ */
 export function getToasts(): readonly ToastItem[] {
     return items;
 }
