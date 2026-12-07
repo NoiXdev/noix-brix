@@ -1300,12 +1300,6 @@ something still to decide or to do. **Probed** means what it means in the subsec
   (`NavItem.test.tsx:214`); `Activity` is in the workspace's React 19.3.1, and the family itself
   does not use it. **Repair:** none.
 
-- **A data table head's sort menu opens on the pointer down, and its suite does not pin the bare
-  click.** `SortableHead` with `sortChoices` draws a `MenuTrigger`, so it opens on the pointer
-  down of a primary press as the composing families' menus do, where the Vue head opens on the
-  click; a bare click opens nothing (probed). `SortableHead.test.tsx:196` opens it with
-  `pointerDown`, and no case says that a click alone opens nothing, as the five other families'
-  suites do. **Repair:** that case in `SortableHead.test.tsx`.
 - **The data table's pure modules are held once, in core; `pinned.ts` is the exception.** `types`,
   `columns`, `rowActivation`, `selection` and `sort`, and the four suites of them, were byte
   copies in the Vue and the React package. They now live in `packages/core/src/dataTable/` and

@@ -211,6 +211,21 @@ describe('SortableHead', () => {
                 el.textContent?.replace(/\s+/g, ' ').trim(),
             );
 
+        // Where this package differs from the Vue head: the menu engine opens on the pointer
+        // going down, so a click on its own opens nothing and does not cycle either.
+        // Fails if: a bare click opens the menu or cycles the sort.
+        it('opens on the press of the pointer, and not on a bare click', async () => {
+            const onCycle = vi.fn();
+            const { container } = mountHead(nameColumn, null, { onCycle });
+            fireEvent.click(button(container));
+            await settle();
+            expect(item('surname-asc')).toBeNull();
+            expect(document.body.querySelector('[role="menuitem"]')).toBeNull();
+            expect(onCycle).not.toHaveBeenCalled();
+            await openMenu(container);
+            expect(document.body.querySelector('[role="menuitem"]')).not.toBeNull();
+        });
+
         // Fails if: the head cycles instead of opening a menu, or an entry or its order is lost.
         it('opens a menu with both directions per choice instead of cycling', async () => {
             const onCycle = vi.fn();

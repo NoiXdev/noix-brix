@@ -1363,8 +1363,8 @@ code:
   they open on the pointer down of a primary press, and on Enter, Space and ArrowDown, where the
   Vue families open on the click (ADR 0023). A suite opens them with `pointerDown`, and a bare
   `click` opens nothing, which all five suites pin. A data table head with `sortChoices` is a
-  sixth: its menu opens the same way (probed), and its suite opens it with `pointerDown` but does
-  not pin the bare click (`docs/residuals.md`).
+  sixth: its menu opens the same way (probed), and its suite opens it with `pointerDown` and pins
+  the bare click too.
 - **The navigation family takes one prop the Vue family does not.** The Vue row resolves the
   application's router link and the React package knows no router, so `NavSidebar` (and a lone
   `NavItem`) take `onNavigate(to, event)`: called for a primary press without modifier keys on a
