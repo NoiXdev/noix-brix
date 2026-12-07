@@ -23,17 +23,17 @@ import facts from '../facts.generated.json';
 import DemoBlock from './DemoBlock.vue';
 import FamilyPage from './FamilyPage.vue';
 
-/**
- * Only the readers are replaced. The module's own constants come through untouched, so a
- * test that lines an event up with the end of a watch window lines it up against the number
- * the component is actually using rather than a copy of it.
- */
 /** The real family list, with the one answer a case needs to change wrapped so it can be. */
 vi.mock('../lib/docs', async (importOriginal) => {
     const actual = await importOriginal<typeof import('../lib/docs')>();
     return { ...actual, hasDocs: vi.fn(actual.hasDocs) };
 });
 
+/**
+ * Only the readers are replaced. The module's own constants come through untouched, so a
+ * test that lines an event up with the end of a watch window lines it up against the number
+ * the component is actually using rather than a copy of it.
+ */
 vi.mock('../lib/measureContrast', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../lib/measureContrast')>()),
     readContrast: vi.fn(() => null),
@@ -116,7 +116,7 @@ describe('the docs link', () => {
         expect(a.attributes('href')).toBe('https://docs.noix.dev/brix/components/button/#vue');
         expect(a.attributes('target')).toBe('_blank');
         expect(a.attributes('rel')).toBe('noopener');
-        expect(a.element.parentElement).toBe(page.find('h1').element.parentElement);
+        expect(page.find('h1').element.nextElementSibling).toBe(a.element);
     });
 
     it('is absent when the family has no docs page', () => {
