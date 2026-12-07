@@ -197,7 +197,7 @@ source only, and **probed** that it was run outside the repository.
   moved it to core under the rule that a framework-free helper both packages need lives there, so
   `TOAST_CLOCK_MAX_MS`, `ToastHoldCause`, `toastClockLength`, `ToastClock` and `startToastClock`
   are public names of `@noix-dev/brix-core`. The three runtime names are pinned
-  (`packages/core/src/exports.test.ts:39`); the two types are held by nothing. **Repair:** none.
+  (`packages/core/src/exports.test.ts:50`); the two types are held by nothing. **Repair:** none.
 
 **What no case or reading covers.**
 
@@ -455,18 +455,19 @@ The file covers the label provider and its hook, `useToasts`, the update check, 
 monitor, `cn` and the value exports of the families (recipes, constants, helper functions) of
 both component packages. What is still open there:
 
-- **Core's own exports are not in it.** `@noix-dev/brix-core`'s barrel is not walked; a name core
-  exports reaches the reference only when a component package re-exports it from a barrel or a
-  door.
+- **Core's barrel is not walked itself.** A name core exports reaches the reference only when a
+  component package re-exports it from a barrel or a door, so `rowPanelId`, which neither data
+  table index re-exports, is in no reference.
 - **Six exported names may not belong in the public API, and the owner decides.**
   `TOAST_HOST_ATTRIBUTE`, `edgeTakesWidth`, `DIALOG_EDGES`, `textLimitFieldClass`, `DIALOG_SIZES`
   and `DEFAULT_DIALOG_SIZE` are documented in the functions data as they stand. **Repair:** for
   each, either keep it and its entry, or take it out of the barrel and regenerate.
 - **Limits of the reading, parked.** A helper that shared a recorded component's name would be
-  skipped. A name exported by both the barrel and a door would be listed twice. A `class` export
+  skipped. A name exported by both the barrel and a door is listed in each group it lands in, or refused
+  when both land in one group, which has one import path. A `class` export
   would be classed a constant. A signature longer than 160 characters is recorded as `null`. A
   description is the first paragraph of the docblock as written, which is several sentences long
-  in about eighteen entries.
+  in some entries.
 - **The docs-gap check was re-read and is right.** `docsGaps` walks the catalogue's syntax tree
   already and counts only the shipped entries of the component groups; nothing was changed.
 
@@ -721,11 +722,11 @@ else records the list, on purpose.
   return the frozen defaults, or say in the docblock that the copy is the point.
 - **Two cases in the Vue toasts suite prove less than they say.**
   `packages/vue/src/toasts.test.ts:23` asserts only that the read-only view is defined, and
-  `:16` never reaches the seed path (`packages/vue/src/toasts.ts:14`), because the case before
+  `:16` never reaches the seed path (`packages/vue/src/toasts.ts:20`), because the case before
   it has already subscribed the module. **Repair:** assert the write is refused, and reset the
   module (`vi.resetModules`) so the seed is read.
 - **Core's framework-free test misses three import shapes.**
-  `packages/core/src/exports.test.ts:48` matches only `from 'vue'` or `from 'react'`, so a bare
+  `packages/core/src/exports.test.ts:66` matches only `from 'vue'` or `from 'react'`, so a bare
   side-effect import, a dynamic `import()` and `react-dom` pass. The proof's framework-free
   application would catch them, at release time only. **Repair:** match all three shapes in
   the suite.
@@ -815,9 +816,9 @@ else records the list, on purpose.
   `inheritAttrs: false` binding does (`ToastHost.vue:418-419`). Each port follows its own Vue
   original, and the two originals disagree. The data table slice added the one port that does
   not: `DataTable` writes its own after the spread
-  (`packages/react/src/components/data-table/DataTable.tsx:450-452`, pinned at
-  `DataTable.test.tsx:1630`), where the Vue root takes a consumer's through the fallthrough
-  (`packages/vue/src/components/data-table/DataTable.vue:356`, no `inheritAttrs: false`). **Repair:** one rule for both packages,
+  (`packages/react/src/components/data-table/DataTable.tsx:479-481`, pinned at
+  `DataTable.test.tsx:1666`), where the Vue root takes a consumer's through the fallthrough
+  (`packages/vue/src/components/data-table/DataTable.vue:408`, no `inheritAttrs: false`). **Repair:** one rule for both packages,
   that a hook the component's own tests and playground read is never the consumer's to replace
   (or always is), applied to both families in both packages.
 - **Neither shell has an accent-set switch, so no page walks the accent sets.** The React shell's
@@ -904,14 +905,14 @@ from the repository's suites, and a reader who needs it should probe again befor
 - **The session monitor exists twice.** `packages/vue/src/lib/sessionMonitor.ts` holds `phase`,
   `reason` and `remainingMs` in refs; `packages/react/src/sessionMonitor.ts` restates the same
   options, constants, format functions and methods as a store with `subscribe(listener)`, read
-  through `useSessionMonitor` (`:472`), a name the Vue package does not have. Nothing compares the
+  through `useSessionMonitor` (`:477`), a name the Vue package does not have. Nothing compares the
   two, so a fix to one (the end heard from another tab, the clock that jumps on wake) is not a fix
   to the other, and they already differ in one place: a subscriber that throws is handed to
-  `reportError` and the others still run (`sessionMonitor.ts:148-156`), where a Vue watcher's
+  `reportError` and the others still run (`sessionMonitor.ts:153-161`), where a Vue watcher's
   error goes to Vue's own handler. **Repair:** a framework-free monitor in `@noix-dev/brix-core`
   that both packages wrap, which is the owner's decision.
 - **An input event on wake can revive a session whose deadline has passed, in both packages.**
-  `onActivity` (`packages/react/src/sessionMonitor.ts:282`, Vue `lib/sessionMonitor.ts:221`) asks
+  `onActivity` (`packages/react/src/sessionMonitor.ts:287`, Vue `lib/sessionMonitor.ts:226`) asks
   only whether the phase is still `active`. After a sleep, an input event that arrives before the
   first tick finds it so, touches the clock and pings, so the session is kept alive past its
   deadline and its end, if any, comes from the keep-alive's answer rather than from the idle rule
@@ -1297,8 +1298,8 @@ something still to decide or to do. **Probed** means what it means in the subsec
     viewport and a row rect they supply, because jsdom computes no layout.
   - `packages/vue/src/components/data-table/DataTable.test.ts:222` has the head's instance emit
     its choice; `DataTable.test.tsx:282` opens the head's menu and presses the entry.
-  - `DataTable.test.ts:940` listens for the stopped Escape on the table's parent element;
-    `DataTable.test.tsx:1220` listens on `document.body`, the first node a stopped key does not
+  - `DataTable.test.ts:1012` listens for the stopped Escape on the table's parent element;
+    `DataTable.test.tsx:1256` listens on `document.body`, the first node a stopped key does not
     reach under React's root listener.
 
   The Vue `KeepAlive` case (`NavItem.test.ts:457`) is expressed, with React's `<Activity>`
@@ -1310,13 +1311,13 @@ something still to decide or to do. **Probed** means what it means in the subsec
   copies in the Vue and the React package. They now live in `packages/core/src/dataTable/` and
   both packages import them from `@noix-dev/brix-core`, re-exporting the same names from
   `./components/data-table`, so no consumer import changed. `pinned.ts` stays in each package
-  because it holds class strings, which do not leave a component package, so it is the one of the data table's six pure modules that still exists twice. Five moved,
-  not six, for that reason.
+  because it holds class strings, which do not leave a component package, so it is the one of the data table's six pure modules that still exists twice.
 - **The data table's per-row test ids repeat across key types and tables, in both packages.** The
   expanded panels have ids of their own: `rowPanelId`
   (`packages/core/src/dataTable/panelId.ts`) builds each from the table instance's own id, a tag
   for a number key or a string key, and the escaped key, so rows keyed `1` and `'1'`, and two
-  tables on one page, no longer share one. The caret's `data-testid` (`data-table-expand-1`) is
+  tables on one page, no longer share one. The id's old literal form, `data-table-panel-<key>`, is
+  gone, so a consumer test that selected a panel by it has to change. The caret's `data-testid` (`data-table-expand-1`) is
   built from the key as a string and still repeats the same way. Vue's `useId` counts per application, so two separately mounted Vue applications on one page
   still share panel ids unless each sets `app.config.idPrefix`. The React
   table draws such rows as two rows on purpose and its suite pins that. **Repair:** a test id
@@ -1328,18 +1329,19 @@ something still to decide or to do. **Probed** means what it means in the subsec
   a plain cell and letting go reports no `onRowActivate`. The row is the event's `currentTarget`;
   the React table reads the native event, whose `currentTarget` is React's root container, so it
   passes the row as the second argument. A selection that starts inside a row and ends outside it
-  counts as inside, and a selection held by a control the page draws elsewhere does not matter.
+  counts as inside, and a selection held by a control the page draws elsewhere does not matter. A
+  selection inside a shadow root or an iframe is not considered.
 - **The React data table cancels Escape from a listener on `window` while rows are expanded.**
   Not a difference from the Vue family, which keeps a `Dialog` open on the first Escape too, but a
   mechanism a consumer should know of. The React `Dialog` answers Escape from a capture-phase
   listener on the document, before the table's React handler, so the table adds a capture-phase
   `keydown` listener on `window` while `expanded` is given and a row is expanded, and cancels an
-  Escape whose target is inside its root (`packages/react/src/components/data-table/DataTable.tsx:342-357`).
+  Escape whose target is inside its root (`packages/react/src/components/data-table/DataTable.tsx:368-386`).
   The dialog's layer then leaves it alone and the table's own handler collapses the rows; the
   next Escape is not cancelled and closes the dialog. An Escape in a panel the table portals out
   (the column menu, a sort menu, a row's actions menu) is not inside the root and is left to that
-  panel. Pinned in `DataTable.test.tsx`, "inside a Dialog" (`:1268`). THE COST, stated in the
-  docblock (`DataTable.tsx:189-193`) and the README: while rows are expanded every handler inside
+  panel. Pinned in `DataTable.test.tsx`, "inside a Dialog" (`:1304`). THE COST, stated in the
+  docblock (`DataTable.tsx:216-220`) and the README: while rows are expanded every handler inside
   the table, a consumer's `onKeyDown` included, sees that Escape already cancelled, and a handler
   that gives up on a cancelled key gives up on it. **Repair:** none planned; if a control inside
   a table needs an uncancelled Escape, the guard moves to the dialog, which is a decision with the
@@ -1348,11 +1350,11 @@ something still to decide or to do. **Probed** means what it means in the subsec
   shells end React's dispatch at their portal (ADR 0024). A node a consumer portals out of a cell
   or an expanded panel with its own `createPortal`, and no shell, still bubbles to the table,
   because React events follow the component tree. Probed: a press there calls `onRowActivate` on
-  a `rowActivatable` row (`DataTable.tsx:427` and `:580`), and an Escape there, in a
+  a `rowActivatable` row (`DataTable.tsx:456-460` and `:609`), and an Escape there, in a
   table with a row expanded inside a `Dialog`, closes the dialog and collapses the rows with one
   key (the window guard leaves it alone, its target being outside the root, and the root's
-  `onKeyDown` at `DataTable.tsx:359-364` still runs). The Vue table hears neither, since a
-  teleported node is outside its root element. The docblock says so (`DataTable.tsx:183-187`).
+  `onKeyDown` at `DataTable.tsx:388-393` still runs). The Vue table hears neither, since a
+  teleported node is outside its root element. The docblock says so (`DataTable.tsx:211-214`).
   **Repair:** none planned; a test that the event's target is inside the root, in
   `onRootKeyDown` and in the row's press handler, would close it, and is a decision with the
   owner.

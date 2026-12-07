@@ -1,7 +1,7 @@
 # @noix-dev/brix-core
 
 The framework-free half of Brix, a small design system for Tailwind CSS 4
-applications. Five things, no dependencies:
+applications. Six things, no dependencies:
 
 - **Appearance.** Applies the four choices a user makes about how an interface
   looks — the named theme, the colour mode, and the two density axes — to

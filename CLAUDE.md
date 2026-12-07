@@ -1235,7 +1235,7 @@ code:
   named slot is a prop that takes a node or a render function. Fallthrough attributes are DOM props, and `className`
   lands on the same element the Vue class does. Two rules follow from how React composes
   props. A consumer's event handler runs first
-  and the component's own always runs after it (measured in jsdom with synthetic events, not in a
+  and the component's own runs after it (measured in jsdom with synthetic events, not in a
   real browser), except where the consumer's lands on an
   ancestor of the element that acts: a press on one of `Rating`'s stars runs the star's own
   first and the root's `onClick` after it, in both packages, as the React `Tabs` does below
@@ -1425,9 +1425,10 @@ code:
 - **A change to a component's public API or its doc comments regenerates the API data in the same
   commit.** `pnpm api` writes `docs/api/<family>.json` and
   `docs/api/reference/functions.json`, the reference for the exported functions, hooks and
-  constants. `pnpm api:check` fails in three ways: on a file that differs from the source (or a
-  family with no summary or no catalogue place), on a runtime export of a barrel or a subpath
-  door that neither data set documents, and on a functions entry with no description. A new family gets its "Docs" link on both playgrounds' family pages by
+  constants. `pnpm api:check` fails in three ways: on a data file that is missing, stale or has no
+  family in the source; on a family the docs repository refuses (no summary, no catalogue place);
+  and on a functions entry with no description or a runtime export of a barrel or a subpath door
+  that neither data set documents. A new family gets its "Docs" link on both playgrounds' family pages by
   having a JSON file, with nothing to add by hand. The slice that changes the data also runs
   `npm run brix:sync` in `noix-docs` and commits the result there, with a difference note on the
   page where the two packages behave differently; nothing in CI notices docs that are behind
