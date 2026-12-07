@@ -490,15 +490,6 @@ props that no published package has yet. Which repository goes live first, and w
 follows the change or the release, is the owner's decision; until it is made, the docs go live
 first. **Repair:** the decision, written into this entry and into the House rule in `CLAUDE.md`.
 
-**One finding made while writing the descriptions, not a defect of the data.** It is the
-owner's to decide.
-
-- **`UntilDatePicker`'s component docblock names its open-end state by its English wording.**
-  It says the field shows "Today", where what it draws is the `dateToday` label from the
-  contract, which a catalogue can word otherwise. The `openEnd` prop's description was corrected
-  to name the label; the docblock paragraph, which is the component's description in the data,
-  was not. **Repair:** the same wording in that paragraph.
-
 **Two parked test minors in the playground "Docs" link suites.** In the Vue playground's
 `apps/playground/src/components/FamilyPage.test.ts` the mock for the docs address sits between an
 existing docblock and the mock that docblock describes, so the docblock reads as belonging to

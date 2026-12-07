@@ -9,12 +9,12 @@ import DatePicker from './DatePicker.vue';
 /**
  * The end of a period that may still be running: a date field with an open-end button
  * attached to its right. Pressed, the period has no end date: the date is emptied and the
- * field shows "Today" until the button is pressed again. Only the button switches, never
- * the row around it. The button's text is the `dateOpenEnd` label; `openEndLabel` overrides it.
+ * field shows the `dateToday` label until the button is pressed again. Only the button
+ * switches, never the row around it. The button's text is the `dateOpenEnd` label; `openEndLabel` overrides it.
  *
  * Models: `v-model` is the ISO date ('' when empty), `v-model:open-end` the switch. Like
  * `DatePicker`, id / name / data-testid / aria-* land on the inner text input; the button
- * gets the data-testid with `-open-end`, the "Today" box with `-today`.
+ * gets the data-testid with `-open-end`, the `dateToday` box with `-today`.
  *
  * Published on `@noix-dev/brix-vue/date-picker` with `DatePicker`, for the same reason (ADR 0014).
  * The calendar falls back to the `'de'` locale when `<html lang>` is empty (see `DatePicker`).
