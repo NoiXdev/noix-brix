@@ -1,0 +1,51 @@
+import type { ComponentPropsWithRef, ReactNode } from 'react';
+import { cn } from '../../lib/cn';
+import { nodeOr } from '../../lib/slotContent';
+import { ChevronRightIcon } from '../icon';
+
+export type ExpandCaretProps = Omit<ComponentPropsWithRef<'button'>, 'children'> & {
+    expanded: boolean;
+    /** The glyph (the Vue `#icon` slot). Defaults to a chevron pointing right, which turns down when open. */
+    icon?: ReactNode;
+};
+
+/**
+ * The caret that folds a group or opens a row's panel: a chevron pointing right when closed,
+ * down when open. `aria-expanded` follows `expanded`; the caller names it (`aria-label`) and
+ * wires the click.
+ *
+ * It is a bare `<button type="button">` and nothing else: no event of its own and no state. A
+ * click is the native one, so `onClick` lands on the button, and it bubbles. `DataTable`
+ * folds a group by letting the caret's click bubble into a handler on the group's header row,
+ * and opens a row's panel by a handler on the caret itself; a hand-built table picks either.
+ * `aria-label` (what the caret does: expand or collapse) and `aria-controls` (the panel it
+ * opens, when open) are the caller's, as are `data-testid` and any other attribute; they all
+ * land on the button. `type` and `aria-expanded` are the caret's own and are written after the
+ * caller's props, so a prop passed as `undefined` erases neither. It needs no table around it.
+ * It draws the recipe's outset focus ring (2px of ring
+ * outside a 2px gap), so it needs 4px of room from any clipping edge; the table's default cell
+ * padding provides that, and a caller placing it against an `overflow` edge owes the rest.
+ *
+ * The glyph is the `icon` node (ADR 0013). The turn belongs to the wrapper around it and not
+ * to the chevron, so a glyph of the caller's turns with the state too.
+ */
+export function ExpandCaret({ expanded, icon, className, ...rest }: ExpandCaretProps) {
+    return (
+        <button
+            {...rest}
+            type="button"
+            aria-expanded={expanded}
+            className={cn(
+                'text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background inline-flex size-5 shrink-0 items-center justify-center rounded outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+                className,
+            )}
+        >
+            <span
+                data-testid="expand-caret-glyph"
+                className={cn('inline-flex transition-transform', expanded && 'rotate-90')}
+            >
+                {nodeOr(icon, <ChevronRightIcon className="size-3.5" />)}
+            </span>
+        </button>
+    );
+}

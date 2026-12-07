@@ -1,0 +1,224 @@
+import type { ComponentProps } from 'react';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import {
+    MenuContent,
+    MenuGroup,
+    MenuItem,
+    MenuLabel,
+    MenuRoot,
+    MenuSeparator,
+    MenuTrigger,
+    menuLabelClass,
+} from '../menu';
+import { TableHead } from '../table';
+import type { DataTableColumn, TableSort } from './types';
+
+export type SortableHeadProps = Omit<ComponentProps<'th'>, 'children'> & {
+    column: DataTableColumn;
+    sort: TableSort;
+    /** "Advance this column": carries the column's own `key`, never its `sortKey`. */
+    onCycle?: (key: string) => void;
+    /** The exact sort a menu entry picked, or `null` for "clear sort". */
+    onChoose?: (sort: TableSort) => void;
+};
+
+/**
+ * One column head. A plain column is a label; a sortable one is a button that fills the whole
+ * cell (full width, the row's height and the cell's own padding), so the entire head is the
+ * sort target and not just the text; a column with `sortChoices` opens a menu instead.
+ *
+ * The parent owns the sort state and decides the next step; this only signals intent. A column
+ * with `sortChoices` names the exact sort instead, since one click cannot say which field and
+ * which way.
+ *
+ * WHAT IT IS. A `TableHead` (`<th>`), so it belongs directly in a header `TableRow`. The
+ * `sort` prop is the table's whole sort and the head reads only its own part of it: a plain
+ * column is sorted when `sort.column` is its `key`, a `sortChoices` column when `sort.column` is
+ * any of its choices' `column`. Without `sortable` or `sortChoices` it draws the label alone,
+ * with no button and no `aria-sort`.
+ *
+ * EVENTS. `onCycle(key)` carries the column's own `key` (never `sortKey`) and means "advance this
+ * column": the caller answers with `nextSort(sort, key)` and writes the result back.
+ * `onChoose(sort)` carries the exact sort the menu picked, or `null` for "clear sort", and is
+ * written back as it is. Nothing here keeps state, so a caller that never writes back sees a
+ * head that never moves.
+ *
+ * WHAT THE CALLER OWES. A header row inside a `Table`; the sort state; wording only if it
+ * wants other than the contract's (the labels above are read through `useUiLabels`, which falls
+ * back to the English defaults with no provider). The head carries `px-0` when sortable, because
+ * the button supplies the padding; a table that pads its first and last head by a selector
+ * (`DataTable`'s flush mode does) must account for that. The `data-testid`s
+ * (`sortable-head-button`, `-indicator`, `-menu`, `-choice-…`) are kept as written. The other
+ * attributes land on the `th`; `aria-sort` is the head's own and is written after them.
+ *
+ * The direction marks (▲ ▼ ↕ in the head, ↑ ↓ in the menu) are characters, `aria-hidden`: the
+ * state they show is carried by `aria-sort` on the head. They are not glyph slots, for the
+ * reason `RowActions` gives its kebab: the package has no drawing of its own for them and a
+ * character is faithful. The menu's wording comes from the label contract (`tableSortBy`,
+ * `tableSortAscending`, `tableSortDescending`, `tableSortClear`).
+ *
+ * Focus is an inset ring, which deviates from the recipe's gap, and the number is 4px on one
+ * axis. An outset ring is `ring-2` outside `ring-offset-2`, so it asks for 4px on every side.
+ * The button fills its whole cell, and the table's own box is `overflow-x-auto`
+ * (`table/Table.tsx`), which clips that 4px on the inline axis at the first and last column.
+ * The vertical axis is already paid for — the same box carries `py-1 -my-1` — so an outset ring
+ * here would be drawn on two sides out of four, which is not an indicator. The fourth kind of
+ * `ring-inset` site in CLAUDE.md's control-state recipe.
+ */
+const BUTTON =
+    'hover:bg-muted/50 hover:text-foreground focus-visible:ring-ring flex h-8 w-full items-center gap-1 rounded-sm px-2.5 uppercase transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset';
+
+export function SortableHead({
+    column,
+    sort,
+    onCycle,
+    onChoose,
+    className,
+    ...rest
+}: SortableHeadProps) {
+    const labels = useUiLabels();
+
+    const choices = column.sortChoices ?? [];
+    const hasMenu = choices.length > 0;
+
+    // Which of the choices is the active sort, for the menu column; the plain column's own key
+    // otherwise.
+    const activeChoice = hasMenu ? choices.find((c) => c.column === sort?.column) : undefined;
+
+    let direction: 'asc' | 'desc' | 'none' = 'none';
+    if (sort) {
+        const mine = hasMenu ? activeChoice !== undefined : sort.column === column.key;
+        direction = mine ? sort.direction : 'none';
+    }
+
+    const ariaSort =
+        direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : 'none';
+
+    const indicator = direction === 'asc' ? '▲' : direction === 'desc' ? '▼' : '↕';
+
+    const isSortable = column.sortable === true || hasMenu;
+
+    function isActive(choiceColumn: string, dir: 'asc' | 'desc'): boolean {
+        return sort?.column === choiceColumn && sort.direction === dir;
+    }
+
+    return (
+        <TableHead
+            {...rest}
+            className={cn(
+                column.align === 'right' && 'text-right',
+                isSortable && 'px-0',
+                className,
+            )}
+            aria-sort={isSortable ? ariaSort : undefined}
+        >
+            {hasMenu ? (
+                <MenuRoot>
+                    <MenuTrigger asChild>
+                        <button
+                            type="button"
+                            data-testid="sortable-head-button"
+                            className={cn(
+                                BUTTON,
+                                column.align === 'right' ? 'justify-end' : 'justify-start',
+                                direction !== 'none' && 'text-foreground',
+                            )}
+                        >
+                            <span>{column.label}</span>
+                            {activeChoice && (
+                                <span
+                                    data-testid="sortable-head-choice"
+                                    className="font-semibold normal-case"
+                                >
+                                    · {activeChoice.label}
+                                </span>
+                            )}
+                            <span
+                                data-testid="sortable-head-indicator"
+                                data-direction={direction}
+                                aria-hidden="true"
+                                className={cn(
+                                    'text-[8px] leading-none',
+                                    direction === 'none' && 'opacity-40',
+                                )}
+                            >
+                                {indicator}
+                            </span>
+                        </button>
+                    </MenuTrigger>
+                    <MenuContent
+                        align="start"
+                        className="min-w-52"
+                        data-testid="sortable-head-menu"
+                    >
+                        <MenuGroup>
+                            <MenuLabel className={menuLabelClass}>{labels.tableSortBy}</MenuLabel>
+                            {choices.map((choice) =>
+                                (['asc', 'desc'] as const).map((dir) => (
+                                    <MenuItem
+                                        key={`${choice.column}-${dir}`}
+                                        data-testid={`sortable-head-choice-${choice.column}-${dir}`}
+                                        data-active={
+                                            isActive(choice.column, dir) ? 'true' : undefined
+                                        }
+                                        className={
+                                            isActive(choice.column, dir)
+                                                ? 'text-primary-on-wash font-bold'
+                                                : undefined
+                                        }
+                                        onSelect={() =>
+                                            onChoose?.({ column: choice.column, direction: dir })
+                                        }
+                                    >
+                                        <span>
+                                            {choice.label}{' '}
+                                            {dir === 'asc'
+                                                ? labels.tableSortAscending
+                                                : labels.tableSortDescending}
+                                        </span>
+                                        <span aria-hidden="true">{dir === 'asc' ? '↑' : '↓'}</span>
+                                    </MenuItem>
+                                )),
+                            )}
+                        </MenuGroup>
+                        <MenuSeparator />
+                        <MenuItem
+                            data-testid="sortable-head-choice-none"
+                            disabled={!activeChoice}
+                            onSelect={() => onChoose?.(null)}
+                        >
+                            {labels.tableSortClear}
+                        </MenuItem>
+                    </MenuContent>
+                </MenuRoot>
+            ) : column.sortable ? (
+                <button
+                    type="button"
+                    data-testid="sortable-head-button"
+                    className={cn(
+                        BUTTON,
+                        column.align === 'right' ? 'justify-end' : 'justify-start',
+                        direction !== 'none' && 'text-foreground',
+                    )}
+                    onClick={() => onCycle?.(column.key)}
+                >
+                    <span>{column.label}</span>
+                    <span
+                        data-testid="sortable-head-indicator"
+                        data-direction={direction}
+                        aria-hidden="true"
+                        className={cn(
+                            'text-[8px] leading-none',
+                            direction === 'none' && 'opacity-40',
+                        )}
+                    >
+                        {indicator}
+                    </span>
+                </button>
+            ) : (
+                column.label
+            )}
+        </TableHead>
+    );
+}

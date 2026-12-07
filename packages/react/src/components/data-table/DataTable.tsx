@@ -1,0 +1,674 @@
+import { Fragment, useCallback, useEffect, useRef } from 'react';
+import type { ComponentProps, KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import { Checkbox } from '../checkbox';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableEmpty,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '../table';
+import { ColumnMenu } from './ColumnMenu';
+import { ExpandCaret } from './ExpandCaret';
+import { defaultVisibleKeys } from './columns';
+import {
+    PINNED_CELL,
+    PINNED_CELL_HOVER_WASH,
+    PINNED_CELL_SELECTED_WASH,
+    PINNED_CELL_WASH,
+} from './pinned';
+import { isRowActivationTarget } from './rowActivation';
+import { headSelection, type SelectionKey, withPageSelected, withRowSelected } from './selection';
+import { nextSort } from './sort';
+import { SortableHead } from './SortableHead';
+import { TableLoadingRow } from './TableLoadingRow';
+import { TableProgressRow } from './TableProgressRow';
+import type { DataTableColumn, TableSort } from './types';
+
+export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
+    columns: DataTableColumn[];
+    rows: T[];
+    rowKey: (row: T) => string | number;
+    visibleKeys: string[];
+    /** Asked for with the new keys, after a toggle, a show-all or a reset in the column menu. */
+    onVisibleKeysChange?: (keys: string[]) => void;
+    sort: TableSort;
+    /** Asked for with the next sort, after a press on a head or a pick in a head's menu. */
+    onSortChange?: (sort: TableSort) => void;
+    loading?: boolean;
+    // Announced while loading, on the first-load spinner and as the reload bar's label.
+    // Defaults to the contract's `tableLoading`.
+    loadingText?: string;
+    // Said when there is nothing to show. Defaults to the contract's `tableEmpty`.
+    emptyText?: string;
+    // When true, a click on a row's data cells calls `onRowActivate` and rows show a
+    // pointer cursor; what that means — opening the record, expanding the row — is the
+    // caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form
+    // fields), on the trailing actions cell and inside an expanded panel keep their own
+    // behaviour.
+    rowActivatable?: boolean;
+    onRowActivate?: (row: T) => void;
+    // Row keys whose `expanded` panel is rendered. Owned by the caller, like
+    // `visibleKeys`: the table asks for a change and renders what it is given back.
+    // A key for a row that is not on this page is kept as it is, so paging away and
+    // back does not quietly discard it.
+    expandedKeys?: (string | number)[];
+    onExpandedKeysChange?: (keys: (string | number)[]) => void;
+    // The table runs to its container's edges: the toolbar keeps the container's gutter,
+    // while the rows and the pinned actions cell reach the edge, under a line, and the
+    // actions cell stays pinned to the right edge while wide columns scroll sideways.
+    flush?: boolean;
+    // Folds each run of rows with the same key under one header row (the `group` render prop).
+    // The caller orders the rows so a group is one run; the table draws what it gets.
+    groupKey?: (row: T) => string | number;
+    // Group keys whose rows are hidden under their header. Owned by the caller, like
+    // `expandedKeys`.
+    collapsedGroups?: (string | number)[];
+    onCollapsedGroupsChange?: (keys: (string | number)[]) => void;
+    // Row keys that are chosen. Owned by the caller, like `expandedKeys`, with one
+    // difference: passing it at all is what draws the box column, so it has no default and
+    // an absent prop (or one passed as `undefined`) stays `undefined`.
+    selectedKeys?: (string | number)[];
+    onSelectedKeysChange?: (keys: (string | number)[]) => void;
+    // Whether a row may be picked. Unset, every row may. A refused row draws a disabled box.
+    selectable?: (row: T) => boolean;
+    /** One render function per column key: the body of that column's cell. A key without one draws an empty cell. */
+    cells?: Partial<Record<string, (state: { row: T }) => ReactNode>>;
+    /** The trailing per-row actions cell. Given, the column is drawn; the column menu never lists it. */
+    actions?: (state: { row: T }) => ReactNode;
+    /**
+     * The caller's toolbar row (its filters etc.). `columnMenu` is the table's column menu, to be
+     * placed in it; left out, the menu is not drawn. Not given, the menu is drawn alone,
+     * right-aligned.
+     */
+    toolbar?: (state: { columnMenu: ReactNode }) => ReactNode;
+    /** A full-width panel under its row. Given, it turns the whole feature on, including the leading caret column. */
+    expanded?: (state: { row: T }) => ReactNode;
+    /**
+     * The header row of one group. A LINK, A FIELD OR A LABEL IN HERE KEEPS ITS OWN CLICK;
+     * A BUTTON DOES NOT. The whole header toggles the group, and `onGroupClick` excludes
+     * `a, input, select, textarea, label` from that — deliberately not `button`, because
+     * the group's own caret is a button with no click of its own and folds the group by
+     * bubbling into this handler. So a consumer's action button placed here fires its own
+     * handler AND folds the group. Put such an action in the row's `actions` cell, or in a
+     * link, or accept the fold.
+     */
+    group?: (state: { groupKey: string | number; rows: T[]; collapsed: boolean }) => ReactNode;
+    /** The glyph of every row caret and group caret. Defaults to a chevron. */
+    expandIcon?: ReactNode;
+    /** The column menu trigger's leading glyph. */
+    columnsIcon?: ReactNode;
+    /** The column menu trigger's trailing glyph. */
+    chevronIcon?: ReactNode;
+    /** The column menu's search glyph. */
+    searchIcon?: ReactNode;
+};
+
+function assignRef<E>(ref: Ref<E> | undefined, node: E | null): void {
+    if (typeof ref === 'function') {
+        ref(node);
+    } else if (ref !== null && ref !== undefined) {
+        ref.current = node;
+    }
+}
+
+// A chosen row's wash is the row's own hover wash, and it narrows `TableRow`'s full
+// `data-[state=selected]:bg-muted` (`cn` keeps the later of the two): `--muted-foreground` on
+// full `--muted` reads 4.34 in kingfisher light, under 4.5, and on the half wash over a card
+// 4.53 / 6.36 / 5.37 / 6.70 / 5.33 / 7.07 (kingfisher, graphite, noix; light then dark), measured
+// with `packages/tokens/src/contrast.ts`.
+const SELECTED_ROW_WASH = 'data-[state=selected]:bg-muted/50';
+
+/**
+ * The React key for a row or a group. A key is `string | number` and the table tells `1` from
+ * `'1'` (a `Set`, strict equality), as the Vue keyed diff does; React keys are strings, so the
+ * type goes into the key. Only the React key carries the prefix: every attribute and every key
+ * the table emits is the value as given.
+ */
+function reactKey(key: SelectionKey): string {
+    return `${typeof key === 'number' ? 'n' : 's'}:${key}`;
+}
+
+/**
+ * A table that sorts, hides and shows columns, activates rows, picks rows, opens a panel under
+ * a row, folds rows under group headers, and pins a trailing actions cell against the right edge
+ * while wide columns scroll. It composes the `table` primitives, `Checkbox` and the parts
+ * published beside it (ADR 0022: `SortableHead`, `ExpandCaret`, `ColumnMenu`, `TableLoadingRow`,
+ * `TableProgressRow`, `nextSort`, `isRowActivationTarget`, the selection arithmetic and the
+ * pinned-cell strings), keeps nothing private beneath them, and draws nothing they already draw:
+ * the empty and the first-load state are `TableEmpty`, and `aria-busy` is the `Table`'s own.
+ *
+ * WHAT THE CALLER OWNS. Everything that changes is the caller's: `visibleKeys`, `sort`,
+ * `expandedKeys`, `collapsedGroups` and `selectedKeys` come in as props and go out through their
+ * `on…Change` callbacks; the table asks for a change and draws what it is given back. It holds
+ * none of that state, so there is no `default…` prop: a caller that never writes back sees a
+ * table that never moves.
+ *
+ * SELECTION. Passing `selectedKeys` is the column's switch: passed, `[]` included, a box leads
+ * every row and one leads the head; left out (or passed as `undefined`), the table draws, spans
+ * and reports exactly what it did without it. The header box works on the PAGE KEYS, the keys
+ * of the rows that are drawn (a row under a folded group is not) and that `selectable` allows.
+ * Every other key in the list — another page's, a folded row's, a refused row's — is never added
+ * and never removed: the table cannot see that row, so it does not decide about it. A refused row
+ * whose key is in the list draws its box checked and disabled, because the list says it is chosen
+ * and the table does not contradict what it was given. The arithmetic is `selection.ts`,
+ * published, so a table built by hand picks by the same rules.
+ *
+ * EVERY COLUMN HIDDEN. `visibleKeys` is the caller's, so it can name nothing that exists (a
+ * stored preference outliving a column). The column menu never offers that state, but the
+ * prop can still be there, and rows with no cells would collapse the table to nothing with no
+ * way to say why. Instead the table keeps its head, its toolbar and its column menu, and
+ * draws the empty state across what is left — so the way back is still on screen.
+ *
+ * THE COLUMN MENU handed to `toolbar` is an element of the module-level `ColumnMenu`, made anew
+ * on every render with the table's current inputs. Placed at the same spot of the caller's
+ * toolbar, it is the same component instance from one render to the next, so a re-render of the
+ * table (a new `rows` array, a sort change) leaves an open panel open with its search typed.
+ * Wrapping it in a component defined inside a render would remount it every time.
+ *
+ * ESCAPE closes every expanded panel, from anywhere in the table — including from inside a
+ * panel — and then stops the key, so one Escape does one thing. With nothing expanded it is
+ * silent and lets the key pass to whatever encloses the table. Stopping the key is not enough on
+ * its own: the shipped `Dialog` listens for Escape on the document in the capture phase, before
+ * the table's React `onKeyDown` runs, and dismisses unless the key is already cancelled. So while
+ * rows are expanded the table also listens on `window` in the capture phase, which runs before
+ * any document listener whatever was mounted first, and cancels (`preventDefault()`) an Escape
+ * whose target is inside the table's root; the dialog then stays open and the table's own handler
+ * collapses the rows. A second Escape, with nothing expanded, is not cancelled and closes the
+ * dialog. An Escape inside a panel portalled out of the table (the column menu, a sort menu, a
+ * row's actions menu) is not inside the root: it closes that panel and nothing else. That holds
+ * for the package's own shells, which end React's dispatch at their portal. A node a consumer
+ * portals out of a cell or a panel with its own `createPortal` still bubbles to the table, as
+ * React events follow the component tree: a press there can activate a `rowActivatable` row and
+ * an Escape there collapses the rows, where the Vue table hears neither.
+ *
+ * THE COST of that: while rows are expanded, every handler inside the table — a consumer's
+ * `onKeyDown`, a control in a cell or in a panel — sees an Escape already cancelled
+ * (`defaultPrevented`), and a handler that gives up on a cancelled key gives up on this one. The
+ * listener is attached only while something is expanded, and removed when that ends or the table
+ * unmounts.
+ *
+ * ROW ACTIVATION is a press only, by `isRowActivationTarget`: a press on a link, a button, a
+ * field, a label, a menu row, the selection cell or the actions cell does not activate the row.
+ * There is no keyboard activation and rows take no focus. A group header folds its group from a
+ * press anywhere in it but a link, a field or a label, including the caret, which carries no
+ * click of its own and folds the group by bubbling.
+ *
+ * WORDING comes from the label contract (`tableEmpty`, `tableLoading`, `tableExpandRow`,
+ * `tableCollapseRow`, `tableExpandGroup`, `tableCollapseGroup`, `tableActions`, `tableSelectRow`,
+ * `tableSelectAllRows`, and the column menu's and the sort menu's). `emptyText` and
+ * `loadingText` beat it for one call site. The boxes' checked state is their own
+ * `aria-checked`, so one name per box is enough.
+ *
+ * THE GLYPHS are node props (ADR 0013): `expandIcon` for every row caret and group caret, and
+ * `columnsIcon`, `chevronIcon` and `searchIcon` for the column menu. Anything that draws nothing
+ * falls back to the package's own glyph.
+ *
+ * Other attributes and `className` land on the outer element, where the Vue family's
+ * fallthrough attributes land; its `data-testid` is the table's own and is written after them.
+ * A consumer's `onKeyDown` runs before the table's Escape handling, and a `ref` reaches the outer
+ * element.
+ */
+export function DataTable<T>({
+    columns,
+    rows,
+    rowKey,
+    visibleKeys,
+    onVisibleKeysChange,
+    sort,
+    onSortChange,
+    loading = false,
+    loadingText,
+    emptyText,
+    rowActivatable = false,
+    onRowActivate,
+    expandedKeys = [],
+    onExpandedKeysChange,
+    flush = false,
+    groupKey,
+    collapsedGroups = [],
+    onCollapsedGroupsChange,
+    selectedKeys,
+    onSelectedKeysChange,
+    selectable,
+    cells,
+    actions,
+    toolbar,
+    expanded,
+    group,
+    expandIcon,
+    columnsIcon,
+    chevronIcon,
+    searchIcon,
+    className,
+    onKeyDown,
+    ref,
+    ...rest
+}: DataTableProps<T>) {
+    const labels = useUiLabels();
+    const rootEl = useRef<HTMLDivElement | null>(null);
+    const setRoot = useCallback(
+        (node: HTMLDivElement | null) => {
+            rootEl.current = node;
+            assignRef(ref, node);
+        },
+        [ref],
+    );
+    const loadingLabel = loadingText ?? labels.tableLoading;
+    const emptyLabel = emptyText ?? labels.tableEmpty;
+
+    const hasActions = actions !== undefined;
+    const hasExpansion = expanded !== undefined;
+    // Passed at all, `[]` included: the switch for the box column.
+    const hasSelection = selectedKeys !== undefined;
+
+    const expandedSet = new Set(expandedKeys);
+
+    function isExpanded(row: T): boolean {
+        return expandedSet.has(rowKey(row));
+    }
+
+    // Stable per row, so the caret can point at the panel it opens.
+    function panelId(row: T): string {
+        return `data-table-panel-${String(rowKey(row))}`;
+    }
+
+    function toggleRow(row: T): void {
+        const key = rowKey(row);
+        onExpandedKeysChange?.(
+            isExpanded(row) ? expandedKeys.filter((k) => k !== key) : [...expandedKeys, key],
+        );
+    }
+
+    // The rows as the body draws them: one section per group, or a single headless section
+    // holding every row when the table does not group.
+    const sections: { key: string | number | null; rows: T[] }[] = [];
+    if (groupKey === undefined) {
+        sections.push({ key: null, rows });
+    } else {
+        for (const row of rows) {
+            const key = groupKey(row);
+            const last = sections.at(-1);
+            if (last !== undefined && last.key === key) {
+                last.rows.push(row);
+            } else {
+                sections.push({ key, rows: [row] });
+            }
+        }
+    }
+
+    const collapsed = new Set(collapsedGroups);
+
+    function toggleGroup(key: string | number): void {
+        onCollapsedGroupsChange?.(
+            collapsed.has(key)
+                ? collapsedGroups.filter((k) => k !== key)
+                : [...collapsedGroups, key],
+        );
+    }
+
+    // The whole header toggles its group, except the controls inside it (a link to the
+    // group's record keeps its own click).
+    function onGroupClick(event: MouseEvent<HTMLTableRowElement>, key: string | number): void {
+        const target = event.target;
+        if (target instanceof Element && target.closest('a, input, select, textarea, label')) {
+            return;
+        }
+        toggleGroup(key);
+    }
+
+    // Escape closes what is open, from anywhere in the table — including from inside a panel,
+    // which is where focus usually is by then. Silent when nothing is open, so the key stays
+    // available to whatever encloses the table — and, on the path where it is NOT silent, it stops
+    // there, so an ancestor listening in the bubble phase never sees it. The two halves are the
+    // same rule, which is that one Escape does one thing. The stop does not reach a listener in
+    // the capture phase, which the shipped `Dialog` is: the window listener below is what keeps a
+    // dialog open (see the docblock).
+    function onEscape(event: KeyboardEvent<HTMLDivElement>): void {
+        if (!hasExpansion || expandedKeys.length === 0) {
+            return;
+        }
+        onExpandedKeysChange?.([]);
+        event.stopPropagation();
+    }
+
+    // While something is expanded, cancel an Escape aimed inside the table before any document
+    // listener sees it: a dialog's layer dismisses only an Escape nobody cancelled. A capture
+    // listener on `window` runs before every one on the document, whichever was added first.
+    const guarding = hasExpansion && expandedKeys.length > 0;
+    useEffect(() => {
+        if (!guarding) {
+            return undefined;
+        }
+        function cancelEscape(event: globalThis.KeyboardEvent): void {
+            const root = rootEl.current;
+            if (event.key === 'Escape' && root !== null && event.target instanceof Node) {
+                if (root.contains(event.target)) {
+                    event.preventDefault();
+                }
+            }
+        }
+        window.addEventListener('keydown', cancelEscape, { capture: true });
+        return () => window.removeEventListener('keydown', cancelEscape, { capture: true });
+    }, [guarding]);
+
+    function onRootKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
+        onKeyDown?.(event);
+        if (event.key === 'Escape') {
+            onEscape(event);
+        }
+    }
+
+    // Visibility is presentational only: hidden columns are simply not rendered.
+    const visible = new Set(visibleKeys);
+    const visibleColumns = columns.filter((c) => c.alwaysVisible === true || visible.has(c.key));
+
+    // A `colspan` of 0 is read as 1 by the browser; say 1, so the number the table states is the
+    // number it means when no column is left.
+    const colspan = Math.max(
+        1,
+        visibleColumns.length +
+            (hasActions ? 1 : 0) +
+            (hasExpansion ? 1 : 0) +
+            (hasSelection ? 1 : 0),
+    );
+
+    // No column to draw means no row to draw: a row of no cells is nothing, not a record.
+    const showsRows = rows.length > 0 && visibleColumns.length > 0;
+
+    const chosen = new Set(selectedKeys);
+
+    function isChosen(row: T): boolean {
+        return chosen.has(rowKey(row));
+    }
+
+    function isSelectable(row: T): boolean {
+        return selectable === undefined || selectable(row);
+    }
+
+    // The keys the header box works on: the rows the body draws, not those under a folded group,
+    // and only the rows `selectable` allows. With no row drawn (loading, empty, every column
+    // hidden) there are none, and the header box is disabled.
+    const pageKeys: SelectionKey[] =
+        !hasSelection || !showsRows
+            ? []
+            : sections
+                  .filter((section) => section.key === null || !collapsed.has(section.key))
+                  .flatMap((section) => section.rows)
+                  .filter(isSelectable)
+                  .map((row) => rowKey(row));
+
+    const head = headSelection(pageKeys, selectedKeys ?? []);
+
+    function selectRow(row: T, on: boolean): void {
+        onSelectedKeysChange?.(withRowSelected(selectedKeys ?? [], rowKey(row), on));
+    }
+
+    function selectPage(on: boolean): void {
+        onSelectedKeysChange?.(withPageSelected(selectedKeys ?? [], pageKeys, on));
+    }
+
+    function cycleSort(key: string): void {
+        onSortChange?.(nextSort(sort, key));
+    }
+
+    // Reset restores the default-visible set; always-visible columns stay in it.
+    function resetColumns(): void {
+        onVisibleKeysChange?.(defaultVisibleKeys(columns));
+    }
+
+    // A click on a row's data cells opens the record. Genuine controls (links, the kebab
+    // button + its menu items, form fields) and the trailing actions cell keep their own
+    // click, so only a click on the plain cells activates the row.
+    function onRowClick(event: MouseEvent<HTMLTableRowElement>, row: T): void {
+        if (rowActivatable && isRowActivationTarget(event.nativeEvent)) {
+            onRowActivate?.(row);
+        }
+    }
+
+    // The ColumnMenu bound to this table: an element of the module-level component, so a
+    // re-render of the table re-renders the menu and never remounts it (its panel stays open,
+    // its search stays typed). The glyphs are read now, so a caller's glyph follows.
+    const columnMenu = (
+        <ColumnMenu
+            columns={columns}
+            visibleKeys={visibleKeys}
+            onVisibleKeysChange={onVisibleKeysChange}
+            onReset={resetColumns}
+            columnsIcon={columnsIcon}
+            chevronIcon={chevronIcon}
+            searchIcon={searchIcon}
+        />
+    );
+
+    return (
+        <div
+            {...rest}
+            ref={setRoot}
+            data-testid="data-table"
+            className={cn('flex flex-col', flush ? 'gap-0' : 'gap-3', className)}
+            onKeyDown={onRootKeyDown}
+        >
+            <div
+                data-testid="data-table-toolbar"
+                className={cn(
+                    'flex flex-wrap items-center gap-2',
+                    toolbar === undefined && 'justify-end',
+                    flush && 'px-4 pb-3',
+                )}
+            >
+                {toolbar === undefined ? columnMenu : toolbar({ columnMenu })}
+            </div>
+
+            <Table
+                loading={loading}
+                containerClass={flush ? 'border-t border-border' : undefined}
+                className={
+                    flush
+                        ? '[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4'
+                        : undefined
+                }
+            >
+                <TableHeader>
+                    <TableRow className={cn(flush && 'bg-muted/50 hover:bg-muted/50')}>
+                        {hasSelection ? (
+                            <TableHead className="w-px">
+                                <Checkbox
+                                    data-testid="data-table-select-all"
+                                    aria-label={labels.tableSelectAllRows}
+                                    value={head.checked}
+                                    disabled={head.disabled}
+                                    onValueChange={selectPage}
+                                />
+                            </TableHead>
+                        ) : null}
+                        {hasExpansion ? (
+                            <TableHead className="w-px">
+                                <span className="sr-only">{labels.tableExpandRow}</span>
+                            </TableHead>
+                        ) : null}
+                        {visibleColumns.map((column) => (
+                            <SortableHead
+                                key={column.key}
+                                column={column}
+                                sort={sort}
+                                onCycle={cycleSort}
+                                onChoose={(next) => onSortChange?.(next)}
+                            />
+                        ))}
+                        {hasActions ? (
+                            <TableHead
+                                data-testid="data-table-actions-head"
+                                className={cn('w-px', flush && [PINNED_CELL, PINNED_CELL_WASH])}
+                            >
+                                <span className="sr-only">{labels.tableActions}</span>
+                            </TableHead>
+                        ) : null}
+                    </TableRow>
+                    {/* Reload: stale rows stay (dimmed) and a 2px bar runs right under the header. */}
+                    {loading && rows.length > 0 ? (
+                        <TableProgressRow colspan={colspan} label={loadingLabel} />
+                    ) : null}
+                </TableHeader>
+                <TableBody className={cn(loading && 'opacity-60 transition-opacity')}>
+                    {loading && rows.length === 0 ? (
+                        <TableLoadingRow colspan={colspan} label={loadingLabel} />
+                    ) : !showsRows ? (
+                        <TableEmpty data-testid="data-table-empty" colspan={colspan}>
+                            <span className="text-muted-foreground">{emptyLabel}</span>
+                        </TableEmpty>
+                    ) : null}
+                    {showsRows
+                        ? sections.map((section) => {
+                              const sectionKey = section.key;
+                              const folded = sectionKey !== null && collapsed.has(sectionKey);
+
+                              return (
+                                  <Fragment
+                                      key={sectionKey === null ? '__all__' : reactKey(sectionKey)}
+                                  >
+                                      {sectionKey !== null ? (
+                                          <TableRow
+                                              data-testid="data-table-group"
+                                              data-group-key={sectionKey}
+                                              className="bg-primary/5 hover:bg-primary/10 cursor-pointer"
+                                              onClick={(event) => onGroupClick(event, sectionKey)}
+                                          >
+                                              <TableCell colSpan={colspan} className="py-2">
+                                                  <div className="flex items-center gap-2">
+                                                      <ExpandCaret
+                                                          expanded={!folded}
+                                                          aria-label={
+                                                              folded
+                                                                  ? labels.tableExpandGroup
+                                                                  : labels.tableCollapseGroup
+                                                          }
+                                                          icon={expandIcon}
+                                                      />
+                                                      {group?.({
+                                                          groupKey: sectionKey,
+                                                          rows: section.rows,
+                                                          collapsed: folded,
+                                                      })}
+                                                  </div>
+                                              </TableCell>
+                                          </TableRow>
+                                      ) : null}
+                                      {folded
+                                          ? null
+                                          : section.rows.map((row) => (
+                                                <Fragment key={reactKey(rowKey(row))}>
+                                                    <TableRow
+                                                        data-testid="data-table-row"
+                                                        data-row-key={rowKey(row)}
+                                                        data-state={
+                                                            hasSelection && isChosen(row)
+                                                                ? 'selected'
+                                                                : undefined
+                                                        }
+                                                        className={cn(
+                                                            rowActivatable && 'cursor-pointer',
+                                                            hasExpansion &&
+                                                                isExpanded(row) &&
+                                                                'border-b-0',
+                                                            hasSelection && SELECTED_ROW_WASH,
+                                                        )}
+                                                        onClick={(event) => onRowClick(event, row)}
+                                                    >
+                                                        {hasSelection ? (
+                                                            <TableCell
+                                                                className="w-px"
+                                                                data-selection-cell=""
+                                                            >
+                                                                <Checkbox
+                                                                    data-testid={`data-table-select-${rowKey(row)}`}
+                                                                    aria-label={
+                                                                        labels.tableSelectRow
+                                                                    }
+                                                                    value={isChosen(row)}
+                                                                    disabled={!isSelectable(row)}
+                                                                    onValueChange={(on) =>
+                                                                        selectRow(row, on)
+                                                                    }
+                                                                />
+                                                            </TableCell>
+                                                        ) : null}
+                                                        {hasExpansion ? (
+                                                            <TableCell className="w-px pr-0">
+                                                                <ExpandCaret
+                                                                    data-testid={`data-table-expand-${rowKey(row)}`}
+                                                                    expanded={isExpanded(row)}
+                                                                    aria-controls={
+                                                                        isExpanded(row)
+                                                                            ? panelId(row)
+                                                                            : undefined
+                                                                    }
+                                                                    aria-label={
+                                                                        isExpanded(row)
+                                                                            ? labels.tableCollapseRow
+                                                                            : labels.tableExpandRow
+                                                                    }
+                                                                    icon={expandIcon}
+                                                                    onClick={() => toggleRow(row)}
+                                                                />
+                                                            </TableCell>
+                                                        ) : null}
+                                                        {visibleColumns.map((column) => (
+                                                            <TableCell
+                                                                key={column.key}
+                                                                className={cn(
+                                                                    column.align === 'right' &&
+                                                                        'text-right',
+                                                                )}
+                                                            >
+                                                                {cells?.[column.key]?.({ row })}
+                                                            </TableCell>
+                                                        ))}
+                                                        {hasActions ? (
+                                                            <TableCell
+                                                                className={cn(
+                                                                    'text-right',
+                                                                    flush && [
+                                                                        PINNED_CELL,
+                                                                        PINNED_CELL_HOVER_WASH,
+                                                                    ],
+                                                                    flush &&
+                                                                        hasSelection &&
+                                                                        PINNED_CELL_SELECTED_WASH,
+                                                                )}
+                                                                data-actions-cell=""
+                                                            >
+                                                                {actions?.({ row })}
+                                                            </TableCell>
+                                                        ) : null}
+                                                    </TableRow>
+                                                    {hasExpansion && isExpanded(row) ? (
+                                                        <TableRow
+                                                            id={panelId(row)}
+                                                            data-testid="data-table-expanded"
+                                                            data-row-key={rowKey(row)}
+                                                            className="hover:bg-transparent"
+                                                        >
+                                                            <TableCell
+                                                                colSpan={colspan}
+                                                                className="bg-muted/40 p-0 pb-3"
+                                                            >
+                                                                {expanded?.({ row })}
+                                                            </TableCell>
+                                                        </TableRow>
+                                                    ) : null}
+                                                </Fragment>
+                                            ))}
+                                  </Fragment>
+                              );
+                          })
+                        : null}
+                </TableBody>
+            </Table>
+        </div>
+    );
+}

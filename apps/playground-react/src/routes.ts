@@ -11,6 +11,7 @@ import { ColourPickerView } from './views/ColourPickerView';
 import { ComboboxView } from './views/ComboboxView';
 import { ConfirmDialogView } from './views/ConfirmDialogView';
 import { ContainersView } from './views/ContainersView';
+import { DataTableView } from './views/DataTableView';
 import { DialogView } from './views/DialogView';
 import { DropdownView } from './views/DropdownView';
 import { FilePreviewView } from './views/FilePreviewView';
@@ -85,6 +86,7 @@ export const routes: FamilyRoute[] = [
     { path: '/combobox', family: 'combobox', view: ComboboxView },
     { path: '/confirm-dialog', family: 'confirm-dialog', view: ConfirmDialogView },
     { path: '/containers', family: 'containers', view: ContainersView },
+    { path: '/data-table', family: 'data-table', view: DataTableView },
     { path: '/dialog', family: 'dialog', view: DialogView },
     { path: '/dropdown', family: 'dropdown', view: DropdownView },
     { path: '/file-preview', family: 'file-preview', view: FilePreviewView },

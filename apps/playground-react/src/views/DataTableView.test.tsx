@@ -1,0 +1,248 @@
+import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { installDomShims } from '../../../../packages/react/src/test/dom';
+import type { OpenState } from '../../../playground/src/lib/measureContrast';
+import type { FamilyPageProps } from '../components/FamilyPage';
+
+// The page declares its open states beside the component, so the only way to reach them is
+// through what it hands `FamilyPage`; the real page is rendered around them.
+const declared: { current: OpenState[] | undefined } = { current: undefined };
+vi.mock('../components/FamilyPage', async (importOriginal) => {
+    const real = await importOriginal<typeof import('../components/FamilyPage')>();
+    return {
+        ...real,
+        FamilyPage: (props: FamilyPageProps) => {
+            declared.current = props.openStates;
+            return real.FamilyPage(props);
+        },
+    };
+});
+
+import { DataTableView } from './DataTableView';
+
+/**
+ * The page declares the open states the contrast walk is to drive, and a declaration is worth
+ * only as much as the state's own refusals. jsdom paints nothing and measures nothing, so what
+ * is pinned here is what it can know: that the page declares each surface by name, that the ones
+ * with a DOM presence open and close for real, and that the one that needs layout refuses where
+ * there is none rather than reporting a pin it never saw. Restated from the Vue page's suite
+ * (`apps/playground/src/views/dataPages.test.ts`).
+ */
+installDomShims();
+afterEach(() => {
+    cleanup();
+    document.body.replaceChildren();
+});
+
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 30)));
+const present = (id: string): boolean => document.querySelector(`[data-testid="${id}"]`) !== null;
+
+function named(name: string): OpenState {
+    const found = declared.current?.find((state) => state.name === name);
+    if (found === undefined) throw new Error(`no declared state "${name}"`);
+
+    return found;
+}
+
+describe('the data table page', () => {
+    it('renders its sections and its five data tables', () => {
+        const { container } = render(<DataTableView />);
+        const text = container.textContent ?? '';
+
+        expect(text).toContain('A listing with every part');
+        expect(text).toContain('Built by hand from the parts');
+        expect(text).toContain('Loading, reloading and empty');
+        expect(text).toContain('As the lines of a form');
+        expect(text).toContain('Usage, by hand');
+        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(5);
+        // The listing's toolbar: the stage filter, the count, the clear button and the menu.
+        const toolbar = container.querySelector(
+            '[data-testid="datatable-main"] [data-testid="data-table-toolbar"]',
+        )!;
+        expect(toolbar.querySelector('[data-testid="filter-check-trigger"]')).not.toBeNull();
+        expect(toolbar.querySelector('[data-testid="column-menu-trigger"]')).not.toBeNull();
+        expect(toolbar.textContent).toContain('2 selected');
+    });
+
+    it('declares the column menu, the sort menu and the pinned cell', () => {
+        render(<DataTableView />);
+
+        expect(declared.current?.map((state) => state.name)).toEqual([
+            'the column menu open',
+            'the sort menu open, an entry active, the first row highlighted',
+            'the table scrolled sideways, the actions cell pinned',
+        ]);
+    });
+
+    it('opens the column menu to its show-all button and closes it again', async () => {
+        render(<DataTableView />);
+        const state = named('the column menu open');
+
+        await act(async () => {
+            await state.open();
+        });
+        expect(present('column-menu-show-all')).toBe(true);
+        await act(async () => {
+            await state.close();
+        });
+        expect(present('column-menu-panel')).toBe(false);
+    });
+
+    // jsdom has a focused document, so the first row is lit by the pointer here as it would be
+    // in a browser with focus; what the state promises is that it says so when it is not.
+    it('opens the sort menu with an entry active and the first row highlighted', async () => {
+        render(<DataTableView />);
+        const state = named('the sort menu open, an entry active, the first row highlighted');
+
+        await act(async () => {
+            await state.open();
+        });
+        const active = document.querySelector('[data-testid="sortable-head-menu"] [data-active]');
+        expect(active).not.toBeNull();
+        const first = document.querySelector(
+            '[data-testid="sortable-head-menu"] [role="menuitem"]',
+        );
+        expect(first?.hasAttribute('data-highlighted')).toBe(true);
+        expect(first).not.toBe(active);
+        await act(async () => {
+            await state.close();
+        });
+        expect(present('sortable-head-menu')).toBe(false);
+    });
+
+    it('refuses to call a table that cannot scroll pinned', async () => {
+        render(<DataTableView />);
+        const state = named('the table scrolled sideways, the actions cell pinned');
+
+        // jsdom has no layout: the scroller has no overflow, so there is nothing pinned.
+        await expect(state.open()).rejects.toThrow(/does not scroll sideways/);
+        expect(state.addsNoElement).toBe(true);
+    });
+
+    it('refuses to open the column menu over a panel that was left open', async () => {
+        render(<DataTableView />);
+        const state = named('the column menu open');
+        await act(async () => {
+            await state.open();
+        });
+
+        await expect(state.open()).rejects.toThrow(/already open/);
+        await act(async () => {
+            await state.close();
+        });
+    });
+
+    it('starts as the Vue page does: one row open, the cancelled stage folded, two keys chosen', () => {
+        const { container } = render(<DataTableView />);
+        const main = container.querySelector('[data-testid="datatable-main"]')!;
+
+        expect(
+            [...main.querySelectorAll('[data-testid="data-table-expanded"]')].map((row) =>
+                row.getAttribute('data-row-key'),
+            ),
+        ).toEqual(['W-1043']);
+        expect(
+            main
+                .querySelector('[data-group-key="cancelled"] button')
+                ?.getAttribute('aria-expanded'),
+        ).toBe('false');
+        expect(main.querySelector('[data-row-key="W-1042"]')?.getAttribute('data-state')).toBe(
+            'selected',
+        );
+        // The sort is the caller's, and the page sorts by the date due, which a menu column offers.
+        expect(
+            main.querySelector('th[aria-sort="ascending"]')?.textContent?.startsWith('Dates'),
+        ).toBe(true);
+    });
+
+    it('keeps the off-page key through a select-all, and the count follows the list', async () => {
+        const { container } = render(<DataTableView />);
+        const main = container.querySelector('[data-testid="datatable-main"]')!;
+        const head = main.querySelector<HTMLElement>('[data-testid="data-table-select-all"]')!;
+
+        fireEvent.click(head);
+        await settle();
+        const count = (): string =>
+            main.querySelector('[data-testid="data-table-toolbar"]')?.textContent ?? '';
+        expect(head.getAttribute('aria-checked')).toBe('true');
+        expect(Number(count().match(/(\d+) selected/)?.[1])).toBeGreaterThan(2);
+        fireEvent.click(head);
+        await settle();
+        expect(count()).toContain('1 selected');
+    });
+});
+
+describe('the table built by hand', () => {
+    const built = (id: string): HTMLElement | null =>
+        document.querySelector(`[data-testid="datatable-built"] [data-testid="${id}"]`);
+
+    it('draws two grouping levels and a bay with no job, which still says so', () => {
+        render(<DataTableView />);
+
+        const bays = [...document.querySelectorAll('[data-testid="built-bay"]')];
+        expect(bays.map((bay) => bay.getAttribute('data-group-key'))).toEqual([
+            'bay-1',
+            'bay-2',
+            'bay-3',
+        ]);
+        expect(document.querySelectorAll('[data-testid="built-stage"]').length).toBeGreaterThan(2);
+        expect(built('built-bay-empty')?.textContent).toContain('No job is on this bay');
+    });
+
+    it('loads with exactly one stage folded, its rows absent, and names the carets from the contract', () => {
+        render(<DataTableView />);
+
+        const folded = [
+            ...document.querySelectorAll<HTMLElement>(
+                '[data-testid="datatable-built"] button[aria-expanded="false"]',
+            ),
+        ];
+        expect(folded).toHaveLength(1);
+        const header = folded[0]!.closest('tr');
+        expect(header?.getAttribute('data-group-key')).toBe('bay-1/collected');
+        expect(folded[0]!.getAttribute('aria-label')).toBe(DEFAULT_UI_LABELS.tableExpandGroup);
+        const rowKeys = [...document.querySelectorAll('[data-testid="built-row"]')].map((row) =>
+            row.getAttribute('data-row-key'),
+        );
+        expect(rowKeys).not.toContain('W-1045');
+        expect(rowKeys).not.toContain('W-1051');
+        expect(rowKeys).toContain('W-1042');
+        const open = document.querySelector(
+            '[data-testid="datatable-built"] [data-group-key="bay-1"] button',
+        );
+        expect(open?.getAttribute('aria-label')).toBe(DEFAULT_UI_LABELS.tableCollapseGroup);
+    });
+
+    it('folds a bay from its header and opens a row only from a plain cell', () => {
+        const { container } = render(<DataTableView />);
+        const rows = (): number => document.querySelectorAll('[data-testid="built-row"]').length;
+
+        const before = rows();
+        const caret = document.querySelector<HTMLElement>(
+            '[data-group-key="bay-1"] button[aria-expanded]',
+        );
+        fireEvent.click(caret!);
+        expect(rows()).toBeLessThan(before);
+
+        const row = document.querySelector<HTMLElement>('[data-testid="built-row"]');
+        fireEvent.click(row!.querySelector<HTMLElement>('button')!);
+        expect(container.textContent).toContain('button W-');
+        fireEvent.click(row!.querySelector<HTMLElement>('td')!);
+        expect(container.textContent).toContain('row W-');
+    });
+
+    it('sorts through SortableHead and nextSort', () => {
+        render(<DataTableView />);
+        const heads = document.querySelectorAll<HTMLElement>(
+            '[data-testid="datatable-built"] th[aria-sort]',
+        );
+        expect(heads[0]?.getAttribute('aria-sort')).toBe('ascending');
+        fireEvent.click(heads[0]!.querySelector('button')!);
+        expect(
+            document
+                .querySelector('[data-testid="datatable-built"] th[aria-sort]')
+                ?.getAttribute('aria-sort'),
+        ).toBe('descending');
+    });
+});

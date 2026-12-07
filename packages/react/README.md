@@ -352,6 +352,28 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   addresses. Sorting, selection and paging are yours. `Table` sends `className` to the `<table>`
   and every other attribute to its scrolling container, as the Vue family does, so an
   `aria-label` passed to `Table` names the container, not the table.
+- `DataTable`, with `SortableHead`, `ExpandCaret`, `ColumnMenu`, `TableLoadingRow`,
+  `TableProgressRow`, `nextSort`, `defaultVisibleKeys`, `isRowActivationTarget`, `headSelection`,
+  `withPageSelected`, `withRowSelected`, the four `PINNED_CELL…` class strings and the types
+  `DataTableColumn`, `DataTableSortChoice`, `TableSort` and `SelectionKey`: a listing with a
+  column menu, sortable heads, groups, a panel under a row, a box per row and a trailing actions
+  cell that stays pinned while a `flush` table scrolls sideways. It is controlled only and holds
+  none of what it shows: `visibleKeys`, `sort`, `expandedKeys`, `collapsedGroups` and
+  `selectedKeys` each come with their `on…Change`, and `onRowActivate` reports a press on a plain
+  cell of a `rowActivatable` row (never one on a control, the box cell or the actions cell, and
+  there is no keyboard activation). Passing `selectedKeys` at all, `[]` included, draws the box
+  column; `selectable` refuses a row its box. `cells` holds one render function of `{ row }` per
+  column key; `actions` and `expanded` are render functions of `{ row }` whose presence draws
+  their column, `group` is one of `{ groupKey, rows, collapsed }`, and `toolbar` is one of
+  `{ columnMenu }` where you place the menu you are handed. `expandIcon`, `columnsIcon`,
+  `chevronIcon` and `searchIcon` draw your own glyphs. Escape collapses the expanded rows and
+  stops there: inside a `Dialog` one Escape collapses them and leaves the dialog open, and the
+  next one closes it. To do that the table cancels an Escape aimed inside it, from a listener on
+  `window`, for as long as any row is expanded, so a handler of yours inside the table sees that
+  key already cancelled then. An Escape in a panel the table opens, such as `ColumnMenu`'s, is
+  left to the panel. `ColumnMenu` reports through `onVisibleKeysChange` and asks for your
+  defaults through `onReset`. The parts build a table of another shape by hand; attributes and
+  `className` land on the outer element.
 - `AppearancePicker`, with the types `AppearanceLayout` and `AppearanceAlign`: lets a person pick
   the theme, the colour mode and the table and page densities. It takes `themes` and
   `storagePrefix` and has no value or callback: a pick is applied to the document root and stored

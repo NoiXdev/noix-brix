@@ -1,0 +1,2154 @@
+import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { UiLabelsProvider } from '../../labels';
+import { installDomShims } from '../../test/dom';
+import { Dialog } from '../dialog';
+import { DataTable } from './DataTable';
+import type { DataTableProps } from './DataTable';
+import { PINNED_CELL_HOVER_WASH, PINNED_CELL_SELECTED_WASH } from './pinned';
+import type { DataTableColumn, TableSort } from './types';
+
+installDomShims();
+
+afterEach(() => {
+    cleanup();
+    document.body.replaceChildren();
+});
+
+interface Row {
+    id: number;
+    name: string;
+    city: string;
+    note: string;
+}
+
+const columns: DataTableColumn[] = [
+    { key: 'name', label: 'Name', sortable: true },
+    { key: 'city', label: 'City' },
+    { key: 'note', label: 'Note', defaultVisible: false },
+];
+
+const rows: Row[] = [
+    { id: 1, name: 'Ada', city: 'Leeds', note: 'first note' },
+    { id: 2, name: 'Bob', city: 'York', note: 'second note' },
+];
+
+const cells: DataTableProps<Row>['cells'] = {
+    name: ({ row }) => <strong data-testid="name-cell">{row.name}</strong>,
+    city: ({ row }) => <span data-testid="city-cell">{row.city}</span>,
+    note: ({ row }) => <em data-testid="note-cell">{row.note}</em>,
+};
+
+interface MountOptions {
+    visibleKeys?: string[];
+    sort?: TableSort;
+    loading?: boolean;
+    emptyText?: string;
+    rows?: Row[];
+    cols?: DataTableColumn[];
+    withActions?: boolean;
+    // Renders a caller-owned toolbar through the `toolbar` render prop. `placeMenu: false` leaves
+    // the ColumnMenu out of it on purpose.
+    toolbar?: { placeMenu: boolean };
+    rowActivatable?: boolean;
+    withExpanded?: boolean;
+    expandedKeys?: (string | number)[];
+    flush?: boolean;
+    loadingText?: string;
+}
+
+function makeSpies() {
+    return {
+        onVisibleKeysChange: vi.fn<(keys: string[]) => void>(),
+        onSortChange: vi.fn<(sort: TableSort) => void>(),
+        onRowActivate: vi.fn<(row: Row) => void>(),
+        onExpandedKeysChange: vi.fn<(keys: (string | number)[]) => void>(),
+        onCollapsedGroupsChange: vi.fn<(keys: (string | number)[]) => void>(),
+        onSelectedKeysChange: vi.fn<(keys: (string | number)[]) => void>(),
+    };
+}
+
+type Spies = ReturnType<typeof makeSpies>;
+
+function tableFor(options: MountOptions, spies: Spies) {
+    return (
+        <DataTable<Row>
+            columns={options.cols ?? columns}
+            rows={options.rows ?? rows}
+            rowKey={(row) => row.id}
+            visibleKeys={options.visibleKeys ?? ['name', 'city']}
+            sort={options.sort ?? null}
+            loading={options.loading}
+            emptyText={options.emptyText}
+            rowActivatable={options.rowActivatable}
+            expandedKeys={options.expandedKeys}
+            flush={options.flush}
+            loadingText={options.loadingText}
+            cells={cells}
+            actions={
+                options.withActions
+                    ? ({ row }) => (
+                          <button type="button" data-testid="row-action">
+                              Edit {row.name}
+                          </button>
+                      )
+                    : undefined
+            }
+            expanded={
+                options.withExpanded
+                    ? ({ row }) => (
+                          <div data-testid={`panel-${row.id}`}>
+                              <button type="button" data-testid={`panel-link-${row.id}`}>
+                                  {row.note}
+                              </button>
+                          </div>
+                      )
+                    : undefined
+            }
+            toolbar={
+                options.toolbar
+                    ? ({ columnMenu }) => (
+                          <div data-testid="custom-toolbar">
+                              <input data-testid="custom-filter" />
+                              {options.toolbar!.placeMenu ? columnMenu : null}
+                          </div>
+                      )
+                    : undefined
+            }
+            {...spies}
+        />
+    );
+}
+
+function mountTable(options: MountOptions = {}) {
+    const spies = makeSpies();
+    const view = render(tableFor(options, spies));
+    return {
+        ...view,
+        ...spies,
+        update: (next: MountOptions) => view.rerender(tableFor(next, spies)),
+    };
+}
+
+type Mounted = { container: HTMLElement };
+
+function headerLabels({ container }: Mounted): string[] {
+    // Strip the sort indicator glyph SortableHead appends to sortable labels.
+    return [...container.querySelectorAll('thead th')].map((th) =>
+        (th.textContent ?? '').replace(/[▲▼↕]/g, '').trim(),
+    );
+}
+
+const bodyRows = ({ container }: Mounted) => [...container.querySelectorAll('tbody tr')];
+const cellTexts = (row: Element) => [...row.querySelectorAll('td')].map((td) => td.textContent);
+const get = ({ container }: Mounted, selector: string) => {
+    const found = container.querySelector<HTMLElement>(selector);
+    if (found === null) throw new Error(`nothing matches ${selector}`);
+    return found;
+};
+const find = ({ container }: Mounted, selector: string) =>
+    container.querySelector<HTMLElement>(selector);
+const all = ({ container }: Mounted, selector: string) => [
+    ...container.querySelectorAll<HTMLElement>(selector),
+];
+const classes = (el: Element) => el.className.split(/\s+/);
+
+// The column menu's panel is portalled, so its parts are reached through the document.
+const inDocument = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+async function pressElement(el: Element | null) {
+    fireEvent.click(el!);
+    await settle();
+}
+
+describe('DataTable', () => {
+    it('renders headers and cells only for the visible columns, via the cell render props', () => {
+        const view = mountTable();
+
+        expect(headerLabels(view)).toEqual(expect.arrayContaining(['Name', 'City']));
+        expect(headerLabels(view)).toHaveLength(2);
+
+        const drawn = bodyRows(view);
+        expect(drawn).toHaveLength(2);
+        expect(cellTexts(drawn[0]!)).toEqual(['Ada', 'Leeds']);
+        expect(cellTexts(drawn[1]!)).toEqual(['Bob', 'York']);
+        // The cell body is the render prop's own markup, not a generic text dump.
+        expect(drawn[0]!.querySelector('[data-testid="name-cell"]')!.tagName).toBe('STRONG');
+    });
+
+    it('hides a defaultVisible:false column that is not in visibleKeys', () => {
+        const view = mountTable({ visibleKeys: ['name', 'city'] });
+
+        expect(view.container.textContent).not.toContain('Note');
+        expect(view.container.textContent).not.toContain('first note');
+        expect(all(view, '[data-testid="note-cell"]')).toHaveLength(0);
+    });
+
+    it('shows a hidden-by-default column once it is part of visibleKeys', () => {
+        const view = mountTable({ visibleKeys: ['name', 'city', 'note'] });
+
+        expect(headerLabels(view)).toHaveLength(3);
+        expect(all(view, '[data-testid="note-cell"]').map((c) => c.textContent)).toEqual([
+            'first note',
+            'second note',
+        ]);
+    });
+
+    it('renders visible columns in column-definition order, not visibleKeys order', () => {
+        const view = mountTable({ visibleKeys: ['city', 'name'] });
+
+        expect(cellTexts(bodyRows(view)[0]!)).toEqual(['Ada', 'Leeds']);
+    });
+
+    it('always renders an alwaysVisible column even when it is missing from visibleKeys', () => {
+        const view = mountTable({
+            cols: [...columns, { key: 'pinned', label: 'Fix', alwaysVisible: true }],
+            visibleKeys: ['name'],
+        });
+
+        expect(headerLabels(view)).toEqual(expect.arrayContaining(['Name', 'Fix']));
+        expect(headerLabels(view)).not.toContain('City');
+    });
+
+    // Fails if: a column with no render function stops drawing its cell, so the row's cells and
+    // the head no longer line up.
+    it('draws an empty cell for a visible column that has no render function', () => {
+        const spies = makeSpies();
+        const { container } = render(
+            <DataTable<Row>
+                columns={columns}
+                rows={rows}
+                rowKey={(row) => row.id}
+                visibleKeys={['name', 'city']}
+                sort={null}
+                cells={{ name: ({ row }) => row.name }}
+                {...spies}
+            />,
+        );
+
+        expect(cellTexts(bodyRows({ container })[0]!)).toEqual(['Ada', '']);
+    });
+
+    describe('sorting', () => {
+        function clickSortable(view: Mounted) {
+            fireEvent.click(get(view, '[data-testid="sortable-head-button"]'));
+        }
+
+        it('starts ascending when the column is not the active sort', () => {
+            const view = mountTable({ sort: null });
+            clickSortable(view);
+            expect(view.onSortChange.mock.calls).toEqual([[{ column: 'name', direction: 'asc' }]]);
+        });
+
+        it('starts ascending when another column is the active sort', () => {
+            const view = mountTable({ sort: { column: 'city', direction: 'desc' } });
+            clickSortable(view);
+            expect(view.onSortChange.mock.calls).toEqual([[{ column: 'name', direction: 'asc' }]]);
+        });
+
+        it('flips ascending to descending', () => {
+            const view = mountTable({ sort: { column: 'name', direction: 'asc' } });
+            clickSortable(view);
+            expect(view.onSortChange.mock.calls).toEqual([[{ column: 'name', direction: 'desc' }]]);
+        });
+
+        it('clears the sort after descending', () => {
+            const view = mountTable({ sort: { column: 'name', direction: 'desc' } });
+            clickSortable(view);
+            expect(view.onSortChange.mock.calls).toEqual([[null]]);
+        });
+
+        it('reflects the current sort on the header and renders no button for unsortable columns', () => {
+            const view = mountTable({ sort: { column: 'name', direction: 'asc' } });
+            expect(all(view, '[data-testid="sortable-head-button"]')).toHaveLength(1);
+            const nameHead = all(view, 'thead th').find((th) => th.textContent?.includes('Name'));
+            expect(nameHead!.getAttribute('aria-sort')).toBe('ascending');
+        });
+
+        it('reports the UI column key, not the API sortKey', () => {
+            const view = mountTable({
+                cols: [{ key: 'name', label: 'Name', sortable: true, sortKey: 'last_name' }],
+                visibleKeys: ['name'],
+            });
+            clickSortable(view);
+            expect(view.onSortChange.mock.calls).toEqual([[{ column: 'name', direction: 'asc' }]]);
+        });
+
+        // The Vue case emits `choose` from the head's instance; here the head's menu is opened and
+        // the entry pressed, which is the only way a React caller reaches it.
+        it('passes a sort picked from a column menu on as it is', async () => {
+            const view = mountTable({
+                cols: [
+                    {
+                        key: 'name',
+                        label: 'Name',
+                        sortChoices: [{ column: 'city', label: 'City' }],
+                    },
+                    { key: 'city', label: 'City', sortable: true, defaultVisible: false },
+                ],
+                visibleKeys: ['name'],
+            });
+            fireEvent.pointerDown(get(view, '[data-testid="sortable-head-button"]'), {
+                button: 0,
+                ctrlKey: false,
+                pointerType: 'mouse',
+            });
+            await settle();
+            await pressElement(inDocument('sortable-head-choice-city-desc'));
+
+            expect(view.onSortChange.mock.calls).toEqual([[{ column: 'city', direction: 'desc' }]]);
+        });
+    });
+
+    describe('column menu', () => {
+        async function openMenu(view: Mounted) {
+            await pressElement(get(view, '[data-testid="column-menu-trigger"]'));
+        }
+
+        it('passes a toggle from the embedded ColumnMenu on to onVisibleKeysChange', async () => {
+            const view = mountTable({ visibleKeys: ['name', 'city'] });
+            await openMenu(view);
+            await pressElement(inDocument('column-menu-option-note'));
+
+            expect(view.onVisibleKeysChange.mock.calls).toEqual([[['name', 'city', 'note']]]);
+        });
+
+        it('reports the default-visible set when the menu asks for a reset', async () => {
+            const view = mountTable({ visibleKeys: ['name', 'city', 'note'] });
+            await openMenu(view);
+            await pressElement(inDocument('column-menu-reset'));
+
+            expect(view.onVisibleKeysChange.mock.calls).toEqual([[['name', 'city']]]);
+        });
+
+        it('keeps alwaysVisible columns in the reset set, even when they are not default-visible', async () => {
+            const view = mountTable({
+                cols: [
+                    ...columns,
+                    { key: 'pinned', label: 'Fix', alwaysVisible: true, defaultVisible: false },
+                ],
+                visibleKeys: ['name', 'city', 'note'],
+            });
+            await openMenu(view);
+            await pressElement(inDocument('column-menu-reset'));
+
+            expect(view.onVisibleKeysChange.mock.calls).toEqual([[['name', 'city', 'pinned']]]);
+        });
+    });
+
+    describe('toolbar', () => {
+        const triggerSelector = '[data-testid="column-menu-trigger"]';
+
+        it('renders the ColumnMenu in its own toolbar by default', () => {
+            const view = mountTable();
+
+            expect(find(view, '[data-testid="custom-toolbar"]')).toBeNull();
+            expect(all(view, triggerSelector)).toHaveLength(1);
+            expect(
+                get(view, '[data-testid="data-table-toolbar"]').querySelector(triggerSelector),
+            ).not.toBeNull();
+            // Alone, the control is pushed to the right.
+            expect(classes(get(view, '[data-testid="data-table-toolbar"]'))).toContain(
+                'justify-end',
+            );
+        });
+
+        it('renders the caller toolbar, with the ColumnMenu inline, instead of the default', () => {
+            const view = mountTable({ toolbar: { placeMenu: true } });
+
+            const custom = get(view, '[data-testid="custom-toolbar"]');
+            expect(custom.querySelector('[data-testid="custom-filter"]')).not.toBeNull();
+            // The ColumnMenu sits in the caller's row, next to its filter, and is not duplicated.
+            expect(custom.querySelector(triggerSelector)).not.toBeNull();
+            expect(all(view, triggerSelector)).toHaveLength(1);
+            // The toolbar lives inside the table's toolbar region, above the table.
+            expect(get(view, '[data-testid="data-table-toolbar"]')).toBe(custom.parentElement);
+            expect(classes(get(view, '[data-testid="data-table-toolbar"]'))).not.toContain(
+                'justify-end',
+            );
+        });
+
+        it('renders no ColumnMenu when the caller toolbar does not place it', () => {
+            const view = mountTable({ toolbar: { placeMenu: false } });
+
+            expect(find(view, '[data-testid="custom-filter"]')).not.toBeNull();
+            expect(find(view, triggerSelector)).toBeNull();
+        });
+
+        it('wires the inline ColumnMenu to onVisibleKeysChange', async () => {
+            const view = mountTable({
+                toolbar: { placeMenu: true },
+                visibleKeys: ['name', 'city'],
+            });
+            await pressElement(get(view, triggerSelector));
+            await pressElement(inDocument('column-menu-option-note'));
+
+            expect(view.onVisibleKeysChange.mock.calls).toEqual([[['name', 'city', 'note']]]);
+        });
+
+        it('resets to the default-visible set from the inline ColumnMenu', async () => {
+            const view = mountTable({
+                toolbar: { placeMenu: true },
+                cols: [
+                    ...columns,
+                    { key: 'pinned', label: 'Fix', alwaysVisible: true, defaultVisible: false },
+                ],
+                visibleKeys: ['name', 'city', 'note'],
+            });
+            await pressElement(get(view, triggerSelector));
+            await pressElement(inDocument('column-menu-reset'));
+
+            expect(view.onVisibleKeysChange.mock.calls).toEqual([[['name', 'city', 'pinned']]]);
+        });
+
+        it.each([
+            ['default', undefined],
+            ['render prop', { placeMenu: true }],
+        ])(
+            'keeps the ColumnMenu panel open when props change (%s toolbar)',
+            async (_name, toolbar) => {
+                const view = mountTable({ toolbar, visibleKeys: ['name', 'city'] });
+                await pressElement(get(view, triggerSelector));
+                expect(inDocument('column-menu-panel')).not.toBeNull();
+
+                // A re-render of the table (new rows, new visible keys) must not remount the menu.
+                view.update({ toolbar, visibleKeys: ['name', 'city', 'note'], rows: [] });
+                await settle();
+
+                expect(inDocument('column-menu-panel')).not.toBeNull();
+                expect(inDocument('column-menu-option-note')!.getAttribute('data-state')).toBe(
+                    'checked',
+                );
+            },
+        );
+
+        // Review Focus 5, through the table: the menu handed to `toolbar` is the same instance from
+        // one render of the table to the next, so its own state (the open panel, the typed search,
+        // the focus in it) survives a new `rows` array and a sort change.
+        it.each([
+            ['default', undefined],
+            ['render prop', { placeMenu: true }],
+        ])(
+            'keeps the open panel, its typed search and its focus across new rows and a new sort (%s toolbar)',
+            async (_name, toolbar) => {
+                const view = mountTable({ toolbar, visibleKeys: ['name', 'city'] });
+                await pressElement(get(view, triggerSelector));
+                const search = inDocument('column-menu-search') as HTMLInputElement;
+                search.focus();
+                fireEvent.change(search, { target: { value: 'no' } });
+                await settle();
+                expect(inDocument('column-menu-option-name')).toBeNull();
+
+                view.update({ toolbar, visibleKeys: ['name', 'city'], rows: [...rows] });
+                await settle();
+                view.update({
+                    toolbar,
+                    visibleKeys: ['name', 'city'],
+                    rows: [rows[1]!],
+                    sort: { column: 'name', direction: 'desc' },
+                });
+                await settle();
+
+                expect(inDocument('column-menu-panel')).not.toBeNull();
+                expect(inDocument('column-menu-search')).toBe(search);
+                expect(search.value).toBe('no');
+                expect(document.activeElement).toBe(search);
+                // The search still filters: only Note matches.
+                expect(inDocument('column-menu-option-name')).toBeNull();
+                expect(inDocument('column-menu-option-note')).not.toBeNull();
+                // And the table did take the new props.
+                expect(bodyRows(view)).toHaveLength(1);
+            },
+        );
+
+        it('keeps the panel open when a parent that owns every prop re-renders on each report', async () => {
+            function Owner() {
+                const [visibleKeys, setVisibleKeys] = useState(['name', 'city']);
+                const [sort, setSort] = useState<TableSort>(null);
+                const [list, setList] = useState(rows);
+                return (
+                    <>
+                        <button
+                            type="button"
+                            data-testid="reload"
+                            onClick={() => setList([...list])}
+                        />
+                        <DataTable<Row>
+                            columns={columns}
+                            rows={list}
+                            rowKey={(row) => row.id}
+                            visibleKeys={visibleKeys}
+                            onVisibleKeysChange={setVisibleKeys}
+                            sort={sort}
+                            onSortChange={setSort}
+                            cells={cells}
+                            toolbar={({ columnMenu }) => <div>{columnMenu}</div>}
+                        />
+                    </>
+                );
+            }
+            const { container } = render(<Owner />);
+            await pressElement(container.querySelector(triggerSelector));
+            await pressElement(inDocument('column-menu-option-note'));
+            fireEvent.click(container.querySelector('[data-testid="sortable-head-button"]')!);
+            fireEvent.click(container.querySelector('[data-testid="reload"]')!);
+            await settle();
+
+            expect(inDocument('column-menu-panel')).not.toBeNull();
+            expect(inDocument('column-menu-option-note')!.getAttribute('data-state')).toBe(
+                'checked',
+            );
+            expect(container.querySelector('th[aria-sort="ascending"]')?.textContent).toContain(
+                'Name',
+            );
+        });
+    });
+
+    /**
+     * `flush`: the table runs to its container's edges. The toolbar keeps the container's
+     * gutter, the rows and the pinned actions cell reach the edge, and the actions cell stays
+     * put while wide columns scroll sideways.
+     */
+    describe('flush', () => {
+        it('keeps the plain layout by default', () => {
+            const view = mountTable({ withActions: true });
+
+            expect(classes(get(view, '[data-testid="data-table-toolbar"]'))).not.toContain('px-4');
+            expect(classes(get(view, '[data-actions-cell]'))).not.toContain('sticky');
+            expect(classes(get(view, '[data-testid="data-table"]'))).toContain('gap-3');
+        });
+
+        it('gives the toolbar the card gutter and puts a line above the table', () => {
+            const view = mountTable({ flush: true });
+
+            expect(classes(get(view, '[data-testid="data-table-toolbar"]'))).toContain('px-4');
+            expect(classes(get(view, '[data-slot="table-container"]'))).toContain('border-t');
+            expect(classes(get(view, 'thead tr'))).toContain('bg-muted/50');
+            expect(classes(get(view, '[data-testid="data-table"]'))).toContain('gap-0');
+            expect(classes(get(view, 'table'))).toContain('[&_td:first-child]:pl-4');
+        });
+
+        it('pins the row menu to the right edge while the columns scroll', () => {
+            const view = mountTable({ flush: true, withActions: true });
+
+            expect(classes(get(view, '[data-actions-cell]'))).toEqual(
+                expect.arrayContaining(['sticky', 'right-0']),
+            );
+            expect(classes(get(view, '[data-testid="data-table-actions-head"]'))).toEqual(
+                expect.arrayContaining(['sticky', 'right-0']),
+            );
+        });
+    });
+
+    /**
+     * `groupKey` folds runs of rows with the same key under one header row. The caller
+     * orders the rows so a group is one run (the API sorts by the group first); the table
+     * only draws what it is given.
+     */
+    describe('grouping', () => {
+        const groupedRows: Row[] = [
+            { id: 1, name: 'Ada', city: 'Leeds', note: 'a' },
+            { id: 2, name: 'Bob', city: 'Leeds', note: 'b' },
+            { id: 3, name: 'Cem', city: 'York', note: 'c' },
+        ];
+
+        function mountGrouped(collapsedGroups: (string | number)[] = []) {
+            const spies = makeSpies();
+            const view = render(
+                <DataTable<Row>
+                    columns={columns}
+                    rows={groupedRows}
+                    rowKey={(row) => row.id}
+                    visibleKeys={['name', 'city']}
+                    sort={null}
+                    groupKey={(row) => row.city}
+                    collapsedGroups={collapsedGroups}
+                    cells={cells}
+                    group={({ rows: inGroup, groupKey }) => (
+                        <span data-testid={`group-label-${groupKey}`}>
+                            {`${groupKey} (${inGroup.length})`}
+                            <a href="#" data-testid={`group-link-${groupKey}`}>
+                                go
+                            </a>
+                        </span>
+                    )}
+                    {...spies}
+                />,
+            );
+            return { ...view, ...spies };
+        }
+
+        it('puts one header before each run of rows that share a key', () => {
+            const view = mountGrouped();
+            const order = bodyRows(view).map(
+                (tr) =>
+                    tr.getAttribute('data-group-key') ?? `row-${tr.getAttribute('data-row-key')}`,
+            );
+
+            expect(order).toEqual(['Leeds', 'row-1', 'row-2', 'York', 'row-3']);
+            expect(get(view, '[data-testid="group-label-Leeds"]').textContent).toContain(
+                'Leeds (2)',
+            );
+        });
+
+        it('asks to collapse a group when its header is clicked, and hides a collapsed one', () => {
+            const view = mountGrouped();
+
+            fireEvent.click(get(view, '[data-group-key="Leeds"]'));
+            expect(view.onCollapsedGroupsChange.mock.calls).toEqual([[['Leeds']]]);
+            cleanup();
+
+            const collapsed = mountGrouped(['Leeds']);
+            expect(find(collapsed, '[data-row-key="1"]')).toBeNull();
+            expect(find(collapsed, '[data-row-key="3"]')).not.toBeNull();
+            expect(
+                get(collapsed, '[data-group-key="Leeds"] button').getAttribute('aria-expanded'),
+            ).toBe('false');
+        });
+
+        // Review Focus 4: the caret has no handler of its own, so its press reaches the header's
+        // and folds the group exactly once.
+        it('folds a group once from a press on its caret, by bubbling', () => {
+            const view = mountGrouped(['York']);
+
+            fireEvent.click(get(view, '[data-group-key="Leeds"] button'));
+            expect(view.onCollapsedGroupsChange.mock.calls).toEqual([[['York', 'Leeds']]]);
+            fireEvent.click(get(view, '[data-group-key="York"] button'));
+            expect(view.onCollapsedGroupsChange.mock.calls.at(-1)).toEqual([[]]);
+            expect(view.onCollapsedGroupsChange).toHaveBeenCalledTimes(2);
+        });
+
+        it('leaves a click on a link inside the header to the link', () => {
+            const view = mountGrouped();
+
+            fireEvent.click(get(view, '[data-testid="group-link-Leeds"]'));
+
+            expect(view.onCollapsedGroupsChange).not.toHaveBeenCalled();
+        });
+
+        it('draws no headers without a groupKey', () => {
+            const view = mountTable();
+
+            expect(find(view, '[data-group-key]')).toBeNull();
+        });
+
+        it('hands the group render prop its key, its rows and whether it is folded', () => {
+            const seen: { groupKey: string | number; rows: number[]; collapsed: boolean }[] = [];
+            render(
+                <DataTable<Row>
+                    columns={columns}
+                    rows={groupedRows}
+                    rowKey={(row) => row.id}
+                    visibleKeys={['name']}
+                    sort={null}
+                    groupKey={(row) => row.city}
+                    collapsedGroups={['York']}
+                    group={(state) => {
+                        seen.push({ ...state, rows: state.rows.map((row) => row.id) });
+                        return null;
+                    }}
+                />,
+            );
+
+            expect(seen).toEqual([
+                { groupKey: 'Leeds', rows: [1, 2], collapsed: false },
+                { groupKey: 'York', rows: [3], collapsed: true },
+            ]);
+        });
+    });
+
+    describe('actions column', () => {
+        it('renders the actions render prop in a trailing cell of every row', () => {
+            const view = mountTable({ withActions: true });
+
+            const headers = all(view, 'thead th');
+            expect(headers).toHaveLength(3);
+            // The trailing header has no sort button.
+            expect(headers[2]!.querySelector('[data-testid="sortable-head-button"]')).toBeNull();
+
+            for (const [index, row] of bodyRows(view).entries()) {
+                const rowCells = [...row.querySelectorAll('td')];
+                expect(rowCells).toHaveLength(3);
+                expect(rowCells[2]!.querySelector('[data-testid="row-action"]')!.textContent).toBe(
+                    `Edit ${rows[index]!.name}`,
+                );
+            }
+        });
+
+        it('never lists the actions column in the ColumnMenu', async () => {
+            const view = mountTable({ withActions: true });
+            await pressElement(get(view, '[data-testid="column-menu-trigger"]'));
+
+            const optionKeys = [
+                ...document.querySelectorAll('[data-testid^="column-menu-option-"]'),
+            ].map((el) => el.getAttribute('data-testid')!.replace('column-menu-option-', ''));
+            expect(optionKeys).toEqual(['name', 'city', 'note']);
+            expect(inDocument('column-menu-panel')!.textContent).not.toContain(
+                DEFAULT_UI_LABELS.tableActions,
+            );
+        });
+
+        it('renders no trailing column when the actions render prop is not provided', () => {
+            const view = mountTable({ withActions: false });
+
+            expect(all(view, 'thead th')).toHaveLength(2);
+            expect(bodyRows(view)[0]!.querySelectorAll('td')).toHaveLength(2);
+        });
+    });
+
+    describe('empty and loading states', () => {
+        it('shows the empty text, spanning all visible columns, when there are no rows', () => {
+            const view = mountTable({ rows: [], emptyText: 'No bikes on the bench.' });
+
+            const empty = get(view, '[data-testid="data-table-empty"]');
+            expect(empty.textContent).toBe('No bikes on the bench.');
+            expect(empty.querySelector('td')!.getAttribute('colspan')).toBe('2');
+            expect(all(view, '[data-testid="data-table-row"]')).toHaveLength(0);
+        });
+
+        it('includes the actions column in the empty-state colspan', () => {
+            const view = mountTable({ rows: [], withActions: true });
+
+            expect(get(view, '[data-testid="data-table-empty"] td').getAttribute('colspan')).toBe(
+                '3',
+            );
+        });
+
+        it('says what the contract says when no emptyText is given', () => {
+            const view = mountTable({ rows: [] });
+            expect(get(view, '[data-testid="data-table-empty"]').textContent).toBe(
+                DEFAULT_UI_LABELS.tableEmpty,
+            );
+        });
+
+        it('takes the empty text from the contract in force, and a prop still beats it', () => {
+            const host = (emptyText?: string) => (
+                <UiLabelsProvider labels={{ tableEmpty: 'Nothing on the bench' }}>
+                    <DataTable<Row>
+                        columns={columns}
+                        rows={[]}
+                        rowKey={(row) => row.id}
+                        visibleKeys={['name']}
+                        sort={null}
+                        emptyText={emptyText}
+                    />
+                </UiLabelsProvider>
+            );
+            const view = render(host());
+            expect(get(view, '[data-testid="data-table-empty"]').textContent).toBe(
+                'Nothing on the bench',
+            );
+            view.rerender(host('Try another filter'));
+            expect(get(view, '[data-testid="data-table-empty"]').textContent).toBe(
+                'Try another filter',
+            );
+        });
+
+        // The column menu never lets the last column go, but `visibleKeys` is the caller's
+        // (a stale stored preference can name nothing that exists), and a table that draws
+        // rows of no cells has collapsed to nothing with no way to say why.
+        describe('with every column hidden', () => {
+            const hidden = { visibleKeys: [] as string[] };
+
+            it('still renders, and says it is empty instead of drawing cell-less rows', () => {
+                const view = mountTable(hidden);
+
+                expect(get(view, '[data-testid="data-table-empty"]').textContent).toBe(
+                    DEFAULT_UI_LABELS.tableEmpty,
+                );
+                expect(all(view, '[data-testid="data-table-row"]')).toHaveLength(0);
+                expect(find(view, 'table')).not.toBeNull();
+                expect(
+                    get(view, '[data-testid="data-table-empty"] td').getAttribute('colspan'),
+                ).toBe('1');
+            });
+
+            it('spans the leading caret and the trailing actions that are still drawn', () => {
+                const view = mountTable({ ...hidden, withActions: true, withExpanded: true });
+
+                expect(
+                    get(view, '[data-testid="data-table-empty"] td').getAttribute('colspan'),
+                ).toBe('2');
+                expect(all(view, '[data-testid="data-table-row"]')).toHaveLength(0);
+            });
+
+            it('keeps the column menu, so the columns can be brought back', async () => {
+                const view = mountTable(hidden);
+                await pressElement(get(view, '[data-testid="column-menu-trigger"]'));
+                await pressElement(inDocument('column-menu-option-name'));
+
+                expect(view.onVisibleKeysChange.mock.calls).toEqual([[['name']]]);
+            });
+
+            it('keeps an always-visible column, so the table is not empty then', () => {
+                const view = mountTable({
+                    ...hidden,
+                    cols: [...columns, { key: 'pinned', label: 'Fix', alwaysVisible: true }],
+                });
+
+                expect(find(view, '[data-testid="data-table-empty"]')).toBeNull();
+                expect(all(view, '[data-testid="data-table-row"]')).toHaveLength(2);
+            });
+
+            it('still says the table is loading on a first load', () => {
+                const view = mountTable({ ...hidden, rows: [], loading: true });
+
+                expect(find(view, '[data-testid="data-table-empty"]')).toBeNull();
+                expect(get(view, '[data-testid="data-table-loading"]').textContent).toContain(
+                    DEFAULT_UI_LABELS.tableLoading,
+                );
+            });
+
+            it('draws no group headers over rows it does not draw', () => {
+                const view = render(
+                    <DataTable<Row>
+                        columns={columns}
+                        rows={rows}
+                        rowKey={(row) => row.id}
+                        visibleKeys={[]}
+                        sort={null}
+                        groupKey={(row) => row.city}
+                    />,
+                );
+                expect(find(view, '[data-group-key]')).toBeNull();
+                expect(find(view, '[data-testid="data-table-empty"]')).not.toBeNull();
+            });
+        });
+
+        it('does not show the empty state while rows are present', () => {
+            const view = mountTable();
+
+            expect(find(view, '[data-testid="data-table-empty"]')).toBeNull();
+        });
+
+        it("shows the spinner and the contract's loading text on first load", () => {
+            const view = mountTable({ rows: [], loading: true, emptyText: 'Nothing here' });
+
+            expect(find(view, '[data-testid="data-table-empty"]')).toBeNull();
+            const loading = get(view, '[data-testid="data-table-loading"]');
+            const status = loading.querySelector('[data-slot="table-empty"]')!;
+            expect(status.getAttribute('role')).toBe('status');
+            expect(status.getAttribute('data-state')).toBe('loading');
+            expect(loading.textContent).toContain(DEFAULT_UI_LABELS.tableLoading);
+            expect(loading.querySelector('[aria-hidden="true"]')).not.toBeNull();
+            expect(loading.querySelector('td')!.getAttribute('colspan')).toBe('2');
+            expect(find(view, '[data-testid="data-table-progress"]')).toBeNull();
+            expect(view.container.textContent).not.toContain('Nothing here');
+        });
+
+        it('shows the progress bar and keeps rows on reload', () => {
+            const view = mountTable({ loading: true, withActions: true });
+
+            expect(all(view, '[data-testid="data-table-row"]')).toHaveLength(2);
+            expect(find(view, '[data-testid="data-table-loading"]')).toBeNull();
+            expect(get(view, 'table').getAttribute('aria-busy')).toBe('true');
+            expect(classes(get(view, 'tbody'))).toEqual(
+                expect.arrayContaining(['opacity-60', 'transition-opacity']),
+            );
+
+            const progress = get(view, '[data-testid="data-table-progress"]');
+            expect(progress.getAttribute('role')).toBe('progressbar');
+            expect(progress.getAttribute('aria-label')).toBe(DEFAULT_UI_LABELS.tableLoading);
+            // Directly under the header row, spanning every column.
+            const cell = progress.closest('td');
+            expect(cell?.getAttribute('colspan')).toBe('3');
+            expect(cell?.closest('thead')).not.toBeNull();
+        });
+
+        it('shows neither when not loading', () => {
+            const view = mountTable();
+
+            expect(find(view, '[data-testid="data-table-loading"]')).toBeNull();
+            expect(find(view, '[data-testid="data-table-progress"]')).toBeNull();
+        });
+
+        it('uses a provided label', () => {
+            const host = (withRows: boolean) => (
+                <UiLabelsProvider labels={{ tableLoading: 'Loading…' }}>
+                    <DataTable<Row>
+                        columns={columns}
+                        rows={withRows ? rows : []}
+                        rowKey={(row) => row.id}
+                        visibleKeys={['name']}
+                        sort={null}
+                        loading
+                    />
+                </UiLabelsProvider>
+            );
+            const first = render(host(false));
+            expect(get(first, '[data-testid="data-table-loading"]').textContent).toContain(
+                'Loading…',
+            );
+            cleanup();
+
+            const reload = render(host(true));
+            expect(
+                get(reload, '[data-testid="data-table-progress"]').getAttribute('aria-label'),
+            ).toBe('Loading…');
+        });
+
+        it('loadingText prop wins', () => {
+            const first = mountTable({ rows: [], loading: true, loadingText: 'Please wait' });
+            expect(get(first, '[data-testid="data-table-loading"]').textContent).toContain(
+                'Please wait',
+            );
+            cleanup();
+
+            const reload = mountTable({ loading: true, loadingText: 'Please wait' });
+            expect(
+                get(reload, '[data-testid="data-table-progress"]').getAttribute('aria-label'),
+            ).toBe('Please wait');
+        });
+
+        it('is not busy when idle', () => {
+            const view = mountTable();
+
+            expect(get(view, 'table').hasAttribute('aria-busy')).toBe(false);
+        });
+    });
+
+    describe('row activation', () => {
+        it('reports onRowActivate with the row when a data cell is clicked', () => {
+            const view = mountTable({ rowActivatable: true });
+            fireEvent.click(get(view, '[data-testid="name-cell"]'));
+            expect(view.onRowActivate.mock.calls).toEqual([[rows[0]]]);
+        });
+
+        it('marks activatable rows with a pointer cursor', () => {
+            const view = mountTable({ rowActivatable: true });
+            expect(classes(get(view, '[data-testid="data-table-row"]'))).toContain(
+                'cursor-pointer',
+            );
+        });
+
+        it('does not report or show a pointer cursor when rowActivatable is off (default)', () => {
+            const view = mountTable();
+            fireEvent.click(get(view, '[data-testid="name-cell"]'));
+            expect(view.onRowActivate).not.toHaveBeenCalled();
+            expect(classes(get(view, '[data-testid="data-table-row"]'))).not.toContain(
+                'cursor-pointer',
+            );
+        });
+
+        it('ignores clicks on the actions cell and its controls', () => {
+            const view = mountTable({ rowActivatable: true, withActions: true });
+            // The kebab/edit control inside the actions cell keeps its own behaviour.
+            fireEvent.click(get(view, '[data-testid="row-action"]'));
+            // The empty part of the actions cell does not open the row either.
+            fireEvent.click(get(view, 'td[data-actions-cell]'));
+            expect(view.onRowActivate).not.toHaveBeenCalled();
+        });
+
+        it('ignores a click on a link inside a data cell so the link navigates instead', () => {
+            const onRowActivate = vi.fn();
+            const view = render(
+                <DataTable<Row>
+                    columns={columns}
+                    rows={rows}
+                    rowKey={(row) => row.id}
+                    visibleKeys={['name', 'city']}
+                    sort={null}
+                    rowActivatable
+                    onRowActivate={onRowActivate}
+                    cells={{
+                        name: ({ row }) => (
+                            <a href="#" data-testid="name-link">
+                                {row.name}
+                            </a>
+                        ),
+                        city: ({ row }) => <span>{row.city}</span>,
+                    }}
+                />,
+            );
+            fireEvent.click(get(view, '[data-testid="name-link"]'));
+            expect(onRowActivate).not.toHaveBeenCalled();
+        });
+
+        // Review Focus 4: every kind of control the ignore list names, inside a data cell of an
+        // activatable row, keeps its own press; the plain text beside them still activates.
+        it.each([
+            ['a button', <button key="hit" type="button" data-testid="hit" />],
+            ['a field', <input key="hit" data-testid="hit" />],
+            ['a list', <select key="hit" data-testid="hit" />],
+            ['a text area', <textarea key="hit" data-testid="hit" />],
+            [
+                'a label',
+                <label key="hit">
+                    <span data-testid="hit">Bay</span>
+                </label>,
+            ],
+            [
+                'a menu row',
+                <div key="hit" role="menuitem">
+                    <span data-testid="hit">Open job</span>
+                </div>,
+            ],
+        ] as [string, ReactNode][])(
+            'ignores a press on %s inside a data cell',
+            (_name, control) => {
+                const onRowActivate = vi.fn();
+                const view = render(
+                    <DataTable<Row>
+                        columns={columns}
+                        rows={rows}
+                        rowKey={(row) => row.id}
+                        visibleKeys={['name', 'city']}
+                        sort={null}
+                        rowActivatable
+                        onRowActivate={onRowActivate}
+                        cells={{
+                            name: ({ row }) => (row.id === 1 ? control : row.name),
+                            city: ({ row }) => (
+                                <span data-testid={`plain-${row.id}`}>{row.city}</span>
+                            ),
+                        }}
+                    />,
+                );
+                fireEvent.click(get(view, '[data-testid="hit"]'));
+                expect(onRowActivate).not.toHaveBeenCalled();
+                fireEvent.click(get(view, '[data-testid="plain-1"]'));
+                expect(onRowActivate.mock.calls).toEqual([[rows[0]]]);
+            },
+        );
+
+        // The Vue family reads the press's target only, and so does this one: a press that ends a
+        // text selection inside a plain cell is a press on that cell (probed on the Vue family).
+        it('reads a press that ends a text selection as a press on its cell, as the Vue family does', () => {
+            const view = mountTable({ rowActivatable: true });
+            const cell = get(view, '[data-testid="name-cell"]');
+            window.getSelection()!.selectAllChildren(cell);
+            expect(window.getSelection()!.toString()).toBe('Ada');
+
+            fireEvent.click(cell);
+
+            expect(view.onRowActivate.mock.calls).toEqual([[rows[0]]]);
+            window.getSelection()!.removeAllRanges();
+        });
+
+        it('carries no keyboard activation and puts no row in the tab order', () => {
+            const view = mountTable({ rowActivatable: true });
+            const row = get(view, '[data-testid="data-table-row"]');
+
+            expect(row.hasAttribute('tabindex')).toBe(false);
+            fireEvent.keyDown(row, { key: 'Enter' });
+            fireEvent.keyDown(row, { key: ' ' });
+            expect(view.onRowActivate).not.toHaveBeenCalled();
+        });
+
+        it('activates no row from a press on a group header', () => {
+            const onRowActivate = vi.fn();
+            const view = render(
+                <DataTable<Row>
+                    columns={columns}
+                    rows={rows}
+                    rowKey={(row) => row.id}
+                    visibleKeys={['name']}
+                    sort={null}
+                    rowActivatable
+                    onRowActivate={onRowActivate}
+                    groupKey={(row) => row.city}
+                    group={({ groupKey }) => <span data-testid="label">{groupKey}</span>}
+                />,
+            );
+            fireEvent.click(get(view, '[data-testid="label"]'));
+            expect(onRowActivate).not.toHaveBeenCalled();
+        });
+    });
+
+    it('exposes the row key on each body row', () => {
+        const view = mountTable();
+
+        expect(
+            all(view, '[data-testid="data-table-row"]').map((r) => r.getAttribute('data-row-key')),
+        ).toEqual(['1', '2']);
+    });
+
+    describe('expandable rows', () => {
+        const panels = (view: Mounted) =>
+            all(view, '[data-testid="data-table-expanded"]').map((r) =>
+                r.getAttribute('data-row-key'),
+            );
+        const toggle = (view: Mounted, id: number) =>
+            get(view, `[data-testid="data-table-expand-${id}"]`);
+        const lastExpanded = (view: { onExpandedKeysChange: Spies['onExpandedKeysChange'] }) =>
+            view.onExpandedKeysChange.mock.calls.at(-1)![0];
+
+        it('adds nothing at all without an expanded render prop', () => {
+            const view = mountTable();
+
+            expect(find(view, '[data-testid="data-table-expand-1"]')).toBeNull();
+            expect(panels(view)).toEqual([]);
+            // No leading column either: the header is still just the two visible ones.
+            expect(all(view, 'thead th')).toHaveLength(2);
+        });
+
+        it('renders a panel only for the keys it was given', () => {
+            const view = mountTable({ withExpanded: true, expandedKeys: [2] });
+
+            expect(panels(view)).toEqual(['2']);
+            expect(find(view, '[data-testid="panel-2"]')).not.toBeNull();
+            expect(find(view, '[data-testid="panel-1"]')).toBeNull();
+        });
+
+        it('renders a panel for every expanded key, not just the first', () => {
+            const view = mountTable({ withExpanded: true, expandedKeys: [1, 2] });
+            expect(panels(view)).toEqual(['1', '2']);
+        });
+
+        it('puts the panel directly under its own row', () => {
+            const view = mountTable({ withExpanded: true, expandedKeys: [1] });
+
+            const drawn = bodyRows(view);
+            expect(drawn[0]!.getAttribute('data-testid')).toBe('data-table-row');
+            expect(drawn[0]!.getAttribute('data-row-key')).toBe('1');
+            expect(drawn[1]!.getAttribute('data-testid')).toBe('data-table-expanded');
+            expect(drawn[1]!.getAttribute('data-row-key')).toBe('1');
+        });
+
+        it('spans the panel across every column, the caret and the actions cell included', () => {
+            const view = mountTable({
+                withExpanded: true,
+                withActions: true,
+                expandedKeys: [1],
+            });
+
+            // 2 visible columns + caret + actions.
+            expect(all(view, 'thead th')).toHaveLength(4);
+            expect(
+                get(view, '[data-testid="data-table-expanded"] td').getAttribute('colspan'),
+            ).toBe('4');
+        });
+
+        it('asks for a key to be added when a collapsed row is toggled', () => {
+            const view = mountTable({ withExpanded: true, expandedKeys: [2] });
+
+            fireEvent.click(toggle(view, 1));
+
+            expect(lastExpanded(view)).toEqual([2, 1]);
+        });
+
+        it('asks for a key to be removed when an expanded row is toggled', () => {
+            const view = mountTable({ withExpanded: true, expandedKeys: [1, 2] });
+
+            fireEvent.click(toggle(view, 1));
+
+            expect(lastExpanded(view)).toEqual([2]);
+        });
+
+        it('says whether a row is expanded, and which panel the caret controls', () => {
+            const view = mountTable({ withExpanded: true, expandedKeys: [1] });
+
+            expect(toggle(view, 1).getAttribute('aria-expanded')).toBe('true');
+            expect(toggle(view, 2).getAttribute('aria-expanded')).toBe('false');
+            expect(toggle(view, 2).hasAttribute('aria-controls')).toBe(false);
+            const controls = toggle(view, 1).getAttribute('aria-controls');
+            expect(get(view, '[data-testid="data-table-expanded"]').getAttribute('id')).toBe(
+                controls,
+            );
+        });
+
+        // jsdom turns no key press into a click, so a keyboard claim cannot be driven here; what
+        // makes the caret keyboard-activable in a browser is that it is a real, typed button.
+        it('draws the caret as a real button, which is what lets the keyboard reach it', () => {
+            const view = mountTable({ withExpanded: true, expandedKeys: [] });
+
+            expect(toggle(view, 1).tagName).toBe('BUTTON');
+            expect(toggle(view, 1).getAttribute('type')).toBe('button');
+            fireEvent.click(toggle(view, 1));
+
+            expect(lastExpanded(view)).toEqual([1]);
+        });
+
+        // The caret sits inside the row, so without this a click on it would toggle twice.
+        it('does not also activate the row when the caret is clicked', () => {
+            const view = mountTable({
+                withExpanded: true,
+                rowActivatable: true,
+                expandedKeys: [],
+            });
+
+            fireEvent.click(toggle(view, 1));
+
+            expect(view.onRowActivate).not.toHaveBeenCalled();
+            expect(view.onExpandedKeysChange).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not activate the row when something inside the panel is clicked', () => {
+            const view = mountTable({
+                withExpanded: true,
+                rowActivatable: true,
+                expandedKeys: [1],
+            });
+
+            fireEvent.click(get(view, '[data-testid="panel-link-1"]'));
+            fireEvent.click(get(view, '[data-testid="panel-1"]'));
+
+            expect(view.onRowActivate).not.toHaveBeenCalled();
+        });
+
+        it('drops the divider under an open row, so its panel reads as part of it', () => {
+            const view = mountTable({ withExpanded: true, expandedKeys: [1] });
+            const [open, closed] = all(view, '[data-testid="data-table-row"]');
+
+            expect(classes(open!)).toContain('border-b-0');
+            expect(classes(closed!)).not.toContain('border-b-0');
+        });
+
+        it('collapses everything on Escape', () => {
+            const view = mountTable({ withExpanded: true, expandedKeys: [1, 2] });
+
+            fireEvent.keyDown(get(view, '[data-testid="panel-link-1"]'), { key: 'Escape' });
+
+            expect(lastExpanded(view)).toEqual([]);
+        });
+
+        it('says nothing on Escape when nothing is expanded', () => {
+            const view = mountTable({ withExpanded: true, expandedKeys: [] });
+
+            fireEvent.keyDown(get(view, '[data-testid="data-table-row"]'), { key: 'Escape' });
+
+            expect(view.onExpandedKeysChange).not.toHaveBeenCalled();
+        });
+
+        // One Escape does one thing. Where the table acts it stops the key, so an ancestor that
+        // listens in the bubble phase never sees it; where it does not act the key passes on. A
+        // listener in the capture phase (the shipped `Dialog`'s) is not reached by the stop; that
+        // case is the window listener's, pinned in "inside a Dialog" below.
+        it('stops Escape where it acted, and lets it pass where it did not', () => {
+            const escape = () =>
+                new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+            // `document.body` stands in for whatever encloses the table: React dispatches at the
+            // root it renders into, which is the body's child, so the body is the first place a
+            // stopped key does not reach.
+            const reached: string[] = [];
+            const listen = (event: KeyboardEvent) => reached.push(event.key);
+            document.body.addEventListener('keydown', listen);
+
+            const open = mountTable({ withExpanded: true, expandedKeys: [1, 2] });
+            get(open, '[data-testid="panel-link-1"]').dispatchEvent(escape());
+            expect(lastExpanded(open)).toEqual([]);
+            expect(reached).toEqual([]);
+            cleanup();
+
+            // With nothing open the key is not the table's, so it has to reach the enclosure.
+            const shut = mountTable({ withExpanded: true, expandedKeys: [] });
+            get(shut, '[data-testid="data-table-row"]').dispatchEvent(escape());
+            expect(shut.onExpandedKeysChange).not.toHaveBeenCalled();
+            expect(reached).toEqual(['Escape']);
+            document.body.removeEventListener('keydown', listen);
+        });
+
+        it('leaves Escape alone in a table that expands nothing, whatever expandedKeys holds', () => {
+            const view = mountTable({ expandedKeys: [1] });
+
+            fireEvent.keyDown(get(view, '[data-testid="data-table-row"]'), { key: 'Escape' });
+
+            expect(view.onExpandedKeysChange).not.toHaveBeenCalled();
+        });
+
+        it('leaves a key for a row that is no longer in the list alone', () => {
+            // Paging away and back must not silently drop someone else's state.
+            const view = mountTable({ withExpanded: true, expandedKeys: [99] });
+
+            expect(panels(view)).toEqual([]);
+            fireEvent.click(toggle(view, 1));
+            expect(lastExpanded(view)).toEqual([99, 1]);
+        });
+
+        /**
+         * Inside the shipped `Dialog`, which listens for Escape on the document in the capture
+         * phase, before the table's own handler, and dismisses unless the key is already
+         * cancelled. While rows are expanded the table cancels an Escape aimed inside its root from
+         * a capture listener on `window`, so one Escape collapses the rows and leaves the dialog
+         * open, as the Vue family does (probed), and the next one closes the dialog.
+         */
+        describe('inside a Dialog', () => {
+            type Log = {
+                open: boolean;
+                expanded: (string | number)[];
+                show?: () => void;
+            };
+
+            function DialogHost({
+                start,
+                late,
+                log,
+            }: {
+                start: (string | number)[];
+                late: boolean;
+                log: Log;
+            }) {
+                const [open, setOpen] = useState(true);
+                const [expandedKeys, setExpandedKeys] = useState(start);
+                const [shown, setShown] = useState(!late);
+                log.open = open;
+                log.expanded = expandedKeys;
+                log.show = () => setShown(true);
+                return (
+                    <Dialog open={open} onOpenChange={setOpen} title="Job">
+                        {shown ? (
+                            <DataTable<Row>
+                                columns={columns}
+                                rows={rows}
+                                rowKey={(row) => row.id}
+                                visibleKeys={['name', 'city']}
+                                sort={null}
+                                expandedKeys={expandedKeys}
+                                onExpandedKeysChange={setExpandedKeys}
+                                cells={cells}
+                                expanded={({ row }) => (
+                                    <button type="button" data-testid={`inside-${row.id}`}>
+                                        {row.note}
+                                    </button>
+                                )}
+                            />
+                        ) : null}
+                    </Dialog>
+                );
+            }
+
+            async function mountInDialog(start: (string | number)[], late = false) {
+                const log: Log = { open: true, expanded: start };
+                render(<DialogHost start={start} late={late} log={log} />);
+                await settle();
+                if (late) {
+                    await act(async () => log.show!());
+                    await settle();
+                }
+                return log;
+            }
+
+            async function escapeOn(target: HTMLElement) {
+                target.focus();
+                const event = new KeyboardEvent('keydown', {
+                    key: 'Escape',
+                    bubbles: true,
+                    cancelable: true,
+                });
+                target.dispatchEvent(event);
+                await settle();
+                return event;
+            }
+
+            const row = () =>
+                document.querySelector<HTMLElement>('[data-testid="data-table-row"]')!;
+
+            it('lets an Escape with nothing expanded close the dialog', async () => {
+                const log = await mountInDialog([]);
+
+                await escapeOn(row());
+
+                expect(log.open).toBe(false);
+                expect(log.expanded).toEqual([]);
+            });
+
+            it.each([
+                ['mounted with the dialog', false],
+                ['mounted after the dialog', true],
+            ])(
+                'collapses the rows and keeps the dialog on one Escape, and closes it on the next (%s)',
+                async (_name, late) => {
+                    const log = await mountInDialog([1], late);
+
+                    await escapeOn(inDocument('inside-1')!);
+                    expect(log.expanded).toEqual([]);
+                    expect(log.open).toBe(true);
+
+                    await escapeOn(row());
+                    expect(log.open).toBe(false);
+                },
+            );
+
+            // A capture listener added after the table's runs after it and before the dialog's, so
+            // what it reads is what the table did to the key.
+            it('cancels an Escape inside its root while rows are expanded, and only then', async () => {
+                const log = await mountInDialog([1]);
+                const seen: boolean[] = [];
+                const read = (event: KeyboardEvent) => seen.push(event.defaultPrevented);
+                window.addEventListener('keydown', read, { capture: true });
+
+                await escapeOn(inDocument('inside-1')!);
+                await escapeOn(row());
+                window.removeEventListener('keydown', read, { capture: true });
+
+                expect(seen).toEqual([true, false]);
+                expect(log.open).toBe(false);
+            });
+
+            it('leaves an Escape in the column menu to the menu: it closes the panel only', async () => {
+                const log = await mountInDialog([1]);
+                await pressElement(inDocument('column-menu-trigger'));
+                const search = inDocument('column-menu-search')!;
+                expect(search).not.toBeNull();
+                const seen: boolean[] = [];
+                const read = (event: KeyboardEvent) => seen.push(event.defaultPrevented);
+                window.addEventListener('keydown', read, { capture: true });
+
+                await escapeOn(search);
+                window.removeEventListener('keydown', read, { capture: true });
+
+                expect(seen).toEqual([false]);
+                expect(inDocument('column-menu-panel')).toBeNull();
+                expect(log.expanded).toEqual([1]);
+                expect(log.open).toBe(true);
+
+                // The rows are still the table's to collapse, and the dialog stays for that key.
+                await escapeOn(row());
+                expect(log.expanded).toEqual([]);
+                expect(log.open).toBe(true);
+            });
+
+            // The cost, pinned: a handler inside the table sees the key already cancelled while
+            // rows are expanded, and untouched when nothing is.
+            it('hands a consumer onKeyDown an Escape already cancelled while rows are expanded', () => {
+                const seen: boolean[] = [];
+                const table = (expandedKeys: (string | number)[]) => (
+                    <DataTable<Row>
+                        columns={columns}
+                        rows={rows}
+                        rowKey={(r) => r.id}
+                        visibleKeys={['name']}
+                        sort={null}
+                        expandedKeys={expandedKeys}
+                        expanded={() => <div />}
+                        onKeyDown={(event) => seen.push(event.defaultPrevented)}
+                    />
+                );
+                const view = render(table([1]));
+                fireEvent.keyDown(get(view, '[data-testid="data-table-row"]'), { key: 'Escape' });
+                view.rerender(table([]));
+                fireEvent.keyDown(get(view, '[data-testid="data-table-row"]'), { key: 'Escape' });
+
+                expect(seen).toEqual([true, false]);
+            });
+
+            it('listens on window only while something is expanded, and stops on unmount', () => {
+                const added = vi.spyOn(window, 'addEventListener');
+                const removed = vi.spyOn(window, 'removeEventListener');
+                const keydown = (spy: typeof added) =>
+                    spy.mock.calls.filter(([type]) => type === 'keydown').length;
+                const table = (expandedKeys: (string | number)[]) => (
+                    <DataTable<Row>
+                        columns={columns}
+                        rows={rows}
+                        rowKey={(r) => r.id}
+                        visibleKeys={['name']}
+                        sort={null}
+                        expandedKeys={expandedKeys}
+                        expanded={() => <div />}
+                    />
+                );
+
+                const view = render(table([]));
+                expect(keydown(added)).toBe(0);
+                view.rerender(table([1]));
+                expect(keydown(added)).toBe(1);
+                view.rerender(table([1, 2]));
+                expect(keydown(added)).toBe(1);
+                view.unmount();
+                expect(keydown(removed)).toBe(1);
+                added.mockRestore();
+                removed.mockRestore();
+            });
+        });
+    });
+
+    describe('wording', () => {
+        it('names the caret column and the actions column from the contract, for a reader only', () => {
+            const view = mountTable({ withActions: true, withExpanded: true });
+            const heads = all(view, 'thead th');
+
+            expect(heads[0]!.querySelector('.sr-only')!.textContent).toBe(
+                DEFAULT_UI_LABELS.tableExpandRow,
+            );
+            expect(get(view, '[data-testid="data-table-actions-head"] .sr-only').textContent).toBe(
+                DEFAULT_UI_LABELS.tableActions,
+            );
+        });
+
+        it('names each row caret for the action it would take, from the contract', () => {
+            const view = mountTable({ withExpanded: true, expandedKeys: [1] });
+
+            expect(
+                get(view, '[data-testid="data-table-expand-1"]').getAttribute('aria-label'),
+            ).toBe(DEFAULT_UI_LABELS.tableCollapseRow);
+            expect(
+                get(view, '[data-testid="data-table-expand-2"]').getAttribute('aria-label'),
+            ).toBe(DEFAULT_UI_LABELS.tableExpandRow);
+        });
+
+        it('names each group caret for the action it would take, from the contract', () => {
+            const view = render(
+                <DataTable<Row>
+                    columns={columns}
+                    rows={rows}
+                    rowKey={(row) => row.id}
+                    visibleKeys={['name']}
+                    sort={null}
+                    groupKey={(row) => row.city}
+                    collapsedGroups={['Leeds']}
+                    cells={cells}
+                />,
+            );
+
+            expect(get(view, '[data-group-key="Leeds"] button').getAttribute('aria-label')).toBe(
+                DEFAULT_UI_LABELS.tableExpandGroup,
+            );
+            expect(get(view, '[data-group-key="York"] button').getAttribute('aria-label')).toBe(
+                DEFAULT_UI_LABELS.tableCollapseGroup,
+            );
+        });
+
+        it('takes all of it from the contract in force', () => {
+            const view = render(
+                <UiLabelsProvider
+                    labels={{
+                        tableExpandRow: 'Open',
+                        tableCollapseRow: 'Shut',
+                        tableActions: 'Row tools',
+                    }}
+                >
+                    <DataTable<Row>
+                        columns={columns}
+                        rows={rows}
+                        rowKey={(row) => row.id}
+                        visibleKeys={['name']}
+                        sort={null}
+                        expandedKeys={[1]}
+                        actions={() => <span />}
+                        expanded={() => <div />}
+                        cells={{ name: ({ row }) => <b>{row.name}</b> }}
+                    />
+                </UiLabelsProvider>,
+            );
+
+            expect(
+                get(view, '[data-testid="data-table-expand-1"]').getAttribute('aria-label'),
+            ).toBe('Shut');
+            expect(
+                get(view, '[data-testid="data-table-expand-2"]').getAttribute('aria-label'),
+            ).toBe('Open');
+            expect(get(view, '[data-testid="data-table-actions-head"]').textContent).toBe(
+                'Row tools',
+            );
+        });
+    });
+
+    describe('glyph props', () => {
+        it('passes expandIcon on to every row caret and every group caret', () => {
+            const view = render(
+                <DataTable<Row>
+                    columns={columns}
+                    rows={rows}
+                    rowKey={(row) => row.id}
+                    visibleKeys={['name']}
+                    sort={null}
+                    groupKey={(row) => row.city}
+                    cells={cells}
+                    expanded={() => <div />}
+                    expandIcon={<i data-glyph="caret" />}
+                />,
+            );
+
+            // Two rows and two groups, each with the caller's glyph and not the drawn one.
+            expect(all(view, '[data-glyph="caret"]')).toHaveLength(4);
+            expect(all(view, 'tbody svg')).toHaveLength(0);
+        });
+
+        it.each([
+            ['undefined', undefined],
+            ['null', null],
+            ['false', false],
+            ['an empty string', ''],
+        ])('draws the package caret when expandIcon is %s', (_name, icon) => {
+            const view = render(
+                <DataTable<Row>
+                    columns={columns}
+                    rows={rows}
+                    rowKey={(row) => row.id}
+                    visibleKeys={['name']}
+                    sort={null}
+                    groupKey={(row) => row.city}
+                    cells={cells}
+                    expanded={() => <div />}
+                    expandIcon={icon}
+                />,
+            );
+
+            expect(all(view, 'tbody svg')).toHaveLength(4);
+        });
+
+        it('passes the column menu its glyph props', async () => {
+            const view = render(
+                <DataTable<Row>
+                    columns={columns}
+                    rows={rows}
+                    rowKey={(row) => row.id}
+                    visibleKeys={['name']}
+                    sort={null}
+                    cells={cells}
+                    columnsIcon={<i data-glyph="columns" />}
+                    chevronIcon={<i data-glyph="chevron" />}
+                    searchIcon={<i data-glyph="search" />}
+                />,
+            );
+            await pressElement(get(view, '[data-testid="column-menu-trigger"]'));
+
+            for (const glyph of ['columns', 'chevron', 'search']) {
+                expect(document.querySelector(`[data-glyph="${glyph}"]`), glyph).not.toBeNull();
+            }
+        });
+    });
+
+    describe('the attributes of the caller', () => {
+        it('lands className and a data attribute on the outer element, beside its own', () => {
+            const view = render(
+                <DataTable<Row>
+                    columns={columns}
+                    rows={rows}
+                    rowKey={(row) => row.id}
+                    visibleKeys={['name']}
+                    sort={null}
+                    className="[&_td]:whitespace-nowrap"
+                    data-mark="outer"
+                    aria-label="Jobs"
+                />,
+            );
+            const root = get(view, '[data-testid="data-table"]');
+
+            expect(root).toBe(view.container.firstElementChild);
+            expect(classes(root)).toEqual(
+                expect.arrayContaining(['flex', 'flex-col', 'gap-3', '[&_td]:whitespace-nowrap']),
+            );
+            expect(root.getAttribute('data-mark')).toBe('outer');
+            expect(root.getAttribute('aria-label')).toBe('Jobs');
+        });
+
+        it('keeps its own test id against a consumer value, even undefined', () => {
+            const view = render(
+                <DataTable<Row>
+                    columns={columns}
+                    rows={rows}
+                    rowKey={(row) => row.id}
+                    visibleKeys={['name']}
+                    sort={null}
+                    {...{ 'data-testid': undefined }}
+                />,
+            );
+
+            expect(view.container.firstElementChild!.getAttribute('data-testid')).toBe(
+                'data-table',
+            );
+        });
+
+        it('runs a consumer onKeyDown first, and its own Escape handling after it, even when the consumer cancels', () => {
+            const order: string[] = [];
+            const view = render(
+                <DataTable<Row>
+                    columns={columns}
+                    rows={rows}
+                    rowKey={(row) => row.id}
+                    visibleKeys={['name']}
+                    sort={null}
+                    expandedKeys={[1]}
+                    expanded={() => <button type="button" data-testid="inside" />}
+                    onExpandedKeysChange={() => order.push('table')}
+                    onKeyDown={(event) => {
+                        order.push('consumer');
+                        event.preventDefault();
+                    }}
+                />,
+            );
+
+            fireEvent.keyDown(get(view, '[data-testid="inside"]'), { key: 'Escape' });
+
+            expect(order).toEqual(['consumer', 'table']);
+        });
+
+        it('erases nothing when an optional prop is passed as undefined', () => {
+            const spies = makeSpies();
+            const view = render(
+                <DataTable<Row>
+                    columns={columns}
+                    rows={rows}
+                    rowKey={(row) => row.id}
+                    visibleKeys={['name', 'city']}
+                    sort={null}
+                    loading={undefined}
+                    loadingText={undefined}
+                    emptyText={undefined}
+                    rowActivatable={undefined}
+                    expandedKeys={undefined}
+                    flush={undefined}
+                    groupKey={undefined}
+                    collapsedGroups={undefined}
+                    selectedKeys={undefined}
+                    selectable={undefined}
+                    cells={cells}
+                    actions={undefined}
+                    expanded={() => <div />}
+                    toolbar={undefined}
+                    group={undefined}
+                    {...spies}
+                />,
+            );
+
+            expect(cellTexts(bodyRows(view)[0]!)).toEqual(['', 'Ada', 'Leeds']);
+            expect(find(view, '[data-testid="data-table-select-all"]')).toBeNull();
+            expect(find(view, '[data-testid="data-table-expanded"]')).toBeNull();
+            expect(classes(get(view, '[data-testid="data-table-toolbar"]'))).toContain(
+                'justify-end',
+            );
+            fireEvent.click(get(view, '[data-testid="data-table-expand-1"]'));
+            expect(spies.onExpandedKeysChange.mock.calls).toEqual([[[1]]]);
+            fireEvent.click(get(view, '[data-testid="name-cell"]'));
+            expect(spies.onRowActivate).not.toHaveBeenCalled();
+        });
+    });
+
+    /**
+     * `selectedKeys` puts a box column in front of the row: a box per row and one in the head
+     * for the page. Passing the prop is the switch, `[]` included; the list is the caller's, and
+     * the table never adds or removes a key whose row it does not draw or `selectable` refuses.
+     */
+    describe('row selection', () => {
+        interface Bike {
+            key: string | number;
+            name: string;
+            bay: string;
+        }
+
+        const bikes: Bike[] = [
+            { key: 'a', name: 'Tourer', bay: 'North' },
+            { key: 'b', name: 'Fixie', bay: 'North' },
+            { key: 'c', name: 'Cargo', bay: 'South' },
+        ];
+
+        const bikeColumns: DataTableColumn[] = [
+            { key: 'name', label: 'Bike' },
+            { key: 'bay', label: 'Bay' },
+        ];
+
+        interface SelectOptions {
+            selectedKeys?: (string | number)[];
+            selectable?: (row: Bike) => boolean;
+            rows?: Bike[];
+            withExpanded?: boolean;
+            withActions?: boolean;
+            rowActivatable?: boolean;
+            flush?: boolean;
+            groupByBay?: boolean;
+            collapsedGroups?: (string | number)[];
+        }
+
+        function mountSelecting(options: SelectOptions = {}) {
+            const onSelectedKeysChange = vi.fn<(keys: (string | number)[]) => void>();
+            const onRowActivate = vi.fn<(row: Bike) => void>();
+            // Left out rather than passed as `undefined`, so "not passed" is the caller's absence.
+            const selection =
+                'selectedKeys' in options ? { selectedKeys: options.selectedKeys } : {};
+            const grouping = options.groupByBay
+                ? {
+                      groupKey: (row: Bike) => row.bay,
+                      collapsedGroups: options.collapsedGroups ?? [],
+                  }
+                : {};
+            const view = render(
+                <DataTable<Bike>
+                    columns={bikeColumns}
+                    rows={options.rows ?? bikes}
+                    rowKey={(row) => row.key}
+                    visibleKeys={['name', 'bay']}
+                    sort={null}
+                    selectable={options.selectable}
+                    rowActivatable={options.rowActivatable}
+                    flush={options.flush}
+                    onSelectedKeysChange={onSelectedKeysChange}
+                    onRowActivate={onRowActivate}
+                    cells={{
+                        name: ({ row }) => (
+                            <span data-testid={`name-${String(row.key)}`}>{row.name}</span>
+                        ),
+                        bay: ({ row }) => <span>{row.bay}</span>,
+                    }}
+                    expanded={options.withExpanded ? () => <div /> : undefined}
+                    actions={options.withActions ? () => <span /> : undefined}
+                    {...selection}
+                    {...grouping}
+                />,
+            );
+            return { ...view, onSelectedKeysChange, onRowActivate };
+        }
+
+        type Selecting = ReturnType<typeof mountSelecting>;
+        const head = (view: Mounted) => get(view, '[data-testid="data-table-select-all"]');
+        const box = (view: Mounted, key: string | number) =>
+            get(view, `[data-testid="data-table-select-${key}"]`);
+        const lastSelection = (view: Selecting) => view.onSelectedKeysChange.mock.calls.at(-1)![0];
+        // Every reported list, checked for the two things Review Focus 3 forbids.
+        const assertClean = (view: Selecting) => {
+            for (const [keys] of view.onSelectedKeysChange.mock.calls) {
+                expect(new Set(keys).size).toBe(keys.length);
+                expect(keys).not.toContain(undefined);
+            }
+        };
+
+        it('draws no column when selectedKeys is not passed, and keeps the colspan', () => {
+            const view = mountSelecting();
+
+            expect(find(view, '[data-testid="data-table-select-all"]')).toBeNull();
+            expect(find(view, '[data-selection-cell]')).toBeNull();
+            expect(all(view, 'thead th')).toHaveLength(2);
+            expect(bodyRows(view)[0]!.querySelectorAll('td')).toHaveLength(2);
+            expect(get(view, 'tbody tr').hasAttribute('data-state')).toBe(false);
+            cleanup();
+
+            const empty = mountSelecting({ rows: [] });
+            expect(get(empty, '[data-testid="data-table-empty"] td').getAttribute('colspan')).toBe(
+                '2',
+            );
+        });
+
+        // Review Focus 3: a key passed as `undefined` is "not passed".
+        it('draws no column when selectedKeys is passed as undefined', () => {
+            const view = mountSelecting({ selectedKeys: undefined });
+
+            expect(find(view, '[data-testid="data-table-select-all"]')).toBeNull();
+            expect(find(view, '[data-selection-cell]')).toBeNull();
+            expect(all(view, 'thead th')).toHaveLength(2);
+        });
+
+        it('draws the column when passed an empty list, and counts it in the colspan', () => {
+            const view = mountSelecting({ selectedKeys: [] });
+
+            expect(all(view, '[data-testid="data-table-select-all"]')).toHaveLength(1);
+            expect(all(view, '[data-selection-cell]')).toHaveLength(3);
+            for (const bike of bikes) {
+                expect(box(view, bike.key).getAttribute('role')).toBe('checkbox');
+            }
+            cleanup();
+
+            const empty = mountSelecting({ selectedKeys: [], rows: [] });
+            expect(get(empty, '[data-testid="data-table-empty"] td').getAttribute('colspan')).toBe(
+                '3',
+            );
+        });
+
+        it('puts the box cell first, before the caret cell', () => {
+            const view = mountSelecting({ selectedKeys: [], withExpanded: true });
+
+            const headCells = all(view, 'thead th');
+            expect(headCells[0]!.querySelector('[data-testid="data-table-select-all"]')).not.toBe(
+                null,
+            );
+            const rowCells = [...get(view, '[data-row-key="a"]').querySelectorAll('td')];
+            expect(rowCells[0]!.hasAttribute('data-selection-cell')).toBe(true);
+            expect(rowCells[1]!.querySelector('[data-testid="data-table-expand-a"]')).not.toBe(
+                null,
+            );
+        });
+
+        it("asks to add a row's key at the end, or to remove it, keeping keys of other pages", () => {
+            const adding = mountSelecting({ selectedKeys: ['x'] });
+            fireEvent.click(box(adding, 'b'));
+            expect(adding.onSelectedKeysChange.mock.calls).toEqual([[['x', 'b']]]);
+            cleanup();
+
+            const removing = mountSelecting({ selectedKeys: ['x', 'b'] });
+            fireEvent.click(box(removing, 'b'));
+            expect(removing.onSelectedKeysChange.mock.calls).toEqual([[['x']]]);
+        });
+
+        it('reads none, some and all of the page in the header box', () => {
+            expect(head(mountSelecting({ selectedKeys: [] })).getAttribute('aria-checked')).toBe(
+                'false',
+            );
+            cleanup();
+            expect(head(mountSelecting({ selectedKeys: ['b'] })).getAttribute('aria-checked')).toBe(
+                'mixed',
+            );
+            cleanup();
+            expect(
+                head(mountSelecting({ selectedKeys: ['a', 'b', 'c'] })).getAttribute(
+                    'aria-checked',
+                ),
+            ).toBe('true');
+        });
+
+        it('adds the missing page keys from indeterminate, and removes them from checked', () => {
+            const some = mountSelecting({ selectedKeys: ['x', 'b'] });
+            fireEvent.click(head(some));
+            expect(lastSelection(some)).toEqual(['x', 'b', 'a', 'c']);
+            cleanup();
+
+            const all = mountSelecting({ selectedKeys: ['x', 'a', 'b', 'c'] });
+            fireEvent.click(head(all));
+            expect(lastSelection(all)).toEqual(['x']);
+        });
+
+        describe('with a row selectable refuses', () => {
+            const notCargo = (row: Bike) => row.key !== 'c';
+
+            it("disables the refused row's box and leaves it out of the count", () => {
+                const view = mountSelecting({ selectedKeys: ['a', 'b'], selectable: notCargo });
+
+                expect(box(view, 'c').hasAttribute('disabled')).toBe(true);
+                expect(box(view, 'a').hasAttribute('disabled')).toBe(false);
+                expect(head(view).getAttribute('aria-checked')).toBe('true');
+                cleanup();
+
+                const none = mountSelecting({ selectedKeys: [], selectable: notCargo });
+                fireEvent.click(head(none));
+                expect(lastSelection(none)).toEqual(['a', 'b']);
+            });
+
+            it('draws a refused row already in the list checked, and never removes its key', () => {
+                const view = mountSelecting({
+                    selectedKeys: ['c', 'a', 'b'],
+                    selectable: notCargo,
+                });
+
+                expect(box(view, 'c').getAttribute('aria-checked')).toBe('true');
+                expect(box(view, 'c').hasAttribute('disabled')).toBe(true);
+                fireEvent.click(head(view));
+                expect(lastSelection(view)).toEqual(['c']);
+            });
+
+            // Review Focus 3: a page that mixes pickable and refused rows, with a stale key and
+            // a refused key in the list, through a whole round of the header box.
+            it('selects and clears a mixed page with a stale key in the list, never twice and never undefined', () => {
+                const view = mountSelecting({
+                    selectedKeys: ['gone', 'c', 'b'],
+                    selectable: notCargo,
+                });
+
+                expect(head(view).getAttribute('aria-checked')).toBe('mixed');
+                fireEvent.click(head(view));
+                expect(lastSelection(view)).toEqual(['gone', 'c', 'b', 'a']);
+                cleanup();
+
+                const full = mountSelecting({
+                    selectedKeys: ['gone', 'c', 'b', 'a'],
+                    selectable: notCargo,
+                });
+                expect(head(full).getAttribute('aria-checked')).toBe('true');
+                fireEvent.click(head(full));
+                expect(lastSelection(full)).toEqual(['gone', 'c']);
+                fireEvent.click(box(full, 'a'));
+                expect(lastSelection(full)).toEqual(['gone', 'c', 'b']);
+                assertClean(full);
+            });
+        });
+
+        it('disables the header box, unchecked, when there is no key to pick', () => {
+            const refused = mountSelecting({ selectedKeys: ['a'], selectable: () => false });
+            expect(head(refused).hasAttribute('disabled')).toBe(true);
+            expect(head(refused).getAttribute('aria-checked')).toBe('false');
+            cleanup();
+
+            const empty = mountSelecting({ selectedKeys: ['a'], rows: [] });
+            expect(head(empty).hasAttribute('disabled')).toBe(true);
+            expect(head(empty).getAttribute('aria-checked')).toBe('false');
+        });
+
+        it('does not count the rows of a folded group, and keeps their keys', () => {
+            const view = mountSelecting({
+                selectedKeys: ['c', 'a', 'b'],
+                groupByBay: true,
+                collapsedGroups: ['South'],
+            });
+
+            // Only the drawn rows, `a` and `b`, are this page; both are chosen.
+            expect(head(view).getAttribute('aria-checked')).toBe('true');
+            fireEvent.click(head(view));
+            expect(lastSelection(view)).toEqual(['c']);
+            cleanup();
+
+            const none = mountSelecting({
+                selectedKeys: [],
+                groupByBay: true,
+                collapsedGroups: ['South'],
+            });
+            fireEvent.click(head(none));
+            expect(lastSelection(none)).toEqual(['a', 'b']);
+            assertClean(none);
+        });
+
+        it('marks a chosen row selected, with the half wash, and an unchosen row not at all', () => {
+            const view = mountSelecting({ selectedKeys: ['a'] });
+            const chosen = get(view, '[data-row-key="a"]');
+
+            expect(chosen.getAttribute('data-state')).toBe('selected');
+            expect(get(view, '[data-row-key="b"]').hasAttribute('data-state')).toBe(false);
+            // The half wash replaces `TableRow`'s full one rather than sitting beside it.
+            expect(classes(chosen)).toContain('data-[state=selected]:bg-muted/50');
+            expect(classes(chosen)).not.toContain('data-[state=selected]:bg-muted');
+        });
+
+        it("gives a flush table's pinned actions cell the chosen row's wash", () => {
+            const view = mountSelecting({ selectedKeys: [], flush: true, withActions: true });
+
+            expect(classes(get(view, '[data-actions-cell]'))).toEqual(
+                expect.arrayContaining(
+                    [PINNED_CELL_HOVER_WASH, PINNED_CELL_SELECTED_WASH].flatMap((s) =>
+                        s.split(' '),
+                    ),
+                ),
+            );
+        });
+
+        it("does not activate the row on a press in the box's own cell", () => {
+            const view = mountSelecting({ selectedKeys: [], rowActivatable: true });
+
+            fireEvent.click(get(view, '[data-row-key="a"] [data-selection-cell]'));
+            fireEvent.click(box(view, 'a'));
+            expect(view.onRowActivate).not.toHaveBeenCalled();
+
+            fireEvent.click(get(view, '[data-testid="name-a"]'));
+            expect(view.onRowActivate.mock.calls).toEqual([[bikes[0]]]);
+        });
+
+        it('takes 0 and the empty string as keys', () => {
+            const odd: Bike[] = [
+                { key: 0, name: 'Tandem', bay: 'North' },
+                { key: '', name: 'Unicycle', bay: 'North' },
+            ];
+
+            const zero = mountSelecting({ selectedKeys: [], rows: odd });
+            fireEvent.click(box(zero, 0));
+            expect(lastSelection(zero)).toEqual([0]);
+            cleanup();
+
+            const blank = mountSelecting({ selectedKeys: [0], rows: odd });
+            fireEvent.click(box(blank, ''));
+            expect(lastSelection(blank)).toEqual([0, '']);
+        });
+
+        describe('wording', () => {
+            it('names both boxes from the contract when nothing is provided', () => {
+                const view = mountSelecting({ selectedKeys: [] });
+
+                expect(head(view).getAttribute('aria-label')).toBe(
+                    DEFAULT_UI_LABELS.tableSelectAllRows,
+                );
+                expect(head(view).getAttribute('aria-label')).toBe('Select all rows on this page');
+                expect(box(view, 'a').getAttribute('aria-label')).toBe('Select row');
+            });
+
+            // German values, as the Vue suite uses: a value in another language is the one kind
+            // that cannot match the English default by coincidence, so the assertion proves the
+            // provided catalogue is read.
+            it('takes both names from a provided catalogue', () => {
+                const view = render(
+                    <UiLabelsProvider
+                        labels={{
+                            tableSelectRow: 'Zeile auswählen',
+                            tableSelectAllRows: 'Alle Zeilen dieser Seite auswählen',
+                        }}
+                    >
+                        <DataTable<Bike>
+                            columns={bikeColumns}
+                            rows={bikes}
+                            rowKey={(row) => row.key}
+                            visibleKeys={['name']}
+                            sort={null}
+                            selectedKeys={[]}
+                            cells={{ name: ({ row }) => <b>{row.name}</b> }}
+                        />
+                    </UiLabelsProvider>,
+                );
+
+                expect(head(view).getAttribute('aria-label')).toBe(
+                    'Alle Zeilen dieser Seite auswählen',
+                );
+                expect(box(view, 'b').getAttribute('aria-label')).toBe('Zeile auswählen');
+            });
+        });
+    });
+
+    // A key is `string | number`, and the table tells the two apart (a `Set`, strict equality),
+    // so `1` and `'1'` are two rows and two groups. React keys are strings: written as they come,
+    // the two would be one React key.
+    describe('keys that differ only in type', () => {
+        interface Part {
+            id: number | string;
+            bin: number | string;
+            name: string;
+        }
+
+        const parts: Part[] = [
+            { id: 1, bin: 1, name: 'Chain' },
+            { id: '1', bin: '1', name: 'Cassette' },
+        ];
+
+        function Harness({ grouped }: { grouped: boolean }) {
+            const [expandedKeys, setExpandedKeys] = useState<(string | number)[]>([]);
+            return (
+                <DataTable<Part>
+                    columns={[{ key: 'name', label: 'Part' }]}
+                    rows={parts}
+                    rowKey={(part) => part.id}
+                    groupKey={grouped ? (part) => part.bin : undefined}
+                    visibleKeys={['name']}
+                    sort={null}
+                    cells={{ name: ({ row }) => <span data-testid="part-name">{row.name}</span> }}
+                    expandedKeys={expandedKeys}
+                    onExpandedKeysChange={setExpandedKeys}
+                    expanded={({ row }) => <div data-testid="part-panel">{row.name}</div>}
+                />
+            );
+        }
+
+        function duplicateKeyErrors(spy: { mock: { calls: unknown[][] } }): unknown[][] {
+            return spy.mock.calls.filter((call) =>
+                call.some((arg) => typeof arg === 'string' && arg.includes('same key')),
+            );
+        }
+
+        it('draws a row keyed 1 and a row keyed "1" as two rows, each expanding on its own', () => {
+            const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            try {
+                const view = render(<Harness grouped={false} />);
+                const names = () =>
+                    all(view, '[data-testid="part-name"]').map((n) => n.textContent);
+                const carets = () => all(view, '[data-testid="data-table-expand-1"]');
+                const panels = () =>
+                    all(view, '[data-testid="part-panel"]').map((n) => n.textContent);
+
+                expect(names()).toEqual(['Chain', 'Cassette']);
+                expect(carets()).toHaveLength(2);
+
+                fireEvent.click(carets()[1]!);
+                expect(panels()).toEqual(['Cassette']);
+                fireEvent.click(carets()[0]!);
+                expect(panels()).toEqual(['Chain', 'Cassette']);
+                fireEvent.click(carets()[1]!);
+                expect(panels()).toEqual(['Chain']);
+                expect(names()).toEqual(['Chain', 'Cassette']);
+
+                expect(duplicateKeyErrors(errors)).toEqual([]);
+            } finally {
+                errors.mockRestore();
+            }
+        });
+
+        it('draws a group keyed 1 and a group keyed "1" as two groups', () => {
+            const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            try {
+                const view = render(<Harness grouped />);
+
+                expect(all(view, '[data-testid="data-table-group"]')).toHaveLength(2);
+                expect(all(view, '[data-testid="part-name"]').map((n) => n.textContent)).toEqual([
+                    'Chain',
+                    'Cassette',
+                ]);
+                expect(duplicateKeyErrors(errors)).toEqual([]);
+            } finally {
+                errors.mockRestore();
+            }
+        });
+    });
+});
