@@ -34,9 +34,11 @@ import { Dialog } from '../dialog';
  * Two presses in one tick are one report because the caller's `busy` cannot lock the buttons
  * between them (Vue draws on the next flush), and a real double click is one report whatever the
  * parent draws in between: a redraw does not end the window. Cancel is held the same way, since
- * two presses on it asked to close twice (probed). After the window a press reports again even if
- * nothing changed, so the buttons are never dead; anything that has to hold longer is the caller's
- * `busy`. The window is a timestamp comparison, so nothing runs after unmount.
+ * two presses on it asked to close twice (probed). The two buttons share one window, so a Cancel
+ * pressed within it after a Confirm that reported does nothing; Escape and a press outside still
+ * close. After the window a press reports again even if nothing changed, so the buttons are never
+ * dead; anything that has to hold longer is the caller's `busy`. The window is a timestamp
+ * comparison, so nothing runs after unmount.
  *
  * FOCUS. Enter must not delete. reka hands the focus to the first focusable element of the
  * content when it opens, and `Dialog` forwards that event; here it is cancelled and the focus

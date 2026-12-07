@@ -1045,7 +1045,8 @@ third has a second axis that moves **between lists**, and that axis has no end t
   ArrowUp does. `Combobox` and `SearchSelect` both clamp, because a user moves between the
   two interchangeably and a list that wraps under one of them is a list that loses its place.
   Arriving from no highlight at all is not an end: ArrowUp with nothing highlighted goes to
-  the last row in both.
+  the last row in both. `ResultWindow` clamps as well, in both packages; it always highlights a
+  row while it shows rows, so it has no arrival from nothing.
 
 - **A radio-group-shaped control wraps**, which is what the ARIA radio group pattern asks
   for. `SegmentedChoice` wraps.
@@ -1192,7 +1193,9 @@ code:
   consumer's `onMouseDown` already prevented the default). In the seven families that wrap
   `radix-ui` (ADR 0023) a consumer handler that calls `preventDefault()` **does** veto the
   part's own, because that is the library's contract and it is kept; each of those suites pins
-  the order and the veto. `Tabs` is the one of the seven without it: its consumer handlers land
+  the order and the veto. It does not reach the dialog's focus loop: a `preventDefault()` in an
+  `onKeyDown` given to `DialogSurface` leaves Tab cycling inside the panel (probed;
+  `docs/residuals.md`). `Tabs` is the one of the seven without it: its consumer handlers land
   on the root, which has no handler of its own, so a press on a tab runs the tab's handler
   first and the root's after it, and nothing the root does can veto the change already asked
   for. A family that composes those parts (`Dropdown`, `Pagination`, `MorphSelect`,
@@ -1202,19 +1205,12 @@ code:
   part it hands the consumer's handler to, which then applies its own rule. A `preventDefault()`
   in an `onPointerDown` given to `Dropdown` lands on its `MenuTrigger` and keeps the menu shut
   (probed, not pinned); one in an `onClick` given to `FilterCheckMenu` or `NotificationList`
-  lands on the `PopoverPanel` trigger and keeps the panel shut (pinned in both suites). React
-  events follow the component tree, so every shell that portals ends React's dispatch at the
-  outermost element it renders in its portal (`lib/portalBoundary.ts`, ADR 0024): a press, a key,
-  a copy, an animation end or any other event React bubbles from inside a panel, dialog, list,
-  menu or toast reaches no handler above the family, as a Vue family's teleported content reaches
-  none. A handler given to that element still runs, first, and the native event still reaches
-  `document`. Two things still cross, and no boundary can stop the first: enter and leave, which
-  React computes from the component tree (a pointer moving from the page into a panel enters the
-  components above the family; one moving from the trigger into the panel does not leave them),
-  and focus and blur from a menu's sub-panel, which the engine's typeahead reset reads and which
-  stop at the menu panel around it. And `{...rest}` is spread **before** the component's own state attributes (`role`,
+  lands on the `PopoverPanel` trigger and keeps the panel shut (pinned in both suites). And
+  `{...rest}` is spread **before** the component's own state attributes (`role`,
   `type`, `tabIndex`, `aria-expanded`, `aria-controls`, `aria-value*`) and its `data-slot`, so a
-  consumer cannot overwrite them, where a Vue fallthrough can. That is a slot the family draws: a
+  consumer cannot overwrite them, where a Vue fallthrough can, except on a popover trigger: the
+  Vue `PopoverPanel` takes `aria-expanded`, `aria-controls` and `data-state` off its trigger
+  child as well, so those three are the shell's in both packages. That is a slot the family draws: a
   part that draws none takes a consumer's `data-slot` in both packages, as `IconPicker`'s and
   `FilterCheckMenu`'s triggers do, while `NotificationList`'s bell draws
   `notification-list-trigger` and keeps it, with its `type` (a consumer's wins on the Vue bell). The library spreads a consumer's
@@ -1232,6 +1228,24 @@ code:
   deliberate and named: a consumer's `aria-label` wins over the computed one on `Rating` and
   `Combobox`, and a consumer's `role="alertdialog"` replaces `role="dialog"` on `Dialog` and
   `DialogSurface`, as the Vue family documents.
+- **A shell that portals ends React's dispatch at its portal.** React events follow the
+  component tree, so the outermost element each shell renders in its portal (the popover panel,
+  the dialog's scrim and panel, the menu panel and sub-panel, the select list, the toast viewport,
+  `RowActions`' cursor anchor) spreads `portalBoundaryProps` from `lib/portalBoundary.ts` after
+  the consumer's props: a press, a key or any other event React bubbles from inside reaches no
+  handler above the family, as a Vue family's teleported content reaches none, while a handler
+  given to that element still runs first and the native event still reaches `document`. A new
+  shell that portals takes the same spread. It does not stop enter and leave, which React
+  computes from the tree, nor focus and blur from a menu's sub-panel, which stop at the menu
+  panel because the engine's typeahead reset reads them; and it works only because React reads
+  `isPropagationStopped()` before each handler (ADR 0024, `docs/residuals.md`).
+- **Focus return and the confirm guard are shared helpers, not per-family code.** A menu row
+  holds the menu's trigger with core's `holdFocusReturn` as it is chosen, and `DialogSurface`
+  takes it as it opens and returns the focus there when its opener has left the document
+  (`packages/core/src/focusReturn.ts`; the hold lives for one task). A confirming button calls
+  `take()` on a guard from `lib/confirmGuard.ts`, which drops a further press for 500 ms or
+  until the dialog closes or reopens; the module exists once per package, like the session
+  monitor below, and a new confirming dialog uses it rather than a flag of its own.
 - **A `--reka-…` name in a copied class string is aliased, not rewritten.** The class strings
   carry over unchanged, so a panel's utilities still read the Vue engine's custom properties.
   The part that reads one sets it in its own `style` to a literal `var(--radix-…)` of the name

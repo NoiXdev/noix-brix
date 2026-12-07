@@ -33,12 +33,13 @@ import { PopoverPanel } from '../popover-panel';
  *
  * FOCUS LANDS IN THE SEARCH FIELD (the first thing the panel can focus) and stays there; no symbol
  * is a tab stop. With this many symbols, one tab stop each (or even one roving stop) would mean
- * tabbing through the grid to get past the field. The active symbol is announced through `aria-activedescendant` instead, the usual
- * pattern for a search field with a list beside it, which also lets someone keep typing
- * without fetching focus back. The panel therefore holds exactly two tab stops, the search
- * field and the entry for no symbol, and Tab leaves it after the second. The options are not
- * buttons for the same reason: a mouse press on one is kept off the focus, so the search field
- * never loses it.
+ * tabbing through the grid to get past the field. The active symbol is announced through
+ * `aria-activedescendant` instead, the usual pattern for a search field with a list beside it,
+ * which also lets someone keep typing without fetching focus back. The panel therefore holds
+ * exactly two tab stops, the search field and the entry for no symbol, and the engine's focus
+ * loop takes Tab from the second back to the first, and Shift+Tab the other way, so Tab does not
+ * leave the panel. The options are not buttons for the same reason: a mouse press on one is kept
+ * off the focus, so the search field never loses it.
  *
  * KEYBOARD. Left and Right move one symbol, Up and Down move six, Enter picks the active one,
  * and moving picks nothing. THE VERTICAL MOVE IS EXACT INSIDE A GROUP AND APPROXIMATE ACROSS A

@@ -59,10 +59,11 @@ export type ConfirmDialogProps = Omit<
  * Two presses in one tick are one report because the caller's `busy` cannot lock the buttons
  * between them (React draws after the tick), and a real double click is one report whatever the
  * parent draws in between: a redraw does not end the window. Cancel is held the same way, since
- * two presses on it asked to close twice (probed in the Vue family). After the window a press
- * reports again even if nothing changed, so the buttons are never dead; anything that has to hold
- * longer is the caller's `busy`. The window is a timestamp comparison, so nothing runs after
- * unmount.
+ * two presses on it asked to close twice (probed in the Vue family). The two buttons share one
+ * window, so a Cancel pressed within it after a Confirm that reported does nothing; Escape and a
+ * press outside still close. After the window a press reports again even if nothing changed, so
+ * the buttons are never dead; anything that has to hold longer is the caller's `busy`. The window
+ * is a timestamp comparison, so nothing runs after unmount.
  *
  * COMPOSITION. This is `Dialog` and nothing else: the overlay, the portal, the focus trap and
  * the stacking are its, and a `className` or any other attribute passed here reaches its panel.

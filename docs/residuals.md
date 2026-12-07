@@ -4,7 +4,8 @@ Things that are known, were left open on purpose, and are held by **no gate and 
 document**. Each entry names the anchor it lives at, why it was left, and what would close it.
 
 Two rules keep this file worth reading. An entry whose anchor no longer matches is a defect in
-this file, not a residual: every anchor below was verified against the tree on 2026-12-03. And a
+this file, not a residual: every anchor below was verified against the tree on 2026-12-03, and
+those the owner-decisions plan moved were re-derived on 2026-12-07. And a
 residual already recorded elsewhere is not restated here — a design departure belongs in
 `docs/design/README.md`, a measured reading in `packages/tokens/src/contract.json`; those appear
 only as pointers under "Recorded elsewhere".
@@ -89,7 +90,7 @@ application with no router registered, Vue's resolver returns the name string an
 component then works, but the console carries a warning that the consumer cannot act on.
 
 The React host has the other half of the same gap. It knows no router, so a toast's link is a
-plain `<a href>` to a string `to` (`packages/react/src/components/toast/ToastHost.tsx:284-287`, and
+plain `<a href>` to a string `to` (`packages/react/src/components/toast/ToastHost.tsx:291-294`, and
 its docblock says so): following it is a full navigation, and a `to` that is not a string is drawn
 with its label and no `href`, so it is not followed at all.
 
@@ -97,19 +98,10 @@ with its label and no `href`, so it is not followed at all.
 navigation family accepts its own, in both packages. Short of that, the Vue host can resolve the
 router link only where a link is actually rendered.
 
-### A docblock claims a focus behaviour the component does not have
-
-`packages/vue/src/components/popover-panel/PopoverPanel.vue:60` says "and Tab then leaves it". The
-panel wraps `PopoverContentImpl`, which installs a looped `FocusScope`: Tab cycles inside the
-panel rather than leaving it. The sentence describes the intent of a different overlay.
-
-**Repair:** correct the sentence, or add a case that pins whichever behaviour is wanted. The
-sentence is the only thing wrong; nothing in the rendered panel depends on it.
-
 ### A dialog's name check arms a timer that a server never disarms
 
 `packages/vue/src/components/dialog/Dialog.vue` arms a `NAME_GRACE_MS = 1500` timer from a watcher
-declared `{ immediate: true }` (lines 152 and 179) and clears it in `onBeforeUnmount` (line 181).
+declared `{ immediate: true }` (lines 153 and 180) and clears it in `onBeforeUnmount` (line 182).
 On the client that pairs correctly. A server render never unmounts, so the hook never runs and
 the timer is armed once per rendered dialog.
 
@@ -197,7 +189,7 @@ forever instead of failing with the deadline's message.
 
 **Repair:** put `nextFrame()` inside the deadline, or race it against a timeout of its own.
 
-### Two flaky suites, one diagnosed and one not
+### Flaky suites, one diagnosed and the rest not
 
 `apps/playground/src/routes.test.ts` is diagnosed and handled: its two cases walk every route —
 one importing each component, the other mounting every view under the router and flushing it,
@@ -211,8 +203,18 @@ The `CodeEditor` colour case is **not** fixed: its `flush` helper waits for the 
 rather than for a highlighted mark, so it can read colours before highlighting has run. A
 `RichEditor` case has also been seen to fail and recover without being diagnosed at all.
 
-**Repair:** for the first, wait on a highlighted mark. For the second, catch it under a repeated
-run before guessing.
+Under the load of a full `pnpm test`, the owner-decisions plan saw these fail once each and pass
+on the next run, with no cause established for any of them: the React `IconPicker` suite; in
+`packages/react/src/components/address-field/AddressField.test.tsx`, "Escape and a press outside
+return the focus to the edit button"; in
+`apps/playground-react/src/views/NotificationListView.test.tsx`, "declares the three open states
+by name, and drives each open and shut", and the case of the same name in
+`ColourPickerView.test.tsx` beside it; the React playground's `IconPickerView.test.tsx`; and the
+Vue `CodeEditor` suite again. The suites named by file only were not recorded case by case. Treat
+a single red among them as a known hazard and rerun, and record the case if one recurs.
+
+**Repair:** for the first, wait on a highlighted mark. For the second, and for the cases above,
+catch each under a repeated run before guessing.
 
 ## The React slice
 
@@ -224,9 +226,12 @@ primitives slice left open` and `test(react): pin the primitives nested in a dia
 composites slice: the commits from `feat(react): add ConfirmDialog` to `feat(react): add
 MorphSelect` and the records commit `docs: record what the composites slice left open`, then the
 popover slice: the commits from `feat(react): add ColourPicker` to `feat(react): add
-AddressField` and the records commit `docs: record what the popover slice left open`). Every
-anchor in this section was verified against the tree on 2026-12-07, after the popover slice;
-the sections above keep their own date.
+AddressField` and the records commit `docs: record what the popover slice left open`), then the
+owner-decisions plan that settled sixteen of those entries: the commits from `refactor(core):
+hold panelFocus once for both packages` to `feat: export AutoFillDialogHandle from both
+packages`, and the records commit `docs: record the owner's decisions on the composite and
+popover slices`. Every anchor in this section was verified against the tree on 2026-12-07, after
+that plan; the sections above keep their own date.
 
 ### Server rendering is not promised
 
@@ -436,7 +441,7 @@ else records the list, on purpose.
   it has already subscribed the module. **Repair:** assert the write is refused, and reset the
   module (`vi.resetModules`) so the seed is read.
 - **Core's framework-free test misses three import shapes.**
-  `packages/core/src/exports.test.ts:35` matches only `from 'vue'` or `from 'react'`, so a bare
+  `packages/core/src/exports.test.ts:48` matches only `from 'vue'` or `from 'react'`, so a bare
   side-effect import, a dynamic `import()` and `react-dom` pass. The proof's framework-free
   application would catch them, at release time only. **Repair:** match all three shapes in
   the suite.
@@ -519,7 +524,7 @@ else records the list, on purpose.
   slice added one of each: `IdleTimer` lets a consumer's `data-testid` win
   (`packages/react/src/components/session/IdleTimer.tsx:59`), as the Vue chip's fallthrough does,
   and `ToastHost` writes its own after the spread
-  (`packages/react/src/components/toast/ToastHost.tsx:227-228`), as its Vue file's
+  (`packages/react/src/components/toast/ToastHost.tsx:233-235`), as its Vue file's
   `inheritAttrs: false` binding does (`ToastHost.vue:210-211`). Each port follows its own Vue
   original, and the two originals disagree. **Repair:** one rule for both packages,
   that a hook the component's own tests and playground read is never the consumer's to replace
@@ -540,12 +545,12 @@ twins and why each difference is kept. These are the ones with something still t
 do.
 
 - **Three Vue dialog cases have no React counterpart that fails the same way.**
-  `packages/vue/src/components/dialog/Dialog.test.ts:927` (a surface that forgets `described`
-  warns) and `:555` (a consumer's own `aria-describedby` costs reka's warning) assert a warning
+  `packages/vue/src/components/dialog/Dialog.test.ts:934` (a surface that forgets `described`
+  warns) and `:562` (a consumer's own `aria-describedby` costs reka's warning) assert a warning
   Radix never logs: it generates no description id and warns about nothing. The React suite
-  restates both as "no link, nothing logged" (`packages/react/src/components/dialog/Dialog.test.tsx:1162`
-  and `:588`). `Dialog.test.ts:1346` reads `Dialog.props` at run time, which a React component
-  does not have; `Dialog.test.tsx:1517` holds the prop by its type, which `pnpm typecheck` reads
+  restates both as "no link, nothing logged" (`packages/react/src/components/dialog/Dialog.test.tsx:1175`
+  and `:601`). `Dialog.test.ts:1353` reads `Dialog.props` at run time, which a React component
+  does not have; `Dialog.test.tsx:1530` holds the prop by its type, which `pnpm typecheck` reads
   and `pnpm test` does not. **Repair:** none for the third. For the first two, a description
   check of the family's own, as `Dialog` already has its own name check, if a missing
   description should be as loud in React as in Vue.
@@ -573,7 +578,7 @@ do.
   group writes `aria-labelledby` only while one is there, in both packages.
 - **A group's id reaches a label in a sub-panel, and id-less labels in one group share it.**
   `menu/MenuGroup.tsx:37` provides the id to everything below it, a sub-panel included; pinned in
-  `menu/Menu.test.tsx:1047`, as reka does it. **Repair:** both panels reset the group context, and
+  `menu/Menu.test.tsx:1048`, as reka does it. **Repair:** both panels reset the group context, and
   each label registers as above.
 - **A sub-menu that never opened reports `onOpenChange(false)`.** `menu/MenuSub.tsx:30` and `:39`:
   Radix's sub-root calls its handler with `false` when the menu around it closes and when it
@@ -588,21 +593,6 @@ do.
   Pinned in `Tabs.test.tsx`. The Vue `Tabs` is controlled only and has no such case.
   **Repair:** re-seed while the value is still `''` and an item has arrived, or document that the
   uncontrolled form needs its items on the first render.
-- **A dialog opened from a menu row hands the focus to `body` when it closes, in both packages.**
-  `packages/react/src/components/dialog/DialogSurface.tsx:160` records the focused element as the
-  surface opens, which is the menu row the press came from; the menu then unmounts, and on close
-  the surface focuses a row that is no longer in the document, so focus falls to `body`. Probed
-  with a row whose `onSelect` opens a `Dialog`, then Escape: the React family ends on `body`, and
-  the Vue family, driven the same way, ends on `body` too (its cause not traced). Neither suite
-  pins it. A row that opens an edit dialog is an ordinary flow, and a keyboard user lands at the
-  top of the document. The package now ships two such flows. `Pagination`'s own "Show all" prompt
-  is a `ConfirmDialog` opened from a row of its size menu
-  (`packages/react/src/components/pagination/Pagination.tsx:199-209`): Escape or Cancel there puts
-  the focus on `body`, not on the size button. And a `RowActions` row whose handler opens a
-  `ConfirmDialog`, the usual delete, ends on `body` after Cancel, not on the kebab. Both were
-  probed in both packages; neither is pinned. **Repair:** fall back to the menu's trigger when the
-  recorded element has left the document, in both packages, or document `onCloseAutoFocus` as the
-  route. The fallback closes all three.
 - **`MenuSubTrigger` has no `graceDuration`.** `menu/MenuSubTrigger.tsx:37-39`: Radix fixes the
   pointer's grace at the Vue row's 300ms and offers no prop. Nothing in the package sets another
   figure today. **Repair:** none in the library; a family that needs another figure brings its own
@@ -637,53 +627,51 @@ from the repository's suites, and a reader who needs it should probe again befor
   (read in both sources; no case drives it). Only the tick path is pinned
   (`sessionMonitor.test.ts`, as in the Vue suite). **Repair:** compare the deadline in
   `onActivity` before touching the clock, in both packages.
-- **A confirm pressed twice in one script is answered as the harness flushes.** `ConfirmDialog`
-  keeps no pending flag in either package: it reports every press while enabled and nothing while
-  `busy`, which is the caller's. The React suites drive with testing-library's `fireEvent`, which
-  wraps each event in `act`, and `act` flushes the caller's `busy` (or `Pagination` closing its
-  prompt) before the next press, so they see one report (`ConfirmDialog.test.tsx:395`,
-  `Pagination.test.tsx:633`). No Vue suite drives a double press at all. The Vue families, probed
-  with two bare `.click()` calls in one tick, report twice, because Vue re-renders on the next
-  flush; two bare `.click()` calls in one script report twice in the React families as well
-  (probed for both, not pinned). So the one report the React suites see is the harness's, not a
-  difference between the packages. A browser delivers two real presses as two tasks, and both
-  packages report once then. **Repair:** none for a real press. A pending guard in
-  the dialog would make a synchronous double call report once in both, at the cost of the rule
-  that `busy` is the caller's; that is the owner's call.
 - **A held Enter is driven in neither package.** jsdom turns no keydown on a button into a click,
   so a key held on the confirming button is only repeated keydowns there; the suites pin that the
-  dialog and the pager add no key handler of their own (`ConfirmDialog.test.tsx:438`,
-  `Pagination.test.tsx:648`), not what a browser's activation of the button does with the
+  dialog and the pager add no key handler of their own (`ConfirmDialog.test.tsx:537`,
+  `Pagination.test.tsx:685`), not what a browser's activation of the button does with the
   repeats. **Repair:** a browser-driven case, for which the repository has no runner.
-- **A hint on a disabled `UserMenu` row reaches only a pointer, in both packages.**
-  `packages/react/src/components/user-menu/UserMenu.tsx:162-166` (Vue `UserMenu.vue:138-140`): a
-  row may be `disabled` and carry a `hint`, and the docblock styles exactly that case, but no
-  `aria-describedby` names the hint. A disabled row is skipped by the arrow keys, so a keyboard or
-  screen-reader user never meets the reason it gives. `RowActions` and `Dropdown` point the row's
-  `aria-describedby` at its hint for exactly this reason (`RowActions.tsx:99-101`). The port follows
-  its Vue original. **Repair:** give the `UserMenu` row the same `aria-describedby` in both
-  packages.
-- **`RowActions`' right-click path is a second menu root on a hidden anchor.**
-  `packages/react/src/components/row-actions/RowActions.tsx:335-350`: the menu engine anchors a
-  panel to its trigger and offers no virtual reference, so the cursor path has a `MenuRoot` of its
-  own whose trigger is a zero-size, `aria-hidden`, `position: fixed` span portalled to `body`. That
-  span carries the trigger attributes the engine writes (`type`, `aria-haspopup`,
-  `aria-expanded`, `aria-controls`, the `id` the panel is labelled by) and the kebab's label, and
-  the kebab's own `aria-expanded` stays `false` while the cursor menu is open (pinned), where the
-  Vue kebab says `true` on both paths. The second root and its portal are rendered whether or not
-  the cursor menu is open, so every instance pays for them: a table of five hundred rows puts five
-  hundred empty spans, each with those attributes, and five hundred portals into `body`. They are
-  harmless to behaviour (no size, no pointer events, `aria-hidden`), but the cost grows with the
-  row count. **Repair:** a virtual anchor in the menu family, or a kebab that reports the open
-  state of either root; both are a change to `menu/`. Short of that, render the second root only
-  while a cursor point is held.
+- **`RowActions`' cursor path still differs from the Vue kebab in two attributes.** The menu
+  engine anchors a panel to its trigger and offers no virtual reference, so the right-click path
+  is a second `MenuRoot` on a zero-size, `aria-hidden` anchor portalled to `body`
+  (`packages/react/src/components/row-actions/RowActions.tsx:417-440`). It is mounted only while a
+  cursor point is held, and the kebab reports `aria-expanded="true"`, with `aria-controls` naming
+  the cursor panel, on both paths, as the Vue kebab does (pinned in `RowActions.test.tsx`). What is
+  left:
+  - the kebab's `data-state` is its own root's, `closed` on the cursor path, where the Vue kebab's
+    says `open` (pinned, `RowActions.test.tsx:1027`). The kebab's class string has no
+    `data-[state=…]` variant, so nothing is drawn differently; only a consumer selector sees it;
+  - the cursor panel's `aria-labelledby` names the anchor, which carries the kebab's label, where
+    the Vue panel is labelled by the kebab. The name is the same ("names a right-click panel by the
+    kebab label" passes on the anchor's `aria-label`);
+  - the two attributes the kebab does report are written onto its DOM node after each commit, by
+    a layout effect (`RowActions.tsx:260-284`), because `menu/MenuTrigger.tsx` takes them off a
+    consumer's props. They are written only when they differ, so a render that changes nothing
+    leaves the kebab alone (pinned with a `MutationObserver`). The DOM therefore disagrees with
+    the props React holds for the kebab, whose own value stays `false`: it holds only because React
+    writes an attribute when its prop changes and the kebab root's props are constant on the
+    cursor path (probed: no other value is observable before paint);
+  - the guard in `openAtPointer` (`RowActions.tsx:196`) that acts only on a target inside the
+    row's own DOM is unreachable from the panel now that the panel ends React's dispatch at
+    itself (ADR 0024). It is kept as a second line.
+
+  **Repair:** an unexported context in `menu/`, set by a family and never by a consumer prop,
+  that `MenuTrigger` reads to pass `aria-expanded`, `aria-controls` and `data-state` through (the
+  engine spreads its props after its own, `@radix-ui/react-dropdown-menu`, read in source) and
+  that `MenuContent` reads to name the kebab as the cursor panel's label. That closes the first
+  three together and leaves `MenuTrigger`'s rule for consumers as it is. `radix-ui` also exports a
+  `ContextMenu` whose root anchors to a point through a virtual reference
+  (`@radix-ui/react-context-menu`, read in source); it would remove the hidden anchor but is a
+  second root all the same, so it does not close the kebab's state by itself.
+
 - **A React menu row roves its `tabindex`.** The focused row is `0` and the others `-1`
-  (`SplitButton.test.tsx:371`, `RowActions.test.tsx:376`), where the Vue engine writes `-1` on
-  every row (`SplitButton.test.ts:270`, `RowActions.test.ts:340`). Tab is held inside the panel in
+  (`SplitButton.test.tsx:410`, `RowActions.test.tsx:376`), where the Vue engine writes `-1` on
+  every row (`SplitButton.test.ts:309`, `RowActions.test.ts:340`). Tab is held inside the panel in
   both, so no row becomes a way in, and only a selector on `tabindex` can see the difference.
   **Repair:** none in a family: it is the menu engine's roving focus.
 - **`SplitButton`'s arrow is a plain `<button>`, not a `Button`.**
-  `packages/react/src/components/split-button/SplitButton.tsx:115`: the React `Button` writes
+  `packages/react/src/components/split-button/SplitButton.tsx:123`: the React `Button` writes
   `data-slot="button"` after its props, so it cannot carry `split-button-trigger`, which the Vue
   arrow takes through a fallthrough. The arrow draws `buttonVariants()` instead, the same class
   string, so a later change to `Button`'s markup does not reach it. `parity:check` reads the
@@ -691,32 +679,10 @@ from the repository's suites, and a reader who needs it should probe again befor
   on either side (the cross-directory limit above). **Repair:** a `Button`
   that lets a composing family name its slot, which goes against the rule that a family's
   `data-slot` is its own; an owner's decision.
-- **Disabling `SplitButton` while its menu is open leaves the menu open, in both packages.** The
-  arrow and its trigger take `disabled` (`packages/react/src/components/split-button/SplitButton.tsx:114`,
-  Vue `SplitButton.vue:100`), which stops it opening, but neither menu engine closes a panel that
-  is already open when its trigger is disabled. The panel stays drawn and the arrow reports
-  `aria-expanded="true"` (pinned in the React suite, `SplitButton.test.tsx:258`), and choosing a
-  row then still calls `onSelect` with its value, by a click or by Enter (probed in both
-  packages; the Vue suite has no such case). The docblock's "the arrow opens nothing" stays true.
-  **Repair:** whether an open menu should close when `disabled` arrives is the owner's call; if
-  it should, the family holds the menu's open state and shuts it on that change, in both
-  packages together.
-- **Choosing the type that is already chosen does nothing in the React `MorphSelect`.** Its type
-  select is the package's `Select`, and Radix's select reports no change for the chosen option
-  (ADR 0023), so the family neither reports `null` nor searches again
-  (`packages/react/src/components/morph-select/MorphSelect.tsx:75-77`); the Vue family does both
-  (probed: one `null`, one more search). The React suite pins its side (`MorphSelect.test.tsx:463`).
-  **Repair:** the owner decides which is right; if the Vue one, the React family needs a re-choose
-  path the select does not give.
-- **Neither `MorphSelect` guards a stale search answer.** `MorphSelect.tsx:134` and `:152`, Vue
-  `MorphSelect.vue:78`: the list is whichever answer arrives last, so a type changed while an
-  earlier search is pending can show the earlier type's entries under the new one (pinned in the
-  React suite, `MorphSelect.test.tsx:482`). **Repair:** a request counter checked after the
-  `await`, in both packages.
 - **`ResultWindow` mounted open announces its count as a change.**
-  `packages/react/src/components/result-window/ResultWindow.tsx:260` starts the live region empty
+  `packages/react/src/components/result-window/ResultWindow.tsx:259` starts the live region empty
   and the effect after it fills the text once the first render is on the page, so a screen reader
-  hears the count arrive. The Vue window's `immediate` watcher (`ResultWindow.vue:227-245`) has the
+  hears the count arrive. The Vue window's `immediate` watcher (`ResultWindow.vue:228-246`) has the
   text in place when it is inserted, which its own docblock says is announced unreliably.
   **Repair:** seed the text in the initial state if the Vue behaviour is
   the one wanted; the owner decides which.
@@ -733,13 +699,6 @@ from the repository's suites, and a reader who needs it should probe again befor
   open dialog, not focus moving into one, which the dialog's same `closest` check covers. The Vue
   suite stops at the same two places. **Repair:** a browser-driven case for the first, a
   focus-outside case in both suites for the second.
-- **The pagination pages contradict their own code.**
-  `apps/playground/src/views/PaginationView.vue:242-247` and
-  `apps/playground-react/src/views/PaginationView.tsx:239-244`: the note under "Under a list that a
-  filter narrows" says the demo ignores the pager's request on purpose so the empty table stays
-  visible, and the code applies it (`PaginationView.vue:275`, `PaginationView.tsx:283`). The React
-  page copies the Vue one, note and code alike. **Repair:** the owner decides which is meant, and
-  the note or the binding changes on both pages together.
 - **Two Vue cases have no React counterpart that fails the same way.** `UserMenu`'s "warns about
   nothing" (`packages/vue/src/components/user-menu/UserMenu.test.ts:82`) asserts the absence of
   Vue's warning about attributes on a component with more than one root, which React has no
@@ -757,61 +716,41 @@ consumer of one of them sees differently from its Vue twin through those parts i
 "Inherited by the families that compose them". These are the entries with something still to
 decide or to do. **Probed** means what it means in the subsection above.
 
-- **`panelFocus` exists twice.** `packages/react/src/lib/panelFocus.ts` restates
-  `packages/vue/src/lib/panelFocus.ts`: the same `panelFocusables` and `movePanelFocus`, code for
-  code, with its own suite (`panelFocus.test.ts`). The React package cannot import the Vue one,
-  and nothing compares the two, so a fix to one is not a fix to the other. Its callers are
-  `FilterCheckMenu` in both packages and the Vue `data-table/ColumnMenu.vue`, whose React port
-  will be the second caller. **Repair:** a framework-free module in `@noix-dev/brix-core` that
-  both packages import, the owner's decision, like the session monitor's.
-- **A consumer can overwrite a popover trigger's state attributes in Vue and cannot in React.**
-  Per family, a consumer's `aria-expanded`, `aria-controls` or `data-state`:
-  - `ColourPicker`: wins on the Vue trigger (`ColourPicker.vue:291`, `v-bind="triggerAttrs"`),
-    never reaches the React one (pinned, `ColourPicker.test.tsx:206`);
-  - `IconPicker`: the same (`IconPicker.vue:428`; `IconPicker.test.tsx:216`), probed in Vue;
-  - `FilterCheckMenu`: the same (`FilterCheckMenu.vue:403`; `FilterCheckMenu.test.tsx:293`);
-  - `NotificationList`: the same (`NotificationList.vue:200`; `NotificationList.test.tsx:176`),
-    probed in Vue. On this bell a consumer's `type` and `data-slot` win in Vue as well, because
-    the bind comes after them (`NotificationList.vue:198-200`), and are ignored in React
-    (`NotificationList.tsx:227-229`, pinned at `NotificationList.test.tsx:134`);
-  - `TimePicker`: no difference. Both packages hand its attributes to the input, so the three
-    never reach the clock button in either (`TimePicker.vue:406`; `TimePicker.test.tsx:415`).
-
-  **Repair:** reserve the three names in the Vue `PopoverPanel`, the parked finding in
-  `CLAUDE.md`, which is a Vue slice of its own; then the packages agree. Whether a consumer's
-  `type` and `data-slot` on the bell should win is the owner's call, in both packages together.
-
+- **A consumer's `type` and `data-slot` win on the Vue bell and not on the React one.**
+  `NotificationList`'s bell writes `type="button"` and `data-slot="notification-list-trigger"`
+  before `v-bind="triggerAttrs()"`
+  (`packages/vue/src/components/notification-list/NotificationList.vue:201-203`), so a consumer's
+  own wins there; the React bell spreads the consumer's props first
+  (`NotificationList.tsx:229-231`) and pins that neither changes
+  (`NotificationList.test.tsx:134`). The three state attributes no longer differ: both
+  `PopoverPanel`s take them off the trigger. **Repair:** the owner decides whether a consumer's
+  `type` and `data-slot` on the bell should win, in both packages together.
 - **The keyboard inside a panel follows each Vue family, and only one closes on Tab.** The plan
   assumed Tab and Shift+Tab close every panel and return focus to the trigger. Probed on the Vue
-  families: `FilterCheckMenu` does (`FilterCheckMenu.test.tsx:1094`, `:1103`, and inside a dialog
-  `:1705`); `ColourPicker` loops Tab and Shift+Tab inside the open panel
-  (`ColourPicker.test.tsx:882`); `IconPicker` loops between its two stops (`IconPicker.test.tsx:1078`);
-  `NotificationList` wraps at both ends and stays open (`NotificationList.test.tsx:885`, `:899`);
+  families: `FilterCheckMenu` does (`FilterCheckMenu.test.tsx:1095`, `:1104`, and inside a dialog
+  `:1706`); `ColourPicker` loops Tab and Shift+Tab inside the open panel
+  (`ColourPicker.test.tsx:882`); `IconPicker` loops between its two stops (`IconPicker.test.tsx:1082`);
+  `NotificationList` wraps at both ends and stays open (`NotificationList.test.tsx:914`, `:928`);
   and `TimePicker`'s one stop keeps Tab and Shift+Tab, cancelled, with the panel open
   (`TimePicker.test.tsx:811`). The React families pin each. The loops come from both engines'
   focus scope (`loop` in reka's and Radix's popover content), and jsdom moves no focus on Tab, so
   a loop between two inner stops is not seen moving in any suite or browser here; the close on
-  Tab was checked by hand once on `/filter-menu` in a browser. **Repair:** none in a port; one
-  rule for both packages is the owner's call.
-- **Two Vue docblock sentences are untrue of the Vue code.** `TimePicker.vue:51` says the one
-  tab stop means "Tab leaves the panel"; probed, it does not (the item above).
-  `FilterCheckMenu.vue:350-351` says first focus is "never the reset button"; probed, a panel with
-  no search field and no entry focuses the reset, which the React docblock says
-  (`FilterCheckMenu.tsx:156`). **Repair:** correct both Vue docblocks, a Vue-side edit for the
-  owner.
-- **The Vue cases the slice could not express as written.** `ColourPicker.test.ts:406` asserts
+  Tab was checked by hand once on `/filter-menu` in a browser. The Vue docblocks of `TimePicker`,
+  `FilterCheckMenu`, `IconPicker` and `PopoverPanel` now say what their panels do. **Repair:** none
+  in a port; one rule for both packages is the owner's call.
+- **The Vue cases the slice could not express as written.** `ColourPicker.test.ts:420` asserts
   that the hex field blurs as Escape dismisses the panel; under React the field leaves with the
   panel before focus moves, so no blur arrives in jsdom, and `ColourPicker.test.tsx:602` keeps the
   rest of the case (nothing reported, panel gone, focus on the trigger) without it. The family has
   no blur handler. `IconPicker.test.ts:12` and `NotificationList.test.ts:10` mock `vue` so a
   stale `useAttrs()` read shows; React caches no attributes, so the rebind cases
   (`IconPicker.test.tsx:122`, `NotificationList.test.tsx:123`) are plain rerenders that cannot
-  fail the same way. `FilterCheckMenu.test.ts:676` presses outside with a pointer down only; its
-  React twin (`FilterCheckMenu.test.tsx:950`) needs the click as well, the outside dismissal in
+  fail the same way. `FilterCheckMenu.test.ts:694` presses outside with a pointer down only; its
+  React twin (`FilterCheckMenu.test.tsx:951`) needs the click as well, the outside dismissal in
   ADR 0023. **Repair:** none.
 - **`TimePicker` reports the short form again on blur, in both packages, and once on mount.** A
   value carrying seconds is reported shortened on mount and whenever the model turns long again
-  (`TimePicker.tsx:273-283`, Vue's immediate watch at `TimePicker.vue:182-190`): long, settled
+  (`TimePicker.tsx:273-283`, Vue's immediate watch at `TimePicker.vue:184-192`): long, settled
   short, then long again is two reports in both (pinned at `TimePicker.test.tsx:234`). With a
   parent that keeps the long prop, each blur reports it again, because the blur compares the time
   with the prop (`TimePicker.test.tsx:245`, probed in Vue). The mount report is once under
@@ -819,77 +758,36 @@ decide or to do. **Probed** means what it means in the subsection above.
   nothing clears it, so only the second effect run of one mount is skipped (pinned at
   `TimePicker.test.tsx:223`). **Repair:** a decision whether a correction is reported once per
   value.
-- **A Vue `IconPicker` group can give a broken group name; the React one cannot.** Vue names a
-  heading by its group (`IconPicker.vue:303`, `${listId}-group-${key}`) and keys the held
-  symbol's group `current` (`:282`). A group whose name holds a space makes `aria-labelledby`
-  (`:507`) name two ids nothing carries, so assistive technology hears an unnamed group, and a
-  consumer group named `current` duplicates the held group's id and key. React names headings by
-  place (`IconPicker.tsx:337`) and prefixes keys (`held`, `g:`, `i:`); the space case is pinned
-  (`IconPicker.test.tsx:460`), and consumer groups named `held` and `current` beside the held
-  symbol's group at `:466`. **Repair:** the same ids and keys in
-  the Vue family, a Vue-side change for the owner.
 - **`FilterCheckMenu`: an entry with empty `values` in both packages, and two keys that can
   collide in Vue.** An entry that stands for no value reads unchecked, and a press reports the
-  selection unchanged (`FilterCheckMenu.test.tsx:1442`; the Vue `toggle`, `FilterCheckMenu.vue:322`,
+  selection unchanged (`FilterCheckMenu.test.tsx:1443`; the Vue `toggle`, `FilterCheckMenu.vue:315`,
   emits the same). A child whose `key` equals a top-level key, or another group's child's, gives
-  a duplicate key in Vue (`:key="row.key"`, `FilterCheckMenu.vue:464`). React keys a top-level
+  a duplicate key in Vue (`:key="row.key"`, `FilterCheckMenu.vue:457`). React keys a top-level
   row by `t` and its key, and a child row by `i`, its group's key and its own
   (`FilterCheckMenu.tsx:534`), so it cannot, and pins that no duplicate-key error is logged
-  (`FilterCheckMenu.test.tsx:740`). And with no `value`, two
+  (`FilterCheckMenu.test.tsx:741`). And with no `value`, two
   presses in one task build on the same render, so the second replaces the first (probed;
   React-only, as the Vue family has no uncontrolled form, and out of reach of human input, where
   each press is its own task). **Repair:** a decision whether an entry with no values should
   report at all; the same keys in the Vue family; a functional update for the uncontrolled
   case.
-- **`NotificationList` ids, in both packages.** An item whose id is `all` gives its mark-read
-  button the `data-testid` of the mark-all button, `notification-read-all`
-  (`NotificationList.tsx:279` and `:330`, Vue `:250` and `:302`). An item id holding whitespace
-  splits the mark button's `aria-describedby` (`NotificationList.tsx:193` and `:332`, Vue `:169`
-  and `:304`): items `1` and `1 ` make the second row's button described by the first row's
-  (probed). Neither is pinned. **Repair:** an id-safe suffix for both, in both packages.
-- **`AutoFillDialog`'s handle type cannot be named from the package.** The `ref` reaches
-  `setTicked` through `AutoFillDialogHandle` (`AutoFillDialog.tsx:12`), which only the component
-  file exports: `parity:check` holds the barrel (`packages/react/src/index.ts:73`) to the Vue
-  index's names, and Vue's `defineExpose` exports no type. The README tells a consumer to type the
-  ref by hand, as the playground does (`apps/playground-react/src/views/AutofillView.tsx:95`).
-  **Repair:** a parity rule for React-only type exports, the owner's decision.
 - **`AutoFillDialog`'s `children`, `headerAction` and `hint` given empty.** `children` and
   `headerAction` of `null`, `''` or whitespace count as not given (`hasContent`,
-  `AutoFillDialog.tsx:239`, `:276`, `:288`), where Vue counts any passed slot
-  (`AutoFillDialog.vue:155`, `:165`, `:170`), so `headerAction=""` draws no header row in React
-  and an empty one in Vue. `hint=""` hands the dialog no description (`AutoFillDialog.tsx:247`);
-  Vue passes the empty string (`:147`). **Repair:** none needed; the owner decides if one should
+  `AutoFillDialog.tsx:260`, `:297`, `:309`), where Vue counts any passed slot
+  (`AutoFillDialog.vue:180`, `:190`, `:195`), so `headerAction=""` draws no header row in React
+  and an empty one in Vue. `hint=""` hands the dialog no description (`AutoFillDialog.tsx:268`);
+  Vue passes the empty string (`:172`). **Repair:** none needed; the owner decides if one should
   move.
 - **`AddressField` keeps its own address without `value`, and returns focus itself.** With no
-  `value` the React field holds its own state from `defaultValue` (`AddressField.tsx:165-171`,
+  `value` the React field holds its own state from `defaultValue` (`AddressField.tsx:168-174`,
   pinned at `AddressField.test.tsx:325`), the fixed translation; the Vue field defaults
-  `modelValue` to `null` and keeps nothing (`AddressField.vue:107`). On close, `returnFocus`
-  (`AddressField.tsx:274-277`) focuses the edit button and prevents the surface's own return,
-  where the Vue family relies on reka cancelling its own (`AddressField.vue:255`). When `disabled`
-  arrives while the dialog is open (`AddressField.tsx:229`), that button is disabled, so focus
-  falls to `body`, in both packages (probed in Vue; pinned at `AddressField.test.tsx:754`).
+  `modelValue` to `null` and keeps nothing (`AddressField.vue:114`). On close, `returnFocus`
+  (`AddressField.tsx:285-288`) focuses the edit button and prevents the surface's own return,
+  where the Vue family relies on reka cancelling its own (`AddressField.vue:273`). When `disabled`
+  arrives while the dialog is open (`AddressField.tsx:232`), that button is disabled, so focus
+  falls to `body`, in both packages (probed in Vue; pinned at `AddressField.test.tsx:776`).
   **Repair:** for the last, focus the field's label or the next focusable element when the button
   is disabled, in both packages.
-- **A press or a key inside a portalled panel or dialog reaches the family's React ancestors.**
-  React events follow the component tree, not the DOM, so a click or a key inside a panel or
-  dialog the family portals to the end of `body` runs the React handlers of every component
-  above the family, and of the element the family hands a consumer's handlers to, although none
-  of them contains it in the DOM. A Vue family's teleported panel or dialog
-  is outside those elements for native listeners too, so none of this happens there. Two shapes,
-  each pinned once. `AddressField` hands its attributes to its outer element, which is a React
-  ancestor of its dialog: an `onClick` or `onKeyDown` given to the field hears presses and keys
-  inside the dialog, and Enter in a part saves and then reaches the field's `onKeyDown` as well
-  (`AddressField.test.tsx:838`). A wrapper around a popover family hears the panel: a
-  `<div onClick>` around a `FilterCheckMenu` runs on a checkbox press in the open panel
-  (`FilterCheckMenu.test.tsx:716`). Every family that portals through `PopoverPanel`, a dialog
-  surface or a menu shares it, the earlier slices' included; no part stops propagation at the
-  portal. **Repair:** the owner's decision whether the shells should stop React propagation at
-  the portal, which would also cut a consumer off from events it may rely on.
-- **A double press reports twice in `AutoFillDialog` and `AddressField`, in both packages.** Two
-  bare `.click()` calls in one tick on a single-mode entry, on confirm or on Save report twice
-  (pinned in `AutoFillDialog.test.tsx:771`, `:782` and `AddressField.test.tsx:615`, `:632`,
-  `:657`; probed in Vue). Neither keeps a pending flag. **Repair:** as for `ConfirmDialog` above:
-  none for a real press, and a guard is the owner's call.
 - **Not checked in a browser.** No playground page puts a popover family inside a `Dialog`, so
   the panel above the dialog, a press inside it and Escape's order are pinned in the suites
   (each family's dialog block) and seen on no real page. Nor is wheel-scrolling a long panel
@@ -905,6 +803,146 @@ decide or to do. **Probed** means what it means in the subsection above.
   and its 1000ms per step (`apps/playground/src/lib/mediaDrive.ts`), the same deadline, so the
   React drive is no less patient. **Repair:** give a state that steps several times more time,
   in both playgrounds, if it recurs.
+
+### What the owner-decisions plan left open
+
+The plan carried out the owner's answers on the entries above: the shells stop events at their
+portal (ADR 0024), a dialog opened from a menu row returns the focus to the menu's trigger, a
+confirming press reports once, `ResultWindow` clamps, a `SplitButton` that turns disabled closes
+its menu, a `UserMenu` row names its hint, `MorphSelect` drops a stale answer and ignores a
+repeated type, `NotificationList` and the Vue `IconPicker` keep their ids apart, the Vue
+`PopoverPanel` reserves its trigger's state, `panelFocus` lives in core, `RowActions` renders its
+cursor menu on demand, `AutoFillDialogHandle` is exported from both packages, and the docblocks
+and the pagination pages say what the code does. These are what it left. **Probed** means what it
+means in the subsections above.
+
+- **The portal boundary has three limits.** `packages/react/src/lib/portalBoundary.ts` ends
+  React's dispatch at the outermost element each shell portals (ADR 0024 has where it sits).
+  - **Enter and leave still cross.** `onMouseEnter`, `onMouseLeave`, `onPointerEnter` and
+    `onPointerLeave` are computed from the component tree and cannot be stopped by a handler: a
+    pointer moving from the page into a panel enters every component above the family, and one
+    moving from the trigger into the panel does not leave them, where a Vue ancestor sees the DOM
+    (pinned, `portalBoundary.test.tsx`, "cannot stop enter and leave"). A hover-revealed toolbar
+    that hides on `onMouseLeave` stays shown, in React only, while the pointer is in a menu it
+    opened. **Repair:** none at the boundary. A family that needs a hover-out across its own
+    portal listens natively on its element; none does today.
+  - **Focus and blur from a menu's sub-panel reach the menu panel.** `MenuSubContent` lets
+    `onFocus` and `onBlur` cross (`packages/react/src/components/menu/MenuSubContent.tsx:15`,
+    `:57`), because the engine clears the menu's typeahead on a sub-row's blur that reaches the
+    menu content along the component tree (`@radix-ui/react-menu` 2.2.2, read in source). So a
+    handler given to the menu panel, and an element inside it that wraps the `MenuSub`, hear them,
+    where the Vue sub-panel is teleported away from both (pinned, `Menu.test.tsx`, "from a
+    sub-panel stop at it, but for focus and blur, which stop at the menu panel"). **Repair:** the
+    full boundary on the sub-panel once the engine reads that blur some other way; the typeahead
+    round trip in `Menu.test.tsx` and `Dialog.test.tsx` is what fails if it is given too early.
+  - **It rests on a React internal.** The boundary sets `isPropagationStopped` on the synthetic
+    event (`portalBoundary.ts:132-134`), the method React's own `stopPropagation()` sets and
+    react-dom 19.3.1 reads before each handler along the tree. A native stop is not an option: it
+    left every dismissable layer reading the next outside press as inside (probed, ADR 0024). If a
+    later React stops consulting the method per listener, every shell goes back to the bubble
+    silently, and only the shell suites and `portalBoundary.test.tsx` would say so. **Repair:**
+    none while React keeps it; re-run those suites on every React upgrade, which CI does.
+- **A consumer `preventDefault()` on `DialogSurface`'s `onKeyDown` does not stop the Tab loop.**
+  Probed on 2026-12-07, in a render outside the repository: a `DialogSurface` given
+  `onKeyDown={(e) => e.preventDefault()}` around two buttons, the focus on the second and a Tab
+  keydown dispatched there, ends with the focus on the first. The loop is the engine's focus
+  scope, whose key handler is merged onto the panel without a look at `defaultPrevented` (read in
+  source); no suite drives it. ADR 0023 and CLAUDE.md say a consumer's
+  `preventDefault()` vetoes the part's own handler in six of the seven families; both now name
+  this as the exception.
+  **Repair:** wrap the focus scope's key handling in `DialogSurface` so it stands down on a
+  prevented event, and pin it; or keep the exception, which the owner decides.
+- **A `Select` inside a `PopoverPanel` inside a `Dialog` takes two presses to let the popover
+  close.** Probed on 2026-12-07: open the popover, open the `Select` from its trigger, press on the
+  popover's panel: the `Select` closes, the popover stays and `body` keeps
+  `pointer-events: none`; the first press on a button in the dialog leaves the popover open, the
+  second closes it, and the dialog is never asked to close. The same with and without the portal
+  boundary (probed). A related observation from the same probe, not reproduced in a suite: after a `Select`
+  inside a `Dialog` is closed by a press elsewhere in the dialog, a press on the dialog's scrim
+  did not close the dialog. **Repair:** trace which layer keeps `body`'s `pointer-events` after the
+  `Select` closes (the layer stack of `@radix-ui/react-dismissable-layer` is the first place to
+  look), then a case in `Dialog.test.tsx`'s nested block.
+- **The focus return a menu hands a dialog is held for one task.**
+  `holdFocusReturn` (`packages/core/src/focusReturn.ts:44-54`) drops a hold nobody took on a
+  `setTimeout(0)`. What happens to a row whose handler opens its dialog later:
+  - after an `await` that settles in a microtask, the dialog opens in the same task and takes the
+    hold, so the fallback works;
+  - after an `await` that spans a task (a request), the hold has gone. By then the menu has closed
+    and returned the focus to its trigger, so the dialog records the trigger as its opener and
+    returns there (probed in both packages with a 50 ms delay). If the action has also removed the
+    trigger (its own row) before the dialog opens, the dialog records nothing: the React surface
+    then focuses `body` on close, and the Vue surface has nothing to fall back to and the focus
+    falls to `body` (read in `DialogSurface.tsx:217-228` and `DialogSurface.vue:163-190`, not
+    probed).
+
+  Three more things rest on the same module. The hold is module state, one per copy of
+  `@noix-dev/brix-core`, so a hold made from a second copy is ignored and the dialog ends on `body`
+  (the same shape as invariant 7). Under fake timers a hold nobody took lives until the timers
+  advance and shuts out the next menu's hold (the module's docblock says both). And the two
+  surfaces differ in two corners, written in both docblocks and in ADR 0023: the Vue surface keeps
+  reka's rule that a focus the user has already moved out of the closing dialog stays put, which
+  the React surface does not have; and the React surface also falls back when the opener is still
+  in the document but cannot take the focus. **Repair:** for the async case, a caller that awaits
+  before opening calls `holdFocusReturn` (public in core) with the element it wants just before it
+  opens the dialog, which a docblock could say; for the differences, one rule for both surfaces,
+  which the owner decides.
+
+- **The confirm guard is a fixed 500 ms window.** The owner decided that after a
+  confirming press reports, further presses are ignored until the dialog closes or is opened
+  again. A guard cleared by the next redraw behaved differently in the two packages and could leave
+  a dead button, so the plan ruled a fixed window, which the owner then confirmed:
+  `CONFIRM_GUARD_MS = 500` in `packages/vue/src/lib/confirmGuard.ts:5` and
+  `packages/react/src/lib/confirmGuard.ts:5`, ended early by a close or a reopen, read on a
+  monotonic clock. It covers a double click in `ConfirmDialog`, `AutoFillDialog` and
+  `AddressField`, and Cancel in the first two. A refusal shown within half a second cannot be
+  retried faster, and a press after the window reports again: a lock longer than a double click
+  is the caller's `busy`. This **replaces** what the plan asked of a parent that refuses to close,
+  that it can press again once it re-renders `open`: the retry comes after the window, not after
+  a redraw, which the owner confirmed with the window. One window covers both buttons in
+  `ConfirmDialog` and in `AutoFillDialog`, so a Cancel pressed within 500 ms after a Confirm that
+  reported does nothing, while Escape and a press outside still close (probed in both packages:
+  Cancel 20 ms after a reporting Confirm left the dialog open, Cancel after 600 ms closed it).
+  The module exists once per package, the two copies identical, and nothing compares them, as
+  with the session monitor. **Repair:** a window per control, or a Cancel let through after a Confirm, closes the
+  shared-window case; the module moves to `@noix-dev/brix-core` beside `panelFocus` and
+  `focusReturn`, which adds one export to core's barrel.
+- **A `SplitButton` that turns disabled leaves the focus on `body`.** The menu closes at once,
+  and the engine hands the focus back to the arrow, which is disabled by then and cannot take
+  it, so the focus falls to `body` in both packages (pinned: `SplitButton.test.ts:176`, and the
+  React case "closes an open menu at once when it turns disabled, and emits nothing on the
+  change"; both docblocks say so). A keyboard user on a row of the menu lands at the top of the
+  document. **Repair:** focus the main part, which is disabled as well, or the next focusable
+  element after the button, in both packages; a decision first.
+- **The Vue `MorphSelect`'s unmount guard has no test.** `onBeforeUnmount` advances the request
+  counter (`packages/vue/src/components/morph-select/MorphSelect.vue:78-80`), so an answer that
+  arrives after unmount is dropped. After unmount a write to the component's refs is observable
+  in no way a suite can read (no warning, no emit), so no case can fail without the guard; the
+  React twin pins its own ("writes no state and opens no list when an answer arrives after
+  unmount", `MorphSelect.test.tsx:533`). **Repair:** none in a suite; keep the guard.
+- **A `PopoverPanel` disabled while open reopens on its own when it is enabled again, in both
+  packages.** The shell binds the engine's open state as `open && !disabled`
+  (`packages/vue/src/components/popover-panel/PopoverPanel.vue:142`,
+  `packages/react/src/components/popover-panel/PopoverPanel.tsx:181`), so `disabled` hides an
+  open panel but keeps its own open state, and turning `disabled` off draws the panel again with
+  no press (probed in both packages; it predates the plan). That is the opposite of what the
+  owner decided for `SplitButton`, whose menu closes when `disabled` arrives. **Repair:** close
+  the panel when `disabled` turns on, in both packages together, which every popover family
+  inherits.
+- **The mark-one-read button's published test id changed.** In both packages it was
+  `notification-read-<id>` and is now `notification-read-item-<id>`
+  (`NotificationList.vue:305`, `NotificationList.tsx:332`), so a row whose id is `all` can no
+  longer take the mark-all button's `notification-read-all`. `notification-open-<id>` and
+  `notification-read-all` are unchanged. A consumer suite that selected the old id breaks.
+  **Repair:** none; say so in the release notes of the version that ships it.
+- **`AutoFillDialogHandle` is held by name only.** Both packages export it (Vue
+  `packages/vue/src/components/autofill/handle.ts`, typing `defineExpose`; React
+  `AutoFillDialog.tsx:16`), and `parity:check` compares the names a family index exports, types
+  included, not their members. Today both declare `setTicked(labels: string[])`; a member added on
+  one side passes every gate. Exporting the type from both packages was a ruling of the
+  plan, made because `parity:check` compares type exports and a React-only export failed it, and
+  the owner confirmed it; its cost is one more public Vue type.
+  **Repair:** an `entry.test.ts`-style case per package that pins the handle's members, or a
+  parity rule that compares exported type shapes.
 
 ## Recorded elsewhere
 
@@ -924,5 +962,8 @@ Listed only so this file is not read as the whole picture.
   "Inherited by the families that compose them".
 - The React reference's select and menu pages measure nothing in an unfocused browser pane; the
   trap and the recipe that held are in `CLAUDE.md`, "Measuring this system in a browser".
+- What the React shells' portal boundary stops, where it sits and why it ends React's dispatch
+  only is decided in `docs/decisions/0024-react-portals-stop-events.md`; its limits with a repair
+  are under "What the owner-decisions plan left open" above.
 - The global attribute names that were unnamespaced, now `data-brix-`-prefixed, are decided in
   `docs/decisions/0019-namespaced-dom-attributes.md`, with the full old-to-new table.

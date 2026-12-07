@@ -139,7 +139,8 @@ function setTicked(labels: string[]): void {
     const wanted = new Set(labels.map(normalize));
     ticked.value = props.entries.filter((e) => wanted.has(normalize(e.label))).map((e) => e.value);
 }
-// Typed by `AutoFillDialogHandle`, which the React port restates, so the two cannot drift.
+// Typed by `AutoFillDialogHandle`, which the React port restates. `parity:check` holds the two
+// packages to the same exported name and does not compare its members, so they can drift.
 defineExpose<AutoFillDialogHandle>({ setTicked });
 
 watch(

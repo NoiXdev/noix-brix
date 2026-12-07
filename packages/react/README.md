@@ -91,15 +91,17 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   state; `title`, `description`, `footer` and `closeIcon` take a string or a node, the body is
   `children`. `persistent` holds it open against Escape and a press outside, `hideClose` drops
   the cross, `size` names the width and `edge` draws it from a side, the top or the bottom.
-  Focus goes back to whatever held it when it opened, and a press inside a toast host does not
-  close it. `DialogSurface` is the same panel with no chrome, named by `label`.
+  Focus goes back to whatever held it when it opened, or to a menu's trigger when that was a row
+  of the menu and has left the page, and a press inside a toast host does not close it.
+  `DialogSurface` is the same panel with no chrome, named by `label`.
 - `ConfirmDialog`: the one question asked before something that is hard to take back. `open`,
   `defaultOpen` and `onOpenChange` hold the state; `title` is the question, `subject`,
   `description` and `warning` say what is acted on and what follows, `tone="danger"` makes it an
   alert dialog with a destructive button, and `confirmLabel` and `cancelLabel` replace the
-  contract's wording. The confirming button calls `onConfirm` once per press and does not close
-  the dialog: the caller does, and `error` shows a refusal in place. While `busy` both buttons are
-  locked and Escape and a press outside do nothing. Focus starts on Cancel.
+  contract's wording. The confirming button calls `onConfirm` once per press, drops a second
+  press within half a second of one that reported (a double click reports once), and does not
+  close the dialog: the caller does, and `error` shows a refusal in place. While `busy` both
+  buttons are locked and Escape and a press outside do nothing. Focus starts on Cancel.
 - `Session`: `IdleTimer`, `SessionDialogs`, `createSessionMonitor`, `useSessionMonitor`,
   `formatRemaining`, `formatIdleRemaining`, the constants `SESSION_WARNING_MS`,
   `SESSION_MARGIN_MS`, `SESSION_KEEPALIVE_MS` and `IDLE_TIMER_ORANGE_MS`, and the types
@@ -124,7 +126,7 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   search: `sections` is the answer, and `onSelect` is called with what the chosen row `opens`,
   after which it asks to close. `open`, `defaultOpen` and `onOpenChange`, and `query`,
   `defaultQuery` and `onQueryChange`, hold its state. While `pending` Enter is held and the row is
-  opened once the answer lands; `failed` shows the failure. The arrow keys wrap at both ends, and
+  opened once the answer lands; `failed` shows the failure. The arrow keys stop at both ends, and
   `magnifier` replaces the glyph in front of the field.
 - `Dropdown`, with the type `DropdownItem`: a dropdown menu written as data. `items` is the
   panel: actions with an optional `hint` and `danger` ink, separators, headings that wrap their
@@ -137,7 +139,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
 - `SplitButton`, with the type `SplitButtonItem`: a filled primary button with an arrow joined to
   it. The main part reports `primary`, the arrow opens a menu of `items` (a label, an optional
   `hint`), and `onSelect` is called with the value of what was chosen. `disabled` disables both
-  parts, so nothing is emitted and nothing opens; with no items there is only the main part. The
+  parts, so nothing is emitted and nothing opens, and a menu open when it arrives closes; with no
+  items there is only the main part. The
   arrow opens on the press of the pointer, is named by `menuLabel` (default: the contract's
   `moreActions`) and draws `triggerIcon` in place of the chevron.
 - `RowActions`, with the type `RowAction`: one row of a listing with its actions. `actions` (a
@@ -275,8 +278,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   the caller closes the dialog, so a refusal in `error` can keep it open. `disabledLabels` (trimmed,
   case-insensitive) show as taken, `limitLeft` caps the ticks, `busy` locks the buttons and refuses
   Escape, a press outside and the X, and `confirmDisabled` is the caller's own reason to wait.
-  Opening empties the search and the ticks. `ref` reaches `setTicked(labels)`; type it with the exported
-  `AutoFillDialogHandle`, which the Vue package exports under the same name.
+  Opening empties the search and the ticks. `ref` reaches `setTicked(labels)`; type it with the
+  exported `AutoFillDialogHandle`, which the Vue package exports under the same name.
   `children` replace the list and the buttons, `headerAction` sits beside the hint, `extra`
   between the search and the list, and `entry` is a render function of `{ label, value }` drawn
   beside each ticked entry.

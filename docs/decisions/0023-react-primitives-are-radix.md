@@ -137,8 +137,10 @@ them for contributors:
 - **A consumer's `preventDefault()` vetoes the part's own handler, in six of the seven; `Tabs`
   is the exception.** Radix composes a consumer's handler before its own and skips its own when
   the default was prevented. That is kept, and each of the six suites pins both the order and
-  the veto. `Tabs` takes a consumer's handlers on its root only, where they run after a tab's
-  own and cannot veto.
+  the veto. The dialog's focus loop is outside it: the focus scope's key handler is merged onto
+  the panel without that check, so a `preventDefault()` in an `onKeyDown` given to
+  `DialogSurface` leaves Tab cycling (probed; `docs/residuals.md`). `Tabs` takes a consumer's
+  handlers on its root only, where they run after a tab's own and cannot veto.
 
 How the behaviour differs from the Vue families, each kept, and how each was established:
 
@@ -267,7 +269,9 @@ underneath does, and these are the places it shows:
 - **The menu engine has no virtual anchor**, so `RowActions`' right-click path is a second
   `MenuRoot` whose trigger is a hidden span at the cursor, mounted only while that menu is held.
   The family restates the kebab's `aria-expanded` (and `aria-controls`) for that menu, so the
-  kebab reports it open as the Vue kebab does; its `data-state` stays `closed` meanwhile.
+  kebab reports it open as the Vue kebab does; its `data-state` stays `closed` meanwhile, and the
+  cursor panel is labelled by the anchor, which carries the kebab's label. `radix-ui`'s own
+  `ContextMenu` anchors to a point, but as a second root all the same.
 - **`MorphSelect`'s type select reports nothing when the chosen type is chosen again**, the
   `Select` rule above; the Vue family ignores it too, so neither package reports `null` or
   searches again.
