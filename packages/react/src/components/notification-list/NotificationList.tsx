@@ -190,7 +190,9 @@ export function NotificationList({
               ? (emptyLabel ?? labels.notificationsEmpty)
               : formatLabel(labels.notificationsCount, { count: items.length });
 
-    const openId = (item: Notification): string => `${uid}-open-${item.id}`;
+    // By position, never by the consumer's id: an id may hold whitespace, which would split an
+    // `aria-describedby` token list, and two ids can differ only by it.
+    const openId = (index: number): string => `${uid}-open-${index}`;
 
     const rowMissing = row === undefined && items.length > 0;
     // Set once warned and cleared once a row is back, so StrictMode's second run of the mount
@@ -299,7 +301,7 @@ export function NotificationList({
 
                     {items.length > 0 ? (
                         <ul className="m-0 list-none p-0">
-                            {items.map((item) => (
+                            {items.map((item, index) => (
                                 <li
                                     key={`n:${item.id}`}
                                     data-slot="notification-row"
@@ -307,7 +309,7 @@ export function NotificationList({
                                     className="border-border flex items-stretch border-b last:border-b-0"
                                 >
                                     <button
-                                        id={openId(item)}
+                                        id={openId(index)}
                                         type="button"
                                         data-testid={`notification-open-${item.id}`}
                                         className="hover:bg-accent focus-visible:ring-ring flex min-w-0 flex-1 items-start gap-2 px-3 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset"
@@ -327,9 +329,9 @@ export function NotificationList({
                                     {item.readAt === null ? (
                                         <button
                                             type="button"
-                                            data-testid={`notification-read-${item.id}`}
+                                            data-testid={`notification-read-item-${item.id}`}
                                             aria-label={readOneText}
-                                            aria-describedby={openId(item)}
+                                            aria-describedby={openId(index)}
                                             title={readOneText}
                                             className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset"
                                             onClick={() => onRead?.(item.id)}

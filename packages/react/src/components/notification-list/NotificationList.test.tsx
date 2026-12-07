@@ -386,8 +386,8 @@ describe('NotificationList', () => {
                 onRead: (id) => log.push(`read:${id}`),
             });
             await open();
-            expect(byTestid('notification-read-b')).toBeNull();
-            await press('notification-read-c');
+            expect(byTestid('notification-read-item-b')).toBeNull();
+            await press('notification-read-item-c');
             expect(log).toEqual(['read:c']);
         });
 
@@ -400,7 +400,7 @@ describe('NotificationList', () => {
             });
             await open();
             expect(rows()[0]!.getAttribute('data-unread')).toBe('false');
-            expect(byTestid('notification-read-x')).toBeNull();
+            expect(byTestid('notification-read-item-x')).toBeNull();
             await press('notification-open-x');
             expect(log).toEqual(['open:x']);
             expect(trigger().querySelector('[data-slot="badge"]')).toBeNull();
@@ -417,7 +417,7 @@ describe('NotificationList', () => {
             expect(rows()).toHaveLength(5);
             const ids = like.map((item) => byTestid(`notification-open-${item.id}`)?.id);
             expect(new Set(ids).size).toBe(5);
-            await press('notification-read-n:1');
+            await press('notification-read-item-n:1');
             expect(log).toEqual(['n:1']);
         });
 
@@ -704,7 +704,7 @@ describe('NotificationList', () => {
             await open();
             expect(trigger().getAttribute('aria-label')).toBe('Notifications');
             expect(
-                document.body.querySelectorAll('[data-testid^="notification-read-b"]'),
+                document.body.querySelectorAll('[data-testid^="notification-read-item-b"]'),
             ).toHaveLength(0);
             expect(status()?.getAttribute('data-state')).toBe('ready');
             await press('notification-read-all');
@@ -744,10 +744,10 @@ describe('NotificationList', () => {
             german();
             await open();
             expect(byTestid('notification-read-all')?.textContent).toContain('Alle als gelesen');
-            expect(byTestid('notification-read-a')?.getAttribute('aria-label')).toBe(
+            expect(byTestid('notification-read-item-a')?.getAttribute('aria-label')).toBe(
                 'Als gelesen markieren',
             );
-            expect(byTestid('notification-read-a')?.getAttribute('title')).toBe(
+            expect(byTestid('notification-read-item-a')?.getAttribute('title')).toBe(
                 'Als gelesen markieren',
             );
         });
@@ -757,14 +757,43 @@ describe('NotificationList', () => {
             expect(trigger().getAttribute('aria-label')).toBe('Inbox');
             await open();
             expect(byTestid('notification-read-all')?.textContent).toContain('Clear');
-            expect(byTestid('notification-read-a')?.getAttribute('aria-label')).toBe('Done');
+            expect(byTestid('notification-read-item-a')?.getAttribute('aria-label')).toBe('Done');
+        });
+
+        it('gives a row whose id is all its own test id, apart from the mark-all button', async () => {
+            mountList({ items: [{ id: 'all', readAt: null }, items[0]!] });
+            await open();
+            const marks = document.body.querySelectorAll('[data-testid^="notification-read-"]');
+            const testids = [...marks].map((el) => el.getAttribute('data-testid'));
+            expect(new Set(testids).size).toBe(testids.length);
+            expect(byTestid('notification-read-item-all')).not.toBeNull();
+            expect(byTestid('notification-read-all')).not.toBe(
+                byTestid('notification-read-item-all'),
+            );
+        });
+
+        it('describes a button by its own row when ids differ only by whitespace', async () => {
+            mountList({
+                items: [
+                    { id: '1', readAt: null },
+                    { id: '1 ', readAt: null },
+                ],
+            });
+            await open();
+            const buttons = ['1', '1 '].map((id) => byTestid(`notification-read-item-${id}`)!);
+            const opens = ['1', '1 '].map((id) => byTestid(`notification-open-${id}`)!);
+            buttons.forEach((button, index) => {
+                const described = button.getAttribute('aria-describedby') ?? '';
+                expect(described).not.toMatch(/\s/);
+                expect(document.getElementById(described)).toBe(opens[index]);
+            });
         });
 
         it('points each mark-read button at its own row, so two are distinguishable', async () => {
             mountList();
             await open();
             const targets = ['a', 'c'].map((id) => {
-                const described = byTestid(`notification-read-${id}`)?.getAttribute(
+                const described = byTestid(`notification-read-item-${id}`)?.getAttribute(
                     'aria-describedby',
                 );
                 const target = document.getElementById(described ?? '');
@@ -803,19 +832,19 @@ describe('NotificationList', () => {
         it('lets a consumer replace the read-one glyph through the check prop', async () => {
             mountList({ check: <b data-testid="mine">v</b> });
             await open();
-            const button = byTestid('notification-read-a');
+            const button = byTestid('notification-read-item-a');
             expect(button?.querySelector('[data-testid="mine"]')).not.toBeNull();
             expect(button?.querySelector('svg')).toBeNull();
             expect(
-                byTestid('notification-read-c')?.querySelector('[data-testid="mine"]'),
+                byTestid('notification-read-item-c')?.querySelector('[data-testid="mine"]'),
             ).not.toBeNull();
-            expect(byTestid('notification-read-b')).toBeNull();
+            expect(byTestid('notification-read-item-b')).toBeNull();
         });
 
         it('draws the check by default, and for a check that draws nothing', async () => {
             mountList({ check: false });
             await open();
-            expect(byTestid('notification-read-a')?.querySelector('svg')).not.toBeNull();
+            expect(byTestid('notification-read-item-a')?.querySelector('svg')).not.toBeNull();
         });
 
         it('draws nothing for a row without the row prop, and warns once', async () => {
@@ -914,10 +943,10 @@ describe('NotificationList', () => {
                 'notification-filter-unread',
                 'notification-read-all',
                 'notification-open-a',
-                'notification-read-a',
+                'notification-read-item-a',
                 'notification-open-b',
                 'notification-open-c',
-                'notification-read-c',
+                'notification-read-item-c',
             ]);
         });
 
