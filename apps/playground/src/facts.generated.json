@@ -211,10 +211,10 @@
     "composes": {
       "icon": { "deps": [], "files": 30, "fixed": 0, "lines": 1010, "roles": 0, "tests": 1 }
     },
-    "deps": ["reka-ui"],
+    "deps": ["@noix-dev/brix-core", "reka-ui"],
     "files": 7,
     "fixed": 1,
-    "lines": 2044,
+    "lines": 2407,
     "roles": 6,
     "source": "brix",
     "tests": 1
@@ -351,10 +351,10 @@
     "composes": {
       "icon": { "deps": [], "files": 30, "fixed": 0, "lines": 1010, "roles": 0, "tests": 1 }
     },
-    "deps": ["@vueuse/core", "reka-ui"],
-    "files": 16,
+    "deps": ["@noix-dev/brix-core", "@vueuse/core", "reka-ui"],
+    "files": 17,
     "fixed": 0,
-    "lines": 1840,
+    "lines": 1869,
     "roles": 10,
     "source": "brix",
     "tests": 1
@@ -398,7 +398,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 839,
+    "lines": 867,
     "roles": 6,
     "source": "brix",
     "tests": 1
@@ -474,7 +474,7 @@
     "deps": [],
     "files": 4,
     "fixed": 0,
-    "lines": 1086,
+    "lines": 1156,
     "roles": 7,
     "source": "brix",
     "tests": 1

@@ -13,6 +13,13 @@ import {
     DIALOG_EDGES,
     DIALOG_SIZES,
     edgeTakesWidth,
+    MenuContent,
+    MenuItem,
+    MenuRoot,
+    MenuSub,
+    MenuSubContent,
+    MenuSubTrigger,
+    MenuTrigger,
     DialogSurface as PublishedSurface,
     TOAST_HOST_ATTRIBUTE,
     type DialogEdge,
@@ -1445,6 +1452,298 @@ describe('Dialog: from an edge', () => {
                 'grid-rows-[auto_minmax(0,1fr)_auto]',
             ].sort(),
         );
+        wrapper.unmount();
+    });
+});
+
+// A row of a menu that opens a dialog is the ordinary edit-or-delete flow. Reka records the
+// element that held the focus as the dialog opens, which is the row, and the menu then closes
+// and takes the row with it; on close reka skips an element that has left the document and the
+// surface has no trigger of its own, so nothing took the focus and it fell to `body`. The menu
+// now leaves its trigger where the surface reads it, and the surface falls back to it.
+describe('a dialog opened from a menu row', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        document.body.innerHTML = '';
+    });
+
+    interface FlowOptions {
+        /** The caller's own closeAutoFocus handler. */
+        onCloseAutoFocus?: (event: Event) => void;
+        /** The row's action also removes the menu, trigger and all. */
+        removesMenu?: boolean;
+        /** The row's action opens no dialog. */
+        opensNothing?: boolean;
+        /** The plain button takes itself away as it opens the dialog. */
+        plainRemovesItself?: boolean;
+    }
+
+    function mountFlow(options: FlowOptions = {}) {
+        const host = defineComponent({
+            setup() {
+                const open = ref(false);
+                const menuShown = ref(true);
+                const plainShown = ref(true);
+                return () =>
+                    h('div', [
+                        menuShown.value
+                            ? h(MenuRoot, null, () => [
+                                  h(
+                                      MenuTrigger,
+                                      { 'data-testid': 'menu-trigger' },
+                                      () => 'Actions',
+                                  ),
+                                  h(MenuContent, null, () => [
+                                      h(
+                                          MenuItem,
+                                          {
+                                              'data-testid': 'row',
+                                              onSelect: () => {
+                                                  if (options.removesMenu) menuShown.value = false;
+                                                  if (!options.opensNothing) open.value = true;
+                                              },
+                                          },
+                                          () => 'Edit',
+                                      ),
+                                  ]),
+                              ])
+                            : null,
+                        plainShown.value
+                            ? h(
+                                  'button',
+                                  {
+                                      'data-testid': 'plain',
+                                      onClick: () => {
+                                          if (options.plainRemovesItself) plainShown.value = false;
+                                          open.value = true;
+                                      },
+                                  },
+                                  'Plain',
+                              )
+                            : null,
+                        h('button', { 'data-testid': 'elsewhere' }, 'Elsewhere'),
+                        h(
+                            Dialog,
+                            {
+                                open: open.value,
+                                title: 'Edit job',
+                                'onUpdate:open': (v: boolean) => (open.value = v),
+                                onCloseAutoFocus: options.onCloseAutoFocus,
+                                'data-testid': 'dialog',
+                            },
+                            { default: () => 'Body' },
+                        ),
+                    ]);
+            },
+        });
+        return mount(host, { attachTo: document.body });
+    }
+
+    const byTestid = (id: string): HTMLElement | null =>
+        document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+
+    async function key(target: Element | null, name: string): Promise<void> {
+        target?.dispatchEvent(
+            new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }),
+        );
+        await flushPromises();
+    }
+
+    /** Opens the menu from the keyboard and chooses its row with Enter. */
+    async function chooseRow(): Promise<void> {
+        const trigger = byTestid('menu-trigger')!;
+        trigger.focus();
+        await key(trigger, 'ArrowDown');
+        expect(document.activeElement).toBe(byTestid('row'));
+        await key(document.activeElement, 'Enter');
+        await afterFocusReturn();
+    }
+
+    it('returns the focus to the menu trigger when the row has gone', async () => {
+        const wrapper = mountFlow();
+        await chooseRow();
+        expect(byTestid('dialog')).not.toBeNull();
+        expect(byTestid('row')).toBeNull();
+
+        pressEscape();
+        await afterFocusReturn();
+        expect(byTestid('dialog')).toBeNull();
+        expect(document.activeElement).toBe(byTestid('menu-trigger'));
+        wrapper.unmount();
+    });
+
+    // The row holds the trigger of the menu's root context, so a row in a sub-menu, whose own
+    // trigger goes with the sub-menu, hands back the root trigger (the React suite pins the same).
+    it('returns the focus to the root trigger from a row in a sub-menu', async () => {
+        const host = defineComponent({
+            setup() {
+                const open = ref(false);
+                return () =>
+                    h('div', [
+                        h(MenuRoot, null, () => [
+                            h(MenuTrigger, { 'data-testid': 'menu-trigger' }, () => 'Actions'),
+                            h(MenuContent, null, () => [
+                                h(MenuSub, null, () => [
+                                    h(MenuSubTrigger, { 'data-testid': 'more' }, () => 'More'),
+                                    h(MenuSubContent, null, () => [
+                                        h(
+                                            MenuItem,
+                                            {
+                                                'data-testid': 'row',
+                                                onSelect: () => (open.value = true),
+                                            },
+                                            () => 'Edit',
+                                        ),
+                                    ]),
+                                ]),
+                            ]),
+                        ]),
+                        h(
+                            Dialog,
+                            {
+                                open: open.value,
+                                title: 'Edit job',
+                                'onUpdate:open': (v: boolean) => (open.value = v),
+                                'data-testid': 'dialog',
+                            },
+                            { default: () => 'Body' },
+                        ),
+                    ]);
+            },
+        });
+        const wrapper = mount(host, { attachTo: document.body });
+        const trigger = byTestid('menu-trigger')!;
+        trigger.focus();
+        await key(trigger, 'ArrowDown');
+        expect(document.activeElement).toBe(byTestid('more'));
+        await key(document.activeElement, 'ArrowRight');
+        await afterFocusReturn();
+        expect(document.activeElement).toBe(byTestid('row'));
+        await key(document.activeElement, 'Enter');
+        await afterFocusReturn();
+        expect(byTestid('dialog')).not.toBeNull();
+        expect(byTestid('row')).toBeNull();
+
+        pressEscape();
+        await afterFocusReturn();
+        expect(byTestid('dialog')).toBeNull();
+        expect(document.activeElement).toBe(byTestid('menu-trigger'));
+        wrapper.unmount();
+    });
+
+    // A dialog that mounts already open takes the hold in its watcher's immediate run, which Vue
+    // makes once per mount (it has no StrictMode double run; the React suite pins that case).
+    it('keeps the fallback when the dialog mounts open', async () => {
+        const host = defineComponent({
+            setup() {
+                const open = ref(false);
+                return () =>
+                    h('div', [
+                        h(MenuRoot, null, () => [
+                            h(MenuTrigger, { 'data-testid': 'menu-trigger' }, () => 'Actions'),
+                            h(MenuContent, null, () => [
+                                h(
+                                    MenuItem,
+                                    { 'data-testid': 'row', onSelect: () => (open.value = true) },
+                                    () => 'Edit',
+                                ),
+                            ]),
+                        ]),
+                        open.value
+                            ? h(
+                                  Dialog,
+                                  {
+                                      open: true,
+                                      title: 'Edit job',
+                                      'onUpdate:open': (v: boolean) => (open.value = v),
+                                      'data-testid': 'dialog',
+                                  },
+                                  { default: () => 'Body' },
+                              )
+                            : null,
+                    ]);
+            },
+        });
+        const wrapper = mount(host, { attachTo: document.body });
+        await chooseRow();
+        expect(byTestid('dialog')).not.toBeNull();
+
+        pressEscape();
+        await afterFocusReturn();
+        expect(byTestid('dialog')).toBeNull();
+        expect(document.activeElement).toBe(byTestid('menu-trigger'));
+        wrapper.unmount();
+    });
+
+    it('leaves the focus to a caller’s closeAutoFocus that prevents the default', async () => {
+        const wrapper = mountFlow({
+            onCloseAutoFocus: (event: Event) => {
+                event.preventDefault();
+                byTestid('elsewhere')!.focus();
+            },
+        });
+        await chooseRow();
+        pressEscape();
+        await afterFocusReturn();
+        expect(document.activeElement).toBe(byTestid('elsewhere'));
+        wrapper.unmount();
+    });
+
+    it('tries no fallback when the caller prevents the default and focuses nothing', async () => {
+        const wrapper = mountFlow({ onCloseAutoFocus: (event: Event) => event.preventDefault() });
+        await chooseRow();
+        pressEscape();
+        await afterFocusReturn();
+        expect(document.activeElement).not.toBe(byTestid('menu-trigger'));
+        wrapper.unmount();
+    });
+
+    // The action took the menu away with the row (a delete that removes the line holding the
+    // menu). Nothing is left to return to: the close must not throw, must not focus a node that
+    // has left the document, and leaves the focus on `body`.
+    it('ends on body, and throws nothing, when the trigger has gone too', async () => {
+        const wrapper = mountFlow({ removesMenu: true });
+        await chooseRow();
+        expect(byTestid('menu-trigger')).toBeNull();
+
+        pressEscape();
+        await afterFocusReturn();
+        expect(byTestid('dialog')).toBeNull();
+        expect(document.activeElement).toBe(document.body);
+        wrapper.unmount();
+    });
+
+    it('still returns to an ordinary button that opened it', async () => {
+        const wrapper = mountFlow();
+        const plain = byTestid('plain')!;
+        plain.focus();
+        plain.click();
+        await afterFocusReturn();
+        expect(byTestid('dialog')).not.toBeNull();
+
+        pressEscape();
+        await afterFocusReturn();
+        expect(document.activeElement).toBe(plain);
+        wrapper.unmount();
+    });
+
+    // A menu row chosen earlier, with no dialog, held its trigger; that hold is over by the time
+    // a button opens a dialog. Reddened by never dropping a hold nobody took: the trigger then
+    // takes the focus from the dialog whose opener has gone.
+    it('gives an earlier menu’s trigger nothing from a later dialog', async () => {
+        const wrapper = mountFlow({ opensNothing: true, plainRemovesItself: true });
+        await chooseRow();
+        expect(document.activeElement).toBe(byTestid('menu-trigger'));
+
+        const plain = byTestid('plain')!;
+        plain.focus();
+        plain.click();
+        await afterFocusReturn();
+        expect(byTestid('plain')).toBeNull();
+
+        pressEscape();
+        await afterFocusReturn();
+        expect(document.activeElement).toBe(document.body);
         wrapper.unmount();
     });
 });

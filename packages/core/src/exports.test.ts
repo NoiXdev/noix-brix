@@ -29,6 +29,13 @@ describe('package exports', () => {
         expect(typeof barrel.movePanelFocus).toBe('function');
     });
 
+    it('offers the focus-return hand-over from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.holdFocusReturn).toBe('function');
+        expect(typeof barrel.takeFocusReturn).toBe('function');
+        expect(typeof barrel.returnFocusTo).toBe('function');
+    });
+
     it('imports no framework anywhere in the shipped source', () => {
         const offenders: string[] = [];
         const walk = (dir: string): void => {

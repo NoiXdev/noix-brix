@@ -116,9 +116,10 @@ const emits = defineEmits<{
     (e: 'openAutoFocus', event: Event): void;
     /**
      * reka's own, forwarded: it fires as the content goes away and reka is about to hand the
-     * focus back. A dialog opened from a plain button has no trigger for reka to return it to
-     * (the focus would fall to the page), so a caller calls preventDefault() here and focuses
-     * the element it was opened from.
+     * focus back: to the element that held the focus as the dialog opened (a plain button
+     * that opened it gets it back), or, when that element has left the document, to the trigger
+     * of the menu whose row opened it. A caller that wants it elsewhere calls preventDefault()
+     * here and focuses its own element; no fallback is tried then.
      */
     (e: 'closeAutoFocus', event: Event): void;
 }>();

@@ -3,6 +3,7 @@ export * from './buildStamp';
 export * from './colourPalette';
 export * from './cropVariant';
 export * from './dateInput';
+export * from './focusReturn';
 export * from './iconCatalogue';
 export * from './labels';
 export * from './pageSize';

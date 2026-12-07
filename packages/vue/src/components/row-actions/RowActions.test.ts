@@ -2,11 +2,11 @@ import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, ref } from 'vue';
 // The package barrel, not `./RowActions.vue`: the slot test below has to mount what a consumer
 // mounts. A slot that is tested through an inner file and never reaches the public export is
 // the one Critical the previous slice shipped.
-import { RowActions, type RowAction } from '../../index';
+import { ConfirmDialog, RowActions, type RowAction } from '../../index';
 
 const mounted: VueWrapper[] = [];
 
@@ -372,6 +372,76 @@ describe('RowActions', () => {
 
             expect(handler).toHaveBeenCalledOnce();
             expect(menuOf()).toBeNull();
+            expect(document.activeElement).toBe(kebab);
+        });
+    });
+
+    // The usual delete: a row whose handler opens a confirm. Choosing the row takes it out of the
+    // document with its menu, so the dialog falls back to the menu's trigger as it closes, which
+    // is the kebab on both paths: the right-click path anchors the same root to the cursor.
+    describe('a row that opens a dialog', () => {
+        function mountWithConfirm() {
+            const host = defineComponent({
+                setup() {
+                    const open = ref(false);
+                    return () =>
+                        h('div', [
+                            h(RowActions, {
+                                actions: [
+                                    {
+                                        label: 'Delete',
+                                        handler: () => (open.value = true),
+                                        testid: 'delete',
+                                    },
+                                ],
+                            }),
+                            h(ConfirmDialog, {
+                                open: open.value,
+                                title: 'Delete this bike?',
+                                'onUpdate:open': (v: boolean) => (open.value = v),
+                                onConfirm: () => (open.value = false),
+                            }),
+                        ]);
+                },
+            });
+            const wrapper = mount(host, { attachTo: document.body });
+            mounted.push(wrapper);
+            return wrapper;
+        }
+
+        const cancel = (): HTMLElement | null =>
+            document.querySelector<HTMLElement>('[data-testid="confirm-dialog-cancel"]');
+
+        it('returns the focus to the kebab after Cancel, from the kebab', async () => {
+            const wrapper = mountWithConfirm();
+            const kebab = kebabOf(wrapper).element;
+            kebab.focus();
+            await press(kebab, 'ArrowDown');
+            await press(document.activeElement, 'Enter');
+            await afterFocusReturn();
+            expect(cancel()).not.toBeNull();
+
+            cancel()!.click();
+            await afterFocusReturn();
+            expect(cancel()).toBeNull();
+            expect(document.activeElement).toBe(kebab);
+        });
+
+        it('returns the focus to the kebab after Cancel, from a right-click', async () => {
+            const wrapper = mountWithConfirm();
+            const kebab = kebabOf(wrapper).element;
+            await wrapper.get('[data-slot="row-actions"]').trigger('contextmenu', {
+                clientX: 40,
+                clientY: 30,
+            });
+            await flushPromises();
+            await press(document.activeElement, 'Enter');
+            await afterFocusReturn();
+            expect(cancel()).not.toBeNull();
+
+            cancel()!.click();
+            await afterFocusReturn();
+            expect(cancel()).toBeNull();
             expect(document.activeElement).toBe(kebab);
         });
     });

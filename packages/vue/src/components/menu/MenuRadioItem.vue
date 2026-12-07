@@ -5,6 +5,7 @@ import { reactiveOmit } from '@vueuse/core';
 import { DropdownMenuItemIndicator, DropdownMenuRadioItem, useForwardPropsEmits } from 'reka-ui';
 import { cn } from '../../lib/cn';
 import { CheckIcon } from '../icon';
+import { useHoldMenuTrigger } from './menuReturn';
 import { menuRowClass, menuTickLayoutClass } from './menuClasses';
 
 /**
@@ -29,6 +30,8 @@ defineSlots<{
 
 const delegatedProps = reactiveOmit(props, 'class');
 const forwarded = useForwardPropsEmits(delegatedProps, emits);
+// Choosing the row takes it out of the document; see `menuReturn.ts`.
+const holdTrigger = useHoldMenuTrigger();
 </script>
 
 <template>
@@ -37,6 +40,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
         data-slot="menu-radio-item"
         v-bind="{ ...$attrs, ...forwarded }"
         :class="cn(menuRowClass, menuTickLayoutClass, props.class)"
+        @select="holdTrigger"
     >
         <span class="pointer-events-none absolute right-2 flex size-4 items-center justify-center">
             <DropdownMenuItemIndicator>

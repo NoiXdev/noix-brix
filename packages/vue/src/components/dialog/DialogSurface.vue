@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { returnFocusTo, takeFocusReturn } from '@noix-dev/brix-core';
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
 import { computed, useAttrs, watch } from 'vue';
@@ -25,6 +26,20 @@ import { TOAST_HOST_ATTRIBUTE } from './toastHost';
  * shell is invisible to it). Reka stacks layers itself: with two dialogs open, Escape and an
  * outside press reach the innermost only, and focus goes back to whatever held it when that
  * dialog opened — `Dialog.test.ts` drives both rather than assuming them.
+ *
+ * FOCUS FROM A MENU ROW. The element that held the focus as the surface opened may have left the
+ * document by the time it closes: a menu row whose action opens the dialog is taken away with
+ * its menu. Reka skips such an element and, with no trigger of its own here, focuses nothing, so
+ * the focus fell to `body`. A menu holds its trigger as a row is chosen
+ * (`@noix-dev/brix-core`'s `focusReturn`); the surface takes it as it opens and, when the element
+ * it opened from is gone, returns the focus there instead. The surface knows nothing about menus:
+ * it takes whatever was held in the task it opened in. A trigger that has gone too is passed
+ * over, and the focus is then where reka leaves it. A caller's `closeAutoFocus` runs first; one
+ * that calls `preventDefault()` keeps the focus wherever it puts it, and no fallback is tried.
+ * Two things differ from the React surface: here a focus the user has already moved out of the
+ * closing dialog stays where it is (reka's rule, kept on every path), where the React surface
+ * always moves it; and the fallback is tried only when the opener has left the document, where
+ * the React surface also tries it when the opener is still there but cannot take the focus.
  *
  * COLOUR. The panel is `--popover`: the role for a surface that floats over the page. It is
  * the same colour as `--card` in all six theme/mode pairs, so the choice moves no pixel and
@@ -118,13 +133,61 @@ const emits = defineEmits<{
     (e: 'openAutoFocus', event: Event): void;
     /**
      * reka's own, forwarded: it fires as the content goes away and reka is about to hand the
-     * focus back. A dialog opened from a plain button has no trigger for reka to return it to
-     * (the focus would fall to the page), so a caller calls preventDefault() here and focuses
-     * the element it was opened from.
+     * focus back: to the element that held the focus as the dialog opened (a plain button
+     * that opened it gets it back), or, when that element has left the document, to the trigger
+     * of the menu whose row opened it. A caller that wants it elsewhere calls preventDefault()
+     * here and focuses its own element; no fallback is tried then.
      */
     (e: 'closeAutoFocus', event: Event): void;
 }>();
 defineSlots<{ default?: () => unknown }>();
+
+// The element the focus was on as the surface opened, and what a menu held for it to fall back to
+// (see FOCUS FROM A MENU ROW above). Both are read as the surface opens, in the same synchronous
+// flush in which reka records its own, and both are spent by the close.
+let openedFrom: HTMLElement | null = null;
+let fallback: HTMLElement | null = null;
+watch(
+    () => props.open,
+    (open) => {
+        if (open && typeof document !== 'undefined') {
+            const active = document.activeElement;
+            openedFrom = active instanceof HTMLElement && active !== document.body ? active : null;
+            fallback = takeFocusReturn();
+        }
+    },
+    { immediate: true, flush: 'sync' },
+);
+
+// Runs before reka's own handler, which does nothing once this one has prevented it.
+function onCloseAutoFocus(event: Event): void {
+    emits('closeAutoFocus', event);
+    const recorded = openedFrom;
+    const held = fallback;
+    openedFrom = null;
+    fallback = null;
+    if (event.defaultPrevented || held === null || recorded?.isConnected) {
+        return;
+    }
+    // Approximates reka's rule (its `hasFocusLeftScope`, which it does not export): a focus the
+    // user has already moved out of the closing dialog stays put. Reka's check also walks shadow
+    // roots, treats `documentElement` as `body`, counts a nested focus scope (a portalled layer
+    // opened from inside) as inside, and takes a parent scope's answer when that scope is
+    // unmounting at the same moment; this one reads the content's DOM only. In those corners the
+    // two can disagree, and the only effect is whether the fallback runs.
+    const active = document.activeElement;
+    const content = event.target;
+    if (
+        active !== null &&
+        active !== document.body &&
+        content instanceof Node &&
+        !content.contains(active)
+    ) {
+        return;
+    }
+    event.preventDefault();
+    returnFocusTo([held]);
+}
 
 // The toast stack sits outside the dialog (see the toast host). Reaching for a toast's close
 // button or link while a dialog is open is not "clicking outside": it must not dismiss the
@@ -202,7 +265,7 @@ const contentAttrs = (): Record<string, unknown> => ({
                     )
                 "
                 @open-auto-focus="(e: Event) => emits('openAutoFocus', e)"
-                @close-auto-focus="(e: Event) => emits('closeAutoFocus', e)"
+                @close-auto-focus="onCloseAutoFocus"
                 @interact-outside="onInteractOutside"
                 @escape-key-down="onEscapeKeyDown"
             >

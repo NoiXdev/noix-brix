@@ -449,6 +449,34 @@ describe('Pagination', () => {
             expect(dialog()).toBeNull();
         });
 
+        // The prompt is opened by a row of the size menu, chosen here from the keyboard, which
+        // has left the document with its menu by the time the prompt closes. The focus goes back to the size button, which is
+        // where the menu returns it on every other choice, and not to `body`.
+        it.each(['Escape', 'Cancel'])(
+            'returns the focus to the size button after %s',
+            async (how) => {
+                const wrapper = await mountSwitch();
+                const button = trigger(wrapper).element as HTMLElement;
+                button.focus();
+                await press(button, 'ArrowDown');
+                while (document.activeElement !== option('all')) {
+                    await press(document.activeElement, 'ArrowDown');
+                }
+                await press(document.activeElement, 'Enter');
+                expect(dialog()).not.toBeNull();
+
+                if (how === 'Escape') {
+                    await press(document.activeElement, 'Escape');
+                } else {
+                    cancelButton()!.click();
+                }
+                await new Promise((resolve) => setTimeout(resolve, 10));
+                await flushPromises();
+                expect(dialog()).toBeNull();
+                expect(document.activeElement).toBe(button);
+            },
+        );
+
         // Enter must not load five hundred rows. The confirm dialog starts on Cancel; this
         // pins that the pager has not undone it.
         it('opens with the focus on Cancel', async () => {
