@@ -10,6 +10,7 @@ import {
     type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { holdFocusReturn } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { portalBoundaryProps } from '../../lib/portalBoundary';
@@ -108,6 +109,10 @@ function RowActionsPanel({
  * does it, unless the menu was closed by a right click (or ctrl+left) outside it, which is the
  * engine's own rule for the kebab path too. Any other press outside returns focus to the kebab
  * on both paths.
+ * An action that opens a dialog takes its row out of the document with the menu, and the dialog
+ * then returns the focus to the element the menu held as the row was chosen. Each row holds the
+ * kebab before the menu holds its own trigger (the first hold in a task wins, `menu/menuReturn.ts`),
+ * so a dialog opened from either path gives the focus back to the kebab, never to the anchor.
  *
  * A RIGHT-CLICK INSIDE THE OPEN PANEL is ignored by the row, and by a consumer's `onContextMenu`.
  * React delivers an event along the component tree, and the panel is a child of the row there
@@ -288,7 +293,12 @@ export function RowActions({
             disabled={action.disabled === true}
             aria-describedby={action.hint === undefined ? undefined : hintId(index)}
             className={itemClass(action)}
-            onSelect={() => action.handler()}
+            onSelect={() => {
+                // The cursor path's trigger is the hidden anchor, which cannot take the focus back
+                // from a dialog the action opens; the kebab is held first and wins (FOCUS above).
+                holdFocusReturn(kebabRef.current);
+                action.handler();
+            }}
         >
             <span>{action.label}</span>
             {action.hint !== undefined && (

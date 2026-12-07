@@ -4,6 +4,7 @@ import { cn } from '../../lib/cn';
 import { CheckIcon } from '../icon';
 import { menuRowClass, menuTickLayoutClass } from './menuClasses';
 import { RadioGroupValue, ROW_STATE, withoutState } from './menuContext';
+import { holdMenuTrigger } from './menuReturn';
 
 export type MenuRadioItemProps = Omit<
     ComponentPropsWithRef<typeof MenuPrimitive.RadioItem>,
@@ -29,6 +30,7 @@ export function MenuRadioItem({
     indicatorIcon,
     className,
     children,
+    onSelect,
     ...consumer
 }: MenuRadioItemProps) {
     const rest = withoutState(consumer, RADIO_STATE);
@@ -38,6 +40,10 @@ export function MenuRadioItem({
     return (
         <MenuPrimitive.RadioItem
             {...(rest as { value: string })}
+            onSelect={(event) => {
+                onSelect?.(event);
+                holdMenuTrigger(event);
+            }}
             data-slot="menu-radio-item"
             className={cn(menuRowClass, menuTickLayoutClass, className)}
         >

@@ -1,11 +1,11 @@
 import { act, cleanup, createEvent, fireEvent, render } from '@testing-library/react';
-import { StrictMode, type ReactNode } from 'react';
+import { StrictMode, useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
 // The package barrel, not `./RowActions`: the node props below have to be mounted the way a
 // consumer mounts them.
-import { RowActions, type RowAction } from '../../index';
+import { ConfirmDialog, RowActions, type RowAction } from '../../index';
 import * as family from './index';
 import { claimRowMenu } from './rowAction';
 
@@ -399,6 +399,66 @@ describe('RowActions', () => {
 
             expect(handler).toHaveBeenCalledTimes(1);
             expect(menuOf()).toBeNull();
+            expect(document.activeElement).toBe(kebab);
+        });
+    });
+
+    // The usual delete: a row whose handler opens a confirm. Choosing the row takes it out of the
+    // document with its menu, so the dialog falls back to an element the menu held as the row was
+    // chosen. The kebab path holds its own trigger, the kebab. The right-click path's trigger is
+    // the hidden cursor anchor, which cannot hold the focus, so the family holds the kebab first,
+    // and both paths end on the kebab, as the Vue family's single root does.
+    describe('a row that opens a dialog', () => {
+        function WithConfirm() {
+            const [open, setOpen] = useState(false);
+            return (
+                <div>
+                    <RowActions
+                        actions={[
+                            { label: 'Delete', handler: () => setOpen(true), testid: 'delete' },
+                        ]}
+                    >
+                        <span>Courier bike</span>
+                    </RowActions>
+                    <ConfirmDialog
+                        open={open}
+                        onOpenChange={setOpen}
+                        title="Delete this bike?"
+                        onConfirm={() => setOpen(false)}
+                    />
+                </div>
+            );
+        }
+
+        const cancel = () =>
+            document.querySelector<HTMLElement>('[data-testid="confirm-dialog-cancel"]');
+
+        it('returns the focus to the kebab after Cancel, from the kebab', async () => {
+            render(<WithConfirm />);
+            await settle();
+            const kebab = kebabOf();
+            kebab.focus();
+            await press(kebab, 'ArrowDown');
+            expect(focusedTestid()).toBe('delete');
+            await press(document.activeElement, 'Enter');
+            expect(cancel()).not.toBeNull();
+
+            await click(cancel());
+            expect(cancel()).toBeNull();
+            expect(document.activeElement).toBe(kebab);
+        });
+
+        it('returns the focus to the kebab after Cancel, from a right-click', async () => {
+            const { container } = render(<WithConfirm />);
+            await settle();
+            const kebab = kebabOf();
+            await rightClick(container.querySelector('[data-slot="row-actions"]')!);
+            expect(focusedTestid()).toBe('delete');
+            await press(document.activeElement, 'Enter');
+            expect(cancel()).not.toBeNull();
+
+            await click(cancel());
+            expect(cancel()).toBeNull();
             expect(document.activeElement).toBe(kebab);
         });
     });

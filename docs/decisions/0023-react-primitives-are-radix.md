@@ -164,6 +164,12 @@ How the behaviour differs from the Vue families, each kept, and how each was est
   focus to its own trigger part only, and the brix dialog has none. `DialogSurface` records the
   focused element in a layout effect as it opens and focuses it again in its own
   `onCloseAutoFocus`, after a consumer's handler and only if that did not prevent the default.
+  When that element has left the document (a menu row that opened the dialog), it falls back to
+  the menu's trigger, which the menu holds as the row is chosen (`@noix-dev/brix-core`'s
+  `focusReturn`). The Vue surface falls back the same way over reka's own return, with two
+  differences: it leaves a focus the user already moved out of the closing dialog where it is
+  (reka's rule), where this surface always moves it; and it falls back only when the opener has
+  left the document, where this one also does when the opener is there but cannot take the focus.
 - **A drawn description beside a consumer's `aria-describedby`.** Radix joins the two ids; the
   Vue dialog lets the consumer's replace the link. `Dialog` draws its description as a plain
   `p` whenever `aria-describedby` has a value, so the attribute is the consumer's alone, as in

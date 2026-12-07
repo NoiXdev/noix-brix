@@ -5,6 +5,7 @@ import { useControllableState } from '../../lib/useControllableState';
 import { CheckIcon } from '../icon';
 import { menuRowClass, menuTickLayoutClass } from './menuClasses';
 import { ROW_STATE, withoutState } from './menuContext';
+import { holdMenuTrigger } from './menuReturn';
 
 /** A tickable row's state: on, off, or the third state that says something under it is on. */
 type Checked = boolean | 'indeterminate';
@@ -49,6 +50,7 @@ export function MenuCheckboxItem({
     indicatorIcon,
     className,
     children,
+    onSelect,
     ...consumer
 }: MenuCheckboxItemProps) {
     const rest = withoutState(consumer, CHECKBOX_STATE);
@@ -63,6 +65,10 @@ export function MenuCheckboxItem({
             {...rest}
             checked={model}
             onCheckedChange={(next) => setModel(next)}
+            onSelect={(event) => {
+                onSelect?.(event);
+                holdMenuTrigger(event);
+            }}
             data-slot="menu-checkbox-item"
             className={cn(menuRowClass, menuTickLayoutClass, className)}
         >

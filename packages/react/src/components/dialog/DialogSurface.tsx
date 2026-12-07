@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ComponentPropsWithRef } from 'react';
+import { returnFocusTo, takeFocusReturn } from '@noix-dev/brix-core';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
 import { portalBoundaryProps } from '../../lib/portalBoundary';
@@ -87,6 +88,18 @@ const known = (edge: DialogEdge | undefined): boolean => !!edge && edge in DIALO
  * the focused element as it opens and restores it as it closes. A caller's `onCloseAutoFocus`
  * runs first; one that calls `preventDefault()` keeps the focus wherever it puts it.
  *
+ * FOCUS FROM A MENU ROW. The recorded element may have left the document by the time the surface
+ * closes: a menu row whose action opens the dialog is taken away with its menu. A menu holds its
+ * trigger as a row is chosen (`@noix-dev/brix-core`'s `focusReturn`); the surface takes it as it
+ * opens and, when the recorded element is gone, returns the focus there instead. The surface
+ * knows nothing about menus: it takes whatever was held in the task it opened in. A detached
+ * element is never focused; with the trigger gone too, the focus ends on `body`. A caller's
+ * `onCloseAutoFocus` that prevents the default still decides alone. Two things differ from the
+ * Vue surface: this one always moves the focus on close, where the Vue surface keeps reka's rule
+ * and leaves a focus the user has already moved out of the dialog where it is; and this one also
+ * falls back when the opener is still in the document but cannot take the focus (disabled
+ * meanwhile), where the Vue surface falls back only when the opener has gone.
+ *
  * COLOUR. The panel is `--popover`: the role for a surface that floats over the page. It is
  * the same colour as `--card` in all six theme/mode pairs, so the choice moves no pixel and
  * is made on meaning. It is **not** `--background`, and that matters in dark, where the
@@ -161,11 +174,19 @@ export function DialogSurface({
     // The element that held the focus when the surface opened. A layout effect runs before the
     // engine's focus scope moves the focus in (that is an ordinary effect), so this reads the
     // opener and never the surface's own first control.
+    // `body` is not an opener: recorded, it would take the focus and shut out the fallback.
+    // The fallback is what a menu held for this task (see FOCUS FROM A MENU ROW above).
     const returnTo = useRef<HTMLElement | null>(null);
+    const fallback = useRef<HTMLElement | null>(null);
     useLayoutEffect(() => {
         if (current) {
             const active = document.activeElement;
-            returnTo.current = active instanceof HTMLElement ? active : null;
+            returnTo.current =
+                active instanceof HTMLElement && active !== document.body ? active : null;
+            // StrictMode runs this twice on a mount; the second take finds nothing and must not
+            // erase the first. The close clears it.
+            const held = takeFocusReturn();
+            if (held !== null) fallback.current = held;
         }
     }, [current]);
 
@@ -195,11 +216,15 @@ export function DialogSurface({
 
     function onClose(event: Event): void {
         onCloseAutoFocus?.(event);
+        const targets = [returnTo.current, fallback.current];
+        returnTo.current = null;
+        fallback.current = null;
         if (event.defaultPrevented) return;
         // Taken over from the engine, whose own handler would focus its (absent) trigger part.
         event.preventDefault();
-        (returnTo.current ?? document.body).focus({ preventScroll: true });
-        returnTo.current = null;
+        if (returnFocusTo(targets) === null) {
+            document.body.focus({ preventScroll: true });
+        }
     }
 
     // A block edge is full width, so the size step has nothing to govern and is dropped. That is

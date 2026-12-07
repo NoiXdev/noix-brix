@@ -22,6 +22,7 @@ import { MenuSubContent } from './MenuSubContent';
 import { MenuSubTrigger } from './MenuSubTrigger';
 import { MenuTrigger } from './MenuTrigger';
 import { menuItemHintClass, menuLabelClass } from './menuClasses';
+import { menuTriggerOf } from './menuReturn';
 
 // The menu parts are a family: a consumer composes them from the package barrel, and so do the
 // families that draw a menu. These suites mount them the way either does, inside the family's
@@ -2392,5 +2393,32 @@ describe('events from inside a panel', () => {
         // The focus leaving the sub-panel cleared it, so "r" is a search of its own.
         await press(document.activeElement, 'r');
         expect(document.activeElement).toBe(at('root-row'));
+    });
+});
+
+describe('menuTriggerOf', () => {
+    it('reads the root trigger through a panel’s name', () => {
+        document.body.innerHTML =
+            '<button id="t">Actions</button>' +
+            '<div role="menu" aria-labelledby="t"><div role="menuitem" id="r">Edit</div></div>';
+        expect(menuTriggerOf(document.getElementById('r'))).toBe(document.getElementById('t'));
+    });
+
+    it('returns null for a row in no panel, or a name that does not resolve', () => {
+        document.body.innerHTML =
+            '<div id="loose">Edit</div>' +
+            '<div role="menu" aria-labelledby="missing"><div id="r">Edit</div></div>';
+        expect(menuTriggerOf(document.getElementById('loose'))).toBeNull();
+        expect(menuTriggerOf(document.getElementById('r'))).toBeNull();
+    });
+
+    // A consumer's own `role="menu"` named by an element inside itself: the name resolves back
+    // into the same panel on every step. Without the guard the walk never ends; reddened by
+    // removing it, which hangs the suite.
+    it('ends a walk that comes back to an element it has visited', () => {
+        document.body.innerHTML =
+            '<div role="menu" aria-labelledby="own"><span id="own">Menu</span>' +
+            '<div id="r">Edit</div></div>';
+        expect(menuTriggerOf(document.getElementById('r'))).toBe(document.getElementById('own'));
     });
 });
