@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
 // The package barrel, not `./ConfirmDialog`: this has to be the component a consumer mounts.
 import { Button, ConfirmDialog, UiLabelsProvider } from '../../index';
@@ -370,11 +370,9 @@ describe('ConfirmDialog', () => {
         });
     });
 
-    // REVIEW FOCUS 1: a confirm that is answered twice. The Vue dialog decides what is emitted
-    // and whether the button is busy, and this one emits exactly as often. Its confirm button
-    // reports every press it receives while it is enabled and nothing while it is `busy`: it
-    // keeps no pending flag of its own, because the caller owns `busy` and the dialog's contract
-    // is that locking the buttons is how a second request is prevented.
+    // REVIEW FOCUS 1: a confirm that is answered twice. The first press that reports is the only
+    // one heard until the dialog is drawn again, as in the Vue dialog; `busy` stays the caller's
+    // and locks both buttons, and a press it locks out sets nothing.
     describe('a confirm pressed again while the caller works', () => {
         /** A caller that locks the dialog from its own handler, as the playground page does. */
         function Caller({ onConfirm }: { onConfirm: () => void }) {
@@ -421,18 +419,119 @@ describe('ConfirmDialog', () => {
             expect(onConfirm).not.toHaveBeenCalled();
         });
 
-        it('emits once per press when the caller does not lock it, as the Vue dialog does', async () => {
-            // No guard of its own: a caller whose handler is pending and who did not set `busy`
-            // is answered once for every press, which is what the Vue component does too.
-            const onConfirm = vi.fn(() => new Promise<void>(() => {}));
-            await open({ onConfirm });
+        // Two bare `.click()` calls in one tick, outside `act`: `fireEvent` would apply a state change
+        // before the next press and hide the double report. A press that reports shuts out the
+        // next one for 500 ms, or until the dialog closes or is opened again. Only the clock is
+        // faked, so `settle` still runs.
+        describe('the window after a report', () => {
+            beforeEach(() => {
+                vi.useFakeTimers({ toFake: ['performance'] });
+            });
+            afterEach(() => {
+                vi.useRealTimers();
+            });
 
-            fireEvent.click(confirmButton());
-            fireEvent.click(confirmButton());
-            fireEvent.click(confirmButton());
-            await settle();
+            const draw = (onConfirm: () => void, extra: Partial<ConfirmDialogProps> = {}) => (
+                <ConfirmDialog
+                    open
+                    title="Delete the repair job?"
+                    onConfirm={onConfirm}
+                    {...extra}
+                />
+            );
 
-            expect(onConfirm).toHaveBeenCalledTimes(3);
+            it('emits once for two presses in one tick, with a caller that has not locked it yet', async () => {
+                const onConfirm = vi.fn(() => new Promise<void>(() => {}));
+                await open({ onConfirm });
+
+                const button = confirmButton();
+                button.click();
+                button.click();
+                button.click();
+                await settle();
+
+                expect(onConfirm).toHaveBeenCalledTimes(1);
+            });
+
+            it('holds through an unrelated redraw of the parent inside the window', async () => {
+                const onConfirm = vi.fn();
+                const { rerender } = await open({ onConfirm });
+                confirmButton().click();
+                await settle();
+
+                // The parent sets some state of its own, and the dialog is drawn again.
+                vi.advanceTimersByTime(150);
+                rerender(draw(onConfirm));
+                await settle();
+                confirmButton().click();
+                await settle();
+
+                expect(onConfirm).toHaveBeenCalledTimes(1);
+            });
+
+            it('holds through a refusal drawn inside the window', async () => {
+                const onConfirm = vi.fn();
+                const { rerender } = await open({ onConfirm });
+                confirmButton().click();
+                await settle();
+
+                rerender(
+                    draw(onConfirm, { error: 'A job with parts on order cannot be deleted.' }),
+                );
+                await settle();
+                vi.advanceTimersByTime(150);
+                confirmButton().click();
+                await settle();
+
+                expect(onConfirm).toHaveBeenCalledTimes(1);
+            });
+
+            it('reports again after the window, with the dialog open and nothing changed', async () => {
+                const onConfirm = vi.fn();
+                await open({ onConfirm });
+                confirmButton().click();
+                await settle();
+
+                vi.advanceTimersByTime(499);
+                confirmButton().click();
+                expect(onConfirm).toHaveBeenCalledTimes(1);
+                vi.advanceTimersByTime(600);
+                confirmButton().click();
+                await settle();
+
+                expect(onConfirm).toHaveBeenCalledTimes(2);
+            });
+
+            it('reports on the first press after the dialog is closed and opened again inside the window', async () => {
+                const onConfirm = vi.fn();
+                const { rerender } = await open({ onConfirm });
+                confirmButton().click();
+                confirmButton().click();
+                await settle();
+
+                rerender(draw(onConfirm, { open: false }));
+                await settle();
+                rerender(draw(onConfirm));
+                await settle();
+                confirmButton().click();
+                await settle();
+
+                expect(onConfirm).toHaveBeenCalledTimes(2);
+            });
+
+            it('asks to close once for a double press on Cancel, and a confirm after it is not heard', async () => {
+                const onOpenChange = vi.fn();
+                const onConfirm = vi.fn();
+                await open({ onOpenChange, onConfirm });
+
+                cancelButton().click();
+                cancelButton().click();
+                confirmButton().click();
+                await settle();
+
+                expect(onOpenChange.mock.calls).toEqual([[false]]);
+                expect(onConfirm).not.toHaveBeenCalled();
+            });
         });
 
         it('emits nothing of its own for a held Enter: the keydown repeats alone confirm nothing', async () => {

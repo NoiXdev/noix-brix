@@ -653,11 +653,9 @@ describe('Pagination', () => {
         // first confirmation and reports "all" at once; it does not wait for the consumer, so a
         // handler that is still pending changes nothing. The second press of a double press
         // meets no button: the prompt unmounts on close (the dialog animates only its entry).
-        // That is what this harness shows, not a difference from the Vue family: testing-library's
-        // `fireEvent` wraps each event in `act`, which applies the close before the next press.
-        // Two bare `.click()` calls in one script report "all" twice here too, as the Vue family
-        // does, probed; a second press as its own event, as a browser delivers one, meets no
-        // button in both.
+        // testing-library's `fireEvent` wraps each event in `act`, which applies the close before
+        // the next press; the case after this one drives two bare `.click()` calls in one tick,
+        // where the button is still there and the confirm dialog holds the second press itself.
         it('reports "all" once for a double press, while the consumer is still pending', async () => {
             const onPerPageChange = vi.fn(() => new Promise<void>(() => {}));
             await mountSwitch({ onPerPageChange });
@@ -669,6 +667,17 @@ describe('Pagination', () => {
             expect(onPerPageChange.mock.calls).toEqual([['all']]);
             expect(confirmButton()).toBeNull();
             expect(dialog()).toBeNull();
+        });
+
+        it('reports "all" once for two bare presses in one tick', async () => {
+            const onPerPageChange = vi.fn(() => new Promise<void>(() => {}));
+            await mountSwitch({ onPerPageChange });
+            await choose('all');
+            const button = confirmButton()!;
+            button.click();
+            button.click();
+            await settle();
+            expect(onPerPageChange.mock.calls).toEqual([['all']]);
         });
 
         // This shows only that jsdom turns no keydown on a button into a click and that the pager

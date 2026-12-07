@@ -1,4 +1,5 @@
-import { useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react';
+import { createConfirmGuard } from '../../lib/confirmGuard';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { hasContent } from '../../lib/slotContent';
@@ -112,10 +113,15 @@ function normalize(text: string): string {
  * a save's failure report has somewhere to land. A pick or Cancel is not routed through that
  * refusal, but both are disabled while `busy`.
  *
- * A SECOND PRESS. An enabled entry or confirm button reports every press it receives, and the
- * family keeps no pending flag of its own: two presses in one tick are two reports, as in the
- * Vue family (probed). `busy` is the caller's, and setting it from the handler is what stops
- * the third.
+ * A DOUBLE PRESS. A press of an entry (single mode), of confirm or of Cancel that reports shuts out
+ * the next one for 500 ms (`CONFIRM_GUARD_MS`), or until the dialog closes or is opened again,
+ * whichever comes first. Two presses in one tick are one report because `busy` is the caller's and
+ * cannot lock the buttons between them (React draws after the tick), and a real double click is
+ * one report whatever the parent draws in between: a redraw does not end the window. Cancel is held
+ * too, since two presses asked to close twice (probed in the Vue family). A press that reports
+ * nothing (confirm with nothing ticked, or while `busy`) opens no window. After the window a press
+ * reports again, so the buttons are never dead; anything that has to hold longer is the caller's
+ * `busy`.
  *
  * AN EMPTY LIST. No entries, or a search that leaves none, draws `emptyLabel` in place of the
  * rows. Entries that are all taken are still drawn, each disabled, and no empty line is shown.
@@ -209,13 +215,25 @@ export function AutoFillDialog({
         setCurrent(next);
     }
 
+    const [guard] = useState(createConfirmGuard);
+
+    // Closing, and opening again, end the window early.
+    useEffect(() => {
+        guard.release();
+    }, [guard, current]);
+
+    function cancel(): void {
+        if (guard.take()) setCurrent(false);
+    }
+
     function pick(label: string): void {
+        if (!guard.take()) return;
         onPick?.(label);
         setCurrent(false);
     }
 
     function confirm(): void {
-        if (chosen.length === 0 || busy || confirmDisabled) return;
+        if (chosen.length === 0 || busy || confirmDisabled || !guard.take()) return;
         onConfirm?.(entries.filter((e) => chosen.includes(e.value)).map((e) => e.label));
     }
 
@@ -256,7 +274,7 @@ export function AutoFillDialog({
                             variant="outline"
                             data-testid="autofill-cancel"
                             disabled={busy}
-                            onClick={() => setCurrent(false)}
+                            onClick={cancel}
                         >
                             {cancelLabel}
                         </Button>

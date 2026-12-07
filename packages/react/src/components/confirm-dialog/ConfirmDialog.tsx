@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createConfirmGuard } from '../../lib/confirmGuard';
 import { useUiLabels } from '../../labels';
 import { useControllableState } from '../../lib/useControllableState';
 import { Button } from '../button';
@@ -53,10 +54,15 @@ export type ConfirmDialogProps = Omit<
  * ("this job still has parts on order") has to be able to keep the dialog open and say so,
  * with the reader's decision still on screen. `error` is where that refusal is shown.
  *
- * A SECOND PRESS. The confirming button reports every press it receives while it is enabled,
- * and nothing while `busy`. The dialog keeps no pending flag of its own: `busy` is the caller's,
- * and locking both buttons is how a second request is prevented. A caller that does not set it
- * while its handler is pending is told once per press, as the Vue family tells it.
+ * A DOUBLE PRESS. A press of either button that reports shuts out the next one for 500 ms
+ * (`CONFIRM_GUARD_MS`), or until the dialog closes or is opened again, whichever comes first.
+ * Two presses in one tick are one report because the caller's `busy` cannot lock the buttons
+ * between them (React draws after the tick), and a real double click is one report whatever the
+ * parent draws in between: a redraw does not end the window. Cancel is held the same way, since
+ * two presses on it asked to close twice (probed in the Vue family). After the window a press
+ * reports again even if nothing changed, so the buttons are never dead; anything that has to hold
+ * longer is the caller's `busy`. The window is a timestamp comparison, so nothing runs after
+ * unmount.
  *
  * COMPOSITION. This is `Dialog` and nothing else: the overlay, the portal, the focus trap and
  * the stacking are its, and a `className` or any other attribute passed here reaches its panel.
@@ -111,11 +117,22 @@ export function ConfirmDialog({
     const labels = useUiLabels();
     const cancel = useRef<HTMLButtonElement>(null);
 
+    const [guard] = useState(createConfirmGuard);
+
+    function answer(report: () => void): void {
+        if (guard.take()) report();
+    }
+
     const [current, setCurrent] = useControllableState<boolean>({
         value: open,
         defaultValue: defaultOpen,
         onChange: onOpenChange,
     });
+
+    // Closing, and opening again, end the window early.
+    useEffect(() => {
+        guard.release();
+    }, [guard, current]);
 
     function focusTheWayOut(event: Event): void {
         onOpenAutoFocus?.(event);
@@ -143,7 +160,7 @@ export function ConfirmDialog({
                         variant="outline"
                         data-testid="confirm-dialog-cancel"
                         disabled={busy}
-                        onClick={() => setCurrent(false)}
+                        onClick={() => answer(() => setCurrent(false))}
                     >
                         {cancelLabel ?? labels.cancel}
                     </Button>
@@ -152,7 +169,7 @@ export function ConfirmDialog({
                         variant={tone === 'danger' ? 'destructive' : 'default'}
                         data-testid="confirm-dialog-confirm"
                         disabled={busy}
-                        onClick={() => onConfirm?.()}
+                        onClick={() => answer(() => onConfirm?.())}
                     >
                         {confirmLabel ?? labels.confirm}
                     </Button>

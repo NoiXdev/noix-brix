@@ -607,68 +607,90 @@ describe('AddressField, an abandoned dialog and a double press (Review Focus 5)'
         expect(heard).toEqual([{ ...hamburg, street: '' }]);
     });
 
-    // Two bare `.click()` calls in one tick: `fireEvent` wraps each in `act`, which applies a
-    // state change before the next press and so hides a double report. The Vue family reports
-    // both presses (probed: two reports of the same value, and two nulls for a cleared address,
-    // with or without a parent that takes the value), and so does this one: it keeps no pending
-    // flag, and what stops a third is the parent taking the value.
-    it('a double press on Save reports as often as the Vue family: twice', async () => {
+    // Two bare `.click()` calls in one tick, outside `act`: `fireEvent` would apply a state change
+    // before the next press and so hide a double report. The first press that reports is the only
+    // one heard until the dialog is opened again, as in the Vue family.
+    it('a double press on Save reports once', async () => {
         const { heard } = await mountField();
         await open();
         typeInto('city', 'Bremen');
         const save = buttonNamed('Save')!;
-        await act(async () => {
-            save.click();
-            save.click();
-        });
+        save.click();
+        save.click();
         await settle();
-        expect(heard).toEqual([
-            { ...hamburg, city: 'Bremen' },
-            { ...hamburg, city: 'Bremen' },
-        ]);
+        expect(heard).toEqual([{ ...hamburg, city: 'Bremen' }]);
         expect(dialog()).toBeNull();
     });
 
-    it('a double press on Save of a cleared address reports null twice, as the Vue family does', async () => {
+    it('a double press on Save of a cleared address reports null once', async () => {
         const { heard } = await mountField();
         await open();
         for (const name of PARTS) typeInto(name, '');
         const save = buttonNamed('Save')!;
-        await act(async () => {
-            save.click();
-            save.click();
-        });
+        save.click();
+        save.click();
         await settle();
-        expect(heard).toEqual([null, null]);
+        expect(heard).toEqual([null]);
+    });
+
+    it('reports again after the window, on a field that is still open', async () => {
+        vi.useFakeTimers({ toFake: ['performance'] });
+        try {
+            const { heard } = await mountField();
+            await open();
+            typeInto('city', 'Bremen');
+            buttonNamed('Save')!.click();
+            // The dialog is still drawn: the first Save's close lands on the next render.
+            vi.advanceTimersByTime(600);
+            buttonNamed('Save')!.click();
+            await settle();
+            expect(heard).toHaveLength(2);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('reports again when the same field is opened again', async () => {
+        const { heard } = await mountField();
+        await open();
+        typeInto('city', 'Bremen');
+        const save = buttonNamed('Save')!;
+        save.click();
+        save.click();
+        await settle();
+
+        await open();
+        typeInto('city', 'Kiel');
+        await press('Save');
+        expect(heard).toEqual([
+            { ...hamburg, city: 'Bremen' },
+            { ...hamburg, city: 'Kiel' },
+        ]);
     });
 
     it('a double press on Save with nothing changed reports nothing', async () => {
         const { heard } = await mountField();
         await open();
         const save = buttonNamed('Save')!;
-        await act(async () => {
-            save.click();
-            save.click();
-        });
+        save.click();
+        save.click();
         await settle();
         expect(heard).toEqual([]);
     });
 
-    it('two Enter presses in one tick report twice, as the Vue family does', async () => {
+    it('two Enter presses in one tick report once', async () => {
         const { heard } = await mountField();
         await open();
         typeInto('city', 'Bremen');
         const field = input('city')!;
-        await act(async () => {
-            field.dispatchEvent(
-                new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
-            );
-            field.dispatchEvent(
-                new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
-            );
-        });
+        field.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        );
+        field.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        );
         await settle();
-        expect(heard).toHaveLength(2);
+        expect(heard).toHaveLength(1);
     });
 });
 

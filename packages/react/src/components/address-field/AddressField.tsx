@@ -9,6 +9,7 @@ import {
 import type { PostalAddress, PostalAddressPart } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { createConfirmGuard } from '../../lib/confirmGuard';
 import { nodeOr } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
 import { Button } from '../button';
@@ -107,11 +108,13 @@ const GRID: Record<PostalAddressPart, { span: string; label: keyof AddressFieldL
  * person's text stays theirs until the next opening, and Save compares against the value as it
  * is then.
  *
- * A SECOND PRESS. Save keeps no pending flag. Two presses in one tick (or two Enters) report
- * twice, as the Vue family does (probed), whether the address changed or was cleared to `null`;
- * what stops a third is the parent taking the value. A press with nothing changed reports
- * nothing however often it comes. Nothing in the field is required, so a confirm with one part
- * empty reports the address with that part empty.
+ * A DOUBLE PRESS. Two presses in one tick (or two Enters) report once, whether the address changed
+ * or was cleared to `null`: a Save that reports shuts out the next one for 500 ms
+ * (`CONFIRM_GUARD_MS`), or until the dialog is opened again, whichever comes first. The dialog
+ * closes after the tick, so the second press still meets a Save. A press with nothing changed
+ * reports nothing however often it comes and opens no window. After the window a press reports
+ * again. Nothing in the field is required, so a confirm with one part empty reports the address
+ * with that part empty.
  *
  * THE GLYPH on the edit button is `editIcon`, a node prop (ADR 0013): nothing, `null`, `false`
  * or whitespace draws the package's pen.
@@ -237,9 +240,13 @@ export function AddressField({
         return seeded;
     }
 
+    /** The window a Save that reported opens; a timestamp, so a second press in the tick reads it. */
+    const [guard] = useState(createConfirmGuard);
+
     function openDialog(): void {
         if (disabled) return;
         setDraft(seed());
+        guard.release();
         setOpen(true);
     }
 
@@ -251,8 +258,12 @@ export function AddressField({
         const unchanged = isEmptyAddress(next)
             ? isEmptyAddress(current)
             : POSTAL_ADDRESS_PARTS.every((name) => addressPart(current, name) === next[name]);
+        if (unchanged) {
+            setOpen(false);
+            return;
+        }
+        if (!guard.take()) return;
         setOpen(false);
-        if (unchanged) return;
         setSummaryOutdated(true);
         setModel(isEmptyAddress(next) ? null : next);
     }

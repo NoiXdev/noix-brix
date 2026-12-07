@@ -1,6 +1,6 @@
 import { createRef, useState, type ComponentProps } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
 // The package barrel, not `./AutoFillDialog`: this has to be the component a consumer mounts.
 import { AutoFillDialog } from '../../index';
@@ -695,6 +695,13 @@ describe('AutoFillDialog', () => {
 
     // Review Focus 5: abandoned or answered twice.
     describe('an abandoned dialog and a double press', () => {
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ['performance'] });
+        });
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
         const ticked = async (props: Partial<Props> = {}) => {
             render(<Harness multiple {...props} />);
             await settle();
@@ -764,32 +771,115 @@ describe('AutoFillDialog', () => {
             expect(entry('1').getAttribute('aria-checked')).toBe('true');
         });
 
-        // Two bare `.click()` calls in one tick: `fireEvent` wraps each in `act`, which applies a
-        // state change before the next press and so hides a double report. The Vue family reports
-        // both presses (probed), and so does this one: it keeps no pending flag, `busy` is the
-        // caller's.
-        it('a double press on a single-mode entry reports as often as the Vue family: twice', async () => {
+        // Two bare `.click()` calls in one tick, outside `act`: `fireEvent` would apply a state
+        // change before the next press and so hide a double report. The first press that reports is
+        // the only one heard until the dialog is drawn again, as in the Vue family.
+        it('a double press on a single-mode entry reports once', async () => {
             const onPick = vi.fn();
             const onOpenChange = vi.fn();
             await open({ onPick, onOpenChange });
             const row = entry('1');
             row.click();
             row.click();
-            expect(onPick.mock.calls).toEqual([['Patience'], ['Patience']]);
-            expect(onOpenChange.mock.calls).toEqual([[false], [false]]);
+            await settle();
+            expect(onPick.mock.calls).toEqual([['Patience']]);
+            expect(onOpenChange.mock.calls).toEqual([[false]]);
         });
 
-        it('a double press on confirm reports as often as the Vue family: twice', async () => {
+        it('a double press on confirm reports once', async () => {
             const onConfirm = vi.fn();
             await open({ multiple: true, onConfirm });
             fireEvent.click(entry('1'));
             const button = confirmButton()!;
             button.click();
             button.click();
-            expect(onConfirm.mock.calls).toEqual([[['Patience']], [['Patience']]]);
+            await settle();
+            expect(onConfirm.mock.calls).toEqual([[['Patience']]]);
         });
 
-        it('a caller that sets busy from the handler stops the press after the re-render, not within the tick', async () => {
+        it('a double press on Cancel asks to close once, and a confirm after it is not heard', async () => {
+            const onOpenChange = vi.fn();
+            const onConfirm = vi.fn();
+            await open({ multiple: true, onOpenChange, onConfirm });
+            fireEvent.click(entry('1'));
+            byId('autofill-cancel')!.click();
+            byId('autofill-cancel')!.click();
+            confirmButton()!.click();
+            await settle();
+            expect(onOpenChange.mock.calls).toEqual([[false]]);
+            expect(onConfirm).not.toHaveBeenCalled();
+        });
+
+        it('reports on the first press after the dialog is closed and opened again inside the window', async () => {
+            const onPick = vi.fn();
+            const view = await open({ onPick });
+            entry('1').click();
+            entry('1').click();
+            await settle();
+
+            view.rerender(
+                <AutoFillDialog open={false} entries={ENTRIES} {...LABELS} onPick={onPick} />,
+            );
+            await settle();
+            view.rerender(<AutoFillDialog open entries={ENTRIES} {...LABELS} onPick={onPick} />);
+            await settle();
+            entry('2').click();
+            await settle();
+
+            expect(onPick.mock.calls).toEqual([['Patience'], ['Curiosity']]);
+        });
+
+        it('holds through an unrelated redraw of the parent and through a refusal inside the window', async () => {
+            const onConfirm = vi.fn();
+            const view = await open({ multiple: true, onConfirm });
+            fireEvent.click(entry('1'));
+            confirmButton()!.click();
+            await settle();
+            expect(onConfirm).toHaveBeenCalledTimes(1);
+
+            vi.advanceTimersByTime(150);
+            view.rerender(
+                <AutoFillDialog
+                    open
+                    multiple
+                    entries={ENTRIES}
+                    {...LABELS}
+                    onConfirm={onConfirm}
+                />,
+            );
+            await settle();
+            confirmButton()!.click();
+            view.rerender(
+                <AutoFillDialog
+                    open
+                    multiple
+                    entries={ENTRIES}
+                    {...LABELS}
+                    error="The profile could not be read."
+                    onConfirm={onConfirm}
+                />,
+            );
+            await settle();
+            confirmButton()!.click();
+            await settle();
+
+            expect(onConfirm).toHaveBeenCalledTimes(1);
+        });
+
+        it('reports again after the window, with the dialog open and nothing changed', async () => {
+            const onConfirm = vi.fn();
+            await open({ multiple: true, onConfirm });
+            fireEvent.click(entry('1'));
+            confirmButton()!.click();
+            await settle();
+
+            vi.advanceTimersByTime(600);
+            confirmButton()!.click();
+            await settle();
+            expect(onConfirm).toHaveBeenCalledTimes(2);
+        });
+
+        it('a caller that sets busy from the handler locks the button after the re-render', async () => {
             const onConfirm = vi.fn();
             function Busy() {
                 const [busy, setBusy] = useState(false);
@@ -813,13 +903,13 @@ describe('AutoFillDialog', () => {
             const button = confirmButton()!;
             button.click();
             button.click();
-            // Both presses of one tick are reported: the re-render that locks the button has not
-            // happened yet, exactly as in the Vue family.
-            expect(onConfirm).toHaveBeenCalledTimes(2);
+            // One report for both presses of one tick: the re-render that locks the button has not
+            // happened yet, and the dialog holds the second press itself.
+            expect(onConfirm).toHaveBeenCalledTimes(1);
             await settle();
             expect(confirmButton()?.hasAttribute('disabled')).toBe(true);
             confirmButton()!.click();
-            expect(onConfirm).toHaveBeenCalledTimes(2);
+            expect(onConfirm).toHaveBeenCalledTimes(1);
         });
 
         it('a double press on a ticked-then-limited box never reports a tick twice', async () => {
