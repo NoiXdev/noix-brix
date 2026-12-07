@@ -890,14 +890,18 @@ CSS
 # name the barrel does not export fails the build and names it. And three families that import no
 # library of their own: a `ConfirmDialog` (built on the `Dialog`), a `ToastHost` (the viewport a
 # modal dialog leaves reachable) and a `Pagination` (built on the menu and the `ConfirmDialog`),
-# imported by name the same way.
+# imported by name the same way. And three more of that kind: a `ColourPicker` and a
+# `NotificationList` (each hangs its panel on the `PopoverPanel` shell) and an `AddressField`
+# (its form is a `Dialog`), imported by name the same way.
 # Plain `.jsx` on purpose: the only `.tsx` in this application is what arrived in the tarball.
 cat >"$REACT_APP/src/main.jsx" <<'JS'
 import {
     AppearancePicker,
     Badge,
     Button,
+    AddressField,
     Checkbox,
+    ColourPicker,
     ConfirmDialog,
     Dialog,
     FormField,
@@ -906,6 +910,7 @@ import {
     MenuItem,
     MenuRoot,
     MenuTrigger,
+    NotificationList,
     Pagination,
     Select,
     SelectContent,
@@ -965,6 +970,14 @@ createRoot(document.getElementById('app')).render(
         <ConfirmDialog open title="Delete the repair job?" onConfirm={() => {}} onOpenChange={() => {}} />
         <ToastHost />
         <Pagination currentPage={1} lastPage={4} total={83} perPage={25} onPageChange={() => {}} />
+        <ColourPicker label="Frame colour" defaultValue="#2A9D8F" />
+        <NotificationList
+            items={[{ id: 'job-1042', readAt: null }]}
+            filters={[{ key: 'all', label: 'All' }]}
+            activeFilter="all"
+            row={({ item }) => item.id}
+        />
+        <AddressField label="Workshop address" />
     </UiLabelsProvider>,
 );
 JS
@@ -1087,6 +1100,25 @@ grep -qF 'toast-close' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry ToastHost"
 grep -qF 'page-show-all-dialog' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry Pagination"
+# The three families of the popover slice, each imported by name above, with a witness held to
+# the same rule (checked just below, on the source tree, and in no file of `radix-ui`, React or
+# the core by grep): `colour-dot` is the trigger's colour dot's `data-testid` in
+# `components/colour-picker/ColourPicker.tsx`, `notification-list-trigger` the bell's `data-slot`
+# in `components/notification-list/NotificationList.tsx`, and `address-edit` the edit button's
+# `data-testid` in `components/address-field/AddressField.tsx`. A family's directory name would not
+# do: `src/index.ts` writes each as an import specifier.
+for witness in 'colour-dot' 'notification-list-trigger' 'address-edit'; do
+    writers="$(grep -rlF -- "$witness" "$REPO/packages/react/src" |
+        grep -vE '\.test\.tsx?$|/src/test/' | wc -l | tr -d ' ')"
+    [ "$writers" = 1 ] ||
+        fail "the witness '$witness' is written in $writers shipped files of packages/react/src, not one"
+done
+grep -qF 'colour-dot' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry ColourPicker"
+grep -qF 'notification-list-trigger' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry NotificationList"
+grep -qF 'address-edit' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry AddressField"
 # And the library itself, through those families rather than around them: `data-radix-focus-guard`
 # is written by Radix's focus guards, which its dialog mounts, and in no file of the brix packages.
 grep -qF 'data-radix-focus-guard' "${REACT_JS_FILES[@]}" ||
@@ -1191,11 +1223,12 @@ echo "     The date library itself is installed there, via reka-ui, so for it on
 echo "  4. a fourth installs the four tarballs into a Vite application with the React plugin and"
 echo "     Tailwind's alone and renders, inside the label provider, two Badges, a Button, an Input"
 echo "     inside a FormField, a Table with a TableEmpty row, an AppearancePicker, a Checkbox, a"
-echo "     Dialog holding a Select, a menu with one row, a ConfirmDialog, a ToastHost and a"
-echo "     Pagination (PROVES: the shipped .tsx compiles in a"
-echo "     stranger's toolchain with no further configuration, the package's @source reaches the"
-echo "     emitted CSS, radix-ui arrives through the package's own dependencies and reaches the"
-echo "     bundle through the families that wrap it, and no Vue reaches a React bundle)."
+echo "     Dialog holding a Select, a menu with one row, a ConfirmDialog, a ToastHost, a"
+echo "     Pagination, a ColourPicker, a NotificationList and an AddressField (PROVES: the shipped"
+echo "     .tsx compiles in a stranger's toolchain with no further configuration, the package's"
+echo "     @source reaches the emitted CSS, radix-ui arrives through the package's own dependencies"
+echo "     and reaches the bundle through the families that wrap it, and no Vue reaches a React"
+echo "     bundle)."
 echo "  5. a fifth installs @noix-dev/brix-core alone with no framework plugin, asserts neither vue"
 echo "     nor react nor radix-ui is installed, and builds the barrel (PROVES: the core is"
 echo "     framework-free)."

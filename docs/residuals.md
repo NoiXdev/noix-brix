@@ -216,14 +216,16 @@ run before guessing.
 
 ## The React slice
 
-Left open by the first five React slices (`85b84ca..d83895e`, then `fdb300b..786022c`, the form
+Left open by the first six React slices (`85b84ca..d83895e`, then `fdb300b..786022c`, the form
 fields, and the fix wave after it, then the surfaces slice, `c1e29a6..52881c6`, then the
 primitives slice of ADR 0023: the commits from `build(react): take radix-ui as the headless
 primitive library` to `feat(react): add Menu`, the records commit `docs: record what the
 primitives slice left open` and `test(react): pin the primitives nested in a dialog`, then the
 composites slice: the commits from `feat(react): add ConfirmDialog` to `feat(react): add
-MorphSelect` and the records commit `docs: record what the composites slice left open`). Every
-anchor in this section was verified against the tree on 2026-12-06, after the composites slice;
+MorphSelect` and the records commit `docs: record what the composites slice left open`, then the
+popover slice: the commits from `feat(react): add ColourPicker` to `feat(react): add
+AddressField` and the records commit `docs: record what the popover slice left open`). Every
+anchor in this section was verified against the tree on 2026-12-07, after the popover slice;
 the sections above keep their own date.
 
 ### Server rendering is not promised
@@ -276,13 +278,15 @@ the Vue side and which is just as true for React. And a `:focus-visible` ring ne
 keyboard path, so no walk draws it. Both are figures taken by hand until a driver for them
 exists. The React walk's driving is exercised by a test page
 (`apps/playground-react/src/components/FamilyPage.test.tsx`) and by the real pages that declare
-open states (`views/AppearanceView.tsx:67`, `views/ComboboxView.tsx:67`,
+open states (`views/AddressFieldView.tsx:21`, `views/AppearanceView.tsx:67`,
+`views/AutofillView.tsx:60`, `views/ColourPickerView.tsx:25`, `views/ComboboxView.tsx:67`,
 `views/ConfirmDialogView.tsx:41`, `views/DialogView.tsx:105`, `views/DropdownView.tsx:73`,
-`views/FileUploadView.tsx:31`, `views/MenuView.tsx:114`, `views/PaginationView.tsx:89`,
+`views/FileUploadView.tsx:31`, `views/FilterMenuView.tsx:133`, `views/IconPickerView.tsx:25`,
+`views/MenuView.tsx:114`, `views/NotificationListView.tsx:61`, `views/PaginationView.tsx:89`,
 `views/PopoverPanelView.tsx:14`, `views/ResultWindowView.tsx:137`, `views/RowActionsView.tsx:153`,
 `views/SearchSelectView.tsx:105`, `views/SelectView.tsx:77`, `views/SessionView.tsx:103`,
-`views/SplitButtonView.tsx:70`, `views/ToastView.tsx:83`, `views/UpdateNoticeView.tsx:19` and
-`views/UserMenuView.tsx:75`).
+`views/SplitButtonView.tsx:70`, `views/TimePickerView.tsx:21`, `views/ToastView.tsx:83`,
+`views/UpdateNoticeView.tsx:19` and `views/UserMenuView.tsx:75`).
 
 **Repair:** none planned for hover, which needs real pointer input. For focus, a walk step that
 presses Tab in a document that has focus, which a hidden browser pane does not give.
@@ -306,8 +310,10 @@ else records the list, on purpose.
   of its own (its default, or a choice made while it was uncontrolled) and not what the parent
   last passed. `Select`, `MenuRadioGroup` and `MorphSelect` pass `latch: true`: once given a
   defined value they stay the caller's, and a later `undefined` clears the choice (pinned in
-  `Select.test.tsx`, `Menu.test.tsx` and `MorphSelect.test.tsx`, where it reads as `null`). Every
-  other family that holds a value through the hook does not.
+  `Select.test.tsx`, `Menu.test.tsx` and `MorphSelect.test.tsx`, where it reads as `null`). The
+  popover slice's value fields pass it too: `ColourPicker`, `TimePicker`, `IconPicker`,
+  `FilterCheckMenu` and `AddressField`, each pinned in its suite. Every other family that holds a
+  value through the hook does not.
   **Repair:** per family, a decision whether `undefined` is a value of its own there; where it is,
   the family opts in.
 - **The icon path data is pinned by nothing.** `packages/react/src/components/icon/*Icon.tsx`
@@ -438,11 +444,11 @@ else records the list, on purpose.
   `scripts/component-test-check.mjs:114`: several components in one file need one suite
   between them. **Repair:** `react/no-multi-comp` for `packages/react`.
 - **The React proof application is plain `.jsx`.**
-  `scripts/tarball-proof.sh:894` (the comment above the `main.jsx` it writes), on purpose, so the shipped `.tsx` is the only TypeScript in
+  `scripts/tarball-proof.sh:896` (the comment above the `main.jsx` it writes), on purpose, so the shipped `.tsx` is the only TypeScript in
   it; but nothing type-checks that `.tsx` under a consumer's tsconfig. **Repair:** a `.tsx` entry
   and a `tsc --noEmit` step in the proof application.
 - **The framework-free proof application carries no `pnpm.overrides`.**
-  The `package.json` it writes (`scripts/tarball-proof.sh:1120-1132`) has no `pnpm` block, where
+  The `package.json` it writes (`scripts/tarball-proof.sh:1151-1163`) has no `pnpm` block, where
   the other two applications pin core and tokens to the tarballs (`:209` and `:862`). Fine while
   core has no dependencies. **Repair:** add them the
   day it gains one.
@@ -492,9 +498,9 @@ else records the list, on purpose.
   region and its grid column. The Vue helper has the same limit. **Repair:** none without
   rendering; a caller decides before the element exists (`bar={hasBar ? <Bar /> : null}`).
 - **The frame pages carry no instrument, in either playground.** `/frame-sidebar` and
-  `/frame-centred` are family-less bleed pages (`apps/playground-react/src/routes.ts:82-83`,
+  `/frame-centred` are family-less bleed pages (`apps/playground-react/src/routes.ts:93-94`,
   `apps/playground/src/routes.ts:376` and `:382`), so no `FamilyPage` mounts and no contrast walk
-  reads them; `/frames` (`routes.ts:84`) is the page that does. The two playgrounds agree.
+  reads them; `/frames` (`routes.ts:95`) is the page that does. The two playgrounds agree.
   **Repair:** a reading wrapper that walks a page without a family, or a family entry per frame
   page.
 - **The React playground still draws one stand-in.** `NavSidebarStandIn`
@@ -741,6 +747,164 @@ from the repository's suites, and a reader who needs it should probe again befor
   `DropdownItems` instances (`packages/vue/src/components/dropdown/Dropdown.test.ts:535`) is
   restated as the rendered heading over its sub-trigger. With the held Enter above, those are the
   slice's Vue cases a task could not express as written. **Repair:** none.
+
+### What the popover slice left open
+
+The families of this slice hang a panel on `PopoverPanel` (`ColourPicker`, `TimePicker`,
+`IconPicker`, `FilterCheckMenu`, `NotificationList`) or a form on `Dialog` (`AutoFillDialog`,
+`AddressField`), and import no `radix-ui` (`packages/react/src/primitives.test.ts`). What a
+consumer of one of them sees differently from its Vue twin through those parts is in ADR 0023,
+"Inherited by the families that compose them". These are the entries with something still to
+decide or to do. **Probed** means what it means in the subsection above.
+
+- **`panelFocus` exists twice.** `packages/react/src/lib/panelFocus.ts` restates
+  `packages/vue/src/lib/panelFocus.ts`: the same `panelFocusables` and `movePanelFocus`, code for
+  code, with its own suite (`panelFocus.test.ts`). The React package cannot import the Vue one,
+  and nothing compares the two, so a fix to one is not a fix to the other. Its callers are
+  `FilterCheckMenu` in both packages and the Vue `data-table/ColumnMenu.vue`, whose React port
+  will be the second caller. **Repair:** a framework-free module in `@noix-dev/brix-core` that
+  both packages import, the owner's decision, like the session monitor's.
+- **A consumer can overwrite a popover trigger's state attributes in Vue and cannot in React.**
+  Per family, a consumer's `aria-expanded`, `aria-controls` or `data-state`:
+  - `ColourPicker`: wins on the Vue trigger (`ColourPicker.vue:291`, `v-bind="triggerAttrs"`),
+    never reaches the React one (pinned, `ColourPicker.test.tsx:206`);
+  - `IconPicker`: the same (`IconPicker.vue:428`; `IconPicker.test.tsx:216`), probed in Vue;
+  - `FilterCheckMenu`: the same (`FilterCheckMenu.vue:403`; `FilterCheckMenu.test.tsx:293`);
+  - `NotificationList`: the same (`NotificationList.vue:200`; `NotificationList.test.tsx:176`),
+    probed in Vue. On this bell a consumer's `type` and `data-slot` win in Vue as well, because
+    the bind comes after them (`NotificationList.vue:198-200`), and are ignored in React
+    (`NotificationList.tsx:227-229`, pinned at `NotificationList.test.tsx:134`);
+  - `TimePicker`: no difference. Both packages hand its attributes to the input, so the three
+    never reach the clock button in either (`TimePicker.vue:406`; `TimePicker.test.tsx:415`).
+
+  **Repair:** reserve the three names in the Vue `PopoverPanel`, the parked finding in
+  `CLAUDE.md`, which is a Vue slice of its own; then the packages agree. Whether a consumer's
+  `type` and `data-slot` on the bell should win is the owner's call, in both packages together.
+
+- **The keyboard inside a panel follows each Vue family, and only one closes on Tab.** The plan
+  assumed Tab and Shift+Tab close every panel and return focus to the trigger. Probed on the Vue
+  families: `FilterCheckMenu` does (`FilterCheckMenu.test.tsx:1094`, `:1103`, and inside a dialog
+  `:1705`); `ColourPicker` loops Tab and Shift+Tab inside the open panel
+  (`ColourPicker.test.tsx:882`); `IconPicker` loops between its two stops (`IconPicker.test.tsx:1078`);
+  `NotificationList` wraps at both ends and stays open (`NotificationList.test.tsx:885`, `:899`);
+  and `TimePicker`'s one stop keeps Tab and Shift+Tab, cancelled, with the panel open
+  (`TimePicker.test.tsx:811`). The React families pin each. The loops come from both engines'
+  focus scope (`loop` in reka's and Radix's popover content), and jsdom moves no focus on Tab, so
+  a loop between two inner stops is not seen moving in any suite or browser here; the close on
+  Tab was checked by hand once on `/filter-menu` in a browser. **Repair:** none in a port; one
+  rule for both packages is the owner's call.
+- **Two Vue docblock sentences are untrue of the Vue code.** `TimePicker.vue:51` says the one
+  tab stop means "Tab leaves the panel"; probed, it does not (the item above).
+  `FilterCheckMenu.vue:350-351` says first focus is "never the reset button"; probed, a panel with
+  no search field and no entry focuses the reset, which the React docblock says
+  (`FilterCheckMenu.tsx:156`). **Repair:** correct both Vue docblocks, a Vue-side edit for the
+  owner.
+- **The Vue cases the slice could not express as written.** `ColourPicker.test.ts:406` asserts
+  that the hex field blurs as Escape dismisses the panel; under React the field leaves with the
+  panel before focus moves, so no blur arrives in jsdom, and `ColourPicker.test.tsx:602` keeps the
+  rest of the case (nothing reported, panel gone, focus on the trigger) without it. The family has
+  no blur handler. `IconPicker.test.ts:12` and `NotificationList.test.ts:10` mock `vue` so a
+  stale `useAttrs()` read shows; React caches no attributes, so the rebind cases
+  (`IconPicker.test.tsx:122`, `NotificationList.test.tsx:123`) are plain rerenders that cannot
+  fail the same way. `FilterCheckMenu.test.ts:676` presses outside with a pointer down only; its
+  React twin (`FilterCheckMenu.test.tsx:950`) needs the click as well, the outside dismissal in
+  ADR 0023. **Repair:** none.
+- **`TimePicker` reports the short form again on blur, in both packages, and once on mount.** A
+  value carrying seconds is reported shortened on mount and whenever the model turns long again
+  (`TimePicker.tsx:273-283`, Vue's immediate watch at `TimePicker.vue:182-190`): long, settled
+  short, then long again is two reports in both (pinned at `TimePicker.test.tsx:234`). With a
+  parent that keeps the long prop, each blur reports it again, because the blur compares the time
+  with the prop (`TimePicker.test.tsx:245`, probed in Vue). The mount report is once under
+  React's `StrictMode` too, as in Vue: a ref holds the pair just reported and a run that reports
+  nothing clears it, so only the second effect run of one mount is skipped (pinned at
+  `TimePicker.test.tsx:223`). **Repair:** a decision whether a correction is reported once per
+  value.
+- **A Vue `IconPicker` group can give a broken group name; the React one cannot.** Vue names a
+  heading by its group (`IconPicker.vue:303`, `${listId}-group-${key}`) and keys the held
+  symbol's group `current` (`:282`). A group whose name holds a space makes `aria-labelledby`
+  (`:507`) name two ids nothing carries, so assistive technology hears an unnamed group, and a
+  consumer group named `current` duplicates the held group's id and key. React names headings by
+  place (`IconPicker.tsx:337`) and prefixes keys (`held`, `g:`, `i:`); the space case is pinned
+  (`IconPicker.test.tsx:460`), and consumer groups named `held` and `current` beside the held
+  symbol's group at `:466`. **Repair:** the same ids and keys in
+  the Vue family, a Vue-side change for the owner.
+- **`FilterCheckMenu`: an entry with empty `values` in both packages, and two keys that can
+  collide in Vue.** An entry that stands for no value reads unchecked, and a press reports the
+  selection unchanged (`FilterCheckMenu.test.tsx:1442`; the Vue `toggle`, `FilterCheckMenu.vue:322`,
+  emits the same). A child whose `key` equals a top-level key, or another group's child's, gives
+  a duplicate key in Vue (`:key="row.key"`, `FilterCheckMenu.vue:464`). React keys a top-level
+  row by `t` and its key, and a child row by `i`, its group's key and its own
+  (`FilterCheckMenu.tsx:534`), so it cannot, and pins that no duplicate-key error is logged
+  (`FilterCheckMenu.test.tsx:740`). And with no `value`, two
+  presses in one task build on the same render, so the second replaces the first (probed;
+  React-only, as the Vue family has no uncontrolled form, and out of reach of human input, where
+  each press is its own task). **Repair:** a decision whether an entry with no values should
+  report at all; the same keys in the Vue family; a functional update for the uncontrolled
+  case.
+- **`NotificationList` ids, in both packages.** An item whose id is `all` gives its mark-read
+  button the `data-testid` of the mark-all button, `notification-read-all`
+  (`NotificationList.tsx:279` and `:330`, Vue `:250` and `:302`). An item id holding whitespace
+  splits the mark button's `aria-describedby` (`NotificationList.tsx:193` and `:332`, Vue `:169`
+  and `:304`): items `1` and `1 ` make the second row's button described by the first row's
+  (probed). Neither is pinned. **Repair:** an id-safe suffix for both, in both packages.
+- **`AutoFillDialog`'s handle type cannot be named from the package.** The `ref` reaches
+  `setTicked` through `AutoFillDialogHandle` (`AutoFillDialog.tsx:12`), which only the component
+  file exports: `parity:check` holds the barrel (`packages/react/src/index.ts:73`) to the Vue
+  index's names, and Vue's `defineExpose` exports no type. The README tells a consumer to type the
+  ref by hand, as the playground does (`apps/playground-react/src/views/AutofillView.tsx:95`).
+  **Repair:** a parity rule for React-only type exports, the owner's decision.
+- **`AutoFillDialog`'s `children`, `headerAction` and `hint` given empty.** `children` and
+  `headerAction` of `null`, `''` or whitespace count as not given (`hasContent`,
+  `AutoFillDialog.tsx:239`, `:276`, `:288`), where Vue counts any passed slot
+  (`AutoFillDialog.vue:155`, `:165`, `:170`), so `headerAction=""` draws no header row in React
+  and an empty one in Vue. `hint=""` hands the dialog no description (`AutoFillDialog.tsx:247`);
+  Vue passes the empty string (`:147`). **Repair:** none needed; the owner decides if one should
+  move.
+- **`AddressField` keeps its own address without `value`, and returns focus itself.** With no
+  `value` the React field holds its own state from `defaultValue` (`AddressField.tsx:165-171`,
+  pinned at `AddressField.test.tsx:325`), the fixed translation; the Vue field defaults
+  `modelValue` to `null` and keeps nothing (`AddressField.vue:107`). On close, `returnFocus`
+  (`AddressField.tsx:274-277`) focuses the edit button and prevents the surface's own return,
+  where the Vue family relies on reka cancelling its own (`AddressField.vue:255`). When `disabled`
+  arrives while the dialog is open (`AddressField.tsx:229`), that button is disabled, so focus
+  falls to `body`, in both packages (probed in Vue; pinned at `AddressField.test.tsx:754`).
+  **Repair:** for the last, focus the field's label or the next focusable element when the button
+  is disabled, in both packages.
+- **A press or a key inside a portalled panel or dialog reaches the family's React ancestors.**
+  React events follow the component tree, not the DOM, so a click or a key inside a panel or
+  dialog the family portals to the end of `body` runs the React handlers of every component
+  above the family, and of the element the family hands a consumer's handlers to, although none
+  of them contains it in the DOM. A Vue family's teleported panel or dialog
+  is outside those elements for native listeners too, so none of this happens there. Two shapes,
+  each pinned once. `AddressField` hands its attributes to its outer element, which is a React
+  ancestor of its dialog: an `onClick` or `onKeyDown` given to the field hears presses and keys
+  inside the dialog, and Enter in a part saves and then reaches the field's `onKeyDown` as well
+  (`AddressField.test.tsx:838`). A wrapper around a popover family hears the panel: a
+  `<div onClick>` around a `FilterCheckMenu` runs on a checkbox press in the open panel
+  (`FilterCheckMenu.test.tsx:716`). Every family that portals through `PopoverPanel`, a dialog
+  surface or a menu shares it, the earlier slices' included; no part stops propagation at the
+  portal. **Repair:** the owner's decision whether the shells should stop React propagation at
+  the portal, which would also cut a consumer off from events it may rely on.
+- **A double press reports twice in `AutoFillDialog` and `AddressField`, in both packages.** Two
+  bare `.click()` calls in one tick on a single-mode entry, on confirm or on Save report twice
+  (pinned in `AutoFillDialog.test.tsx:771`, `:782` and `AddressField.test.tsx:615`, `:632`,
+  `:657`; probed in Vue). Neither keeps a pending flag. **Repair:** as for `ConfirmDialog` above:
+  none for a real press, and a guard is the owner's call.
+- **Not checked in a browser.** No playground page puts a popover family inside a `Dialog`, so
+  the panel above the dialog, a press inside it and Escape's order are pinned in the suites
+  (each family's dialog block) and seen on no real page. Nor is wheel-scrolling a long panel
+  inside an open `Dialog`, where the dialog's scroll lock may take the wheel from a portalled
+  panel outside its content. **Repair:** a page with each popover family in a dialog, checked by
+  hand.
+- **The filter menu's first open state timed out once.** In the browser sweep,
+  `views/FilterMenuView.tsx:135` ("the filter menu open, tail revealed, a group expanded") was
+  reported not opened once, in noix light, `open()` not finishing within `STATE_DEADLINE_MS`
+  (`apps/playground/src/lib/measureContrast.ts:258`, 2000ms), and three reruns were clean. The
+  state opens the panel, then waits on two expansions in turn. Its waits are the Vue page's
+  (`apps/playground/src/lib/dataDrive.ts`, `filterMenuState`): the same steps, the same `until`
+  and its 1000ms per step (`apps/playground/src/lib/mediaDrive.ts`), the same deadline, so the
+  React drive is no less patient. **Repair:** give a state that steps several times more time,
+  in both playgrounds, if it recurs.
 
 ## Recorded elsewhere
 

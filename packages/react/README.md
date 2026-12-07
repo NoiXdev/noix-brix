@@ -260,11 +260,13 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `id` and `readAt` (`null` means unread). `onOpen(id)` is a row being opened and is followed by
   `onRead(id)` when the row was unread; `onReadAll` and `onFilter(key)` report the other two. The
   panel's own state is `open`, `defaultOpen` and `onOpenChange`. The family draws the chips and
-  never filters. `cap` caps the count as `9+`, `loading` shows the loading line, and `label`,
-  `readAllLabel`, `readOneLabel`, `emptyLabel` and `loadingLabel` replace the contract's wording.
+  never filters. With `cap`, an unread count above it reads as `cap+` (there is no cap by
+  default); `loading` shows the loading line, and `label`, `readAllLabel`, `readOneLabel`,
+  `emptyLabel` and `loadingLabel` replace the contract's wording.
   `bell` and `check` draw your own glyphs. Tab inside the panel loops and Escape closes it with
-  focus back on the bell. Attributes and `className` land on the bell button, and a consumer
-  `aria-expanded`, `aria-controls` or `data-state` never reaches it.
+  focus back on the bell. Attributes and `className` land on the bell button, except `type`,
+  `data-slot` and `aria-label`, which are the family's, and a consumer `aria-expanded`,
+  `aria-controls` or `data-state` never reaches it.
 - `AutoFillDialog`: a searchable list of entries in a dialog, behind every "take over" button.
   `entries` are `{ value, label }`; every string (`title`, `hint`, `searchPlaceholder`,
   `cancelLabel`, `alreadyLabel`, `emptyLabel`, `closeLabel`) and `confirmLabel(count)` enter by
@@ -273,17 +275,20 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   the caller closes the dialog, so a refusal in `error` can keep it open. `disabledLabels` (trimmed,
   case-insensitive) show as taken, `limitLeft` caps the ticks, `busy` locks the buttons and refuses
   Escape, a press outside and the X, and `confirmDisabled` is the caller's own reason to wait.
-  Opening empties the search and the ticks. `ref` reaches `setTicked(labels)`. `children` replace
-  the list and the buttons, `headerAction` sits beside the hint, `extra` between the search and the
-  list, and `entry` is a render function of `{ label, value }` drawn beside each ticked entry.
+  Opening empties the search and the ticks. `ref` reaches `setTicked(labels)`; the handle's type
+  is not exported by name, so type the ref as `{ setTicked(labels: string[]): void }`.
+  `children` replace the list and the buttons, `headerAction` sits beside the hint, `extra`
+  between the search and the list, and `entry` is a render function of `{ label, value }` drawn
+  beside each ticked entry.
   `onCloseAutoFocus` is handed to the dialog. Attributes and `className` land on its panel.
 - `AddressField`: a postal address read as lines in a summary box, with one button that opens its
   five parts in a dialog. `value` is a `PostalAddress` or `null`, with `defaultValue` and
-  `onValueChange`; a parent that hands in `undefined` after a value has cleared it. Save reports one
-  address, every part trimmed, or `null` when nothing is left, and reports nothing when the address
-  came out as it went in. Cancel, Escape and a press outside discard the draft. `summary` is the
-  address as you rendered it and wins until a person saves. `error` and `fieldErrors` (keyed by
-  part) show beside the inputs, and under the field while the dialog is shut. `label`, `labels`
+  `onValueChange`; with no `value` the field keeps its own address, and a parent that hands in
+  `undefined` after a value has cleared it. Save reports one address, every part trimmed, or
+  `null` when nothing is left, and reports nothing when the address came out as it went in.
+  Cancel, Escape and a press outside discard the draft. `summary` is the address as you rendered
+  it and wins until a person saves. `fieldErrors` (keyed by part) show beside the inputs and
+  `error` above them, and both under the field while the dialog is shut. `label`, `labels`
   (member by member) and `disabled` shape it, and `editIcon` draws your own glyph. Attributes and
   `className` land on the outer element.
 - `RecordAvatar`: the square that opens a record's page, with its picture or its initials on a

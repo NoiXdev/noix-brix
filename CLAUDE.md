@@ -469,12 +469,20 @@ packages differ here on purpose, and the reservation below is what would make th
 Vue the trigger is rendered `as-child`, and reka's `mergeProps(shell, child)` lets the child win, so an
 `aria-expanded`, `aria-controls` or `data-state` passed into a consuming family lands on the
 trigger in place of the one the popover engine writes — a trigger that says it is collapsed
-while its panel is open. Four shipped families forward a consumer's attributes onto that
-trigger (`ColourPicker`, `TimePicker`, `IconPicker`, `FilterCheckMenu`); verified, and out of
-scope for the slice that found it. The fix belongs in `PopoverPanel` — reserve those three
+while its panel is open. The shipped families that forward a consumer's attributes onto that
+trigger are `ColourPicker`, `IconPicker`, `FilterCheckMenu` and `NotificationList` (each binds
+them with `v-bind` on the button it hands the shell). `TimePicker`, which an earlier revision of
+this sentence named, hands them to its input (`v-bind="inputAttrs"`), so none reaches its clock
+button, the trigger. The fix belongs in `PopoverPanel` — reserve those three
 names, or merge rather than overwrite — and not in a consumer, because a consumer that
-defended itself would leave the next family to find it again. It is a shipped family with four
-in-house callers, so the reservation is a slice of its own.
+defended itself would leave the next family to find it again. It is a shipped family that other
+shipped families call, so the reservation is a slice of its own.
+
+**The React ports of those families do not carry it.** Each hangs its trigger on the React
+shell, which removes the three names, so a consumer's value never reaches the trigger, and each
+family's suite pins that with a hostile value (`TimePicker`'s pins that the three land on its
+input and the clock button keeps its own). A consumer moving from one package to the other sees
+the difference, and it lasts until the Vue reservation lands (`docs/residuals.md`).
 
 Until then the rule is written where a consumer of the **shell** meets it: `PopoverPanel`'s own
 docblock and the usage note on its playground page, both in the shell's own words, with
@@ -1231,14 +1239,22 @@ code:
   the order and the veto. `Tabs` is the one of the seven without it: its consumer handlers land
   on the root, which has no handler of its own, so a press on a tab runs the tab's handler
   first and the root's after it, and nothing the root does can veto the change already asked
-  for. A family that composes those parts (`Dropdown`, `Pagination`, `MorphSelect` and the rest
-  of the composites slice) imports no `radix-ui` itself, which `primitives.test.ts` holds, so the
+  for. A family that composes those parts (`Dropdown`, `Pagination`, `MorphSelect`,
+  `ColourPicker`, `AddressField` and the rest of the composites and popover slices) imports no
+  `radix-ui` itself, which `primitives.test.ts` holds, so the
   "no veto" rule above qualifies there: the one way a veto reaches such a family is through a
   part it hands the consumer's handler to, which then applies its own rule. A `preventDefault()`
   in an `onPointerDown` given to `Dropdown` lands on its `MenuTrigger` and keeps the menu shut
-  (probed, not pinned). And `{...rest}` is spread **before** the component's own state attributes (`role`,
+  (probed, not pinned); one in an `onClick` given to `FilterCheckMenu` or `NotificationList`
+  lands on the `PopoverPanel` trigger and keeps the panel shut (pinned in both suites). A handler
+  also hears more than its Vue twin: React events follow the component tree, so a press or a key
+  inside a portalled panel, dialog or menu reaches the handlers above the family, where a Vue
+  family's teleported content reaches none (ADR 0023, `docs/residuals.md`). And `{...rest}` is spread **before** the component's own state attributes (`role`,
   `type`, `tabIndex`, `aria-expanded`, `aria-controls`, `aria-value*`) and its `data-slot`, so a
-  consumer cannot overwrite them, where a Vue fallthrough can. The library spreads a consumer's
+  consumer cannot overwrite them, where a Vue fallthrough can. That is a slot the family draws: a
+  part that draws none takes a consumer's `data-slot` in both packages, as `IconPicker`'s and
+  `FilterCheckMenu`'s triggers do, while `NotificationList`'s bell draws
+  `notification-list-trigger` and keeps it, with its `type` (a consumer's wins on the Vue bell). The library spreads a consumer's
   props over its own state attributes, and with `asChild` the child's win, so in the seven
   families every part removes the names the library writes on it (`role`, `type`, `tabIndex`,
   `aria-*` state, `data-state`, `data-disabled`, `data-highlighted`, and the root's `dir` on the
@@ -1289,6 +1305,14 @@ code:
   return type `SessionState` is React's alone too, and as a type it is in no runtime list, so
   only the code that imports it holds it. The monitor
   therefore exists twice, once per package (`docs/residuals.md`).
+- **A framework-free Vue helper is restated, not imported.** `packages/react/src/lib/panelFocus.ts`
+  holds the same two functions as `packages/vue/src/lib/panelFocus.ts`, code for code, with a
+  suite of its own (`panelFocus.test.ts`); the React package cannot import the Vue one, and it is
+  not in the barrel. Nothing compares the two, so a fix to one is not a fix to the other
+  (`docs/residuals.md`). The panel keyboard it serves is the Vue family's, not a rule of the
+  shell: `FilterCheckMenu` closes on Tab, `TimePicker` keeps Tab and Shift+Tab, cancelled, on
+  its one stop, and the other popover families loop focus inside the panel, each as its Vue twin
+  does.
 - **A composing family's menu opens on the pointer down.** `Dropdown`, `SplitButton`'s arrow,
   `RowActions`' kebab, `UserMenu`'s avatar and `Pagination`'s size button are `MenuTrigger`s, so
   they open on the pointer down of a primary press, and on Enter, Space and ArrowDown, where the

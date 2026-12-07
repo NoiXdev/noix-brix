@@ -226,7 +226,9 @@ How the behaviour differs from the Vue families, each kept, and how each was est
 ### Inherited by the families that compose them
 
 The composites slice's families (`ConfirmDialog`, the session dialogs, `ToastHost`, `ResultWindow`,
-`Dropdown`, `SplitButton`, `RowActions`, `UserMenu`, `Pagination` and `MorphSelect`) import none
+`Dropdown`, `SplitButton`, `RowActions`, `UserMenu`, `Pagination` and `MorphSelect`) and the
+popover slice's (`ColourPicker`, `TimePicker`, `IconPicker`, `FilterCheckMenu` and
+`NotificationList` on `PopoverPanel`, `AutoFillDialog` and `AddressField` on `Dialog`) import none
 of the library: `src/primitives.test.ts` holds that, and its list of seven directories was not
 extended. What a consumer of one of them sees differently from the Vue twin is what a part
 underneath does, and these are the places it shows:
@@ -235,7 +237,26 @@ underneath does, and these are the places it shows:
   `SplitButton`'s arrow, `RowActions`' kebab, `UserMenu`'s avatar and `Pagination`'s size button.
 - **A consumer handler a family hands on to a part meets the part's veto.** A `preventDefault()`
   in an `onPointerDown` given to `Dropdown` lands on its `MenuTrigger` and keeps the menu shut
-  (probed, not pinned).
+  (probed, not pinned). One in an `onClick` given to `FilterCheckMenu` or `NotificationList` lands
+  on the `PopoverPanel` trigger and keeps the panel shut (pinned in both suites); reka's
+  `PopoverTrigger` toggles on the click whatever the consumer's handler did (read in its source,
+  not probed).
+- **A popover family's trigger keeps the shell's state attributes**, difference 1 above. A
+  consumer's `aria-expanded`, `aria-controls` or `data-state` given to `ColourPicker`,
+  `IconPicker`, `FilterCheckMenu` or `NotificationList` never reaches the trigger, where the Vue
+  family lets it win (pinned in each suite). `TimePicker` hands its attributes to its input in both
+  packages, so the difference does not reach its clock button.
+- **A popover panel and the two form dialogs close on the click that completes an outside
+  press**, the outside dismissal above; the suites of `ColourPicker`, `FilterCheckMenu`,
+  `NotificationList` and the two dialogs drive a pointer down and a click. The `TimePicker` and
+  `IconPicker` suites drive no outside press.
+- **A press or a key inside a portalled panel or dialog reaches the family's React
+  ancestors.** React events follow the component tree, so a wrapper's handler, and a handler
+  given to `AddressField` (which lands on its outer element), runs for presses and keys inside
+  the portalled panel or dialog, which is not inside that element in the DOM; a Vue family's
+  teleported panel reaches neither. No part stops propagation at the portal; whether the shells
+  should is open (`docs/residuals.md`). Pinned in the `AddressField` and `FilterCheckMenu`
+  suites.
 - **A menu row's `tabindex` roves**: the focused row is `0` and the others `-1`, where reka
   writes `-1` on every row (pinned in the `SplitButton` and `RowActions` suites). Tab is held
   inside the panel in both.
