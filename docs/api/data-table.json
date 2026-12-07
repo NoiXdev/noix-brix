@@ -157,7 +157,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "When true, a click on a row's data cells emits `rowActivate` and rows show a pointer cursor; what that means — opening the record, expanding the row — is the caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form fields), on the trailing actions cell and inside an expanded panel keep their own behaviour.",
+            "description": "When true, a click on a row's data cells emits `rowActivate` and rows show a pointer cursor; what that means — opening the record, expanding the row — is the caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form fields), on the trailing actions cell and inside an expanded panel keep their own behaviour. A press that ends a text selection inside the row does not activate it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -792,7 +792,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "When true, a click on a row's data cells calls `onRowActivate` and rows show a pointer cursor; what that means — opening the record, expanding the row — is the caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form fields), on the trailing actions cell and inside an expanded panel keep their own behaviour.",
+            "description": "When true, a click on a row's data cells calls `onRowActivate` and rows show a pointer cursor; what that means — opening the record, expanding the row — is the caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form fields), on the trailing actions cell and inside an expanded panel keep their own behaviour. A press that ends a text selection inside the row does not activate it.",
             "kind": "prop",
             "source": "brix"
           },

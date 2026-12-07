@@ -1353,13 +1353,13 @@ something still to decide or to do. **Probed** means what it means in the subsec
   whose rows share a key. The React table draws such rows as two rows on purpose and its suite pins
   that, so the shared id is what is left. **Repair:** an id scoped to the table or tagged with the
   key's type, in both packages; it changes what a consumer's test can select, so the owner decides.
-- **A press that ends a text selection activates a row, in both packages.** `isRowActivationTarget`
-  (`packages/core/src/dataTable/rowActivation.ts:24-31`) reads
-  the press's target and nothing else, so selecting text in a plain cell of an activatable row
-  and letting go reports `onRowActivate`. The slice's review focus expected no activation; the
-  React family follows the Vue one (probed on the Vue family) and pins it
-  (`DataTable.test.tsx:1019`). **Repair:** the owner decides; if a selection should not activate,
-  a check for a non-collapsed selection inside the row, in the shared module, in both packages.
+- **A press that ends a text selection does not activate a row, in both packages.**
+  `isRowActivationTarget` (`packages/core/src/dataTable/rowActivation.ts`) is false while the
+  document holds a selection that is not collapsed and reaches into the row, so selecting text in
+  a plain cell and letting go reports no `onRowActivate`. The row is the event's `currentTarget`;
+  the React table reads the native event, whose `currentTarget` is React's root container, so it
+  passes the row as the second argument. A selection that starts inside a row and ends outside it
+  counts as inside, and a selection held by a control the page draws elsewhere does not matter.
 - **The React data table cancels Escape from a listener on `window` while rows are expanded.**
   Not a difference from the Vue family, which keeps a `Dialog` open on the first Escape too, but a
   mechanism a consumer should know of. The React `Dialog` answers Escape from a capture-phase

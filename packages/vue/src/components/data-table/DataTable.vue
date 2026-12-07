@@ -110,6 +110,7 @@ const props = withDefaults(
         // caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form
         // fields), on the trailing actions cell and inside an expanded panel keep their own
         // behaviour.
+        // A press that ends a text selection inside the row does not activate it.
         rowActivatable?: boolean;
         // Row keys whose `expanded` slot is rendered. Owned by the caller, like
         // `visibleKeys`: the table asks for a change and renders what it is given back.

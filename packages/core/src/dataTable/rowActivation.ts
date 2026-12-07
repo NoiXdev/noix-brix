@@ -18,15 +18,40 @@
  * meant for the box, and opening the record instead would take the user somewhere they did not
  * ask to go while leaving the row unpicked. A hand-built table writes it on its own box cell.
  *
- * It does not look at the row, so a panel drawn under a row (which is a row of its own) keeps its
- * clicks by not carrying the handler at all.
+ * A press that ends a text selection does not activate the row either: it is false while the
+ * document holds a selection that is not collapsed and reaches into the row, so dragging across
+ * the text of a cell and letting go leaves the row closed. A selection inside another row, or a
+ * caret with nothing selected, does not count. The row is the second argument, and when it is left
+ * out it is the event's `currentTarget`, which is the row when the function is called from the
+ * row's own handler. A native event taken from a React handler reports React's root as its current
+ * target, so a React caller passes the row, or any selection in the page would block the press.
+ * When there is no row to compare with, the selection is not looked at.
+ *
+ * Beyond that the row is not inspected, so a panel drawn under a row (which is a row of its own)
+ * keeps its clicks by not carrying the handler at all.
  */
-export function isRowActivationTarget(event: Event): boolean {
+export function isRowActivationTarget(event: Event, row?: Node): boolean {
     const target = event.target;
-    return (
-        target instanceof Element &&
-        target.closest('a, button, input, select, textarea, label, [role="menuitem"]') === null &&
-        target.closest('[data-actions-cell]') === null &&
-        target.closest('[data-selection-cell]') === null
-    );
+    if (
+        !(target instanceof Element) ||
+        target.closest('a, button, input, select, textarea, label, [role="menuitem"]') !== null ||
+        target.closest('[data-actions-cell]') !== null ||
+        target.closest('[data-selection-cell]') !== null
+    ) {
+        return false;
+    }
+    const scope = row ?? event.currentTarget;
+    if (!(scope instanceof Node)) {
+        return true;
+    }
+    const selection = target.ownerDocument.defaultView?.getSelection() ?? null;
+    if (selection === null || selection.isCollapsed) {
+        return true;
+    }
+    for (let index = 0; index < selection.rangeCount; index += 1) {
+        if (selection.getRangeAt(index).intersectsNode(scope)) {
+            return false;
+        }
+    }
+    return true;
 }

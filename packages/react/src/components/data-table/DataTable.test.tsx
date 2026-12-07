@@ -14,6 +14,7 @@ installDomShims();
 
 afterEach(() => {
     cleanup();
+    window.getSelection()?.removeAllRanges();
     document.body.replaceChildren();
 });
 
@@ -1013,18 +1014,18 @@ describe('DataTable', () => {
             },
         );
 
-        // The Vue family reads the press's target only, and so does this one: a press that ends a
-        // text selection inside a plain cell is a press on that cell (probed on the Vue family).
-        it('reads a press that ends a text selection as a press on its cell, as the Vue family does', () => {
+        it('does not activate a row from a press that ends a text selection inside it', () => {
             const view = mountTable({ rowActivatable: true });
             const cell = get(view, '[data-testid="name-cell"]');
             window.getSelection()!.selectAllChildren(cell);
             expect(window.getSelection()!.toString()).toBe('Ada');
 
             fireEvent.click(cell);
+            expect(view.onRowActivate).not.toHaveBeenCalled();
 
-            expect(view.onRowActivate.mock.calls).toEqual([[rows[0]]]);
             window.getSelection()!.removeAllRanges();
+            fireEvent.click(cell);
+            expect(view.onRowActivate.mock.calls).toEqual([[rows[0]]]);
         });
 
         it('carries no keyboard activation and puts no row in the tab order', () => {

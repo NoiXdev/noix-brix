@@ -169,7 +169,8 @@ describe('ExpandCaret and isRowActivationTarget, in a row built by hand', () => 
                     <TableRow
                         data-testid="row"
                         onClick={(event) => {
-                            if (isRowActivationTarget(event.nativeEvent)) onActivate();
+                            if (isRowActivationTarget(event.nativeEvent, event.currentTarget))
+                                onActivate();
                         }}
                     >
                         <TableCell data-testid="box-cell" data-selection-cell="" />
@@ -200,6 +201,26 @@ describe('ExpandCaret and isRowActivationTarget, in a row built by hand', () => 
         expect(onActivate).toHaveBeenCalledTimes(1);
         fireEvent.click(at('in-actions'));
         expect(onActivate).toHaveBeenCalledTimes(1);
+    });
+
+    // Fails if: the row is left out of the call, so a selection elsewhere in React's root container
+    // blocks a press.
+    it('still activates the row when text is selected outside the table', () => {
+        const onActivate = vi.fn();
+        build(onActivate, () => {});
+        const outside = document.createElement('p');
+        outside.textContent = 'elsewhere';
+        // Inside React's root container, beside the table: the container is what a native event
+        // reports as its current target during dispatch.
+        document.querySelector('table')!.parentElement!.appendChild(outside);
+        try {
+            window.getSelection()!.selectAllChildren(outside);
+            fireEvent.click(at('plain'));
+            expect(onActivate).toHaveBeenCalledTimes(1);
+        } finally {
+            window.getSelection()!.removeAllRanges();
+            outside.remove();
+        }
     });
 
     // Fails if: the selection cell stops being excluded.

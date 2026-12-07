@@ -369,7 +369,8 @@ export function DataTableView() {
     }
 
     function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
-        if (isRowActivationTarget(event.nativeEvent)) setBuiltOpened(`row ${job.id}`);
+        if (isRowActivationTarget(event.nativeEvent, event.currentTarget))
+            setBuiltOpened(`row ${job.id}`);
     }
 
     return (
@@ -790,7 +791,7 @@ export function DataTableView() {
                       `tableExpandGroup` or `tableCollapseGroup`, read through `useUiLabels`."
                     >
                         <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
-                            <code>{`<TableRow onClick={(e) => isRowActivationTarget(e.nativeEvent) && open(job)}>
+                            <code>{`<TableRow onClick={(e) => isRowActivationTarget(e.nativeEvent, e.currentTarget) && open(job)}>
   <TableCell>{job.id}</TableCell>
   <TableCell data-actions-cell="" className={\`\${PINNED_CELL} \${PINNED_CELL_HOVER_WASH}\`}>…</TableCell>
 </TableRow>

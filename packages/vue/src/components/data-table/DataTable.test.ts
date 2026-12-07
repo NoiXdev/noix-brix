@@ -11,6 +11,7 @@ const mounted: VueWrapper[] = [];
 
 afterEach(() => {
     mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    window.getSelection()?.removeAllRanges();
     document.body.innerHTML = '';
 });
 
@@ -721,6 +722,19 @@ describe('DataTable', () => {
         it('emits rowActivate with the row when a data cell is clicked', async () => {
             const wrapper = mountTable({ rowActivatable: true });
             await wrapper.get('[data-testid="name-cell"]').trigger('click');
+            expect(wrapper.emitted('rowActivate')).toEqual([[rows[0]]]);
+        });
+
+        it('does not emit when the press ends a text selection inside the row', async () => {
+            const wrapper = mountTable({ rowActivatable: true });
+            const cell = wrapper.get('[data-testid="name-cell"]');
+            window.getSelection()!.selectAllChildren(cell.element);
+            expect(window.getSelection()!.toString()).toBe('Ada');
+            await cell.trigger('click');
+            expect(wrapper.emitted('rowActivate')).toBeUndefined();
+
+            window.getSelection()!.removeAllRanges();
+            await cell.trigger('click');
             expect(wrapper.emitted('rowActivate')).toEqual([[rows[0]]]);
         });
 

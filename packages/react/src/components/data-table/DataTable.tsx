@@ -67,6 +67,7 @@ export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     // caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form
     // fields), on the trailing actions cell and inside an expanded panel keep their own
     // behaviour.
+    // A press that ends a text selection inside the row does not activate it.
     rowActivatable?: boolean;
     /** A press on a row's data cells, with that row; only when `rowActivatable` is set. */
     onRowActivate?: (row: T) => void;
@@ -450,7 +451,7 @@ export function DataTable<T>({
     // button + its menu items, form fields) and the trailing actions cell keep their own
     // click, so only a click on the plain cells activates the row.
     function onRowClick(event: MouseEvent<HTMLTableRowElement>, row: T): void {
-        if (rowActivatable && isRowActivationTarget(event.nativeEvent)) {
+        if (rowActivatable && isRowActivationTarget(event.nativeEvent, event.currentTarget)) {
             onRowActivate?.(row);
         }
     }
