@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
@@ -72,9 +72,9 @@ function seeded(options: Entry[], model: Related | null, initial: Entry | undefi
  * wipe the type just picked. `data-testid="morph-type"` is the family's own and is written
  * after the consumer's props.
  *
- * Differences from the Vue family, which come from the parts it is built on (ADR 0023): choosing
- * the type that is already chosen reports nothing and does not search again, where the Vue
- * select reports it.
+ * Choosing the type that is already chosen reports nothing and does not search again. A search
+ * answer is used only while it is the latest request, so a type changed during an earlier search
+ * never shows that search's entries, and an answer arriving after unmount writes nothing.
  */
 export function MorphSelect({
     value,
@@ -124,16 +124,29 @@ export function MorphSelect({
         setOptions(seeded(options, current, initialOption));
     }
 
+    // The number of the latest search: an answer is used only while it is still the latest, and
+    // the cleanup makes every answer in flight stale once the component is gone.
+    const latestSearch = useRef(0);
+    useEffect(
+        () => () => {
+            latestSearch.current += 1;
+        },
+        [],
+    );
+
     async function fetchOptions(q: string): Promise<void> {
+        const mine = ++latestSearch.current;
         if (!type) {
             setOptions([]);
+            setLoading(false);
             return;
         }
         setLoading(true);
         try {
-            setOptions(await search(type, q));
+            const answer = await search(type, q);
+            if (mine === latestSearch.current) setOptions(answer);
         } finally {
-            setLoading(false);
+            if (mine === latestSearch.current) setLoading(false);
         }
     }
 
@@ -141,17 +154,20 @@ export function MorphSelect({
         setType(next);
         setEntityId(null);
         setModel(null);
+        const mine = ++latestSearch.current;
         if (!next) {
             setOptions([]);
+            setLoading(false);
             return;
         }
         // The list is the new type's, so it is fetched for `next`, which the closure above has
         // not seen yet.
         setLoading(true);
         try {
-            setOptions(await search(next, ''));
+            const answer = await search(next, '');
+            if (mine === latestSearch.current) setOptions(answer);
         } finally {
-            setLoading(false);
+            if (mine === latestSearch.current) setLoading(false);
         }
     }
 

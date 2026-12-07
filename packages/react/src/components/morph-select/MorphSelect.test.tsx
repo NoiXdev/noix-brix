@@ -459,7 +459,7 @@ describe('MorphSelect', () => {
         });
 
         // The select engine reports no change for the value it already holds, so re-choosing the
-        // chosen type is no type change here; the Vue select reports it (see the docblock).
+        // chosen type is no type change here, and the Vue family now does the same.
         it('reports nothing and does not search again when the chosen type is chosen again', async () => {
             const search = vi.fn().mockResolvedValue([{ id: 7, label: 'Marta Lindqvist' }]);
             const changes = vi.fn();
@@ -475,11 +475,9 @@ describe('MorphSelect', () => {
             expect(typeTrigger().textContent).toContain('Customer');
         });
 
-        // What happens today, as in the Vue family: no guard against a stale answer. A search for
-        // the first type that answers after the second type's search lands last, so the entry
-        // list is the first type's while the second type is chosen, and an entry picked from it
-        // is reported under the second type.
-        it('lets a search that answers late overwrite the list of a type chosen after it', async () => {
+        // A search answer that is no longer the latest request is dropped: a search for the first
+        // type that answers after the second type's search must not replace the second type's list.
+        it('drops a search that answers late for a type chosen before the latest one', async () => {
             let answerCustomers: (entries: { id: number; label: string }[]) => void = () => {};
             const search = vi.fn((type: string) =>
                 type === 'customer'
@@ -501,7 +499,89 @@ describe('MorphSelect', () => {
             expect(typeTrigger().textContent).toContain('Repair job');
             fireEvent.keyDown(entry(), { key: 'ArrowDown' });
             fireEvent.keyDown(entry(), { key: 'Enter' });
-            expect(changes).toHaveBeenLastCalledWith({ type: 'job', id: 7 });
+            expect(changes).toHaveBeenLastCalledWith({ type: 'job', id: 42 });
+        });
+
+        it('keeps the entry loading while only a stale answer has arrived', async () => {
+            let answerCustomers: (entries: { id: number; label: string }[]) => void = () => {};
+            let answerJobs: (entries: { id: number; label: string }[]) => void = () => {};
+            const search = vi.fn(
+                (type: string) =>
+                    new Promise<{ id: number; label: string }[]>((resolve) => {
+                        if (type === 'customer') answerCustomers = resolve;
+                        else answerJobs = resolve;
+                    }),
+            );
+            render(<Bound search={search} />);
+            await chooseType('Customer');
+            await chooseType('Repair job');
+
+            await act(async () => {
+                answerCustomers([{ id: 7, label: 'Marta Lindqvist' }]);
+            });
+            await settle();
+            fireEvent.keyDown(entry(), { key: 'ArrowDown' });
+            expect(document.body.textContent).toContain('Loading…');
+
+            await act(async () => {
+                answerJobs([{ id: 42, label: 'W-1042 rear brake service' }]);
+            });
+            await settle();
+            expect(document.body.textContent).not.toContain('Loading…');
+        });
+
+        it('writes no state and opens no list when an answer arrives after unmount', async () => {
+            let answer: (entries: { id: number; label: string }[]) => void = () => {};
+            const search = vi.fn(
+                () =>
+                    new Promise<{ id: number; label: string }[]>((resolve) => {
+                        answer = resolve;
+                    }),
+            );
+            const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+            try {
+                const { unmount } = render(<Bound search={search} />);
+                await chooseType('Customer');
+                unmount();
+
+                await act(async () => {
+                    answer([{ id: 7, label: 'Marta Lindqvist' }]);
+                });
+                await settle();
+
+                expect(document.body.querySelector('[role="listbox"]')).toBeNull();
+                expect(logged).not.toHaveBeenCalled();
+            } finally {
+                logged.mockRestore();
+            }
+        });
+
+        it('does not reopen a list that was closed while its answer was pending', async () => {
+            let answer: (entries: { id: number; label: string }[]) => void = () => {};
+            const search = vi
+                .fn()
+                .mockResolvedValueOnce([])
+                .mockImplementationOnce(
+                    () =>
+                        new Promise<{ id: number; label: string }[]>((resolve) => {
+                            answer = resolve;
+                        }),
+                );
+            render(<Bound search={search} />);
+            await chooseType('Customer');
+
+            fireEvent.change(entry(), { target: { value: 'mar' } });
+            await act(() => new Promise<void>((resolve) => setTimeout(resolve, 300)));
+            expect(search).toHaveBeenLastCalledWith('customer', 'mar');
+            fireEvent.keyDown(entry(), { key: 'Escape' });
+            expect(document.body.querySelector('[role="listbox"]')).toBeNull();
+
+            await act(async () => {
+                answer([{ id: 7, label: 'Marta Lindqvist' }]);
+            });
+            await settle();
+
+            expect(document.body.querySelector('[role="listbox"]')).toBeNull();
         });
 
         it('offers no entries before a type is chosen', async () => {
