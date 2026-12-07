@@ -386,6 +386,135 @@ a single red among them as a known hazard and rerun, and record the case if one 
 **Repair:** for the first, wait on a highlighted mark. For the second, and for the cases above,
 catch each under a repeated run before guessing.
 
+### What the component API data leaves open
+
+`scripts/component-api.mjs` writes `docs/api/<family>.json`, `pnpm api:check` holds those files
+to the source, and the component reference at docs.noix.dev renders copies of them. Everything
+below was re-read against the tree on 2026-12-07; the generator's own header comment says the
+same things about its reading rules, and this entry is for what that reading cannot do.
+
+**The engine-default lookup.** The data records an engine prop's default by reading the engine's
+compiled components in its `dist` (`engineDefault` and `chainDefault`).
+
+- **The walk descends by prop name, not by what the parent passes on.** `chainDefault` goes into
+  every component the current one imports that declares a prop of the same name, and the nearest
+  declared default wins; it cannot tell a child the parent forwards the prop to from one it does
+  not. Two entries show how that plays out, read in `reka-ui`'s compiled `dist`.
+  `SelectContent.loop` is `false` in the data and is wrong in kind: the engine's
+  `SelectContentImpl` declares `loop` with no default, uses it only for the typeahead wrap and
+  omits it from what it passes on, and the `false` is the default of the focus scope it imports,
+  an unrelated prop (the runtime value is `undefined`, which is falsy too). `MenuContent.loop` is
+  also `false`, but there the value is read from where it really comes from: `MenuContentImpl`
+  hands its own `loop` to its roving-focus child, whose default is `false`, and its focus scope
+  gets none. So the data is right for both today, and for Select by coincidence. If an engine
+  release gave the focus scope a different default, `SelectContent.loop` would change with no
+  warning and be wrong. **Repair:** descend only into a child the parent passes the prop to, and
+  a prop that is not passed on records `null`; that keeps Menu's value and nulls Select's. Do not
+  stop the walk at a component that declares the prop without a default: that would null Menu's
+  correct value as well. Pin it with a suite case in which an unforwarded child's default is
+  `true`. Worth doing before the next upgrade of `reka-ui`.
+- **A React engine prop never gets an engine default.** `engineDefault` is reached only for a
+  Vue prop that is not brix's own; the React reader takes a default from the destructuring
+  default of the component's own parameter and from nothing else. Every React prop whose
+  `source` is `radix-ui` therefore has a default only where brix's own parameter writes one
+  (today only on `MenuContent` and `SelectContent`); the rest are `null`, which means "not
+  recorded", not "none".
+- **Vue engine prop types are the checker's printed type**, not the declared one (a union
+  expanded, a library alias resolved), because the engine's declaration is not brix's source.
+  A React engine prop keeps its declared text when that is one line, at most 80 characters,
+  free of the bivariance wrapper and of indexed access.
+- **An engine prop has no description, on purpose.** Its library's wording is not this package's
+  to print, and an empty description of a non-brix prop is not counted as missing.
+
+**The events.**
+
+- **Any bare package import counts as an engine for an emits type.** `importedPackage` returns
+  the package of a `defineEmits<X>()` type argument whenever `X` is imported from anything that
+  is not a relative path. An emits type imported from one of this workspace's own packages
+  (`@noix-dev/brix-core`) would mark that component's events as an engine's and blank their
+  descriptions, and the empty-description report would stop counting them. Nothing does that
+  today and no suite case covers it. **Repair:** an allowlist of the engine packages that
+  already set a prop's `source`, or a refusal of the workspace scope.
+- **A `defineModel` event reuses the model's sentence.** The `update:<model>` event takes the
+  docblock of its `defineModel` statement as its own description, so the event reads as the
+  prop does (for example "Whether the panel is open, as `v-model:open`."), where a hand-written
+  event sentence would say what is emitted and when. **Repair:** a second docblock tag for the
+  event, which no source has needed yet.
+
+**`domTarget` is `null` for every component.** The element that takes fallthrough attributes is
+read from a `@domTarget <element>` tag in a component's docblock, and no component carries the
+tag, so the reference never says where `class` or `id` land. Deriving it from the template or
+the render function was not attempted. **Repair:** the tag on each component, or a derivation
+from the root element, which differs per package.
+
+**Exports that belong to no family file are not in the reference.** The generator documents a
+name only when it resolves to a file under `src/components/<family>/`. What the barrels export
+from outside that tree has no family and so no entry:
+
+- the label provider and its hook (`provideUiLabels` and `useUiLabels` in Vue,
+  `UiLabelsProvider` and `useUiLabels` in React), from `labels`;
+- `useToasts`, from `toasts`;
+- the update check (`createUpdateCheck`, `UPDATE_POLL_MS` and the types `UpdateCheck` and `UpdateCheckOptions`), from
+  `lib/updateCheck`, although the `update-notice` page names `createUpdateCheck` in prose;
+- the session monitor (`createSessionMonitor`, the format functions, the timing constants, and
+  the types; in React also `useSessionMonitor` and `SessionState`), from `lib/sessionMonitor` or
+  `sessionMonitor`, although the `session` page documents the two components that take one;
+- `cn`, from `lib/cn`.
+
+In addition, a value export of a family that is not a component (a `cva` recipe, a constant, a
+helper function such as `nextSort`) is not in schema 1, and a type is listed by name only. The
+consumer reference for all of these is `docs/usage.md`. **Repair:** a second kind of entry in
+the schema, `functions` and `constants`, with a family of their own for each of the modules above;
+a schema change with an owner on the docs side too.
+
+**Usage examples are the second wave.** The reference has tables only: props, events, slots,
+models, exposed members, imports and peers. A page has no example, and no source carries one to
+generate it from. **Repair:** an example per family, kept in the family's directory next to its
+suite so that a suite can compile it, written in the demo world.
+
+**The sync into the docs repository is a manual step.** `npm run brix:sync` in noix-docs copies
+the files, and `npm run brix:sync -- --check` says whether the copy is current. Nothing in this
+repository's CI runs either, and `pnpm api:check` here compares the data with the source, not
+with the docs repository. A change to a component's API that regenerates `docs/api/` therefore
+leaves the published reference behind until someone runs the sync there. The rule in
+`CLAUDE.md`, "House rules", puts that step in the same slice. **Repair:** a workflow in noix-docs
+that checks out this repository at its default branch and runs the check, which needs a token
+for the cross-repository read; that is a decision with the owner.
+
+**Going live depends on the docs being there first.** Each family page of both playgrounds links
+to `https://docs.noix.dev/brix/components/<family>/` (unless `VITE_DOCS_URL` names another
+address) as soon as the family has a file in `docs/api/`, and nothing checks that the page at
+that address exists. So a playground image that carries the links is only correct once the
+reference is live: released before the docs repository has been synced, merged and deployed,
+every link it carries answers 404. The same holds one family at a time afterwards: a new
+family's link answers 404 until the docs repository has been synced and deployed with it. The
+reverse order has a cost of its own, since docs synced and deployed ahead of a release describe
+props that no published package has yet. Which repository goes live first, and whether the sync
+follows the change or the release, is the owner's decision; until it is made, the docs go live
+first. **Repair:** the decision, written into this entry and into the House rule in `CLAUDE.md`.
+
+**Two findings made while writing the descriptions, not defects of the data.** Both are the
+owner's to decide.
+
+- **A multiple `AutoFillDialog` keeps its checkboxes changeable while `busy`.** `busy`
+  disables Confirm and Cancel and refuses a request to close, and in the single mode it disables
+  the entries too, but `isOff` does not read it, so the multiple mode's checkboxes still toggle
+  (`AutoFillDialog.vue` and `AutoFillDialog.tsx`). The prop's description says what it does now.
+  **Repair:** `|| props.busy` in the checkbox's `disabled`, which changes shipped behaviour.
+- **`UntilDatePicker`'s component docblock names its open-end state by its English wording.**
+  It says the field shows "Today", where what it draws is the `dateToday` label from the
+  contract, which a catalogue can word otherwise. The `openEnd` prop's description was corrected
+  to name the label; the docblock paragraph, which is the component's description in the data,
+  was not. **Repair:** the same wording in that paragraph.
+
+**Two parked test minors in the playground "Docs" link suites.** In the Vue playground's
+`apps/playground/src/components/FamilyPage.test.ts` the mock for the docs address sits between an
+existing docblock and the mock that docblock describes, so the docblock reads as belonging to
+the new one; the new mock belongs above it. And the "beside the title" assertions in both
+playgrounds' `FamilyPage` suites check only that the link and the heading share a parent, so
+moving the link below the lead paragraph would not fail them. **Repair:** move the mock, and
+assert that the link is the heading's next sibling.
+
 ## The React slice
 
 Left open by the first six React slices (`85b84ca..d83895e`, then `fdb300b..786022c`, the form

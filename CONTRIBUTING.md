@@ -45,6 +45,7 @@ pnpm scrub:check       # words that must not appear in this repository
 pnpm components:check  # every component has a test
 pnpm numbers:check     # figures in prose, re-derived from the source they describe
 pnpm facts:check       # the playground's generated facts bar, against the source
+pnpm api:check         # docs/api/, the component API data, against the source
 pnpm records:check     # the design records: token copies identical, no unkeyed attribute write
 pnpm theme:check       # every theme against the contract, both modes, contrast included
 pnpm proof             # packs the packages and builds a consuming app from the tarballs
@@ -73,6 +74,13 @@ matter more here than the count:
 - **Measure what is rendered.** What a CSS class is _for_ does not decide what the cascade
   draws. Any claim about contrast or visibility gets a number, measured over the pair's own
   ground, in every theme and mode.
+
+## The component reference
+
+A change to a component's public API or to its doc comments regenerates `docs/api/` in the
+same commit (`pnpm api`; `pnpm api:check` fails on a stale file). The maintainers then run
+`npm run brix:sync` in the `noix-docs` repository so the reference at docs.noix.dev follows,
+and that reference goes live before a playground release, whose family pages link to it.
 
 ## Adding a theme
 

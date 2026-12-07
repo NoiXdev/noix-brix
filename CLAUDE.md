@@ -1407,6 +1407,14 @@ code:
   figure, and a claim that **matches nothing** fails exactly as loudly as a wrong number. When
   a sentence legitimately moves, move its pattern with it — never delete the entry, which
   would leave a number reading as guarded while nothing guards it.
+- **A change to a component's public API or its doc comments regenerates the API data in the same
+  commit.** `pnpm api` writes `docs/api/<family>.json`, and `pnpm api:check` fails on a file that
+  differs from the source. A new family gets its "Docs" link on both playgrounds' family pages by
+  having a JSON file, with nothing to add by hand. The slice that changes the data also runs
+  `npm run brix:sync` in `noix-docs` and commits the result there, with a difference note on the
+  page where the two packages behave differently; nothing in CI notices docs that are behind
+  (`docs/residuals.md`). Those docs go live before a playground image that carries the link is
+  released, or the link answers 404 until they do.
 - **Density is a user preference, never a theme property.** A theme says what the
   application looks like; density says how much of it fits on a screen. No theme file
   touches `data-brix-table-density` or `data-brix-page-density`.

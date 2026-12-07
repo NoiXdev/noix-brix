@@ -4,20 +4,20 @@ A small design system for Vue 3 and Tailwind CSS 4 applications: a CSS token pac
 framework-free TypeScript package, and a Vue component package. You import one stylesheet,
 pick a theme, and build screens on the same tokens everywhere.
 
-- **Documentation** — [docs.noix.dev/brix](https://docs.noix.dev/brix). For a reader who is
-  already in the code, [`docs/usage.md`](docs/usage.md) covers the same ground without
-  leaving the repository.
-- **Component reference** — [brix.noix.dev](https://brix.noix.dev). The playground renders
-  every component in every theme, mode and density. It is served from the release's image by
-  the stack in [`deploy/`](deploy/); to run it yourself, see
-  [`CONTRIBUTING.md`](CONTRIBUTING.md). The image holds the Vue playground under `/vue/` and
-  the React reference under `/react/`, with a page at the root to choose one, and a switch in
+- **Documentation** — [docs.noix.dev/brix](https://docs.noix.dev/brix), including the component
+  reference: the props, events and slots of every family, for Vue and React, generated from the
+  source. For a reader who is already in the code, [`docs/usage.md`](docs/usage.md) covers the
+  same ground without leaving the repository.
+- **Playground** — [brix.noix.dev](https://brix.noix.dev). It renders every component in every
+  theme, mode and density. It is served from the release's image by the stack in
+  [`deploy/`](deploy/); to run it yourself, see [`CONTRIBUTING.md`](CONTRIBUTING.md). The image
+  holds the Vue playground under `/vue/` and the React reference under `/react/`, with a page at the root to choose one, and a switch in
   each top bar that opens the same page in the other. A theme and mode chosen in one are the
   theme and mode in the other. Locally the two stay on ports 5179 and 5180; the switch works
   across them, but each port has its own storage, so the appearance is not carried. The
   addresses are build settings: Vite's `--base` and `VITE_PEER_URL`, `VITE_VUE_URL` and
   `VITE_REACT_URL`; unset, they derive from the hostname and the other dev port. Each family
-  page links to its page in the component reference at docs.noix.dev; `VITE_DOCS_URL` moves it.
+  page links to its page in the component reference; `VITE_DOCS_URL` moves it.
 
 | Package                 | What it is                                                                                                           |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
