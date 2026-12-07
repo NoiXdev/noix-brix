@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — progress in toasts and in the confirm dialog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<style>
+/* ---------------------------------------------------------------------------
+   Toast progress mockup only. Every colour is a role and everything sits on --popover.
+   The record fixes the shape: the shipped toast and dialog take their classes from the
+   families. Under prefers-reduced-motion the countdown bar is not drawn and an
+   indeterminate bar stands still; a measured bar is drawn.
+   --------------------------------------------------------------------------- */
+main>h1{font-size:var(--t-xl)}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:70ch}
+.stage{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:var(--s5) var(--s5);padding:var(--s5);border-radius:var(--radius);background:var(--muted)}
+figure{margin:0;display:grid;gap:var(--s2);align-content:start;justify-items:start}
+figcaption{font-size:var(--t-xs);color:var(--muted-foreground)}
+
+.toast{position:relative;overflow:hidden;display:flex;gap:10px;width:330px;max-width:100%;padding:10px 12px;border:1px solid var(--border);border-left:4px solid var(--success);border-radius:12px;background:var(--popover);color:var(--popover-foreground);font-size:12.5px;line-height:1.4;box-shadow:0 25px 50px -12px color-mix(in oklab,var(--foreground) 25%,transparent)}
+.toast.task{border-left-color:var(--primary)}
+.toast.error{border-left-color:var(--destructive)}
+.toast .body{min-width:0;flex:1}
+.toast .body b{display:block;font-weight:600}
+.toast .msg{display:block;font-size:12px;color:var(--muted-foreground)}
+.toast .pc{font-variant-numeric:tabular-nums;font-weight:600}
+.badge{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;font-size:12px;font-weight:800}
+.b-success{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+.b-task{background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary-on-wash)}
+.b-error{background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.gl{width:12px;height:12px}
+.spin{animation:spin 1s linear infinite}
+.close{display:grid;place-items:center;flex:none;align-self:flex-start;width:20px;height:20px;border:0;border-radius:4px;background:transparent;color:var(--muted-foreground);cursor:pointer}
+.close:hover{color:var(--popover-foreground)}
+.close:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.x{width:14px;height:14px}
+
+/* the bar: a --muted track, a role-coloured fill */
+.track{display:block;position:relative;overflow:hidden;background:var(--muted)}
+.fill{display:block;height:100%;background:var(--primary)}
+.track.success .fill{background:var(--success)}
+.track.destructive .fill{background:var(--destructive)}
+.fill.count{width:calc(var(--left)*100%)}
+.fill.ind{width:35%;animation:slide 1.4s ease-in-out infinite}
+.toast.pos-edge>.track{position:absolute;left:0;right:0;bottom:0;height:3px}
+.toast.pos-inline .track{height:4px;border-radius:99px;flex:1}
+.toast.pos-inline .fill{border-radius:99px}
+.inl{display:flex;align-items:center;gap:8px;margin-top:6px}
+.inl .pc{font-size:12px;color:var(--muted-foreground)}
+.toast.paused .fill.count{animation:none}
+
+/* the live countdown: 6s, drains linearly, pointer on the toast pauses it */
+.live .fill.count{width:100%;animation:drain 6s linear forwards}
+.live:hover .fill.count,.live:focus-within .fill.count{animation-play-state:paused}
+@keyframes drain{from{width:100%}to{width:0}}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){
+  .track.success,.track.destructive{display:none}
+  .inl:has(>.track.success,>.track.destructive){display:none}
+  .fill.ind{animation:none;transform:none;width:35%;margin-left:32%}
+  .spin{animation:none}
+}
+
+/* the dialog's frame is the shipped one: Dialog + DialogSurface at size md (rounded-2xl, p-6,
+   max-w-md, ring-1 ring-foreground/10, shadow-xl, title text-lg bold --primary, footer border-t pt-4).
+   Only the progress line inside the body is new. */
+.dlgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:var(--s5);padding:var(--s5);border-radius:var(--radius);background:var(--muted)}
+.dlg{display:grid;gap:16px;max-width:448px;padding:24px;border-radius:16px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 20px 25px -5px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.dlg h3{font-size:18px;line-height:28px;font-weight:700;letter-spacing:-.025em;color:var(--primary)}
+.dbody{display:flex;flex-direction:column;gap:10px}
+.dlg .d{color:var(--muted-foreground);font-size:var(--t-sm)}
+.dlg .track{height:4px;border-radius:99px}
+.dlg .fill{border-radius:99px}
+.dlg .cnt{display:block;margin-top:6px;font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.dlg .acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;padding-top:16px;border-top:1px solid var(--border)}
+.b{height:36px;padding:0 var(--s4);border:1px solid transparent;border-radius:calc(var(--radius) - 2px);background:var(--primary);color:var(--primary-foreground);font-weight:600}
+.b.out{background:var(--background);border-color:var(--border);color:var(--foreground)}
+.b:disabled{opacity:.5;cursor:not-allowed}
+
+.tbl{width:100%;border-collapse:collapse;font-size:var(--t-sm);margin-top:var(--s3)}
+.tbl th,.tbl td{padding:6px 10px;border-bottom:1px solid var(--border);text-align:left}
+.tbl td.num,.tbl th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tbl code{font-size:var(--t-xs)}
+.btn2{height:32px;padding:0 var(--s3);border:1px solid var(--border);border-radius:calc(var(--radius) - 2px);background:var(--background);cursor:pointer;font-weight:500}
+.btn2:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="cross" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Appearance switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>Mode</span><div class="opts" data-bar="mode"></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Progress in toasts and in the confirm dialog</h1>
+<p class="lede">A toast shows how long it will stay, or how far a background task has come. The bar
+sits at the lower edge, on a line under the message, or is not drawn at all; the host chooses once.
+Approved on 2026-12-07: the owner saw a sketch with both positions and answered "build both". The
+edge is the default, and "no bar" is the third mode. Under reduced motion the countdown bar is not
+drawn and an indeterminate bar stands still. Every figure below is the same seven toasts. A countdown bar takes its toast's tone: --success on a success, --destructive on an error that was given a duration.</p>
+
+<section class="sec">
+  <header><p class="n">1 of 5 · the default</p><h2>Bar at the lower edge</h2><p>3px, full width, inside the toast's radius. The toast keeps its height, so switching the bar off changes nothing about the stack. The percentage of a task is in the message line.</p></header>
+  <div class="stage"><figure><figcaption>1 · Success, mid-countdown</figcaption><div class="toast success pos-edge" role="status">
+  <span class="badge b-success" aria-hidden="true"><svg class="gl"><use href="#tick"/></svg></span>
+  <div class="body"><b>Brake service saved</b><span class="msg">Job 4417 for M. Okafor</span></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  <span class="track success" aria-hidden="true"><span class="fill count" style="--left:0.6"></span></span>
+</div></figure><figure><figcaption>2 · The same, paused (pointer on it, or the window not in front)</figcaption><div class="toast paused success pos-edge" role="status">
+  <span class="badge b-success" aria-hidden="true"><svg class="gl"><use href="#tick"/></svg></span>
+  <div class="body"><b>Brake service saved</b><span class="msg">Job 4417 for M. Okafor</span></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  <span class="track success" aria-hidden="true"><span class="fill count" style="--left:0.6"></span></span>
+</div></figure><figure><figcaption>3 · Task, indeterminate</figcaption><div class="toast task pos-edge" role="status">
+  <span class="badge b-task" aria-hidden="true"><svg class="gl spin"><use href="#spin"/></svg></span>
+  <div class="body"><b>Syncing the parts shelf</b><span class="msg">Counting stock</span></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  <span class="track task" role="progressbar" aria-label="Syncing the parts shelf"><span class="fill ind"></span></span>
+</div></figure><figure><figcaption>4 · Task at 62%</figcaption><div class="toast task pos-edge" role="status">
+  <span class="badge b-task" aria-hidden="true"><svg class="gl spin"><use href="#spin"/></svg></span>
+  <div class="body"><b>Truing 8 wheels</b><span class="msg">5 of 8 on the stand <span class="pc">62%</span></span></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  <span class="track task" role="progressbar" aria-label="Truing 8 wheels" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100"><span class="fill" style="width:62%"></span></span>
+</div></figure><figure><figcaption>5 · Task turned success</figcaption><div class="toast success pos-edge" role="status">
+  <span class="badge b-success" aria-hidden="true"><svg class="gl"><use href="#tick"/></svg></span>
+  <div class="body"><b>Wheels trued</b><span class="msg">8 of 8 done</span></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  <span class="track success" aria-hidden="true"><span class="fill count" style="--left:0.9"></span></span>
+</div></figure><figure><figcaption>6 · Error: no bar, stays until closed (the default)</figcaption><div class="toast error pos-edge" role="alert">
+  <span class="badge b-error" aria-hidden="true">!</span>
+  <div class="body"><b>Could not reach the parts supplier</b><span class="msg">Try again in a minute</span></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  
+</div></figure><figure><figcaption>7 · Error given its own duration: the bar takes the error's tone</figcaption><div class="toast error pos-edge" role="alert">
+  <span class="badge b-error" aria-hidden="true">!</span>
+  <div class="body"><b>Label printer is offline</b><span class="msg">Back on the bench in a moment</span></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  <span class="track destructive" aria-hidden="true"><span class="fill count" style="--left:0.6"></span></span>
+</div></figure></div>
+</section>
+
+<section class="sec">
+  <header><p class="n">2 of 5</p><h2>Bar under the message</h2><p>A 4px rounded line on its own row. The toast grows by that row, and a task's percentage sits at the end of the line.</p></header>
+  <div class="stage"><figure><figcaption>1 · Success, mid-countdown</figcaption><div class="toast success pos-inline" role="status">
+  <span class="badge b-success" aria-hidden="true"><svg class="gl"><use href="#tick"/></svg></span>
+  <div class="body"><b>Brake service saved</b><span class="msg">Job 4417 for M. Okafor</span><div class="inl"><span class="track success" aria-hidden="true"><span class="fill count" style="--left:0.6"></span></span></div></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  
+</div></figure><figure><figcaption>2 · The same, paused (pointer on it, or the window not in front)</figcaption><div class="toast paused success pos-inline" role="status">
+  <span class="badge b-success" aria-hidden="true"><svg class="gl"><use href="#tick"/></svg></span>
+  <div class="body"><b>Brake service saved</b><span class="msg">Job 4417 for M. Okafor</span><div class="inl"><span class="track success" aria-hidden="true"><span class="fill count" style="--left:0.6"></span></span></div></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  
+</div></figure><figure><figcaption>3 · Task, indeterminate</figcaption><div class="toast task pos-inline" role="status">
+  <span class="badge b-task" aria-hidden="true"><svg class="gl spin"><use href="#spin"/></svg></span>
+  <div class="body"><b>Syncing the parts shelf</b><span class="msg">Counting stock</span><div class="inl"><span class="track task" role="progressbar" aria-label="Syncing the parts shelf"><span class="fill ind"></span></span></div></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  
+</div></figure><figure><figcaption>4 · Task at 62%</figcaption><div class="toast task pos-inline" role="status">
+  <span class="badge b-task" aria-hidden="true"><svg class="gl spin"><use href="#spin"/></svg></span>
+  <div class="body"><b>Truing 8 wheels</b><span class="msg">5 of 8 on the stand</span><div class="inl"><span class="track task" role="progressbar" aria-label="Truing 8 wheels" aria-valuenow="62" aria-valuemin="0" aria-valuemax="100"><span class="fill" style="width:62%"></span></span><span class="pc">62%</span></div></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  
+</div></figure><figure><figcaption>5 · Task turned success</figcaption><div class="toast success pos-inline" role="status">
+  <span class="badge b-success" aria-hidden="true"><svg class="gl"><use href="#tick"/></svg></span>
+  <div class="body"><b>Wheels trued</b><span class="msg">8 of 8 done</span><div class="inl"><span class="track success" aria-hidden="true"><span class="fill count" style="--left:0.9"></span></span></div></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  
+</div></figure><figure><figcaption>6 · Error: no bar, stays until closed (the default)</figcaption><div class="toast error pos-inline" role="alert">
+  <span class="badge b-error" aria-hidden="true">!</span>
+  <div class="body"><b>Could not reach the parts supplier</b><span class="msg">Try again in a minute</span></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  
+</div></figure><figure><figcaption>7 · Error given its own duration: the bar takes the error's tone</figcaption><div class="toast error pos-inline" role="alert">
+  <span class="badge b-error" aria-hidden="true">!</span>
+  <div class="body"><b>Label printer is offline</b><span class="msg">Back on the bench in a moment</span><div class="inl"><span class="track destructive" aria-hidden="true"><span class="fill count" style="--left:0.6"></span></span></div></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  
+</div></figure></div>
+</section>
+
+<section class="sec">
+  <header><p class="n">3 of 5</p><h2>No bar</h2><p>The third mode. The clock still runs and the outcome still arrives; nothing is drawn for either. The task keeps its spinner badge and its percentage in the message line.</p></header>
+  <div class="stage"><figure><figcaption>1 · Success, mid-countdown</figcaption><div class="toast success pos-none" role="status">
+  <span class="badge b-success" aria-hidden="true"><svg class="gl"><use href="#tick"/></svg></span>
+  <div class="body"><b>Brake service saved</b><span class="msg">Job 4417 for M. Okafor</span></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  
+</div></figure><figure><figcaption>2 · The same, paused (pointer on it, or the window not in front)</figcaption><div class="toast paused success pos-none" role="status">
+  <span class="badge b-success" aria-hidden="true"><svg class="gl"><use href="#tick"/></svg></span>
+  <div class="body"><b>Brake service saved</b><span class="msg">Job 4417 for M. Okafor</span></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  
+</div></figure><figure><figcaption>3 · Task, indeterminate</figcaption><div class="toast task pos-none" role="status">
+  <span class="badge b-task" aria-hidden="true"><svg class="gl spin"><use href="#spin"/></svg></span>
+  <div class="body"><b>Syncing the parts shelf</b><span class="msg">Counting stock</span></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  
+</div></figure><figure><figcaption>4 · Task at 62%</figcaption><div class="toast task pos-none" role="status">
+  <span class="badge b-task" aria-hidden="true"><svg class="gl spin"><use href="#spin"/></svg></span>
+  <div class="body"><b>Truing 8 wheels</b><span class="msg">5 of 8 on the stand <span class="pc">62%</span></span></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  
+</div></figure><figure><figcaption>5 · Task turned success</figcaption><div class="toast success pos-none" role="status">
+  <span class="badge b-success" aria-hidden="true"><svg class="gl"><use href="#tick"/></svg></span>
+  <div class="body"><b>Wheels trued</b><span class="msg">8 of 8 done</span></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  
+</div></figure><figure><figcaption>6 · Error: no bar, stays until closed (the default)</figcaption><div class="toast error pos-none" role="alert">
+  <span class="badge b-error" aria-hidden="true">!</span>
+  <div class="body"><b>Could not reach the parts supplier</b><span class="msg">Try again in a minute</span></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  
+</div></figure><figure><figcaption>7 · Error given its own duration: the bar takes the error's tone</figcaption><div class="toast error pos-none" role="alert">
+  <span class="badge b-error" aria-hidden="true">!</span>
+  <div class="body"><b>Label printer is offline</b><span class="msg">Back on the bench in a moment</span></div>
+  <button type="button" class="close" aria-label="Dismiss"><svg class="x"><use href="#cross"/></svg></button>
+  
+</div></figure></div>
+</section>
+
+<section class="sec">
+  <header>
+    <p class="n">4 of 5</p>
+    <h2>The countdown, running</h2>
+    <p>The one live piece. The bar drains over six seconds. Put the pointer on the toast, or tab into
+    it, and it stops; it carries on from where it was. A shipped toast also stops while the window is
+    not in front. This is the only place the page moves, and it does not move at all under reduced
+    motion.</p>
+  </header>
+  <div class="stage" id="live-stage">
+    <figure><figcaption>Hover or focus to pause</figcaption><div id="live"></div></figure>
+    <figure><figcaption>&nbsp;</figcaption><button type="button" class="btn2" id="again">Run it again</button></figure>
+  </div>
+</section>
+
+<section class="sec">
+  <header>
+    <p class="n">5 of 5</p>
+    <h2>The confirm dialog, busy</h2>
+    <p>While the caller's <code>busy</code> is set, a line appears between the description and the
+    buttons: a 4px bar on a muted track and, when the caller gives a label, text under it. The
+    buttons are disabled and the dialog stays open. The frame, title and footer are the shipped dialog's own. The second dialog is the same line with no
+    figure: indeterminate.</p>
+  </header>
+  <div class="dlgs"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t1" aria-busy="true">
+  <h3 id="dlg-t1">Archive collected jobs?</h3>
+  <div class="dbody">
+    <p class="d">38 finished repair jobs move to the archive. You can still find them by customer.</p>
+    <div class="line"><span class="track task" role="progressbar" aria-labelledby="dlg-t1" aria-valuenow="12" aria-valuemin="0" aria-valuemax="38"><span class="fill" style="width:31.6%"></span></span><span class="cnt">12 of 38</span></div>
+  </div>
+  <div class="acts"><button type="button" class="b out" disabled>Cancel</button><button type="button" class="b" disabled>Archive</button></div>
+</div><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-t2" aria-busy="true">
+  <h3 id="dlg-t2">Archive collected jobs?</h3>
+  <div class="dbody">
+    <p class="d">38 finished repair jobs move to the archive. You can still find them by customer.</p>
+    <div class="line"><span class="track task" role="progressbar" aria-labelledby="dlg-t2"><span class="fill ind"></span></span></div>
+  </div>
+  <div class="acts"><button type="button" class="b out" disabled>Cancel</button><button type="button" class="b" disabled>Archive</button></div>
+</div></div>
+</section>
+
+<section class="sec">
+  <header>
+    <p class="n">Figures</p>
+    <h2>What the roles read</h2>
+    <p>Contrast ratios from the contract, in kingfisher, graphite and noix, light then dark. Floors:
+    4.5 for ink, 3 for a bar or an edge. The track is decoration beside a bar that carries the reading,
+    so it is recorded, not enforced.</p>
+  </header>
+  <table class="tbl">
+    <thead><tr><th>pairing</th><th class="num">KF light</th><th class="num">KF dark</th><th class="num">GR light</th><th class="num">GR dark</th><th class="num">NX light</th><th class="num">NX dark</th></tr></thead>
+    <tbody>
+      <tr><td><code>--primary-on-wash</code> on a 10% wash of <code>--primary</code> (badge)</td><td class="num">7.89</td><td class="num">9.80</td><td class="num">8.21</td><td class="num">5.50</td><td class="num">5.03</td><td class="num">6.36</td></tr>
+      <tr><td><code>--success</code> against <code>--popover</code> (countdown bar)</td><td class="num">5.48</td><td class="num">9.32</td><td class="num">5.48</td><td class="num">8.71</td><td class="num">5.48</td><td class="num">8.93</td></tr>
+      <tr><td><code>--primary</code> against <code>--popover</code> (task bar, edge)</td><td class="num">9.34</td><td class="num">12.11</td><td class="num">9.65</td><td class="num">6.46</td><td class="num">5.79</td><td class="num">7.51</td></tr>
+      <tr><td><code>--success</code> against <code>--muted</code></td><td class="num">5.03</td><td class="num">7.86</td><td class="num">5.02</td><td class="num">7.52</td><td class="num">5.03</td><td class="num">7.70</td></tr>
+      <tr><td><code>--primary</code> against <code>--muted</code></td><td class="num">8.56</td><td class="num">10.22</td><td class="num">8.84</td><td class="num">5.58</td><td class="num">5.32</td><td class="num">6.47</td></tr>
+      <tr><td><code>--muted</code> track against <code>--popover</code> (recorded)</td><td class="num">1.09</td><td class="num">1.18</td><td class="num">1.09</td><td class="num">1.16</td><td class="num">1.09</td><td class="num">1.16</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var state={theme:'kingfisher',mode:'light'};
+  var q=new URLSearchParams(location.search);
+  ['theme','mode'].forEach(function(k){if(q.get(k))state[k]=q.get(k)});
+  function bar(name,items){
+    document.querySelector('[data-bar='+name+']').innerHTML=items.map(function(it){
+      return '<button type="button" data-bar-k="'+name+'" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+    }).join('');
+  }
+  bar('theme',THEMES);bar('mode',[['light','Light'],['dark','Dark']]);
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    var dark=state.mode==='dark';
+    root.classList.toggle('dark',dark);
+    document.querySelectorAll('[data-bar-k]').forEach(function(b){b.setAttribute('aria-pressed',String(state[b.dataset.barK]===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'"'+(dark?' · .dark':'');
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-bar-k]');if(!b)return;
+    state[b.dataset.barK]=b.dataset.barV;apply();
+  });
+  window.addEventListener('resize',apply);
+  apply();
+
+  // The live countdown: the markup of the first toast of section 1, with the bar running.
+  var tpl=document.querySelector('.toast.success');
+  var live=document.getElementById('live');
+  function run(){
+    live.innerHTML='';
+    var t=tpl.cloneNode(true);
+    t.classList.add('live');
+    t.querySelector('.fill.count').removeAttribute('style');
+    live.appendChild(t);
+    var f=t.querySelector('.fill.count');
+    f.addEventListener('animationend',function(){t.style.opacity='.35'});
+  }
+  document.getElementById('again').addEventListener('click',run);
+  run();
+})();
+</script>
+</body>
+</html>

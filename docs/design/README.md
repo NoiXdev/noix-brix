@@ -24,6 +24,7 @@ afterwards, and a deviation nobody wrote down is indistinguishable from a mistak
 | `comments.html`              | the comment family: both densities, the thread, the composer, the level model | 3    |
 | `framework-switch.html`      | the playground's framework switch in the top bar, the page at the root        | —    |
 | `row-selection.html`         | the data table's box column: header box, a row that may not be picked         | —    |
+| `toast-progress.html`        | the toast's countdown and task bars in two positions, the dialog's busy line  | —    |
 
 `index.html` carries a review bar along its top: that is part of the review tool, not part
 of the design.
@@ -1734,3 +1735,54 @@ shipped column takes its colours from the roles and its box from the `Checkbox` 
   modes: the instrument took 1187 readings over the resting page and three declared states, and
   none is below 4.5 except the column menu's `off` tag in kingfisher light, which is parked
   (CLAUDE.md, invariant 3, pairing 2).
+
+## `toast-progress.html` — what it shows
+
+Approved on 2026-12-07: the owner saw a sketch with both bar positions and answered "build both".
+The bar at the lower edge is the default, the bar under the message is the second position, and
+"no bar" is the third mode. The host chooses once. The record shows the same seven toasts in each
+mode, a live countdown that stops under the pointer, and `ConfirmDialog` while it is busy.
+
+1. **Bar at the lower edge.** 3px, full width, inside the toast's radius, on a `--muted` track.
+   The toast keeps its height, so switching the bar off changes nothing about the stack. A task's
+   percentage is in the message line.
+2. **Bar under the message.** A 4px rounded line on its own row, the percentage at its end. The
+   toast grows by that row.
+3. **No bar.** Nothing is drawn for the clock or the progress. The spinner badge and a task's
+   percentage in the message line stay.
+4. **The seven toasts**: a success mid-countdown; the same paused; a task indeterminate; a task at
+   62%; a task turned success; an error, which by default has no bar and no clock; and an error given its own duration, whose countdown bar takes the error's tone.
+5. **The countdown, running.** Six seconds, linear. The pointer or focus on the toast stops it
+   and it carries on from where it was.
+6. **The dialog's line.** The frame, title and footer are the shipped dialog's own. Only while `busy`: a 4px `--primary` bar on a `--muted` track with
+   "12 of 38" in muted small text under it, the buttons disabled. Without a figure the bar is
+   indeterminate.
+
+Under `prefers-reduced-motion` the countdown bar is not drawn, so the record's countdown bars
+disappear for a reader who has it set. An indeterminate bar stands still and a measured bar is
+drawn.
+
+**Tone of the countdown bar.** A countdown bar takes its toast's tone: `--success` on a success and
+`--destructive` on an error that was given a duration. The figures for `--destructive` against
+`--popover` and `--muted` are registered in `contract.json`.
+
+**Roles.** Everything sits on `--popover`. The countdown bar is `--success`. A task's bar and its
+4px left edge are `--primary`. The task badge is a 10% wash of `--primary` with `--primary-on-wash`
+ink and a spinner glyph. The track is `--muted`. The record names no ramp rung.
+
+**Figures** (kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix
+dark), read with `pnpm theme:check`'s own readings:
+
+| pairing                                          | KF light | KF dark | GR light | GR dark | NX light | NX dark |
+| ------------------------------------------------ | -------- | ------- | -------- | ------- | -------- | ------- |
+| `--primary-on-wash` on a 10% wash of `--primary` | 7.89     | 9.80    | 8.21     | 5.50    | 5.03     | 6.36    |
+| `--success` against `--popover`                  | 5.48     | 9.32    | 5.48     | 8.71    | 5.48     | 8.93    |
+| `--primary` against `--popover`                  | 9.34     | 12.11   | 9.65     | 6.46    | 5.79     | 7.51    |
+| `--success` against `--muted`                    | 5.03     | 7.86    | 5.02     | 7.52    | 5.03     | 7.70    |
+| `--primary` against `--muted`                    | 8.56     | 10.22   | 8.84     | 5.58    | 5.32     | 6.47    |
+| `--muted` track against `--popover` (recorded)   | 1.09     | 1.18    | 1.09     | 1.16    | 1.09     | 1.16    |
+
+The first is a pair held at 4.5, the next four are indicators held at 3, and the track is recorded
+rather than enforced: it is decoration beside a bar that carries the reading.
+
+**Departures of the shipped components** (`ToastHost.vue`, `ConfirmDialog.vue`):
