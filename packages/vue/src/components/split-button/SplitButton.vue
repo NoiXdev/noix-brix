@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
@@ -49,6 +50,12 @@ import type { SplitButtonItem } from './splitButtonItem';
  * COLOUR. The fill and ink are `Button`'s `default` variant, so nothing here names a ramp
  * rung. The panel is `--popover` (see `menu/menuClasses.ts`).
  *
+ * DISABLED. `disabled` disables both parts, so the main part emits nothing and the arrow opens
+ * nothing. A menu that is open when `disabled` turns on closes at once (the change itself emits
+ * nothing), because the menu engine would leave the panel drawn and its rows live. Focus is then
+ * handed back to the arrow, which is disabled by then, so it ends up where a disabled control
+ * leaves it (probed: the document body, with the arrow focused before the menu opened).
+ *
  * The arrow's glyph is `trigger-icon`, a named slot (ADR 0013), and its accessible name is
  * `menuLabel`, falling back to the contract's `moreActions`.
  */
@@ -73,6 +80,18 @@ defineSlots<{
 }>();
 
 const labels = useUiLabels();
+
+// The menu engine does not close a panel that is already open when its trigger is disabled, so
+// the family holds the open state and shuts the menu when `disabled` turns on.
+const menuOpen = ref(false);
+watch(
+    () => props.disabled,
+    (disabled) => {
+        if (disabled) {
+            menuOpen.value = false;
+        }
+    },
+);
 </script>
 
 <template>
@@ -91,7 +110,7 @@ const labels = useUiLabels();
         >
             {{ props.primary.label }}
         </Button>
-        <MenuRoot v-if="props.items.length > 0">
+        <MenuRoot v-if="props.items.length > 0" v-model:open="menuOpen">
             <MenuTrigger as-child>
                 <Button
                     type="button"

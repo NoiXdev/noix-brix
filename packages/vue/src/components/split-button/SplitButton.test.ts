@@ -159,6 +159,45 @@ describe('SplitButton', () => {
         expect(wrapper.emitted('select')).toEqual([['save']]);
     });
 
+    it('closes an open menu at once when it turns disabled, and emits nothing on the change', async () => {
+        const wrapper = mountButton();
+        arrowOf(wrapper).element.focus();
+        await openMenu(wrapper);
+        expect(menuItem('show')).not.toBeNull();
+
+        await wrapper.setProps({ disabled: true });
+        await afterFocusReturn();
+
+        expect(menuItem('show')).toBeNull();
+        expect(document.body.querySelector('[role="menu"]')).toBeNull();
+        expect(arrowOf(wrapper).attributes('aria-expanded')).toBe('false');
+        expect(wrapper.emitted('select')).toBeUndefined();
+        // Reka hands focus back to the arrow, which is disabled by then and cannot take it.
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it('opens again after it is enabled again, with nothing left open meanwhile', async () => {
+        const wrapper = mountButton();
+        await openMenu(wrapper);
+        await wrapper.setProps({ disabled: true });
+        await afterFocusReturn();
+        await wrapper.setProps({ disabled: false });
+        await afterFocusReturn();
+        expect(menuItem('show')).toBeNull();
+
+        await openMenu(wrapper);
+        expect(menuItem('show')).not.toBeNull();
+    });
+
+    it('never opens when it is disabled from the start', async () => {
+        const wrapper = mountButton({ disabled: true });
+        await arrowOf(wrapper).trigger('click');
+        await press(arrowOf(wrapper).element, 'ArrowDown');
+        await press(arrowOf(wrapper).element, 'Enter');
+        expect(menuItem('show')).toBeNull();
+        expect(wrapper.emitted('select')).toBeUndefined();
+    });
+
     it('disables both parts and emits nothing when disabled', async () => {
         const wrapper = mountButton({ disabled: true });
         const main = wrapper.get<HTMLButtonElement>('[data-testid="save"]');
