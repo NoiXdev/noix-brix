@@ -475,7 +475,9 @@ suite so that a suite can compile it, written in the demo world.
 **The sync into the docs repository is a manual step.** `npm run brix:sync` in noix-docs copies
 the files, and `npm run brix:sync -- --check` says whether the copy is current. Nothing in this
 repository's CI runs either, and `pnpm api:check` here compares the data with the source, not
-with the docs repository. A change to a component's API that regenerates `docs/api/` therefore
+with the docs repository. What it does hold on that side is the shape the sync accepts: it fails
+on a family with no summary or no page in a component group of the playground catalogue, the
+two states the sync refuses before copying anything. A change to a component's API that regenerates `docs/api/` therefore
 leaves the published reference behind until someone runs the sync there. The rule in
 `CLAUDE.md`, "House rules", puts that step in the same slice. **Repair:** a workflow in noix-docs
 that checks out this repository at its default branch and runs the check, which needs a token

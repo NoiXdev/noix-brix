@@ -10,6 +10,9 @@ import { withoutComments } from './source-comments.mjs';
 // generated from the two component packages so that nobody types a prop table by hand.
 // `pnpm api` writes the files, and `pnpm api:check` (and the suite) regenerates them into
 // memory and fails, naming the family, on any file that differs, is missing, or has no family.
+// Both also fail on a family the docs repository cannot take (`docsGaps`): one with no summary,
+// or with no page in a component group of the Vue playground catalogue. That repository's sync
+// refuses either and then copies nothing at all; a family with no React port is fine.
 //
 // WHAT A FAMILY IS, and which families are ported, is what `family-facts.mjs` and
 // `parity-check.mjs` say: a directory of `packages/<framework>/src/components/` that the
@@ -56,8 +59,8 @@ import { withoutComments } from './source-comments.mjs';
 // (`eslint-`, `@ts-`, `TODO`, `FIXME`) is no description. A component's description is the
 // first paragraph of its docblock. The family's summary is the first sentence of the docblock at
 // the top of its Vue `index.ts`, else of its eponymous component's (`data-table` ->
-// `DataTable`), and otherwise empty: never another part's, never the React twin's. `pnpm api`
-// lists the families left without one. `@domTarget <element>` in a component docblock says
+// `DataTable`), and otherwise empty: never another part's, never the React twin's. An empty
+// summary fails both commands (above). `@domTarget <element>` in a component docblock says
 // where other attributes land; without it `domTarget` is null.
 //
 // TYPES are one line each. A React engine prop keeps its declared type text when that is one
@@ -1606,6 +1609,64 @@ export const missingSummaries = (api) =>
         .filter((data) => data.summary === '')
         .map((data) => data.family);
 
+/**
+ * The families the docs repository cannot take, one line per gap, saying what to write where.
+ * Its sync refuses a family whose `summary` is blank, and one whose `group` and Vue playground
+ * path are not a `shipped(…)` entry of a component group of the catalogue (a group marked
+ * `pages: true` holds pages, not families), and then copies nothing at all, so one such family
+ * here would stop every update there. `playground.react` may be null: a family not ported.
+ */
+export function docsGaps(api, root) {
+    const routesFile = resolve(root, PLAYGROUND.routes);
+    const pathOf = new Map();
+    for (const route of exportedArray(routesFile, 'routes')) {
+        const name = stringProperty(route, 'name');
+        const path = stringProperty(route, 'path');
+        if (name !== undefined && path !== undefined) pathOf.set(name, path);
+    }
+    const placed = new Set();
+    for (const group of exportedArray(resolve(root, PLAYGROUND.catalogue), 'catalogue')) {
+        if (!ts.isObjectLiteralExpression(group)) continue;
+        const pages = group.properties.some(
+            (p) =>
+                ts.isPropertyAssignment(p) &&
+                p.name.getText() === 'pages' &&
+                p.initializer.kind === ts.SyntaxKind.TrueKeyword,
+        );
+        const entries = group.properties.find(
+            (p) => ts.isPropertyAssignment(p) && p.name.getText() === 'entries',
+        )?.initializer;
+        if (pages || !entries || !ts.isArrayLiteralExpression(entries)) continue;
+        const title = stringProperty(group, 'title');
+        for (const entry of entries.elements) {
+            if (!ts.isCallExpression(entry) || entry.expression.getText() !== 'shipped') continue;
+            const route = entry.arguments[1];
+            if (!route || !ts.isStringLiteralLike(route)) continue;
+            placed.add(`${title}\u0000${pathOf.get(route.text) ?? `/${route.text}`}`);
+        }
+    }
+    const out = [];
+    for (const data of Object.values(api)) {
+        if (typeof data.summary !== 'string' || data.summary.trim() === '') {
+            out.push(
+                `${data.family}: no summary. Write a docblock at the top of ` +
+                    `${PACKAGES.vue.dir}/src/components/${data.family}/index.ts (or of its ` +
+                    `eponymous component); its first sentence is the summary.`,
+            );
+        }
+        const path = data.playground?.vue ?? null;
+        if (path === null || !placed.has(`${data.group}\u0000${path}`)) {
+            out.push(
+                `${data.family}: no place in the playground catalogue (group "${data.group}", ` +
+                    `path ${path}). Give it a route in ${PLAYGROUND.routes} whose view hands ` +
+                    `FamilyPage family="${data.family}", and a shipped(…) entry for that route ` +
+                    `in a component group of ${PLAYGROUND.catalogue}.`,
+            );
+        }
+    }
+    return out;
+}
+
 /** Every public prop, event and slot whose description is empty. */
 export function emptyDescriptions(api) {
     const out = [];
@@ -1695,12 +1756,20 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const root = option('--root') ?? resolve(dirname(fileURLToPath(import.meta.url)), '..');
     const out = option('--out') ?? resolve(root, OUT_DIR);
     if (process.argv.includes('--check')) {
-        const problems = await checkApi(root, out);
+        const api = componentApi(root);
+        const problems = await checkApi(root, out, api);
         for (const problem of problems) console.error(problem);
+        const gaps = docsGaps(api, root);
+        for (const gap of gaps) console.error(gap);
         if (problems.length > 0) {
             console.error('api:check found a difference. Run `pnpm api` and commit docs/api/.');
-            process.exit(1);
         }
+        if (gaps.length > 0) {
+            console.error(
+                `api:check: ${gaps.length} gaps the docs repository refuses; it copies nothing while one is open.`,
+            );
+        }
+        if (problems.length > 0 || gaps.length > 0) process.exit(1);
         console.log('api:check clean');
     } else {
         const api = await writeApi(root, out);
@@ -1710,12 +1779,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         for (const e of empty) {
             console.log(`  ${e.package} ${e.family} ${e.component} ${e.what} ${e.name}`);
         }
-        const summaries = missingSummaries(api);
-        if (summaries.length > 0) {
+        const gaps = docsGaps(api, root);
+        if (gaps.length > 0) {
+            for (const gap of gaps) console.error(gap);
             console.error(
-                `${summaries.length} families have no summary: give each a docblock at the top of its Vue index.ts, or its eponymous component one:`,
+                `${gaps.length} gaps the docs repository refuses; it copies nothing while one is open.`,
             );
-            for (const family of summaries) console.error(`  ${family}`);
+            process.exit(1);
         }
     }
 }

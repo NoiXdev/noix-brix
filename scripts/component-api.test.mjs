@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import {
     checkApi,
     componentApi,
+    docsGaps,
     emptyDescriptions,
     missingSummaries,
     playgroundTable,
@@ -472,26 +473,131 @@ describe('a component the generator cannot read', () => {
     });
 });
 
+describe('docsGaps: what the docs repository refuses to copy', () => {
+    // The docs repository's sync refuses a family with no summary, and one whose group and Vue
+    // playground path are not an entry of a component group of the catalogue, and then copies
+    // nothing at all. These cases hold the generator to exactly that line.
+    const gaps = (family) => docsGaps({ [family.family]: family }, fixture);
+
+    it('passes a family with a summary and a place in a component group', () => {
+        assert.deepEqual(gaps(bell), []);
+    });
+
+    it('passes a family the React package has not ported', () => {
+        assert.deepEqual(
+            gaps({ ...bell, react: null, playground: { vue: '/bell-toggle', react: null } }),
+            [],
+        );
+    });
+
+    it('fails an empty or blank summary, naming the family and where to write one', () => {
+        for (const summary of ['', '   ']) {
+            const problems = gaps({ ...bell, summary });
+            assert.equal(problems.length, 1);
+            assert.match(problems[0], /^bell-toggle: no summary/);
+            assert.match(problems[0], /packages\/vue\/src\/components\/bell-toggle\/index\.ts/);
+        }
+    });
+
+    it('fails a family with no Vue playground page, naming the catalogue', () => {
+        const problems = gaps({ ...bell, playground: { vue: null, react: '/bell-toggle' } });
+        assert.equal(problems.length, 1);
+        assert.match(problems[0], /^bell-toggle: no place in the playground catalogue/);
+        assert.match(problems[0], /apps\/playground\/src\/catalogue\.ts/);
+    });
+
+    it('fails a family whose group does not list its page', () => {
+        assert.equal(gaps({ ...bell, group: 'Other' }).length, 1);
+    });
+
+    it('fails a family placed in a group of pages rather than of families', () => {
+        assert.equal(
+            gaps({ ...bell, group: 'Foundations', playground: { vue: '/', react: null } }).length,
+            1,
+        );
+    });
+
+    it("names the fixture's families that have neither, one line per gap", () => {
+        assert.deepEqual(
+            docsGaps(api, fixture).map((line) => line.replace(/: .*/s, ': …')),
+            ['tyre-gauge: …', 'wheel-parts: …', 'wheel-parts: …'],
+        );
+    });
+});
+
 describe('the command line', () => {
     const cli = fileURLToPath(new URL('./component-api.mjs', import.meta.url));
-    const run = (...args) =>
-        spawnSync(process.execPath, [cli, '--root', fixture, ...args], { encoding: 'utf8' });
+    const run = (root, ...args) =>
+        spawnSync(process.execPath, [cli, '--root', root, ...args], { encoding: 'utf8' });
+
+    /** The fixture tree with both gaps closed: a summary and a catalogue place for each. */
+    let placed;
+    const placedCopy = () => {
+        if (placed !== undefined) return placed;
+        placed = fixtureCopy();
+        writeFileSync(
+            join(placed, 'packages/vue/src/components/wheel-parts/index.ts'),
+            "/** The parts of a wheel, one per rim. */\nexport { default as Rim } from './Rim.vue';\n",
+        );
+        for (const [family, view] of [
+            ['tyre-gauge', 'TyreGaugeView'],
+            ['wheel-parts', 'WheelPartsView'],
+        ]) {
+            writeFileSync(
+                join(placed, `apps/playground/src/views/${view}.vue`),
+                `<template>\n    <FamilyPage family="${family}" />\n</template>\n`,
+            );
+        }
+        const routes = join(placed, 'apps/playground/src/routes.ts');
+        writeFileSync(
+            routes,
+            readFileSync(routes, 'utf8').replace(
+                /\];\s*$/,
+                "    { path: '/tyres', name: 'tyre-gauge', component: () => import('./views/TyreGaugeView.vue') },\n" +
+                    "    { path: '/wheels', name: 'wheel-parts', component: () => import('./views/WheelPartsView.vue') },\n];\n",
+            ),
+        );
+        const catalogue = join(placed, 'apps/playground/src/catalogue.ts');
+        writeFileSync(
+            catalogue,
+            readFileSync(catalogue, 'utf8').replace(
+                "shipped('Part list', 'part-list')]",
+                "shipped('Part list', 'part-list'), shipped('Tyre gauge', 'tyre-gauge'), shipped('Wheel parts', 'wheel-parts')]",
+            ),
+        );
+        return placed;
+    };
 
     it('exits 0 on current files and 1, naming the family, on a stale one', () => {
+        const root = placedCopy();
         const out = scratch('component-api-cli-');
-        assert.equal(run('--out', out).status, 0);
-        assert.equal(run('--check', '--out', out).status, 0);
+        assert.equal(run(root, '--out', out).status, 0);
+        assert.equal(run(root, '--check', '--out', out).status, 0);
         const file = join(out, 'part-list.json');
         writeFileSync(file, readFileSync(file, 'utf8').replace('Part list', 'Parts'));
-        const stale = run('--check', '--out', out);
+        const stale = run(root, '--check', '--out', out);
         assert.equal(stale.status, 1);
         assert.match(stale.stderr, /part-list: .*stale/);
     });
 
-    it('lists the families with no summary on stderr when it writes', () => {
-        const written = run('--out', scratch('component-api-cli-'));
-        assert.equal(written.status, 0);
-        assert.match(written.stderr, /no summary[\s\S]*wheel-parts/);
+    it('writes, then exits 1 naming each family the docs cannot place', () => {
+        const out = scratch('component-api-cli-');
+        const written = run(fixture, '--out', out);
+        assert.equal(written.status, 1);
+        assert.ok(existsSync(join(out, 'wheel-parts.json')));
+        assert.match(written.stderr, /wheel-parts: no summary/);
+        assert.match(written.stderr, /tyre-gauge: no place in the playground catalogue/);
+        assert.doesNotMatch(written.stderr, /bell-toggle|part-list/);
+    });
+
+    it('fails the check on the same families even when every file is current', () => {
+        const out = scratch('component-api-cli-');
+        run(fixture, '--out', out);
+        const checked = run(fixture, '--check', '--out', out);
+        assert.equal(checked.status, 1);
+        assert.doesNotMatch(checked.stderr, /stale|missing/);
+        assert.match(checked.stderr, /wheel-parts: no summary/);
+        assert.match(checked.stderr, /tyre-gauge: no place in the playground catalogue/);
     });
 });
 
@@ -522,6 +628,16 @@ describe('writeApi and checkApi', () => {
 describe('the committed API files', () => {
     it('are what the generator produces from the tree as it is now', async () => {
         assert.deepEqual(await checkApi(repoRoot), []);
+    });
+
+    it('are each a family the docs repository can place: a summary and a catalogue page', () => {
+        const committed = Object.fromEntries(
+            readdirSync(resolve(repoRoot, 'docs/api')).map((name) => [
+                name.replace(/\.json$/, ''),
+                JSON.parse(readFileSync(resolve(repoRoot, 'docs/api', name), 'utf8')),
+            ]),
+        );
+        assert.deepEqual(docsGaps(committed, repoRoot), []);
     });
 
     it('give each subpath door the optional peers its graph reaches, type imports included', () => {
