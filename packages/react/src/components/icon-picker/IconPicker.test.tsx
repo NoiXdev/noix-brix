@@ -461,6 +461,10 @@ describe('IconPicker', () => {
             mountPicker({ icons: [{ symbol: 'A', group: 'two words', keys: [] }] });
             await open();
             expect(groups().map(headingOf)).toEqual(['two words']);
+            // `aria-labelledby` is a list of ids: every token has to name an element.
+            const tokens = groups()[0]!.getAttribute('aria-labelledby')!.split(/\s+/);
+            expect(tokens).toHaveLength(1);
+            expect(document.getElementById(tokens[0]!)).not.toBeNull();
         });
 
         it('keeps consumer groups named held and current apart from the synthetic group', async () => {
