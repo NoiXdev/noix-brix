@@ -28,7 +28,8 @@ checking it against the library as installed.
   seven ranges to keep in step, over internals (`react-primitive`, `react-popper`,
   `react-dismissable-layer`) that have to agree with one another; one range cannot drift.
   Pinned at `^1.8.2`, MIT, peers `react` and `react-dom` including `^19`.
-- **Only the seven families import it.** A family that composes one of them imports the brix
+- **Only the seven families import it**, and since the amendment at the end of this record an
+  eighth, `nav`, in its flyout panel only. A family that composes one of them imports the brix
   family (`../dialog`), never the library, so a behaviour difference is handled in one place.
   No source imports an `@radix-ui/*` package directly, and `lib/Slot.tsx` stays the package's
   own. `src/primitives.test.ts` holds all three.
@@ -231,8 +232,9 @@ The composites slice's families (`ConfirmDialog`, the session dialogs, `ToastHos
 popover slice's (`ColourPicker`, `TimePicker`, `IconPicker`, `FilterCheckMenu` and
 `NotificationList` on `PopoverPanel`, `AutoFillDialog` and `AddressField` on `Dialog`) import none
 of the library: `src/primitives.test.ts` holds that, and its list of seven directories was not
-extended. What a consumer of one of them sees differently from the Vue twin is what a part
-underneath does, and these are the places it shows:
+extended for them (it has eight since the amendment below, for `nav`'s own flyout). What a
+consumer of one of them sees differently from the Vue twin is what a part underneath does, and
+these are the places it shows:
 
 - **Every menu trigger among them opens on the pointer down**: `Dropdown`'s trigger,
   `SplitButton`'s arrow, `RowActions`' kebab, `UserMenu`'s avatar and `Pagination`'s size button.
@@ -280,24 +282,197 @@ What is left open from this list, with what would close each, is in `docs/residu
 
 ## Consequence
 
-One dependency carries the seven families, and every behaviour they share with the Vue
-families comes from a library built to the same contract. The attribute table above is the
-evidence that the class strings carry over unchanged. A Radix upgrade that renames an attribute
-or a variable breaks the same strings silently, so an upgrade is re-checked against this table
-the same way: render the part, print it, compare.
+One dependency carries the seven families and `nav`'s flyout, and every behaviour they share
+with the Vue families comes from a library built to the same contract. The attribute table above
+is the evidence that the class strings carry over unchanged. A Radix upgrade that renames an
+attribute or a variable breaks the same strings silently, so an upgrade is re-checked against
+this table the same way: render the part, print it, compare.
 
 ## If this turns out wrong
 
-If Radix stops being maintained or drifts from reka on a contract the families rely on, the
-cost is seven families' internals **and the library props they pass through**. The props the
-brix translation names (`value`, `onValueChange`, `open`, the slots) are the Vue family's, but
-several prop types are built on Radix's own: `PopoverPanel`'s and `DialogSurface`'s on its
-content part (`collisionPadding`, `sticky`, `onPointerDownOutside`, `onFocusOutside`, …),
-`Select`'s on its root, and every `Menu*` part's on the matching Radix part (`loop`,
-`textValue`, …). The Vue families hand reka's props through `$attrs` the same way, so the
-design is the same on both sides, but a swap would change or drop those pass-through props for
-a consumer, not only the internals. The composing families import none of it, but one is shaped
-by a gap in it: `RowActions` has two menu roots because the menu engine offers no virtual
-anchor, so a library that offered one would fold it back into one. No consumer imports the library through brix. If the unified package turns out to pull more than the seven need into a consumer's
-bundle, the per-primitive packages are a swap of import specifiers inside seven directories,
-and `primitives.test.ts` is the one line that has to change with it.
+If Radix stops being maintained or drifts from reka on a contract the families rely on, the cost
+is seven families' internals, `nav`'s flyout panel, **and the library props they pass through**.
+The props the brix translation names (`value`, `onValueChange`, `open`, the slots) are the Vue
+family's, but several prop types are built on Radix's own: `PopoverPanel`'s and
+`DialogSurface`'s on its content part (`collisionPadding`, `sticky`, `onPointerDownOutside`,
+`onFocusOutside`, …), `Select`'s on its root, and every `Menu*` part's on the matching Radix
+part (`loop`, `textValue`, …). The Vue families hand reka's props through `$attrs` the same way,
+so the design is the same on both sides, but a swap would change or drop those pass-through
+props for a consumer, not only the internals. The composing families import none of it, but one
+is shaped by a gap in it: `RowActions` has two menu roots because the menu engine offers no
+virtual anchor, so a library that offered one would fold it back into one. No consumer imports
+the library through brix. If the unified package turns out to pull more than the eight need into
+a consumer's bundle, the per-primitive packages are a swap of import specifiers inside eight
+directories, and `primitives.test.ts` is the one line that has to change with it.
+
+## Amendment (2026-12-07): the eighth family, the nav flyout
+
+`nav` is the eighth family allowed to import `radix-ui`, and only for its private flyout panel
+(`NavFlyout`, the panel a group in the rail, or in another panel, opens beside its row). The
+list in `src/primitives.test.ts` names the directory, so the rule cannot see which file in it
+imports the library; that the import stays in the flyout is the family's own rule. The Vue
+family builds the panel on reka's hover card, and `NavFlyout.vue` and `navChain.ts` say why and
+what that part is made to undo. Radix offers the same two parts to choose from, and both were
+built as a two-link chain (a panel holding a row that opens a second panel) and measured under
+jsdom (probed). No browser was used; "Still to confirm in a browser" at the end of this
+amendment lists what rests on jsdom and the library source only.
+
+### The part: `Popover`, with a virtual anchor
+
+`Popover.Root`, `Popover.Anchor`, `Popover.Portal` and `Popover.Content`; never
+`Popover.Trigger`, `Popover.Close`, `Popover.Title` or the hover card.
+
+Both parts met the seven criteria the decision was made against (no role of the engine's, rows
+left in the tab order and Tab not looped, no focus moved on a pointer open, one dismissal path
+that can tell a press on the chain's own trigger rows from an outside one, the position below,
+nested panels as portalled siblings, and a controlled `open` that ignores the engine's own
+requests with no warning). They differ in what it costs to get there:
+
+- **The hover card has no anchor but its trigger.** `HoverCard` exports `Root`, `Trigger`,
+  `Portal`, `Content` and `Arrow`, and its positioner is anchored only by `Trigger`. So the
+  group's row would have to be the engine's `Trigger` (`asChild`) for as long as the row exists,
+  in the column as well as in the rail, since a wrapper that comes and goes remounts the row and
+  drops its focus. The trigger then writes `data-state`, `data-radix-popper-side` and
+  `data-radix-popper-align` on the row (each removable by passing it as `undefined`, probed),
+  and binds its own pointer-enter, pointer-leave, focus and blur handlers to the row, whose
+  timers ask `onOpenChange` to open and close the panel; those requests share the channel with
+  the dismissals, so `onOpenChange` could not be used at all. It also binds a `touchstart`
+  handler that calls `preventDefault()` on the row (read in `@radix-ui/react-hover-card` 1.2.2).
+- **The hover card writes `tabindex="-1"` on every tabbable node of its content after every
+  render of the content part**, in an effect with no dependencies (read in the same source).
+  The Vue engine does it once, on mount, and the Vue family takes it off once; here a press in
+  the panel re-renders the part (its selection guard is state) and the attribute is back
+  (probed), so the rows would need an observer for as long as the panel is open.
+- **The popover's costs are props and one listener**, set out below, and its anchor writes
+  nothing on the row: `Popover.Anchor` with `virtualRef` renders no element.
+
+The hover card's costs undo the engine on every render and shape the row; the popover's are
+documented props, a key the slot drops, and one listener. That is fewer workarounds, so the tie
+rule (the hover card, as the Vue twin's part) does not apply.
+
+### How the panel is built
+
+- **Mounted only while open**, as the Vue `NavFlyout` is: the group renders the flyout while its
+  link of the chain is open, and the flyout renders `Popover.Root` with `open` always `true`.
+  The row stays the group's own element and the engine writes nothing on it.
+- **Anchored to the row by `<Popover.Anchor virtualRef={rowRef} />`**, where `rowRef` holds the
+  group's row element itself (an element is a valid measurable). The positioner reads the ref in
+  an effect on each render of the anchor, so a row element that is replaced while the panel is
+  open is picked up at the anchor's next render (read in `@radix-ui/react-popper` 1.4.1).
+- **Position**: `side="right"`, `align="start"`, `sideOffset={4}`, `collisionPadding={8}` on
+  `Popover.Content`, the Vue values. The engine keeps `avoidCollisions` (shift and flip) on by
+  default and positions with `strategy: 'fixed'` under `autoUpdate`, which listens to scroll on
+  every scrolling ancestor of the anchor. Probed under jsdom with a row measured at 10/50, 56 by
+  38 in a 1024 by 768 viewport: the panel took `data-side="right"` and `data-align="start"` and
+  its wrapper `translate(70px, 50px)`, and after the row moved to 20 and its column fired
+  `scroll`, `translate(70px, 20px)`. jsdom reports a zero-wide viewport unless one is given, and
+  then the panel flips left, so a suite that asserts the drawn side has to give one. `side`
+  stays physical, the Vue family's known limit.
+- **Role and name**: `role="group"`, `id` and `aria-labelledby` (the title's id) are passed on
+  `Popover.Content`. The engine writes `role="dialog"` and its own `id` before the content's
+  props are spread, so the passed values win, and no warning is logged (probed: both panels of
+  the chain carried `role="group"`, the passed `id` and an `aria-labelledby` naming their title,
+  under both engines). Nothing is
+  rendered through `Popover.Title`, so the engine writes no `aria-labelledby` of its own. A
+  consumer's `role`, `id` and `aria-labelledby` are removed before they reach the part, as on
+  every Radix part here, so the family's values are the ones that win.
+- **The panel's own `tabIndex`**: the focus scope writes `tabIndex={-1}` on the content element.
+  Passing `tabIndex: undefined` on `Popover.Content` removes it (the slot merge lets the child's
+  key win, probed), so the panel, like the Vue one, is not a focus target itself.
+- **Rows stay in the tab order**: the popover writes no `tabindex` on the rows (probed). Its
+  focus scope is mounted with `loop` (and `trapped` only when modal), and with `loop` it catches
+  Tab on the last tabbable row, cancels it and focuses the first (Shift+Tab the reverse; probed).
+  The scope's handler is merged onto the content's `onKeyDown` after the family's and does not
+  check `defaultPrevented`, so it cannot be vetoed there. The flyout instead adds a native
+  `keydown` listener on the panel element that calls `stopPropagation()` for Tab: React's root
+  listener on the portal container never sees that Tab, so the scope's handler does not run,
+  and the browser's own Tab is untouched because nothing cancels it (probed: not cancelled, focus
+  not moved; jsdom moves no focus on Tab, so the real movement is unconfirmed). The cost is
+  that no React `onKeyDown` handler inside the panel hears Tab, a consumer's included (React
+  capture handlers still do), and neither does a native bubble-phase `keydown` listener on
+  `body` or the document, such as an application's own shortcut layer.
+- **Focus on opening and closing**: `onOpenAutoFocus` calls `preventDefault()`. Without it the
+  scope focuses the first tabbable that is not a link as the panel mounts, which on a pointer
+  open took focus to the nested group's row (probed). `ArrowRight` asks the flyout to take focus
+  itself: the content element arrives one commit after the flyout mounts (the portal mounts in
+  a layout effect), so the flyout holds the element in state through a callback ref and focuses
+  the first row when it arrives (probed: the second panel's first row). `onCloseAutoFocus` needs
+  nothing: the non-modal content always cancels the scope's restoring focus and focuses only a
+  `Popover.Trigger`, which is not used (read in `@radix-ui/react-popover` 1.3.2; probed: a field
+  outside kept its focus).
+- **Focus leaving the panel**: `onFocusOutside` calls `preventDefault()`. The non-modal popover
+  dismisses when focus moves outside its layer; without the call, focus returning to the rail
+  row closed both panels (probed). The hover card does this itself.
+- **The engine's requests**: with no `Trigger` and no `Close`, `onOpenChange(false)` reaches the
+  root only from the dismissal layer (Escape, an outside press, focus outside), so it is the
+  chain's dismissal signal and calls the chain's `closeAll`, as reka's `update:open` does in the
+  Vue file. The controlled `open` never changes in answer to it, and no warning is logged
+  (probed).
+- **The panel's boundary**: the content element is the outermost element the flyout renders in
+  its portal, so it spreads `portalBoundaryProps` after the consumer's props (ADR 0024).
+
+### Dismissal
+
+- **Escape** is answered by the innermost open panel only: the layer listens on the document in
+  the capture phase and only while it is the highest layer. One `onOpenChange(false)` per press
+  (probed), and the chain's `closeAll` shuts every link from the root down.
+- **An outside press** reaches each open link's layer through its own document listener. The
+  first to answer closes the chain synchronously and the inner layers' listeners are gone before
+  they run, so one handler ran per press (probed).
+- **A press on a trigger row of the same chain** is told apart in `onPointerDownOutside`: the
+  handler asks the chain whether `event.detail.originalEvent.target` lies in a row that opened
+  any link of it (the Vue `ownsTrigger`) and calls `preventDefault()` if so, which stops that
+  layer's dismissal. For a primary press with the popover, the layer waits for the `click`, and
+  by then the row's own click has toggled the chain and the layers are unmounted, so the
+  question is not reached (probed). The handler is still needed: a press with another button is
+  not deferred and is asked at the pointer down (read in `@radix-ui/react-dismissable-layer`
+  1.2.2), and the deferral is the engine's to change.
+- **A press inside an outer panel is outside every inner panel's layer.** The second panel is a
+  React descendant of the first, so a press or focus in the second is inside the first's layer
+  (its capture handlers see it through the React tree; probed for a press and for focus), but
+  not the reverse: a press on a link of the first panel while the second is open is an outside
+  press for the second, in both engines. With the hover card that dismissed the whole chain on
+  the pointer down, before the link's click could reach it; with the popover it dismissed it on
+  the click (both probed). A handler that also counts a press inside any panel above as the
+  chain's own kept both panels and the link connected through its click (probed). reka's layer
+  also reads a press in a layer earlier in the document as outside (`isLayerExist`, read in
+  `reka-ui` 2.12.0, not probed), so the Vue chain is expected to behave the same; it was not
+  mounted to confirm.
+
+### Visible differences from the Vue engine's hover card
+
+- **An outside press dismisses on the `click`, not on the pointer down**, for a primary button;
+  other buttons dismiss on the pointer down. The popover passes `deferPointerDownOutside`
+  (read in `@radix-ui/react-popover` 1.3.2), as `PopoverPanel` already does.
+- **Two focus guards** (`span[data-radix-focus-guard]`, `tabindex="0"`) are at the start and
+  end of `body` while a panel is open (probed), as with every other Radix popover in this
+  package.
+- **The panel's focus scope joins Radix's scope stack**: while a panel is open, a focus scope
+  that was active before it is paused (read in `@radix-ui/react-focus-scope` 1.3.2).
+- **Tab inside a panel is invisible to React `onKeyDown` handlers and to native bubble-phase
+  listeners above the panel**, the listener above.
+- **No `user-select` toggling on a press in the panel**: that is the hover card's selection
+  guard, which reka's hover card has and Radix's popover does not (read in `reka-ui` 2.12.0 and
+  in both Radix sources).
+- **The grace area and the open and close delays** are the family's own in both packages
+  (`navChain.ts`'s 200 and 300 ms); neither engine supplies them here.
+
+### Still to confirm in a browser
+
+Everything above marked "probed" was measured under jsdom, and the rest was read in the
+installed library source; nothing in this amendment was run in a browser. These claims rest on
+jsdom and the source only and are to be confirmed in a browser once the flyout exists:
+
+- the drawn position: the panel to the right of its row, top-aligned, 4px off it, and its
+  flip and shift 8px inside the viewport's edge (jsdom computes no layout; the figures above
+  come from a mocked rect and viewport);
+- that the panel follows its row when the column scrolls, in a real scroll;
+- real Tab movement: that Tab and Shift+Tab leave a panel's rows by the browser's own order
+  past the native listener, and that the two focus guards on `body` do not catch or hold a
+  keyboard user;
+- no flicker while the engine's requests are ignored (criterion 7 was read as "no panel
+  removed" in the DOM, not watched on screen);
+- that an outside press, a press on a trigger row and a press on a link behave with real
+  pointer events as with the synthetic ones the probe dispatched (`isTrusted` changes when the
+  deferred dismissal runs, read in `@radix-ui/react-dismissable-layer` 1.2.2), and that a link
+  pressed in a panel is still followed.
