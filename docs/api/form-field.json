@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "family": "form-field",
+  "title": "Form field",
+  "group": "Controls",
+  "summary": "A label and its control.",
+  "playground": {
+    "vue": "/form-field",
+    "react": "/form-field"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "FormField",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A label and its control. The root carries `data-slot=\"form-field\"` and the label `data-slot=\"label\"`: the page-density rules in the token package address the pair by those hooks, so they are part of the contract.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labelVariant",
+            "type": "FormFieldLabelVariant",
+            "required": false,
+            "default": null,
+            "description": "`caps` is `uppercase` through CSS only, so the DOM text and the accessible name stay as written.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "{ id: string; describedBy: string | undefined }",
+            "description": "The control. It MUST bind `:id=\"id\"` **and** `:aria-describedby=\"describedBy\"`."
+          },
+          {
+            "name": "note",
+            "props": "",
+            "description": "A hint under the control, announced with it: a wrapper carries an id that joins `describedBy`, so the slot's own content needs no id of its own."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["FormFieldLabelVariant"]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "FormField",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A label and its control. The root carries `data-slot=\"form-field\"` and the label `data-slot=\"label\"`: the page-density rules in the token package address the pair by those hooks, so they are part of the contract.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labelVariant",
+            "type": "FormFieldLabelVariant",
+            "required": false,
+            "default": null,
+            "description": "`caps` is `uppercase` through CSS only, so the DOM text and the accessible name stay as written.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "note",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A hint under the control, announced with it: a wrapper carries an id that joins `describedBy`, so the node's own content needs no id of its own. `null`, `undefined`, `false`, `true` and the empty string draw nothing, so they get no wrapper and are not named by `describedBy`; `0` is content.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "(field: { id: string; describedBy: string | undefined }) => ReactNode",
+            "required": true,
+            "default": null,
+            "description": "The control. It MUST set `id` **and** `aria-describedby={describedBy}`.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["FormFieldLabelVariant"]
+  }
+}

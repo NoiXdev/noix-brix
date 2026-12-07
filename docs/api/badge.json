@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "family": "badge",
+  "title": "Badge",
+  "group": "Display",
+  "summary": "",
+  "playground": {
+    "vue": "/badge",
+    "react": "/badge"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Badge",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "tone",
+            "type": "BadgeVariants['tone']",
+            "required": false,
+            "default": "'neutral'",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["BadgeVariants", "Tone"]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Badge",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "tone",
+            "type": "BadgeVariants['tone']",
+            "required": false,
+            "default": "'neutral'",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["BadgeVariants", "Tone"]
+  }
+}

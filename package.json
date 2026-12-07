@@ -22,6 +22,8 @@
     "parity:check": "node scripts/parity-check.mjs",
     "facts": "node scripts/family-facts.mjs",
     "facts:check": "node scripts/family-facts.mjs --check",
+    "api": "node scripts/component-api.mjs",
+    "api:check": "node scripts/component-api.mjs --check",
     "census": "node scripts/prop-census.mjs",
     "proof": "bash scripts/tarball-proof.sh"
   },
@@ -37,6 +39,7 @@
     "prettier": "^3.9.10",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.72.1",
+    "vue-component-meta": "3.3.14",
     "vue-eslint-parser": "^10.4.1"
   },
   "packageManager": "pnpm@10.34.3"

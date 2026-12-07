@@ -1,0 +1,337 @@
+{
+  "schema": 1,
+  "family": "search-select",
+  "title": "Search select",
+  "group": "Controls",
+  "summary": "A button that opens a searchable list and picks one entry from it.",
+  "playground": {
+    "vue": "/search-select",
+    "react": "/search-select"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "SearchSelect",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A button that opens a searchable list and picks one entry from it. Matching is local unless `serverFilter` is set, in which case typing emits a debounced `search` and `options` is whatever the caller answers with.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string | number | null",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "options",
+            "type": "SearchSelectOption[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": "'Select…'",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "searchPlaceholder",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the label contract's `search` for this control's search field.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the label contract's `noMatches` for this control's empty list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "clearable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "creatable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "serverFilter",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "When true the component stops filtering locally and defers to the parent, which reacts to `search` and feeds back a pre-filtered `options` list.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string | number | null",
+            "description": ""
+          },
+          {
+            "name": "search",
+            "payload": "term: string",
+            "description": ""
+          },
+          {
+            "name": "create",
+            "payload": "term: string",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "chevron-icon",
+            "props": "",
+            "description": "The arrow at the trigger's end. Defaults to the package's own chevron."
+          },
+          {
+            "name": "search-icon",
+            "props": "",
+            "description": "The glyph beside the search field. Defaults to the package's own magnifier."
+          },
+          {
+            "name": "clear-icon",
+            "props": "",
+            "description": "The glyph on the clear button. Defaults to the package's own cross."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["SearchSelectOption"]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "SearchSelect",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A button that opens a searchable list and picks one entry from it. Matching is local unless `serverFilter` is set, in which case typing reports a debounced `onSearch` and `options` is whatever the caller answers with.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string | number | null",
+            "required": false,
+            "default": null,
+            "description": "The chosen option's value, or `null` for none. `null` is a controlled, empty select.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string | number | null",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string | number | null) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onCreate",
+            "type": "(term: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The term typed in the quick-create row's offer, trimmed, when that row is chosen.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onSearch",
+            "type": "(term: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The text typed, debounced by a quarter of a second. Only reported when `serverFilter` is set.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "options",
+            "type": "SearchSelectOption[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": "'Select…'",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "searchPlaceholder",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the label contract's `search` for this control's search field.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the label contract's `noMatches` for this control's empty list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "clearable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "creatable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "serverFilter",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "When true the component stops filtering locally and defers to the parent, which reacts to `onSearch` and feeds back a pre-filtered `options` list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer box, which is what the panel is measured against.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "chevronIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The arrow at the trigger's end. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the package's own chevron, as a Vue slot that renders nothing falls back to its default; `0` is content.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "searchIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph beside the search field. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the package's own magnifier, as a Vue slot that renders nothing falls back to its default; `0` is content.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "clearIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph on the clear button. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the package's own cross, as a Vue slot that renders nothing falls back to its default; `0` is content.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["SearchSelectOption"]
+  }
+}

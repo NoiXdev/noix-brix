@@ -1,0 +1,374 @@
+{
+  "schema": 1,
+  "family": "notification-list",
+  "title": "Notification list",
+  "group": "Application",
+  "summary": "The notification bell and the panel it opens: a trigger carrying an unread count, a row of filter chips, the rows, a status line, a mark-one-read affordance and a mark-all.",
+  "playground": {
+    "vue": "/notification-list",
+    "react": "/notification-list"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "NotificationList",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The notification bell and the panel it opens: a trigger carrying an unread count, a row of filter chips, the rows, a status line, a mark-one-read affordance and a mark-all. Items arrive as a prop; opening, reading, reading all and filtering leave as events. Nothing polls, nothing subscribes, nothing knows an endpoint. The panel IS the published `PopoverPanel`, so its focus, Escape and outside-click behaviour is that shell's.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "Notification[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "filters",
+            "type": "NotificationFilter[]",
+            "required": true,
+            "default": null,
+            "description": "The chips. The family owns the row and the pressed state; the consumer owns the meaning.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "activeFilter",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "cap",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "How high the trigger's count may read before it caps: the two sources chose differently.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Replaces the trigger's whole accessible name for this instance.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readAllLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readOneLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:open"],
+        "events": [
+          {
+            "name": "filter",
+            "payload": "key: string",
+            "description": ""
+          },
+          {
+            "name": "update:open",
+            "payload": "value: boolean",
+            "description": ""
+          },
+          {
+            "name": "open",
+            "payload": "id: string",
+            "description": ""
+          },
+          {
+            "name": "read",
+            "payload": "id: string",
+            "description": ""
+          },
+          {
+            "name": "read-all",
+            "payload": "",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "row",
+            "props": "{ item: Notification }",
+            "description": ""
+          },
+          {
+            "name": "bell",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "check",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["Notification", "NotificationFilter"]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "NotificationList",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The notification bell and the panel it opens: a trigger carrying an unread count, a row of filter chips, the rows, a status line, a mark-one-read affordance and a mark-all. Items arrive as a prop; opening, reading, reading all and filtering leave as callbacks. Nothing polls, nothing subscribes, nothing knows an endpoint. The panel IS the published `PopoverPanel`, so its dismissal and portal are that shell's.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "Notification[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "filters",
+            "type": "NotificationFilter[]",
+            "required": true,
+            "default": null,
+            "description": "The chips. The family owns the row and the pressed state; the consumer owns the meaning.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "activeFilter",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "cap",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "How high the trigger's count may read before it caps: the two sources chose differently.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Replaces the trigger's whole accessible name for this instance.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readAllLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readOneLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the panel is open. Give it and the caller owns it; leave it out and the panel keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the panel starts open while it keeps its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "The panel's model: called with `true` or `false` as the panel opens or closes.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onOpen",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A ROW was opened: called with the item's id. Not the panel's open state, see `onOpenChange`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRead",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A row was marked read, by opening it while unread or by its own button.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onReadAll",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The mark-all button was pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onFilter",
+            "type": "(key: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A chip was pressed: called with its key.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "row",
+            "type": "(state: { item: Notification }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What a row shows. Without it a row draws nothing visible, and development warns.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "bell",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The bell glyph. Anything that draws nothing draws the package's own bell.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "check",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The mark-one-read glyph. Falls back as `bell` does.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["Notification", "NotificationFilter"]
+  }
+}

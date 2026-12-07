@@ -89,6 +89,7 @@ jobs:
       - run: pnpm components:check
       - run: pnpm numbers:check
       - run: pnpm parity:check
+      - run: pnpm api:check
       # Here and NOT in ci.yml. This design system ships source rather than a build
       # (ADR 0002), so the `exports` map and each package's `files` are the public API, and
       # nothing inside the workspace can check them: the workspace resolves everything

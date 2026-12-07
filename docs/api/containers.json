@@ -1,0 +1,257 @@
+{
+  "schema": 1,
+  "family": "containers",
+  "title": "Containers",
+  "group": "Structure & overlays",
+  "summary": "",
+  "playground": {
+    "vue": "/containers",
+    "react": "/containers"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Box",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The plainest container in the package: a border, a radius, padding and the page surface, with no head and no divider.",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "Section",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The container a page is made of: a bordered, rounded surface with a header (title, optional description, optional action) over a content region the application fills.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "accent",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "SectionAction",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "SectionContent",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "SectionDescription",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "SectionHeader",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "SectionTitle",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Box",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The plainest container in the package: a border, a radius, padding and the page surface, with no head and no divider.",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "Section",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The container a page is made of: a bordered, rounded surface with a header (title, optional description, optional action) over a content region the application fills.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "accent",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SectionAction",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SectionContent",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SectionDescription",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SectionHeader",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SectionTitle",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

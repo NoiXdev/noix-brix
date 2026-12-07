@@ -1,0 +1,200 @@
+{
+  "schema": 1,
+  "family": "dropdown",
+  "title": "Dropdown",
+  "group": "Structure & overlays",
+  "summary": "A dropdown menu written as data: a trigger, a panel, and `items` that say what is in it (actions with an optional hint and danger ink, separators, headings that wrap their rows, radio lists, tickable rows and nested sub-menus).",
+  "playground": {
+    "vue": "/dropdown",
+    "react": "/dropdown"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Dropdown",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A dropdown menu written as data: a trigger, a panel, and `items` that say what is in it (actions with an optional hint and danger ink, separators, headings that wrap their rows, radio lists, tickable rows and nested sub-menus). The common menu is an array and nothing else, and the callbacks live inside the items, in the shape `RowActions` already uses.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "DropdownItem[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Accessible name of a trigger with no text of its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "side",
+            "type": "'top' | 'right' | 'bottom' | 'left'",
+            "required": false,
+            "default": "undefined",
+            "description": "Where the panel sits against the trigger. Forwarded to the panel.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "align",
+            "type": "'start' | 'center' | 'end'",
+            "required": false,
+            "default": "undefined",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "Controlled when given; otherwise the component holds its own open state. Decide which at mount: the engine fixes controlled-or-not at setup, so a dropdown mounted with `open` undefined ignores the prop for good, even once it becomes a boolean.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "panelClass",
+            "type": "HTMLAttributes['class']",
+            "required": false,
+            "default": "undefined",
+            "description": "Classes for the panel. `class` itself lands on the trigger.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:open"],
+        "events": [
+          {
+            "name": "update:open",
+            "payload": "value: boolean",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "trigger",
+            "props": "{ open: boolean }",
+            "description": "The trigger's content. A plain `Button` when absent."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["DropdownItem"]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Dropdown",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A dropdown menu written as data: a trigger, a panel, and `items` that say what is in it (actions with an optional hint and danger ink, separators, headings that wrap their rows, radio lists, tickable rows and nested sub-menus). The common menu is an array and nothing else, and the callbacks live inside the items, in the shape `RowActions` already uses.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "DropdownItem[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Accessible name of a trigger with no text of its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "side",
+            "type": "'top' | 'right' | 'bottom' | 'left'",
+            "required": false,
+            "default": null,
+            "description": "Where the panel sits against the trigger. Forwarded to the panel.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "align",
+            "type": "'start' | 'center' | 'end'",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the panel is open. Give it and the caller owns it; leave it out and the dropdown keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the panel starts open while the dropdown keeps its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with what the user asked for, whether or not the dropdown is controlled.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "panelClass",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Classes for the panel. `className` itself lands on the trigger.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "trigger",
+            "type": "ReactNode | ((state: { open: boolean }) => ReactNode)",
+            "required": false,
+            "default": null,
+            "description": "The trigger's content, or a function of `{ open }` that returns it. A plain `Button` when absent.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["DropdownItem"]
+  }
+}

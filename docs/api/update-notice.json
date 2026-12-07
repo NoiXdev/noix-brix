@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "family": "update-notice",
+  "title": "Update notice",
+  "group": "Application",
+  "summary": "Tells the reader a newer build is deployed.",
+  "playground": {
+    "vue": "/update-notice",
+    "react": "/update-notice"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "UpdateNotice",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "Tells the reader a newer build is deployed. It takes one boolean and emits two events, and it never reloads the page itself: the page may hold unsaved input, so what a reload means is the application's call. `reload` and `dismiss` are what to listen for; pair them with `createUpdateCheck`, whose `available` is this component's prop and whose `dismiss` answers the second event.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "available",
+            "type": "boolean",
+            "required": true,
+            "default": null,
+            "description": "Whether a newer build is known and not dismissed. False draws nothing.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "dismiss",
+            "payload": "",
+            "description": "The reader waved the notice away."
+          },
+          {
+            "name": "reload",
+            "payload": "",
+            "description": "The reader asked for the reload. Nothing has been reloaded."
+          }
+        ],
+        "slots": [
+          {
+            "name": "close-icon",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "UpdateNotice",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "Tells the reader a newer build is deployed. It takes one boolean and calls two callbacks, and it never reloads the page itself: the page may hold unsaved input, so what a reload means is the application's call. `onReload` and `onDismiss` are what to pass; pair them with `createUpdateCheck`, whose `available` is this component's prop and whose `dismiss` answers the second callback.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "available",
+            "type": "boolean",
+            "required": true,
+            "default": null,
+            "description": "Whether a newer build is known and not dismissed. False draws nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onReload",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The reader asked for the reload. Nothing has been reloaded.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onDismiss",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The reader waved the notice away.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "closeIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The dismiss glyph. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the default `XIcon`, as a Vue slot that renders nothing falls back to its default; `0` is content.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

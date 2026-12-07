@@ -1,0 +1,278 @@
+{
+  "schema": 1,
+  "family": "colour-picker",
+  "title": "Colour picker",
+  "group": "More pickers",
+  "summary": "A colour field: a round swatch and the hex beside it, and a panel of fifty swatches, a disclosure for typing a hex of one's own, and an entry for no colour at all.",
+  "playground": {
+    "vue": "/colour-picker",
+    "react": "/colour-picker"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "ColourPicker",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A colour field: a round swatch and the hex beside it, and a panel of fifty swatches, a disclosure for typing a hex of one's own, and an entry for no colour at all. The model is `'#RRGGBB'` and `''` for none. It replaces the native colour input, which cannot be empty: it always holds a colour, so \"no colour chosen\" and \"black\" are the same value there, and a form that must tell them apart has no way to. Here empty is a real value and the field says so (\"No colour\", dashed swatch), and it is not black.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "`'#RRGGBB'`; `''` for no colour.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The error message. It marks the field invalid and is announced with it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hint",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A line under the field, announced with it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labels",
+            "type": "Partial<ColourPickerLabels>",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the three words below member by member; the rest keep the contract's.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "chevron-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "collapse-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "expand-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "clear-icon",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "ColourPicker",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A colour field: a round swatch and the hex beside it, and a panel of fifty swatches, a disclosure for typing a hex of one's own, and an entry for no colour at all. The model is `'#RRGGBB'` and `''` for none, as `value`, `onValueChange` and `defaultValue`. It replaces the native colour input, which cannot be empty: it always holds a colour, so \"no colour chosen\" and \"black\" are the same value there, and a form that must tell them apart has no way to. Here empty is a real value and the field says so (\"No colour\", dashed swatch), and it is not black. Once a defined `value` has been given the caller keeps owning it, and a later `undefined` reads as no colour.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "`'#RRGGBB'`; `''` for no colour.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The colour the field starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The error message. It marks the field invalid and is announced with it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hint",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A line under the field, announced with it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labels",
+            "type": "Partial<ColourPickerLabels>",
+            "required": false,
+            "default": null,
+            "description": "Overrides the three words below member by member; the rest keep the contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "chevronIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The field's arrow. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the package's own chevron, as a Vue slot that renders nothing falls back to its default; `0` is content.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "expandIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The custom row's disclosure while it is closed. Falls back to the chevron as `chevronIcon` does.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "collapseIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The custom row's disclosure while it is open. Falls back to the chevron as `chevronIcon` does.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "clearIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph on the \"No colour\" entry. Falls back to the cross as `chevronIcon` does.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

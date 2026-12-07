@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "family": "row-actions",
+  "title": "Row actions",
+  "group": "Structure & overlays",
+  "summary": "One row of a listing, with its actions.",
+  "playground": {
+    "vue": "/row-actions",
+    "react": "/row-actions"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "RowActions",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "One row of a listing, with its actions. Every listing row exposes them twice and from the same `actions` array: a right-click anywhere on the row opens the menu at the cursor, and a visible kebab at the row's end opens it under itself, for the pointer that does not right-click and for the keyboard.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "actions",
+            "type": "RowAction[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "kebabTestid",
+            "type": "string",
+            "required": false,
+            "default": "'kebab'",
+            "description": "The kebab's `data-testid`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "menuLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Accessible name of the kebab, which has no text of its own. Defaults to the contract's `moreActions`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The row's own content, at the left of the kebab."
+          },
+          {
+            "name": "kebab-icon",
+            "props": "",
+            "description": "The character on the kebab. Defaults to `⋮`."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["RowAction"]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "RowActions",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "One row of a listing, with its actions. Every listing row exposes them twice and from the same `actions` array: a right-click anywhere on the row opens the menu at the cursor, and a visible kebab at the row's end opens it under itself, for the pointer that does not right-click and for the keyboard.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "actions",
+            "type": "RowAction[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "kebabTestid",
+            "type": "string",
+            "required": false,
+            "default": "'kebab'",
+            "description": "The kebab's `data-testid`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "menuLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Accessible name of the kebab, which has no text of its own. Defaults to the contract's `moreActions`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The row's own content, at the left of the kebab.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "kebabIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The character on the kebab. Defaults to `⋮`; an empty node falls back to it.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["RowAction"]
+  }
+}

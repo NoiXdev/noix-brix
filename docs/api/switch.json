@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "family": "switch",
+  "title": "Switch",
+  "group": "Controls",
+  "summary": "An on/off switch for a single boolean setting.",
+  "playground": {
+    "vue": "/switch",
+    "react": "/switch"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Switch",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "An on/off switch for a single boolean setting. Picking items from a list and accepting terms stay checkboxes. Renders `<button role=\"switch\">` with `aria-checked`, `data-state` and `data-disabled`; `id` and any test id land on the button, so a `<label for>` or a wrapping `<label>` names and toggles it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "boolean",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'default' | 'sm'",
+            "required": false,
+            "default": "'default'",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: boolean",
+            "description": ""
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Switch",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "An on/off switch for a single boolean setting. Picking items from a list and accepting terms stay checkboxes. Renders `<button role=\"switch\">` with `aria-checked`, `data-state` and `data-disabled`; `id` and any test id land on the button, so a `<label for>` or a wrapping `<label>` names and toggles it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'default' | 'sm'",
+            "required": false,
+            "default": "'default'",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

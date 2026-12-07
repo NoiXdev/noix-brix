@@ -1,0 +1,21 @@
+{
+  "name": "@noix-dev/brix-vue",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tyre-gauge": "./src/components/tyre-gauge/index.ts",
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "spoke-lib": "^1.0.0",
+    "vue": "^3.5.0",
+    "rim-lib": "^1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "spoke-lib": {
+      "optional": true
+    },
+    "rim-lib": {
+      "optional": true
+    }
+  }
+}

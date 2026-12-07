@@ -1,0 +1,232 @@
+{
+  "schema": 1,
+  "family": "combobox",
+  "title": "Combobox",
+  "group": "Controls",
+  "summary": "A text field that searches a list and picks one entry from it.",
+  "playground": {
+    "vue": "/combobox",
+    "react": "/combobox"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Combobox",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A text field that searches a list and picks one entry from it. The list is the caller's: typing emits a debounced `search`, and `options` is whatever the caller answers with.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "number | null",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "options",
+            "type": "Option[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A short caption inside the field, also its accessible name when it has no `FormField`.\n\nRead that second half as a warning, not a condition the component checks: it sets `aria-label` from this prop whenever it is given, and `aria-label` out-ranks a `<label for>`. So inside a `FormField` this silently replaces the field's visible label as the accessible name. Pass it only where there is no other label, or pass an `aria-label` of your own — that wins over this one.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the label contract's `noMatches` for this field's empty list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "id: number | null",
+            "description": ""
+          },
+          {
+            "name": "search",
+            "payload": "term: string",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "clear-icon",
+            "props": "",
+            "description": "The glyph on the clear button. Defaults to the package's own cross."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Combobox",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A text field that searches a list and picks one entry from it. The list is the caller's: typing reports a debounced `onSearch`, and `options` is whatever the caller answers with.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "value",
+            "type": "number | null",
+            "required": false,
+            "default": null,
+            "description": "The chosen option's id, or `null` for none. `null` is a controlled, empty field.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "number | null",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(id: number | null) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onSearch",
+            "type": "(term: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The text typed, debounced by a quarter of a second.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "options",
+            "type": "Option[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A short caption inside the field, also its accessible name when it has no `FormField`.\n\nRead that second half as a warning, not a condition the component checks: it sets `aria-label` from this prop whenever it is given, and `aria-label` out-ranks a `<label for>`. So inside a `FormField` this silently replaces the field's visible label as the accessible name. Pass it only where there is no other label, or pass an `aria-label` of your own — that wins over this one.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the label contract's `noMatches` for this field's empty list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "clearIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph on the clear button. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the package's own cross, as a Vue slot that renders nothing falls back to its default; `0` is content.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

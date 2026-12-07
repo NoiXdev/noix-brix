@@ -1441,6 +1441,7 @@ pnpm components:check # every component has a test
 pnpm commits:check    # Conventional Commits over what a push would send
 pnpm facts:check      # both playgrounds' generated facts bars, against the source
 pnpm parity:check     # every ported React family against its Vue family: every utility, slots, exports
+pnpm api:check        # docs/api/<family>.json, the component API the docs render, against the source
 pnpm records:check    # the design records: token copies byte-identical, no unkeyed attribute write
 pnpm proof            # packs the four packages and builds strangers' applications from the tarballs, a React one and a framework-free one among them
 pnpm numbers:check    # the counted figures in this file and the spec, against the generated sources

@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "family": "build-stamp",
+  "title": "Build stamp",
+  "group": "Application",
+  "summary": "Which build is on screen, as one small line for the foot of an application's navigation.",
+  "playground": {
+    "vue": "/build-stamp",
+    "react": "/build-stamp"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "BuildStamp",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "Which build is on screen, as one small line for the foot of an application's navigation.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "version",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The build's version. Absent means there is no build, and the mark says DEV.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "commit",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "The short commit the build was cut from; null or absent where there is none to name.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "BuildStamp",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "Which build is on screen, as one small line for the foot of an application's navigation.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "version",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The build's version. Absent means there is no build, and the mark says DEV.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "commit",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "The short commit the build was cut from; null or absent where there is none to name.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

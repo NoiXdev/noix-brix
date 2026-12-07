@@ -1,0 +1,587 @@
+import { after, describe, it } from 'node:test';
+import { spawnSync } from 'node:child_process';
+import assert from 'node:assert/strict';
+import {
+    cpSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readdirSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+    checkApi,
+    componentApi,
+    emptyDescriptions,
+    missingSummaries,
+    playgroundTable,
+    renderFamily,
+    runtimeDefaults,
+    writeApi,
+} from './component-api.mjs';
+
+const repoRoot = fileURLToPath(new URL('..', import.meta.url));
+const fixture = fileURLToPath(new URL('./fixtures/api', import.meta.url));
+
+// The fixture tree is read once: both packages are compiled to read it, which takes seconds.
+const api = componentApi(fixture);
+const bell = api['bell-toggle'];
+const vueBell = bell.vue.components[0];
+const reactBell = bell.react.components[0];
+const prop = (component, name) => component.props.find((p) => p.name === name);
+
+/** Every temporary directory the suite makes, removed when it ends. */
+const temporary = [];
+after(() => {
+    for (const dir of temporary) rmSync(dir, { recursive: true, force: true });
+});
+const scratch = (prefix) => {
+    const dir = mkdtempSync(join(tmpdir(), prefix));
+    temporary.push(dir);
+    return dir;
+};
+
+/** A copy of the fixture tree the test may change. */
+function fixtureCopy() {
+    const parent = scratch('component-api-');
+    const copy = join(parent, 'api');
+    cpSync(fixture, copy, { recursive: true });
+    // The fixture's tsconfigs reach the workspace's own type packages by a relative path.
+    for (const pkg of ['vue', 'react']) {
+        const config = join(copy, 'packages', pkg, 'tsconfig.json');
+        writeFileSync(
+            config,
+            readFileSync(config, 'utf8').replaceAll('../../../../../', `${repoRoot}/`),
+        );
+    }
+    return copy;
+}
+
+describe('componentApi, over the fixture tree', () => {
+    it('writes a file per family the public surface reaches, and none for an internal directory', () => {
+        assert.deepEqual(Object.keys(api), [
+            'bell-toggle',
+            'part-list',
+            'tyre-gauge',
+            'wheel-parts',
+        ]);
+    });
+
+    it('keeps the keys of a family in the fixed order of schema 1', () => {
+        assert.deepEqual(Object.keys(bell), [
+            'schema',
+            'family',
+            'title',
+            'group',
+            'summary',
+            'playground',
+            'vue',
+            'react',
+        ]);
+        assert.equal(bell.schema, 1);
+        assert.deepEqual(Object.keys(vueBell), [
+            'name',
+            'importPath',
+            'peers',
+            'description',
+            'domTarget',
+            'props',
+            'models',
+            'events',
+            'slots',
+            'exposed',
+        ]);
+        assert.deepEqual(Object.keys(vueBell.props[0]), [
+            'name',
+            'type',
+            'required',
+            'default',
+            'description',
+            'kind',
+            'source',
+        ]);
+    });
+
+    it('takes the title and the group from the playground catalogue', () => {
+        assert.equal(bell.title, 'Bell toggle');
+        assert.equal(bell.group, 'Bench');
+    });
+
+    it('falls back to the main component name and "Other" for a family with no catalogue entry', () => {
+        assert.equal(api['tyre-gauge'].title, 'TyreGauge');
+        assert.equal(api['tyre-gauge'].group, 'Other');
+    });
+
+    it("takes the summary from the docblock at the top of the family's Vue index.ts", () => {
+        assert.equal(bell.summary, 'A bell for the bench: it rings when a repair job is done.');
+    });
+
+    it('takes the summary from the eponymous component when the index has no docblock', () => {
+        assert.equal(
+            api['part-list'].summary,
+            'The parts on the shelf for one repair job, one per line.',
+        );
+    });
+
+    it('leaves the summary empty rather than take another component, and lists the family', () => {
+        assert.equal(api['wheel-parts'].summary, '');
+        assert.notEqual(api['wheel-parts'].vue.components[0].description, '');
+        assert.deepEqual(missingSummaries(api), ['wheel-parts']);
+    });
+
+    it('describes a component with the first paragraph of its docblock, without its tags', () => {
+        assert.equal(
+            vueBell.description,
+            'A bell on the workshop bench that rings when a repair job is done. It stays quiet while the job is open.',
+        );
+        assert.equal(reactBell.description, vueBell.description);
+    });
+
+    it('reads where other attributes land from a @domTarget tag, and null without one', () => {
+        assert.equal(vueBell.domTarget, '<button>');
+        assert.equal(reactBell.domTarget, '<button>');
+        assert.equal(api['part-list'].vue.components[0].domTarget, null);
+    });
+
+    it('names the package, the import path and the exported types', () => {
+        assert.equal(bell.vue.package, '@noix-dev/brix-vue');
+        assert.equal(bell.vue.importPath, '@noix-dev/brix-vue');
+        assert.deepEqual(bell.vue.peers, []);
+        assert.deepEqual(bell.vue.types, ['BellTone']);
+        assert.equal(bell.react.package, '@noix-dev/brix-react');
+        assert.deepEqual(bell.react.types, ['BellTone']);
+    });
+
+    it('lists only exported components: a private part and a plain function are not components', () => {
+        assert.deepEqual(
+            bell.vue.components.map((c) => c.name),
+            ['BellToggle'],
+        );
+        assert.deepEqual(
+            bell.react.components.map((c) => c.name),
+            ['BellToggle'],
+        );
+        assert.deepEqual(
+            api['part-list'].vue.components.map((c) => c.name),
+            ['PartList'],
+        );
+    });
+
+    it('reads a Vue prop: type as declared, required, default as written, description', () => {
+        assert.deepEqual(prop(vueBell, 'modelValue'), {
+            name: 'modelValue',
+            type: 'boolean',
+            required: true,
+            default: null,
+            description: 'Whether the bell is on.',
+            kind: 'prop',
+            source: 'brix',
+        });
+        assert.deepEqual(prop(vueBell, 'tone'), {
+            name: 'tone',
+            type: "'brass' | 'steel'",
+            required: false,
+            default: "'brass'",
+            description: 'The metal the bell is cast in.',
+            kind: 'prop',
+            source: 'brix',
+        });
+        assert.equal(prop(vueBell, 'label').description, '');
+        assert.equal(prop(vueBell, 'label').required, true);
+    });
+
+    it('keeps Vue props in declaration order and leaves the class attribute out', () => {
+        assert.deepEqual(
+            vueBell.props.map((p) => p.name),
+            ['asChild', 'as', 'modelValue', 'tone', 'label', 'muted', 'open', 'weight', 'size'],
+        );
+    });
+
+    it('takes a docblock that stands alone, not the one heading a helper', () => {
+        assert.equal(
+            api['tyre-gauge'].vue.components[0].description,
+            "Shows a tyre's pressure in bar.",
+        );
+    });
+
+    it('marks an engine prop with its package and drops the package wording', () => {
+        assert.equal(prop(vueBell, 'asChild').source, 'reka-ui');
+        assert.equal(prop(vueBell, 'asChild').description, '');
+        assert.equal(prop(reactBell, 'sideOffset').source, 'radix-ui');
+        assert.equal(prop(reactBell, 'sideOffset').description, '');
+        assert.equal(prop(reactBell, 'tone').source, 'brix');
+    });
+
+    it("gives an optional brix boolean with no declared default Vue's own default, false", () => {
+        assert.equal(prop(vueBell, 'muted').default, 'false');
+        assert.equal(prop(vueBell, 'modelValue').default, null);
+    });
+
+    it('never casts an engine boolean: what the compiled engine declares, else null', () => {
+        const [gauge, valve] = api['tyre-gauge'].vue.components;
+        // reka's Primitive declares `asChild` with no default, and SelectRoot `defaultOpen`.
+        assert.equal(prop(vueBell, 'asChild').default, null);
+        assert.equal(prop(gauge, 'defaultOpen').default, null);
+        // Declared in PopperContentProps, whose compiled props are a `mergeDefaults(…)` call.
+        assert.equal(prop(gauge, 'avoidCollisions').source, 'reka-ui');
+        assert.equal(prop(gauge, 'avoidCollisions').default, 'true');
+        // The rendered DropdownMenuSubContent forwards to MenuSubContent, which declares `true`;
+        // PopperContent, the interface's owner, declares `false` and does not win.
+        assert.equal(valve.name, 'TyreValve');
+        assert.equal(prop(valve, 'prioritizePosition').default, 'true');
+    });
+
+    it('records a default declared as undefined, by the component or by its engine', () => {
+        assert.equal(prop(vueBell, 'open').default, 'undefined');
+        const gauge = api['tyre-gauge'].vue.components[0];
+        assert.equal(prop(gauge, 'open').source, 'reka-ui');
+        assert.equal(prop(gauge, 'open').default, 'undefined'); // reka: `default: void 0`
+    });
+
+    it("prints an engine prop's type as the checker reads it, on one line, without the wrapper", () => {
+        const escape = prop(reactBell, 'onEscapeKeyDown');
+        assert.equal(escape.type, '(event: KeyboardEvent) => void');
+        assert.equal(escape.kind, 'callback');
+        assert.equal(escape.source, 'radix-ui');
+    });
+
+    it("keeps an engine prop's declared type when it is short and plain", () => {
+        assert.equal(prop(reactBell, 'placeholder').type, 'React.ReactNode');
+        // `FocusScopeProps['onMountAutoFocus']` names a type a reader cannot resolve.
+        assert.equal(prop(reactBell, 'onOpenAutoFocus').type, '(event: Event) => void');
+        assert.equal(prop(reactBell, 'placeholder').source, 'radix-ui');
+    });
+
+    it('does not take a tool directive or a work note for a description', () => {
+        assert.equal(prop(vueBell, 'weight').description, '');
+        assert.equal(prop(vueBell, 'size').description, '');
+    });
+
+    it('lists what a component exposes: Vue defineExpose, React a ref handle', () => {
+        assert.deepEqual(vueBell.exposed, [
+            {
+                name: 'ring',
+                type: '() => void',
+                description: 'Rings the bell once, as a press would.',
+            },
+        ]);
+        assert.deepEqual(reactBell.exposed, [
+            {
+                name: 'ring',
+                type: '() => void',
+                description: 'Rings the bell once, as a press would.',
+            },
+        ]);
+        assert.deepEqual(api['part-list'].vue.components[0].exposed, []);
+    });
+
+    it('reads @slot tags: a computed slot name added, a declared slot given its description', () => {
+        assert.deepEqual(api['part-list'].vue.components[0].slots, [
+            { name: 'default', props: '', description: 'The rows a caller draws itself.' },
+            {
+                name: 'row:<part>',
+                props: '{ part: string }',
+                description: 'One line of the list, per part.',
+            },
+        ]);
+    });
+
+    it('reads a default from a destructured defineProps', () => {
+        assert.equal(prop(api['tyre-gauge'].vue.components[0], 'bar').default, '3');
+    });
+
+    it('names a v-model, an event with its payload and a slot with its slot props', () => {
+        assert.deepEqual(vueBell.models, ['v-model']);
+        assert.deepEqual(vueBell.events, [
+            { name: 'update:modelValue', payload: 'value: boolean', description: '' },
+            {
+                name: 'ring',
+                payload: 'count: number',
+                description: 'Rung once per press, with the count so far.',
+            },
+        ]);
+        assert.deepEqual(vueBell.slots, [
+            {
+                name: 'default',
+                props: '{ ringing: boolean }',
+                description: 'What the bell shows beside its label.',
+            },
+        ]);
+    });
+
+    it('gives a component with no props an empty list', () => {
+        assert.deepEqual(api['part-list'].vue.components[0].props, []);
+    });
+
+    it('classifies React props: callback, render prop, plain prop', () => {
+        assert.equal(prop(reactBell, 'onValueChange').kind, 'callback');
+        assert.equal(prop(reactBell, 'onValueChange').type, '(value: boolean) => void');
+        assert.equal(prop(reactBell, 'icon').kind, 'render');
+        assert.equal(prop(reactBell, 'renderCount').kind, 'render');
+        assert.equal(prop(reactBell, 'badge').kind, 'render');
+        assert.equal(prop(reactBell, 'tone').kind, 'prop');
+        assert.equal(prop(reactBell, 'tone').default, "'brass'");
+        assert.equal(prop(reactBell, 'tone').description, 'The metal the bell is cast in.');
+        assert.equal(prop(reactBell, 'label').required, true);
+    });
+
+    it('lists no inherited DOM attribute for React, and keeps the own props in order', () => {
+        assert.deepEqual(
+            reactBell.props.map((p) => p.name),
+            [
+                'sideOffset',
+                'onEscapeKeyDown',
+                'onOpenAutoFocus',
+                'placeholder',
+                'ref',
+                'value',
+                'onValueChange',
+                'tone',
+                'label',
+                'icon',
+                'renderCount',
+                'badge',
+            ],
+        );
+        assert.deepEqual(reactBell.models, []);
+        assert.deepEqual(reactBell.events, []);
+        assert.deepEqual(reactBell.slots, []);
+    });
+
+    it('gives a React component with no parameter an empty prop list', () => {
+        assert.deepEqual(api['part-list'].react.components[0].props, []);
+    });
+
+    it('gives a family behind a door its subpath and its optional peers, and react: null when not ported', () => {
+        const gauge = api['tyre-gauge'];
+        assert.equal(gauge.vue.importPath, '@noix-dev/brix-vue/tyre-gauge');
+        assert.equal(gauge.vue.components[0].importPath, '@noix-dev/brix-vue/tyre-gauge');
+        assert.deepEqual(gauge.vue.peers, ['rim-lib', 'spoke-lib']);
+        // A type-only import counts: the package ships source, so a consumer's type check
+        // needs the peer.
+        assert.deepEqual(gauge.vue.components[0].peers, ['rim-lib', 'spoke-lib']);
+        assert.deepEqual(vueBell.peers, []);
+        assert.equal(gauge.react, null);
+        assert.deepEqual(gauge.playground, { vue: null, react: null });
+    });
+
+    it('names the playground path per playground, where the path is not the directory name', () => {
+        assert.deepEqual(bell.playground, { vue: '/bell-toggle', react: '/bell-toggle' });
+        assert.deepEqual(api['part-list'].playground, { vue: '/parts', react: '/parts' });
+    });
+
+    it('lists the props, events and slots with no description', () => {
+        const empty = emptyDescriptions(api).map(
+            (e) => `${e.package} ${e.family} ${e.component} ${e.what} ${e.name}`,
+        );
+        assert.ok(empty.includes('vue bell-toggle BellToggle prop label'));
+        assert.ok(empty.includes('vue bell-toggle BellToggle event update:modelValue'));
+        assert.ok(empty.includes('react bell-toggle BellToggle prop label'));
+        assert.ok(!empty.some((line) => line.endsWith(' tone')));
+        assert.ok(!empty.some((line) => line.endsWith(' asChild') || line.endsWith(' sideOffset')));
+    });
+});
+
+describe('playgroundTable (Review Focus 1)', () => {
+    it('refuses a React path that is not a route of the React playground', () => {
+        const copy = fixtureCopy();
+        const ported = join(copy, 'apps/playground-react/src/portedPaths.ts');
+        writeFileSync(ported, readFileSync(ported, 'utf8').replace("'/parts'", "'/shelf'"));
+        assert.throws(() => playgroundTable(copy), /\/shelf.*not a route/);
+    });
+
+    it('gives no Vue path to a family whose view names no family', () => {
+        const copy = fixtureCopy();
+        writeFileSync(
+            join(copy, 'apps/playground/src/views/PartListView.vue'),
+            '<template><main /></template>\n',
+        );
+        const table = playgroundTable(copy);
+        assert.equal(table.vue.get('part-list'), undefined);
+    });
+
+    describe('over the real tree', () => {
+        const table = playgroundTable(repoRoot);
+        it('serves the filter menu at /filter-menu and the appearance picker at /appearance', () => {
+            assert.equal(table.vue.get('filter-check-menu'), '/filter-menu');
+            assert.equal(table.react.get('filter-check-menu'), '/filter-menu');
+            assert.equal(table.vue.get('appearance-picker'), '/appearance');
+        });
+
+        it('names only paths that are routes of their playground', () => {
+            for (const path of table.vue.values()) assert.ok(table.vueRoutes.has(path), path);
+            for (const path of table.react.values()) assert.ok(table.reactRoutes.has(path), path);
+        });
+    });
+});
+
+describe('a component the generator cannot read', () => {
+    it('fails the run with its name instead of dropping it', () => {
+        const copy = fixtureCopy();
+        const index = join(copy, 'packages/vue/src/components/part-list/index.ts');
+        writeFileSync(
+            index,
+            `${readFileSync(index, 'utf8')}export const PartTag = { render: () => null };\n`,
+        );
+        const barrel = join(copy, 'packages/vue/src/index.ts');
+        writeFileSync(
+            barrel,
+            `${readFileSync(barrel, 'utf8')}export { PartTag } from './components/part-list';\n`,
+        );
+        assert.throws(() => componentApi(copy), /PartTag \(part-list\)/);
+    });
+});
+
+describe('the command line', () => {
+    const cli = fileURLToPath(new URL('./component-api.mjs', import.meta.url));
+    const run = (...args) =>
+        spawnSync(process.execPath, [cli, '--root', fixture, ...args], { encoding: 'utf8' });
+
+    it('exits 0 on current files and 1, naming the family, on a stale one', () => {
+        const out = scratch('component-api-cli-');
+        assert.equal(run('--out', out).status, 0);
+        assert.equal(run('--check', '--out', out).status, 0);
+        const file = join(out, 'part-list.json');
+        writeFileSync(file, readFileSync(file, 'utf8').replace('Part list', 'Parts'));
+        const stale = run('--check', '--out', out);
+        assert.equal(stale.status, 1);
+        assert.match(stale.stderr, /part-list: .*stale/);
+    });
+
+    it('lists the families with no summary on stderr when it writes', () => {
+        const written = run('--out', scratch('component-api-cli-'));
+        assert.equal(written.status, 0);
+        assert.match(written.stderr, /no summary[\s\S]*wheel-parts/);
+    });
+});
+
+describe('writeApi and checkApi', () => {
+    it('passes on what it wrote, and names the family that changed, appeared or vanished', async () => {
+        const out = scratch('component-api-out-');
+        await writeApi(fixture, out, api);
+        assert.deepEqual(await checkApi(fixture, out, api), []);
+
+        const file = join(out, 'bell-toggle.json');
+        writeFileSync(file, readFileSync(file, 'utf8').replace('Bell toggle', 'Bell'));
+        rmSync(join(out, 'part-list.json'));
+        writeFileSync(join(out, 'spoke-wrench.json'), '{}\n');
+        const problems = await checkApi(fixture, out, api);
+        assert.equal(problems.length, 3);
+        assert.match(problems.join('\n'), /bell-toggle: .*stale/);
+        assert.match(problems.join('\n'), /part-list: .*missing/);
+        assert.match(problems.join('\n'), /spoke-wrench: .*no family/);
+    });
+
+    it('writes a trailing newline and the same bytes twice', async () => {
+        const first = await renderFamily(bell);
+        assert.ok(first.endsWith('}\n'));
+        assert.equal(await renderFamily(componentApi(fixture)['bell-toggle']), first);
+    });
+});
+
+describe('the committed API files', () => {
+    it('are what the generator produces from the tree as it is now', async () => {
+        assert.deepEqual(await checkApi(repoRoot), []);
+    });
+
+    it('give each subpath door the optional peers its graph reaches, type imports included', () => {
+        const peers = (family) =>
+            JSON.parse(readFileSync(resolve(repoRoot, 'docs/api', `${family}.json`), 'utf8')).vue
+                .peers;
+        assert.deepEqual(peers('code-editor'), [
+            '@codemirror/language',
+            '@codemirror/state',
+            '@codemirror/view',
+            '@lezer/highlight',
+            'codemirror',
+        ]);
+        assert.deepEqual(peers('rich-editor'), [
+            '@tiptap/extension-link',
+            '@tiptap/starter-kit',
+            '@tiptap/vue-3',
+        ]);
+        assert.deepEqual(peers('chart'), ['chart.js', 'vue-chartjs']);
+        for (const family of ['date-picker', 'date-range-picker', 'date-time-picker']) {
+            assert.deepEqual(peers(family), ['@internationalized/date']);
+        }
+        for (const family of ['image-crop-dialog', 'image-upload']) {
+            assert.deepEqual(peers(family), ['cropperjs']);
+        }
+    });
+
+    it('hold no type string that spans lines', () => {
+        for (const name of readdirSync(resolve(repoRoot, 'docs/api'))) {
+            const data = JSON.parse(readFileSync(resolve(repoRoot, 'docs/api', name), 'utf8'));
+            for (const pkg of [data.vue, data.react ?? { components: [] }]) {
+                for (const c of pkg.components) {
+                    for (const text of [
+                        ...c.props.map((p) => p.type),
+                        ...c.events.map((e) => e.payload),
+                        ...c.slots.map((x) => x.props),
+                        ...c.exposed.map((x) => x.type),
+                    ]) {
+                        assert.ok(!text.includes('\n'), `${name} ${c.name}: ${text}`);
+                        assert.ok(!text.includes('bivarianceHack'), `${name} ${c.name}: ${text}`);
+                    }
+                }
+            }
+        }
+    });
+
+    it('hold one file per family and nothing else', () => {
+        const files = readdirSync(resolve(repoRoot, 'docs/api')).sort();
+        assert.ok(files.length > 0);
+        assert.ok(files.every((name) => name.endsWith('.json')));
+        assert.ok(!existsSync(resolve(repoRoot, 'docs/api/icon.json')));
+    });
+
+    describe("an engine package's compiled defaults", () => {
+        /** A compiled component, as an engine's `dist` ships it. */
+        const component = (name, props, extra = '') =>
+            `${extra}\nconst ${name}_default = defineComponent({ __name: "${name}", props: ${props} });\n`;
+        const engine = (files) => {
+            const dir = scratch('component-api-engine-');
+            for (const [path, text] of Object.entries(files)) {
+                mkdirSync(join(dir, 'dist', path, '..'), { recursive: true });
+                writeFileSync(join(dir, 'dist', path), text);
+            }
+            return dir;
+        };
+
+        it('reads a mergeDefaults call, prints strings in single quotes, refuses a bare name', () => {
+            const index = runtimeDefaults(
+                engine({
+                    'Spoke/defaults.js':
+                        'export const SpokeDefaults = { taut: true, side: "rear" };\n',
+                    'Spoke/Spoke.js': component(
+                        'Spoke',
+                        '/* @__PURE__ */ mergeDefaults({ taut: { type: Boolean }, side: { type: null },' +
+                            ' gap: { type: Number, default: GAP } }, { ...SpokeDefaults })',
+                        'import { SpokeDefaults } from "./defaults.js";\nimport { GAP } from "./gap.js";',
+                    ),
+                }),
+            );
+            const spoke = index.get('Spoke');
+            assert.equal(spoke.unknown, false);
+            assert.equal(spoke.defaults.get('taut'), 'true');
+            assert.equal(spoke.defaults.get('side'), "'rear'");
+            assert.equal(spoke.defaults.get('gap'), null);
+        });
+
+        it('skips the vapor copy and fails on one name compiled twice with different defaults', () => {
+            const one = component('Hub', '{ open: { type: Boolean, default: true } }');
+            const other = component('Hub', '{ open: { type: Boolean, default: false } }');
+            const index = runtimeDefaults(engine({ 'Hub/Hub.js': one, 'vapor/Hub/Hub.js': other }));
+            assert.equal(index.get('Hub').defaults.get('open'), 'true');
+            assert.throws(
+                () => runtimeDefaults(engine({ 'Hub/Hub.js': one, 'Rim/Hub.js': other })),
+                /Hub is compiled twice with different prop defaults: .*Hub\/Hub\.js and .*Rim\/Hub\.js/,
+            );
+        });
+    });
+});

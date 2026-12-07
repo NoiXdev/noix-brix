@@ -1,0 +1,539 @@
+{
+  "schema": 1,
+  "family": "autofill",
+  "title": "Autofill",
+  "group": "Application",
+  "summary": "",
+  "playground": {
+    "vue": "/autofill",
+    "react": "/autofill"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "AutoFillDialog",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The one dialog behind every \"take over\" button: a searchable list of entries the person picks from.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hint",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "entries",
+            "type": "{ value: string; label: string }[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "multiple",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabledLabels",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "Labels that are taken already; compared trimmed and case-insensitively.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "limitLeft",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "How many more may be ticked; unset is no limit.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "busy",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "confirmDisabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The caller's own reason the ticked set cannot be taken over yet (a rating still to give).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "searchPlaceholder",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "cancelLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "confirmLabel",
+            "type": "(count: number) => string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "alreadyLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "closeLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The close button's accessible name; unset keeps the Dialog's own default.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:open"],
+        "events": [
+          {
+            "name": "update:open",
+            "payload": "value: boolean",
+            "description": ""
+          },
+          {
+            "name": "pick",
+            "payload": "label: string",
+            "description": ""
+          },
+          {
+            "name": "confirm",
+            "payload": "labels: string[]",
+            "description": ""
+          },
+          {
+            "name": "closeAutoFocus",
+            "payload": "event: Event",
+            "description": "Forwarded from the Dialog: the caller returns the focus to the button it opened from."
+          }
+        ],
+        "slots": [
+          {
+            "name": "header-action",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "extra",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "entry",
+            "props": "{ label: string; value: string; }",
+            "description": ""
+          }
+        ],
+        "exposed": [
+          {
+            "name": "setTicked",
+            "type": "(labels: string[]) => void",
+            "description": "Ticks exactly these labels (trimmed, case-insensitive): a retry narrowed to what failed."
+          }
+        ]
+      }
+    ],
+    "types": ["AutoFillDialogHandle"]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "AutoFillDialog",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The one dialog behind every \"take over\" button: a searchable list of entries the person picks from.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "deferPointerDownOutside",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onEscapeKeyDown",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onPointerDownOutside",
+            "type": "(event: PointerDownOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onFocusOutside",
+            "type": "(event: FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onInteractOutside",
+            "type": "(event: PointerDownOutsideEvent | FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onOpenAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onCloseAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the dialog is open. Give it and the caller owns it; leave it out and it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether the dialog starts open while it keeps its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Every request to open or close: a pick, Cancel, the X, Escape and a press outside ask for `false`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "ref",
+            "type": "Ref<AutoFillDialogHandle>",
+            "required": false,
+            "default": null,
+            "description": "Reaches `setTicked`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hint",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "entries",
+            "type": "{ value: string; label: string }[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "multiple",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabledLabels",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "Labels that are taken already; compared trimmed and case-insensitively.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "limitLeft",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "How many more may be ticked; unset is no limit.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "busy",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "confirmDisabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "The caller's own reason the ticked set cannot be taken over yet (a rating still to give).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "searchPlaceholder",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "cancelLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "confirmLabel",
+            "type": "(count: number) => string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "alreadyLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "closeLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The close button's accessible name; unset keeps the Dialog's own default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onPick",
+            "type": "(label: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A single dialog: the clicked entry's label. Followed by `onOpenChange(false)`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onConfirm",
+            "type": "(labels: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "A multiple dialog: the ticked labels in the list's order. The caller closes it.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the list and the buttons (an edit view in the same dialog).",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "headerAction",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Beside the hint.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "extra",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Between the search and the list, in a multiple dialog.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "entry",
+            "type": "(state: { label: string; value: string }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Beside each ticked entry of a multiple dialog, outside its label.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": [
+          {
+            "name": "setTicked",
+            "type": "(labels: string[]) => void",
+            "description": "Ticks exactly these labels (trimmed, case-insensitive): a retry narrowed to what failed."
+          }
+        ]
+      }
+    ],
+    "types": ["AutoFillDialogHandle"]
+  }
+}

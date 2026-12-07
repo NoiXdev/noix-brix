@@ -1,0 +1,318 @@
+{
+  "schema": 1,
+  "family": "icon-picker",
+  "title": "Icon picker",
+  "group": "More pickers",
+  "summary": "A symbol field: the chosen symbol in the field, and a panel with a search field above the symbols, which are laid out in GROUPS, each under its own heading, with an entry for no symbol at the bottom.",
+  "playground": {
+    "vue": "/icon-picker",
+    "react": "/icon-picker"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "IconPicker",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A symbol field: the chosen symbol in the field, and a panel with a search field above the symbols, which are laid out in GROUPS, each under its own heading, with an entry for no symbol at the bottom. The model is the symbol itself, and `''` for none. It is stored as the character because every consumer can then render it as text, without an icon font, and the catalogue can grow or shrink without a migration.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The symbol itself; `''` for none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The error message. It marks the field invalid and is announced with it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hint",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A line under the field, announced with it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labels",
+            "type": "Partial<IconPickerLabels>",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the wording member by member; the rest keep the contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "searchNames",
+            "type": "Record<string, readonly string[]>",
+            "required": false,
+            "default": "undefined",
+            "description": "A symbol mapped to further search terms, which ADD to its built-in English keys. Keys are compared with the emoji variation selectors (U+FE0E, U+FE0F) removed on both sides, so `🏋` finds `🏋️`; nothing else is normalised, so copy a symbol from the catalogue rather than typing a lookalike.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "icons",
+            "type": "readonly IconEntry[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The symbols on offer, in place of the built-in catalogue. Each carries its own group identifier and search keys. A group whose identifier is one of the built-in ones takes its heading from the labels contract; any other group is headed by its identifier, so name the group as it should read.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupOrder",
+            "type": "readonly string[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The order of the groups, top to bottom. A group the symbols use and this leaves out follows, in the order they first use it. Without `icons` the built-in order applies; with `icons` and no order, the order of first use does.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "chevron-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "search-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "clear-icon",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "IconPicker",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A symbol field: the chosen symbol in the field, and a panel with a search field above the symbols, which are laid out in GROUPS, each under its own heading, with an entry for no symbol at the bottom. The model is the symbol itself, and `''` for none, as `value`, `onValueChange` and `defaultValue`. It is stored as the character because every consumer can then render it as text, without an icon font, and the catalogue can grow or shrink without a migration. Once a defined `value` has been given the caller keeps owning it, and a later `undefined` reads as no symbol.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The symbol itself; `''` for none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The symbol the field starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The error message. It marks the field invalid and is announced with it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hint",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A line under the field, announced with it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labels",
+            "type": "Partial<IconPickerLabels>",
+            "required": false,
+            "default": null,
+            "description": "Overrides the wording member by member; the rest keep the contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "searchNames",
+            "type": "Record<string, readonly string[]>",
+            "required": false,
+            "default": null,
+            "description": "A symbol mapped to further search terms, which ADD to its built-in English keys. Keys are compared with the emoji variation selectors (U+FE0E, U+FE0F) removed on both sides, so `🏋` finds `🏋️`; nothing else is normalised, so copy a symbol from the catalogue rather than typing a lookalike.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "icons",
+            "type": "readonly IconEntry[]",
+            "required": false,
+            "default": null,
+            "description": "The symbols on offer, in place of the built-in catalogue. Each carries its own group identifier and search keys. A group whose identifier is one of the built-in ones takes its heading from the labels contract; any other group is headed by its identifier, so name the group as it should read.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupOrder",
+            "type": "readonly string[]",
+            "required": false,
+            "default": null,
+            "description": "The order of the groups, top to bottom. A group the symbols use and this leaves out follows, in the order they first use it. Without `icons` the built-in order applies; with `icons` and no order, the order of first use does.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "chevronIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The field's arrow. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the package's own chevron, as a Vue slot that renders nothing falls back to its default; `0` is content.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "searchIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph in the search field. Falls back to the magnifier as `chevronIcon` does.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "clearIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph on the \"No symbol\" entry. Falls back to the cross as `chevronIcon` does.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

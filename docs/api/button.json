@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "family": "button",
+  "title": "Button",
+  "group": "Display",
+  "summary": "",
+  "playground": {
+    "vue": "/button",
+    "react": "/button"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Button",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "variant",
+            "type": "ButtonVariants['variant']",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "ButtonVariants['size']",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": "'button'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["ButtonVariants"]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Button",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "variant",
+            "type": "ButtonVariants['variant']",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "ButtonVariants['size']",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draw the single child element as the button instead of rendering an element of its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "as",
+            "type": "T",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["ButtonVariants"]
+  }
+}

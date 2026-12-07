@@ -1,0 +1,218 @@
+{
+  "schema": 1,
+  "family": "address-field",
+  "title": "Address field",
+  "group": "More pickers",
+  "summary": "A postal address as one field.",
+  "playground": {
+    "vue": "/address-field",
+    "react": "/address-field"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "AddressField",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A postal address as one field. READING IS THE NORMAL STATE: the address is drawn as lines in a summary box with one button, and the parts are edited in brix's own `Dialog`, which brings the focus trap, the dismiss behaviour and the close button. Six inputs sitting open in a form are six inputs of noise for a value that changes once a year.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "PostalAddress | null",
+            "required": false,
+            "default": "null",
+            "description": "The address, or `null` for none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string | null",
+            "required": false,
+            "default": "undefined",
+            "description": "The address as the consumer rendered it, one line per line of text. It wins while given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The refusal of the address as a whole.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "fieldErrors",
+            "type": "Partial<Record<PostalAddressPart, string>>",
+            "required": false,
+            "default": "undefined",
+            "description": "The refusal of single parts, each shown beside its own input.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The field's heading and its dialog's title; the contract's `addressFieldTitle` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labels",
+            "type": "Partial<AddressFieldLabels>",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the contract's wording member by member; the rest keep the contract's.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: PostalAddress | null",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "edit-icon",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "AddressField",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A postal address as one field. READING IS THE NORMAL STATE: the address is drawn as lines in a summary box with one button, and the parts are edited in brix's own `Dialog`, which brings the focus trap, the dismiss behaviour and the close button. Six inputs sitting open in a form are six inputs of noise for a value that changes once a year.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "PostalAddress | null",
+            "required": false,
+            "default": null,
+            "description": "The address, or `null` for none. Once a defined value has been given, `undefined` reads as `null`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "PostalAddress | null",
+            "required": false,
+            "default": null,
+            "description": "The address the field starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: PostalAddress | null) => void",
+            "required": false,
+            "default": null,
+            "description": "The one report: the saved address, or `null` when nothing is left in any part.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "The address as the consumer rendered it, one line per line of text. It wins while given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The refusal of the address as a whole.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "fieldErrors",
+            "type": "Partial<Record<PostalAddressPart, string>>",
+            "required": false,
+            "default": null,
+            "description": "The refusal of single parts, each shown beside its own input.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The field's heading and its dialog's title; the contract's `addressFieldTitle` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labels",
+            "type": "Partial<AddressFieldLabels>",
+            "required": false,
+            "default": null,
+            "description": "Overrides the contract's wording member by member; the rest keep the contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "editIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph on the edit button, in place of the package's pen (ADR 0013).",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

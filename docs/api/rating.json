@@ -1,0 +1,218 @@
+{
+  "schema": 1,
+  "family": "rating",
+  "title": "Rating",
+  "group": "Controls",
+  "summary": "A row of stars: one to `stars` given, or none yet.",
+  "playground": {
+    "vue": "/rating",
+    "react": "/rating"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Rating",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A row of stars: one to `stars` given, or none yet. Editable it is a single tab stop, a `role=\"slider\"`; the arrow keys step it, Home and End jump to the ends, and the stars inside are for the pointer only (`tabindex=\"-1\"`). `readonly` swaps it for a static `role=\"img\"` with no tab stop and no key handler.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "number | null",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "stars",
+            "type": "number",
+            "required": false,
+            "default": "10",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readonly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupLabel",
+            "type": "(current: number, stars: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the group name; a static `label` still wins. By default the editable slider is named just \"Rating\" (its score is in `aria-valuetext`) and the read-only image \"Rating {current} of {stars}\". A name that includes the score makes a screen reader say it twice on the slider.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "valueText",
+            "type": "(current: number | null, stars: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the slider's `aria-valuetext`: \"Not rated\", or \"{current} of {stars}\". Wins over `starLabel`, which the chosen star's wording otherwise comes from.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "starLabel",
+            "type": "(value: number, stars: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the \"{value} of {stars}\" wording of a star.\n\nIt reaches a listener through the root's `aria-valuetext`, which is built from it for the chosen star. The `aria-label` it also puts on each star button is a DOM hook and nothing more: ARIA 1.2 marks `slider` *Children Presentational: True*, so a conforming screen reader prunes those buttons and never reads their names. The pruning is what this component wants — one tab stop, one announced value — and `aria-hidden=\"true\"` on the buttons says so out loud rather than relying on it.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: number | null",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "icon",
+            "props": "{ value: number; filled: boolean }",
+            "description": "The star glyph. Replaces the internal star, for a filled and for an empty star alike."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Rating",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A row of stars: one to `stars` given, or none yet. Editable it is a single tab stop, a `role=\"slider\"`; the arrow keys step it, Home and End jump to the ends, and the stars inside are for the pointer only (`tabindex=\"-1\"`). `readonly` swaps it for a static `role=\"img\"` with no tab stop and no key handler.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "number | null",
+            "required": false,
+            "default": null,
+            "description": "One to `stars`, or `null` for none given yet.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "number | null",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: number | null) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "stars",
+            "type": "number",
+            "required": false,
+            "default": "10",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readonly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A static name for the group. A consumer's own `aria-label` still wins over it; it is the one attribute a consumer may overwrite.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupLabel",
+            "type": "(current: number, stars: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the group name; a static `label` still wins. By default the editable slider is named just \"Rating\" (its score is in `aria-valuetext`) and the read-only image \"Rating {current} of {stars}\". A name that includes the score makes a screen reader say it twice on the slider.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "valueText",
+            "type": "(current: number | null, stars: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the slider's `aria-valuetext`: \"Not rated\", or \"{current} of {stars}\". Wins over `starLabel`, which the chosen star's wording otherwise comes from.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "starLabel",
+            "type": "(value: number, stars: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the \"{value} of {stars}\" wording of a star.\n\nIt reaches a listener through the root's `aria-valuetext`, which is built from it for the chosen star. The `aria-label` it also puts on each star button is a DOM hook and nothing more: ARIA 1.2 marks `slider` *Children Presentational: True*, so a conforming screen reader prunes those buttons and never reads their names. The pruning is what this component wants — one tab stop, one announced value — and `aria-hidden=\"true\"` on the buttons says so out loud rather than relying on it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "icon",
+            "type": "(star: { value: number; filled: boolean }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The star glyph. Replaces the internal star, for a filled and for an empty star alike.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

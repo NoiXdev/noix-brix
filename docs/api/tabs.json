@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "family": "tabs",
+  "title": "Tabs",
+  "group": "Structure & overlays",
+  "summary": "A tab bar with one panel slot per item, named after the item's `value`.",
+  "playground": {
+    "vue": "/tabs",
+    "react": "/tabs"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Tabs",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A tab bar with one panel slot per item, named after the item's `value`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "TabItem[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "listLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The tab list's accessible name. Required: a page with two of them must not have two unnamed lists.\n\nNot called `ariaLabel`: TypeScript resolves a template's `aria-label` to the HTML attribute of that name rather than to the prop, so the two silently compete.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "forceMount",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Keep every panel mounted and hide the inactive ones, instead of mounting a panel when its tab is chosen.\n\nFor a page whose panels fetch on mount, the default costs a request and a loading flash on every switch back. Set this where the page has already loaded what the panels show; leave it alone where a panel is expensive and most readers never open it.\n\nreka leaves the hiding to the caller once a panel is force-mounted — it assumes you want to animate it — so the `hidden` attribute is set here. Without it every panel would simply be on screen at once.\n\nOnly then: reka hides an unselected panel itself, and a `hidden` key present with an `undefined` value would replace that and leave every inactive panel an unhidden tab stop, which is why the attribute is spread conditionally and not bound.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "variant",
+            "type": "'underline' | 'pill'",
+            "required": false,
+            "default": null,
+            "description": "`underline` is the page's own tab bar. `pill` is for a second set nested inside a panel — two underlined bars on one screen read as one bar that has lost its place, so the inner set has to look different in kind.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string",
+            "description": ""
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["TabItem"]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Tabs",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A tab bar with one panel per item, found in `panels` by the item's `value`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "TabItem[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The active tab. Give it and the caller owns it; leave it out and the bar keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The tab the bar starts on while it keeps its own value. Defaults to the first item.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "listLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The tab list's accessible name. Required: a page with two of them must not have two unnamed lists.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "panels",
+            "type": "Record<string, ReactNode>",
+            "required": false,
+            "default": null,
+            "description": "The panel of each tab, by the item's `value`. A tab with no entry has an empty panel. This is the Vue family's slot per item, named after its value: those slots take no props, so the translation is a map of nodes and not a render function.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "forceMount",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Keep every panel mounted and hide the inactive ones, instead of mounting a panel when its tab is chosen.\n\nFor a page whose panels fetch on mount, the default costs a request and a loading flash on every switch back. Set this where the page has already loaded what the panels show; leave it alone where a panel is expensive and most readers never open it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "variant",
+            "type": "'underline' | 'pill'",
+            "required": false,
+            "default": null,
+            "description": "`underline` is the page's own tab bar. `pill` is for a second set nested inside a panel — two underlined bars on one screen read as one bar that has lost its place, so the inner set has to look different in kind.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["TabItem"]
+  }
+}

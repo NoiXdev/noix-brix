@@ -1,0 +1,167 @@
+{
+  "schema": 1,
+  "family": "segmented-choice",
+  "title": "Segmented choice",
+  "group": "Controls",
+  "summary": "One of a few options, all of them visible.",
+  "playground": {
+    "vue": "/segmented-choice",
+    "react": "/segmented-choice"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "SegmentedChoice",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "One of a few options, all of them visible.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "options",
+            "type": "SegmentedOption[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Names the group for a screen reader — it has no visible label of its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "testidPrefix",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Starts each option's test id (`<prefix>-<value>`) — for two choices on one page that share a value.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string",
+            "description": ""
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["SegmentedOption"]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "SegmentedChoice",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "One of a few options, all of them visible.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "options",
+            "type": "SegmentedOption[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Names the group for a screen reader — it has no visible label of its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "testidPrefix",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Starts each option's test id (`<prefix>-<value>`) — for two choices on one page that share a value.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["SegmentedOption"]
+  }
+}

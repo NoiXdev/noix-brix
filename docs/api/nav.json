@@ -1,0 +1,516 @@
+{
+  "schema": 1,
+  "family": "nav",
+  "title": "Navigation",
+  "group": "Structure & overlays",
+  "summary": "",
+  "playground": {
+    "vue": "/nav",
+    "react": "/nav"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "NavGroup",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A navigation level that holds levels: a trigger row and, beneath it, the items and groups it contains. `open` is the consumer's (ADR 0017); the group only asks for a change.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:open"],
+        "events": [
+          {
+            "name": "update:open",
+            "payload": "boolean",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "NavItem",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "One row of the navigation column. With `to` it is a link: the consumer's registered `RouterLink` where there is one (handed `to`), otherwise a plain anchor (handed `href`). Without `to` it is a non-interactive `div`, so a dead anchor takes no tab stop.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "to",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "current",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "NavSection",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A band of the navigation column: an uppercase header over the rows and groups it holds.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "accent",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "title",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "NavSidebar",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The navigation column, in three widths: 216px in the page, the 56px rail, and a drawer over the page. It is written in one of two ways that draw the same menu: as markup (`NavSection`, `NavGroup` and `NavItem` in the default slot) or as an object (`items`, walked into those same three components). With `items` the default slot is not drawn.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "collapsed",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The rail. The consumer owns it (ADR 0017).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "drawer",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The drawer. Absent means the column is in the page, not over it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "items",
+            "type": "NavNode[]",
+            "required": false,
+            "default": null,
+            "description": "The object door. Absent means the markup door.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "current",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The object door's current page, matched against a node's `to`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:open", "v-model:collapsed"],
+        "events": [
+          {
+            "name": "update:open",
+            "payload": "boolean",
+            "description": ""
+          },
+          {
+            "name": "update:collapsed",
+            "payload": "boolean",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "top",
+            "props": "{ collapsed: boolean; toggle: () => void; }",
+            "description": ""
+          },
+          {
+            "name": "default",
+            "props": "{ collapsed: boolean; }",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["NavNode"]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "NavGroup",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A navigation level that holds levels: a trigger row and, beneath it, the items and groups it contains. `open` is the consumer's (ADR 0017); the group only asks for a change, through `onOpenChange`, and holds no open state of its own in the column, so there is no `defaultOpen`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The trigger row's label, and the name the group is known by.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the group is open in the column. The consumer's (ADR 0017).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Asked for by a press on the trigger in the column; the group never sets `open` itself.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "icon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The trigger row's leading glyph, a node (the Vue `#icon` slot).",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The rows and groups the group holds.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "NavItem",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "One row of the navigation column. With `to` it is a link, a plain anchor handed `href`: this package knows no router, where the Vue row hands the link to the application's registered `RouterLink`. An application routes through `onNavigate` instead (here, or once on `NavSidebar`), which is called with the destination and the press for a primary press without modifier keys on a row with no `target` other than `_self`; it cancels the event and routes. Without `onNavigate` the anchor is followed as any anchor is. Without `to` the row is a non-interactive `div`, so a dead anchor takes no tab stop.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "ref",
+            "type": "Ref<HTMLElement>",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "to",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The destination. With it the row is a link; without it a non-interactive `div`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "current",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "The current page: drawn as the current row and announced as `aria-current=\"page\"`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The row's name, where its children are not plain text (see the rail, below).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "icon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The leading glyph, a node (the Vue `#icon` slot). A row in a rail needs one.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "NavNavigate",
+            "required": false,
+            "default": null,
+            "description": "Called for a primary press without modifier keys on a row that has `to` and no `target` other than `_self`, after the consumer's own `onClick` and not at all when that prevented the default. Cancel the event and route. Given here it stands in for the one `NavSidebar` delivers. React-only.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "NavSection",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A band of the navigation column: an uppercase header over the rows and groups it holds.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "title",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The band's title: a string, or a node that holds more (the Vue `title` prop and `#title` slot).",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "accent",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "An accent name, put on a `data-brix-accent` attribute for the theme to read.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "NavSidebar",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The navigation column, in three widths: 216px in the page, the 56px rail, and a drawer over the page. It is written in one of two ways that draw the same menu: as markup (`NavSection`, `NavGroup` and `NavItem` as children) or as an object (`items`, walked into those same three components). With `items` the children are not drawn.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "collapsed",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "The rail. The consumer owns it (ADR 0017).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onCollapsedChange",
+            "type": "(collapsed: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Asked for through the `toggle` `top` is handed; nothing inside the column toggles the rail.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "drawer",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "The drawer. Absent means the column is in the page, not over it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the drawer is open. The consumer owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Asked for when the drawer is dismissed (Escape, a press on the scrim).",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "items",
+            "type": "NavNode[]",
+            "required": false,
+            "default": null,
+            "description": "The object door. Absent means the markup door.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "current",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The object door's current page, matched against a node's `to`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "NavNavigate",
+            "required": false,
+            "default": null,
+            "description": "Delivered to every row the column draws, in the column, in the drawer and in every flyout panel of the rail; a row's own `onNavigate` stands in for it. Called with the destination and the press for a primary press without modifier keys on a row that has `to` and no `target` other than `_self`, after the row's own `onClick`; cancel the event and route. Not given, a row is a plain anchor. A row followed in a flyout panel closes the whole chain, whether or not the event was cancelled. React-only.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "top",
+            "type": "(state: { collapsed: boolean; toggle: () => void }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Drawn above the rows, handed the rail state and a `toggle` that asks for the other one.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode | ((state: { collapsed: boolean }) => ReactNode)",
+            "required": false,
+            "default": null,
+            "description": "The markup door's rows, or a function handed the rail state that returns them.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["NavNode"]
+  }
+}

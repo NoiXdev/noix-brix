@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "family": "rich-editor",
+  "title": "Rich editor",
+  "group": "Editors",
+  "summary": "A rich text editor: six actions on a toolbar over an editable area, two-way bound to `modelValue` as HTML.",
+  "playground": {
+    "vue": "/rich-editor",
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue/rich-editor",
+    "peers": ["@tiptap/extension-link", "@tiptap/starter-kit", "@tiptap/vue-3"],
+    "components": [
+      {
+        "name": "RichEditor",
+        "importPath": "@noix-dev/brix-vue/rich-editor",
+        "peers": ["@tiptap/extension-link", "@tiptap/starter-kit", "@tiptap/vue-3"],
+        "description": "A rich text editor: six actions on a toolbar over an editable area, two-way bound to `modelValue` as HTML.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "contentAttributes",
+            "type": "Record<string, string>",
+            "required": false,
+            "default": null,
+            "description": "Attributes for the editable area itself — the element the library creates, which no template here can reach. It is how a field names the control: `id`, `aria-label`, `aria-describedby`. Live: a change is applied to the running editor.\n\n`class` is **merged** into the content styles rather than replacing them, through `cn`, so a consumer can override one utility without losing the rest.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "html: string",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "bold-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "italic-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "underline-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "bullet-list-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "ordered-list-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "link-icon",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": [
+          {
+            "name": "editor",
+            "type": "Editor | undefined",
+            "description": "Shallow on purpose: the editor is a large object that drives its own view, and a deep ref would make Vue walk it on every transaction."
+          }
+        ]
+      }
+    ],
+    "types": []
+  },
+  "react": null
+}

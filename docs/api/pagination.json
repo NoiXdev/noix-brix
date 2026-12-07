@@ -1,0 +1,251 @@
+{
+  "schema": 1,
+  "family": "pagination",
+  "title": "Pagination",
+  "group": "Structure & overlays",
+  "summary": "The strip under a list: which entries are on screen, an optional switch for how many there are per page, and the two arrows.",
+  "playground": {
+    "vue": "/pagination",
+    "react": "/pagination"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Pagination",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The strip under a list: which entries are on screen, an optional switch for how many there are per page, and the two arrows. It only reports what a reader asked for (`update:page`, `update:perPage`); fetching, and holding the page, are the parent's.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "currentPage",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "lastPage",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "total",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "perPage",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pageLabel",
+            "type": "(current: number, last: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Replaces the position text; receives the shown page and the clamped last page.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pageSizeSwitch",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows the page-size switch; list views opt in.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "showAll",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "True while the list shows all entries (up to the cap): the switch reads \"All\".",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:perPage"],
+        "events": [
+          {
+            "name": "update:page",
+            "payload": "page: number",
+            "description": ""
+          },
+          {
+            "name": "update:perPage",
+            "payload": "choice: PerPageChoice",
+            "description": "The list resets to page 1 itself; the pager never also emits `update:page`."
+          }
+        ],
+        "slots": [
+          {
+            "name": "trigger-icon",
+            "props": "",
+            "description": "The glyph on the size button. Defaults to the package's own chevron."
+          },
+          {
+            "name": "previous-icon",
+            "props": "",
+            "description": "The glyph on the previous-page arrow. Defaults to the character ‹."
+          },
+          {
+            "name": "next-icon",
+            "props": "",
+            "description": "The glyph on the next-page arrow. Defaults to the character ›."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Pagination",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The strip under a list: which entries are on screen, an optional switch for how many there are per page, and the two arrows. It only reports what a reader asked for (`onPageChange`, `onPerPageChange`, the Vue family's `update:page` and `update:perPage`); fetching, and holding the page, are the parent's. Neither the page nor the size is a model here, because neither is one in the Vue family: `currentPage` and `perPage` are plain props, so there is no `defaultPage` and the pager keeps no state of its own but the open prompt.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "currentPage",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "lastPage",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "total",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "perPage",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pageLabel",
+            "type": "(current: number, last: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Replaces the position text; receives the shown page and the clamped last page.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pageSizeSwitch",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows the page-size switch; list views opt in.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "showAll",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "True while the list shows all entries (up to the cap): the switch reads \"All\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onPageChange",
+            "type": "(page: number) => void",
+            "required": false,
+            "default": null,
+            "description": "The page a reader asked for, or the clamped page when the inputs left it apart.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onPerPageChange",
+            "type": "(choice: PerPageChoice) => void",
+            "required": false,
+            "default": null,
+            "description": "The list resets to page 1 itself; the pager never also calls `onPageChange`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "triggerIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph on the size button. Defaults to the package's own chevron.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "previousIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph on the previous-page arrow. Defaults to the character ‹.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "nextIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph on the next-page arrow. Defaults to the character ›.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

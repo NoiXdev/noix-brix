@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "family": "chart",
+  "title": "Chart",
+  "group": "Data",
+  "summary": "",
+  "playground": {
+    "vue": "/chart",
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue/chart",
+    "peers": ["chart.js", "vue-chartjs"],
+    "components": [
+      {
+        "name": "BarChart",
+        "importPath": "@noix-dev/brix-vue/chart",
+        "peers": ["chart.js", "vue-chartjs"],
+        "description": "Known limit: with no document the chart draws nothing, only its wrapper. A server-rendered page will therefore log a hydration mismatch when the client adds the canvas. A consumer who minds should wrap the chart in a client-only boundary. Server rendering is not otherwise supported.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "labels",
+            "type": "string[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "values",
+            "type": "number[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "color",
+            "type": "string",
+            "required": false,
+            "default": "'--primary'",
+            "description": "The colour role the bars take, as the custom property's own name (`--primary`). A role and never a value, so the bars follow the theme; a consumer's theme may declare roles brix does not.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ground",
+            "type": "string",
+            "required": false,
+            "default": "'--card'",
+            "description": "The opaque role the grid is composited over, since a translucent grid colour has nothing to blend with on a canvas. Name what the chart sits on.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "valueSuffix",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale — deliberately, and not `'en-US'` or `'de-DE'`: a consumer who supplies a catalogue in their language should not get American digit grouping beside it. A caller who wants a fixed grouping names it here.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "StackedBarChart",
+        "importPath": "@noix-dev/brix-vue/chart",
+        "peers": ["chart.js", "vue-chartjs"],
+        "description": "Known limit: with no document the chart draws nothing, only its wrapper. A server-rendered page will therefore log a hydration mismatch when the client adds the canvas. A consumer who minds should wrap the chart in a client-only boundary. Server rendering is not otherwise supported.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "labels",
+            "type": "string[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "datasets",
+            "type": "StackDataset[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ground",
+            "type": "string",
+            "required": false,
+            "default": "'--card'",
+            "description": "The opaque role the grid is composited over: name what the chart sits on.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "valueSuffix",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale, as in the other numeric families.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": null
+}

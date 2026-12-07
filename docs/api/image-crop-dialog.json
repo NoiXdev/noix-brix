@@ -1,0 +1,148 @@
+{
+  "schema": 1,
+  "family": "image-crop-dialog",
+  "title": "Image crop",
+  "group": "Files & media",
+  "summary": "A modal that crops, rotates, flips and zooms an image and hands the result back as a File.",
+  "playground": {
+    "vue": "/image-crop-dialog",
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue/image-crop-dialog",
+    "peers": ["cropperjs"],
+    "components": [
+      {
+        "name": "ImageCropDialog",
+        "importPath": "@noix-dev/brix-vue/image-crop-dialog",
+        "peers": ["cropperjs"],
+        "description": "A modal that crops, rotates, flips and zooms an image and hands the result back as a File. Controlled, like `Dialog`: `open` and `src` in, `apply` (with the cropped file) and `cancel` out. Pressing Escape, the close button or Cancel all say `cancel`; it never closes itself.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "src",
+            "type": "string | null",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "aspectRatio",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "variants",
+            "type": "CropVariant[]",
+            "required": false,
+            "default": null,
+            "description": "The named shapes this image is cropped into. Absent, or an empty array, is the single-crop dialog, unchanged. A variant whose `ratios` list is empty is free, and a duplicate `name` warns in development with the later variant winning.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The heading and the dialog's name; the contract's `cropTitle` when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labels",
+            "type": "Partial<ImageCropDialogLabels>",
+            "required": false,
+            "default": null,
+            "description": "Overrides the button and aria wording member by member; omitted members keep the contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "outputType",
+            "type": "'image/jpeg' | 'image/png'",
+            "required": false,
+            "default": "'image/jpeg'",
+            "description": "JPEG keeps a full-resolution photo or scan small enough to upload. PNG keeps transparency, for logos.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "cancel",
+            "payload": "",
+            "description": ""
+          },
+          {
+            "name": "apply",
+            "payload": "file: File, crops?: CropResult[]",
+            "description": "`file` is the first variant's; `crops` is absent for a caller who passes no variants."
+          }
+        ],
+        "slots": [
+          {
+            "name": "close-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "load-error-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "zoom-in-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "zoom-out-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "rotate-left-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "rotate-right-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "flip-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "reset-icon",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["ImageCropDialogLabels"]
+  },
+  "react": null
+}

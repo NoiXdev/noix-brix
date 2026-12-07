@@ -1,0 +1,1106 @@
+{
+  "schema": 1,
+  "family": "data-table",
+  "title": "Data table",
+  "group": "Data",
+  "summary": "A table that sorts, hides and shows columns, activates rows, picks rows, opens a panel under a row, folds rows under group headers, and pins a trailing actions cell against the right edge while wide columns scroll.",
+  "playground": {
+    "vue": "/data-table",
+    "react": "/data-table"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "ColumnMenu",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The control that hides and shows a table's columns: a trigger, and a panel of checkboxes with a search field, a show-all and a reset.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "columns",
+            "type": "DataTableColumn[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "visibleKeys",
+            "type": "string[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:visibleKeys"],
+        "events": [
+          {
+            "name": "reset",
+            "payload": "",
+            "description": ""
+          },
+          {
+            "name": "update:visibleKeys",
+            "payload": "keys: string[]",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "columns-icon",
+            "props": "",
+            "description": "The trigger's leading glyph. Defaults to three columns in a box."
+          },
+          {
+            "name": "chevron-icon",
+            "props": "",
+            "description": "The trigger's trailing glyph. Defaults to a chevron pointing down."
+          },
+          {
+            "name": "search-icon",
+            "props": "",
+            "description": "The search field's glyph. Defaults to a magnifier."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "DataTable",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A table that sorts, hides and shows columns, activates rows, picks rows, opens a panel under a row, folds rows under group headers, and pins a trailing actions cell against the right edge while wide columns scroll. It composes the `table` primitives, `Checkbox` and the parts published beside it (ADR 0022: `SortableHead`, `ExpandCaret`, `ColumnMenu`, `TableLoadingRow`, `TableProgressRow`, `nextSort`, `isRowActivationTarget`, the selection arithmetic and the pinned-cell strings), keeps nothing private beneath them, and draws nothing they already draw: the empty and the first-load state are `TableEmpty`, and `aria-busy` is the `Table`'s own.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "columns",
+            "type": "DataTableColumn[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rows",
+            "type": "T[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowKey",
+            "type": "(row: T) => string | number",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "visibleKeys",
+            "type": "string[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "sort",
+            "type": "TableSort",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadingText",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Announced while loading, on the first-load spinner and as the reload bar's label. Defaults to the contract's `tableLoading`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Said when there is nothing to show. Defaults to the contract's `tableEmpty`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowActivatable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "When true, a click on a row's data cells emits `rowActivate` and rows show a pointer cursor; what that means — opening the record, expanding the row — is the caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form fields), on the trailing actions cell and inside an expanded panel keep their own behaviour.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "expandedKeys",
+            "type": "(string | number)[]",
+            "required": false,
+            "default": "() => []",
+            "description": "Row keys whose `expanded` slot is rendered. Owned by the caller, like `visibleKeys`: the table asks for a change and renders what it is given back. A key for a row that is not on this page is kept as it is, so paging away and back does not quietly discard it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "flush",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The table runs to its container's edges: the toolbar keeps the container's gutter, while the rows and the pinned actions cell reach the edge, under a line, and the actions cell stays pinned to the right edge while wide columns scroll sideways.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupKey",
+            "type": "(row: T) => string | number",
+            "required": false,
+            "default": "undefined",
+            "description": "Folds each run of rows with the same key under one header row (the `group` slot). The caller orders the rows so a group is one run; the table draws what it gets.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "collapsedGroups",
+            "type": "(string | number)[]",
+            "required": false,
+            "default": "() => []",
+            "description": "Group keys whose rows are hidden under their header. Owned by the caller, like `expandedKeys`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selectedKeys",
+            "type": "(string | number)[]",
+            "required": false,
+            "default": "undefined",
+            "description": "Row keys that are chosen. Owned by the caller, like `expandedKeys`, with one difference: binding it at all is what draws the box column, so it has no default and an absent prop stays `undefined`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "selectable",
+            "type": "(row: T) => boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "Whether a row may be picked. Unset, every row may. A refused row draws a disabled box.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [
+          "v-model:visibleKeys",
+          "v-model:sort",
+          "v-model:expandedKeys",
+          "v-model:collapsedGroups",
+          "v-model:selectedKeys"
+        ],
+        "events": [
+          {
+            "name": "update:visibleKeys",
+            "payload": "keys: string[]",
+            "description": ""
+          },
+          {
+            "name": "update:sort",
+            "payload": "sort: TableSort",
+            "description": ""
+          },
+          {
+            "name": "rowActivate",
+            "payload": "row: T",
+            "description": ""
+          },
+          {
+            "name": "update:expandedKeys",
+            "payload": "keys: (string | number)[]",
+            "description": ""
+          },
+          {
+            "name": "update:collapsedGroups",
+            "payload": "keys: (string | number)[]",
+            "description": ""
+          },
+          {
+            "name": "update:selectedKeys",
+            "payload": "keys: (string | number)[]",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "actions",
+            "props": "{ row: T }",
+            "description": ""
+          },
+          {
+            "name": "toolbar",
+            "props": "{ columnMenu: FunctionalComponent }",
+            "description": ""
+          },
+          {
+            "name": "expanded",
+            "props": "{ row: T }",
+            "description": ""
+          },
+          {
+            "name": "group",
+            "props": "{ groupKey: string | number; rows: T[]; collapsed: boolean }",
+            "description": "The header row of one group. A LINK, A FIELD OR A LABEL IN HERE KEEPS ITS OWN CLICK; A BUTTON DOES NOT. The whole header toggles the group, and `onGroupClick` excludes `a, input, select, textarea, label` from that — deliberately not `button`, because the group's own caret is a button with no click of its own and folds the group by bubbling into this handler. So a consumer's action button placed here fires its own handler AND folds the group. Put such an action in the row's `actions` cell, or in a link, or accept the fold."
+          },
+          {
+            "name": "expand-icon",
+            "props": "",
+            "description": "The glyph of every row caret and group caret. Defaults to a chevron."
+          },
+          {
+            "name": "columns-icon",
+            "props": "",
+            "description": "The column menu trigger's leading glyph."
+          },
+          {
+            "name": "chevron-icon",
+            "props": "",
+            "description": "The column menu trigger's trailing glyph."
+          },
+          {
+            "name": "search-icon",
+            "props": "",
+            "description": "The column menu's search glyph."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "ExpandCaret",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The caret that folds a group or opens a row's panel: a chevron pointing right when closed, down when open. `aria-expanded` follows `expanded`; the caller names it (`aria-label`) and wires the click.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "expanded",
+            "type": "boolean",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "icon",
+            "props": "",
+            "description": "The glyph. Defaults to a chevron pointing right, which turns down when open."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "SortableHead",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "One column head. A plain column is a label; a sortable one is a button that fills the whole cell (full width, the row's height and the cell's own padding), so the entire head is the sort target and not just the text; a column with `sortChoices` opens a menu instead.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "column",
+            "type": "DataTableColumn",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "sort",
+            "type": "TableSort",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "cycle",
+            "payload": "key: string",
+            "description": ""
+          },
+          {
+            "name": "choose",
+            "payload": "sort: TableSort",
+            "description": ""
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TableLoadingRow",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "colspan",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TableProgressRow",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "colspan",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["DataTableColumn", "DataTableSortChoice", "SelectionKey", "TableSort"]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "ColumnMenu",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The control that hides and shows a table's columns: a trigger, and a panel of checkboxes with a search field, a show-all and a reset.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "onReset",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "Called with nothing when the reset button is pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "deferPointerDownOutside",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onEscapeKeyDown",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onPointerDownOutside",
+            "type": "(event: PointerDownOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onFocusOutside",
+            "type": "(event: FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onInteractOutside",
+            "type": "(event: PointerDownOutsideEvent | FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onCloseAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "side",
+            "type": "ComponentPropsWithRef<typeof PopoverPrimitive.Content>['side']",
+            "required": false,
+            "default": null,
+            "description": "Which side of the trigger the panel takes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "align",
+            "type": "ComponentPropsWithRef<typeof PopoverPrimitive.Content>['align']",
+            "required": false,
+            "default": null,
+            "description": "How the panel lines up with the trigger along that side.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "sideOffset",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The gap between the trigger and the panel, in pixels.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "alignOffset",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "arrowPadding",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "avoidCollisions",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "collisionBoundary",
+            "type": "Boundary | Boundary[]",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "collisionPadding",
+            "type": "number | Partial<Record<Side, number>>",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "sticky",
+            "type": "Sticky",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "hideWhenDetached",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "updatePositionStrategy",
+            "type": "UpdatePositionStrategy",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "columns",
+            "type": "DataTableColumn[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "visibleKeys",
+            "type": "string[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onVisibleKeysChange",
+            "type": "(keys: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the new keys, in column-definition order, after a toggle or a show-all.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "columnsIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The trigger's leading glyph. Defaults to three columns in a box.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "chevronIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The trigger's trailing glyph. Defaults to a chevron pointing down.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "searchIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The search field's glyph. Defaults to a magnifier.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "DataTable",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A table that sorts, hides and shows columns, activates rows, picks rows, opens a panel under a row, folds rows under group headers, and pins a trailing actions cell against the right edge while wide columns scroll. It composes the `table` primitives, `Checkbox` and the parts published beside it (ADR 0022: `SortableHead`, `ExpandCaret`, `ColumnMenu`, `TableLoadingRow`, `TableProgressRow`, `nextSort`, `isRowActivationTarget`, the selection arithmetic and the pinned-cell strings), keeps nothing private beneath them, and draws nothing they already draw: the empty and the first-load state are `TableEmpty`, and `aria-busy` is the `Table`'s own.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "columns",
+            "type": "DataTableColumn[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rows",
+            "type": "T[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowKey",
+            "type": "(row: T) => string | number",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "visibleKeys",
+            "type": "string[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onVisibleKeysChange",
+            "type": "(keys: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "Asked for with the new keys, after a toggle, a show-all or a reset in the column menu.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "sort",
+            "type": "TableSort",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSortChange",
+            "type": "(sort: TableSort) => void",
+            "required": false,
+            "default": null,
+            "description": "Asked for with the next sort, after a press on a head or a pick in a head's menu.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadingText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Announced while loading, on the first-load spinner and as the reload bar's label. Defaults to the contract's `tableLoading`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Said when there is nothing to show. Defaults to the contract's `tableEmpty`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowActivatable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "When true, a click on a row's data cells calls `onRowActivate` and rows show a pointer cursor; what that means — opening the record, expanding the row — is the caller's to decide. Clicks on genuine controls (links, the kebab + its menu, form fields), on the trailing actions cell and inside an expanded panel keep their own behaviour.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRowActivate",
+            "type": "(row: T) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "expandedKeys",
+            "type": "(string | number)[]",
+            "required": false,
+            "default": "[]",
+            "description": "Row keys whose `expanded` panel is rendered. Owned by the caller, like `visibleKeys`: the table asks for a change and renders what it is given back. A key for a row that is not on this page is kept as it is, so paging away and back does not quietly discard it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onExpandedKeysChange",
+            "type": "(keys: (string | number)[]) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "flush",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The table runs to its container's edges: the toolbar keeps the container's gutter, while the rows and the pinned actions cell reach the edge, under a line, and the actions cell stays pinned to the right edge while wide columns scroll sideways.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupKey",
+            "type": "(row: T) => string | number",
+            "required": false,
+            "default": null,
+            "description": "Folds each run of rows with the same key under one header row (the `group` render prop). The caller orders the rows so a group is one run; the table draws what it gets.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "collapsedGroups",
+            "type": "(string | number)[]",
+            "required": false,
+            "default": "[]",
+            "description": "Group keys whose rows are hidden under their header. Owned by the caller, like `expandedKeys`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onCollapsedGroupsChange",
+            "type": "(keys: (string | number)[]) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "selectedKeys",
+            "type": "(string | number)[]",
+            "required": false,
+            "default": null,
+            "description": "Row keys that are chosen. Owned by the caller, like `expandedKeys`, with one difference: passing it at all is what draws the box column, so it has no default and an absent prop (or one passed as `undefined`) stays `undefined`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSelectedKeysChange",
+            "type": "(keys: (string | number)[]) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "selectable",
+            "type": "(row: T) => boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether a row may be picked. Unset, every row may. A refused row draws a disabled box.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "cells",
+            "type": "Partial<Record<string, (state: { row: T }) => ReactNode>>",
+            "required": false,
+            "default": null,
+            "description": "One render function per column key: the body of that column's cell. A key without one draws an empty cell.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "(state: { row: T }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The trailing per-row actions cell. Given, the column is drawn; the column menu never lists it.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "toolbar",
+            "type": "(state: { columnMenu: ReactNode }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The caller's toolbar row (its filters etc.). `columnMenu` is the table's column menu, to be placed in it; left out, the menu is not drawn. Not given, the menu is drawn alone, right-aligned.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "expanded",
+            "type": "(state: { row: T }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A full-width panel under its row. Given, it turns the whole feature on, including the leading caret column.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "group",
+            "type": "(state: { groupKey: string | number; rows: T[]; collapsed: boolean }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The header row of one group. A LINK, A FIELD OR A LABEL IN HERE KEEPS ITS OWN CLICK; A BUTTON DOES NOT. The whole header toggles the group, and `onGroupClick` excludes `a, input, select, textarea, label` from that — deliberately not `button`, because the group's own caret is a button with no click of its own and folds the group by bubbling into this handler. So a consumer's action button placed here fires its own handler AND folds the group. Put such an action in the row's `actions` cell, or in a link, or accept the fold.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "expandIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph of every row caret and group caret. Defaults to a chevron.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "columnsIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The column menu trigger's leading glyph.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "chevronIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The column menu trigger's trailing glyph.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "searchIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The column menu's search glyph.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "ExpandCaret",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The caret that folds a group or opens a row's panel: a chevron pointing right when closed, down when open. `aria-expanded` follows `expanded`; the caller names it (`aria-label`) and wires the click.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "expanded",
+            "type": "boolean",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "icon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph (the Vue `#icon` slot). Defaults to a chevron pointing right, which turns down when open.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SortableHead",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "column",
+            "type": "DataTableColumn",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "sort",
+            "type": "TableSort",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onCycle",
+            "type": "(key: string) => void",
+            "required": false,
+            "default": null,
+            "description": "\"Advance this column\": carries the column's own `key`, never its `sortKey`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onChoose",
+            "type": "(sort: TableSort) => void",
+            "required": false,
+            "default": null,
+            "description": "The exact sort a menu entry picked, or `null` for \"clear sort\".",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TableLoadingRow",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "colspan",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TableProgressRow",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "colspan",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["DataTableColumn", "DataTableSortChoice", "SelectionKey", "TableSort"]
+  }
+}

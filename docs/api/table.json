@@ -1,0 +1,391 @@
+{
+  "schema": 1,
+  "family": "table",
+  "title": "Table",
+  "group": "Structure & overlays",
+  "summary": "A table and the box that scrolls it.",
+  "playground": {
+    "vue": "/table",
+    "react": "/table"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Table",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A table and the box that scrolls it. The box is `overflow-x-auto`, and a scrolling axis makes the other one clip too — so the container clips vertically whether or not anything ever scrolls that way.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "containerClass",
+            "type": "HTMLAttributes['class']",
+            "required": false,
+            "default": null,
+            "description": "Classes for the scrolling wrapper around the table, e.g. a top border.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Rows are on their way. Sets `aria-busy` on the table so assistive technology does not read a half-filled table as the finished one; `TableEmpty`'s own `loading` is what tells the reader that nothing is missing yet.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "TableBody",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "TableCaption",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "TableCell",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "TableEmpty",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The one row a table draws when it has no rows, and the one it draws while the rows are still on their way. Those are two different things to say to a reader — \"nothing here\" and \"wait\" — and a table that shows the first while it is still doing the second is telling them something untrue. So `loading` replaces the caller's message with the contract's `tableLoading`, whatever the caller put in the slot.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "colspan",
+            "type": "number",
+            "required": false,
+            "default": "1",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadingText",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the contract's `tableLoading` for one call site, and only while `loading`. Omitted, the contract's sentence is what is shown.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "TableFooter",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "TableHead",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "TableHeader",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "TableRow",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Table",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "containerClass",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Classes for the scrolling wrapper around the table, e.g. a top border.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Rows are on their way. Sets `aria-busy` on the table so assistive technology does not read a half-filled table as the finished one; `TableEmpty`'s own `loading` is what tells the reader that nothing is missing yet.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TableBody",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TableCaption",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TableCell",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TableEmpty",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "colspan",
+            "type": "number",
+            "required": false,
+            "default": "1",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadingText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the contract's `tableLoading` for one call site, and only while `loading`. Omitted, the contract's sentence is what is shown.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TableFooter",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TableHead",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TableHeader",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TableRow",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

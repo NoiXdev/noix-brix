@@ -1,0 +1,2009 @@
+{
+  "schema": 1,
+  "family": "menu",
+  "title": "Menu",
+  "group": "Structure & overlays",
+  "summary": "",
+  "playground": {
+    "vue": "/menu",
+    "react": "/menu"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "MenuCheckboxItem",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A row that is either ticked or not: the label, and a tick at the right of a ticked one. `v-model` holds the state, which is `true`, `false` or `'indeterminate'`; the third reports `aria-checked=\"mixed\"` and draws the tick, because something under the row is on.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "CheckedState",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "textValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "payload: boolean",
+            "description": ""
+          },
+          {
+            "name": "select",
+            "payload": "event: Event",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "default",
+            "props": "{ checked: Checked; modelValue: Checked }",
+            "description": "The row's label, with the state as `{ checked, modelValue }`."
+          },
+          {
+            "name": "indicator-icon",
+            "props": "",
+            "description": "The tick drawn on a ticked row. Defaults to the package's own glyph."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "MenuContent",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The panel of a dropdown menu, with the portal that draws it. Composes inside a `MenuRoot`, after its `MenuTrigger`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "forceMount",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "align",
+            "type": "\"start\" | \"end\" | \"center\"",
+            "required": false,
+            "default": "'end'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "side",
+            "type": "\"top\" | \"bottom\" | \"right\" | \"left\"",
+            "required": false,
+            "default": "'bottom'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "memoDependencies",
+            "type": "unknown[]",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "sideOffset",
+            "type": "number",
+            "required": false,
+            "default": "4",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "sideFlip",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "fallbackAxisSideDirection",
+            "type": "\"start\" | \"end\" | \"none\"",
+            "required": false,
+            "default": "'none'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "alignOffset",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "alignFlip",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "avoidCollisions",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "collisionBoundary",
+            "type": "Element | (Element | null)[] | null",
+            "required": false,
+            "default": "() => []",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "collisionPadding",
+            "type": "number | Partial<Record<\"top\" | \"bottom\" | \"right\" | \"left\", number>>",
+            "required": false,
+            "default": "0",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "arrowPadding",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "hideShiftedArrow",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "sticky",
+            "type": "\"partial\" | \"always\"",
+            "required": false,
+            "default": "'partial'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "hideWhenDetached",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "positionStrategy",
+            "type": "\"fixed\" | \"absolute\"",
+            "required": false,
+            "default": "'fixed'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "updatePositionStrategy",
+            "type": "\"always\" | \"optimized\"",
+            "required": false,
+            "default": "'optimized'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "disableUpdateOnLayoutShift",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "prioritizePosition",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "reference",
+            "type": "ReferenceElement",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "loop",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "spaceExtendsTypeahead",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "closeAutoFocus",
+            "payload": "event: Event",
+            "description": ""
+          },
+          {
+            "name": "openAutoFocus",
+            "payload": "event: Event",
+            "description": ""
+          },
+          {
+            "name": "escapeKeyDown",
+            "payload": "event: KeyboardEvent",
+            "description": ""
+          },
+          {
+            "name": "pointerDownOutside",
+            "payload": "event: PointerDownOutsideEvent",
+            "description": ""
+          },
+          {
+            "name": "focusOutside",
+            "payload": "event: FocusOutsideEvent",
+            "description": ""
+          },
+          {
+            "name": "interactOutside",
+            "payload": "event: PointerDownOutsideEvent | FocusOutsideEvent",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "MenuGroup",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A group of rows inside a `MenuContent`. Put a `MenuLabel` first inside it and the group is named by that heading (`role=\"group\"`, `aria-labelledby`); a `MenuLabel` outside a group has no id and labels nothing, so the two are used together.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "MenuItem",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "One action row of a menu: a label and, if the caller draws one, a hint at the right (give it `menuItemHintClass`, so it follows the row's highlighted ink). Emits `select` when chosen, which also closes the menu. `disabled` fades it and takes it out of the focus path. A dialog the row's action opens returns the focus to the menu's trigger when it closes, since the row has gone with the menu by then (`menuReturn.ts`); the checkbox and radio rows do the same.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "textValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "select",
+            "payload": "event: Event",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "MenuLabel",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A heading for a group of rows inside a `MenuContent`. It is not a row: the arrow keys skip it and it is never chosen. It carries no styling of its own, so give it a `class` for the type and spacing a heading needs in your menu.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": "'div'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "MenuRadioGroup",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The set a `MenuRadioItem` belongs to: it holds the chosen value (`v-model`) and nothing else, and draws nothing. A radio item outside one has no group to report its choice to.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "AcceptableValue",
+            "required": false,
+            "default": "''",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "payload: AcceptableValue",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "MenuRadioItem",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "One choice of a set, inside a `MenuRadioGroup`: the label, and a tick at the right of the chosen one. The tick is `indicator-icon`, a named slot (ADR 0013) that defaults to the package's own glyph, and the default slot's scope is `{ checked }` — so a row can draw its own label differently when it is the chosen one. `MenuCheckboxItem` is the sibling row, for a choice that stands on its own; it hands over the same state under two names, because the library does.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "AcceptableValue",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "textValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "select",
+            "payload": "event: Event",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "default",
+            "props": "{ checked: boolean }",
+            "description": "The choice's label, with whether this is the chosen one as `{ checked }`."
+          },
+          {
+            "name": "indicator-icon",
+            "props": "",
+            "description": "The tick drawn beside the chosen choice. Defaults to the package's own glyph."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "MenuRoot",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The root of a dropdown menu: it owns the open state and nothing else, and draws nothing. Compose a `MenuTrigger` and a `MenuContent` inside it. `v-model:open` drives it from outside, and the default slot's scope is `{ open }`. `modal` (default `true`) decides whether the page behind the open menu is inert.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "dir",
+            "type": "Direction$4",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "modal",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "unmountOnHide",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": ["v-model:open"],
+        "events": [
+          {
+            "name": "update:open",
+            "payload": "payload: boolean",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "default",
+            "props": "{ open: boolean; }",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "MenuSeparator",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A hairline between two groups of rows. It is not a row: reka gives it `role=\"separator\"` and the arrow keys step over it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "MenuSub",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A sub-menu inside a `MenuContent`: it owns one sub-panel's open state and nothing else, and draws nothing. Compose a `MenuSubTrigger` and a `MenuSubContent` inside it, in that order, and nest another `MenuSub` inside that content for a further level. `v-model:open` drives it from outside, and the default slot's scope is `{ open }`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": ["v-model:open"],
+        "events": [
+          {
+            "name": "update:open",
+            "payload": "payload: boolean",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "default",
+            "props": "{ open: boolean; }",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "MenuSubContent",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The panel of a sub-menu, inside a `MenuSub` and after its `MenuSubTrigger`. It carries the same look, the same height cap and the same `min-w-*` floor as `MenuContent`, and a `class` replaces the floor the same way.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "forceMount",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "memoDependencies",
+            "type": "unknown[]",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "sideOffset",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "sideFlip",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "fallbackAxisSideDirection",
+            "type": "\"start\" | \"end\" | \"none\"",
+            "required": false,
+            "default": "'none'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "alignOffset",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "alignFlip",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "avoidCollisions",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "collisionBoundary",
+            "type": "Element | (Element | null)[] | null",
+            "required": false,
+            "default": "() => []",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "collisionPadding",
+            "type": "number | Partial<Record<\"top\" | \"bottom\" | \"right\" | \"left\", number>>",
+            "required": false,
+            "default": "0",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "arrowPadding",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "hideShiftedArrow",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "sticky",
+            "type": "\"partial\" | \"always\"",
+            "required": false,
+            "default": "'partial'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "hideWhenDetached",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "positionStrategy",
+            "type": "\"fixed\" | \"absolute\"",
+            "required": false,
+            "default": "'fixed'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "updatePositionStrategy",
+            "type": "\"always\" | \"optimized\"",
+            "required": false,
+            "default": "'optimized'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "disableUpdateOnLayoutShift",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "prioritizePosition",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "reference",
+            "type": "ReferenceElement",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "loop",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "spaceExtendsTypeahead",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "closeAutoFocus",
+            "payload": "event: Event",
+            "description": ""
+          },
+          {
+            "name": "openAutoFocus",
+            "payload": "event: Event",
+            "description": ""
+          },
+          {
+            "name": "entryFocus",
+            "payload": "event: Event",
+            "description": ""
+          },
+          {
+            "name": "escapeKeyDown",
+            "payload": "event: KeyboardEvent",
+            "description": ""
+          },
+          {
+            "name": "pointerDownOutside",
+            "payload": "event: PointerDownOutsideEvent",
+            "description": ""
+          },
+          {
+            "name": "focusOutside",
+            "payload": "event: FocusOutsideEvent",
+            "description": ""
+          },
+          {
+            "name": "interactOutside",
+            "payload": "event: PointerDownOutsideEvent | FocusOutsideEvent",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "MenuSubTrigger",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The row that opens a sub-menu, first inside a `MenuSub`. It looks like a `MenuItem` and the arrow keys treat it as one, but it chooses nothing: Enter, Space and ArrowRight open the sub-panel and move the focus into it, and ArrowLeft inside that panel closes it and comes back here. `disabled` fades it and opens nothing.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "graceDuration",
+            "type": "number",
+            "required": false,
+            "default": "300",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "textValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The row's label."
+          },
+          {
+            "name": "indicator-icon",
+            "props": "",
+            "description": "The glyph pointing at the sub-panel. Defaults to the package's own chevron."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "MenuTrigger",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The element that opens a menu, inside a `MenuRoot`. Pass `as-child` to make your own button the trigger instead of wrapping it in a second one; it then carries the menu's `aria-haspopup` and `aria-expanded`, and the menu anchors to it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": "'button'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "MenuCheckboxItem",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A row that is either ticked or not: the label, and a tick at the right of a ticked one. `value` holds the state, which is `true`, `false` or `'indeterminate'`; the third reports `aria-checked=\"mixed\"` and draws the tick, because something under the row is on.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "onSelect",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "textValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "value",
+            "type": "Checked",
+            "required": false,
+            "default": null,
+            "description": "The state. Give it and the caller owns it; leave it out and the row keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "Checked",
+            "required": false,
+            "default": null,
+            "description": "The state the row starts in while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the new state when the row is chosen: always a plain boolean.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "indicatorIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The tick drawn on a ticked row. Defaults to the package's own glyph.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode | ((state: { checked: Checked; value: Checked }) => ReactNode)",
+            "required": false,
+            "default": null,
+            "description": "The row's label, or a function of `{ checked, value }`: one state under two names.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "MenuContent",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The panel of a dropdown menu, with the portal that draws it. Composes inside a `MenuRoot`, after its `MenuTrigger`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "forceMount",
+            "type": "true",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onEscapeKeyDown",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onPointerDownOutside",
+            "type": "(event: PointerDownOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onFocusOutside",
+            "type": "(event: FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onInteractOutside",
+            "type": "(event: PointerDownOutsideEvent | FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onCloseAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "loop",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "side",
+            "type": "Side",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "align",
+            "type": "Align",
+            "required": false,
+            "default": "'end'",
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "sideOffset",
+            "type": "number",
+            "required": false,
+            "default": "4",
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "alignOffset",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "arrowPadding",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "avoidCollisions",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "collisionBoundary",
+            "type": "Boundary | Boundary[]",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "collisionPadding",
+            "type": "number | Partial<Record<Side, number>>",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "sticky",
+            "type": "Sticky",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "hideWhenDetached",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "updatePositionStrategy",
+            "type": "UpdatePositionStrategy",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "MenuGroup",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A group of rows inside a `MenuContent`. Put a `MenuLabel` first inside it and the group is named by that heading (`role=\"group\"`, `aria-labelledby`); a `MenuLabel` outside a group takes no generated id and labels nothing, so the two are used together. `role` and `aria-labelledby` are the group's, on its props and on an `asChild` child alike.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "MenuItem",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "One action row of a menu: a label and, if the caller draws one, a hint at the right (give it `menuItemHintClass`, so it follows the row's highlighted ink). `onSelect` is called when it is chosen, which also closes the menu unless the handler calls `preventDefault()` on the event. `disabled` fades it and takes it out of the focus path; `textValue` is what typing a letter matches against where the label is not plain text. A dialog the row's action opens returns the focus to the menu's trigger when it closes, since the row has gone with the menu by then (`menuReturn.ts`); the checkbox and radio rows do the same.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "onSelect",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "textValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "MenuLabel",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A heading for a group of rows inside a `MenuContent`. It is not a row: the arrow keys skip it and it is never chosen. It carries no styling of its own, so give it a `className` for the type and spacing a heading needs in your menu (`menuLabelClass` is the family's quiet caps line).",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "MenuRadioGroup",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The set a `MenuRadioItem` belongs to: it holds the chosen value (`value`, `defaultValue`, `onValueChange`) and draws nothing but a `role=\"group\"`, named by a `MenuLabel` inside it as a `MenuGroup` is. A radio item outside one has no group to report its choice to.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The chosen value. Give it and the caller owns it; leave it out and the group keeps its own. Once a defined value has been given the caller keeps owning it, and `undefined` clears it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The value the group starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "MenuRadioItem",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "One choice of a set, inside a `MenuRadioGroup`: the label, and a tick at the right of the chosen one. `value` is what the group reports when it is chosen, which also closes the menu. The tick is `indicatorIcon`, which defaults to the package's own glyph, and `children` may be a function of `{ checked }`, so a row can draw its own label differently when it is the chosen one. `MenuCheckboxItem` is the sibling row, for a choice that stands on its own.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "onSelect",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "value",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "textValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "indicatorIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The tick drawn beside the chosen choice. Defaults to the package's own glyph.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode | ((state: { checked: boolean }) => ReactNode)",
+            "required": false,
+            "default": null,
+            "description": "The choice's label, or a function of `{ checked }`, whether this is the chosen one.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "MenuRoot",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The root of a dropdown menu: it owns the open state and nothing else, and draws nothing. Compose a `MenuTrigger` and a `MenuContent` inside it. `open`, `defaultOpen` and `onOpenChange` drive it from outside, and `children` may be a function of `{ open }`. `modal` (default `true`) decides whether the page behind the open menu is inert, and `dir` the reading direction the arrow keys follow.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "dir",
+            "type": "Direction",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "modal",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the menu is open. Give it and the caller owns it; leave it out and the menu keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the menu starts open while it keeps its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode | ((state: { open: boolean }) => ReactNode)",
+            "required": false,
+            "default": null,
+            "description": "The trigger and the panel, or a function of `{ open }` that returns them.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "MenuSeparator",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A hairline between two groups of rows. It is not a row: the library gives it `role=\"separator\"` and the arrow keys step over it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "MenuSub",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A sub-menu inside a `MenuContent`: it owns one sub-panel's open state and nothing else, and draws nothing. Compose a `MenuSubTrigger` and a `MenuSubContent` inside it, in that order, and nest another `MenuSub` inside that content for a further level. `open`, `defaultOpen` and `onOpenChange` drive it from outside, and `children` may be a function of `{ open }`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the sub-panel is open. Give it and the caller owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the sub-panel starts open while the sub-menu keeps its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode | ((state: { open: boolean }) => ReactNode)",
+            "required": false,
+            "default": null,
+            "description": "The sub-trigger and the sub-panel, or a function of `{ open }` that returns them.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "MenuSubContent",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The panel of a sub-menu, inside a `MenuSub` and after its `MenuSubTrigger`. It carries the same look, the same height cap, the same layer and the same `min-w-*` floor as `MenuContent`, and a `className` replaces the floor the same way.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "forceMount",
+            "type": "true",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onEscapeKeyDown",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onPointerDownOutside",
+            "type": "(event: PointerDownOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onFocusOutside",
+            "type": "(event: FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onInteractOutside",
+            "type": "(event: PointerDownOutsideEvent | FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "loop",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "align",
+            "type": "AlignSubContent",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "sideOffset",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "alignOffset",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "arrowPadding",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "avoidCollisions",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "collisionBoundary",
+            "type": "Boundary | Boundary[]",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "collisionPadding",
+            "type": "number | Partial<Record<Side, number>>",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "sticky",
+            "type": "Sticky",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "hideWhenDetached",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "updatePositionStrategy",
+            "type": "UpdatePositionStrategy",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "MenuSubTrigger",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The row that opens a sub-menu, first inside a `MenuSub`. It looks like a `MenuItem` and the arrow keys treat it as one, but it chooses nothing: Enter, Space and ArrowRight open the sub-panel and move the focus into it, and ArrowLeft inside that panel closes it and comes back here. A press opens it too, and so does resting the pointer on it for a tenth of a second. `disabled` fades it and opens nothing.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "textValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "indicatorIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph pointing at the sub-panel. Defaults to the package's own chevron.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "MenuTrigger",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The element that opens a menu, inside a `MenuRoot`. Pass `asChild` to make your own button the trigger instead of wrapping it in a second one; it then carries the menu's `aria-haspopup` and `aria-expanded`, and the menu anchors to it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

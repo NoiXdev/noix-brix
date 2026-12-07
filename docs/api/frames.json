@@ -1,0 +1,250 @@
+{
+  "schema": 1,
+  "family": "frames",
+  "title": "Frames",
+  "group": "Structure & overlays",
+  "summary": "",
+  "playground": {
+    "vue": "/frames",
+    "react": "/frames"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "FrameCentred",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The centred frame: a sticky top bar, one column of content at a maximum width, and a footer under the column. It is the shape of a public page.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "width",
+            "type": "Width",
+            "required": false,
+            "default": "'default'",
+            "description": "Which step the column's maximum width takes. Absent, `default` — the record's 560px. `wide` is deliberately past the comfortable reading measure; see the note above.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "bar",
+            "props": "",
+            "description": "The top bar. It sticks to the top of the scrolling window. Absent, no bar is drawn."
+          },
+          {
+            "name": "default",
+            "props": "",
+            "description": "The column of content, centred at a maximum width. Absent, no column is drawn."
+          },
+          {
+            "name": "footer",
+            "props": "",
+            "description": "The footer, under the column. Absent, no footer is drawn."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "FrameSidebar",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The sidebar frame: a top bar over a navigation column beside a scrolling content region.",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "bar",
+            "props": "",
+            "description": "The top bar, across the whole frame. Absent, the body takes the whole height."
+          },
+          {
+            "name": "nav",
+            "props": "",
+            "description": "The navigation column. It owns its width and its own scroll. Absent, no column is drawn."
+          },
+          {
+            "name": "default",
+            "props": "",
+            "description": "The scrolling content region. Absent, no region is drawn."
+          },
+          {
+            "name": "footer",
+            "props": "",
+            "description": "The footer, under the body and across the whole frame. Absent, no footer is drawn."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "FrameSplit",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A two-region entry frame: a brand region beside a form region.",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "brand",
+            "props": "",
+            "description": "The 55% region. Absent, the form takes the whole frame."
+          },
+          {
+            "name": "form",
+            "props": "",
+            "description": "The 45% region. Absent, the brand takes the whole frame. The region is a flex row that centres a single child, as the record's `.fwrap` is one wrapper, so a form with several root nodes wraps them in one element or they lay out side by side."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "FrameCentred",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The centred frame: a sticky top bar, one column of content at a maximum width, and a footer under the column. It is the shape of a public page.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "width",
+            "type": "Width",
+            "required": false,
+            "default": "'default'",
+            "description": "Which step the column's maximum width takes. Absent, `default` — the record's 560px. `wide` is deliberately past the comfortable reading measure; see the note above.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "bar",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The top bar. It sticks to the top of the scrolling window. Absent, no bar is drawn.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The column of content, centred at a maximum width. Absent, no column is drawn.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "footer",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The footer, under the column. Absent, no footer is drawn.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "FrameSidebar",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The sidebar frame: a top bar over a navigation column beside a scrolling content region.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "bar",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The top bar, across the whole frame. Absent, the body takes the whole height.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "nav",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The navigation column. It owns its width and its own scroll. Absent, no column is drawn.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The scrolling content region. Absent, no region is drawn.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "footer",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The footer, under the body and across the whole frame. Absent, no footer is drawn.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "FrameSplit",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A two-region entry frame: a brand region beside a form region.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "brand",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The 55% region. Absent, the form takes the whole frame.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "form",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The 45% region. Absent, the brand takes the whole frame. The region is a flex row that centres a single child, as the record's `.fwrap` is one wrapper, so a form with several root nodes wraps them in one element or they lay out side by side.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

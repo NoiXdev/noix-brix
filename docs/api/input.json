@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "family": "input",
+  "title": "Input",
+  "group": "Controls",
+  "summary": "",
+  "playground": {
+    "vue": "/input",
+    "react": "/input"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Input",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "defaultValue",
+            "type": "string | number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "modelValue",
+            "type": "string | number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'default' | 'lg'",
+            "required": false,
+            "default": null,
+            "description": "`default` is the compact field of a dense screen. `lg` is the roomier, phone-friendly field for a full-width entry surface; it only changes geometry, the focus/invalid/disabled tokens stay.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "payload: string | number",
+            "description": ""
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Input",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string | number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string | number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the field's text after every change, beside a consumer's own `onChange`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'default' | 'lg'",
+            "required": false,
+            "default": null,
+            "description": "`default` is the compact field of a dense screen. `lg` is the roomier, phone-friendly field for a full-width entry surface; it only changes geometry, the focus/invalid/disabled tokens stay.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

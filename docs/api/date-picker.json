@@ -1,0 +1,153 @@
+{
+  "schema": 1,
+  "family": "date-picker",
+  "title": "Date picker",
+  "group": "Date & time",
+  "summary": "A single date field: type `DD.MM.YYYY` (the dots go in by themselves where they can only go, see `maskDateTyping`; short forms are normalised when the field is left) or pick from the calendar.",
+  "playground": {
+    "vue": "/date-picker",
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue/date-picker",
+    "peers": ["@internationalized/date"],
+    "components": [
+      {
+        "name": "DatePicker",
+        "importPath": "@noix-dev/brix-vue/date-picker",
+        "peers": ["@internationalized/date"],
+        "description": "A single date field: type `DD.MM.YYYY` (the dots go in by themselves where they can only go, see `maskDateTyping`; short forms are normalised when the field is left) or pick from the calendar. A drop-in for `<input type=\"date\">`: the model is the ISO date ('YYYY-MM-DD'), `''` when empty, and id / name / data-testid / aria-* / required land on the inner text input.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "min",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string",
+            "description": ""
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "UntilDatePicker",
+        "importPath": "@noix-dev/brix-vue/date-picker",
+        "peers": ["@internationalized/date"],
+        "description": "The end of a period that may still be running: a date field with an open-end button attached to its right. Pressed, the period has no end date: the date is emptied and the field shows \"Today\" until the button is pressed again. Only the button switches, never the row around it. The button's text is the `dateOpenEnd` label; `openEndLabel` overrides it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "openEnd",
+            "type": "boolean",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "openEndLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the `dateOpenEnd` label.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "min",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model", "v-model:openEnd"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string",
+            "description": ""
+          },
+          {
+            "name": "update:openEnd",
+            "payload": "value: boolean",
+            "description": ""
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["DateFieldGuard"]
+  },
+  "react": null
+}

@@ -1,0 +1,372 @@
+{
+  "schema": 1,
+  "family": "filter-check-menu",
+  "title": "Filter menu",
+  "group": "Data",
+  "summary": "A filter dropdown: checkboxes, one level of grouping (a group's children are leaves, never deeper), an optional count beside each entry, an optional search field, an optional tail collapsed behind a reveal, and a reset.",
+  "playground": {
+    "vue": "/filter-menu",
+    "react": "/filter-menu"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "FilterCheckMenu",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A filter dropdown: checkboxes, one level of grouping (a group's children are leaves, never deeper), an optional count beside each entry, an optional search field, an optional tail collapsed behind a reveal, and a reset. The model is the flat list of selected values.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The panel's heading and the trigger's text, e.g. 'Job status'.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "triggerLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Text on the trigger when it should differ from the heading, e.g. a summary of the selection such as 'Only: On the bench'. Omit for the trigger to show `label`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "options",
+            "type": "FilterCheckOption[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "modelValue",
+            "type": "string[]",
+            "required": true,
+            "default": null,
+            "description": "Selected values, flat. May hold values no entry stands for; they are kept as they are.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "collapseAfter",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "Entries from this index on live behind the reveal. Omit for no collapsing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "collapseLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Divider caption above the collapsed tail, e.g. 'Finished jobs from here'.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "revealLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the contract's `revealMore`; the hidden count is appended in brackets.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hideLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the contract's `hideMore`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "childrenLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the contract's `variants`: the noun after a group's child count.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "searchable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "A search field above the entries. Worth it from a few dozen entries on; below that it is one more thing to look past, so it is opt-in rather than a length threshold.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "searchPlaceholder",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the contract's `search`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the contract's `nothingFound`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "resetLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the contract's `reset`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale the counts are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale — deliberately, and not `'en-US'` or `'de-DE'`: a consumer who supplies a catalogue in their language should not get American digit grouping beside it. A caller who wants a fixed grouping names it here.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "values: string[]",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "chevron-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "collapse-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "expand-icon",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["FilterCheckOption"]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "FilterCheckMenu",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A filter dropdown: checkboxes, one level of grouping (a group's children are leaves, never deeper), an optional count beside each entry, an optional search field, an optional tail collapsed behind a reveal, and a reset. The model is the flat list of selected values, as `value`, `onValueChange` and `defaultValue`. Once a defined `value` has been given the caller keeps owning it, and a later `undefined` reads as nothing selected.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The panel's heading and the trigger's text, e.g. 'Job status'.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "triggerLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Text on the trigger when it should differ from the heading, e.g. a summary of the selection such as 'Only: On the bench'. Omit for the trigger to show `label`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "options",
+            "type": "FilterCheckOption[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "value",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "Selected values, flat. May hold values no entry stands for; they are kept as they are.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The selection the menu starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(values: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the whole new selection after every press; `[]` is a valid selection.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "collapseAfter",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "Entries from this index on live behind the reveal. Omit for no collapsing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "collapseLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Divider caption above the collapsed tail, e.g. 'Finished jobs from here'.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "revealLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the contract's `revealMore`; the hidden count is appended in brackets.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hideLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the contract's `hideMore`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "childrenLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the contract's `variants`: the noun after a group's child count.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "searchable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "A search field above the entries. Worth it from a few dozen entries on; below that it is one more thing to look past, so it is opt-in rather than a length threshold.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "searchPlaceholder",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the contract's `search`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the contract's `nothingFound`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "resetLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the contract's `reset`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale the counts are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale — deliberately, and not `'en-US'` or `'de-DE'`: a consumer who supplies a catalogue in their language should not get American digit grouping beside it. A caller who wants a fixed grouping names it here.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "chevronIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The trigger's arrow. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the package's own chevron, as a Vue slot that renders nothing falls back to its default; `0` is content.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "expandIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A closed group's toggle and the closed reveal. Falls back as `chevronIcon` does.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "collapseIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "An open group's toggle and the open reveal. Falls back as `chevronIcon` does.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["FilterCheckOption"]
+  }
+}

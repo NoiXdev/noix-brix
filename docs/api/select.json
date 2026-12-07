@@ -1,0 +1,1446 @@
+{
+  "schema": 1,
+  "family": "select",
+  "title": "Select",
+  "group": "Controls",
+  "summary": "",
+  "playground": {
+    "vue": "/select",
+    "react": "/select"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Select",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "defaultValue",
+            "type": "AcceptableValue | AcceptableValue[]",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "modelValue",
+            "type": "AcceptableValue | AcceptableValue[]",
+            "required": false,
+            "default": "undefined",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "nullableValue",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "by",
+            "type": "string | ((a: AcceptableValue, b: AcceptableValue) => boolean)",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "dir",
+            "type": "Direction",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "multiple",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "autocomplete",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": ["v-model", "v-model:open"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: AcceptableValue",
+            "description": ""
+          },
+          {
+            "name": "update:open",
+            "payload": "value: boolean",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "default",
+            "props": "{ modelValue: string | number | bigint | Record<string, any> | (string | number | bigint | Record<string, any> | null)[] | null | undefined; open: boolean; }",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "SelectContent",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "forceMount",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "position",
+            "type": "\"item-aligned\" | \"popper\"",
+            "required": false,
+            "default": "'item-aligned'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "bodyLock",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "loop",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "memoDependencies",
+            "type": "unknown[]",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "side",
+            "type": "\"top\" | \"bottom\" | \"right\" | \"left\"",
+            "required": false,
+            "default": "'bottom'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "sideOffset",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "sideFlip",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "fallbackAxisSideDirection",
+            "type": "\"start\" | \"end\" | \"none\"",
+            "required": false,
+            "default": "'none'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "align",
+            "type": "\"start\" | \"end\" | \"center\"",
+            "required": false,
+            "default": "'center'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "alignOffset",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "alignFlip",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "avoidCollisions",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "collisionBoundary",
+            "type": "Element | (Element | null)[] | null",
+            "required": false,
+            "default": "() => []",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "collisionPadding",
+            "type": "number | Partial<Record<\"top\" | \"bottom\" | \"right\" | \"left\", number>>",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "arrowPadding",
+            "type": "number",
+            "required": false,
+            "default": "0",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "hideShiftedArrow",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "sticky",
+            "type": "\"partial\" | \"always\"",
+            "required": false,
+            "default": "'partial'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "hideWhenDetached",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "positionStrategy",
+            "type": "\"fixed\" | \"absolute\"",
+            "required": false,
+            "default": "'fixed'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "updatePositionStrategy",
+            "type": "\"always\" | \"optimized\"",
+            "required": false,
+            "default": "'optimized'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "disableUpdateOnLayoutShift",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "prioritizePosition",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "reference",
+            "type": "ReferenceElement",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "dir",
+            "type": "Direction",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "disableOutsidePointerEvents",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "closeAutoFocus",
+            "payload": "event: Event",
+            "description": ""
+          },
+          {
+            "name": "escapeKeyDown",
+            "payload": "event: KeyboardEvent",
+            "description": ""
+          },
+          {
+            "name": "pointerDownOutside",
+            "payload": "event: PointerDownOutsideEvent",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "scroll-up-icon",
+            "props": "",
+            "description": "Replaces the arrow on the scroll-up button. Defaults to the package's own chevron."
+          },
+          {
+            "name": "scroll-down-icon",
+            "props": "",
+            "description": "Replaces the arrow on the scroll-down button. Defaults to the package's own chevron."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "SelectGroup",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "SelectItem",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "AcceptableValue",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "textValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The option's label."
+          },
+          {
+            "name": "indicator-icon",
+            "props": "",
+            "description": "The tick drawn beside the chosen option. Defaults to the package's own glyph."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "SelectItemText",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": "'span'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "SelectLabel",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "for",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": "'div'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "SelectScrollDownButton",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "icon",
+            "props": "",
+            "description": "The arrow drawn on the scroll-down button. Defaults to the package's own chevron."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "SelectScrollUpButton",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "icon",
+            "props": "",
+            "description": "The arrow drawn on the scroll-up button. Defaults to the package's own chevron."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "SelectSeparator",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SelectTrigger",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "reference",
+            "type": "ReferenceElement",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": "'button'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "size",
+            "type": "'sm' | 'default'",
+            "required": false,
+            "default": "'default'",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The value, usually a `SelectValue`."
+          },
+          {
+            "name": "icon",
+            "props": "",
+            "description": "The arrow at the trigger's end. Defaults to the package's own chevron."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "SelectValue",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          },
+          {
+            "name": "as",
+            "type": "AsTag | Component",
+            "required": false,
+            "default": "'span'",
+            "description": "",
+            "kind": "prop",
+            "source": "reka-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Select",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The root of a select: it renders no element of its own, so there is no `data-slot` here. The hooks the density rules and the suites address live on `SelectTrigger`, `SelectContent` and `SelectItem`. `name`, `required`, `disabled`, `form`, `dir` and `autoComplete` go to the library, which draws a hidden native `<select>` beside the trigger for a form.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "form",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "dir",
+            "type": "Direction",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "autoComplete",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The chosen value. Give it and the caller owns it; leave it out and the select keeps its own. Once a defined value has been given the caller keeps owning it, and `undefined` clears it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The value the select starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the list is open. Give it and the caller owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the list starts open while the select keeps its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode | ((state: SelectState) => ReactNode)",
+            "required": false,
+            "default": null,
+            "description": "The trigger and the list, or a function of the state that returns them.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SelectContent",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The list a trigger opens, portalled to the body on the content layer. `position` is `item-aligned` (the default: the list opens over the trigger with the chosen option on it) or `popper` (it opens under it and takes the trigger's width). Everything else the library's list offers lands on it: `side`, `sideOffset`, `align` (default `center`), `collisionPadding`, `onEscapeKeyDown`, `onCloseAutoFocus` and the rest. `role`, `id`, `data-state`, the root's `dir` and the `tabIndex` (`-1`) the engine's focus scope writes are the library's.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "forceMount",
+            "type": "true",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onEscapeKeyDown",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onPointerDownOutside",
+            "type": "(event: PointerDownOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onCloseAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "side",
+            "type": "Side",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "align",
+            "type": "Align",
+            "required": false,
+            "default": "'center'",
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "sideOffset",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "alignOffset",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "arrowPadding",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "avoidCollisions",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "collisionBoundary",
+            "type": "Boundary | Boundary[]",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "collisionPadding",
+            "type": "number | Partial<Record<Side, number>>",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "sticky",
+            "type": "Sticky",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "hideWhenDetached",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "updatePositionStrategy",
+            "type": "UpdatePositionStrategy",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "position",
+            "type": "Position",
+            "required": false,
+            "default": "'item-aligned'",
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The options, groups, labels and separators.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "scrollUpIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the arrow on the scroll-up button. Defaults to the package's own chevron.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "scrollDownIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the arrow on the scroll-down button. Defaults to the package's own chevron.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SelectGroup",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A run of options under one `SelectLabel`, which names it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SelectItem",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "One option. `value` is what `onValueChange` reports (a value of `''` is accepted: it is the cleared value, and choosing it puts the trigger back on its placeholder), `disabled` takes it out of reach and out of the choice, and `textValue` is what typing a letter matches against where the label is not plain text. The highlighted row, a pointer's or a key's, is the one that holds focus: it takes its wash and its inset ring from `focus:`, which the library writes as `data-highlighted` at the same moment.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "textValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "indicatorIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The tick drawn beside the chosen option. Defaults to the package's own glyph.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SelectItemText",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The option's label. The library draws it a second time inside the trigger while it is chosen.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SelectLabel",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The name of the `SelectGroup` it sits in. Its `id` is the library's: the group is named by it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SelectScrollDownButton",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The arrow at the bottom of a list that has more below. The library draws it only while the list can scroll down, and hides it from readers.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "icon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The arrow drawn on the scroll-down button. Defaults to the package's own chevron.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SelectScrollUpButton",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The arrow at the top of a list that has more above. The library draws it only while the list can scroll up, and hides it from readers.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "icon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The arrow drawn on the scroll-up button. Defaults to the package's own chevron.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SelectSeparator",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A rule between groups. The library hides it from readers, and a consumer cannot show it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SelectTrigger",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The field that opens the list: a button with the `combobox` role, holding a `SelectValue` (`children`) and an arrow. `aria-invalid`, `aria-label`, `aria-describedby` and `id` are the consumer's and land on the button; `role`, `type`, `aria-expanded`, `aria-controls` and the `data-state`, `data-disabled` and `data-placeholder` marks and the root's `dir` are the library's and a value for one of them is dropped. There is no `asChild`: the arrow has no home beside a single child.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "size",
+            "type": "'sm' | 'default'",
+            "required": false,
+            "default": "'default'",
+            "description": "The height: `default` is the compact field of a dense screen, `sm` is for a toolbar.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "icon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The arrow at the trigger's end. Defaults to the package's own chevron.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SelectValue",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "What the trigger shows: the chosen option's label, or `placeholder` while nothing is chosen. `children` replaces the label with your own content.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "asChild",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "placeholder",
+            "type": "React.ReactNode",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "render",
+            "source": "radix-ui"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

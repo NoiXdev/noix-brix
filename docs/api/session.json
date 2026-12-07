@@ -1,0 +1,230 @@
+{
+  "schema": 1,
+  "family": "session",
+  "title": "Session",
+  "group": "Application",
+  "summary": "",
+  "playground": {
+    "vue": "/session",
+    "react": "/session"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "IdleTimer",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A small chip that counts down to the sign-out after inactivity. It takes the time left as a prop and draws it; the monitor that owns the clock is the application's (ADR 0017: state enters by props, leaves by events), so there is no timer, no injection and no event here.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "remainingMs",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "Milliseconds until the client deadline.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "collapsed",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Puts the unit under the number instead of beside it.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SessionDialogs",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The two dialogs of a session's life, driven by the monitor's phase: a warning while the client deadline is two minutes away, and a notice once the session has ended. State enters by props and leaves by events (ADR 0017): the component owns no timer and no open flag, so the phase is the only thing that can open or close either dialog, and it cannot drift from it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "phase",
+            "type": "SessionPhase",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "remainingMs",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "Milliseconds until the client deadline; the warning counts it down.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "reason",
+            "type": "SessionEndReason | null",
+            "required": true,
+            "default": null,
+            "description": "Why the session ended; picks the ended dialog's body.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "busy",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "A stay request is in flight: the action buttons lock.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "stay",
+            "payload": "",
+            "description": "The reader chose to stay signed in."
+          },
+          {
+            "name": "logout",
+            "payload": "",
+            "description": "The reader chose to sign out now."
+          },
+          {
+            "name": "signIn",
+            "payload": "",
+            "description": "The reader asked to sign in again after the session ended."
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "IdleTimer",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A small chip that counts down to the sign-out after inactivity. It takes the time left as a prop and draws it; the monitor that owns the clock is the application's (ADR 0017: state enters by props, leaves by events), so there is no timer, no subscription and no callback here. `useSessionMonitor` is how an application reads the monitor's `remainingMs` for it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "remainingMs",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "Milliseconds until the client deadline.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "collapsed",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Puts the unit under the number instead of beside it.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SessionDialogs",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The two dialogs of a session's life, driven by the monitor's phase: a warning while the client deadline is two minutes away, and a notice once the session has ended. State enters by props and leaves by callbacks (ADR 0017): the component owns no timer and no open flag, so the phase is the only thing that can open or close either dialog, and it cannot drift from it. `useSessionMonitor` is how an application reads the monitor's three values for it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "phase",
+            "type": "SessionPhase",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "remainingMs",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "Milliseconds until the client deadline; the warning counts it down.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "reason",
+            "type": "SessionEndReason | null",
+            "required": true,
+            "default": null,
+            "description": "Why the session ended; picks the ended dialog's body.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "busy",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "A stay request is in flight: the action buttons lock.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onStay",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The reader chose to stay signed in.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onLogout",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The reader chose to sign out now.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onSignIn",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The reader asked to sign in again after the session ended.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

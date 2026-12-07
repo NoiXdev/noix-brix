@@ -1,0 +1,236 @@
+{
+  "schema": 1,
+  "family": "morph-select",
+  "title": "Morph select",
+  "group": "Controls",
+  "summary": "Two controls that make one value: a type, then an entry of that type.",
+  "playground": {
+    "vue": "/morph-select",
+    "react": "/morph-select"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "MorphSelect",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "Two controls that make one value: a type, then an entry of that type. Choosing a type clears the entry and loads the new type's list through `search`. Choosing the type that is already chosen does nothing: it reports no `null` and searches nothing. A search answer is used only while it is the latest request, so a type changed during an earlier search never shows that search's entries, and an answer arriving after the component is gone is dropped.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "{ type: string; id: number } | null",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "types",
+            "type": "{ value: string; label: string }[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "search",
+            "type": "(type: string, q: string) => Promise<{ id: number; label: string }[]>",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Placeholder for the type select. Overrides the label contract's `typePlaceholder`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "entityPlaceholder",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Placeholder for the entity Combobox, once a type is selected.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "entityLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Accessible name of the entry combobox, which a `FormField` label cannot also name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "initialOption",
+            "type": "{ id: number; label: string }",
+            "required": false,
+            "default": null,
+            "description": "Preloaded label for the current `modelValue`, so the Combobox doesn't render empty until a search runs (e.g. edit-form population).",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: { type: string; id: number } | null",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "clear-icon",
+            "props": "",
+            "description": "The glyph on the entry's clear button. Defaults to the package's own cross."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "MorphSelect",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "Two controls that make one value: a type, then an entry of that type. Choosing a type clears the entry and loads the new type's list through `search`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "Related | null",
+            "required": false,
+            "default": null,
+            "description": "The type and the entry chosen, or `null` for none. `null` is a controlled, empty field.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "Related | null",
+            "required": false,
+            "default": null,
+            "description": "The value the field starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: Related | null) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "types",
+            "type": "{ value: string; label: string }[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "search",
+            "type": "(type: string, q: string) => Promise<Entry[]>",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Placeholder for the type select. Overrides the label contract's `typePlaceholder`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "entityPlaceholder",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Placeholder for the entity Combobox, once a type is selected.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "entityLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Accessible name of the entry combobox, which a `FormField` label cannot also name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "initialOption",
+            "type": "Entry",
+            "required": false,
+            "default": null,
+            "description": "Preloaded label for the current `value`, so the Combobox doesn't render empty until a search runs (e.g. edit-form population).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "clearIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph on the entry's clear button. Defaults to the package's own cross.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer box.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer box.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

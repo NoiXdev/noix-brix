@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "family": "date-time-picker",
+  "title": "Date + time",
+  "group": "Date & time",
+  "summary": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means 09:00) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours).",
+  "playground": {
+    "vue": "/date-time-picker",
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue/date-time-picker",
+    "peers": ["@internationalized/date"],
+    "components": [
+      {
+        "name": "DateTimePicker",
+        "importPath": "@noix-dev/brix-vue/date-time-picker",
+        "peers": ["@internationalized/date"],
+        "description": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means 09:00) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours). The model is an ISO 8601 instant or `null`; the field shows and takes local time. id / name / data-testid / aria-* / required / disabled land on the inner text input.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string | null",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string | null",
+            "description": ""
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": null
+}

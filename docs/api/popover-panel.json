@@ -1,0 +1,331 @@
+{
+  "schema": 1,
+  "family": "popover-panel",
+  "title": "Popover panel",
+  "group": "Structure & overlays",
+  "summary": "The panel a picker field hangs its content on.",
+  "playground": {
+    "vue": "/popover-panel",
+    "react": "/popover-panel"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "PopoverPanel",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The panel a picker field hangs its content on. A family renders its field into `trigger` and its content into `panel`, and never imports reka-ui itself: this component is the whole of its contact with the popover engine.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "side",
+            "type": "PopoverContentProps['side']",
+            "required": false,
+            "default": "'bottom'",
+            "description": "Which side of the trigger the panel takes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "align",
+            "type": "PopoverContentProps['align']",
+            "required": false,
+            "default": "'start'",
+            "description": "How the panel lines up with the trigger along that side.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "sideOffset",
+            "type": "PopoverContentProps['sideOffset']",
+            "required": false,
+            "default": "4",
+            "description": "The gap between the trigger and the panel, in pixels.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:open"],
+        "events": [
+          {
+            "name": "update:open",
+            "payload": "value: boolean",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "trigger",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "panel",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "PopoverPanel",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The panel a picker field hangs its content on. A family renders its field into `trigger` and its content into `panel`, and never imports the library itself: this component is the whole of its contact with the popover engine.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "deferPointerDownOutside",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onEscapeKeyDown",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onPointerDownOutside",
+            "type": "(event: PointerDownOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onFocusOutside",
+            "type": "(event: FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onInteractOutside",
+            "type": "(event: PointerDownOutsideEvent | FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onOpenAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onCloseAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "alignOffset",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "arrowPadding",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "avoidCollisions",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "collisionBoundary",
+            "type": "Boundary | Boundary[]",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "collisionPadding",
+            "type": "number | Partial<Record<Side, number>>",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "sticky",
+            "type": "Sticky",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "hideWhenDetached",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "updatePositionStrategy",
+            "type": "UpdatePositionStrategy",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the panel is open. Give it and the caller owns it; leave it out and the shell keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether the panel starts open while the shell keeps its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "side",
+            "type": "ComponentPropsWithRef<typeof PopoverPrimitive.Content>['side']",
+            "required": false,
+            "default": "'bottom'",
+            "description": "Which side of the trigger the panel takes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "align",
+            "type": "ComponentPropsWithRef<typeof PopoverPrimitive.Content>['align']",
+            "required": false,
+            "default": "'start'",
+            "description": "How the panel lines up with the trigger along that side.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "sideOffset",
+            "type": "number",
+            "required": false,
+            "default": "4",
+            "description": "The gap between the trigger and the panel, in pixels.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "trigger",
+            "type": "ReactNode",
+            "required": true,
+            "default": null,
+            "description": "The element that opens the panel: ONE element, see the docblock.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "panel",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What the panel holds.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

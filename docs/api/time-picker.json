@@ -1,0 +1,245 @@
+{
+  "schema": 1,
+  "family": "time-picker",
+  "title": "Time picker",
+  "group": "Date & time",
+  "summary": "A time-of-day field: a text input that takes `hh:mm`, and a panel of two columns, hours on the left and minutes on the right.",
+  "playground": {
+    "vue": "/time-picker",
+    "react": "/time-picker"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "TimePicker",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A time-of-day field: a text input that takes `hh:mm`, and a panel of two columns, hours on the left and minutes on the right. The model is `'HH:MM'` and `''` for no time at all, never midnight. `HH:MM:SS` is accepted and shortened to `HH:MM`, once and at once (the field emits the short form on mount), so a form seeded straight from an API never holds the long one.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "`'HH:MM'` (`'HH:MM:SS'` is shortened); `''` for no time.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The error message. It marks the input invalid and is announced with it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hint",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A line under the field, announced with it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "minuteStep",
+            "type": "number",
+            "required": false,
+            "default": "15",
+            "description": "The raster of the minute column.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labels",
+            "type": "Partial<TimePickerLabels>",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the three words below member by member; the rest keep the contract's.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "clock-icon",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "TimePicker",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A time-of-day field: a text input that takes `hh:mm`, and a panel of two columns, hours on the left and minutes on the right. The model is `'HH:MM'` and `''` for no time at all, never midnight, as `value`, `onValueChange` and `defaultValue`. `HH:MM:SS` is accepted and shortened to `HH:MM`, once and at once (the field reports the short form after it mounts, and when the parent gives it another long one), so a form seeded straight from an API never holds the long one. Once a defined `value` has been given the caller keeps owning it, and a later `undefined` reads as no time.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "`'HH:MM'` (`'HH:MM:SS'` is shortened); `''` for no time.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The time the field starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The error message. It marks the input invalid and is announced with it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hint",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A line under the field, announced with it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "minuteStep",
+            "type": "number",
+            "required": false,
+            "default": "15",
+            "description": "The raster of the minute column.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labels",
+            "type": "Partial<TimePickerLabels>",
+            "required": false,
+            "default": null,
+            "description": "Overrides the three words below member by member; the rest keep the contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "clockIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The clock button's glyph. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the package's own clock, as a Vue slot that renders nothing falls back to its default; `0` is content.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

@@ -91,3 +91,6 @@ jobs:
       # inside a count of 1,200 passing cases.
       - run: pnpm numbers:check
       - run: pnpm parity:check
+      # The component API data under docs/api/, which the documentation renders, against the
+      # source it is generated from (scripts/component-api.mjs).
+      - run: pnpm api:check

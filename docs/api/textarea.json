@@ -1,0 +1,369 @@
+{
+  "schema": 1,
+  "family": "textarea",
+  "title": "Textarea",
+  "group": "Controls",
+  "summary": "",
+  "playground": {
+    "vue": "/textarea",
+    "react": "/textarea"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "LimitedTextarea",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A `Textarea` with a limit it shows but does not enforce: the value stays whole past the limit, so a pasted text is never silently cut, and the field says how far over it is. Attributes land on the textarea; the counter is wired to it as its description, so the limit is read when the field is focused rather than only when it is crossed.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string | number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "limit",
+            "type": "number | null",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "reachedText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the label contract's `textLimitReached`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "overText",
+            "type": "(excess: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the label contract's `textLimitOver`; receives the excess.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale the count is grouped in. Left out, the runtime's own locale is used.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "payload: string | number",
+            "description": ""
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "Textarea",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "defaultValue",
+            "type": "string | number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "modelValue",
+            "type": "string | number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "payload: string | number",
+            "description": ""
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TextLimitCounter",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The count under a limited field, and what it says at the limit and over it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "count",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "limit",
+            "type": "number | null",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "reachedText",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the label contract's `textLimitReached`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "overText",
+            "type": "(excess: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the label contract's `textLimitOver`; receives the excess.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale — deliberately, and not `'en-US'`: this is the family that exists to prove the label contract works, and a consumer who supplies the German catalogue should not get German words beside American digit grouping. A caller who wants a fixed grouping names it here.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["TextLimitState"]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "LimitedTextarea",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A `Textarea` with a limit it shows but does not enforce: the value stays whole past the limit, so a pasted text is never silently cut, and the field says how far over it is. Props land on the textarea; the counter is wired to it as its description, so the limit is read when the field is focused rather than only when it is crossed.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string | number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string | number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the field's text after every change, beside a consumer's own `onChange`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "limit",
+            "type": "number | null",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "reachedText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the label contract's `textLimitReached`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "overText",
+            "type": "(excess: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the label contract's `textLimitOver`; receives the excess.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale the count is grouped in. Left out, the runtime's own locale is used.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TextLimitCounter",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The count under a limited field, and what it says at the limit and over it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "count",
+            "type": "number",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "limit",
+            "type": "number | null",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "reachedText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the label contract's `textLimitReached`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "overText",
+            "type": "(excess: number) => string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the label contract's `textLimitOver`; receives the excess.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale — deliberately, and not `'en-US'`: this is the family that exists to prove the label contract works, and a consumer who supplies the German catalogue should not get German words beside American digit grouping. A caller who wants a fixed grouping names it here.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Lands on the root, so a field can name the counter as its description.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "Textarea",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string | number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string | number",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the field's text after every change, beside a consumer's own `onChange`.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["TextLimitState"]
+  }
+}

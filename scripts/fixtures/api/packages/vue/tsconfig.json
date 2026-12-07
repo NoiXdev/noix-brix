@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "jsx": "preserve",
+    "lib": ["ES2022", "DOM"],
+    "types": [],
+    "paths": {
+      "reka-ui": ["../../../../../packages/vue/node_modules/reka-ui"], "vue": ["../../../../../packages/vue/node_modules/vue"] }
+  },
+  "include": ["src/**/*.ts", "src/**/*.vue"]
+}

@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "family": "toast",
+  "title": "Toast",
+  "group": "Structure & overlays",
+  "summary": "",
+  "playground": {
+    "vue": "/toast",
+    "react": "/toast"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "ToastHost",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The one toast stack of an app, top-right, newest on top. A toast closes by itself when it has a clock (the rule is below), stays until closed when it has none, and nothing here takes focus. The queue every caller drives is `toast` from `@noix-dev/brix-core`; this is the one component that draws it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "duration",
+            "type": "number | null",
+            "required": false,
+            "default": "TOAST_SUCCESS_MS",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "progress",
+            "type": "'edge' | 'inline' | 'none'",
+            "required": false,
+            "default": "'edge'",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pauseOnWindowBlur",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "error-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "task-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "success-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "close-icon",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "ToastHost",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The one toast stack of an app, top-right, newest on top. A toast closes by itself when it has a clock (the rule is below), stays until closed when it has none, and nothing here takes focus. The queue every caller drives is `toast` from `@noix-dev/brix-core`; this is the one component that draws it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "duration",
+            "type": "number | null",
+            "required": false,
+            "default": "TOAST_SUCCESS_MS",
+            "description": "How long a host-timed success stays, in milliseconds: one that names no duration of its own and carries no link. `null` switches that default off; `undefined` takes `TOAST_SUCCESS_MS`. A toast that names its own duration keeps it either way.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "progress",
+            "type": "'edge' | 'inline' | 'none'",
+            "required": false,
+            "default": "'edge'",
+            "description": "Where the bar is drawn: along the lower edge (the default), on a row of its own, or not.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pauseOnWindowBlur",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Holds every clock while the window has lost focus or the document is hidden.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "successIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the check in a success's badge.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "errorIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the `!` in an error's badge.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "taskIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the turning circle in a task's badge.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "closeIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the cross in the close control.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

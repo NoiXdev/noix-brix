@@ -1,0 +1,223 @@
+{
+  "schema": 1,
+  "family": "file-upload",
+  "title": "File upload",
+  "group": "Files & media",
+  "summary": "A dropzone: click it, press Enter or Space on it, or drop files onto it.",
+  "playground": {
+    "vue": "/file-upload",
+    "react": "/file-upload"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "FileUpload",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A dropzone: click it, press Enter or Space on it, or drop files onto it. It hands each accepted file on through `select` — once per file, never as a list — and says under itself which files it refused for being over `maxBytes`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "accept",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "multiple",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Lets the picker/drop deliver several files — `select` still fires once per file.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The dropzone's words; the labels contract's `uploadDropzone` when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hint",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The line under the label; the contract's `uploadHint`, with this limit, when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxBytes",
+            "type": "number",
+            "required": false,
+            "default": "MAX_UPLOAD_BYTES",
+            "description": "Files above this size are not handed on; a message under the dropzone names them.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "select",
+            "payload": "file: File",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "warning-icon",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "FileUpload",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A dropzone: click it, press Enter or Space on it, or drop files onto it. It hands each accepted file on through `onSelect` — once per file, never as a list — and says under itself which files it refused for being over `maxBytes`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "onSelect",
+            "type": "(file: File) => void",
+            "required": false,
+            "default": null,
+            "description": "Handed on, one file at a time, for every file that fits `maxBytes`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "accept",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "multiple",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Lets the picker/drop deliver several files — `onSelect` still fires once per file.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The dropzone's words; the labels contract's `uploadDropzone` when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hint",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The line under the label; the contract's `uploadHint`, with this limit, when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxBytes",
+            "type": "number",
+            "required": false,
+            "default": "MAX_UPLOAD_BYTES",
+            "description": "Files above this size are not handed on; a message under the dropzone names them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "icon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The plus in the dropzone. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the default `PlusIcon`, as a Vue slot that renders nothing falls back to its default; `0` is content.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "warningIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The triangle before each refusal message. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the default `TriangleAlertIcon`, as a Vue slot that renders nothing falls back to its default; `0` is content.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

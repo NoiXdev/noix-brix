@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "family": "date-range-picker",
+  "title": "Date range",
+  "group": "Date & time",
+  "summary": "A from/to date field for list filters: one text field (`01.10.2026 – 31.10.2026`, `from …`, `until …`) that can be typed into, and a calendar with presets and two months.",
+  "playground": {
+    "vue": "/date-range-picker",
+    "react": null
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue/date-range-picker",
+    "peers": ["@internationalized/date"],
+    "components": [
+      {
+        "name": "DateRangePicker",
+        "importPath": "@noix-dev/brix-vue/date-range-picker",
+        "peers": ["@internationalized/date"],
+        "description": "A from/to date field for list filters: one text field (`01.10.2026 – 31.10.2026`, `from …`, `until …`) that can be typed into, and a calendar with presets and two months. The models are two ISO dates ('YYYY-MM-DD'), `''` when empty, and either side may be empty on its own. id / name / data-testid / aria-* / required land on the inner text input.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "from",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "to",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:from", "v-model:to"],
+        "events": [
+          {
+            "name": "update:from",
+            "payload": "value: string",
+            "description": ""
+          },
+          {
+            "name": "update:to",
+            "payload": "value: string",
+            "description": ""
+          },
+          {
+            "name": "update:range",
+            "payload": "value: DateRange",
+            "description": "Both ends in one event, once per commit: what a filter view binds."
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": null
+}

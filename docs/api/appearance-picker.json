@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "family": "appearance-picker",
+  "title": "Appearance picker",
+  "group": "Appearance",
+  "summary": "Lets a person change the four things the appearance of an application is made of: the named theme, the colour mode, and the table and page density axes.",
+  "playground": {
+    "vue": "/appearance",
+    "react": "/appearance"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "AppearancePicker",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "Lets a person change the four things the appearance of an application is made of: the named theme, the colour mode, and the table and page density axes.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "themes",
+            "type": "string[]",
+            "required": true,
+            "default": null,
+            "description": "The theme names on offer, in order. A name is a `data-brix-theme` value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "storagePrefix",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Prefix of the four storage keys, as handed to `initAppearance`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "AppearanceLayout",
+            "required": false,
+            "default": "'rows'",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "align",
+            "type": "AppearanceAlign",
+            "required": false,
+            "default": "'start'",
+            "description": "Which edge of the trigger the `popover` panel lines up with. `end` is what a trigger at the right-hand end of a header wants; the default keeps every existing mounting exactly where it is. Ignored by the `rows` layout.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["AppearanceAlign", "AppearanceLayout"]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "AppearancePicker",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "Lets a person change the four things the appearance of an application is made of: the named theme, the colour mode, and the table and page density axes.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "themes",
+            "type": "string[]",
+            "required": true,
+            "default": null,
+            "description": "The theme names on offer, in order. A name is a `data-brix-theme` value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "storagePrefix",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Prefix of the four storage keys, as handed to `initAppearance`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "AppearanceLayout",
+            "required": false,
+            "default": "'rows'",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "align",
+            "type": "AppearanceAlign",
+            "required": false,
+            "default": "'start'",
+            "description": "Which edge of the trigger the `popover` panel lines up with. `end` is what a trigger at the right-hand end of a header wants; the default keeps every existing mounting exactly where it is. Ignored by the `rows` layout.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["AppearanceAlign", "AppearanceLayout"]
+  }
+}

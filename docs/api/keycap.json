@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "family": "keycap",
+  "title": "Keycap",
+  "group": "Display",
+  "summary": "A keyboard shortcut drawn as keys: `['Ctrl', 'K']` is two caps with a `+` between them.",
+  "playground": {
+    "vue": "/keycap",
+    "react": "/keycap"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Keycap",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A keyboard shortcut drawn as keys: `['Ctrl', 'K']` is two caps with a `+` between them.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "keys",
+            "type": "string[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Keycap",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A keyboard shortcut drawn as keys: `['Ctrl', 'K']` is two caps with a `+` between them.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "keys",
+            "type": "string[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

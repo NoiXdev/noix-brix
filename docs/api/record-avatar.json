@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "family": "record-avatar",
+  "title": "Record avatar",
+  "group": "Display",
+  "summary": "The square that opens a record's page: its picture, or its initials on a wash of the theme's two accents when it has none.",
+  "playground": {
+    "vue": "/record-avatar",
+    "react": "/record-avatar"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "RecordAvatar",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The square that opens a record's page: its picture, or its initials on a wash of the theme's two accents when it has none. Presentational: it takes no focus and no input.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "src",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "The record's picture. Null, undefined or empty all mean \"no picture\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "initials",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Shown when there is no picture. One or two letters; the caller derives them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "alt",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Describes the picture. Leave it out when the name is already next to the square, which is the normal case in a page head: repeating it makes a screen reader read the record twice.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "shape",
+            "type": "'square' | 'round'",
+            "required": false,
+            "default": null,
+            "description": "`square` (default) stands for a record. `round` is for a person's account only: see the note above on why it is a named exception.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "RecordAvatar",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The square that opens a record's page: its picture, or its initials on a wash of the theme's two accents when it has none. Presentational: it takes no focus and no input.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "src",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "The record's picture. Null, undefined or empty all mean \"no picture\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "initials",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Shown when there is no picture. One or two letters; the caller derives them.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "alt",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Describes the picture. Leave it out when the name is already next to the square, which is the normal case in a page head: repeating it makes a screen reader read the record twice.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "shape",
+            "type": "'square' | 'round'",
+            "required": false,
+            "default": null,
+            "description": "`square` (default) stands for a record. `round` is for a person's account only: see the note above on why it is a named exception.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

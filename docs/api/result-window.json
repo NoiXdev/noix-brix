@@ -1,0 +1,309 @@
+{
+  "schema": 1,
+  "family": "result-window",
+  "title": "Result window",
+  "group": "Application",
+  "summary": "The window a product opens to search and jump: a field, grouped rows with the match highlighted, an empty state, a failure state and a keyboard contract, on the published `DialogSurface`.",
+  "playground": {
+    "vue": "/result-window",
+    "react": "/result-window"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "ResultWindow",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The window a product opens to search and jump: a field, grouped rows with the match highlighted, an empty state, a failure state and a keyboard contract, on the published `DialogSurface`. Sections arrive as a prop; a selection leaves as `select`, carrying what the row opens. Nothing here ranks, filters or knows what a record is.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "sections",
+            "type": "ResultSection[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "query",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pending",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "While true, Enter is held: it must not open a row from the previous answer.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "failed",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:open", "v-model:query"],
+        "events": [
+          {
+            "name": "update:open",
+            "payload": "open: boolean",
+            "description": ""
+          },
+          {
+            "name": "select",
+            "payload": "opens: string",
+            "description": ""
+          },
+          {
+            "name": "update:query",
+            "payload": "query: string",
+            "description": ""
+          }
+        ],
+        "slots": [
+          {
+            "name": "magnifier",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["ResultRow", "ResultSection"]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "ResultWindow",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The window a product opens to search and jump: a field, grouped rows with the match highlighted, an empty state, a failure state and a keyboard contract, on the published `DialogSurface`. Sections arrive as a prop; a selection leaves through `onSelect`, carrying what the row opens. Nothing here ranks, filters or knows what a record is. Restated from the Vue family (`packages/vue/src/components/result-window/ResultWindow.vue`), whose docblock gives the reasons; what follows is what this one does.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "deferPointerDownOutside",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onEscapeKeyDown",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onPointerDownOutside",
+            "type": "(event: PointerDownOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onFocusOutside",
+            "type": "(event: FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onInteractOutside",
+            "type": "(event: PointerDownOutsideEvent | FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onOpenAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onCloseAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "persistent",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Keeps the dialog open on Escape and on a click outside, for content a slip must not lose. A control of the caller's own still closes it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "DialogSize",
+            "required": false,
+            "default": null,
+            "description": "The panel's width, as a named step of `DIALOG_SIZES`. Width only: the panel's maximum height is fixed and there is no height prop. The default is the width the dialog has always had. A caller's own `className` still wins over the step. A top or bottom edge is full width and ignores it, with a development warning; cap such a sheet with `className=\"max-w-md\"` instead.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "edge",
+            "type": "DialogEdge",
+            "required": false,
+            "default": null,
+            "description": "Draws the panel from an edge instead of the middle. Absent is the centred dialog, which is not the same as `'end'`: see `dialogEdges.ts`. The size step governs a side panel (`start`, `end`) and is ignored by a top or bottom one.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the window is open. Give it and the caller owns it; leave it out and it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether the window starts open while it keeps its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Escape, a press outside and a chosen row all ask for `false` here.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "sections",
+            "type": "ResultSection[]",
+            "required": true,
+            "default": null,
+            "description": "The sections to draw, in order. A section with no rows draws nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "query",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The text in the field. Give it and the caller owns it; leave it out and it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultQuery",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The field's starting text while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onQueryChange",
+            "type": "(query: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the field's text after every change.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "pending",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "While true, Enter is held: it must not open a row from the previous answer.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "failed",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSelect",
+            "type": "(opens: string) => void",
+            "required": false,
+            "default": null,
+            "description": "A row was chosen, by Enter or by a press: called with what it opens.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "magnifier",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the drawn magnifier glyph in front of the field.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["ResultRow", "ResultSection"]
+  }
+}

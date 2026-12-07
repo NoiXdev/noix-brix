@@ -1,0 +1,575 @@
+{
+  "schema": 1,
+  "family": "dialog",
+  "title": "Dialog",
+  "group": "Structure & overlays",
+  "summary": "A modal panel over a scrim: a title, a body that scrolls, an optional footer row and a close button.",
+  "playground": {
+    "vue": "/dialog",
+    "react": "/dialog"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Dialog",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A modal panel over a scrim: a title, a body that scrolls, an optional footer row and a close button. Controlled — `open` in, `update:open` out — and it has no trigger of its own, so the opener is whatever the caller already has.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "closeLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The close button's accessible name. Defaults to the `close` label of the contract.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "persistent",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Keeps the dialog open on Escape and on a click outside, for content a slip must not lose. The X and the caller's own buttons still close it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hideClose",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws no close button. Escape and a press outside still close it: pair it with `persistent` for a dialog that must be answered with its own buttons.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "DialogSize",
+            "required": false,
+            "default": null,
+            "description": "The panel's width, a named step of `DIALOG_SIZES`; the surface owns it. Left out, the dialog is the width it has always been. Width only: there is no height prop.\n\n| step   | class                      | width                          | | ------ | -------------------------- | ------------------------------ | | `sm`   | `max-w-sm`                 | 384px                          | | `md`   | `max-w-md`                 | 448px                          | | `lg`   | `max-w-2xl` (the default)  | 672px                          | | `xl`   | `max-w-5xl`                | 1024px                         | | `full` | `max-w-[calc(100vw-2rem)]` | the viewport less a 16px gutter |\n\nThe names are this package's, not Tailwind's: `sm` and `md` match Tailwind's own, but `lg` is `2xl` and `xl` is `5xl`, so do not read a step as the Tailwind class of the same name. The panel is also `w-[95vw]`, so the drawn width is the smaller of the two bounds.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "edge",
+            "type": "DialogEdge",
+            "required": false,
+            "default": null,
+            "description": "Draws the panel from an edge instead of the middle: a slide-over is `'end'`, the trailing edge. Forwarded to the surface, which owns the geometry; absent is the centred dialog, and that is not the same as `'end'`. A size step governs a side panel and a top or bottom one ignores it. See `dialogEdges.ts`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:open"],
+        "events": [
+          {
+            "name": "update:open",
+            "payload": "value: boolean",
+            "description": ""
+          },
+          {
+            "name": "closeAutoFocus",
+            "payload": "event: Event",
+            "description": "reka's own, forwarded: it fires as the content goes away and reka is about to hand the focus back: to the element that held the focus as the dialog opened (a plain button that opened it gets it back), or, when that element has left the document, to the trigger of the menu whose row opened it. A caller that wants it elsewhere calls preventDefault() here and focuses its own element; no fallback is tried then."
+          },
+          {
+            "name": "openAutoFocus",
+            "payload": "event: Event",
+            "description": "reka's own, forwarded: it fires once the content has mounted and reka is about to focus its first focusable element — the close X. A caller that wants the focus elsewhere (a destructive dialog putting it on the way out) calls preventDefault() here and focuses its own element."
+          }
+        ],
+        "slots": [
+          {
+            "name": "title",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "close-icon",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "description",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          },
+          {
+            "name": "footer",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "DialogSurface",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The overlay composition with nothing on it: a panel over a scrim, and no padding, no grid, no gap, no header row and no close button. `Dialog` is this plus its chrome; a surface that wants none of that — a command window, which is a search field and a list and has no heading — mounts this and draws what it wants. Controlled: `open` in, `update:open` out, and no trigger.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "persistent",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Keeps the dialog open on Escape and on a click outside, for content a slip must not lose. A control of the caller's own still closes it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Names a surface that draws no heading of its own, as a visually hidden title. A surface whose slot renders its own `DialogTitle` needs none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "described",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Says whether anything in this surface describes it. Reka generates an `aria-describedby` id on every dialog; the default keeps it, so a surface that draws a description is linked without being asked. A surface that draws none passes `false`, which clears the id and with it reka's \"Missing `Description`\" warning.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "DialogSize",
+            "required": false,
+            "default": null,
+            "description": "The panel's width, as a named step of `DIALOG_SIZES`. Width only: the panel's maximum height is fixed and there is no height prop. The default is the width the dialog has always had. A caller's own `class` still wins over the step. A top or bottom edge is full width and ignores it, with a development warning; cap such a sheet with `class=\"max-w-md\"` instead.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "edge",
+            "type": "DialogEdge",
+            "required": false,
+            "default": null,
+            "description": "Draws the panel from an edge instead of the middle. Absent is the centred dialog, which is not the same as `'end'`: see `dialogEdges.ts`. The size step governs a side panel (`start`, `end`) and is ignored by a top or bottom one.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:open"],
+        "events": [
+          {
+            "name": "update:open",
+            "payload": "value: boolean",
+            "description": ""
+          },
+          {
+            "name": "closeAutoFocus",
+            "payload": "event: Event",
+            "description": "reka's own, forwarded: it fires as the content goes away and reka is about to hand the focus back: to the element that held the focus as the dialog opened (a plain button that opened it gets it back), or, when that element has left the document, to the trigger of the menu whose row opened it. A caller that wants it elsewhere calls preventDefault() here and focuses its own element; no fallback is tried then."
+          },
+          {
+            "name": "openAutoFocus",
+            "payload": "event: Event",
+            "description": "reka's own, forwarded: it fires once the content has mounted and reka is about to focus its first focusable element. A caller that wants the focus elsewhere (a destructive dialog putting it on the way out) calls preventDefault() here and focuses its own element."
+          }
+        ],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": ""
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["DialogEdge", "DialogSize"]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Dialog",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A modal panel over a scrim: a title, a body that scrolls, an optional footer row and a close button. `open` in, `onOpenChange` out (or `defaultOpen` and its own state), and it has no trigger of its own, so the opener is whatever the caller already has; the focus goes back to it on close.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "deferPointerDownOutside",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onEscapeKeyDown",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onPointerDownOutside",
+            "type": "(event: PointerDownOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onFocusOutside",
+            "type": "(event: FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onInteractOutside",
+            "type": "(event: PointerDownOutsideEvent | FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onOpenAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onCloseAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "persistent",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Keeps the dialog open on Escape and on a click outside, for content a slip must not lose. A control of the caller's own still closes it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "DialogSize",
+            "required": false,
+            "default": null,
+            "description": "The panel's width, as a named step of `DIALOG_SIZES`. Width only: the panel's maximum height is fixed and there is no height prop. The default is the width the dialog has always had. A caller's own `className` still wins over the step. A top or bottom edge is full width and ignores it, with a development warning; cap such a sheet with `className=\"max-w-md\"` instead.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "edge",
+            "type": "DialogEdge",
+            "required": false,
+            "default": null,
+            "description": "Draws the panel from an edge instead of the middle. Absent is the centred dialog, which is not the same as `'end'`: see `dialogEdges.ts`. The size step governs a side panel (`start`, `end`) and is ignored by a top or bottom one.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the dialog is open. Give it and the caller owns it; leave it out and it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether the dialog starts open while it keeps its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "title",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The heading, and the dialog's accessible name: a string, or a node that holds more (a glyph beside the words).",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "description",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Read out by a screen reader and not drawn: a string, or a node.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "footer",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The row under the body, above a rule. Not drawn when it is not given.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "closeIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The close button's glyph, in place of the package's cross (ADR 0013).",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "closeLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The close button's accessible name. Defaults to the `close` label of the contract.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hideClose",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Draws no close button. Escape and a press outside still close it: pair it with `persistent` for a dialog that must be answered with its own buttons.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "DialogSurface",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The overlay composition with nothing on it: a panel over a scrim, and no padding, no grid, no gap, no header row and no close button. `Dialog` is this plus its chrome; a surface that wants none of that — a command window, which is a search field and a list and has no heading — mounts this and draws what it wants. `open` in, `onOpenChange` out, and no trigger.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "deferPointerDownOutside",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onEscapeKeyDown",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onPointerDownOutside",
+            "type": "(event: PointerDownOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onFocusOutside",
+            "type": "(event: FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onInteractOutside",
+            "type": "(event: PointerDownOutsideEvent | FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onOpenAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onCloseAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the surface is open. Give it and the caller owns it; leave it out and it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether the surface starts open while it keeps its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "persistent",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Keeps the dialog open on Escape and on a click outside, for content a slip must not lose. A control of the caller's own still closes it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Names a surface that draws no heading of its own, as a visually hidden title. A surface whose children render a title of their own needs none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "described",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Says whether anything in this surface describes it. Kept for the Vue surface's contract; the engine here links a drawn description by itself and generates no id when there is none, so `false` has nothing to clear (ADR 0023). A caller's own `aria-describedby` is kept whatever this says.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "DialogSize",
+            "required": false,
+            "default": null,
+            "description": "The panel's width, as a named step of `DIALOG_SIZES`. Width only: the panel's maximum height is fixed and there is no height prop. The default is the width the dialog has always had. A caller's own `className` still wins over the step. A top or bottom edge is full width and ignores it, with a development warning; cap such a sheet with `className=\"max-w-md\"` instead.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "edge",
+            "type": "DialogEdge",
+            "required": false,
+            "default": null,
+            "description": "Draws the panel from an edge instead of the middle. Absent is the centred dialog, which is not the same as `'end'`: see `dialogEdges.ts`. The size step governs a side panel (`start`, `end`) and is ignored by a top or bottom one.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["DialogEdge", "DialogSize"]
+  }
+}

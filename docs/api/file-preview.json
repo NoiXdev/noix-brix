@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "family": "file-preview",
+  "title": "File preview",
+  "group": "Controls",
+  "summary": "The thumbnail of an uploaded file, or a frame saying it is on its way.",
+  "playground": {
+    "vue": "/file-preview",
+    "react": "/file-preview"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "FilePreview",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The thumbnail of an uploaded file, or a frame saying it is on its way. Presentational: it takes no focus and no input.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "previewUrl",
+            "type": "string | null",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hasFile",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "round",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Circular avatar-style preview (e.g. profile images) instead of the default rectangular thumbnail.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "alt",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "'Preview is being created…'",
+            "description": "The words in the pending frame.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "FilePreview",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The thumbnail of an uploaded file, or a frame saying it is on its way. Presentational: it takes no focus and no input.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "previewUrl",
+            "type": "string | null",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hasFile",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "round",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Circular avatar-style preview (e.g. profile images) instead of the default rectangular thumbnail.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "alt",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "'Preview is being created…'",
+            "description": "The words in the pending frame.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

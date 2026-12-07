@@ -1,0 +1,172 @@
+{
+  "schema": 1,
+  "family": "user-menu",
+  "title": "User menu",
+  "group": "Application",
+  "summary": "The person's account at the edge of the shell: a round avatar that opens a panel with who they are, a few rows, and, set apart at the bottom, the row for leaving.",
+  "playground": {
+    "vue": "/user-menu",
+    "react": "/user-menu"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "UserMenu",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The person's account at the edge of the shell: a round avatar that opens a panel with who they are, a few rows, and, set apart at the bottom, the row for leaving.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "name",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "secondary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The quiet line under the name: a role, an address, a tenant.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "image",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "An image for the identity; initials are drawn from `name` when absent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "items",
+            "type": "{ id: string; label: string; hint?: string; disabled?: boolean }[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "leave",
+            "type": "{ id: string; label: string }",
+            "required": false,
+            "default": null,
+            "description": "The row for leaving, drawn apart and in the destructive ink.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "update:open",
+            "payload": "open: boolean",
+            "description": ""
+          },
+          {
+            "name": "select",
+            "payload": "id: string",
+            "description": ""
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "UserMenu",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The person's account at the edge of the shell: a round avatar that opens a panel with who they are, a few rows, and, set apart at the bottom, the row for leaving.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "name",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "secondary",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The quiet line under the name: a role, an address, a tenant.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "image",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "An image for the identity; initials are drawn from `name` when absent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "items",
+            "type": "{ id: string; label: string; hint?: string; disabled?: boolean }[]",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "leave",
+            "type": "{ id: string; label: string }",
+            "required": false,
+            "default": null,
+            "description": "The row for leaving, drawn apart and in the destructive ink.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSelect",
+            "type": "(id: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the id of the row chosen, the leaving row's included.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with what the menu asks for as it opens and closes. The menu keeps its own state.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}

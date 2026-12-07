@@ -1,0 +1,370 @@
+{
+  "schema": 1,
+  "family": "confirm-dialog",
+  "title": "Confirm dialog",
+  "group": "Structure & overlays",
+  "summary": "The one question asked before something that is hard to take back.",
+  "playground": {
+    "vue": "/confirm-dialog",
+    "react": "/confirm-dialog"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "ConfirmDialog",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The one question asked before something that is hard to take back.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": true,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The question, as a question: \"Delete the repair job?\"",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "subject",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What is acted on, named. Never \"this item\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "One line on what happens.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "warning",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A consequence the title cannot carry, set off in its own band.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "confirmLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Defaults to the `confirm` label of the contract.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "cancelLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Defaults to the `cancel` label of the contract.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tone",
+            "type": "'default' | 'danger'",
+            "required": false,
+            "default": "'default'",
+            "description": "`danger` paints the confirm button destructive and makes the dialog an alert dialog.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "busy",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Locks both buttons so a second click cannot send a second request.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "A refusal from the server. Shown in place; the dialog stays open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "progress",
+            "type": "number | null",
+            "required": false,
+            "default": null,
+            "description": "While `busy`: a fraction from 0 to 1 draws a measured bar, `null` an indeterminate one, `undefined` no line. Out of range is clamped; `NaN` is indeterminate.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "progressLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Text under the bar, for \"12 of 38\". Only drawn with a `progress`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:open"],
+        "events": [
+          {
+            "name": "update:open",
+            "payload": "value: boolean",
+            "description": ""
+          },
+          {
+            "name": "confirm",
+            "payload": "",
+            "description": ""
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "ConfirmDialog",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The one question asked before something that is hard to take back.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "deferPointerDownOutside",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "prop",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onEscapeKeyDown",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onPointerDownOutside",
+            "type": "(event: PointerDownOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onFocusOutside",
+            "type": "(event: FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onInteractOutside",
+            "type": "(event: PointerDownOutsideEvent | FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onOpenAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onCloseAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the dialog is open. Give it and the caller owns it; leave it out and it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether the dialog starts open while it keeps its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The question, as a question: \"Delete the repair job?\"",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "subject",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What is acted on, named. Never \"this item\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "One line on what happens.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "warning",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A consequence the title cannot carry, set off in its own band.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "confirmLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Defaults to the `confirm` label of the contract.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "cancelLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Defaults to the `cancel` label of the contract.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "tone",
+            "type": "'default' | 'danger'",
+            "required": false,
+            "default": "'default'",
+            "description": "`danger` paints the confirm button destructive and makes the dialog an alert dialog.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "busy",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Locks both buttons so a second click cannot send a second request.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "A refusal from the server. Shown in place; the dialog stays open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "progress",
+            "type": "number | null",
+            "required": false,
+            "default": null,
+            "description": "While `busy`: a fraction from 0 to 1 draws a measured bar, `null` an indeterminate one, `undefined` no line. Out of range is clamped; `NaN` is indeterminate.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "progressLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Text under the bar, for \"12 of 38\". Only drawn with a `progress`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onConfirm",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The reader pressed the confirming button. Called with no argument, once per press.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": []
+  }
+}
