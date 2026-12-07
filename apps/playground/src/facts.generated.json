@@ -148,8 +148,8 @@
     "deps": [],
     "files": 3,
     "fixed": 0,
-    "lines": 544,
-    "roles": 7,
+    "lines": 658,
+    "roles": 11,
     "source": "brix",
     "tests": 1
   },

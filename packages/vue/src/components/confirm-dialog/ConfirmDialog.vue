@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useUiLabels } from '../../labels';
-import { type ComponentPublicInstance, ref, watch } from 'vue';
+import { type ComponentPublicInstance, computed, ref, watch } from 'vue';
 import { createConfirmGuard } from '../../lib/confirmGuard';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
@@ -57,7 +57,17 @@ import { Dialog } from '../dialog';
  * - the destructive button is `Button`'s own `destructive` variant with no colour of its own,
  *   so it looks the same here as on a page. Its resting ink is 4.63-5.88:1 over the panel
  *   (hover is the variant's known-failing, parked state).
+ * - the progress line is `--primary` on a `--muted` track, 4px high, and the label under it is
+ *   `--muted-foreground` text; the bar is a graphic (3:1), the label is the text.
  * No `dark:` utility is written in this file; the roles already flip.
+ *
+ * PROGRESS. While `busy`, a `progress` that is not `undefined` draws a line after the description,
+ * subject, warning and refusal and before the buttons: a `role="progressbar"` (0 to 100, named by
+ * the dialog's title through `aria-label`, because reka generates the title's id and does not hand
+ * it out) and, when `progressLabel` is given, that text under it, also as `aria-valuetext`. A
+ * fraction below 0 reads as 0 and above 1 as 1; `null` and `NaN` are indeterminate, a bar that
+ * sweeps and stands still under `prefers-reduced-motion`, with no `aria-valuenow`. Nothing closes
+ * or confirms by itself when it reaches 1: that stays the caller's.
  */
 const props = withDefaults(
     defineProps<{
@@ -80,6 +90,13 @@ const props = withDefaults(
         busy?: boolean;
         /** A refusal from the server. Shown in place; the dialog stays open. */
         error?: string | null;
+        /**
+         * While `busy`: a fraction from 0 to 1 draws a measured bar, `null` an indeterminate one,
+         * `undefined` no line. Out of range is clamped; `NaN` is indeterminate.
+         */
+        progress?: number | null;
+        /** Text under the bar, for "12 of 38". Only drawn with a `progress`. */
+        progressLabel?: string;
     }>(),
     { tone: 'default' },
 );
@@ -90,6 +107,16 @@ const emit = defineEmits<{
 }>();
 
 const labels = useUiLabels();
+
+/** The whole percentage of a measured line, `null` while it is indeterminate. */
+const percent = computed<number | null>(() => {
+    const fraction = props.progress;
+    if (fraction === undefined || fraction === null || Number.isNaN(fraction)) {
+        return null;
+    }
+
+    return Math.round(Math.min(1, Math.max(0, fraction)) * 100);
+});
 
 const guard = createConfirmGuard();
 watch(
@@ -150,6 +177,35 @@ function focusTheWayOut(event: Event): void {
             >
                 {{ props.error }}
             </p>
+            <div v-if="props.busy && props.progress !== undefined" class="flex flex-col gap-1.5">
+                <span
+                    data-slot="confirm-progress"
+                    role="progressbar"
+                    :aria-label="props.title"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    :aria-valuenow="percent ?? undefined"
+                    :aria-valuetext="props.progressLabel"
+                    class="bg-muted relative block h-1 w-full overflow-hidden rounded-full"
+                >
+                    <span
+                        v-if="percent === null"
+                        class="bg-primary animate-table-progress absolute inset-y-0 left-0 w-1/3 rounded-full motion-reduce:translate-x-full motion-reduce:animate-none"
+                    />
+                    <span
+                        v-else
+                        class="bg-primary block h-full rounded-full"
+                        :style="{ width: `${percent}%` }"
+                    />
+                </span>
+                <p
+                    v-if="props.progressLabel"
+                    data-testid="confirm-progress-label"
+                    class="text-muted-foreground text-xs tabular-nums"
+                >
+                    {{ props.progressLabel }}
+                </p>
+            </div>
         </div>
 
         <template #footer>
