@@ -1181,6 +1181,10 @@ a wrong measurement here:
   real timer first; and since the pane may be hidden, that timer is `setTimeout`, never a
   frame poll.
 
+A running finite animation holds a walk as well, without a wrong figure: `stillSettling` waits
+for it to end, up to `SETTLE_LIMIT_MS`, and skips only an infinite one. A toast's countdown is such
+an animation for as long as its toast has a clock, so a page declares no state with one running.
+
 A silence is not a pass, and it is two different things. Before accepting a clean reading,
 lower one pairing deliberately and confirm the line fires — an instrument that has never
 failed is not known to work, and a false all-clear is worse than no instrument. And make the
@@ -1304,7 +1308,8 @@ code:
   part of its public API. The panel keyboard they serve is the Vue family's, not a rule of the
   shell: `FilterCheckMenu` closes on Tab, `TimePicker` keeps Tab and Shift+Tab, cancelled, on
   its one stop, and the other popover families loop focus inside the panel, each as its Vue twin
-  does.
+  does. The toast's clock is the same kind of helper: `toastClockLength` and `startToastClock`
+  are in `packages/core/src/toastClock.ts`, and both `ToastHost`s draw their countdown from it.
 - **A composing family's menu opens on the pointer down.** `Dropdown`, `SplitButton`'s arrow,
   `RowActions`' kebab, `UserMenu`'s avatar and `Pagination`'s size button are `MenuTrigger`s, so
   they open on the pointer down of a primary press, and on Enter, Space and ArrowDown, where the

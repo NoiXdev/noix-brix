@@ -5,7 +5,8 @@ document**. Each entry names the anchor it lives at, why it was left, and what w
 
 Two rules keep this file worth reading. An entry whose anchor no longer matches is a defect in
 this file, not a residual: every anchor below was verified against the tree on 2026-12-03, and
-those the owner-decisions plan moved were re-derived on 2026-12-07. And a
+those the owner-decisions plan and the toast progress slice moved were re-derived on 2026-12-07.
+And a
 residual already recorded elsewhere is not restated here — a design departure belongs in
 `docs/design/README.md`, a measured reading in `packages/tokens/src/contract.json`; those appear
 only as pointers under "Recorded elsewhere".
@@ -85,18 +86,182 @@ component: the table scrolls inside its own container.
 
 ### The toast host resolves a component that may not exist
 
-`packages/vue/src/components/toast/ToastHost.vue:68` calls `resolveComponent('RouterLink')`. In an
+`packages/vue/src/components/toast/ToastHost.vue:157` calls `resolveComponent('RouterLink')`. In an
 application with no router registered, Vue's resolver returns the name string and warns. The
 component then works, but the console carries a warning that the consumer cannot act on.
 
 The React host has the other half of the same gap. It knows no router, so a toast's link is a
-plain `<a href>` to a string `to` (`packages/react/src/components/toast/ToastHost.tsx:291-294`, and
+plain `<a href>` to a string `to` (`packages/react/src/components/toast/ToastHost.tsx:617-620`, and
 its docblock says so): following it is a full navigation, and a `to` that is not a string is drawn
 with its label and no `href`, so it is not followed at all.
 
 **Repair:** one change closes both: accept the link component through a prop, the way the
 navigation family accepts its own, in both packages. Short of that, the Vue host can resolve the
 router link only where a link is actually rendered.
+
+### What the toast progress slice changed and left open
+
+The slice gave the queue a `task` kind, per-toast durations and `toast.promise`, gave both
+`ToastHost`s a countdown and a task bar in three modes and a window pause, and gave both
+`ConfirmDialog`s a progress line. Its departures from the approved record are in
+`docs/design/README.md` under `toast-progress.html`, and its contrast entries are in
+`contract.json`. What follows is what it changes for a consumer and what it leaves. **Pinned**
+means a case in the named suite fails without the behaviour, **read** that it was checked in the
+source only, and **probed** that it was run outside the repository.
+
+**What a consumer sees change.**
+
+- **A pause keeps the remainder; it used to restart the full term.** Before, the pointer or focus
+  on a success cleared its timer, and leaving it armed a new one of the host's whole `duration`,
+  in both packages. Now the clock is core's `startToastClock`
+  (`packages/core/src/toastClock.ts:83`), which holds and goes on with what was left (pinned,
+  `toastClock.test.ts:77`, and in both host suites). A consumer who relied on the restart, for
+  instance a reader who points at a toast to keep it six more seconds, now gets only what was
+  left after the pointer leaves, and a toast hovered on and off no longer lives longer for it. A
+  consumer suite that hovered, advanced the timers and expected the toast to stay a full term
+  after leaving fails. **Repair:** none; the restart would draw as a bar jumping back to full,
+  which is why the design note changed it.
+- **A clock now waits while the window is away, by default.** `pauseOnWindowBlur` is `true`, so a
+  success raised in a tab that is then hidden, or a window that loses focus, is still there when
+  the reader comes back and runs out from there (pinned in both host suites). Before, it expired
+  unseen. `pauseOnWindowBlur={false}` (`:pause-on-window-blur="false"`) restores the old timing.
+  **Repair:** none needed; it is the design note's goal.
+- **A duration that is not a finite number above 0 is no clock.** `toastClockLength`
+  (`toastClock.ts:29-47`) reads `Infinity`, `NaN`, `0` and a negative, from the toast or from the
+  host, as "stays until closed", and caps a finite one at `TOAST_CLOCK_MAX_MS`, 2^31-1 ms, the
+  longest delay `setTimeout` takes (pinned, `toastClock.test.ts:37` and `:47`). Before, a host
+  `duration` of `0` closed every success at once, and a value past the cap overflowed the timer
+  and closed it at once too. A ruling of the plan's controller, not of the owner. **Repair:**
+  none planned; a caller that wants an instant close calls `toast.dismiss`.
+- **The queue can hold more than `TOAST_MAX`.** A push trims the queue to the limit, dropping
+  the oldest entries that are not running tasks and never the one pushed
+  (`packages/core/src/toast.ts:76-97`). So three running tasks and a new plain toast are four
+  entries, and while the tasks run every further plain toast replaces the previous plain one
+  (pinned, `toast.test.ts:239`). A task that settles stays where it is, so once the tasks have
+  settled the queue stays above the limit until the next push, which then trims it back in one
+  go: four tasks and a plain toast, all four settled as errors, are five entries, and the next
+  success leaves three, dropping three errors nobody closed (pinned, `toast.test.ts:261`). A
+  consumer that read `getToasts().length <= TOAST_MAX` as a promise is wrong now; its docblock
+  says so. **Repair:** none for the running tasks, which the design note forbids pushing out;
+  for the settled ones, a trim when a task settles, which would drop entries without a push.
+- **`ToastKind` has a third member and `ToastItem` two more fields.** `'task'`, `progress` and
+  `duration` (`toast.ts:1-24`). A consumer that switches exhaustively on the kind, or builds
+  `ToastItem` objects by hand (a test double), stops compiling. **Repair:** none; it is the new
+  API.
+- **Dismissing a task's toast cancels nothing.** The handle's `dismiss()` and the toast's close
+  control only remove the notice; when the task settles, its outcome is pushed as a new toast,
+  once (pinned, `toast.test.ts:209`). There is no way to cancel the work from the toast: the
+  design note leaves that out. **Repair:** a cancel callback on `toast.task`, which is a new API
+  and a new control on the toast, so a design pass first.
+- **A `toast.promise` words function that throws is swallowed.** When the work resolved and
+  `words.success` throws, the task still settles as a success, titled `words.loading`: the work
+  did succeed, and an error toast would invite a retry of work already done (pinned,
+  `toast.test.ts:376`). When the work rejected and `words.error` throws, it settles as an error
+  titled `words.error` when that is a string, else `words.loading`, with the message read from
+  the rejection reason when there is one (pinned, `:401`). The returned promise is the work's own
+  either way (`toast.ts:206-251`). The throw itself is reported nowhere, so a broken success
+  formatter shows as a success named by the loading words. A ruling of the plan's controller.
+  **Repair:** pass the thrown value on (to the console, or a callback), a decision.
+- **A settled task's success has no message.** `task.success(title, link?, options?)` settles
+  with `message: null` (`toast.ts:158-165`), so the record's "8 of 8 done" under a finished task
+  cannot be drawn. **Repair:** a message argument on the handle's `success`, a core API change.
+
+- **A task is announced when it appears and when it turns, not on every report.** A `status`
+  region is atomic by default, so every `progress()` call would have read the whole toast again
+  and a long import queued a reading per step. A task's toast now carries `aria-atomic="false"`,
+  and its message line and percentage sit in an element with `aria-live="off"`
+  (`ToastHost.vue:436`, `:485` and `:524`; `ToastHost.tsx:490`, `:543` and `:589`); a success and
+  an error carry neither (pinned in both host suites, `ToastHost.test.ts:1154` and `:1174`,
+  `ToastHost.test.tsx:1137` and `:1158`). This follows the ARIA definitions and **was not checked
+  with a screen reader**. What remains: the bar's value changes are available on demand only, to
+  a user who moves to the progressbar; nothing announces how far a task has come. **Repair:** a
+  reading with screen readers; a coarse announcement (every quarter, say) if one is wanted.
+
+**Rulings that wait for the owner.**
+
+- **The countdown takes its toast's tone, which departs from the plan.** The plan named
+  `--success` as the ink of every countdown; an error given a duration would then drain a green
+  bar under a red edge. The plan's controller ruled that a countdown takes the toast's tone, so
+  that error draws `--destructive` (`ToastHost.vue:541` and `:594`, `ToastHost.tsx:607-609` and
+  `:671`; pinned in both host suites). **Confirmed by the owner on 2026-12-07**: red stays. Its
+  cost is two more enforced `indicators` in `contract.json`, `--destructive` against `--popover`
+  and against `--muted`, 4.50 at worst (kingfisher light, against the track), and the guarded
+  counts in `CLAUDE.md` that moved with them.
+- **`toastClock` lives in core.** The plan put the clock in the Vue family; the plan's controller
+  moved it to core under the rule that a framework-free helper both packages need lives there, so
+  `TOAST_CLOCK_MAX_MS`, `ToastHoldCause`, `toastClockLength`, `ToastClock` and `startToastClock`
+  are public names of `@noix-dev/brix-core`. The three runtime names are pinned
+  (`packages/core/src/exports.test.ts:39`); the two types are held by nothing. **Repair:** none
+  unless the owner wants core's surface smaller; moving them back makes two copies.
+
+**What no case or reading covers.**
+
+- **The hidden tab is covered by unit tests only.** jsdom is told the document is hidden
+  (`packages/vue/src/components/toast/ToastHost.test.ts:983`,
+  `packages/react/src/components/toast/ToastHost.test.tsx:968`); no browser reading exists,
+  because the pane cannot hide its tab. The design does not rest on one: on the way back the bar
+  is mounted afresh from the clock. Also from reading, not from a reading: a resumed bar starts
+  at the next style update after the clock resumed, about a frame late, and never by more,
+  because every resume recomputes it. **Repair:** a reading in a real browser with a tab put in
+  the background.
+- **No declared state shows a running countdown.** The contrast walk waits for any finite
+  animation to end (`apps/playground/src/lib/measureContrast.ts:287`), and a countdown runs until
+  its toast closes, so the toast pages keep their clocks off while a state is open and declare
+  only states without one. The countdown's colours are gated in `contract.json`; its drawn bar
+  over the page has never been read by the instrument. **Repair:** a state that shows a held
+  countdown (the bar is then still), which needs a way to hold a clock from the page.
+- **The fraction is clamped in three places and nothing compares them.** Core's
+  `progress()` (`toast.ts:147-152`) and the two `ConfirmDialog`s (`ConfirmDialog.vue:112-118`,
+  `ConfirmDialog.tsx:140-143`) each clamp to 0..1 and read `NaN` as indeterminate; core keeps
+  its clamp private. Today all three agree (read). **Repair:** export one helper from core and
+  use it in both dialogs, which adds a public name.
+- **Reduced motion is pinned as class strings.** Both host suites and both dialog suites assert
+  `motion-reduce:hidden`, `motion-reduce:animate-none` and `motion-reduce:translate-x-full`
+  (for example `ToastHost.test.ts:936`, `ConfirmDialog.test.ts:389`); jsdom evaluates no media
+  query, so what a reader with the setting sees was not read anywhere. **Repair:** a browser
+  reading under emulated reduced motion.
+- **The React host uses `useLayoutEffect`.** Five of them (`ToastHost.tsx:203`, `:330`, `:346`, `:361`, `:372`), so that a toast is never painted without the bar its clock draws. Under
+  server rendering React warns for each; the package does not promise server rendering (the
+  React section below). **Repair:** part of that entry's repair.
+- **React's hidden `<Activity>` would restart the clocks.** A host inside
+  `<Activity mode="hidden">` runs the same clean-up as StrictMode's simulated unmount, so on
+  being shown again every clock starts at its full term. No application mounts a host that way,
+  and Vue has no counterpart (read). **Repair:** none until one does.
+- **A right-to-left page was not looked at.** The indeterminate fill is placed with `left-0` and
+  moved by a positive translation, so it sweeps left to right whatever the direction; the
+  measured and countdown fills are block boxes and follow the direction (read). **Repair:** look
+  at both bars in a right-to-left page and decide whether the sweep turns.
+- **The Vue playground pages have no suite.** `apps/playground/src/views/ToastView.vue` and
+  `ConfirmDialogView.vue` are covered by the browser walk only; their React twins have suites,
+  which do not drive the pause switch or the two buttons that run `toast.promise` and the shelf
+  sync. The older delete demo on the Vue confirm page starts a timer that leaving the page does
+  not clear (`ConfirmDialogView.vue:22-29`, `confirmDelete`): leaving within 1.2 s sets refs on
+  an unmounted page, which throws nothing. **Repair:** a suite beside each Vue page, and the timer
+  added to the page's own set.
+- **The unhandled-rejection check in core's suite is not proven to fire.** The cases listen for
+  `unhandledRejection` on `process` (`packages/core/src/toast.test.ts:353` and `:363`), and the
+  test runner traps such rejections itself; the listener was never shown to catch one. What
+  fails on the defects those cases name is their toast assertions. **Repair:** prove the listener
+  against a deliberate leak, or drop it and say the toast assertions are the check.
+- **A task's outcome switches the live region in the same change as its text.** A task that
+  fails in place turns from `role="status"`, `aria-live="polite"` to `role="alert"`,
+  `aria-live="assertive"` in the very update that writes its new title
+  (`ToastHost.vue:434-435`, `ToastHost.tsx:488-489`), where a live region's attributes are
+  expected to be in place before its content changes. Whether that outcome is read assertively,
+  politely or as an alert depends on the browser and the screen reader; it is unverified.
+  **Repair:** a reading with screen readers; if it is lost, settle a failing task as a new alert
+  rather than in place, which changes where it sits in the stack.
+- **The confirm dialog's progress is never announced.** The bar carries its values and the
+  "12 of 38" label sits under it (`ConfirmDialog.vue:180-208`, `ConfirmDialog.tsx:233-263`), but
+  neither is a live region and the focus is not moved to the bar, so a screen-reader user who
+  pressed the confirming button hears nothing until the dialog closes. **Repair:** a polite live
+  region for the label, announcing at a coarse step rather than at every change; or `aria-busy`
+  on the dialog and the outcome announced at the end; a decision for the owner either way.
+- **A task toast's close control says only "dismiss".** It is labelled `labels.dismiss`, like
+  every toast's (`ToastHost.vue:559`, `ToastHost.tsx:632`), so nothing tells a screen-reader user
+  that closing a task's toast does not cancel the work; only the playground's note says so.
+  **Repair:** a label of its own in the label contract for a task's close control, which is a new
+  key in both catalogues.
 
 ### A dialog's name check arms a timer that a server never disarms
 
@@ -285,12 +450,12 @@ exists. The React walk's driving is exercised by a test page
 (`apps/playground-react/src/components/FamilyPage.test.tsx`) and by the real pages that declare
 open states (`views/AddressFieldView.tsx:21`, `views/AppearanceView.tsx:67`,
 `views/AutofillView.tsx:60`, `views/ColourPickerView.tsx:25`, `views/ComboboxView.tsx:67`,
-`views/ConfirmDialogView.tsx:41`, `views/DialogView.tsx:105`, `views/DropdownView.tsx:73`,
+`views/ConfirmDialogView.tsx:52`, `views/DialogView.tsx:105`, `views/DropdownView.tsx:73`,
 `views/FileUploadView.tsx:31`, `views/FilterMenuView.tsx:133`, `views/IconPickerView.tsx:25`,
 `views/MenuView.tsx:114`, `views/NotificationListView.tsx:61`, `views/PaginationView.tsx:89`,
 `views/PopoverPanelView.tsx:14`, `views/ResultWindowView.tsx:137`, `views/RowActionsView.tsx:153`,
 `views/SearchSelectView.tsx:105`, `views/SelectView.tsx:77`, `views/SessionView.tsx:103`,
-`views/SplitButtonView.tsx:70`, `views/TimePickerView.tsx:21`, `views/ToastView.tsx:83`,
+`views/SplitButtonView.tsx:70`, `views/TimePickerView.tsx:21`, `views/ToastView.tsx:130`,
 `views/UpdateNoticeView.tsx:19` and `views/UserMenuView.tsx:75`).
 
 **Repair:** none planned for hover, which needs real pointer input. For focus, a walk step that
@@ -524,8 +689,8 @@ else records the list, on purpose.
   slice added one of each: `IdleTimer` lets a consumer's `data-testid` win
   (`packages/react/src/components/session/IdleTimer.tsx:59`), as the Vue chip's fallthrough does,
   and `ToastHost` writes its own after the spread
-  (`packages/react/src/components/toast/ToastHost.tsx:233-235`), as its Vue file's
-  `inheritAttrs: false` binding does (`ToastHost.vue:210-211`). Each port follows its own Vue
+  (`packages/react/src/components/toast/ToastHost.tsx:467-469`), as its Vue file's
+  `inheritAttrs: false` binding does (`ToastHost.vue:418-419`). Each port follows its own Vue
   original, and the two originals disagree. **Repair:** one rule for both packages,
   that a hook the component's own tests and playground read is never the consumer's to replace
   (or always is), applied to both families in both packages.
@@ -692,7 +857,7 @@ from the repository's suites, and a reader who needs it should probe again befor
   reports it through `console.error`, Vue through `console.warn`. A consumer suite that fails on
   any console error fails on the React one only. **Repair:** none in the family.
 - **The toast suites pin the recipe, not the browser.**
-  `packages/react/src/components/toast/ToastHost.test.tsx:735` ("is reachable under a modal
+  `packages/react/src/components/toast/ToastHost.test.tsx:1429` ("is reachable under a modal
   dialog") asserts the viewport's `pointer-events-none`, the item's `pointer-events-auto` and a
   `fireEvent.click`, which ignores CSS `pointer-events`, so it does not prove a press lands under
   the dialog's `pointer-events: none` on `body`. And only a press on a toast is driven against an
@@ -965,5 +1130,7 @@ Listed only so this file is not read as the whole picture.
 - What the React shells' portal boundary stops, where it sits and why it ends React's dispatch
   only is decided in `docs/decisions/0024-react-portals-stop-events.md`; its limits with a repair
   are under "What the owner-decisions plan left open" above.
+- The places the shipped toast and confirm dialog depart from the toast progress record, and the
+  browser walk of both pages, are in `docs/design/README.md` under `toast-progress.html`.
 - The global attribute names that were unnamespaced, now `data-brix-`-prefixed, are decided in
   `docs/decisions/0019-namespaced-dom-attributes.md`, with the full old-to-new table.

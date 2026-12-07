@@ -13,9 +13,11 @@ applications. Five things, no dependencies:
 - **The toast store.** `toast.success` and `toast.error` queue a message, and each takes a
   per-toast `duration`. `toast.task` returns a handle that reports progress and then settles in
   place, `toast.promise` does the same for a promise, and a running task is never dropped by the
-  queue's limit. `getToasts` and `subscribeToasts` let a component package draw them, and
-  `toastClockLength` and `startToastClock` give it the clock rule and a clock that keeps its
-  remainder while the pointer, focus or an absent window holds it.
+  queue's limit. Dismissing a task's toast cancels nothing: its outcome arrives as a new toast. A
+  duration that is not a finite number above 0 means no clock. `getToasts` and
+  `subscribeToasts` let a component package draw them, and `toastClockLength` and
+  `startToastClock` give it the clock rule and a clock that keeps its remainder while the
+  pointer, focus or an absent window holds it.
 - **Panel arrow keys.** `panelFocusables` and `movePanelFocus` move focus through the buttons
   and inputs of a popover panel, wrapping at both ends, for the component packages that hang a
   list of controls on a panel.

@@ -1751,22 +1751,34 @@ mode, a live countdown that stops under the pointer, and `ConfirmDialog` while i
 3. **No bar.** Nothing is drawn for the clock or the progress. The spinner badge and a task's
    percentage in the message line stay.
 4. **The seven toasts**: a success mid-countdown; the same paused; a task indeterminate; a task at
-   62%; a task turned success; an error, which by default has no bar and no clock; and an error given its own duration, whose countdown bar takes the error's tone.
+   62%; a task turned success; an error, which by default has no bar and no clock; and an error
+   given its own duration, whose countdown bar takes the error's tone.
 5. **The countdown, running.** Six seconds, linear. The pointer or focus on the toast stops it
    and it carries on from where it was.
-6. **The dialog's line.** The frame, title and footer are the shipped dialog's own. Only while `busy`: a 4px `--primary` bar on a `--muted` track with
-   "12 of 38" in muted small text under it, the buttons disabled. Without a figure the bar is
-   indeterminate.
+6. **The dialog's line.** The frame, title and footer are the shipped dialog's own. Only while
+   `busy`: a 4px `--primary` bar on a `--muted` track with "12 of 38" in muted small text under
+   it, the buttons disabled. Without a figure the bar is indeterminate.
+
+**Three things in the record were changed after the owner's approval**, in one correction, and
+the approval did not see them: the dialog's frame was redrawn as the shipped dialog's (it had been
+an approximation with another radius, padding, width, edge and title colour), the "no bar" task at
+62% gained the percentage its own text said it kept, and the seventh toast, an error given its
+own duration, was added. The approved progress line in the dialog, its bar and its count, is
+unchanged. The seventh toast draws the countdown tone below, which the owner confirmed afterwards.
 
 Under `prefers-reduced-motion` the countdown bar is not drawn, so the record's countdown bars
 disappear for a reader who has it set. An indeterminate bar stands still and a measured bar is
 drawn.
 
 **Tone of the countdown bar.** A countdown bar takes its toast's tone: `--success` on a success and
-`--destructive` on an error that was given a duration. The figures for `--destructive` against
-`--popover` and `--muted` are registered in `contract.json`.
+`--destructive` on an error that was given a duration. The red countdown was not in the sketch the
+owner approved: it was added to the record afterwards as a ruling of the plan's controller (the
+plan named `--success` for every countdown), and the owner confirmed it on 2026-12-07. The two
+figures for `--destructive` are the last two rows of the table below, and both are enforced
+`indicators` in `contract.json`.
 
-**Roles.** Everything sits on `--popover`. The countdown bar is `--success`. A task's bar and its
+**Roles.** Everything sits on `--popover`. The countdown bar is `--success`, or
+`--destructive` on an error given a duration. A task's bar and its
 4px left edge are `--primary`. The task badge is a 10% wash of `--primary` with `--primary-on-wash`
 ink and a spinner glyph. The track is `--muted`. The record names no ramp rung.
 
@@ -1781,8 +1793,96 @@ dark), read with `pnpm theme:check`'s own readings:
 | `--success` against `--muted`                    | 5.03     | 7.86    | 5.02     | 7.52    | 5.03     | 7.70    |
 | `--primary` against `--muted`                    | 8.56     | 10.22   | 8.84     | 5.58    | 5.32     | 6.47    |
 | `--muted` track against `--popover` (recorded)   | 1.09     | 1.18    | 1.09     | 1.16    | 1.09     | 1.16    |
+| `--destructive` against `--popover`              | 4.90     | 6.24    | 6.57     | 5.83    | 5.69     | 6.86    |
+| `--destructive` against `--muted`                | 4.50     | 5.26    | 6.02     | 5.04    | 5.22     | 5.91    |
 
-The first is a pair held at 4.5, the next four are indicators held at 3, and the track is recorded
-rather than enforced: it is decoration beside a bar that carries the reading.
+The first is a pair held at 4.5, the next four and the last two are indicators held at 3, and the
+track is recorded rather than enforced: it is decoration beside a bar that carries the reading. The
+two `--destructive` rows were added with the countdown's tone, after the record; the worst of them,
+kingfisher light against the track, reads 4.495 before rounding. An indicator's `against` is a
+bare role, so a bar on a track that itself lies on `--popover` is two entries, one per ground; the
+track is opaque in every theme, so nothing is lost by it.
 
-**Departures of the shipped components** (`ToastHost.vue`, `ConfirmDialog.vue`):
+**Departures of the shipped components** (`ToastHost.vue` and `ToastHost.tsx`, `ConfirmDialog.vue`
+and `ConfirmDialog.tsx`; the two packages draw the same classes, so each item holds for both).
+Each was found by reading the record's markup beside the components.
+
+1. **The bars are named the other way round from the record.** The record names a toast's bar with
+   `aria-label`, carrying the title's text, and the dialog's bar with `aria-labelledby`, pointing at
+   the title. The toast draws its own title, so it gives it an id and points the bar at it
+   (`ToastHost.vue:505` and `:569`), which is what the design note asks and which follows a title
+   that changes. The dialog cannot: its title is drawn by the dialog family's engine, which makes
+   up the id and does not hand it to a family that composes it, so `ConfirmDialog` names its bar
+   with `aria-label` set to its `title` prop (`ConfirmDialog.vue:184`, `ConfirmDialog.tsx:238`).
+   The name is the same text; it would part from the title only if the title were drawn some other
+   way, and `ConfirmDialog` has no other way to draw one.
+
+2. **The dialog's bar counts in percent, not in jobs.** The record's sample is
+   `aria-valuenow="12" aria-valuemax="38"`. The shipped `progress` is a fraction, like a task
+   toast's, so the bar is 0 to 100 with the whole percentage as `aria-valuenow` (32 for 12 of 38),
+   and the count reaches assistive technology as `aria-valuetext` when the caller passes a
+   `progressLabel` (`ConfirmDialog.vue:185-188`). A count would need a second prop for the total.
+   Without a label a screen reader reads the percentage.
+
+3. **The dialog is not marked `aria-busy`.** The record's two dialogs carry `aria-busy="true"`;
+   nothing in the dialog or confirm-dialog families of either package writes it. The disabled
+   buttons and the progressbar carry the state. Writing it is an attribute on the dialog family's
+   root, which no change has decided. The line sits after the description, subject, warning and
+   refusal, as the record places it after the description (the record draws none of the other
+   three).
+
+4. **An indeterminate bar is the data table's sweep.** The record moves a 35% fill from
+   `translateX(-100%)` to `290%` in 1.4s. The shipped fill is `w-1/3` with
+   `animate-table-progress`, `translateX(-100%)` to `300%` in 1.1s, ease-in-out, the reload bar's
+   own motion, so the system has one indeterminate motion. The React package's `styles.css` now
+   declares it as well, beside the countdown, because it had neither. Under reduced motion the
+   record's fill stands at 32 to 67% of the track and the shipped one at 33 to 67%
+   (`motion-reduce:translate-x-full` on a third). The fill is placed with `left-0` and moved with a
+   positive translation, so it sweeps left to right in a right-to-left page too; no right-to-left
+   page was looked at.
+
+5. **The spinner is `LoaderCircleIcon`, a different arc.** The record draws `M12 3a9 9 0 1 0 9 9`;
+   the shipped badge draws a new member of the icon family in both packages, path
+   `M21 12a9 9 0 1 1-6.219-8.56`, at `size-3` with a stroke of 3, turning and still under reduced
+   motion as in the record. It is an icon-family glyph so that `taskIcon` (the `task-icon` slot in
+   Vue) replaces it the way the other badges' glyphs are replaced.
+
+6. **A task turned success has no second line.** The record's fifth toast reads "Wheels trued"
+   over "8 of 8 done". The handle's `success(title, link?, options?)` takes no message and settles
+   with `message: null` (`packages/core/src/toast.ts:158-165`), as `toast.success` has none, so a
+   settled success shows its title alone. The record's line cannot be produced; giving the handle
+   a message is a change to core's API (`docs/residuals.md`).
+
+7. **The countdown is derived from the clock, not paused with `animation-play-state`.** The
+   record's live toast stops its animation with the play state under `:hover` and
+   `:focus-within`. The shipped fill runs one animation of the clock's full length with a negative
+   `animation-delay` of the time already run, and while the clock is held it has no animation and
+   an explicit width of remainder over length; each start, hold, resume and mode switch mounts a
+   new fill element. The reason is a hidden document, which produces no frames, so a play-state
+   change made while hidden need never reach the animation and the bar would drain under a held
+   clock. That was found by reading in review and closed by construction; it was not reproduced in
+   a browser. What a reader sees is the record's: the bar stops and goes on from where it was. A
+   held toast carries `data-paused`, which draws nothing, as the record's paused figure differs
+   from the running one only in its caption.
+
+8. **The toast's own frame is the family's, unchanged.** The record draws a 330px toast with a
+   shadow mixed from `--foreground` and an outline focus mark on the close control; the shipped
+   toast keeps `w-[20.6rem]` (329.6px at a 16px root), `shadow-2xl` and the recipe's ring. The
+   record says the shipped toast takes its classes from the family; this slice added `relative
+overflow-hidden` to it, for the edge bar, and nothing else to the frame.
+
+**Read in a browser on 2026-12-07**, with the pane visible, a fresh load per combination, `?dev`
+armed and the declared open states driven, in kingfisher, graphite and noix, light and dark, in
+the Vue playground and the React reference alike (24 loads, the same result in each application):
+
+- `/toast`: "Measured — 237 readings over the resting page and 5 declared states, none below 4.5"
+  in all six combinations. The five states are a success with a link, an error with the fallback
+  wording, a full stack of both kinds, a task with measured progress and a task of unknown length.
+- `/confirm-dialog`: "Measured — 99 readings over the resting page and 2 declared states, none
+  below 4.5" in all six, with "Exempt — 2 of 99 readings were of a faded element": the Cancel and
+  Archive buttons of the busy dialog at 12 of 38, disabled while busy.
+
+Not read: a toast with a running countdown (no state declares one, because a running finite
+animation holds the walk); the countdown in a hidden tab, which the pane cannot produce and only
+unit tests cover; the focus rings. The instrument was not made to fail first in this walk, so the
+clean runs rest on the earlier proofs of it rather than on one of their own.
