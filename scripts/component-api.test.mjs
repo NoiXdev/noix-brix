@@ -20,11 +20,13 @@ import {
     docsGaps,
     emptyDescriptions,
     missingSummaries,
+    moduleExports,
     playgroundTable,
     renderFamily,
     runtimeDefaults,
     writeApi,
 } from './component-api.mjs';
+import { referenceApi, referenceGaps } from './reference-api.mjs';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const fixture = fileURLToPath(new URL('./fixtures/api', import.meta.url));
@@ -456,6 +458,48 @@ describe('playgroundTable (Review Focus 1)', () => {
     });
 });
 
+describe('moduleExports: an export shape it cannot list', () => {
+    const module = (text) => {
+        const file = join(scratch('component-api-exports-'), 'index.ts');
+        writeFileSync(file, text);
+        return file;
+    };
+
+    it('refuses `export *`, naming the file', () => {
+        const file = module("export * from './spokes';\n");
+        assert.throws(
+            () => moduleExports(file),
+            (error) => error.message.includes(file),
+        );
+    });
+
+    it('refuses `export * as ns`, naming the file and the shape', () => {
+        const file = module("export * as spokes from './spokes';\n");
+        assert.throws(
+            () => moduleExports(file),
+            (error) => error.message.includes(file) && error.message.includes('export * as spokes'),
+        );
+    });
+
+    it('refuses `export default` of an expression, naming the file and the shape', () => {
+        const file = module('const spokes = 32;\nexport default spokes;\n');
+        assert.throws(
+            () => moduleExports(file),
+            (error) => error.message.includes(file) && error.message.includes('export default'),
+        );
+    });
+
+    it('refuses a destructured `export const`, naming the file and the shape', () => {
+        const file = module('export const { front, rear } = { front: 32, rear: 36 };\n');
+        assert.throws(
+            () => moduleExports(file),
+            (error) =>
+                error.message.includes(file) &&
+                error.message.includes('destructured `export const`'),
+        );
+    });
+});
+
 describe('a component the generator cannot read', () => {
     it('fails the run with its name instead of dropping it', () => {
         const copy = fixtureCopy();
@@ -539,6 +583,17 @@ describe('the command line', () => {
             join(placed, 'packages/vue/src/components/wheel-parts/index.ts'),
             "/** The parts of a wheel, one per rim. */\nexport { default as Rim } from './Rim.vue';\n",
         );
+        // The reference's one gap, closed: the fixture's undescribed helper, in both packages.
+        for (const pkg of ['vue', 'react']) {
+            const index = join(placed, `packages/${pkg}/src/components/part-list/index.ts`);
+            writeFileSync(
+                index,
+                readFileSync(index, 'utf8').replace(
+                    'export const partCount',
+                    '/** How many parts a repair job takes. */\nexport const partCount',
+                ),
+            );
+        }
         for (const [family, view] of [
             ['tyre-gauge', 'TyreGaugeView'],
             ['wheel-parts', 'WheelPartsView'],
@@ -626,13 +681,20 @@ describe('writeApi and checkApi', () => {
 });
 
 describe('the committed API files', () => {
-    it('are what the generator produces from the tree as it is now', async () => {
-        assert.deepEqual(await checkApi(repoRoot), []);
+    /** The family files: every `.json` directly in `docs/api/`, not the reference below it. */
+    const familyFiles = () =>
+        readdirSync(resolve(repoRoot, 'docs/api')).filter((name) => name.endsWith('.json'));
+
+    it('are what the generator produces from the tree as it is now, the reference included', async () => {
+        const live = componentApi(repoRoot);
+        const reference = referenceApi(repoRoot, live);
+        assert.deepEqual(await checkApi(repoRoot, undefined, live, reference), []);
+        assert.deepEqual(referenceGaps(reference, repoRoot, live), []);
     });
 
     it('are each a family the docs repository can place: a summary and a catalogue page', () => {
         const committed = Object.fromEntries(
-            readdirSync(resolve(repoRoot, 'docs/api')).map((name) => [
+            familyFiles().map((name) => [
                 name.replace(/\.json$/, ''),
                 JSON.parse(readFileSync(resolve(repoRoot, 'docs/api', name), 'utf8')),
             ]),
@@ -666,7 +728,7 @@ describe('the committed API files', () => {
     });
 
     it('hold no type string that spans lines', () => {
-        for (const name of readdirSync(resolve(repoRoot, 'docs/api'))) {
+        for (const name of familyFiles()) {
             const data = JSON.parse(readFileSync(resolve(repoRoot, 'docs/api', name), 'utf8'));
             for (const pkg of [data.vue, data.react ?? { components: [] }]) {
                 for (const c of pkg.components) {
@@ -684,10 +746,11 @@ describe('the committed API files', () => {
         }
     });
 
-    it('hold one file per family and nothing else', () => {
+    it('hold one file per family and nothing else, beside the reference directory', () => {
         const files = readdirSync(resolve(repoRoot, 'docs/api')).sort();
         assert.ok(files.length > 0);
-        assert.ok(files.every((name) => name.endsWith('.json')));
+        assert.ok(files.every((name) => name.endsWith('.json') || name === 'reference'));
+        assert.deepEqual(readdirSync(resolve(repoRoot, 'docs/api/reference')), ['functions.json']);
         assert.ok(!existsSync(resolve(repoRoot, 'docs/api/icon.json')));
     });
 

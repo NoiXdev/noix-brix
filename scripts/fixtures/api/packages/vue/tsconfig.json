@@ -10,7 +10,8 @@
     "lib": ["ES2022", "DOM"],
     "types": [],
     "paths": {
-      "reka-ui": ["../../../../../packages/vue/node_modules/reka-ui"], "vue": ["../../../../../packages/vue/node_modules/vue"] }
+      "reka-ui": ["../../../../../packages/vue/node_modules/reka-ui"], "vue": ["../../../../../packages/vue/node_modules/vue"],
+      "@noix-dev/brix-core": ["../core/src/index.ts"] }
   },
   "include": ["src/**/*.ts", "src/**/*.vue"]
 }

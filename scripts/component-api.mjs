@@ -4,6 +4,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
 import { familySignatures } from './family-facts.mjs';
+import { checkReference, referenceApi, referenceGaps, writeReference } from './reference-api.mjs';
 import { withoutComments } from './source-comments.mjs';
 
 // The component API data the documentation renders: one `docs/api/<family>.json` per family,
@@ -93,7 +94,9 @@ import { withoutComments } from './source-comments.mjs';
 //
 // BLIND SPOTS: a slot whose name is computed is seen only through an `@slot` tag; a `//`
 // comment that is a maintainer's note rather than a description is printed like any other; a
-// non-component value export (a `cva` recipe, a constant, a helper) is not in schema 1.
+// non-component value export (a `cva` recipe, a constant, a helper) is not in schema 1: it is in
+// `docs/api/reference/functions.json`, which `reference-api.mjs` generates and both commands
+// write and check beside the family files.
 
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
@@ -101,7 +104,7 @@ const ts = require('typescript');
 export const SCHEMA = 1;
 export const OUT_DIR = 'docs/api';
 
-const PACKAGES = {
+export const PACKAGES = {
     vue: {
         dir: 'packages/vue',
         barrel: 'packages/vue/src/index.ts',
@@ -134,7 +137,7 @@ const pascal = (name) => name.replace(/(^|-)([a-z])/g, (_, __, c) => c.toUpperCa
 // Comments
 
 /** The text of a `/** … *\/` docblock: paragraphs, and the tags apart. */
-function docblock(raw) {
+export function docblock(raw) {
     const lines = raw
         .replace(/^\/\*\*/, '')
         .replace(/\*\/$/, '')
@@ -173,7 +176,7 @@ function paragraphs(lines) {
  * the run of `//` lines that ends on the line above it. A blank line ends a run.
  * @returns {{ paragraphs: string[], tags: Record<string, string>, jsdoc: boolean } | null}
  */
-function leadingComment(node) {
+export function leadingComment(node) {
     const text = node.getSourceFile().getFullText();
     const ranges = ts.getLeadingCommentRanges(text, node.getFullStart()) ?? [];
     if (ranges.length === 0) return null;
@@ -223,7 +226,7 @@ export function firstSentence(text) {
  * import a local name came in by, `imported` the name it has there; a declaration of the
  * module itself has `from: null`.
  */
-function moduleExports(file) {
+export function moduleExports(file) {
     const source = parse(file);
     const imports = new Map();
     const out = [];
@@ -249,7 +252,11 @@ function moduleExports(file) {
             if (statement.exportClause === undefined) {
                 throw new Error(`${file}: \`export *\` cannot be listed`);
             }
-            if (!ts.isNamedExports(statement.exportClause)) continue;
+            if (!ts.isNamedExports(statement.exportClause)) {
+                throw new Error(
+                    `${file}: \`export * as ${statement.exportClause.name.text}\` cannot be listed`,
+                );
+            }
             for (const element of statement.exportClause.elements) {
                 const local = (element.propertyName ?? element.name).text;
                 const type = statement.isTypeOnly || element.isTypeOnly;
@@ -263,6 +270,9 @@ function moduleExports(file) {
             }
             continue;
         }
+        if (ts.isExportAssignment(statement)) {
+            throw new Error(`${file}: \`export default\` of an expression cannot be listed`);
+        }
         const exported = ts.canHaveModifiers(statement)
             ? ts.getModifiers(statement)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
             : false;
@@ -270,9 +280,10 @@ function moduleExports(file) {
         const type = ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement);
         if (ts.isVariableStatement(statement)) {
             for (const declaration of statement.declarationList.declarations) {
-                if (ts.isIdentifier(declaration.name)) {
-                    out.push({ name: declaration.name.text, type: false, from: null });
+                if (!ts.isIdentifier(declaration.name)) {
+                    throw new Error(`${file}: a destructured \`export const\` cannot be listed`);
                 }
+                out.push({ name: declaration.name.text, type: false, from: null });
             }
         } else if (statement.name) {
             out.push({ name: statement.name.text, type, from: null });
@@ -282,7 +293,7 @@ function moduleExports(file) {
 }
 
 /** A relative specifier to a file: itself, `.ts`, `.tsx`, or the directory's `index.ts`. */
-function resolveModule(fromFile, specifier) {
+export function resolveModule(fromFile, specifier) {
     const base = resolve(dirname(fromFile), specifier);
     for (const path of [base, `${base}.ts`, `${base}.tsx`, join(base, 'index.ts')]) {
         if (existsSync(path) && !readdirSafe(path)) return path;
@@ -303,7 +314,7 @@ const readdirSafe = (path) => {
  * Follows an exported name to where it is defined: `{ file, name }`, where a `.vue` file's
  * component is `{ file: 'X.vue', name: 'default' }`.
  */
-function definition(file, name, seen = new Set()) {
+export function definition(file, name, seen = new Set()) {
     const key = `${file}#${name}`;
     if (seen.has(key)) throw new Error(`${key}: circular re-export`);
     seen.add(key);
@@ -825,7 +836,7 @@ const booleanDefault = (type, required, declared, source) =>
         : noUndefined(declared);
 
 /** One line: whitespace collapsed, so no type string breaks a table row. */
-const oneLine = (text) => text.replace(/\s+/g, ' ').trim();
+export const oneLine = (text) => text.replace(/\s+/g, ' ').trim();
 
 /**
  * An engine's type as the checker prints it, on one line and without `| undefined`. The
@@ -1258,7 +1269,7 @@ function vueComponent(meta, file, name, importPath) {
     };
 }
 
-function vueChecker(root) {
+export function vueChecker(root) {
     const { createChecker } = require('vue-component-meta');
     return createChecker(resolve(root, PACKAGES.vue.tsconfig), {
         schema: false,
@@ -1271,7 +1282,7 @@ function vueChecker(root) {
 
 const NODE = /^(?:React\.)?(?:ReactNode|ReactElement(?:<.*>)?)$|^JSX\.Element$/;
 
-function reactProgram(root) {
+export function reactProgram(root) {
     const config = ts.getParsedCommandLineOfConfigFile(
         resolve(root, PACKAGES.react.tsconfig),
         {},
@@ -1296,7 +1307,7 @@ const inherited = (declaration) =>
     ) || /[\\/]typescript[\\/]lib[\\/]/.test(declaration.getSourceFile().fileName);
 
 /** The function a component name is: its declaration, or the function a const holds. */
-function functionOf(declaration) {
+export function functionOf(declaration) {
     if (ts.isFunctionDeclaration(declaration)) return declaration;
     if (
         ts.isVariableDeclaration(declaration) &&
@@ -1310,7 +1321,7 @@ function functionOf(declaration) {
 }
 
 /** Whether a function returns what React renders. */
-function returnsElement(checker, fn) {
+export function returnsElement(checker, fn) {
     const signature = checker.getSignatureFromDeclaration(fn);
     if (signature === undefined) return false;
     const text = checker.typeToString(checker.getReturnTypeOfSignature(signature));
@@ -1706,11 +1717,17 @@ export async function renderFamily(data, root = fileURLToPath(new URL('..', impo
 }
 
 /**
- * Regenerates into memory and compares with the files in `outDir`. Never writes.
- * @returns {Promise<string[]>} one line per family that differs; empty when current
+ * Regenerates into memory and compares with the files in `outDir`, the reference file of the
+ * other exports included. Never writes.
+ * @returns {Promise<string[]>} one line per file that differs; empty when current
  */
-export async function checkApi(root, outDir = resolve(root, OUT_DIR), api = componentApi(root)) {
-    const problems = [];
+export async function checkApi(
+    root,
+    outDir = resolve(root, OUT_DIR),
+    api = componentApi(root),
+    reference = referenceApi(root, api),
+) {
+    const problems = await checkReference(root, outDir, reference);
     const committed = existsSync(outDir)
         ? readdirSync(outDir).filter((name) => name.endsWith('.json'))
         : [];
@@ -1733,9 +1750,18 @@ export async function checkApi(root, outDir = resolve(root, OUT_DIR), api = comp
     return problems;
 }
 
-/** Writes every family's file into `outDir` and removes a file whose family is gone. */
-export async function writeApi(root, outDir = resolve(root, OUT_DIR), api = componentApi(root)) {
+/**
+ * Writes every family's file into `outDir`, removes a file whose family is gone, and writes the
+ * reference file of the other exports.
+ */
+export async function writeApi(
+    root,
+    outDir = resolve(root, OUT_DIR),
+    api = componentApi(root),
+    reference = referenceApi(root, api),
+) {
     mkdirSync(outDir, { recursive: true });
+    await writeReference(root, outDir, reference);
     for (const name of readdirSync(outDir)) {
         if (name.endsWith('.json') && !(name.replace(/\.json$/, '') in api)) {
             rmSync(join(outDir, name));
@@ -1757,10 +1783,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const out = option('--out') ?? resolve(root, OUT_DIR);
     if (process.argv.includes('--check')) {
         const api = componentApi(root);
-        const problems = await checkApi(root, out, api);
+        const reference = referenceApi(root, api);
+        const problems = await checkApi(root, out, api, reference);
         for (const problem of problems) console.error(problem);
         const gaps = docsGaps(api, root);
         for (const gap of gaps) console.error(gap);
+        const undocumented = referenceGaps(reference, root, api);
+        for (const gap of undocumented) console.error(gap);
         if (problems.length > 0) {
             console.error('api:check found a difference. Run `pnpm api` and commit docs/api/.');
         }
@@ -1769,11 +1798,23 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
                 `api:check: ${gaps.length} gaps the docs repository refuses; it copies nothing while one is open.`,
             );
         }
-        if (problems.length > 0 || gaps.length > 0) process.exit(1);
+        if (undocumented.length > 0) {
+            console.error(
+                `api:check: ${undocumented.length} exports with no description or documented nowhere.`,
+            );
+        }
+        if (problems.length > 0 || gaps.length > 0 || undocumented.length > 0) process.exit(1);
         console.log('api:check clean');
     } else {
-        const api = await writeApi(root, out);
-        console.log(`wrote ${Object.keys(api).length} files to ${OUT_DIR}/`);
+        const api = componentApi(root);
+        const reference = referenceApi(root, api);
+        await writeApi(root, out, api, reference);
+        console.log(
+            `wrote ${Object.keys(api).length} files to ${OUT_DIR}/, and ${OUT_DIR}/reference/functions.json`,
+        );
+        const undocumented = referenceGaps(reference, root, api);
+        console.log(`${undocumented.length} other exports have no description or no place:`);
+        for (const gap of undocumented) console.log(`  ${gap}`);
         const empty = emptyDescriptions(api);
         console.log(`${empty.length} public props, events and slots have no description:`);
         for (const e of empty) {

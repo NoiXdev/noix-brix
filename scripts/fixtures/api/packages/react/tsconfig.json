@@ -12,7 +12,8 @@
     "paths": {
       "radix-ui": ["../../../../../packages/react/node_modules/radix-ui"],
       "react": ["../../../../../packages/react/node_modules/@types/react"],
-      "react/*": ["../../../../../packages/react/node_modules/@types/react/*"]
+      "react/*": ["../../../../../packages/react/node_modules/@types/react/*"],
+      "@noix-dev/brix-core": ["../core/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"]

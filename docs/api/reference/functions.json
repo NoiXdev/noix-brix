@@ -1,0 +1,889 @@
+{
+  "schema": 1,
+  "title": "Functions",
+  "summary": "The functions, hooks and constants the two component packages export beside their components.",
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "groups": [
+      {
+        "id": "labels",
+        "title": "Labels",
+        "family": null,
+        "importPath": "@noix-dev/brix-vue",
+        "entries": [
+          {
+            "name": "provideUiLabels",
+            "kind": "function",
+            "signature": "(labels: MaybeRefOrGetter<Partial<UiLabels>>) => void",
+            "value": null,
+            "description": "Overrides the English defaults for everything below the calling component. Only the given keys are replaced; the source may be reactive."
+          },
+          {
+            "name": "useUiLabels",
+            "kind": "hook",
+            "signature": "() => ComputedRef<UiLabels>",
+            "value": null,
+            "description": "The defaults merged with whatever an ancestor provided."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "toasts",
+        "title": "Toasts",
+        "family": null,
+        "importPath": "@noix-dev/brix-vue",
+        "entries": [
+          {
+            "name": "useToasts",
+            "kind": "hook",
+            "signature": "() => Readonly<Ref<readonly ToastItem[]>>",
+            "value": null,
+            "description": "The queued toasts, newest first, as a read-only ref that follows the shared toast queue, for an application that draws or counts them itself."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "update-check",
+        "title": "Update check",
+        "family": null,
+        "importPath": "@noix-dev/brix-vue",
+        "entries": [
+          {
+            "name": "createUpdateCheck",
+            "kind": "function",
+            "signature": "(options: UpdateCheckOptions) => UpdateCheck",
+            "value": null,
+            "description": "Watches for a newer deployed build. It only ever reports; reloading is the reader's call, because a reload would throw away unsaved input."
+          },
+          {
+            "name": "UPDATE_POLL_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "300_000",
+            "description": "How often a running app asks whether a newer build was deployed."
+          }
+        ],
+        "types": ["UpdateCheck", "UpdateCheckOptions"]
+      },
+      {
+        "id": "session-monitor",
+        "title": "Session monitor",
+        "family": null,
+        "importPath": "@noix-dev/brix-vue",
+        "entries": [
+          {
+            "name": "createSessionMonitor",
+            "kind": "function",
+            "signature": "(options: SessionMonitorOptions) => SessionMonitor",
+            "value": null,
+            "description": "Ends an idle session on the client before the server does, keeping the server alive while the user works. Tabs of one app share their last activity through localStorage, so a tab in the background never logs out a user who is busy in another one."
+          },
+          {
+            "name": "formatIdleRemaining",
+            "kind": "function",
+            "signature": "(ms: number) => { value: number; unit: \"minutes\" | \"seconds\"; }",
+            "value": null,
+            "description": "What an idle timer shows: whole minutes (rounded up) while a minute or more is left, seconds only in the last minute. 7_182_000 → 120 minutes, 59_000 → 59 seconds, 0 → 0 seconds."
+          },
+          {
+            "name": "formatRemaining",
+            "kind": "function",
+            "signature": "(ms: number) => string",
+            "value": null,
+            "description": "Formats a remaining time in milliseconds as `h:mm:ss`, or as `m:ss` under an hour, rounding up to the whole second so that `0:00` means nothing is left."
+          },
+          {
+            "name": "IDLE_TIMER_ORANGE_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "300_000",
+            "description": "An idle timer turns orange from here on."
+          },
+          {
+            "name": "SESSION_KEEPALIVE_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "60_000",
+            "description": "Activity pings the server at most this often. Must not exceed the margin."
+          },
+          {
+            "name": "SESSION_MARGIN_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "60_000",
+            "description": "The client gives up this much earlier than the server, so the server session always outlives it."
+          },
+          {
+            "name": "SESSION_WARNING_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "120_000",
+            "description": "The warning dialog opens this long before the client deadline."
+          }
+        ],
+        "types": [
+          "KeepAliveResult",
+          "SessionEndReason",
+          "SessionMonitor",
+          "SessionMonitorOptions",
+          "SessionPhase"
+        ]
+      },
+      {
+        "id": "class-names",
+        "title": "Class names",
+        "family": null,
+        "importPath": "@noix-dev/brix-vue",
+        "entries": [
+          {
+            "name": "cn",
+            "kind": "function",
+            "signature": "(...inputs: ClassValue[]) => string",
+            "value": null,
+            "description": "Join class lists and let the last utility of a kind win. Every component runs its variant classes and the caller's `class` through this, which is what makes `<Button size=\"xl\" class=\"h-12\" />` end up 12 high instead of carrying both heights and leaving the winner to stylesheet order."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "badge",
+        "title": "Badge",
+        "family": "badge",
+        "importPath": "@noix-dev/brix-vue",
+        "entries": [
+          {
+            "name": "badgeVariants",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The class recipe of `Badge`: call it with a `tone`, one of the keys of `toneClasses` and `neutral` when left out, to give another element a badge's look."
+          },
+          {
+            "name": "toneClasses",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The colour half of every tone — background, text and their dark-mode variants, with no size or shape. `Badge` adds its own shape on top; a chip that sets its own size takes these classes directly instead of spelling out hex values, which is how a chip of that kind otherwise ends up with no dark mode at all."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "button",
+        "title": "Button",
+        "family": "button",
+        "importPath": "@noix-dev/brix-vue",
+        "entries": [
+          {
+            "name": "buttonVariants",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The class recipe of `Button`: call it with a `variant` (default, outline, secondary, ghost, destructive, link or brand) and a `size` (default, xs, sm, lg, xl or one of the four icon sizes), both `default` when left out, to give another element a button's look."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "card",
+        "title": "Card",
+        "family": "card",
+        "importPath": "@noix-dev/brix-vue",
+        "entries": [
+          {
+            "name": "cardTitleVariants",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The class recipe of a card title's type size: call it with a `size`, either `auto`, the default, which follows the card's own size, or one of xs, sm, base, lg, xl, 2xl and 3xl."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "chart",
+        "title": "Chart",
+        "family": "chart",
+        "importPath": "@noix-dev/brix-vue/chart",
+        "entries": [
+          {
+            "name": "SERIES_ROLES",
+            "kind": "constant",
+            "signature": "readonly [\"--series-1\", \"--series-2\", \"--series-3\", \"--series-4\", \"--series-5\"]",
+            "value": null,
+            "description": "The five categorical series roles, in the order a multi-series chart takes them. The token contract declares and gates exactly these (contrast against the card, distance under three simulated dichromacies), so a sixth series has no role to default to."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "code-editor",
+        "title": "Code editor",
+        "family": "code-editor",
+        "importPath": "@noix-dev/brix-vue/code-editor",
+        "entries": [
+          {
+            "name": "SYNTAX_ROLES",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The eight syntax roles, in the order the token contract declares them. The contract gates exactly these — 4.5:1 against `--code-surface` and 0.08 ΔEok apart under four simulated visions — so a ninth group of marks has no role to default to."
+          },
+          {
+            "name": "syntaxHighlighting",
+            "kind": "function",
+            "signature": "(roles?: SyntaxRoleNames) => Extension",
+            "value": null,
+            "description": "The highlight style the editor paints with: one rule per group, each colour handed over as the string `var(--syntax-…)` rather than as a value."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "comments",
+        "title": "Comments",
+        "family": "comments",
+        "importPath": "@noix-dev/brix-vue",
+        "entries": [
+          {
+            "name": "isBlankBody",
+            "kind": "function",
+            "signature": "(html: string | null | undefined) => boolean",
+            "value": null,
+            "description": "Whether a comment body holds nothing a reader would see."
+          },
+          {
+            "name": "levelByKey",
+            "kind": "function",
+            "signature": "(levels: readonly CommentLevel[], key: string | null | undefined) => CommentLevel | undefined",
+            "value": null,
+            "description": "The level with this key, or `undefined` — including for a key the consumer no longer declares."
+          },
+          {
+            "name": "levelOptions",
+            "kind": "function",
+            "signature": "(levels: readonly CommentLevel[], ceiling?: number | null) => SegmentedOption[]",
+            "value": null,
+            "description": "The options a level switch draws, in the consumer's declaration order."
+          },
+          {
+            "name": "levelTone",
+            "kind": "function",
+            "signature": "(levels: readonly CommentLevel[], level: CommentLevel) => Tone",
+            "value": null,
+            "description": "The tone a level's marker draws. A declared `tone` wins. Otherwise it follows position in reach order: the narrowest is `purple`, the widest is `green`, everything between is `blue`, and a single level is `purple` — it is the narrowest, and nothing is wider than it."
+          },
+          {
+            "name": "narrowestLevel",
+            "kind": "function",
+            "signature": "(levels: readonly CommentLevel[]) => CommentLevel | undefined",
+            "value": null,
+            "description": "The narrowest level: the lowest `reach`, and on a tie the earliest declared."
+          },
+          {
+            "name": "toneInk",
+            "kind": "function",
+            "signature": "(tone: Tone) => string",
+            "value": null,
+            "description": "A tone's text utilities, so an edge can draw the same ink as the badge beside it with `bg-current` instead of restating a colour."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "data-table",
+        "title": "Data table",
+        "family": "data-table",
+        "importPath": "@noix-dev/brix-vue",
+        "entries": [
+          {
+            "name": "defaultVisibleKeys",
+            "kind": "function",
+            "signature": "(columns: readonly DataTableColumn[]) => string[]",
+            "value": null,
+            "description": "The one definition of \"visible by default\", shared by the column menu's reset and by any per-user preference default a caller keeps: a column is on unless it opts out with `defaultVisible: false`, and an `alwaysVisible` column is on regardless (it cannot be hidden, so a reset must keep it)."
+          },
+          {
+            "name": "headSelection",
+            "kind": "function",
+            "signature": "(pageKeys: readonly SelectionKey[], selected: readonly SelectionKey[]) => { checked: boolean | \"indeterminate\"; disabled: boolean; }",
+            "value": null,
+            "description": "What the header box draws for this page and this list."
+          },
+          {
+            "name": "isRowActivationTarget",
+            "kind": "function",
+            "signature": "(event: Event, row?: Node) => boolean",
+            "value": null,
+            "description": "Whether a click on a body row should activate the row (open it, expand it): true for a click on the plain cells, false for one on a genuine control, in the trailing actions cell or the selection cell, or while a text selection reaches into the row."
+          },
+          {
+            "name": "nextSort",
+            "kind": "function",
+            "signature": "(sort: TableSort, key: string) => TableSort",
+            "value": null,
+            "description": "The sort after a click on a sortable header, for the `cycle` event of `SortableHead`: asc -> desc -> none (`null`); a click on any other column, or on an unsorted table, starts that column at asc. `key` is the column's own key; a caller that needs another name for it (`sortKey`) maps it itself. Pure: it returns the next sort and writes nothing, so the caller stores the result, sorts its own rows, and passes it back to the heads as `sort`."
+          },
+          {
+            "name": "PINNED_CELL",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'sticky right-0 bg-card'",
+            "description": "The classes that pin a table cell to the table's right edge while wide columns scroll sideways: a sticky position and an opaque card fill."
+          },
+          {
+            "name": "PINNED_CELL_HOVER_WASH",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'[tr:hover>&]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]'",
+            "description": "The class a pinned body cell adds so that it takes its row's hover wash instead of staying card-coloured beside it."
+          },
+          {
+            "name": "PINNED_CELL_SELECTED_WASH",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'[tr[data-state=selected]>&]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]'",
+            "description": "The class a pinned body cell adds in a table whose rows can be chosen, so that it takes a chosen row's wash instead of staying card-coloured beside it."
+          },
+          {
+            "name": "PINNED_CELL_WASH",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]'",
+            "description": "A pinned HEAD cell's fill: the header row's own wash (`bg-muted/50`, which `DataTable` gives a flush table's header row) mixed onto the card, so the cell is opaque and reads as the row."
+          },
+          {
+            "name": "withPageSelected",
+            "kind": "function",
+            "signature": "(selected: readonly SelectionKey[], pageKeys: readonly SelectionKey[], on: boolean) => SelectionKey[]",
+            "value": null,
+            "description": "The list after a press on the header box: every missing page key added at the end, in row order (a key the page lists twice is added once), or every page key removed. A caller passes `on` as the box's next value, which is `true` from unchecked and from indeterminate and `false` from checked."
+          },
+          {
+            "name": "withRowSelected",
+            "kind": "function",
+            "signature": "(selected: readonly SelectionKey[], key: SelectionKey, on: boolean) => SelectionKey[]",
+            "value": null,
+            "description": "The list after a press on one row's box: its key added at the end, or removed."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "date-picker",
+        "title": "Date picker",
+        "family": "date-picker",
+        "importPath": "@noix-dev/brix-vue/date-picker",
+        "entries": [
+          {
+            "name": "provideDateFieldGuard",
+            "kind": "function",
+            "signature": "() => DateFieldGuard",
+            "value": null,
+            "description": "Gives every date field below the calling component a guard and returns it, so that a form can call `ensureValid()` before it saves and keep a rejected typed date from being posted."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "dialog",
+        "title": "Dialog",
+        "family": "dialog",
+        "importPath": "@noix-dev/brix-vue",
+        "entries": [
+          {
+            "name": "DEFAULT_DIALOG_EDGE",
+            "kind": "constant",
+            "signature": "DialogEdge",
+            "value": "'end'",
+            "description": "The edge a panel takes once a caller asks for one: the trailing edge."
+          },
+          {
+            "name": "DEFAULT_DIALOG_SIZE",
+            "kind": "constant",
+            "signature": "DialogSize",
+            "value": "'lg'",
+            "description": "The `size` step a dialog takes when none is given, `lg`."
+          },
+          {
+            "name": "DIALOG_EDGES",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The position and resting transform each edge draws. Width is the size step's job."
+          },
+          {
+            "name": "DIALOG_SIZES",
+            "kind": "constant",
+            "signature": "{ readonly sm: \"max-w-sm\"; readonly md: \"max-w-md\"; readonly lg: \"max-w-2xl\"; readonly xl: \"max-w-5xl\"; readonly full: \"max-w-[calc(100vw-2rem)]\"; }",
+            "value": null,
+            "description": "The width class each `size` step of a dialog draws, from `sm` to `full`."
+          },
+          {
+            "name": "edgeTakesWidth",
+            "kind": "function",
+            "signature": "(edge: DialogEdge) => boolean",
+            "value": null,
+            "description": "True where the edge is a side, and the size step therefore governs."
+          },
+          {
+            "name": "TOAST_HOST_ATTRIBUTE",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'data-toast-host'",
+            "description": "The attribute a toast host puts on its viewport, `data-toast-host`, so that a press inside a toast does not dismiss an open dialog."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "menu",
+        "title": "Menu",
+        "family": "menu",
+        "importPath": "@noix-dev/brix-vue",
+        "entries": [
+          {
+            "name": "menuItemHintClass",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'text-muted-foreground group-data-highlighted/item:text-accent-foreground text-[11px]'",
+            "description": "The quiet text beside a row's label."
+          },
+          {
+            "name": "menuLabelClass",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'text-muted-foreground px-2.5 pt-1.5 pb-1 text-[10px] font-bold tracking-[0.1em] uppercase'",
+            "description": "The look of a section heading, for a `MenuLabel` inside a `MenuGroup`: a quiet caps line, indented to the rows' own text and tighter under the heading than over it."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "textarea",
+        "title": "Textarea",
+        "family": "textarea",
+        "importPath": "@noix-dev/brix-vue",
+        "entries": [
+          {
+            "name": "textLength",
+            "kind": "function",
+            "signature": "(text: string) => number",
+            "value": null,
+            "description": "Length as a server counts it. Most backends measure code points (PHP's `mb_strlen`, for one), so an emoji is one character and `String#length`, which counts UTF-16 units, would be off."
+          },
+          {
+            "name": "textLimitFieldClass",
+            "kind": "function",
+            "signature": "(state: TextLimitState) => string",
+            "value": null,
+            "description": "Classes that colour a field by its limit state. Its one host is `LimitedTextarea`."
+          },
+          {
+            "name": "textLimitState",
+            "kind": "function",
+            "signature": "(count: number, limit: number | null) => TextLimitState",
+            "value": null,
+            "description": "Where a count stands against a limit: `none` without a limit, `ok` under it, `reached` at it and `over` past it."
+          }
+        ],
+        "types": []
+      }
+    ]
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "groups": [
+      {
+        "id": "labels",
+        "title": "Labels",
+        "family": null,
+        "importPath": "@noix-dev/brix-react",
+        "entries": [
+          {
+            "name": "UiLabelsProvider",
+            "kind": "component",
+            "signature": "({ labels, children }: { labels: Partial<UiLabels>; children: ReactNode; }) => ReactElement",
+            "value": null,
+            "description": "Overrides the English defaults for everything below it. Only the given keys are replaced; a key given as `undefined` keeps its default."
+          },
+          {
+            "name": "useUiLabels",
+            "kind": "hook",
+            "signature": "() => UiLabels",
+            "value": null,
+            "description": "The defaults merged with whatever an ancestor provided."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "toasts",
+        "title": "Toasts",
+        "family": null,
+        "importPath": "@noix-dev/brix-react",
+        "entries": [
+          {
+            "name": "useToasts",
+            "kind": "hook",
+            "signature": "() => readonly ToastItem[]",
+            "value": null,
+            "description": "The queued toasts, newest first, read from the shared toast queue so that the calling component re-renders when it changes, for an application that draws or counts them itself."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "update-check",
+        "title": "Update check",
+        "family": null,
+        "importPath": "@noix-dev/brix-react",
+        "entries": [
+          {
+            "name": "createUpdateCheck",
+            "kind": "function",
+            "signature": "(options: UpdateCheckOptions) => UpdateCheck",
+            "value": null,
+            "description": "Watches for a newer deployed build. It only ever reports; reloading is the reader's call, because a reload would throw away unsaved input."
+          },
+          {
+            "name": "UPDATE_POLL_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "300_000",
+            "description": "How often a running app asks whether a newer build was deployed."
+          }
+        ],
+        "types": ["UpdateCheck", "UpdateCheckOptions"]
+      },
+      {
+        "id": "session-monitor",
+        "title": "Session monitor",
+        "family": null,
+        "importPath": "@noix-dev/brix-react",
+        "entries": [
+          {
+            "name": "createSessionMonitor",
+            "kind": "function",
+            "signature": "(options: SessionMonitorOptions) => SessionMonitor",
+            "value": null,
+            "description": "Ends an idle session on the client before the server does, keeping the server alive while the user works. Tabs of one app share their last activity through localStorage, so a tab in the background never logs out a user who is busy in another one."
+          },
+          {
+            "name": "formatIdleRemaining",
+            "kind": "function",
+            "signature": "(ms: number) => { value: number; unit: \"minutes\" | \"seconds\"; }",
+            "value": null,
+            "description": "What an idle timer shows: whole minutes (rounded up) while a minute or more is left, seconds only in the last minute. 7_182_000 → 120 minutes, 59_000 → 59 seconds, 0 → 0 seconds."
+          },
+          {
+            "name": "formatRemaining",
+            "kind": "function",
+            "signature": "(ms: number) => string",
+            "value": null,
+            "description": "Formats a remaining time in milliseconds as `h:mm:ss`, or as `m:ss` under an hour, rounding up to the whole second so that `0:00` means nothing is left."
+          },
+          {
+            "name": "IDLE_TIMER_ORANGE_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "300_000",
+            "description": "An idle timer turns orange from here on."
+          },
+          {
+            "name": "SESSION_KEEPALIVE_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "60_000",
+            "description": "Activity pings the server at most this often. Must not exceed the margin."
+          },
+          {
+            "name": "SESSION_MARGIN_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "60_000",
+            "description": "The client gives up this much earlier than the server, so the server session always outlives it."
+          },
+          {
+            "name": "SESSION_WARNING_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "120_000",
+            "description": "The warning dialog opens this long before the client deadline."
+          },
+          {
+            "name": "useSessionMonitor",
+            "kind": "hook",
+            "signature": "(monitor: SessionMonitor) => SessionState",
+            "value": null,
+            "description": "The monitor's `phase`, `reason` and `remainingMs`, read through `useSyncExternalStore`, so a component re-renders when one of them changes and stops listening when it unmounts. The object is the same one while none of the three changed. Starting and stopping the monitor stays the application's: this hook only reads it."
+          }
+        ],
+        "types": [
+          "KeepAliveResult",
+          "SessionEndReason",
+          "SessionMonitor",
+          "SessionMonitorOptions",
+          "SessionPhase",
+          "SessionState"
+        ]
+      },
+      {
+        "id": "class-names",
+        "title": "Class names",
+        "family": null,
+        "importPath": "@noix-dev/brix-react",
+        "entries": [
+          {
+            "name": "cn",
+            "kind": "function",
+            "signature": "(...inputs: ClassValue[]) => string",
+            "value": null,
+            "description": "Join class lists and let the last utility of a kind win. Every component runs its variant classes and the caller's `className` through this, so `<Button size=\"xl\" className=\"h-12\" />` ends up 12 high instead of carrying both heights and leaving the winner to stylesheet order."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "badge",
+        "title": "Badge",
+        "family": "badge",
+        "importPath": "@noix-dev/brix-react",
+        "entries": [
+          {
+            "name": "badgeVariants",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The class recipe of `Badge`: call it with a `tone`, one of the keys of `toneClasses` and `neutral` when left out, to give another element a badge's look."
+          },
+          {
+            "name": "toneClasses",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The colour half of every tone — background, text and their dark-mode variants, with no size or shape. `Badge` adds its own shape on top; a chip that sets its own size takes these classes directly instead of spelling out hex values, which is how a chip of that kind otherwise ends up with no dark mode at all."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "button",
+        "title": "Button",
+        "family": "button",
+        "importPath": "@noix-dev/brix-react",
+        "entries": [
+          {
+            "name": "buttonVariants",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The class recipe of `Button`: call it with a `variant` (default, outline, secondary, ghost, destructive, link or brand) and a `size` (default, xs, sm, lg, xl or one of the four icon sizes), both `default` when left out, to give another element a button's look."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "card",
+        "title": "Card",
+        "family": "card",
+        "importPath": "@noix-dev/brix-react",
+        "entries": [
+          {
+            "name": "cardTitleVariants",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The class recipe of a card title's type size: call it with a `size`, either `auto`, the default, which follows the card's own size, or one of xs, sm, base, lg, xl, 2xl and 3xl."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "data-table",
+        "title": "Data table",
+        "family": "data-table",
+        "importPath": "@noix-dev/brix-react",
+        "entries": [
+          {
+            "name": "defaultVisibleKeys",
+            "kind": "function",
+            "signature": "(columns: readonly DataTableColumn[]) => string[]",
+            "value": null,
+            "description": "The one definition of \"visible by default\", shared by the column menu's reset and by any per-user preference default a caller keeps: a column is on unless it opts out with `defaultVisible: false`, and an `alwaysVisible` column is on regardless (it cannot be hidden, so a reset must keep it)."
+          },
+          {
+            "name": "headSelection",
+            "kind": "function",
+            "signature": "(pageKeys: readonly SelectionKey[], selected: readonly SelectionKey[]) => { checked: boolean | \"indeterminate\"; disabled: boolean; }",
+            "value": null,
+            "description": "What the header box draws for this page and this list."
+          },
+          {
+            "name": "isRowActivationTarget",
+            "kind": "function",
+            "signature": "(event: Event, row?: Node) => boolean",
+            "value": null,
+            "description": "Whether a click on a body row should activate the row (open it, expand it): true for a click on the plain cells, false for one on a genuine control, in the trailing actions cell or the selection cell, or while a text selection reaches into the row."
+          },
+          {
+            "name": "nextSort",
+            "kind": "function",
+            "signature": "(sort: TableSort, key: string) => TableSort",
+            "value": null,
+            "description": "The sort after a click on a sortable header, for the `cycle` event of `SortableHead`: asc -> desc -> none (`null`); a click on any other column, or on an unsorted table, starts that column at asc. `key` is the column's own key; a caller that needs another name for it (`sortKey`) maps it itself. Pure: it returns the next sort and writes nothing, so the caller stores the result, sorts its own rows, and passes it back to the heads as `sort`."
+          },
+          {
+            "name": "PINNED_CELL",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'sticky right-0 bg-card'",
+            "description": "The classes that pin a table cell to the table's right edge while wide columns scroll sideways: a sticky position and an opaque card fill."
+          },
+          {
+            "name": "PINNED_CELL_HOVER_WASH",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'[tr:hover>&]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]'",
+            "description": "The class a pinned body cell adds so that it takes its row's hover wash instead of staying card-coloured beside it."
+          },
+          {
+            "name": "PINNED_CELL_SELECTED_WASH",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'[tr[data-state=selected]>&]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]'",
+            "description": "The class a pinned body cell adds in a table whose rows can be chosen, so that it takes a chosen row's wash instead of staying card-coloured beside it."
+          },
+          {
+            "name": "PINNED_CELL_WASH",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]'",
+            "description": "A pinned HEAD cell's fill: the header row's own wash (`bg-muted/50`, which `DataTable` gives a flush table's header row) mixed onto the card, so the cell is opaque and reads as the row."
+          },
+          {
+            "name": "withPageSelected",
+            "kind": "function",
+            "signature": "(selected: readonly SelectionKey[], pageKeys: readonly SelectionKey[], on: boolean) => SelectionKey[]",
+            "value": null,
+            "description": "The list after a press on the header box: every missing page key added at the end, in row order (a key the page lists twice is added once), or every page key removed. A caller passes `on` as the box's next value, which is `true` from unchecked and from indeterminate and `false` from checked."
+          },
+          {
+            "name": "withRowSelected",
+            "kind": "function",
+            "signature": "(selected: readonly SelectionKey[], key: SelectionKey, on: boolean) => SelectionKey[]",
+            "value": null,
+            "description": "The list after a press on one row's box: its key added at the end, or removed."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "dialog",
+        "title": "Dialog",
+        "family": "dialog",
+        "importPath": "@noix-dev/brix-react",
+        "entries": [
+          {
+            "name": "DEFAULT_DIALOG_EDGE",
+            "kind": "constant",
+            "signature": "DialogEdge",
+            "value": "'end'",
+            "description": "The edge a panel takes once a caller asks for one: the trailing edge."
+          },
+          {
+            "name": "DEFAULT_DIALOG_SIZE",
+            "kind": "constant",
+            "signature": "DialogSize",
+            "value": "'lg'",
+            "description": "The `size` step a dialog takes when none is given, `lg`."
+          },
+          {
+            "name": "DIALOG_EDGES",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The position and resting transform each edge draws. Width is the size step's job."
+          },
+          {
+            "name": "DIALOG_SIZES",
+            "kind": "constant",
+            "signature": "{ readonly sm: \"max-w-sm\"; readonly md: \"max-w-md\"; readonly lg: \"max-w-2xl\"; readonly xl: \"max-w-5xl\"; readonly full: \"max-w-[calc(100vw-2rem)]\"; }",
+            "value": null,
+            "description": "The width class each `size` step of a dialog draws, from `sm` to `full`."
+          },
+          {
+            "name": "edgeTakesWidth",
+            "kind": "function",
+            "signature": "(edge: DialogEdge) => boolean",
+            "value": null,
+            "description": "True where the edge is a side, and the size step therefore governs."
+          },
+          {
+            "name": "TOAST_HOST_ATTRIBUTE",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'data-toast-host'",
+            "description": "The attribute a toast host puts on its viewport, `data-toast-host`, so that a press inside a toast does not dismiss an open dialog."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "menu",
+        "title": "Menu",
+        "family": "menu",
+        "importPath": "@noix-dev/brix-react",
+        "entries": [
+          {
+            "name": "menuItemHintClass",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'text-muted-foreground group-data-highlighted/item:text-accent-foreground text-[11px]'",
+            "description": "The quiet text beside a row's label."
+          },
+          {
+            "name": "menuLabelClass",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'text-muted-foreground px-2.5 pt-1.5 pb-1 text-[10px] font-bold tracking-[0.1em] uppercase'",
+            "description": "The look of a section heading, for a `MenuLabel` inside a `MenuGroup`: a quiet caps line, indented to the rows' own text and tighter under the heading than over it."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "textarea",
+        "title": "Textarea",
+        "family": "textarea",
+        "importPath": "@noix-dev/brix-react",
+        "entries": [
+          {
+            "name": "textLength",
+            "kind": "function",
+            "signature": "(text: string) => number",
+            "value": null,
+            "description": "Length as a server counts it. Most backends measure code points (PHP's `mb_strlen`, for one), so an emoji is one character and `String#length`, which counts UTF-16 units, would be off."
+          },
+          {
+            "name": "textLimitFieldClass",
+            "kind": "function",
+            "signature": "(state: TextLimitState) => string",
+            "value": null,
+            "description": "Classes that colour a field by its limit state. Its one host is `LimitedTextarea`."
+          },
+          {
+            "name": "textLimitState",
+            "kind": "function",
+            "signature": "(count: number, limit: number | null) => TextLimitState",
+            "value": null,
+            "description": "Where a count stands against a limit: `none` without a limit, `ok` under it, `reached` at it and `over` past it."
+          }
+        ],
+        "types": []
+      }
+    ]
+  }
+}

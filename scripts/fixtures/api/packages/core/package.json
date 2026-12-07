@@ -1,0 +1,7 @@
+{
+  "name": "@noix-dev/brix-core",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  }
+}
