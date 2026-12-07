@@ -323,17 +323,29 @@ describe('componentApi, over the fixture tree', () => {
         ]);
     });
 
-    it("gives a defineModel event its model's comment, and none when the model has none", () => {
+    it('gives a defineModel event a sentence naming its model, and the model keeps its comment', () => {
         const gauge = api['tyre-gauge'].vue.components[0];
         const event = (name) => gauge.events.find((e) => e.name === name);
         assert.deepEqual(event('update:inflating'), {
             name: 'update:inflating',
             payload: 'value: boolean',
-            description: 'Whether the pump is running.',
+            description: 'Emitted with the new value when `inflating` changes.',
             source: 'brix',
         });
-        assert.equal(event('update:deflating').description, '');
+        assert.equal(prop(gauge, 'inflating').description, 'Whether the pump is running.');
+        assert.equal(
+            event('update:deflating').description,
+            'Emitted with the new value when `deflating` changes.',
+        );
         assert.equal(event('update:deflating').source, 'brix');
+        assert.equal(
+            event('update:modelValue').description,
+            'Emitted with the new value when `modelValue` changes.',
+        );
+        assert.equal(
+            prop(gauge, 'modelValue').description,
+            'The pressure the gauge reads, in bar.',
+        );
     });
 
     it("marks an event from an engine's emits type with its package and no wording", () => {
@@ -417,9 +429,10 @@ describe('componentApi, over the fixture tree', () => {
         assert.ok(empty.includes('react bell-toggle BellToggle prop label'));
         assert.ok(!empty.some((line) => line.endsWith(' tone')));
         assert.ok(!empty.some((line) => line.endsWith(' asChild') || line.endsWith(' sideOffset')));
-        // A model event with its model's comment is described; one without is still counted.
+        // A model event has a sentence of its own; the undocumented model is counted as a prop.
         assert.ok(!empty.includes('vue tyre-gauge TyreGauge event update:inflating'));
-        assert.ok(empty.includes('vue tyre-gauge TyreGauge event update:deflating'));
+        assert.ok(!empty.includes('vue tyre-gauge TyreGauge event update:deflating'));
+        assert.ok(empty.includes('vue tyre-gauge TyreGauge prop deflating'));
         // An engine's event is not this package's to describe, so it is not missing.
         assert.ok(!empty.some((line) => line.startsWith('vue tyre-gauge TyreValve event')));
     });

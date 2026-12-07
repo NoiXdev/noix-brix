@@ -435,11 +435,6 @@ compiled components in its `dist` (`engineDefault` and `chainDefault`).
   descriptions, and the empty-description report would stop counting them. Nothing does that
   today and no suite case covers it. **Repair:** an allowlist of the engine packages that
   already set a prop's `source`, or a refusal of the workspace scope.
-- **A `defineModel` event reuses the model's sentence.** The `update:<model>` event takes the
-  docblock of its `defineModel` statement as its own description, so the event reads as the
-  prop does (for example "Whether the panel is open, as `v-model:open`."), where a hand-written
-  event sentence would say what is emitted and when. **Repair:** a second docblock tag for the
-  event, which no source has needed yet.
 
 **`domTarget` is `null` for every component.** The element that takes fallthrough attributes is
 read from a `@domTarget <element>` tag in a component's docblock, and no component carries the

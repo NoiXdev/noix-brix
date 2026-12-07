@@ -15,6 +15,9 @@ const { bar = 3 } = defineProps<
 /** Whether the pump is running. */
 const inflating = defineModel<boolean>('inflating', { default: false });
 const deflating = defineModel<boolean>('deflating', { default: false });
+
+/** The pressure the gauge reads, in bar. */
+const pressure = defineModel<number>();
 </script>
 
 <template>

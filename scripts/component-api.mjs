@@ -50,7 +50,7 @@ import { withoutComments } from './source-comments.mjs';
 // Every Vue event carries `source` too: `brix` for one the script declares in a `defineEmits`
 // type literal or through `defineModel`, else the package its `defineEmits<…Emits>()` type is
 // imported from (`reka-ui`), with an empty description that is not counted, as for a prop. An
-// `update:<model>` event that `defineModel` declares takes the model's comment as its own.
+// `update:<model>` event that `defineModel` declares gets a sentence of its own, naming the model.
 // `exposed` is what a Vue component hands out through `defineExpose`, or the members of the
 // handle a React component's own `ref` prop is typed with.
 //
@@ -1220,8 +1220,8 @@ function vueComponent(meta, file, name, importPath) {
                     ? ''
                     : own?.comment
                       ? fullText(own.comment)
-                      : modelled && script.models.get(model)
-                        ? fullText(script.models.get(model))
+                      : modelled
+                        ? `Emitted with the new value when \`${model}\` changes.`
                         : (event.description ?? ''),
             source,
         };

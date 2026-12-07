@@ -71,7 +71,7 @@
           {
             "name": "update:open",
             "payload": "value: boolean",
-            "description": "Whether the panel is open, as `v-model:open`.",
+            "description": "Emitted with the new value when `open` changes.",
             "source": "brix"
           }
         ],
