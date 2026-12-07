@@ -12,7 +12,7 @@ import {
     menuLabelClass,
 } from '../menu';
 import { TableHead } from '../table';
-import type { DataTableColumn, TableSort } from './types';
+import type { DataTableColumn, TableSort } from '@noix-dev/brix-core';
 
 export type SortableHeadProps = Omit<ComponentProps<'th'>, 'children'> & {
     /** The column this head names: its label, and whether and how it sorts. */

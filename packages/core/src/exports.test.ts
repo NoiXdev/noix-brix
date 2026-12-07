@@ -29,6 +29,16 @@ describe('package exports', () => {
         expect(typeof barrel.movePanelFocus).toBe('function');
     });
 
+    it('offers the data table helpers from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.defaultVisibleKeys).toBe('function');
+        expect(typeof barrel.isRowActivationTarget).toBe('function');
+        expect(typeof barrel.headSelection).toBe('function');
+        expect(typeof barrel.withRowSelected).toBe('function');
+        expect(typeof barrel.withPageSelected).toBe('function');
+        expect(typeof barrel.nextSort).toBe('function');
+    });
+
     it('offers the focus-return hand-over from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.holdFocusReturn).toBe('function');

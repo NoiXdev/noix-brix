@@ -1,10 +1,9 @@
-import { DEFAULT_UI_LABELS, formatLabel } from '@noix-dev/brix-core';
+import { DEFAULT_UI_LABELS, formatLabel, type DataTableColumn } from '@noix-dev/brix-core';
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h } from 'vue';
 import ColumnMenu from './ColumnMenu.vue';
-import type { DataTableColumn } from './types';
 
 const columns: DataTableColumn[] = [
     { key: 'surname', label: 'Surname' },

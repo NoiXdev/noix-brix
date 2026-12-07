@@ -2,6 +2,7 @@ export * from './appearance';
 export * from './buildStamp';
 export * from './colourPalette';
 export * from './cropVariant';
+export * from './dataTable';
 export * from './dateInput';
 export * from './focusReturn';
 export * from './iconCatalogue';

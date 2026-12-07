@@ -1,10 +1,9 @@
-import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
+import { DEFAULT_UI_LABELS, type DataTableColumn, type TableSort } from '@noix-dev/brix-core';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
 import { SortableHead } from './SortableHead';
-import type { DataTableColumn, TableSort } from './types';
 
 installDomShims();
 

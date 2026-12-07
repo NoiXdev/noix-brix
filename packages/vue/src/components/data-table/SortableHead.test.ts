@@ -1,10 +1,9 @@
-import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
+import { DEFAULT_UI_LABELS, type DataTableColumn, type TableSort } from '@noix-dev/brix-core';
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h } from 'vue';
 import SortableHead from './SortableHead.vue';
-import type { DataTableColumn, TableSort } from './types';
 
 const sortableColumn: DataTableColumn = { key: 'name', label: 'Name', sortable: true };
 

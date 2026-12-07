@@ -1,4 +1,4 @@
-import { DEFAULT_UI_LABELS, formatLabel } from '@noix-dev/brix-core';
+import { DEFAULT_UI_LABELS, formatLabel, type DataTableColumn } from '@noix-dev/brix-core';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
 import { ColumnMenu } from './ColumnMenu';
-import type { DataTableColumn } from './types';
 
 installDomShims();
 

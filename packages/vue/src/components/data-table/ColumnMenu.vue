@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatLabel, movePanelFocus } from '@noix-dev/brix-core';
+import { formatLabel, movePanelFocus, type DataTableColumn } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { computed, ref, useId, watch } from 'vue';
 import { cn } from '../../lib/cn';
@@ -7,7 +7,6 @@ import { buttonVariants } from '../button';
 import { Checkbox } from '../checkbox';
 import { ChevronDownIcon, Columns3Icon, SearchIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
-import type { DataTableColumn } from './types';
 
 /**
  * The control that hides and shows a table's columns: a trigger, and a panel of checkboxes

@@ -1341,9 +1341,11 @@ code:
   its one stop, and the other popover families loop focus inside the panel, each as its Vue twin
   does. The toast's clock is the same kind of helper: `toastClockLength` and `startToastClock`
   are in `packages/core/src/toastClock.ts`, and both `ToastHost`s draw their countdown from it.
-  The data table's six pure modules (`types`, `columns`, `pinned`, `rowActivation`, `selection`,
-  `sort`) are not yet such helpers: they exist once per package, copied unchanged, and whether
-  they move to core is the owner's decision (`docs/residuals.md`).
+  The data table's five pure modules (`types`, `columns`, `rowActivation`, `selection`, `sort`)
+  are such helpers too, in `packages/core/src/dataTable/`, with their suites beside them; both
+  data table families import them from `@noix-dev/brix-core` and re-export the names unchanged.
+  `pinned.ts` is the one pure module that stays, once per package, because it holds class strings
+  and those do not leave a component package.
 - **A composing family's menu opens on the pointer down.** `Dropdown`, `SplitButton`'s arrow,
   `RowActions`' kebab, `UserMenu`'s avatar and `Pagination`'s size button are `MenuTrigger`s, so
   they open on the pointer down of a primary press, and on Enter, Space and ArrowDown, where the

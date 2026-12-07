@@ -1,4 +1,4 @@
-import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
+import { DEFAULT_UI_LABELS, type DataTableColumn, type TableSort } from '@noix-dev/brix-core';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -9,7 +9,6 @@ import { Dialog } from '../dialog';
 import { DataTable } from './DataTable';
 import type { DataTableProps } from './DataTable';
 import { PINNED_CELL_HOVER_WASH, PINNED_CELL_SELECTED_WASH } from './pinned';
-import type { DataTableColumn, TableSort } from './types';
 
 installDomShims();
 

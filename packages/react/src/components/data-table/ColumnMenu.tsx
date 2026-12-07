@@ -1,4 +1,4 @@
-import { formatLabel, movePanelFocus } from '@noix-dev/brix-core';
+import { formatLabel, movePanelFocus, type DataTableColumn } from '@noix-dev/brix-core';
 import { useId, useRef, useState } from 'react';
 import type { ComponentProps, KeyboardEvent, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
@@ -8,7 +8,6 @@ import { buttonVariants } from '../button';
 import { Checkbox } from '../checkbox';
 import { ChevronDownIcon, Columns3Icon, SearchIcon } from '../icon';
 import { PopoverPanel } from '../popover-panel';
-import type { DataTableColumn } from './types';
 
 export type ColumnMenuProps = Omit<
     ComponentProps<typeof PopoverPanel>,

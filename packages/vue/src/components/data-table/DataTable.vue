@@ -14,20 +14,26 @@ import {
 } from '../table';
 import ColumnMenu from './ColumnMenu.vue';
 import ExpandCaret from './ExpandCaret.vue';
-import { defaultVisibleKeys } from './columns';
+import {
+    defaultVisibleKeys,
+    headSelection,
+    isRowActivationTarget,
+    nextSort,
+    withPageSelected,
+    withRowSelected,
+    type DataTableColumn,
+    type SelectionKey,
+    type TableSort,
+} from '@noix-dev/brix-core';
 import {
     PINNED_CELL,
     PINNED_CELL_HOVER_WASH,
     PINNED_CELL_SELECTED_WASH,
     PINNED_CELL_WASH,
 } from './pinned';
-import { isRowActivationTarget } from './rowActivation';
-import { headSelection, type SelectionKey, withPageSelected, withRowSelected } from './selection';
-import { nextSort } from './sort';
 import SortableHead from './SortableHead.vue';
 import TableLoadingRow from './TableLoadingRow.vue';
 import TableProgressRow from './TableProgressRow.vue';
-import type { DataTableColumn, TableSort } from './types';
 
 /**
  * A table that sorts, hides and shows columns, activates rows, picks rows, opens a panel under

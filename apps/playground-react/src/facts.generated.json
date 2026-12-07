@@ -132,12 +132,12 @@
       "icon": { "deps": [], "files": 31, "fixed": 0, "lines": 1006, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 24,
+    "files": 15,
     "fixed": 0,
-    "lines": 5338,
+    "lines": 5015,
     "roles": 38,
     "source": "brix",
-    "tests": 11
+    "tests": 7
   },
   "dialog": {
     "composes": {

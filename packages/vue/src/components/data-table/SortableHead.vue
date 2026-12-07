@@ -13,7 +13,7 @@ import {
     menuLabelClass,
 } from '../menu';
 import { TableHead } from '../table';
-import type { DataTableColumn, TableSort } from './types';
+import type { DataTableColumn, TableSort } from '@noix-dev/brix-core';
 
 /**
  * One column head. A plain column is a label; a sortable one is a button that fills the whole

@@ -1337,13 +1337,13 @@ something still to decide or to do. **Probed** means what it means in the subsec
   click; a bare click opens nothing (probed). `SortableHead.test.tsx:196` opens it with
   `pointerDown`, and no case says that a click alone opens nothing, as the five other families'
   suites do. **Repair:** that case in `SortableHead.test.tsx`.
-- **The data table's six pure modules exist once per package.** `types.ts`, `columns.ts`,
-  `pinned.ts`, `rowActivation.ts`, `selection.ts` and `sort.ts` under
-  `packages/react/src/components/data-table/` are byte copies of the Vue files beside
-  `packages/vue/src/components/data-table/`, and so are the four suites of them; none imports a
-  framework. Nothing compares the copies, so a fix to one is not a fix to the other, the shape of
-  the session monitor's and the confirm guard's entries above. **Repair:** move them to
-  `@noix-dev/brix-core`, which adds their names to core's barrel; the owner decides.
+- **The data table's pure modules are held once, in core; `pinned.ts` is the exception.** `types`,
+  `columns`, `rowActivation`, `selection` and `sort`, and the four suites of them, were byte
+  copies in the Vue and the React package. They now live in `packages/core/src/dataTable/` and
+  both packages import them from `@noix-dev/brix-core`, re-exporting the same names from
+  `./components/data-table`, so no consumer import changed. `pinned.ts` stays in each package
+  because it holds class strings, which do not leave a component package, so it is still the one
+  module of the six that exists twice.
 - **Two rows whose keys differ only in type share one DOM id, in both packages.** The expanded
   panel's id is `data-table-panel-` followed by the key as a string
   (`packages/react/src/components/data-table/DataTable.tsx:277`,
@@ -1354,7 +1354,7 @@ something still to decide or to do. **Probed** means what it means in the subsec
   that, so the shared id is what is left. **Repair:** an id scoped to the table or tagged with the
   key's type, in both packages; it changes what a consumer's test can select, so the owner decides.
 - **A press that ends a text selection activates a row, in both packages.** `isRowActivationTarget`
-  (`packages/react/src/components/data-table/rowActivation.ts:24-31`, the Vue file identical) reads
+  (`packages/core/src/dataTable/rowActivation.ts:24-31`) reads
   the press's target and nothing else, so selecting text in a plain cell of an activatable row
   and letting go reports `onRowActivate`. The slice's review focus expected no activation; the
   React family follows the Vue one (probed on the Vue family) and pins it

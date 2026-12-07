@@ -14,20 +14,26 @@ import {
 } from '../table';
 import { ColumnMenu } from './ColumnMenu';
 import { ExpandCaret } from './ExpandCaret';
-import { defaultVisibleKeys } from './columns';
+import {
+    defaultVisibleKeys,
+    headSelection,
+    isRowActivationTarget,
+    nextSort,
+    withPageSelected,
+    withRowSelected,
+    type DataTableColumn,
+    type SelectionKey,
+    type TableSort,
+} from '@noix-dev/brix-core';
 import {
     PINNED_CELL,
     PINNED_CELL_HOVER_WASH,
     PINNED_CELL_SELECTED_WASH,
     PINNED_CELL_WASH,
 } from './pinned';
-import { isRowActivationTarget } from './rowActivation';
-import { headSelection, type SelectionKey, withPageSelected, withRowSelected } from './selection';
-import { nextSort } from './sort';
 import { SortableHead } from './SortableHead';
 import { TableLoadingRow } from './TableLoadingRow';
 import { TableProgressRow } from './TableProgressRow';
-import type { DataTableColumn, TableSort } from './types';
 
 export type DataTableProps<T> = Omit<ComponentProps<'div'>, 'children'> & {
     /** Every column the table knows, in order: its key, label, alignment and whether it sorts. */
