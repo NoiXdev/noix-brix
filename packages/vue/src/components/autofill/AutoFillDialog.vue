@@ -55,8 +55,8 @@ const props = defineProps<{
     /** How many more may be ticked; unset is no limit. */
     limitLeft?: number;
     /**
-     * The caller is saving: Confirm and Cancel are disabled (in a single dialog, the entries too),
-     * and a request to close is refused.
+     * The caller is saving: Confirm, Cancel and the entries are disabled in both modes, and a
+     * request to close is refused.
      */
     busy?: boolean;
     /** The caller's own reason the ticked set cannot be taken over yet (a rating still to give). */
@@ -254,7 +254,7 @@ function focusSearch(event: Event): void {
                                 <Checkbox
                                     :data-testid="`autofill-entry-${e.value}`"
                                     :model-value="chosen.includes(e.value)"
-                                    :disabled="isOff(e)"
+                                    :disabled="isOff(e) || props.busy"
                                     @update:model-value="(on: boolean) => toggle(e.value, on)"
                                 />
                                 <span>{{ e.label }}</span>

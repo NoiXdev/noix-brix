@@ -345,6 +345,23 @@ describe('AutoFillDialog', () => {
         wrapper.unmount();
     });
 
+    it('locks every entry of a multiple dialog while busy, and keeps what was ticked', async () => {
+        const wrapper = await open({ multiple: true });
+        await click(entry('1'));
+
+        await wrapper.setProps({ busy: true });
+        expect(['1', '2', '3', '4'].every((v) => entry(v).hasAttribute('disabled'))).toBe(true);
+        await click(entry('2'));
+        await click(entry('1'));
+        expect(byId('autofill-confirm')?.textContent?.trim()).toBe('Take over 1');
+
+        await wrapper.setProps({ busy: false });
+        expect(entry('2').hasAttribute('disabled')).toBe(false);
+        await click(entry('2'));
+        expect(byId('autofill-confirm')?.textContent?.trim()).toBe('Take over 2');
+        wrapper.unmount();
+    });
+
     it('renders the hint and both slots, and the default slot replaces the list', async () => {
         const wrapper = await open(
             { multiple: true, hint: 'Several can be picked · 2 of 3 left' },

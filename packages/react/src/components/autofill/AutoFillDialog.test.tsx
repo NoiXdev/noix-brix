@@ -359,6 +359,24 @@ describe('AutoFillDialog', () => {
         expect([1, 2, 3, 4].every((n) => entry(String(n)).hasAttribute('disabled'))).toBe(true);
     });
 
+    it('locks every entry of a multiple dialog while busy, and keeps what was ticked', async () => {
+        const { rerender } = await open({ multiple: true });
+        fireEvent.click(entry('1'));
+
+        const draw = (busy: boolean) =>
+            rerender(<AutoFillDialog open entries={ENTRIES} {...LABELS} multiple busy={busy} />);
+        draw(true);
+        expect([1, 2, 3, 4].every((n) => entry(String(n)).hasAttribute('disabled'))).toBe(true);
+        fireEvent.click(entry('2'));
+        fireEvent.click(entry('1'));
+        expect(confirmButton()?.textContent?.trim()).toBe('Take over 1');
+
+        draw(false);
+        expect(entry('2').hasAttribute('disabled')).toBe(false);
+        fireEvent.click(entry('2'));
+        expect(confirmButton()?.textContent?.trim()).toBe('Take over 2');
+    });
+
     it('renders the hint and both node props, and children replace the list', async () => {
         await open({
             multiple: true,
@@ -760,9 +778,18 @@ describe('AutoFillDialog', () => {
 
         it('a refused close leaves the ticks and the search where they were', async () => {
             const onOpenChange = vi.fn();
-            await open({ multiple: true, busy: true, onOpenChange });
-            // A tick is not locked by `busy`; only the buttons and a close are.
+            const { rerender } = await open({ multiple: true, onOpenChange });
             fireEvent.click(entry('1'));
+            rerender(
+                <AutoFillDialog
+                    open
+                    entries={ENTRIES}
+                    {...LABELS}
+                    multiple
+                    busy
+                    onOpenChange={onOpenChange}
+                />,
+            );
             typeSearch('pat');
             pressEscape();
             await settle();

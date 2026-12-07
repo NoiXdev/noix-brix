@@ -495,14 +495,9 @@ props that no published package has yet. Which repository goes live first, and w
 follows the change or the release, is the owner's decision; until it is made, the docs go live
 first. **Repair:** the decision, written into this entry and into the House rule in `CLAUDE.md`.
 
-**Two findings made while writing the descriptions, not defects of the data.** Both are the
+**One finding made while writing the descriptions, not a defect of the data.** It is the
 owner's to decide.
 
-- **A multiple `AutoFillDialog` keeps its checkboxes changeable while `busy`.** `busy`
-  disables Confirm and Cancel and refuses a request to close, and in the single mode it disables
-  the entries too, but `isOff` does not read it, so the multiple mode's checkboxes still toggle
-  (`AutoFillDialog.vue` and `AutoFillDialog.tsx`). The prop's description says what it does now.
-  **Repair:** `|| props.busy` in the checkbox's `disabled`, which changes shipped behaviour.
 - **`UntilDatePicker`'s component docblock names its open-end state by its English wording.**
   It says the field shows "Today", where what it draws is the `dateToday` label from the
   contract, which a catalogue can word otherwise. The `openEnd` prop's description was corrected

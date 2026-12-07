@@ -88,7 +88,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "The caller is saving: Confirm and Cancel are disabled (in a single dialog, the entries too), and a request to close is refused.",
+            "description": "The caller is saving: Confirm, Cancel and the entries are disabled in both modes, and a request to close is refused.",
             "kind": "prop",
             "source": "brix"
           },
@@ -395,7 +395,7 @@
             "type": "boolean",
             "required": false,
             "default": null,
-            "description": "The caller is saving: Confirm and Cancel are disabled (in a single dialog, the entries too), and a request to close is refused.",
+            "description": "The caller is saving: Confirm, Cancel and the entries are disabled in both modes, and a request to close is refused.",
             "kind": "prop",
             "source": "brix"
           },
