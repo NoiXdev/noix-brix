@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef } from 'react';
+import { useId, type ComponentPropsWithRef } from 'react';
 import { cn } from '../../lib/cn';
 import {
     MenuContent,
@@ -77,6 +77,10 @@ function initialsOf(name: string): string {
  * disabled row reports nothing by the pointer or by a key, and the arrow keys skip it. The
  * leaving row is the destructive ink at rest, and while highlighted it takes the menu's
  * ordinary highlighted ink. A hint on a disabled row drops the quiet ink and keeps the size.
+ * A row that draws a hint carries `aria-describedby` pointing at it, as the rows of `RowActions`
+ * and `Dropdown` do, whether or not the row is disabled: the arrow keys skip a disabled row, so
+ * the reason it gives would otherwise reach only a pointer. The id is built from `useId` and the
+ * row's position, never from the row's own `id`, so two menus on a page never share one.
  * `onOpenChange` reports opening and closing; the menu keeps its own state and takes no `open`.
  *
  * EMPTY AND MISSING. With no `items` the panel holds the identity and, if given, the leaving row
@@ -106,6 +110,8 @@ export function UserMenu({
     ...rest
 }: UserMenuProps) {
     const initials = initialsOf(name);
+    const uid = useId();
+    const hintId = (index: number): string => `${uid}-hint-i:${index}`;
 
     return (
         <MenuRoot modal={false} onOpenChange={onOpenChange}>
@@ -151,16 +157,21 @@ export function UserMenu({
                     </div>
                 </div>
                 {items.length > 0 && <MenuSeparator />}
-                {items.map((item) => (
+                {items.map((item, index) => (
                     <MenuItem
                         key={item.id}
                         data-testid={`user-menu-${item.id}`}
                         disabled={item.disabled}
+                        aria-describedby={item.hint ? hintId(index) : undefined}
                         onSelect={() => onSelect?.(item.id)}
                     >
                         <span>{item.label}</span>
                         {item.hint ? (
-                            <span data-slot="user-menu-hint" className={hintClass(item.disabled)}>
+                            <span
+                                id={hintId(index)}
+                                data-slot="user-menu-hint"
+                                className={hintClass(item.disabled)}
+                            >
                                 {item.hint}
                             </span>
                         ) : null}

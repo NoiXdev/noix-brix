@@ -344,6 +344,68 @@ describe('UserMenu', () => {
             expect(hint?.textContent).toBe('G P');
             expect(row('settings').querySelector('[data-slot="user-menu-hint"]')).toBeNull();
         });
+
+        describe('naming the hint', () => {
+            const hinted = [
+                { id: 'profile', label: 'Profile', hint: 'G P' },
+                { id: 'export', label: 'Export', hint: 'Soon', disabled: true },
+                { id: 'help', label: 'Help' },
+            ];
+
+            it('points a disabled row at its hint by id', async () => {
+                await mountMenu({ items: hinted });
+                await open();
+
+                const hint = row('export').querySelector<HTMLElement>(
+                    '[data-slot="user-menu-hint"]',
+                );
+                expect(hint?.id).not.toBe('');
+                expect(row('export').getAttribute('aria-describedby')).toBe(hint?.id);
+                expect(document.getElementById(hint?.id ?? '')).toBe(hint);
+            });
+
+            // As `RowActions` and `Dropdown` do: the row names its hint whether or not it is disabled.
+            it('points an enabled row at its hint too, and a row without one at nothing', async () => {
+                await mountMenu({ items: hinted });
+                await open();
+
+                const hint = row('profile').querySelector<HTMLElement>(
+                    '[data-slot="user-menu-hint"]',
+                );
+                expect(row('profile').getAttribute('aria-describedby')).toBe(hint?.id);
+                expect(row('help').hasAttribute('aria-describedby')).toBe(false);
+            });
+
+            it('gives two instances on one page different hint ids', async () => {
+                render(
+                    <>
+                        <UserMenu name="First" items={hinted} />
+                        <UserMenu name="Second" items={hinted} />
+                    </>,
+                );
+                await settle();
+                const triggers = [
+                    ...body.querySelectorAll<HTMLButtonElement>('[data-slot="user-menu-trigger"]'),
+                ];
+                expect(triggers).toHaveLength(2);
+
+                const ids: (string | null)[] = [];
+                for (const each of triggers) {
+                    fireEvent.pointerDown(each, {
+                        button: 0,
+                        ctrlKey: false,
+                        pointerType: 'mouse',
+                    });
+                    await settle();
+                    ids.push(row('export').getAttribute('aria-describedby'));
+                    await press(panel(), 'Escape');
+                }
+
+                expect(ids[0]).toBeTruthy();
+                expect(ids[1]).toBeTruthy();
+                expect(ids[0]).not.toBe(ids[1]);
+            });
+        });
     });
 
     describe('the leaving row', () => {
