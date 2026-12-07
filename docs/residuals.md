@@ -1283,19 +1283,15 @@ something still to decide or to do. **Probed** means what it means in the subsec
   `:103` and `:118`), and the README says so. **Repair:** none planned. A router adapter, or a
   row that renders a consumer's link component, is a decision with the owner, and would be a
   second way in that the Vue family does not have either.
-- **The Vue chain does not follow a mouse press on a link of an outer panel while an inner one is
-  open; the React chain does.** Probed on the Vue family: the press dismisses the whole chain on
-  the pointer down (reka's layer reads a press in an earlier layer as outside), so the link leaves
-  the document before its click and is not followed, whether the chain was opened by keyboard or
-  by pointer; a touch press is deferred to the click and the link stays. The Vue handler asks only
-  whether the press is on a row that opened a link (`packages/vue/src/components/nav/NavFlyout.vue:145-147`,
-  `:306-308`). The React `ownsTrigger` also counts a link inside any panel of the chain as the
-  chain's own (`packages/react/src/components/nav/NavFlyout.tsx:199-205`), so the link is
-  followed and the chain closes, by a ruling of the slice; `NavFlyout.test.tsx:990` is the case
-  that fails without that rule, and `:968` and `:1001` pin the rest (the engine's deferral of a
-  primary press keeps `:968` green on its own). Confirmed in a browser on the React page. It is
-  recorded as a Vue defect, not fixed. **Repair:** the owner decides; the same link rule in the
-  Vue `ownsTrigger`, and a Vue case.
+- **The Vue chain follows a mouse press on a link of an outer panel while an inner one is open,
+  as the React chain does (closed).** The cause was that reka's layer reads a press in an earlier
+  layer as outside and dismisses on the pointer down, so the link left the document before its
+  click. The Vue `ownsTrigger` (`packages/vue/src/components/nav/NavFlyout.vue`) now also counts a
+  link inside this link's own panel as the chain's own, and then asks the parent, which is the
+  React rule (`packages/react/src/components/nav/NavFlyout.tsx`). The link's click then closes
+  the whole chain. Four Vue cases pin it: the press is followed and the chain closes, a modified
+  or middle press keeps the chain, a press on the outer panel's title still dismisses it, and a
+  press outside every panel dismisses it.
 - **The navigation family's public shapes differ from the Vue family's in four places.**
   `NavNode.icon` is a node (`packages/react/src/components/nav/navNode.ts:13`), where the Vue node
   carries a component to render; `NavSection.title` is one node prop (`NavSection.tsx:16`) that

@@ -141,9 +141,17 @@ function relayIntent(open: boolean): void {
     parent?.intent(open);
 }
 
-/** Does the press belong to a row that opened some link of this chain? Ask upwards. */
+/**
+ * Does the press belong to the chain rather than dismiss it? A row that opened a link of the chain
+ * does, and so does a link inside any panel of it: the engine reads a press in an outer panel as
+ * outside the inner one, and dismissing at the pointer down would take the link out of the
+ * document before its click. Ask upwards.
+ */
 function ownsTrigger(target: Node): boolean {
     if (props.reference?.contains(target)) return true;
+    const element = target instanceof Element ? target : target.parentElement;
+    const link = element?.closest('a[data-slot="nav-item"]');
+    if (link && panelEl.value?.contains(link)) return true;
     return parent?.ownsTrigger(target) ?? false;
 }
 

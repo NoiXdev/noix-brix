@@ -519,6 +519,75 @@ describe('NavFlyout', () => {
         expect(panels()).toHaveLength(0);
     });
 
+    /** Two panels open by hover, the engine's outside-press listeners armed. */
+    async function twoDeep(): Promise<void> {
+        rail();
+        await hoverOpen(railRow());
+        await hoverInto(panels()[0]!);
+        expect(panels()).toHaveLength(2);
+        await vi.advanceTimersByTimeAsync(10);
+    }
+
+    const mousePress = (el: Element, init: PointerEventInit = {}) =>
+        el.dispatchEvent(
+            new PointerEvent('pointerdown', {
+                bubbles: true,
+                cancelable: true,
+                button: 0,
+                pointerType: 'mouse',
+                ...init,
+            }),
+        );
+
+    // Fails if: a press on a link of an OUTER panel is read as outside the inner one and shuts the
+    // chain at the pointer down, which takes the link out of the document before its click.
+    it('follows a link of an outer panel pressed while an inner panel is open', async () => {
+        await twoDeep();
+        const link = panels()[0]!.get(ITEM).element;
+        let connectedAtClick: boolean | undefined;
+        link.addEventListener('click', (event) => {
+            connectedAtClick = link.isConnected;
+            event.preventDefault();
+        });
+        mousePress(link);
+        await settle();
+        expect(panels()).toHaveLength(2);
+        expect(link.isConnected).toBe(true);
+        link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        await settle();
+        expect(connectedAtClick).toBe(true);
+        expect(panels()).toHaveLength(0);
+    });
+
+    // Fails if: a modified or non-primary press of such a link is a dismissal, which would take
+    // the link away from a press that opens it in a new tab.
+    it('keeps the chain on a modified or middle press of an outer panel link', async () => {
+        await twoDeep();
+        const link = panels()[0]!.get(ITEM).element;
+        mousePress(link, { ctrlKey: true });
+        mousePress(link, { button: 1 });
+        await settle();
+        expect(panels()).toHaveLength(2);
+        expect(link.isConnected).toBe(true);
+    });
+
+    // Fails if: the link rule widens to the whole outer panel. Its padding is outside the inner
+    // panel and still dismisses the chain.
+    it('dismisses on a press elsewhere in an outer panel', async () => {
+        await twoDeep();
+        mousePress(panels()[0]!.get(TITLE).element);
+        await settle();
+        expect(panels()).toHaveLength(0);
+    });
+
+    // Fails if: a press outside every panel stops dismissing.
+    it('dismisses the chain on a press outside every panel', async () => {
+        await twoDeep();
+        mousePress(document.body);
+        await settle();
+        expect(panels()).toHaveLength(0);
+    });
+
     // Review round 1, C1. Fails if: pointer intent stops at one link of the chain. A nested panel
     // is portalled to the end of `body`, so it is NOT inside the panel whose row opened it, and
     // the hand crossing into it leaves the outer panel. Without intent travelling up the chain the
