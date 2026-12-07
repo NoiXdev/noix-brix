@@ -53,17 +53,20 @@
           {
             "name": "update:from",
             "payload": "value: string",
-            "description": "The committed start, after `update:range`."
+            "description": "The committed start, after `update:range`.",
+            "source": "brix"
           },
           {
             "name": "update:to",
             "payload": "value: string",
-            "description": "The committed end, after `update:range` and `update:from`."
+            "description": "The committed end, after `update:range` and `update:from`.",
+            "source": "brix"
           },
           {
             "name": "update:range",
             "payload": "value: DateRange",
-            "description": "Both ends in one event, once per commit: what a filter view binds."
+            "description": "Both ends in one event, once per commit: what a filter view binds.",
+            "source": "brix"
           }
         ],
         "slots": [],

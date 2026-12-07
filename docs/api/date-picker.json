@@ -62,7 +62,8 @@
           {
             "name": "update:modelValue",
             "payload": "value: string",
-            "description": "The committed date as ISO `'YYYY-MM-DD'`, or `''` when the field is cleared."
+            "description": "The committed date as ISO `'YYYY-MM-DD'`, or `''` when the field is cleared.",
+            "source": "brix"
           }
         ],
         "slots": [],
@@ -135,12 +136,14 @@
           {
             "name": "update:modelValue",
             "payload": "value: string",
-            "description": "The committed date as ISO `'YYYY-MM-DD'`, or `''` when the field is cleared or the end is opened."
+            "description": "The committed date as ISO `'YYYY-MM-DD'`, or `''` when the field is cleared or the end is opened.",
+            "source": "brix"
           },
           {
             "name": "update:openEnd",
             "payload": "value: boolean",
-            "description": "The open-end button was pressed: the new state of the switch."
+            "description": "The open-end button was pressed: the new state of the switch.",
+            "source": "brix"
           }
         ],
         "slots": [],

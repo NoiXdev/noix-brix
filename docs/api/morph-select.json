@@ -89,7 +89,8 @@
           {
             "name": "update:modelValue",
             "payload": "value: { type: string; id: number } | null",
-            "description": "The type and the entry chosen, or `null` when a new type is chosen or the entry is cleared."
+            "description": "The type and the entry chosen, or `null` when a new type is chosen or the entry is cleared.",
+            "source": "brix"
           }
         ],
         "slots": [

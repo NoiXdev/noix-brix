@@ -71,17 +71,20 @@
           {
             "name": "update:open",
             "payload": "open: boolean",
-            "description": "Escape, a press outside and a chosen row all ask for `false` here."
+            "description": "Escape, a press outside and a chosen row all ask for `false` here.",
+            "source": "brix"
           },
           {
             "name": "select",
             "payload": "opens: string",
-            "description": "A row was chosen, by Enter or by a press: emitted with what it opens."
+            "description": "A row was chosen, by Enter or by a press: emitted with what it opens.",
+            "source": "brix"
           },
           {
             "name": "update:query",
             "payload": "query: string",
-            "description": "Called with the field's text after every change."
+            "description": "Called with the field's text after every change.",
+            "source": "brix"
           }
         ],
         "slots": [

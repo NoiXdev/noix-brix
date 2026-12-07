@@ -44,12 +44,14 @@
           {
             "name": "reset",
             "payload": "",
-            "description": "Called with nothing when the reset button is pressed."
+            "description": "Called with nothing when the reset button is pressed.",
+            "source": "brix"
           },
           {
             "name": "update:visibleKeys",
             "payload": "keys: string[]",
-            "description": "Called with the new keys, in column-definition order, after a toggle or a show-all."
+            "description": "Called with the new keys, in column-definition order, after a toggle or a show-all.",
+            "source": "brix"
           }
         ],
         "slots": [
@@ -225,32 +227,38 @@
           {
             "name": "update:visibleKeys",
             "payload": "keys: string[]",
-            "description": "Asked for with the new keys, after a toggle, a show-all or a reset in the column menu."
+            "description": "Asked for with the new keys, after a toggle, a show-all or a reset in the column menu.",
+            "source": "brix"
           },
           {
             "name": "update:sort",
             "payload": "sort: TableSort",
-            "description": "Asked for with the next sort, after a press on a head or a pick in a head's menu."
+            "description": "Asked for with the next sort, after a press on a head or a pick in a head's menu.",
+            "source": "brix"
           },
           {
             "name": "rowActivate",
             "payload": "row: T",
-            "description": "A press on a row's data cells, with that row; only when `rowActivatable` is set."
+            "description": "A press on a row's data cells, with that row; only when `rowActivatable` is set.",
+            "source": "brix"
           },
           {
             "name": "update:expandedKeys",
             "payload": "keys: (string | number)[]",
-            "description": "Asked for with the new keys, after a caret or Escape opens or closes a row's panel."
+            "description": "Asked for with the new keys, after a caret or Escape opens or closes a row's panel.",
+            "source": "brix"
           },
           {
             "name": "update:collapsedGroups",
             "payload": "keys: (string | number)[]",
-            "description": "Asked for with the new keys, after a group header is folded or unfolded."
+            "description": "Asked for with the new keys, after a group header is folded or unfolded.",
+            "source": "brix"
           },
           {
             "name": "update:selectedKeys",
             "payload": "keys: (string | number)[]",
-            "description": "Asked for with the new keys, after a row's box or the header box is pressed."
+            "description": "Asked for with the new keys, after a row's box or the header box is pressed.",
+            "source": "brix"
           }
         ],
         "slots": [
@@ -361,12 +369,14 @@
           {
             "name": "cycle",
             "payload": "key: string",
-            "description": "\"Advance this column\": carries the column's own `key`, never its `sortKey`."
+            "description": "\"Advance this column\": carries the column's own `key`, never its `sortKey`.",
+            "source": "brix"
           },
           {
             "name": "choose",
             "payload": "sort: TableSort",
-            "description": "The exact sort a menu entry picked, or `null` for \"clear sort\"."
+            "description": "The exact sort a menu entry picked, or `null` for \"clear sort\".",
+            "source": "brix"
           }
         ],
         "slots": [],

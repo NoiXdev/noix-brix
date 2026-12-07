@@ -125,27 +125,32 @@
           {
             "name": "filter",
             "payload": "key: string",
-            "description": "A chip was pressed: emitted with its key."
+            "description": "A chip was pressed: emitted with its key.",
+            "source": "brix"
           },
           {
             "name": "update:open",
             "payload": "value: boolean",
-            "description": ""
+            "description": "Whether the panel is open, as `v-model:open`.",
+            "source": "brix"
           },
           {
             "name": "open",
             "payload": "id: string",
-            "description": "A ROW was opened: emitted with the item's id. Not the panel's open state, see `update:open`."
+            "description": "A ROW was opened: emitted with the item's id. Not the panel's open state, see `update:open`.",
+            "source": "brix"
           },
           {
             "name": "read",
             "payload": "id: string",
-            "description": "A row was marked read, by opening it while unread or by its own button."
+            "description": "A row was marked read, by opening it while unread or by its own button.",
+            "source": "brix"
           },
           {
             "name": "read-all",
             "payload": "",
-            "description": "The mark-all button was pressed."
+            "description": "The mark-all button was pressed.",
+            "source": "brix"
           }
         ],
         "slots": [

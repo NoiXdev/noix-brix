@@ -71,7 +71,8 @@
           {
             "name": "update:modelValue",
             "payload": "value: string",
-            "description": "Called with the value of the option a person chose."
+            "description": "Called with the value of the option a person chose.",
+            "source": "brix"
           }
         ],
         "slots": [],

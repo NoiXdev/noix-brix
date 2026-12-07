@@ -89,7 +89,8 @@
           {
             "name": "update:modelValue",
             "payload": "value: string",
-            "description": "The chosen colour as `'#RRGGBB'`, or `''` when no colour is chosen."
+            "description": "The chosen colour as `'#RRGGBB'`, or `''` when no colour is chosen.",
+            "source": "brix"
           }
         ],
         "slots": [

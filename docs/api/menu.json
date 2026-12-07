@@ -71,12 +71,14 @@
           {
             "name": "update:modelValue",
             "payload": "payload: boolean",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           },
           {
             "name": "select",
             "payload": "event: Event",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           }
         ],
         "slots": [
@@ -331,32 +333,38 @@
           {
             "name": "closeAutoFocus",
             "payload": "event: Event",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           },
           {
             "name": "openAutoFocus",
             "payload": "event: Event",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           },
           {
             "name": "escapeKeyDown",
             "payload": "event: KeyboardEvent",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           },
           {
             "name": "pointerDownOutside",
             "payload": "event: PointerDownOutsideEvent",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           },
           {
             "name": "focusOutside",
             "payload": "event: FocusOutsideEvent",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           },
           {
             "name": "interactOutside",
             "payload": "event: PointerDownOutsideEvent | FocusOutsideEvent",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           }
         ],
         "slots": [
@@ -454,7 +462,8 @@
           {
             "name": "select",
             "payload": "event: Event",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           }
         ],
         "slots": [
@@ -543,7 +552,8 @@
           {
             "name": "update:modelValue",
             "payload": "payload: AcceptableValue",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           }
         ],
         "slots": [
@@ -613,7 +623,8 @@
           {
             "name": "select",
             "payload": "event: Event",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           }
         ],
         "slots": [
@@ -688,7 +699,8 @@
           {
             "name": "update:open",
             "payload": "payload: boolean",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           }
         ],
         "slots": [
@@ -762,7 +774,8 @@
           {
             "name": "update:open",
             "payload": "payload: boolean",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           }
         ],
         "slots": [
@@ -994,37 +1007,44 @@
           {
             "name": "closeAutoFocus",
             "payload": "event: Event",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           },
           {
             "name": "openAutoFocus",
             "payload": "event: Event",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           },
           {
             "name": "entryFocus",
             "payload": "event: Event",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           },
           {
             "name": "escapeKeyDown",
             "payload": "event: KeyboardEvent",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           },
           {
             "name": "pointerDownOutside",
             "payload": "event: PointerDownOutsideEvent",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           },
           {
             "name": "focusOutside",
             "payload": "event: FocusOutsideEvent",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           },
           {
             "name": "interactOutside",
             "payload": "event: PointerDownOutsideEvent | FocusOutsideEvent",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           }
         ],
         "slots": [

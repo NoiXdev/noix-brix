@@ -89,12 +89,14 @@
           {
             "name": "update:modelValue",
             "payload": "id: number | null",
-            "description": "The chosen option's id, or `null` when the field is cleared."
+            "description": "The chosen option's id, or `null` when the field is cleared.",
+            "source": "brix"
           },
           {
             "name": "search",
             "payload": "term: string",
-            "description": "The text typed, debounced by a quarter of a second."
+            "description": "The text typed, debounced by a quarter of a second.",
+            "source": "brix"
           }
         ],
         "slots": [

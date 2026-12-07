@@ -134,12 +134,14 @@
           {
             "name": "update:modelValue",
             "payload": "value: AcceptableValue",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           },
           {
             "name": "update:open",
             "payload": "value: boolean",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           }
         ],
         "slots": [
@@ -416,17 +418,20 @@
           {
             "name": "closeAutoFocus",
             "payload": "event: Event",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           },
           {
             "name": "escapeKeyDown",
             "payload": "event: KeyboardEvent",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           },
           {
             "name": "pointerDownOutside",
             "payload": "event: PointerDownOutsideEvent",
-            "description": ""
+            "description": "",
+            "source": "reka-ui"
           }
         ],
         "slots": [

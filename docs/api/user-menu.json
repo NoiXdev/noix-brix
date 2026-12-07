@@ -71,12 +71,14 @@
           {
             "name": "update:open",
             "payload": "open: boolean",
-            "description": "Called with what the menu asks for as it opens and closes. The menu keeps its own state."
+            "description": "Called with what the menu asks for as it opens and closes. The menu keeps its own state.",
+            "source": "brix"
           },
           {
             "name": "select",
             "payload": "id: string",
-            "description": "Called with the id of the row chosen, the leaving row's included."
+            "description": "Called with the id of the row chosen, the leaving row's included.",
+            "source": "brix"
           }
         ],
         "slots": [],

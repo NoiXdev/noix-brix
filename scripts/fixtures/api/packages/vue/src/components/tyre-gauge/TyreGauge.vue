@@ -11,8 +11,12 @@ const { bar = 3 } = defineProps<
     Pick<SelectRootProps, 'open' | 'defaultOpen'> &
         Pick<SelectContentProps, 'avoidCollisions'> & { bar?: number }
 >();
+
+/** Whether the pump is running. */
+const inflating = defineModel<boolean>('inflating', { default: false });
+const deflating = defineModel<boolean>('deflating', { default: false });
 </script>
 
 <template>
-    <span>{{ rounded(pressure(bar)) }}</span>
+    <span :data-inflating="inflating" :data-deflating="deflating">{{ rounded(pressure(bar)) }}</span>
 </template>

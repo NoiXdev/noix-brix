@@ -80,7 +80,8 @@
           {
             "name": "update:open",
             "payload": "value: boolean",
-            "description": "Called with what the user asked for, whether or not the dropdown is controlled."
+            "description": "Called with what the user asked for, whether or not the dropdown is controlled.",
+            "source": "brix"
           }
         ],
         "slots": [

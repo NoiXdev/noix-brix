@@ -53,7 +53,8 @@
           {
             "name": "update:modelValue",
             "payload": "value: boolean",
-            "description": "A press: the new state, always a plain boolean (a press on a half-ticked box is `true`)."
+            "description": "A press: the new state, always a plain boolean (a press on a half-ticked box is `true`).",
+            "source": "brix"
           }
         ],
         "slots": [

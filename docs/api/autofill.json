@@ -170,22 +170,26 @@
           {
             "name": "update:open",
             "payload": "value: boolean",
-            "description": "Every request to open or close: a pick, Cancel, the X, Escape and a press outside ask for `false`."
+            "description": "Every request to open or close: a pick, Cancel, the X, Escape and a press outside ask for `false`.",
+            "source": "brix"
           },
           {
             "name": "pick",
             "payload": "label: string",
-            "description": "A single dialog: the clicked entry's label. Followed by `update:open` with `false`."
+            "description": "A single dialog: the clicked entry's label. Followed by `update:open` with `false`.",
+            "source": "brix"
           },
           {
             "name": "confirm",
             "payload": "labels: string[]",
-            "description": "A multiple dialog: the ticked labels in the list's order. The caller closes it."
+            "description": "A multiple dialog: the ticked labels in the list's order. The caller closes it.",
+            "source": "brix"
           },
           {
             "name": "closeAutoFocus",
             "payload": "event: Event",
-            "description": "Forwarded from the Dialog: the caller returns the focus to the button it opened from."
+            "description": "Forwarded from the Dialog: the caller returns the focus to the button it opened from.",
+            "source": "brix"
           }
         ],
         "slots": [

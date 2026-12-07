@@ -35,12 +35,14 @@
           {
             "name": "dismiss",
             "payload": "",
-            "description": "The reader waved the notice away."
+            "description": "The reader waved the notice away.",
+            "source": "brix"
           },
           {
             "name": "reload",
             "payload": "",
-            "description": "The reader asked for the reload. Nothing has been reloaded."
+            "description": "The reader asked for the reload. Nothing has been reloaded.",
+            "source": "brix"
           }
         ],
         "slots": [

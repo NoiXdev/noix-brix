@@ -93,17 +93,20 @@
           {
             "name": "stay",
             "payload": "",
-            "description": "The reader chose to stay signed in."
+            "description": "The reader chose to stay signed in.",
+            "source": "brix"
           },
           {
             "name": "logout",
             "payload": "",
-            "description": "The reader chose to sign out now."
+            "description": "The reader chose to sign out now.",
+            "source": "brix"
           },
           {
             "name": "signIn",
             "payload": "",
-            "description": "The reader asked to sign in again after the session ended."
+            "description": "The reader asked to sign in again after the session ended.",
+            "source": "brix"
           }
         ],
         "slots": [],

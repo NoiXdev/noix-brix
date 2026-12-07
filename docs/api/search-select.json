@@ -125,17 +125,20 @@
           {
             "name": "update:modelValue",
             "payload": "value: string | number | null",
-            "description": "The chosen option's value, or `null` when the select is cleared."
+            "description": "The chosen option's value, or `null` when the select is cleared.",
+            "source": "brix"
           },
           {
             "name": "search",
             "payload": "term: string",
-            "description": "The text typed, debounced by a quarter of a second. Only emitted when `serverFilter` is set."
+            "description": "The text typed, debounced by a quarter of a second. Only emitted when `serverFilter` is set.",
+            "source": "brix"
           },
           {
             "name": "create",
             "payload": "term: string",
-            "description": "The term typed in the quick-create row's offer, trimmed, when that row is chosen."
+            "description": "The term typed in the quick-create row's offer, trimmed, when that row is chosen.",
+            "source": "brix"
           }
         ],
         "slots": [

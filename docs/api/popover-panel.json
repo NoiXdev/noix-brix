@@ -71,7 +71,8 @@
           {
             "name": "update:open",
             "payload": "value: boolean",
-            "description": ""
+            "description": "Whether the panel is open, as `v-model:open`.",
+            "source": "brix"
           }
         ],
         "slots": [

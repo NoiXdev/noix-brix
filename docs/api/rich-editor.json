@@ -44,7 +44,8 @@
           {
             "name": "update:modelValue",
             "payload": "html: string",
-            "description": "Called with the document as HTML after every edit."
+            "description": "Called with the document as HTML after every edit.",
+            "source": "brix"
           }
         ],
         "slots": [

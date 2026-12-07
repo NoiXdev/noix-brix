@@ -71,7 +71,8 @@
           {
             "name": "select",
             "payload": "value: string",
-            "description": "Called with the value of what was chosen: the primary's when the main part is pressed."
+            "description": "Called with the value of what was chosen: the primary's when the main part is pressed.",
+            "source": "brix"
           }
         ],
         "slots": [

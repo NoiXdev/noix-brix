@@ -89,7 +89,8 @@
           {
             "name": "update:modelValue",
             "payload": "value: PostalAddress | null",
-            "description": "The one report: the saved address, or `null` when nothing is left in any part."
+            "description": "The one report: the saved address, or `null` when nothing is left in any part.",
+            "source": "brix"
           }
         ],
         "slots": [

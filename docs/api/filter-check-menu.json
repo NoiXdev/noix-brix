@@ -152,7 +152,8 @@
           {
             "name": "update:modelValue",
             "payload": "values: string[]",
-            "description": "Called with the whole new selection after every press; `[]` is a valid selection."
+            "description": "Called with the whole new selection after every press; `[]` is a valid selection.",
+            "source": "brix"
           }
         ],
         "slots": [

@@ -83,7 +83,8 @@
           {
             "name": "update:modelValue",
             "payload": "value: string",
-            "description": "The document changed, by an edit or by a new `modelValue` being applied: its whole text."
+            "description": "The document changed, by an edit or by a new `modelValue` being applied: its whole text.",
+            "source": "brix"
           }
         ],
         "slots": [],

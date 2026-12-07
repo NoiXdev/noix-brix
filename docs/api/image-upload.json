@@ -152,22 +152,26 @@
           {
             "name": "error",
             "payload": "message: string",
-            "description": "Converting a PDF failed: the message to show."
+            "description": "Converting a PDF failed: the message to show.",
+            "source": "brix"
           },
           {
             "name": "select",
             "payload": "payload: { cropped: File; original: File; crops?: CropResult[] }",
-            "description": "A new picture was picked and cropped: the cropped file, the original (a PDF converted to an image) and, with `variants`, every named crop."
+            "description": "A new picture was picked and cropped: the cropped file, the original (a PDF converted to an image) and, with `variants`, every named crop.",
+            "source": "brix"
           },
           {
             "name": "recrop",
             "payload": "payload: { cropped: File; crops?: CropResult[] }",
-            "description": "The stored picture was cropped again: the cropped file and, with `variants`, every named crop."
+            "description": "The stored picture was cropped again: the cropped file and, with `variants`, every named crop.",
+            "source": "brix"
           },
           {
             "name": "remove",
             "payload": "",
-            "description": "The remove button was pressed."
+            "description": "The remove button was pressed.",
+            "source": "brix"
           }
         ],
         "slots": [],

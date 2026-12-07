@@ -98,17 +98,20 @@
           {
             "name": "update:open",
             "payload": "value: boolean",
-            "description": "Every request to open or close, with the state asked for: a dismissal asks for `false`."
+            "description": "Every request to open or close, with the state asked for: a dismissal asks for `false`.",
+            "source": "brix"
           },
           {
             "name": "closeAutoFocus",
             "payload": "event: Event",
-            "description": "Fires as the content goes away and the dialog is about to hand the focus back: to the element that held the focus as the dialog opened (a plain button that opened it gets it back), or, when that element has left the document, to the trigger of the menu whose row opened it. A caller that wants it elsewhere calls preventDefault() here and focuses its own element; no fallback is tried then."
+            "description": "Fires as the content goes away and the dialog is about to hand the focus back: to the element that held the focus as the dialog opened (a plain button that opened it gets it back), or, when that element has left the document, to the trigger of the menu whose row opened it. A caller that wants it elsewhere calls preventDefault() here and focuses its own element; no fallback is tried then.",
+            "source": "brix"
           },
           {
             "name": "openAutoFocus",
             "payload": "event: Event",
-            "description": "Fires once the content has mounted and the dialog is about to focus its first focusable element — the close X. A caller that wants the focus elsewhere (a destructive dialog putting it on the way out) calls preventDefault() here and focuses its own element."
+            "description": "Fires once the content has mounted and the dialog is about to focus its first focusable element — the close X. A caller that wants the focus elsewhere (a destructive dialog putting it on the way out) calls preventDefault() here and focuses its own element.",
+            "source": "brix"
           }
         ],
         "slots": [
@@ -207,17 +210,20 @@
           {
             "name": "update:open",
             "payload": "value: boolean",
-            "description": "Every request to open or close, with the state asked for: a dismissal asks for `false`."
+            "description": "Every request to open or close, with the state asked for: a dismissal asks for `false`.",
+            "source": "brix"
           },
           {
             "name": "closeAutoFocus",
             "payload": "event: Event",
-            "description": "Fires as the content goes away and the dialog is about to hand the focus back: to the element that held the focus as the dialog opened (a plain button that opened it gets it back), or, when that element has left the document, to the trigger of the menu whose row opened it. A caller that wants it elsewhere calls preventDefault() here and focuses its own element; no fallback is tried then."
+            "description": "Fires as the content goes away and the dialog is about to hand the focus back: to the element that held the focus as the dialog opened (a plain button that opened it gets it back), or, when that element has left the document, to the trigger of the menu whose row opened it. A caller that wants it elsewhere calls preventDefault() here and focuses its own element; no fallback is tried then.",
+            "source": "brix"
           },
           {
             "name": "openAutoFocus",
             "payload": "event: Event",
-            "description": "Fires once the content has mounted and the dialog is about to focus its first focusable element. A caller that wants the focus elsewhere (a destructive dialog putting it on the way out) calls preventDefault() here and focuses its own element."
+            "description": "Fires once the content has mounted and the dialog is about to focus its first focusable element. A caller that wants the focus elsewhere (a destructive dialog putting it on the way out) calls preventDefault() here and focuses its own element.",
+            "source": "brix"
           }
         ],
         "slots": [

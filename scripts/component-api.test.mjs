@@ -298,11 +298,17 @@ describe('componentApi, over the fixture tree', () => {
     it('names a v-model, an event with its payload and a slot with its slot props', () => {
         assert.deepEqual(vueBell.models, ['v-model']);
         assert.deepEqual(vueBell.events, [
-            { name: 'update:modelValue', payload: 'value: boolean', description: '' },
+            {
+                name: 'update:modelValue',
+                payload: 'value: boolean',
+                description: '',
+                source: 'brix',
+            },
             {
                 name: 'ring',
                 payload: 'count: number',
                 description: 'Rung once per press, with the count so far.',
+                source: 'brix',
             },
         ]);
         assert.deepEqual(vueBell.slots, [
@@ -312,6 +318,30 @@ describe('componentApi, over the fixture tree', () => {
                 description: 'What the bell shows beside its label.',
             },
         ]);
+    });
+
+    it("gives a defineModel event its model's comment, and none when the model has none", () => {
+        const gauge = api['tyre-gauge'].vue.components[0];
+        const event = (name) => gauge.events.find((e) => e.name === name);
+        assert.deepEqual(event('update:inflating'), {
+            name: 'update:inflating',
+            payload: 'value: boolean',
+            description: 'Whether the pump is running.',
+            source: 'brix',
+        });
+        assert.equal(event('update:deflating').description, '');
+        assert.equal(event('update:deflating').source, 'brix');
+    });
+
+    it("marks an event from an engine's emits type with its package and no wording", () => {
+        const valve = api['tyre-gauge'].vue.components[1];
+        assert.equal(valve.name, 'TyreValve');
+        assert.ok(valve.events.length > 0);
+        for (const event of valve.events) {
+            assert.equal(event.source, 'reka-ui', event.name);
+            assert.equal(event.description, '', event.name);
+        }
+        assert.ok(valve.events.some((e) => e.name === 'escapeKeyDown'));
     });
 
     it('gives a component with no props an empty list', () => {
@@ -384,6 +414,11 @@ describe('componentApi, over the fixture tree', () => {
         assert.ok(empty.includes('react bell-toggle BellToggle prop label'));
         assert.ok(!empty.some((line) => line.endsWith(' tone')));
         assert.ok(!empty.some((line) => line.endsWith(' asChild') || line.endsWith(' sideOffset')));
+        // A model event with its model's comment is described; one without is still counted.
+        assert.ok(!empty.includes('vue tyre-gauge TyreGauge event update:inflating'));
+        assert.ok(empty.includes('vue tyre-gauge TyreGauge event update:deflating'));
+        // An engine's event is not this package's to describe, so it is not missing.
+        assert.ok(!empty.some((line) => line.startsWith('vue tyre-gauge TyreValve event')));
     });
 });
 

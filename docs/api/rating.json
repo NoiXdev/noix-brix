@@ -89,7 +89,8 @@
           {
             "name": "update:modelValue",
             "payload": "value: number | null",
-            "description": "Called with the new rating, or `null` when it is cleared."
+            "description": "Called with the new rating, or `null` when it is cleared.",
+            "source": "brix"
           }
         ],
         "slots": [

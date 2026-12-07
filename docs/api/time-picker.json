@@ -107,7 +107,8 @@
           {
             "name": "update:modelValue",
             "payload": "value: string",
-            "description": "The time as `'HH:MM'`, or `''` when the field is cleared."
+            "description": "The time as `'HH:MM'`, or `''` when the field is cleared.",
+            "source": "brix"
           }
         ],
         "slots": [

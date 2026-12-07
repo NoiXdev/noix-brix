@@ -89,12 +89,14 @@
           {
             "name": "cancel",
             "payload": "",
-            "description": "Every way out without applying: Cancel, the close button, Escape and a press outside. The caller closes the dialog."
+            "description": "Every way out without applying: Cancel, the close button, Escape and a press outside. The caller closes the dialog.",
+            "source": "brix"
           },
           {
             "name": "apply",
             "payload": "file: File, crops?: CropResult[]",
-            "description": "`file` is the first variant's; `crops` is absent for a caller who passes no variants."
+            "description": "`file` is the first variant's; `crops` is absent for a caller who passes no variants.",
+            "source": "brix"
           }
         ],
         "slots": [

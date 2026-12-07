@@ -43,6 +43,10 @@ import { withoutComments } from './source-comments.mjs';
 // `source` names where a prop is declared: `brix`, or the engine package (`reka-ui`,
 // `radix-ui`). An engine's prop stays listed, by name and type, with an empty description: its
 // library's own wording is not this package's to print, and it is not counted as missing.
+// Every Vue event carries `source` too: `brix` for one the script declares in a `defineEmits`
+// type literal or through `defineModel`, else the package its `defineEmits<…Emits>()` type is
+// imported from (`reka-ui`), with an empty description that is not counted, as for a prop. An
+// `update:<model>` event that `defineModel` declares takes the model's comment as its own.
 // `exposed` is what a Vue component hands out through `defineExpose`, or the members of the
 // handle a React component's own `ref` prop is typed with.
 //
@@ -575,6 +579,10 @@ function vueScript(file) {
     const defaults = new Map();
     const events = new Map();
     const slots = new Map();
+    // `defineModel` declares a prop and its `update:` event at once; the event takes the model's
+    // comment. An emits type imported from a package names the engine whose events those are.
+    const models = new Map();
+    let emitsSource = 'brix';
     for (const block of blocks) {
         for (const call of calls(block.source, 'defineProps')) {
             for (const member of typeMembers(call.typeArguments?.[0], blocks)) {
@@ -612,7 +620,14 @@ function vueScript(file) {
                 }
             }
         }
+        for (const call of calls(block.source, 'defineModel')) {
+            const [first] = call.arguments;
+            const name = first && ts.isStringLiteralLike(first) ? first.text : 'modelValue';
+            models.set(name, leadingComment(topStatement(call)));
+        }
         for (const call of calls(block.source, 'defineEmits')) {
+            const engine = importedPackage(call.typeArguments?.[0], blocks);
+            if (engine !== undefined) emitsSource = engine;
             for (const member of typeMembers(call.typeArguments?.[0], blocks)) {
                 if (ts.isCallSignatureDeclaration(member)) {
                     const [first, ...rest] = member.parameters;
@@ -672,7 +687,38 @@ function vueScript(file) {
         docComment = standaloneDocblock(block.source);
         if (docComment !== null) break;
     }
-    return { props, defaults, events, slots, docComment, locals };
+    return { props, defaults, events, slots, models, emitsSource, docComment, locals };
+}
+
+/**
+ * The package a type reference is imported from, when it is a bare specifier (`reka-ui`), looked
+ * through intersections and parentheses; `undefined` for a local or relative type.
+ */
+function importedPackage(typeNode, blocks) {
+    if (typeNode === undefined) return undefined;
+    if (ts.isIntersectionTypeNode(typeNode)) {
+        for (const t of typeNode.types) {
+            const found = importedPackage(t, blocks);
+            if (found !== undefined) return found;
+        }
+        return undefined;
+    }
+    if (ts.isParenthesizedTypeNode(typeNode)) return importedPackage(typeNode.type, blocks);
+    if (!ts.isTypeReferenceNode(typeNode) || !ts.isIdentifier(typeNode.typeName)) return undefined;
+    const name = typeNode.typeName.text;
+    for (const { source } of blocks) {
+        for (const statement of source.statements) {
+            if (!ts.isImportDeclaration(statement)) continue;
+            const bindings = statement.importClause?.namedBindings;
+            if (!bindings || !ts.isNamedImports(bindings)) continue;
+            if (!bindings.elements.some((e) => e.name.text === name)) continue;
+            const specifier = statement.moduleSpecifier.text;
+            if (specifier.startsWith('.') || specifier.startsWith('/')) return undefined;
+            const parts = specifier.split('/');
+            return specifier.startsWith('@') ? `${parts[0]}/${parts[1]}` : parts[0];
+        }
+    }
+    return undefined;
 }
 
 const DECLARES_COMPONENT =
@@ -1148,10 +1194,22 @@ function vueComponent(meta, file, name, importPath) {
     const events = meta.events.map((event) => {
         const own = script.events.get(event.name);
         const signature = /^\([^,)]*(?:,\s*([\s\S]*))?\):\s*void$/.exec(event.signature);
+        const model = /^update:(.+)$/.exec(event.name)?.[1];
+        const modelled = own === undefined && model !== undefined && script.models.has(model);
+        // An event neither the script's own emits nor a model declares is its engine's.
+        const source = own !== undefined || modelled ? 'brix' : script.emitsSource;
         return {
             name: event.name,
             payload: oneLine(own?.payload ?? signature?.[1] ?? ''),
-            description: own?.comment ? fullText(own.comment) : (event.description ?? ''),
+            description:
+                source !== 'brix'
+                    ? ''
+                    : own?.comment
+                      ? fullText(own.comment)
+                      : modelled && script.models.get(model)
+                        ? fullText(script.models.get(model))
+                        : (event.description ?? ''),
+            source,
         };
     });
     const models = events

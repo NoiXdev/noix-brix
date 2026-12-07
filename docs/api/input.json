@@ -53,7 +53,8 @@
           {
             "name": "update:modelValue",
             "payload": "payload: string | number",
-            "description": "Called with the field's text after every change."
+            "description": "Called with the field's text after every change.",
+            "source": "brix"
           }
         ],
         "slots": [],

@@ -281,7 +281,8 @@
           {
             "name": "update:filterLevel",
             "payload": "value: string",
-            "description": "The filter the reader chose: a level key, or `''` for all levels."
+            "description": "The filter the reader chose: a level key, or `''` for all levels.",
+            "source": "brix"
           }
         ],
         "slots": [
@@ -406,17 +407,20 @@
           {
             "name": "update:modelValue",
             "payload": "html: string",
-            "description": "The body as HTML, on every edit."
+            "description": "The body as HTML, on every edit.",
+            "source": "brix"
           },
           {
             "name": "update:level",
             "payload": "key: string",
-            "description": "The level the writer chose, by key."
+            "description": "The level the writer chose, by key.",
+            "source": "brix"
           },
           {
             "name": "submit",
             "payload": "payload: { body: string; level: string | undefined }",
-            "description": "The writer pressed send: the body and the level that applies. Sent once until the body changes or `busy` falls back to false."
+            "description": "The writer pressed send: the body and the level that applies. Sent once until the body changes or `busy` falls back to false.",
+            "source": "brix"
           }
         ],
         "slots": [

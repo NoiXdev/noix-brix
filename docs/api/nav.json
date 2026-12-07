@@ -44,7 +44,8 @@
           {
             "name": "update:open",
             "payload": "boolean",
-            "description": "Asked for by a press on the trigger in the column; the group never sets `open` itself."
+            "description": "Asked for by a press on the trigger in the column; the group never sets `open` itself.",
+            "source": "brix"
           }
         ],
         "slots": [
@@ -212,12 +213,14 @@
           {
             "name": "update:open",
             "payload": "boolean",
-            "description": "Asked for when the drawer is dismissed (Escape, a press on the scrim)."
+            "description": "Asked for when the drawer is dismissed (Escape, a press on the scrim).",
+            "source": "brix"
           },
           {
             "name": "update:collapsed",
             "payload": "boolean",
-            "description": "Asked for through the `toggle` the `#top` slot is handed; nothing inside the column toggles the rail."
+            "description": "Asked for through the `toggle` the `#top` slot is handed; nothing inside the column toggles the rail.",
+            "source": "brix"
           }
         ],
         "slots": [

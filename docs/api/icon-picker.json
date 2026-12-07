@@ -116,7 +116,8 @@
           {
             "name": "update:modelValue",
             "payload": "value: string",
-            "description": "The chosen symbol, or `''` when no symbol is chosen."
+            "description": "The chosen symbol, or `''` when no symbol is chosen.",
+            "source": "brix"
           }
         ],
         "slots": [

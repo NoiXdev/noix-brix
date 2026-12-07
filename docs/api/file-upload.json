@@ -89,7 +89,8 @@
           {
             "name": "select",
             "payload": "file: File",
-            "description": "Handed on, one file at a time, for every file that fits `maxBytes`."
+            "description": "Handed on, one file at a time, for every file that fits `maxBytes`.",
+            "source": "brix"
           }
         ],
         "slots": [

@@ -134,12 +134,14 @@
           {
             "name": "update:open",
             "payload": "value: boolean",
-            "description": "Every request to open or close, with the state asked for: a dismissal asks for `false`."
+            "description": "Every request to open or close, with the state asked for: a dismissal asks for `false`.",
+            "source": "brix"
           },
           {
             "name": "confirm",
             "payload": "",
-            "description": "The reader pressed the confirming button. The dialog stays open until the caller closes it."
+            "description": "The reader pressed the confirming button. The dialog stays open until the caller closes it.",
+            "source": "brix"
           }
         ],
         "slots": [],

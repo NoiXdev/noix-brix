@@ -62,7 +62,8 @@
           {
             "name": "update:modelValue",
             "payload": "value: boolean",
-            "description": "Called with the new state after a press."
+            "description": "Called with the new state after a press.",
+            "source": "brix"
           }
         ],
         "slots": [],

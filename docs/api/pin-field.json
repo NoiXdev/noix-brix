@@ -98,12 +98,14 @@
           {
             "name": "update:modelValue",
             "payload": "value: string",
-            "description": "Called with the digits the boxes show after every edit, a paste or a deletion."
+            "description": "Called with the digits the boxes show after every edit, a paste or a deletion.",
+            "source": "brix"
           },
           {
             "name": "complete",
             "payload": "value: string",
-            "description": "A person finished a code by typing or pasting: called with the whole code. Never for a value set from outside."
+            "description": "A person finished a code by typing or pasting: called with the whole code. Never for a value set from outside.",
+            "source": "brix"
           }
         ],
         "slots": [],

@@ -89,12 +89,14 @@
           {
             "name": "update:page",
             "payload": "page: number",
-            "description": "The page a reader asked for; or, when there are entries, the inputs agree and the held page is out of range, the nearest page there is (never on mount)."
+            "description": "The page a reader asked for; or, when there are entries, the inputs agree and the held page is out of range, the nearest page there is (never on mount).",
+            "source": "brix"
           },
           {
             "name": "update:perPage",
             "payload": "choice: PerPageChoice",
-            "description": "The page size a reader chose. The list resets to page 1 itself; the pager never also emits `update:page`."
+            "description": "The page size a reader chose. The list resets to page 1 itself; the pager never also emits `update:page`.",
+            "source": "brix"
           }
         ],
         "slots": [
