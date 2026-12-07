@@ -29,7 +29,8 @@ import { splitMatches, type ResultRow, type ResultSection } from './results';
  *   so a refreshed answer that still holds the target keeps it selected. Rows that open the same
  *   thing are told apart by the position the selection held: the nearest one wins. When the
  *   target is gone it falls to the first row of the first section that has rows. A section with no
- *   rows draws no heading and is skipped by the selection. Arrow keys wrap.
+ *   rows draws no heading and is skipped by the selection. Arrow keys clamp: ArrowDown on the
+ *   last row and ArrowUp on the first stay put, as in `Combobox` and `SearchSelect`.
  * - **The match is highlighted from `query`, longest term first, in the label and in the
  *   secondary line.** The model matches on both and highlights only the label, so a row could match
  *   on something never shown as matching. The highlight is built from text segments rendered as
@@ -156,7 +157,7 @@ function move(step: 1 | -1): void {
     if (count === 0) {
         return;
     }
-    const next = (Math.max(currentIndex.value, 0) + step + count) % count;
+    const next = Math.min(Math.max(Math.max(currentIndex.value, 0) + step, 0), count - 1);
     select(next);
     const id = idAt(next);
     if (id !== undefined) {

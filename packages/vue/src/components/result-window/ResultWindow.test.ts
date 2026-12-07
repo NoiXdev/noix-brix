@@ -84,17 +84,19 @@ describe('ResultWindow', () => {
             expect(selectedRow()?.textContent).toContain('Frame ready');
         });
 
-        it('moves with the arrow keys, and wraps at both ends', async () => {
+        it('moves with the arrow keys, and clamps at both ends', async () => {
             await mountWindow();
 
+            await press('ArrowUp');
+            expect(selectedRow()?.textContent).toContain('Frame ready');
             await press('ArrowDown');
             expect(selectedRow()?.textContent).toContain('Wheel delivered');
             await press('ArrowDown');
             expect(selectedRow()?.textContent).toContain('Settings');
             await press('ArrowDown');
-            expect(selectedRow()?.textContent).toContain('Frame ready');
-            await press('ArrowUp');
             expect(selectedRow()?.textContent).toContain('Settings');
+            await press('ArrowUp');
+            expect(selectedRow()?.textContent).toContain('Wheel delivered');
         });
 
         it('names the selected row as the field’s active descendant', async () => {
@@ -158,12 +160,7 @@ describe('ResultWindow', () => {
 
             it('points the active descendant at the row that is highlighted, in every position', async () => {
                 await mountWindow({ sections: awkward });
-                for (const expected of [
-                    'Seven the person',
-                    'Spaced',
-                    'Seven the order',
-                    'Seven the person',
-                ]) {
+                for (const expected of ['Seven the person', 'Spaced', 'Seven the order']) {
                     const target = document.getElementById(
                         field().getAttribute('aria-activedescendant') ?? '',
                     );
