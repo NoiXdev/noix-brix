@@ -1763,8 +1763,8 @@ mode, a live countdown that stops under the pointer, and `ConfirmDialog` while i
 the approval did not see them: the dialog's frame was redrawn as the shipped dialog's (it had been
 an approximation with another radius, padding, width, edge and title colour), the "no bar" task at
 62% gained the percentage its own text said it kept, and the seventh toast, an error given its
-own duration, was added. The approved progress line in the dialog, its bar and its count, is
-unchanged. The seventh toast draws the countdown tone below, which the owner confirmed afterwards.
+own duration, was added. The owner confirmed that correction on 2026-12-07. The approved progress
+line in the dialog, its bar and its count, is unchanged. The seventh toast draws the countdown tone below, which the owner confirmed afterwards.
 
 Under `prefers-reduced-motion` the countdown bar is not drawn, so the record's countdown bars
 disappear for a reader who has it set. An indeterminate bar stands still and a measured bar is

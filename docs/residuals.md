@@ -131,7 +131,8 @@ source only, and **probed** that it was run outside the repository.
   host, as "stays until closed", and caps a finite one at `TOAST_CLOCK_MAX_MS`, 2^31-1 ms, the
   longest delay `setTimeout` takes (pinned, `toastClock.test.ts:37` and `:47`). Before, a host
   `duration` of `0` closed every success at once, and a value past the cap overflowed the timer
-  and closed it at once too. A ruling of the plan's controller, not of the owner. **Repair:**
+  and closed it at once too. A ruling of the plan's controller, confirmed by the owner on
+  2026-12-07. **Repair:**
   none planned; a caller that wants an instant close calls `toast.dismiss`.
 - **The queue can hold more than `TOAST_MAX`.** A push trims the queue to the limit, dropping
   the oldest entries that are not running tasks and never the one pushed
@@ -160,7 +161,8 @@ source only, and **probed** that it was run outside the repository.
   titled `words.error` when that is a string, else `words.loading`, with the message read from
   the rejection reason when there is one (pinned, `:401`). The returned promise is the work's own
   either way (`toast.ts:206-251`). The throw itself is reported nowhere, so a broken success
-  formatter shows as a success named by the loading words. A ruling of the plan's controller.
+  formatter shows as a success named by the loading words. A ruling of the plan's controller,
+  confirmed by the owner on 2026-12-07.
   **Repair:** pass the thrown value on (to the console, or a callback), a decision.
 - **A settled task's success has no message.** `task.success(title, link?, options?)` settles
   with `message: null` (`toast.ts:158-165`), so the record's "8 of 8 done" under a finished task
@@ -177,7 +179,7 @@ source only, and **probed** that it was run outside the repository.
   a user who moves to the progressbar; nothing announces how far a task has come. **Repair:** a
   reading with screen readers; a coarse announcement (every quarter, say) if one is wanted.
 
-**Rulings that wait for the owner.**
+**Rulings the owner confirmed on 2026-12-07.**
 
 - **The countdown takes its toast's tone, which departs from the plan.** The plan named
   `--success` as the ink of every countdown; an error given a duration would then drain a green
@@ -191,8 +193,7 @@ source only, and **probed** that it was run outside the repository.
   moved it to core under the rule that a framework-free helper both packages need lives there, so
   `TOAST_CLOCK_MAX_MS`, `ToastHoldCause`, `toastClockLength`, `ToastClock` and `startToastClock`
   are public names of `@noix-dev/brix-core`. The three runtime names are pinned
-  (`packages/core/src/exports.test.ts:39`); the two types are held by nothing. **Repair:** none
-  unless the owner wants core's surface smaller; moving them back makes two copies.
+  (`packages/core/src/exports.test.ts:39`); the two types are held by nothing. **Repair:** none.
 
 **What no case or reading covers.**
 
