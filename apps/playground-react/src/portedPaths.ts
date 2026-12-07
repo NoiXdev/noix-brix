@@ -14,6 +14,7 @@ export interface PortedPage {
 }
 
 export const portedPages: readonly PortedPage[] = [
+    { path: '/address-field', family: 'address-field' },
     { path: '/appearance', family: 'appearance-picker' },
     { path: '/autofill', family: 'autofill' },
     { path: '/badge', family: 'badge' },

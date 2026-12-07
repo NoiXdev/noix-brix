@@ -277,6 +277,15 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   the list and the buttons, `headerAction` sits beside the hint, `extra` between the search and the
   list, and `entry` is a render function of `{ label, value }` drawn beside each ticked entry.
   `onCloseAutoFocus` is handed to the dialog. Attributes and `className` land on its panel.
+- `AddressField`: a postal address read as lines in a summary box, with one button that opens its
+  five parts in a dialog. `value` is a `PostalAddress` or `null`, with `defaultValue` and
+  `onValueChange`; a parent that hands in `undefined` after a value has cleared it. Save reports one
+  address, every part trimmed, or `null` when nothing is left, and reports nothing when the address
+  came out as it went in. Cancel, Escape and a press outside discard the draft. `summary` is the
+  address as you rendered it and wins until a person saves. `error` and `fieldErrors` (keyed by
+  part) show beside the inputs, and under the field while the dialog is shut. `label`, `labels`
+  (member by member) and `disabled` shape it, and `editIcon` draws your own glyph. Attributes and
+  `className` land on the outer element.
 - `RecordAvatar`: the square that opens a record's page, with its picture or its initials on a
   gradient of the theme's two accents. `src` of null or empty means no picture, `alt` names the
   picture, and `shape="round"` draws the circle for a person's account.

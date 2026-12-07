@@ -8,6 +8,7 @@ import * as barrel from './index';
 describe('the root barrel', () => {
     it('exports exactly the helpers, the labels, the toasts and the ported families at this point', () => {
         expect(Object.keys(barrel).sort()).toEqual([
+            'AddressField',
             'AppearancePicker',
             'AutoFillDialog',
             'Badge',
