@@ -1,7 +1,9 @@
 /**
- * The attribute a toast host puts on its viewport so a dialog can tell "pressed inside a
- * toast" from "pressed outside the dialog". Imported by the toast family: do not retype the
- * string.
+ * The attribute a toast host puts on its viewport, `data-toast-host`, so that a press inside a
+ * toast does not dismiss an open dialog.
+ *
+ * It lets a dialog tell "pressed inside a toast" from "pressed outside the dialog". Imported by
+ * the toast family: do not retype the string.
  *
  * Why it exists: a toast sits outside the dialog's DOM, so reaching for its close button or
  * link while a dialog is open is, to reka, an outside interaction, and would dismiss the dialog

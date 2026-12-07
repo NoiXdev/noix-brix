@@ -9,6 +9,10 @@ export function textLength(text: string): number {
     return [...text].length;
 }
 
+/**
+ * Where a count stands against a limit: `none` without a limit, `ok` under it, `reached` at it
+ * and `over` past it.
+ */
 export function textLimitState(count: number, limit: number | null): TextLimitState {
     if (limit === null) {
         return 'none';

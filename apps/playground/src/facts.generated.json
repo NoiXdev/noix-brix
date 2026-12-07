@@ -36,7 +36,7 @@
     "deps": ["class-variance-authority"],
     "files": 3,
     "fixed": 20,
-    "lines": 198,
+    "lines": 202,
     "roles": 10,
     "source": "brix",
     "tests": 1
@@ -56,7 +56,7 @@
     "deps": ["class-variance-authority", "reka-ui"],
     "files": 3,
     "fixed": 0,
-    "lines": 435,
+    "lines": 440,
     "roles": 35,
     "source": "brix",
     "tests": 1
@@ -66,7 +66,7 @@
     "deps": ["class-variance-authority"],
     "files": 9,
     "fixed": 0,
-    "lines": 339,
+    "lines": 342,
     "roles": 5,
     "source": "brix",
     "tests": 1
@@ -170,7 +170,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 15,
     "fixed": 0,
-    "lines": 3971,
+    "lines": 3980,
     "roles": 38,
     "source": "brix",
     "tests": 7
@@ -182,7 +182,7 @@
     "deps": ["@internationalized/date", "@noix-dev/brix-core", "@vueuse/core", "reka-ui"],
     "files": 12,
     "fixed": 1,
-    "lines": 2632,
+    "lines": 2637,
     "roles": 60,
     "source": "brix",
     "tests": 5
@@ -214,7 +214,7 @@
     "deps": ["@noix-dev/brix-core", "reka-ui"],
     "files": 7,
     "fixed": 1,
-    "lines": 2439,
+    "lines": 2443,
     "roles": 6,
     "source": "brix",
     "tests": 1
@@ -572,7 +572,7 @@
     "deps": ["@noix-dev/brix-core", "@vueuse/core"],
     "files": 9,
     "fixed": 0,
-    "lines": 825,
+    "lines": 829,
     "roles": 22,
     "source": "brix",
     "tests": 4

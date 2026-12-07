@@ -28,7 +28,7 @@ export interface CommentLevel {
 }
 
 /**
- * The narrowest level: the lowest `reach`, and **on a tie the earliest declared**.
+ * The narrowest level: the lowest `reach`, and on a tie the earliest declared.
  *
  * The tie-break is declaration order rather than key or label, because ordering by either would
  * make renaming a level move a composer's default — a change of wording that silently changes
@@ -59,11 +59,11 @@ export function levelByKey(
 }
 
 /**
- * The tone a level's marker draws. A declared `tone` wins. Otherwise it follows **position in
- * reach order**: the narrowest is `purple`, the widest is `green`, everything between is `blue`,
+ * The tone a level's marker draws. A declared `tone` wins. Otherwise it follows position in
+ * reach order: the narrowest is `purple`, the widest is `green`, everything between is `blue`,
  * and a single level is `purple` — it is the narrowest, and nothing is wider than it.
  *
- * It is deliberately **not** derived from `external`. The warning is what `external` drives; a
+ * It is deliberately not derived from `external`. The warning is what `external` drives; a
  * colour is not a warning, and a consumer whose widest level stays inside the house still wants
  * its widest level to look like the end of the row. Where the two disagree, `tone` is the
  * consumer's override.
@@ -85,7 +85,7 @@ export function levelTone(levels: readonly CommentLevel[], level: CommentLevel):
 }
 
 /**
- * A tone's **text** utilities, so an edge can draw the same ink as the badge beside it with
+ * A tone's text utilities, so an edge can draw the same ink as the badge beside it with
  * `bg-current` instead of restating a colour.
  *
  * It reads `badge/index.ts`'s shipped map rather than holding a second copy: a tone added there

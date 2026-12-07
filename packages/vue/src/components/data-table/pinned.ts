@@ -25,7 +25,12 @@
 // the cells around them, not above the table, so a pinned cell is not a safe host for either —
 // and a consumer who draws a menu in place inside the cell owns its z-index.
 
-/** The position and the opaque fill; without the fill, scrolled cells show through the cell. */
+/**
+ * The classes that pin a table cell to the table's right edge while wide columns scroll
+ * sideways: a sticky position and an opaque card fill.
+ *
+ * Without the fill, scrolled cells show through the cell.
+ */
 export const PINNED_CELL = 'sticky right-0 bg-card';
 
 /**
@@ -35,16 +40,20 @@ export const PINNED_CELL = 'sticky right-0 bg-card';
 export const PINNED_CELL_WASH = 'bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]';
 
 /**
- * A pinned BODY cell's fill while its row is hovered: the same mix, so the pinned cell takes the
- * row's hover wash instead of staying card-coloured beside it. Selects `tr:hover > cell`.
+ * The class a pinned body cell adds so that it takes its row's hover wash instead of staying
+ * card-coloured beside it.
+ *
+ * It is the same mix as `PINNED_CELL_WASH`, and it selects `tr:hover > cell`, so the cell must be
+ * a direct child of its row.
  */
 export const PINNED_CELL_HOVER_WASH =
     '[tr:hover>&]:bg-[color-mix(in_oklab,var(--muted)_50%,var(--card))]';
 
 /**
- * A pinned BODY cell's fill while its row is chosen: the same mix again, so the pinned cell takes
- * the chosen row's wash instead of staying card-coloured beside it. Selects
- * `tr[data-state=selected] > cell`, which is the state `DataTable` writes on a chosen row and
+ * The class a pinned body cell adds in a table whose rows can be chosen, so that it takes a chosen
+ * row's wash instead of staying card-coloured beside it.
+ *
+ * It is the same mix again, and it selects `tr[data-state=selected] > cell`, which is the state `DataTable` writes on a chosen row and
  * answers with `bg-muted/50`: the half wash rather than `TableRow`'s full `bg-muted`, because
  * `--muted-foreground` on full `--muted` reads 4.34 in kingfisher light, under 4.5.
  */

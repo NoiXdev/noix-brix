@@ -9,7 +9,13 @@ import { readonly, shallowRef, type Ref } from 'vue';
 const items = shallowRef<readonly ToastItem[]>([]);
 let subscribed = false;
 
-/** The live toasts, newest first, at most `TOAST_MAX`. */
+/**
+ * The queued toasts, newest first, as a read-only ref that follows the shared toast queue, for an
+ * application that draws or counts them itself.
+ *
+ * A push trims the queue to three entries, keeping every running task, so running tasks can hold
+ * it above three.
+ */
 export function useToasts(): Readonly<Ref<readonly ToastItem[]>> {
     if (!subscribed) {
         subscribed = true;

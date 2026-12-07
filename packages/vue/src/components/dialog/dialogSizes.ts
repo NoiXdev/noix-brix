@@ -24,6 +24,7 @@
  */
 export type DialogSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
 
+/** The width class each `size` step of a dialog draws, from `sm` to `full`. */
 export const DIALOG_SIZES = {
     sm: 'max-w-sm',
     md: 'max-w-md',
@@ -32,4 +33,5 @@ export const DIALOG_SIZES = {
     full: 'max-w-[calc(100vw-2rem)]',
 } as const satisfies Record<DialogSize, string>;
 
+/** The `size` step a dialog takes when none is given, `lg`. */
 export const DEFAULT_DIALOG_SIZE: DialogSize = 'lg';

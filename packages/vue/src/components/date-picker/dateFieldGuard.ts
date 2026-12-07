@@ -45,7 +45,12 @@ function byDocumentOrder(a: HTMLElement | null, b: HTMLElement | null): number {
     return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
 }
 
-/** Provides the guard to the date fields below the calling component; call in setup. */
+/**
+ * Gives every date field below the calling component a guard and returns it, so that a form can
+ * call `ensureValid()` before it saves and keep a rejected typed date from being posted.
+ *
+ * Call it in setup.
+ */
 export function provideDateFieldGuard(): DateFieldGuard {
     const entries = new Set<DateFieldEntry>();
 

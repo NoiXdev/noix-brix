@@ -18,6 +18,11 @@ export { default as Button } from './Button.vue';
 // colour drawn on it measures 1.00 against the button's own `bg-primary` fill, `--ring` being
 // the same value as `--primary` in five of the six theme/mode pairs. That border was the
 // whole indication here, with a `ring-ring/50` halo at 1.79-3.92 behind it.
+/**
+ * The class recipe of `Button`: call it with a `variant` (default, outline, secondary, ghost,
+ * destructive, link or brand) and a `size` (default, xs, sm, lg, xl or one of the four icon
+ * sizes), both `default` when left out, to give another element a button's look.
+ */
 export const buttonVariants = cva(
     'focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
     {

@@ -11,6 +11,9 @@ export { default as CardHeader } from './CardHeader.vue';
 export { default as CardTitle } from './CardTitle.vue';
 
 /**
+ * The class recipe of a card title's type size: call it with a `size`, either `auto`, the default,
+ * which follows the card's own size, or one of xs, sm, base, lg, xl, 2xl and 3xl.
+ *
  * The title's type size, and the one place in the card set where a caller can take the
  * decision away from the card.
  *

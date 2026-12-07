@@ -1,8 +1,9 @@
 /**
- * Whether a click on a body row should activate the row (open it, expand it): true for a
- * click on the plain cells, false for one on a genuine control, anywhere in the trailing
- * actions cell or anywhere in a row's selection cell, which keep their own click. Called from
- * the row's own click handler with the event it received.
+ * Whether a click on a body row should activate the row (open it, expand it): true for a click on
+ * the plain cells, false for one on a genuine control, in the trailing actions cell or the
+ * selection cell, or while a text selection reaches into the row.
+ *
+ * Called from the row's own click handler with the event it received.
  *
  * WHAT IT EXCLUDES, by what the click's target sits inside: `a`, `button`, `input`, `select`,
  * `textarea`, `label`, `[role="menuitem"]`, and any element carrying the attribute

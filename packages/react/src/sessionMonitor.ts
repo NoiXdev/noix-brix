@@ -80,7 +80,12 @@ export interface SessionMonitor {
     stop(): void;
 }
 
-/** 7_182_000 → '1:59:42', 254_000 → '4:14'. Rounds up, so '0:00' means zero. */
+/**
+ * Formats a remaining time in milliseconds as `h:mm:ss`, or as `m:ss` under an hour, rounding up
+ * to the whole second so that `0:00` means nothing is left.
+ *
+ * 7_182_000 → '1:59:42', 254_000 → '4:14'.
+ */
 export function formatRemaining(ms: number): string {
     const total = Math.max(0, Math.ceil(ms / 1_000));
     const hours = Math.floor(total / 3_600);

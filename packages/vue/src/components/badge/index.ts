@@ -96,6 +96,10 @@ export const toneClasses = {
 /** The tones a badge or a chip can carry. */
 export type Tone = keyof typeof toneClasses;
 
+/**
+ * The class recipe of `Badge`: call it with a `tone`, one of the keys of `toneClasses` and
+ * `neutral` when left out, to give another element a badge's look.
+ */
 export const badgeVariants = cva(
     'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10.5px] font-bold whitespace-nowrap',
     {
