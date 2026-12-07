@@ -70,7 +70,7 @@ export { FilterCheckMenu } from './components/filter-check-menu';
 export type { FilterCheckOption } from './components/filter-check-menu';
 export { NotificationList } from './components/notification-list';
 export type { Notification, NotificationFilter } from './components/notification-list';
-export { AutoFillDialog } from './components/autofill';
+export { AutoFillDialog, type AutoFillDialogHandle } from './components/autofill';
 export { AddressField } from './components/address-field';
 export {
     Select,

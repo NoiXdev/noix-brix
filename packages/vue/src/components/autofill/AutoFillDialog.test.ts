@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AutoFillDialog from './AutoFillDialog.vue';
+import type { AutoFillDialogHandle } from '.';
 
 const ENTRIES = [
     { value: '1', label: 'Patience' },
@@ -306,9 +307,7 @@ describe('AutoFillDialog', () => {
 
         await click(entry('1'));
         await click(entry('2'));
-        (wrapper.vm as unknown as { setTicked: (labels: string[]) => void }).setTicked([
-            'Curiosity',
-        ]);
+        (wrapper.vm as unknown as AutoFillDialogHandle).setTicked(['Curiosity']);
         await flushPromises();
         expect(byId('autofill-confirm')?.textContent?.trim()).toBe('Take over 1');
         await click(byId('autofill-confirm'));

@@ -9,7 +9,10 @@ import { Dialog } from '../dialog';
 import type { DialogProps } from '../dialog/Dialog';
 import { Input } from '../input';
 
-/** What the caller reaches through `ref`: the Vue family's `defineExpose({ setTicked })`. */
+/**
+ * What the caller reaches through `ref`: the Vue family's `defineExpose({ setTicked })`, which
+ * types it with an `AutoFillDialogHandle` of the same name and members.
+ */
 export interface AutoFillDialogHandle {
     /** Ticks exactly these labels (trimmed, case-insensitive): a retry narrowed to what failed. */
     setTicked: (labels: string[]) => void;

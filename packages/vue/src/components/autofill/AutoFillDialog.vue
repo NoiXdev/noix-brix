@@ -5,6 +5,7 @@ import { Button } from '../button';
 import { Checkbox } from '../checkbox';
 import { Dialog } from '../dialog';
 import { Input } from '../input';
+import type { AutoFillDialogHandle } from './handle';
 
 /**
  * The one dialog behind every "take over" button: a searchable list of entries the person
@@ -138,7 +139,8 @@ function setTicked(labels: string[]): void {
     const wanted = new Set(labels.map(normalize));
     ticked.value = props.entries.filter((e) => wanted.has(normalize(e.label))).map((e) => e.value);
 }
-defineExpose({ setTicked });
+// Typed by `AutoFillDialogHandle`, which the React port restates, so the two cannot drift.
+defineExpose<AutoFillDialogHandle>({ setTicked });
 
 watch(
     () => props.open,

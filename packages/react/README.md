@@ -275,8 +275,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   the caller closes the dialog, so a refusal in `error` can keep it open. `disabledLabels` (trimmed,
   case-insensitive) show as taken, `limitLeft` caps the ticks, `busy` locks the buttons and refuses
   Escape, a press outside and the X, and `confirmDisabled` is the caller's own reason to wait.
-  Opening empties the search and the ticks. `ref` reaches `setTicked(labels)`; the handle's type
-  is not exported by name, so type the ref as `{ setTicked(labels: string[]): void }`.
+  Opening empties the search and the ticks. `ref` reaches `setTicked(labels)`; type it with the exported
+  `AutoFillDialogHandle`, which the Vue package exports under the same name.
   `children` replace the list and the buttons, `headerAction` sits beside the hint, `extra`
   between the search and the list, and `entry` is a render function of `{ label, value }` drawn
   beside each ticked entry.

@@ -24,9 +24,9 @@
   "autofill": {
     "composes": {},
     "deps": [],
-    "files": 3,
+    "files": 4,
     "fixed": 0,
-    "lines": 778,
+    "lines": 785,
     "roles": 7,
     "source": "brix",
     "tests": 1
