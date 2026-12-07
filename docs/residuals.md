@@ -1344,15 +1344,16 @@ something still to decide or to do. **Probed** means what it means in the subsec
   `./components/data-table`, so no consumer import changed. `pinned.ts` stays in each package
   because it holds class strings, which do not leave a component package, so it is still the one
   module of the six that exists twice.
-- **Two rows whose keys differ only in type share one DOM id, in both packages.** The expanded
-  panel's id is `data-table-panel-` followed by the key as a string
-  (`packages/react/src/components/data-table/DataTable.tsx:277`,
-  `packages/vue/src/components/data-table/DataTable.vue:187`), so rows keyed `1` and `'1'` get the
-  same id and each caret's `aria-controls` names both panels; the per-row test ids
-  (`data-table-expand-1`) repeat the same way, and so does the id across two tables on one page
-  whose rows share a key. The React table draws such rows as two rows on purpose and its suite pins
-  that, so the shared id is what is left. **Repair:** an id scoped to the table or tagged with the
-  key's type, in both packages; it changes what a consumer's test can select, so the owner decides.
+- **The data table's per-row test ids repeat across key types and tables, in both packages.** The
+  expanded panels have ids of their own: `rowPanelId`
+  (`packages/core/src/dataTable/panelId.ts`) builds each from the table instance's own id, a tag
+  for a number key or a string key, and the escaped key, so rows keyed `1` and `'1'`, and two
+  tables on one page, no longer share one. The caret's `data-testid` (`data-table-expand-1`) is
+  built from the key as a string and still repeats the same way. Vue's `useId` counts per application, so two separately mounted Vue applications on one page
+  still share panel ids unless each sets `app.config.idPrefix`. The React
+  table draws such rows as two rows on purpose and its suite pins that. **Repair:** a test id
+  scoped to the table or tagged with the key's type; it changes what a consumer's test can select,
+  so the owner decides.
 - **A press that ends a text selection does not activate a row, in both packages.**
   `isRowActivationTarget` (`packages/core/src/dataTable/rowActivation.ts`) is false while the
   document holds a selection that is not collapsed and reaches into the row, so selecting text in

@@ -37,6 +37,7 @@ describe('package exports', () => {
         expect(typeof barrel.withRowSelected).toBe('function');
         expect(typeof barrel.withPageSelected).toBe('function');
         expect(typeof barrel.nextSort).toBe('function');
+        expect(typeof barrel.rowPanelId).toBe('function');
     });
 
     it('offers the focus-return hand-over from the barrel', async () => {

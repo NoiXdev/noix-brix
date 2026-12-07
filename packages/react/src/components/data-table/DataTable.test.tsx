@@ -1150,6 +1150,42 @@ describe('DataTable', () => {
             );
         });
 
+        it("gives rows keyed 1 and '1' panels of their own, each named by its own caret", () => {
+            const mixed = [rows[0]!, { ...rows[1]!, id: '1' as unknown as number }];
+            const view = mountTable({ withExpanded: true, rows: mixed, expandedKeys: [1, '1'] });
+
+            const panels = all(view, '[data-testid="data-table-expanded"]');
+            const carets = all(view, '[data-testid^="data-table-expand-"]');
+            expect(panels).toHaveLength(2);
+            expect(carets).toHaveLength(2);
+            const ids = panels.map((panel) => panel.getAttribute('id'));
+            expect(ids[0]).not.toBe(ids[1]);
+            expect(carets.map((caret) => caret.getAttribute('aria-controls'))).toEqual(ids);
+            for (const id of ids) expect(all(view, `[id="${id}"]`)).toHaveLength(1);
+        });
+
+        it('names a panel by a caret id with no whitespace when the key holds a space and a colon', () => {
+            const odd = [{ ...rows[0]!, id: 'a b:c' as unknown as number }];
+            const view = mountTable({ withExpanded: true, rows: odd, expandedKeys: ['a b:c'] });
+
+            const controls = get(view, '[data-testid^="data-table-expand-"]').getAttribute(
+                'aria-controls',
+            )!;
+            expect(controls).not.toMatch(/\s/);
+            expect(get(view, '[data-testid="data-table-expanded"]').getAttribute('id')).toBe(
+                controls,
+            );
+        });
+
+        it('gives a row keyed 1 a different panel id in each of two tables', () => {
+            const first = mountTable({ withExpanded: true, expandedKeys: [1] });
+            const second = mountTable({ withExpanded: true, expandedKeys: [1] });
+
+            expect(get(first, '[data-testid="data-table-expanded"]').getAttribute('id')).not.toBe(
+                get(second, '[data-testid="data-table-expanded"]').getAttribute('id'),
+            );
+        });
+
         // jsdom turns no key press into a click, so a keyboard claim cannot be driven here; what
         // makes the caret keyboard-activable in a browser is that it is a real, typed button.
         it('draws the caret as a real button, which is what lets the keyboard reach it', () => {

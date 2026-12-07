@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef } from 'react';
+import { Fragment, useCallback, useEffect, useId, useRef } from 'react';
 import type { ComponentProps, KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
@@ -19,6 +19,7 @@ import {
     headSelection,
     isRowActivationTarget,
     nextSort,
+    rowPanelId,
     withPageSelected,
     withRowSelected,
     type DataTableColumn,
@@ -276,6 +277,8 @@ export function DataTable<T>({
     ...rest
 }: DataTableProps<T>) {
     const labels = useUiLabels();
+    // One scope per table instance, so the same key in two tables does not share a panel id.
+    const tableScope = useId();
     const rootEl = useRef<HTMLDivElement | null>(null);
     const setRoot = useCallback(
         (node: HTMLDivElement | null) => {
@@ -300,7 +303,7 @@ export function DataTable<T>({
 
     // Stable per row, so the caret can point at the panel it opens.
     function panelId(row: T): string {
-        return `data-table-panel-${String(rowKey(row))}`;
+        return rowPanelId(tableScope, rowKey(row));
     }
 
     function toggleRow(row: T): void {

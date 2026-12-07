@@ -879,6 +879,65 @@ describe('DataTable', () => {
             );
         });
 
+        it("gives rows keyed 1 and '1' panels of their own, each named by its own caret", () => {
+            const mixed = [rows[0]!, { ...rows[1]!, id: '1' as unknown as number }];
+            const wrapper = mountTable({
+                withExpanded: true,
+                rows: mixed,
+                expandedKeys: [1, '1'],
+            });
+
+            const panels = wrapper.findAll('[data-testid="data-table-expanded"]');
+            const carets = wrapper.findAll('[data-testid^="data-table-expand-"]');
+            expect(panels).toHaveLength(2);
+            expect(carets).toHaveLength(2);
+            const ids = panels.map((panel) => panel.attributes('id'));
+            expect(ids[0]).not.toBe(ids[1]);
+            expect(carets.map((caret) => caret.attributes('aria-controls'))).toEqual(ids);
+            for (const id of ids)
+                expect(wrapper.element.ownerDocument.querySelectorAll(`[id="${id}"]`)).toHaveLength(
+                    1,
+                );
+        });
+
+        it('names a panel by a caret id with no whitespace when the key holds a space and a colon', () => {
+            const odd = [{ ...rows[0]!, id: 'a b:c' as unknown as number }];
+            const wrapper = mountTable({ withExpanded: true, rows: odd, expandedKeys: ['a b:c'] });
+
+            const controls = wrapper
+                .get('[data-testid^="data-table-expand-"]')
+                .attributes('aria-controls')!;
+            expect(controls).not.toMatch(/\s/);
+            expect(wrapper.get('[data-testid="data-table-expanded"]').attributes('id')).toBe(
+                controls,
+            );
+        });
+
+        it('gives a row keyed 1 a different panel id in each of two tables on one page', () => {
+            const table = () =>
+                h(
+                    DataTable as Component,
+                    {
+                        columns,
+                        rows,
+                        rowKey: (row: Row) => row.id,
+                        visibleKeys: ['name', 'city'],
+                        sort: null,
+                        expandedKeys: [1],
+                    },
+                    { expanded: () => h('div', { 'data-testid': 'data-table-expanded-probe' }) },
+                );
+            const Host = defineComponent({ render: () => h('div', [table(), table()]) });
+            const wrapper = mount(Host, { attachTo: document.body });
+            mounted.push(wrapper as never);
+
+            const ids = wrapper
+                .findAll('[data-testid="data-table-expanded"]')
+                .map((panel) => panel.attributes('id'));
+            expect(ids).toHaveLength(2);
+            expect(ids[0]).not.toBe(ids[1]);
+        });
+
         // jsdom turns no key press into a click, so a keyboard claim cannot be driven here; what
         // makes the caret keyboard-activable in a browser is that it is a real, typed button.
         it('draws the caret as a real button, which is what lets the keyboard reach it', async () => {

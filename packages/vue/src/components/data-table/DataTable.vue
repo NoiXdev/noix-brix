@@ -1,6 +1,6 @@
 <script setup lang="ts" generic="T">
 import { useUiLabels } from '../../labels';
-import { computed, type FunctionalComponent, h } from 'vue';
+import { computed, type FunctionalComponent, h, useId } from 'vue';
 import { cn } from '../../lib/cn';
 import { Checkbox } from '../checkbox';
 import {
@@ -19,6 +19,7 @@ import {
     headSelection,
     isRowActivationTarget,
     nextSort,
+    rowPanelId,
     withPageSelected,
     withRowSelected,
     type DataTableColumn,
@@ -228,9 +229,14 @@ function isExpanded(row: T): boolean {
     return expanded.value.has(props.rowKey(row));
 }
 
+// One scope per table instance, so the same key in two tables does not share a panel id. Vue
+// counts these per application: two separately mounted applications on one page need an
+// `app.config.idPrefix` each, or their scopes are equal.
+const tableScope = useId();
+
 // Stable per row, so the caret can point at the panel it opens.
 function panelId(row: T): string {
-    return `data-table-panel-${String(props.rowKey(row))}`;
+    return rowPanelId(tableScope, props.rowKey(row));
 }
 
 function toggleRow(row: T): void {
