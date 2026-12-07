@@ -567,4 +567,63 @@ describe('ConfirmDialog', () => {
             expect(onConfirm).toHaveBeenCalledTimes(1);
         });
     });
+
+    describe('progress while busy', () => {
+        const bar = () => document.querySelector<HTMLElement>('[data-slot="confirm-progress"]');
+        const label = () => byTestId('confirm-progress-label');
+
+        it('draws no line when the dialog is not busy', async () => {
+            await open({ progress: 0.5, progressLabel: '19 of 38' });
+            expect(bar()).toBeNull();
+        });
+
+        it('draws no line when busy without a progress', async () => {
+            await open({ busy: true, progressLabel: '19 of 38' });
+            expect(bar()).toBeNull();
+        });
+
+        it('draws an indeterminate bar for null and for NaN, with no value', async () => {
+            for (const progress of [null, Number.NaN]) {
+                cleanup();
+                await open({ busy: true, progress });
+                expect(bar()?.getAttribute('role')).toBe('progressbar');
+                expect(bar()?.hasAttribute('aria-valuenow')).toBe(false);
+                expect(bar()?.innerHTML).toContain('animate-table-progress');
+                expect(bar()?.innerHTML).toContain('motion-reduce:animate-none');
+                expect(label()).toBeNull();
+            }
+        });
+
+        it('draws a measured bar with its label, named by the title', async () => {
+            await open({ busy: true, progress: 0.316, progressLabel: '12 of 38' });
+            expect(bar()?.getAttribute('aria-valuenow')).toBe('32');
+            expect(bar()?.getAttribute('aria-valuemin')).toBe('0');
+            expect(bar()?.getAttribute('aria-valuemax')).toBe('100');
+            expect(bar()?.getAttribute('aria-valuetext')).toBe('12 of 38');
+            expect(bar()?.getAttribute('aria-label')).toBe('Delete the repair job?');
+            expect(label()?.textContent?.trim()).toBe('12 of 38');
+            // Tabular figures, so the count does not shift as it runs.
+            expect(label()?.classList.contains('tabular-nums')).toBe(true);
+            expect((bar()?.firstElementChild as HTMLElement).style.width).toBe('32%');
+        });
+
+        it('clamps a fraction outside 0 to 1', async () => {
+            await open({ busy: true, progress: -2 });
+            expect(bar()?.getAttribute('aria-valuenow')).toBe('0');
+            cleanup();
+            await open({ busy: true, progress: 7 });
+            expect(bar()?.getAttribute('aria-valuenow')).toBe('100');
+        });
+
+        it('sits after the refusal and before the footer', async () => {
+            await open({ busy: true, progress: 0.5, error: 'No' });
+            const err = byTestId('confirm-dialog-error') as Node;
+            expect(err.compareDocumentPosition(bar() as Node)).toBe(
+                Node.DOCUMENT_POSITION_FOLLOWING,
+            );
+            expect((bar() as Node).compareDocumentPosition(cancelButton())).toBe(
+                Node.DOCUMENT_POSITION_FOLLOWING,
+            );
+        });
+    });
 });

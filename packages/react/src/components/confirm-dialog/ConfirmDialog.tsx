@@ -37,6 +37,13 @@ export type ConfirmDialogProps = Omit<
     busy?: boolean;
     /** A refusal from the server. Shown in place; the dialog stays open. */
     error?: string | null;
+    /**
+     * While `busy`: a fraction from 0 to 1 draws a measured bar, `null` an indeterminate one,
+     * `undefined` no line. Out of range is clamped; `NaN` is indeterminate.
+     */
+    progress?: number | null;
+    /** Text under the bar, for "12 of 38". Only drawn with a `progress`. */
+    progressLabel?: string;
     /** The reader pressed the confirming button. Called with no argument, once per press. */
     onConfirm?: () => void;
 };
@@ -96,7 +103,17 @@ export type ConfirmDialogProps = Omit<
  * - the destructive button is `Button`'s own `destructive` variant with no colour of its own,
  *   so it looks the same here as on a page. Its resting ink is 4.63-5.88:1 over the panel
  *   (hover is the variant's known-failing, parked state).
+ * - the progress line is `--primary` on a `--muted` track, 4px high, and the label under it is
+ *   `--muted-foreground` text; the bar is a graphic (3:1), the label is the text.
  * No `dark:` utility is written in this file; the roles already flip.
+ *
+ * PROGRESS. While `busy`, a `progress` that is not `undefined` draws a line after the description,
+ * subject, warning and refusal and before the buttons: a `role="progressbar"` (0 to 100, named by
+ * the dialog's title through `aria-label`, because the engine generates the title's id and does
+ * not hand it out) and, when `progressLabel` is given, that text under it, also as
+ * `aria-valuetext`. A fraction below 0 reads as 0 and above 1 as 1; `null` and `NaN` are
+ * indeterminate, a bar that sweeps and stands still under `prefers-reduced-motion`, with no
+ * `aria-valuenow`. Nothing closes or confirms by itself when it reaches 1: that stays the caller's.
  */
 export function ConfirmDialog({
     open,
@@ -111,12 +128,19 @@ export function ConfirmDialog({
     tone = 'default',
     busy,
     error,
+    progress,
+    progressLabel,
     onConfirm,
     onOpenAutoFocus,
     ...rest
 }: ConfirmDialogProps) {
     const labels = useUiLabels();
     const cancel = useRef<HTMLButtonElement>(null);
+
+    const percent =
+        progress === undefined || progress === null || Number.isNaN(progress)
+            ? null
+            : Math.round(Math.min(1, Math.max(0, progress)) * 100);
 
     const [guard] = useState(createConfirmGuard);
 
@@ -205,6 +229,37 @@ export function ConfirmDialog({
                     >
                         {error}
                     </p>
+                ) : null}
+                {busy && progress !== undefined ? (
+                    <div className="flex flex-col gap-1.5">
+                        <span
+                            data-slot="confirm-progress"
+                            role="progressbar"
+                            aria-label={title}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-valuenow={percent ?? undefined}
+                            aria-valuetext={progressLabel}
+                            className="bg-muted relative block h-1 w-full overflow-hidden rounded-full"
+                        >
+                            {percent === null ? (
+                                <span className="bg-primary animate-table-progress absolute inset-y-0 left-0 w-1/3 rounded-full motion-reduce:translate-x-full motion-reduce:animate-none" />
+                            ) : (
+                                <span
+                                    className="bg-primary block h-full rounded-full"
+                                    style={{ width: `${percent}%` }}
+                                />
+                            )}
+                        </span>
+                        {progressLabel ? (
+                            <p
+                                data-testid="confirm-progress-label"
+                                className="text-muted-foreground text-xs tabular-nums"
+                            >
+                                {progressLabel}
+                            </p>
+                        ) : null}
+                    </div>
                 ) : null}
             </div>
         </Dialog>

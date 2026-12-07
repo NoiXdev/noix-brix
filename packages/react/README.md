@@ -101,7 +101,10 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   contract's wording. The confirming button calls `onConfirm` once per press, drops a second
   press within half a second of one that reported (a double click reports once), and does not
   close the dialog: the caller does, and `error` shows a refusal in place. While `busy` both
-  buttons are locked and Escape and a press outside do nothing. Focus starts on Cancel.
+  buttons are locked and Escape and a press outside do nothing, and `progress` draws a line
+  under the text: a fraction from 0 to 1 is a measured bar (clamped), `null` or `NaN` an
+  indeterminate one, `undefined` no line, and `progressLabel` ("12 of 38") goes under it. Focus
+  starts on Cancel.
 - `Session`: `IdleTimer`, `SessionDialogs`, `createSessionMonitor`, `useSessionMonitor`,
   `formatRemaining`, `formatIdleRemaining`, the constants `SESSION_WARNING_MS`,
   `SESSION_MARGIN_MS`, `SESSION_KEEPALIVE_MS` and `IDLE_TIMER_ORANGE_MS`, and the types
