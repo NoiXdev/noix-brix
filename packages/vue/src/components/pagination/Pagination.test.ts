@@ -406,6 +406,19 @@ describe('Pagination', () => {
             expect(wrapper.emitted('update:perPage')).toBeUndefined();
         });
 
+        // Two bare `.click()` calls in one tick reach the prompt's own confirm, which reports once
+        // (ConfirmDialog holds a second press for its 500 ms window).
+        it('emits "all" once for a double press on the confirmation', async () => {
+            const wrapper = await mountSwitch();
+            await choose(wrapper, 'all');
+
+            confirmButton()!.click();
+            confirmButton()!.click();
+            await flushPromises();
+
+            expect(wrapper.emitted('update:perPage')).toEqual([['all']]);
+        });
+
         // The menu hands off to the dialog, and the **dialog** is modal: while it is open reka
         // leaves `pointer-events: none` on the body on purpose, and a hand-off that does not
         // release it leaves the page dead. This says nothing about the menu — reka restores the

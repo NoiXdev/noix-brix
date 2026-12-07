@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { type ComponentPublicInstance, computed, ref, watch } from 'vue';
+import { createConfirmGuard } from '../../lib/confirmGuard';
 import { Button } from '../button';
 import { Checkbox } from '../checkbox';
 import { Dialog } from '../dialog';
@@ -18,6 +19,15 @@ import { Input } from '../input';
  * replaces the list and the buttons (an edit view in the same dialog); `header-action` sits beside
  * the hint, `extra` between the search and the list, and `entry` (scoped: `label`, `value`) beside
  * each ticked entry of a multiple dialog.
+ *
+ * A DOUBLE PRESS. A press of an entry (single mode), of confirm or of Cancel that reports shuts out
+ * the next one for 500 ms (`CONFIRM_GUARD_MS`), or until the dialog closes or is opened again,
+ * whichever comes first. Two presses in one tick are one report because `busy` is the caller's and
+ * cannot lock the buttons between them (Vue draws on the next flush), and a real double click is
+ * one report whatever the parent draws in between: a redraw does not end the window. Cancel is held
+ * too, since two presses asked to close twice (probed). A press that reports nothing (confirm with
+ * nothing ticked, or while `busy`) opens no window. After the window a press reports again, so the
+ * buttons are never dead; anything that has to hold longer is the caller's `busy`.
  */
 const props = defineProps<{
     open: boolean;
@@ -97,13 +107,24 @@ function requestOpen(value: boolean): void {
     emit('update:open', value);
 }
 
+const guard = createConfirmGuard();
+
+function cancel(): void {
+    if (guard.take()) {
+        emit('update:open', false);
+    }
+}
+
 function pick(label: string): void {
+    if (!guard.take()) {
+        return;
+    }
     emit('pick', label);
     emit('update:open', false);
 }
 
 function confirm(): void {
-    if (chosen.value.length === 0 || props.busy || props.confirmDisabled) {
+    if (chosen.value.length === 0 || props.busy || props.confirmDisabled || !guard.take()) {
         return;
     }
     emit(
@@ -122,6 +143,7 @@ defineExpose({ setTicked });
 watch(
     () => props.open,
     (isOpen) => {
+        guard.release();
         if (isOpen) {
             search.value = '';
             ticked.value = [];
@@ -247,7 +269,7 @@ function focusSearch(event: Event): void {
                 variant="outline"
                 data-testid="autofill-cancel"
                 :disabled="props.busy"
-                @click="emit('update:open', false)"
+                @click="cancel"
             >
                 {{ props.cancelLabel }}
             </Button>

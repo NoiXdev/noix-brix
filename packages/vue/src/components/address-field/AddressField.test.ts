@@ -2,7 +2,7 @@ import { type PostalAddress } from '@noix-dev/brix-core';
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 // The package barrel, what a consumer mounts: the dialog is brix's own `Dialog`, and a test that
 // mounted an inner file would run past whatever the barrel did not wire.
@@ -245,6 +245,111 @@ describe('AddressField, the dialog', () => {
             { ...hamburg, street: 'Speicherstraße', postalCode: '20459' },
         ]);
         expect(dialog()).toBeNull();
+    });
+
+    // Two bare `.click()` calls in one tick: the dialog is closed on the next flush, so the second
+    // press meets a Save that is still there. One opening hands back one value.
+    describe('a double press on Save', () => {
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ['performance'] });
+        });
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('hands back the value once', async () => {
+            const { wrapper, heard } = await mountField();
+            await open(wrapper);
+            await typeInto('city', 'Bremen');
+
+            const save = buttonNamed('Save')!;
+            save.click();
+            save.click();
+            await flushPromises();
+            await settle();
+
+            expect(heard.updates).toEqual([{ ...hamburg, city: 'Bremen' }]);
+            expect(dialog()).toBeNull();
+        });
+
+        it('hands back null once for a cleared address', async () => {
+            const { wrapper, heard } = await mountField();
+            await open(wrapper);
+            for (const name of PARTS) await typeInto(name, '');
+
+            const save = buttonNamed('Save')!;
+            save.click();
+            save.click();
+            await flushPromises();
+            await settle();
+
+            expect(heard.updates).toEqual([null]);
+        });
+
+        it('hands back nothing for two Saves with nothing changed', async () => {
+            const { wrapper, heard } = await mountField();
+            await open(wrapper);
+
+            const save = buttonNamed('Save')!;
+            save.click();
+            save.click();
+            await flushPromises();
+            await settle();
+
+            expect(heard.updates).toEqual([]);
+        });
+
+        it('hands back once for two Enter presses in one tick', async () => {
+            const { wrapper, heard } = await mountField();
+            await open(wrapper);
+            await typeInto('city', 'Bremen');
+
+            const field = input('city')!;
+            for (let i = 0; i < 2; i += 1) {
+                field.dispatchEvent(
+                    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+                );
+            }
+            await flushPromises();
+            await settle();
+
+            expect(heard.updates).toHaveLength(1);
+        });
+
+        it('hands back again when the same field is opened again', async () => {
+            const { wrapper, heard } = await mountField();
+            await open(wrapper);
+            await typeInto('city', 'Bremen');
+            const save = buttonNamed('Save')!;
+            save.click();
+            save.click();
+            await flushPromises();
+            await settle();
+
+            await open(wrapper);
+            await typeInto('city', 'Kiel');
+            await press('Save');
+
+            expect(heard.updates).toEqual([
+                { ...hamburg, city: 'Bremen' },
+                { ...hamburg, city: 'Kiel' },
+            ]);
+        });
+
+        it('hands back again after the window, on a field that is still open', async () => {
+            const { wrapper, heard } = await mountField();
+            await open(wrapper);
+            await typeInto('city', 'Bremen');
+            buttonNamed('Save')!.click();
+            // The press at +600 ms meets the dialog still drawn: the first Save's close is on the
+            // next flush, and the clock is the only thing that has moved.
+            vi.advanceTimersByTime(600);
+            buttonNamed('Save')!.click();
+            await flushPromises();
+            await settle();
+
+            expect(heard.updates).toHaveLength(2);
+        });
     });
 
     it('hands back nothing on cancel, and starts the next opening from what is stored', async () => {

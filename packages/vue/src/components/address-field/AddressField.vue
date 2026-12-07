@@ -11,6 +11,7 @@ import type { PostalAddress, PostalAddressPart } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 import { computed, ref, useId, watch } from 'vue';
 import { cn } from '../../lib/cn';
+import { createConfirmGuard } from '../../lib/confirmGuard';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
 import { FormField } from '../form-field';
@@ -62,6 +63,12 @@ import { Label } from '../label';
  * THE FIELD OWNS NO ERROR STATE, so after a save the closed field keeps showing the previous value's
  * `fieldErrors` and `error` until the consumer clears them (and cancelling the dialog brings
  * them back, correctly): clear both when you receive a new value.
+ *
+ * A DOUBLE PRESS on Save, or two Enter presses in one tick, hands the value back once: a Save that
+ * hands a value back shuts out the next one for 500 ms (`CONFIRM_GUARD_MS`), or until the dialog
+ * is opened again, whichever comes first. The dialog is closed on the next flush, so the second
+ * press of a tick still meets a Save. A Save that hands nothing back (the value came out as it
+ * went in) opens no window. After the window a press reports again.
  *
  * `disabled` opens nothing; a dialog that is open when it turns on closes without handing
  * anything back. The wording is the labels contract's (`addressField*`, with `cancel` for the
@@ -206,11 +213,18 @@ function seed(): PostalAddress {
     return seeded;
 }
 
+/**
+ * The window a Save that handed a value back opens. A timestamp, not state: the dialog closes on
+ * the next flush, so a second press in the same tick must read it at once.
+ */
+const guard = createConfirmGuard();
+
 function openDialog(): void {
     if (props.disabled) {
         return;
     }
     draft.value = seed();
+    guard.release();
     open.value = true;
 }
 
@@ -231,10 +245,14 @@ function save(): void {
     const unchanged = isEmptyAddress(next)
         ? isEmptyAddress(props.modelValue)
         : POSTAL_ADDRESS_PARTS.every((name) => addressPart(props.modelValue, name) === next[name]);
-    open.value = false;
     if (unchanged) {
+        open.value = false;
         return;
     }
+    if (!guard.take()) {
+        return;
+    }
+    open.value = false;
     summaryOutdated.value = true;
     emit('update:modelValue', isEmptyAddress(next) ? null : next);
 }

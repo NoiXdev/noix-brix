@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import AutoFillDialog from './AutoFillDialog.vue';
 
 const ENTRIES = [
@@ -78,6 +78,99 @@ describe('AutoFillDialog', () => {
         // A single-use dialog has nothing to confirm.
         expect(byId('autofill-confirm')).toBeNull();
         wrapper.unmount();
+    });
+
+    // Two bare `.click()` calls in one tick: Vue draws on the next flush, so the caller's `busy`
+    // cannot lock a button between them. The first press that reports is the only one heard until
+    // the dialog is drawn again.
+    describe('a double press', () => {
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ['performance'] });
+        });
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('on a single-mode entry picks once and asks to close once', async () => {
+            const wrapper = await open();
+
+            entry('1').click();
+            entry('1').click();
+            await flushPromises();
+
+            expect(wrapper.emitted('pick')).toEqual([['Patience']]);
+            expect(wrapper.emitted('update:open')).toEqual([[false]]);
+            wrapper.unmount();
+        });
+
+        it('on confirm reports the ticked labels once', async () => {
+            const wrapper = await open({ multiple: true });
+            await click(entry('1'));
+
+            byId('autofill-confirm')!.click();
+            byId('autofill-confirm')!.click();
+            await flushPromises();
+
+            expect(wrapper.emitted('confirm')).toEqual([[['Patience']]]);
+            wrapper.unmount();
+        });
+
+        it('on Cancel asks to close once, and a confirm after it is not heard', async () => {
+            const wrapper = await open({ multiple: true });
+            await click(entry('1'));
+
+            byId('autofill-cancel')!.click();
+            byId('autofill-cancel')!.click();
+            byId('autofill-confirm')!.click();
+            await flushPromises();
+
+            expect(wrapper.emitted('update:open')).toEqual([[false]]);
+            expect(wrapper.emitted('confirm')).toBeUndefined();
+            wrapper.unmount();
+        });
+
+        it('reports on the first press after the dialog is closed and opened again inside the window', async () => {
+            const wrapper = await open();
+            entry('1').click();
+            entry('1').click();
+            await flushPromises();
+
+            await wrapper.setProps({ open: false });
+            await flushPromises();
+            await wrapper.setProps({ open: true });
+            await flushPromises();
+            await click(entry('2'));
+
+            expect(wrapper.emitted('pick')).toEqual([['Patience'], ['Curiosity']]);
+            wrapper.unmount();
+        });
+
+        it('holds through a redraw of the dialog inside the window', async () => {
+            const wrapper = await open({ multiple: true });
+            await click(entry('1'));
+            await click(byId('autofill-confirm'));
+            expect(wrapper.emitted('confirm')).toHaveLength(1);
+
+            await wrapper.setProps({ error: 'The profile could not be read.' });
+            vi.advanceTimersByTime(150);
+            byId('autofill-confirm')!.click();
+            await flushPromises();
+
+            expect(wrapper.emitted('confirm')).toHaveLength(1);
+            wrapper.unmount();
+        });
+
+        it('reports again after the window, with the dialog open and nothing changed', async () => {
+            const wrapper = await open({ multiple: true });
+            await click(entry('1'));
+            await click(byId('autofill-confirm'));
+
+            vi.advanceTimersByTime(600);
+            await click(byId('autofill-confirm'));
+
+            expect(wrapper.emitted('confirm')).toHaveLength(2);
+            wrapper.unmount();
+        });
     });
 
     it('multiple emits the ticked labels on confirm', async () => {

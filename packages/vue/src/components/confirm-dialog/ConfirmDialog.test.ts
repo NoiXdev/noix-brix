@@ -1,6 +1,6 @@
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 // The package barrel, not `./ConfirmDialog.vue`: this has to be the component a consumer mounts.
 import { Button, ConfirmDialog } from '../../index';
@@ -86,6 +86,91 @@ describe('ConfirmDialog', () => {
         expect(wrapper.emitted('confirm')).toHaveLength(1);
         expect(wrapper.emitted('update:open')).toBeUndefined();
         wrapper.unmount();
+    });
+
+    // Two bare `.click()` calls in one tick: Vue re-renders on the next flush, so the caller's
+    // `busy` cannot lock a button between them. A press that reports shuts out the next one for
+    // 500 ms, or until the dialog closes or is opened again. Only the clock is faked, so the
+    // flushes still run.
+    describe('a double press', () => {
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ['performance'] });
+        });
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('reports the confirmation once', async () => {
+            const wrapper = await open();
+
+            confirmButton().click();
+            confirmButton().click();
+            await flushPromises();
+
+            expect(wrapper.emitted('confirm')).toHaveLength(1);
+            wrapper.unmount();
+        });
+
+        it('holds through a redraw of the dialog inside the window', async () => {
+            const wrapper = await open();
+            confirmButton().click();
+            await flushPromises();
+
+            // The parent draws something that reaches the dialog; a redraw does not end the window.
+            await wrapper.setProps({ error: 'A job with parts on order cannot be deleted.' });
+            vi.advanceTimersByTime(150);
+            confirmButton().click();
+            await flushPromises();
+
+            expect(wrapper.emitted('confirm')).toHaveLength(1);
+            wrapper.unmount();
+        });
+
+        it('reports again after the window, with the dialog open and nothing changed', async () => {
+            const wrapper = await open();
+            confirmButton().click();
+            await flushPromises();
+
+            vi.advanceTimersByTime(499);
+            confirmButton().click();
+            expect(wrapper.emitted('confirm')).toHaveLength(1);
+            vi.advanceTimersByTime(600);
+            confirmButton().click();
+            await flushPromises();
+
+            expect(wrapper.emitted('confirm')).toHaveLength(2);
+            wrapper.unmount();
+        });
+
+        it('reports on the first press after the dialog is closed and opened again inside the window', async () => {
+            const wrapper = await open();
+            confirmButton().click();
+            confirmButton().click();
+            await flushPromises();
+
+            await wrapper.setProps({ open: false });
+            await flushPromises();
+            await wrapper.setProps({ open: true });
+            await flushPromises();
+            confirmButton().click();
+            await flushPromises();
+
+            expect(wrapper.emitted('confirm')).toHaveLength(2);
+            wrapper.unmount();
+        });
+
+        it('asks to close once for a double press on Cancel, and a confirm after it is not heard', async () => {
+            const wrapper = await open();
+
+            cancelButton().click();
+            cancelButton().click();
+            confirmButton().click();
+            await flushPromises();
+
+            expect(wrapper.emitted('update:open')).toEqual([[false]]);
+            expect(wrapper.emitted('confirm')).toBeUndefined();
+            wrapper.unmount();
+        });
     });
 
     it('closes on cancel without acting', async () => {

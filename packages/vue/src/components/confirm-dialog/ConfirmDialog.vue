@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useUiLabels } from '../../labels';
-import { type ComponentPublicInstance, ref } from 'vue';
+import { type ComponentPublicInstance, ref, watch } from 'vue';
+import { createConfirmGuard } from '../../lib/confirmGuard';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
 
@@ -27,6 +28,15 @@ import { Dialog } from '../dialog';
  *   alert dialog is announced as one. It rides in as an attribute (`Dialog` has no `role`
  *   prop; reka binds its own `dialog` before the consumer's attributes, so this wins). A
  *   neutral confirmation keeps reka's `dialog`.
+ *
+ * A DOUBLE PRESS. A press of either button that reports shuts out the next one for 500 ms
+ * (`CONFIRM_GUARD_MS`), or until the dialog closes or is opened again, whichever comes first.
+ * Two presses in one tick are one report because the caller's `busy` cannot lock the buttons
+ * between them (Vue draws on the next flush), and a real double click is one report whatever the
+ * parent draws in between: a redraw does not end the window. Cancel is held the same way, since
+ * two presses on it asked to close twice (probed). After the window a press reports again even if
+ * nothing changed, so the buttons are never dead; anything that has to hold longer is the caller's
+ * `busy`. The window is a timestamp comparison, so nothing runs after unmount.
  *
  * FOCUS. Enter must not delete. reka hands the focus to the first focusable element of the
  * content when it opens, and `Dialog` forwards that event; here it is cancelled and the focus
@@ -78,6 +88,18 @@ const emit = defineEmits<{
 }>();
 
 const labels = useUiLabels();
+
+const guard = createConfirmGuard();
+watch(
+    () => props.open,
+    () => guard.release(),
+);
+
+function answer(report: () => void): void {
+    if (guard.take()) {
+        report();
+    }
+}
 
 /** A component ref, so the element is behind `$el`. */
 const cancel = ref<ComponentPublicInstance | null>(null);
@@ -135,7 +157,7 @@ function focusTheWayOut(event: Event): void {
                 variant="outline"
                 data-testid="confirm-dialog-cancel"
                 :disabled="props.busy"
-                @click="emit('update:open', false)"
+                @click="answer(() => emit('update:open', false))"
             >
                 {{ props.cancelLabel ?? labels.cancel }}
             </Button>
@@ -144,7 +166,7 @@ function focusTheWayOut(event: Event): void {
                 :variant="props.tone === 'danger' ? 'destructive' : 'default'"
                 data-testid="confirm-dialog-confirm"
                 :disabled="props.busy"
-                @click="emit('confirm')"
+                @click="answer(() => emit('confirm'))"
             >
                 {{ props.confirmLabel ?? labels.confirm }}
             </Button>
