@@ -1,9 +1,8 @@
-import { formatLabel } from '@noix-dev/brix-core';
+import { formatLabel, movePanelFocus, panelFocusables } from '@noix-dev/brix-core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, KeyboardEvent, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
-import { movePanelFocus, panelFocusables } from '../../lib/panelFocus';
 import { nodeOr } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
 import { buttonVariants } from '../button';
@@ -150,10 +149,11 @@ function defined<T extends object>(props: T): T {
  * trap and no tab stop, so what sits in the panel decides its stops, and Tab here (Shift+Tab
  * too) closes the panel and leaves focus on the trigger instead of stranding it in a portal at
  * the end of the document. The key itself is not cancelled. ArrowDown and ArrowUp move through
- * the panel's controls in DOM order and wrap (`lib/panelFocus.ts` says why); they are
- * cancelled, and every other key is left to the control. The panel takes the first focus
- * itself through `onOpenAutoFocus`: the search field, else the first entry, else the first
- * focusable control, which is the reset button only when the panel holds no field and no entry.
+ * the panel's controls in DOM order and wrap (`panelFocus.ts` in `@noix-dev/brix-core` says
+ * why); they are cancelled, and every other key is left to the control. The panel takes the
+ * first focus itself through `onOpenAutoFocus`: the search field, else the first entry, else
+ * the first focusable control, which is the reset button only when the panel holds no field and
+ * no entry.
  * A panel with nothing focusable in it takes no focus, and Escape still closes it. After a reset
  * the same choice is made again, once the parent's new value has rendered.
  *

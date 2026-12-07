@@ -23,6 +23,12 @@ describe('package exports', () => {
         expect(manifest.exports['./catalogues/*.json']).toBe('./src/catalogues/*.json');
     });
 
+    it('offers the panel arrow-key helpers from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.panelFocusables).toBe('function');
+        expect(typeof barrel.movePanelFocus).toBe('function');
+    });
+
     it('imports no framework anywhere in the shipped source', () => {
         const offenders: string[] = [];
         const walk = (dir: string): void => {

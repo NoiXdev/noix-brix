@@ -1305,11 +1305,11 @@ code:
   return type `SessionState` is React's alone too, and as a type it is in no runtime list, so
   only the code that imports it holds it. The monitor
   therefore exists twice, once per package (`docs/residuals.md`).
-- **A framework-free Vue helper is restated, not imported.** `packages/react/src/lib/panelFocus.ts`
-  holds the same two functions as `packages/vue/src/lib/panelFocus.ts`, code for code, with a
-  suite of its own (`panelFocus.test.ts`); the React package cannot import the Vue one, and it is
-  not in the barrel. Nothing compares the two, so a fix to one is not a fix to the other
-  (`docs/residuals.md`). The panel keyboard it serves is the Vue family's, not a rule of the
+- **A framework-free helper both packages need lives in core.** `panelFocusables` and
+  `movePanelFocus` (arrow-key movement over the controls of a popover panel) are in
+  `packages/core/src/panelFocus.ts`, with the suite beside them, and both component packages
+  import them from `@noix-dev/brix-core`, so a fix reaches both. They are in core's barrel and so
+  part of its public API. The panel keyboard they serve is the Vue family's, not a rule of the
   shell: `FilterCheckMenu` closes on Tab, `TimePicker` keeps Tab and Shift+Tab, cancelled, on
   its one stop, and the other popover families loop focus inside the panel, each as its Vue twin
   does.

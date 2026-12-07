@@ -1,7 +1,7 @@
 # @noix-dev/brix-core
 
 The framework-free half of Brix, a small design system for Tailwind CSS 4
-applications. Three things, no dependencies:
+applications. Four things, no dependencies:
 
 - **Appearance.** Applies the four choices a user makes about how an interface
   looks — the named theme, the colour mode, and the two density axes — to
@@ -12,6 +12,9 @@ applications. Three things, no dependencies:
   wording over the defaults.
 - **The toast store.** `toast.success` and `toast.error` queue a message, and
   `getToasts` and `subscribeToasts` let a component package draw them.
+- **Panel arrow keys.** `panelFocusables` and `movePanelFocus` move focus through the buttons
+  and inputs of a popover panel, wrapping at both ends, for the component packages that hang a
+  list of controls on a panel.
 
 Plain TypeScript, shipped as source, with no framework peer. Providing labels
 to a component tree and reading the toast queue are the job of the component

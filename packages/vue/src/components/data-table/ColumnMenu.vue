@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { formatLabel } from '@noix-dev/brix-core';
+import { formatLabel, movePanelFocus } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { computed, ref, useId, watch } from 'vue';
 import { cn } from '../../lib/cn';
-import { movePanelFocus } from '../../lib/panelFocus';
 import { buttonVariants } from '../button';
 import { Checkbox } from '../checkbox';
 import { ChevronDownIcon, Columns3Icon, SearchIcon } from '../icon';
