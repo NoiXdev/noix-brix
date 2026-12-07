@@ -490,11 +490,6 @@ props that no published package has yet. Which repository goes live first, and w
 follows the change or the release, is the owner's decision; until it is made, the docs go live
 first. **Repair:** the decision, written into this entry and into the House rule in `CLAUDE.md`.
 
-**One parked test minor in the playground "Docs" link suites.** The "beside the title" assertion
-in the React playground's `FamilyPage` suite checks only that the link and the heading share a
-parent, so moving the link below the lead paragraph would not fail it. **Repair:** assert that
-the link is the heading's next sibling.
-
 ## The React slice
 
 Left open by the first six React slices (`85b84ca..d83895e`, then `fdb300b..786022c`, the form

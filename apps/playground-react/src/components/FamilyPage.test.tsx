@@ -120,7 +120,7 @@ describe('the docs link', () => {
         expect(a?.getAttribute('href')).toBe('https://docs.noix.dev/brix/components/keycap/#react');
         expect(a?.getAttribute('target')).toBe('_blank');
         expect(a?.getAttribute('rel')).toBe('noopener');
-        expect(a?.parentElement).toBe(document.querySelector('h1')?.parentElement);
+        expect(document.querySelector('h1')?.nextElementSibling).toBe(a);
     });
 
     test('is absent when the family has no docs page', () => {
