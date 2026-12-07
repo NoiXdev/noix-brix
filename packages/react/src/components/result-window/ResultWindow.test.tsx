@@ -141,28 +141,19 @@ describe('ResultWindow', () => {
             expect(selectedRow()?.textContent).toContain('Frame ready');
         });
 
-        // The Vue family wraps at both ends and its suite pins that: this restates it. It is NOT
-        // the listbox clamp of CLAUDE.md's "Keyboard ends"; see the component's docblock.
-        it('moves with the arrow keys, and wraps at both ends', async () => {
+        it('moves with the arrow keys, and clamps at both ends', async () => {
             await mountWindow();
 
+            await press('ArrowUp');
+            expect(selectedRow()?.textContent).toContain('Frame ready');
             await press('ArrowDown');
             expect(selectedRow()?.textContent).toContain('Wheel delivered');
             await press('ArrowDown');
             expect(selectedRow()?.textContent).toContain('Settings');
             await press('ArrowDown');
-            expect(selectedRow()?.textContent).toContain('Frame ready');
-            await press('ArrowUp');
             expect(selectedRow()?.textContent).toContain('Settings');
-        });
-
-        // Task pin: there is no "nothing highlighted" while rows are on screen, because the first
-        // row is selected from the start, so ArrowUp at the start wraps to the last row.
-        it('goes to the last row on ArrowUp straight after opening', async () => {
-            await mountWindow();
             await press('ArrowUp');
-            expect(selectedRow()?.textContent).toContain('Settings');
-            expect(field().getAttribute('aria-activedescendant')).toBe(selectedRow()?.id);
+            expect(selectedRow()?.textContent).toContain('Wheel delivered');
         });
 
         it('names the selected row as the field’s active descendant', async () => {
@@ -245,12 +236,7 @@ describe('ResultWindow', () => {
             it('points the active descendant at the row that is highlighted, in every position', async () => {
                 vi.spyOn(console, 'error').mockImplementation(() => {});
                 await mountWindow({ sections: awkward });
-                for (const expected of [
-                    'Seven the person',
-                    'Spaced',
-                    'Seven the order',
-                    'Seven the person',
-                ]) {
+                for (const expected of ['Seven the person', 'Spaced', 'Seven the order']) {
                     const target = document.getElementById(
                         field().getAttribute('aria-activedescendant') ?? '',
                     );

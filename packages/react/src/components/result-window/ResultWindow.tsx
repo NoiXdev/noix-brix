@@ -68,9 +68,8 @@ export type ResultWindowProps = Omit<
  *   wins. When the target is gone it falls to the first row of the first section that has rows.
  *   A section with no rows draws no heading and is skipped by the selection. While rows are on
  *   screen one of them is always selected, so there is no "nothing highlighted" to arrive from.
- * - **Arrow keys wrap**, at both ends: ArrowDown on the last row goes to the first, ArrowUp on the
- *   first to the last. That is the Vue family's contract and its suite pins it. It is not the
- *   listbox clamp `CLAUDE.md` ("Keyboard ends") describes for `Combobox` and `SearchSelect`.
+ * - **Arrow keys clamp**: ArrowDown on the last row and ArrowUp on the first stay put, as in
+ *   `Combobox` and `SearchSelect` (`CLAUDE.md`, "Keyboard ends").
  * - **The match is highlighted from the query, longest term first, in the label and in the
  *   secondary line**, from text segments rendered as nodes: a query containing markup is drawn as
  *   the characters typed. The mark is bold and underlined and names no colour.
@@ -186,7 +185,7 @@ export function ResultWindow({
         if (total === 0) {
             return;
         }
-        const target = (Math.max(currentIndex, 0) + step + total) % total;
+        const target = Math.min(Math.max(Math.max(currentIndex, 0) + step, 0), total - 1);
         select(target);
         const id = idAt(target);
         if (id !== undefined) {

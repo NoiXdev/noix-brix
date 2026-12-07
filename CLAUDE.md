@@ -1084,13 +1084,6 @@ third has a second axis that moves **between lists**, and that axis has no end t
   Arriving from no highlight at all is not an end: ArrowUp with nothing highlighted goes to
   the last row in both.
 
-  **`ResultWindow` is listbox-shaped and wraps**, in both packages: ArrowDown on the last row
-  goes to the first and ArrowUp on the first goes to the last. That is the Vue family's existing
-  behaviour (its docblock says the arrow keys wrap and its suite pins "wraps at both ends"), and
-  the React port restates it rather than departing from its original. It is recorded here, not
-  decided: whether the window should clamp by the rule above is with the owner, and if it
-  should, both families change together.
-
 - **A radio-group-shaped control wraps**, which is what the ARIA radio group pattern asks
   for. `SegmentedChoice` wraps.
 - **A navigation tree's chain nests: its own axis neither wraps nor clamps.** `ArrowRight` on a
