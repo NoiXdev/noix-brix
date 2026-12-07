@@ -1034,3 +1034,56 @@ describe('claimRowMenu', () => {
         releaseThird();
     });
 });
+
+// ADR 0024: both menus are portalled to the end of `body`, and so is the cursor menu's anchor;
+// none of their events reaches the row or anything above it, as in the Vue family.
+describe('RowActions: events from inside its portals', () => {
+    it('keeps a press and a key in the kebab menu from the row and from a wrapper', async () => {
+        const onClick = vi.fn();
+        const onKeyDown = vi.fn();
+        const wrapper = vi.fn();
+        const rowActions = actions();
+        render(
+            <div onClick={wrapper} onKeyDown={wrapper}>
+                <RowActions actions={rowActions} onClick={onClick} onKeyDown={onKeyDown}>
+                    <span>Courier bike</span>
+                </RowActions>
+            </div>,
+        );
+        await settle();
+        await openKebab();
+        await press(item('rename'), 'ArrowDown');
+        await click(item('rename'));
+        expect(rowActions[0]!.handler).toHaveBeenCalledTimes(1);
+        expect(onClick).not.toHaveBeenCalled();
+        expect(onKeyDown).not.toHaveBeenCalled();
+        expect(wrapper).not.toHaveBeenCalled();
+    });
+
+    it('hands a right-click inside the open menu neither to the row nor to its consumer', async () => {
+        const onContextMenu = vi.fn();
+        const { row } = await mountRow(actions(), { onContextMenu });
+        await rightClick(row, 40, 30);
+        expect(menuOf()).not.toBeNull();
+        const anchor = [...body.querySelectorAll<HTMLElement>('span[aria-haspopup]')].find(
+            (span) => span.style.position === 'fixed',
+        )!;
+        expect(anchor.style.left).toBe('40px');
+        fireEvent.contextMenu(item('rename'), { clientX: 90, clientY: 70 });
+        await settle();
+        expect(anchor.style.left).toBe('40px');
+        expect(menuOf()).not.toBeNull();
+        // The one right-click on the row itself reached it; the one in the panel did not.
+        expect(onContextMenu).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps an event on the cursor menu’s anchor from the row', async () => {
+        const onClick = vi.fn();
+        await mountRow(actions(), { onClick });
+        const anchor = [...body.querySelectorAll<HTMLElement>('span[aria-haspopup]')].find(
+            (span) => span.style.position === 'fixed',
+        )!;
+        fireEvent.click(anchor);
+        expect(onClick).not.toHaveBeenCalled();
+    });
+});

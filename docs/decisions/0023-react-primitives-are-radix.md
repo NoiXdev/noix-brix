@@ -250,13 +250,15 @@ underneath does, and these are the places it shows:
   press**, the outside dismissal above; the suites of `ColourPicker`, `FilterCheckMenu`,
   `NotificationList` and the two dialogs drive a pointer down and a click. The `TimePicker` and
   `IconPicker` suites drive no outside press.
-- **A press or a key inside a portalled panel or dialog reaches the family's React
-  ancestors.** React events follow the component tree, so a wrapper's handler, and a handler
-  given to `AddressField` (which lands on its outer element), runs for presses and keys inside
-  the portalled panel or dialog, which is not inside that element in the DOM; a Vue family's
-  teleported panel reaches neither. No part stops propagation at the portal; whether the shells
-  should is open (`docs/residuals.md`). Pinned in the `AddressField` and `FilterCheckMenu`
-  suites.
+- **Enter and leave still follow the component tree across a portal, and so do focus and blur
+  from a menu's sub-panel.** Every other event from inside a portalled panel, dialog, list, menu
+  or toast stops at the portal (ADR 0024), so a wrapper's handler, or a handler given to
+  `AddressField` (which lands on its outer element), hears no press or key from inside, as with a
+  Vue family's teleported content (pinned in the `AddressField` and `FilterCheckMenu` suites).
+  What remains: a pointer moving from the page into a panel enters the components above the
+  family, and one moving from the trigger into the panel does not leave them, where a Vue
+  ancestor sees the DOM (`portalBoundary.test.tsx`); and a sub-panel's focus and blur reach the
+  menu panel around it, because the engine's typeahead reset reads them (`Menu.test.tsx`).
 - **A menu row's `tabindex` roves**: the focused row is `0` and the others `-1`, where reka
   writes `-1` on every row (pinned in the `SplitButton` and `RowActions` suites). Tab is held
   inside the panel in both.

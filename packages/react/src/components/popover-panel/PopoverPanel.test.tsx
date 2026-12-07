@@ -671,3 +671,114 @@ describe('PopoverPanel', () => {
         }
     });
 });
+
+// ADR 0024: the panel is portalled to the end of `body`, and React would hand its events to
+// every component above the shell all the same. The shell stops them at the panel, as the Vue
+// shell's teleported panel is outside those elements for its listeners too.
+describe('PopoverPanel, events from inside the open panel', () => {
+    function Wrapped({
+        outer,
+        shell = {},
+    }: {
+        outer: Record<string, unknown>;
+        shell?: Partial<ShellProps>;
+    }) {
+        return (
+            <div data-testid="wrapper" {...outer}>
+                <PopoverPanel
+                    {...shell}
+                    trigger={
+                        <button type="button" id="trigger">
+                            Choose a thing
+                        </button>
+                    }
+                    panel={
+                        <button type="button" id="inside">
+                            inside
+                        </button>
+                    }
+                />
+            </div>
+        );
+    }
+
+    it('reach no React ancestor outside the portal', async () => {
+        const outer = {
+            onClick: vi.fn(),
+            onKeyDown: vi.fn(),
+            onPointerDown: vi.fn(),
+            onFocus: vi.fn(),
+        };
+        render(<Wrapped outer={outer} />);
+        press(trigger());
+        await settle();
+        // The trigger is not portalled: its own press reaches the wrapper as before.
+        expect(outer.onClick).toHaveBeenCalledTimes(1);
+        outer.onFocus.mockClear();
+
+        const inside = document.getElementById('inside')!;
+        fireEvent.pointerDown(inside, { button: 0, pointerType: 'mouse' });
+        fireEvent.click(inside);
+        fireEvent.keyDown(inside, { key: 'a' });
+        inside.focus();
+        expect(outer.onClick).toHaveBeenCalledTimes(1);
+        expect(outer.onKeyDown).not.toHaveBeenCalled();
+        expect(outer.onPointerDown).not.toHaveBeenCalled();
+        expect(outer.onFocus).not.toHaveBeenCalled();
+    });
+
+    it('still reach a handler given to the panel itself', async () => {
+        const onClick = vi.fn();
+        const onKeyDown = vi.fn();
+        render(<Wrapped outer={{}} shell={{ onClick, onKeyDown }} />);
+        press(trigger());
+        await settle();
+        const inside = document.getElementById('inside')!;
+        fireEvent.click(inside);
+        fireEvent.keyDown(inside, { key: 'a' });
+        expect(onClick).toHaveBeenCalledTimes(1);
+        expect(onKeyDown).toHaveBeenCalledTimes(1);
+        expect(onKeyDown.mock.calls[0]?.[0].key).toBe('a');
+    });
+
+    it('keep a copy, a legacy key press and an animation end from an ancestor, not from the panel', async () => {
+        const outer = { onCopy: vi.fn(), onKeyPress: vi.fn(), onAnimationEnd: vi.fn() };
+        const own = { onCopy: vi.fn(), onKeyPress: vi.fn(), onAnimationEnd: vi.fn() };
+        // The engine's presence logic hears `animationend` natively on the panel, which the
+        // boundary leaves alone, and reads it through `CSS.escape`, which jsdom lacks.
+        const escape = vi.fn((name: string) => name);
+        vi.stubGlobal('CSS', { escape });
+        render(<Wrapped outer={outer} shell={own} />);
+        press(trigger());
+        await settle();
+        const inside = document.getElementById('inside')!;
+        fireEvent.copy(inside);
+        fireEvent.keyPress(inside, { key: 'a', charCode: 97 });
+        fireEvent.animationEnd(panel()!);
+        expect(outer.onCopy).not.toHaveBeenCalled();
+        expect(outer.onKeyPress).not.toHaveBeenCalled();
+        expect(outer.onAnimationEnd).not.toHaveBeenCalled();
+        expect(own.onCopy).toHaveBeenCalledTimes(1);
+        expect(own.onKeyPress).toHaveBeenCalledTimes(1);
+        expect(own.onAnimationEnd).toHaveBeenCalledTimes(1);
+        expect(escape).toHaveBeenCalled();
+        expect(panel()).not.toBeNull();
+    });
+
+    it('still closes on a press outside after a press inside', async () => {
+        const outsideEl = document.createElement('button');
+        document.body.appendChild(outsideEl);
+        render(<Wrapped outer={{}} />);
+        press(trigger());
+        await settle();
+        const inside = document.getElementById('inside')!;
+        fireEvent.pointerDown(inside, { button: 0, pointerType: 'mouse' });
+        fireEvent.click(inside, { button: 0 });
+        await settle();
+        expect(panel()).not.toBeNull();
+        fireEvent.pointerDown(outsideEl, { button: 0, pointerType: 'mouse' });
+        fireEvent.click(outsideEl, { button: 0 });
+        await settle();
+        expect(panel()).toBeNull();
+    });
+});

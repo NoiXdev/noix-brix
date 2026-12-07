@@ -5,7 +5,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { DropdownMenu as MenuPrimitive } from 'radix-ui';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as barrel from '../../index';
 import { installDomShims } from '../../test/dom';
 import { MenuCheckboxItem } from './MenuCheckboxItem';
@@ -2273,5 +2273,124 @@ describe('what an asChild child passes in', () => {
         expect(at('sub-content')?.getAttribute('data-state')).toBe('open');
         expect(at('sub-content')?.id).not.toBe('');
         expect(at('sub-content')?.getAttribute('aria-labelledby')).toBe(at('sub-trigger')?.id);
+    });
+});
+
+// ADR 0024: a panel and a sub-panel are each portalled to the end of `body`, and each stops its
+// events there, as the Vue family's teleported panels are outside every element above them for
+// their listeners too.
+describe('events from inside a panel', () => {
+    it('reach no React ancestor outside the menu', async () => {
+        const outer = { onClick: vi.fn(), onKeyDown: vi.fn(), onPointerDown: vi.fn() };
+        render(
+            <div {...outer}>
+                <MenuRoot defaultOpen modal={false}>
+                    <MenuTrigger>open</MenuTrigger>
+                    <MenuContent>
+                        <MenuItem data-testid="row">Rename</MenuItem>
+                    </MenuContent>
+                </MenuRoot>
+            </div>,
+        );
+        await settle();
+        fireEvent.pointerDown(row()!, { button: 0, pointerType: 'mouse' });
+        fireEvent.keyDown(row()!, { key: 'ArrowDown' });
+        fireEvent.click(row()!);
+        expect(outer.onClick).not.toHaveBeenCalled();
+        expect(outer.onKeyDown).not.toHaveBeenCalled();
+        expect(outer.onPointerDown).not.toHaveBeenCalled();
+    });
+
+    it('still reach a handler given to the panel itself', async () => {
+        const onKeyDown = vi.fn();
+        const onClick = vi.fn();
+        await mountMenu({ content: { onKeyDown, onClick } });
+        fireEvent.keyDown(row()!, { key: 'x' });
+        fireEvent.click(row()!);
+        expect(onKeyDown).toHaveBeenCalledTimes(1);
+        expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    // The sub-panel stops every event but focus and blur (ADR 0024): the engine clears the menu's
+    // typeahead when a node outside the menu panel loses focus, and it hears that from a
+    // sub-row's blur reaching the menu panel along the component tree.
+    it('from a sub-panel stop at it, but for focus and blur, which stop at the menu panel', async () => {
+        const outside = { onKeyDown: vi.fn(), onClick: vi.fn(), onFocus: vi.fn(), onBlur: vi.fn() };
+        const wrapping = {
+            onKeyDown: vi.fn(),
+            onClick: vi.fn(),
+            onFocus: vi.fn(),
+            onBlur: vi.fn(),
+        };
+        const panelOwn = {
+            onKeyDown: vi.fn(),
+            onClick: vi.fn(),
+            onFocus: vi.fn(),
+            onBlur: vi.fn(),
+        };
+        const subKeys = vi.fn();
+        render(
+            <div {...outside}>
+                <MenuRoot modal={false}>
+                    <MenuTrigger asChild>
+                        <button type="button" data-testid="root-trigger">
+                            Actions
+                        </button>
+                    </MenuTrigger>
+                    <MenuContent {...panelOwn}>
+                        <MenuItem data-testid="root-row">Rename</MenuItem>
+                        <div {...wrapping}>
+                            <MenuSub>
+                                <MenuSubTrigger data-testid="sub-trigger">Move to</MenuSubTrigger>
+                                <MenuSubContent data-testid="sub-panel" onKeyDown={subKeys}>
+                                    <MenuItem data-testid="sub-row">Bench one</MenuItem>
+                                    <MenuItem data-testid="sub-row-2">Bench two</MenuItem>
+                                </MenuSubContent>
+                            </MenuSub>
+                        </div>
+                    </MenuContent>
+                </MenuRoot>
+            </div>,
+        );
+        await settle();
+        at('root-trigger')?.focus();
+        await press(at('root-trigger'), 'Enter');
+        at('sub-trigger')?.focus();
+        await press(at('sub-trigger'), 'ArrowRight');
+        for (const spy of [
+            ...Object.values(outside),
+            ...Object.values(wrapping),
+            ...Object.values(panelOwn),
+        ]) {
+            spy.mockClear();
+        }
+
+        // ArrowDown moves the focus from one sub-row to the next: a key, a blur and a focus.
+        await press(document.activeElement, 'ArrowDown');
+        expect(document.activeElement).toBe(at('sub-row-2'));
+        fireEvent.click(at('sub-row-2')!);
+        expect(subKeys).toHaveBeenCalledTimes(1);
+        for (const spies of [wrapping, panelOwn]) {
+            expect(spies.onKeyDown).not.toHaveBeenCalled();
+            expect(spies.onClick).not.toHaveBeenCalled();
+            expect(spies.onBlur).toHaveBeenCalled();
+            expect(spies.onFocus).toHaveBeenCalled();
+        }
+        for (const spy of Object.values(outside)) expect(spy).not.toHaveBeenCalled();
+    });
+
+    it('keeps the menu’s typeahead fresh after a trip into a sub-panel and straight back', async () => {
+        await mountCascade();
+        await openByKeyboard();
+        // "M" lands on the sub-trigger and leaves "m" in the menu's search, which lasts a
+        // second; ArrowRight, ArrowDown and ArrowLeft are not typed, so they do not end it.
+        await press(document.activeElement, 'm');
+        expect(document.activeElement).toBe(at('sub-trigger'));
+        await press(document.activeElement, 'ArrowRight');
+        await press(document.activeElement, 'ArrowLeft');
+        expect(document.activeElement).toBe(at('sub-trigger'));
+        // The focus leaving the sub-panel cleared it, so "r" is a search of its own.
+        await press(document.activeElement, 'r');
+        expect(document.activeElement).toBe(at('root-row'));
     });
 });

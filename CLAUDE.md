@@ -1246,10 +1246,17 @@ code:
   part it hands the consumer's handler to, which then applies its own rule. A `preventDefault()`
   in an `onPointerDown` given to `Dropdown` lands on its `MenuTrigger` and keeps the menu shut
   (probed, not pinned); one in an `onClick` given to `FilterCheckMenu` or `NotificationList`
-  lands on the `PopoverPanel` trigger and keeps the panel shut (pinned in both suites). A handler
-  also hears more than its Vue twin: React events follow the component tree, so a press or a key
-  inside a portalled panel, dialog or menu reaches the handlers above the family, where a Vue
-  family's teleported content reaches none (ADR 0023, `docs/residuals.md`). And `{...rest}` is spread **before** the component's own state attributes (`role`,
+  lands on the `PopoverPanel` trigger and keeps the panel shut (pinned in both suites). React
+  events follow the component tree, so every shell that portals ends React's dispatch at the
+  outermost element it renders in its portal (`lib/portalBoundary.ts`, ADR 0024): a press, a key,
+  a copy, an animation end or any other event React bubbles from inside a panel, dialog, list,
+  menu or toast reaches no handler above the family, as a Vue family's teleported content reaches
+  none. A handler given to that element still runs, first, and the native event still reaches
+  `document`. Two things still cross, and no boundary can stop the first: enter and leave, which
+  React computes from the component tree (a pointer moving from the page into a panel enters the
+  components above the family; one moving from the trigger into the panel does not leave them),
+  and focus and blur from a menu's sub-panel, which the engine's typeahead reset reads and which
+  stop at the menu panel around it. And `{...rest}` is spread **before** the component's own state attributes (`role`,
   `type`, `tabIndex`, `aria-expanded`, `aria-controls`, `aria-value*`) and its `data-slot`, so a
   consumer cannot overwrite them, where a Vue fallthrough can. That is a slot the family draws: a
   part that draws none takes a consumer's `data-slot` in both packages, as `IconPicker`'s and

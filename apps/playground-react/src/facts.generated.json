@@ -134,7 +134,7 @@
     "deps": ["radix-ui"],
     "files": 7,
     "fixed": 1,
-    "lines": 2253,
+    "lines": 2703,
     "roles": 6,
     "source": "brix",
     "tests": 1
@@ -252,7 +252,7 @@
     "deps": ["radix-ui"],
     "files": 17,
     "fixed": 0,
-    "lines": 3189,
+    "lines": 3328,
     "roles": 10,
     "source": "brix",
     "tests": 1
@@ -306,7 +306,7 @@
     "deps": ["radix-ui"],
     "files": 3,
     "fixed": 0,
-    "lines": 878,
+    "lines": 997,
     "roles": 3,
     "source": "brix",
     "tests": 1
@@ -350,7 +350,7 @@
     "deps": [],
     "files": 4,
     "fixed": 0,
-    "lines": 1441,
+    "lines": 1503,
     "roles": 7,
     "source": "brix",
     "tests": 1
@@ -384,7 +384,7 @@
     "deps": ["radix-ui"],
     "files": 14,
     "fixed": 0,
-    "lines": 1966,
+    "lines": 2007,
     "roles": 21,
     "source": "brix",
     "tests": 2
@@ -472,7 +472,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 1074,
+    "lines": 1121,
     "roles": 15,
     "source": "brix",
     "tests": 1

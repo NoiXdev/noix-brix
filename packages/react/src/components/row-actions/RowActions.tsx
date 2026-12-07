@@ -12,6 +12,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { portalBoundaryProps } from '../../lib/portalBoundary';
 import { nodeOr } from '../../lib/slotContent';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
 import { claimRowMenu, type RowAction } from './rowAction';
@@ -108,10 +109,13 @@ function RowActionsPanel({
  * engine's own rule for the kebab path too. Any other press outside returns focus to the kebab
  * on both paths.
  *
- * A RIGHT-CLICK INSIDE THE OPEN PANEL is ignored by the row. React delivers an event along the
- * component tree, and the panel is a child of the row there although it is portalled to the
- * body, so the row's `onContextMenu` only acts on an event whose target is inside the row's own
- * DOM.
+ * A RIGHT-CLICK INSIDE THE OPEN PANEL is ignored by the row, and by a consumer's `onContextMenu`.
+ * React delivers an event along the component tree, and the panel is a child of the row there
+ * although it is portalled to the body; the panel ends React's dispatch at itself
+ * (`menu/MenuContent.tsx`, ADR 0024), and so does the cursor menu's portalled anchor, so no
+ * press, key or right-click inside either reaches the row or a handler given to it, as in the
+ * Vue family. The row's `onContextMenu` still acts only on an event whose target is inside the
+ * row's own DOM.
  *
  * Opening one row's menu closes any other row's (`claimRowMenu`). Scrolling closes it: the panel
  * is fixed to the window and would stay where it opened while its row moved away under it. The
@@ -335,7 +339,12 @@ export function RowActions({
             <MenuRoot open={open && point !== null} onOpenChange={setOpen}>
                 {createPortal(
                     <MenuTrigger asChild>
-                        <span aria-hidden="true" aria-label={label} style={anchorStyle} />
+                        <span
+                            aria-hidden="true"
+                            aria-label={label}
+                            style={anchorStyle}
+                            {...portalBoundaryProps()}
+                        />
                     </MenuTrigger>,
                     document.body,
                 )}

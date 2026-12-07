@@ -831,27 +831,27 @@ describe('AddressField, what a consumer can and cannot set', () => {
         expect(ref.current?.contains(editButton())).toBe(true);
     });
 
-    // React events follow the component tree, not the DOM: the dialog is portalled to the end
-    // of `body`, outside the outer element, and a press or a key inside it still reaches the
-    // handlers given to the field. In the Vue family the teleported dialog is outside that
-    // element for its listeners too, so neither fires there. Recorded in docs/residuals.md.
-    it('hands a press and a key inside its dialog to the handlers given to the field', async () => {
+    // The dialog is portalled to the end of `body`, outside the outer element, and the dialog
+    // surface stops React's dispatch at its portal (ADR 0024), so a press or a key inside the
+    // dialog does not reach the handlers given to the field, as in the Vue family, where the
+    // teleported dialog is outside that element for its listeners too.
+    it('keeps a press and a key inside its dialog from the handlers given to the field', async () => {
         const onClick = vi.fn();
         const onKeyDown = vi.fn();
         const { container, heard } = await mountField({ onClick, onKeyDown });
         await open();
+        // The edit button is inside the outer element, so its own press reaches the handler.
         expect(onClick).toHaveBeenCalledTimes(1);
         const field = container.firstElementChild!;
         expect(field.contains(dialog())).toBe(false);
         fireEvent.click(input('city')!);
-        expect(onClick).toHaveBeenCalledTimes(2);
+        expect(onClick).toHaveBeenCalledTimes(1);
         typeInto('city', 'Bremen');
-        // Enter saves, and the key travels on to the field's own handler as well.
+        // Enter still saves; the key goes no further than the dialog.
         fireEvent.keyDown(input('city')!, { key: 'Enter' });
         await settle();
         expect(heard).toHaveLength(1);
-        expect(onKeyDown).toHaveBeenCalledTimes(1);
-        expect(onKeyDown.mock.calls[0]?.[0].key).toBe('Enter');
+        expect(onKeyDown).not.toHaveBeenCalled();
     });
 
     it('lets a consumer className win through tailwind-merge, on the outer element', async () => {

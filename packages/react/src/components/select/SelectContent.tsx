@@ -1,6 +1,7 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import { Select as SelectPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
+import { portalBoundaryProps } from '../../lib/portalBoundary';
 import { SelectScrollDownButton } from './SelectScrollDownButton';
 import { SelectScrollUpButton } from './SelectScrollUpButton';
 
@@ -40,6 +41,11 @@ const ALIASES = {
  * offers lands on it: `side`, `sideOffset`, `align` (default `center`), `collisionPadding`,
  * `onEscapeKeyDown`, `onCloseAutoFocus` and the rest. `role`, `id`, `data-state`, the
  * root's `dir` and the `tabIndex` (`-1`) the engine's focus scope writes are the library's.
+ *
+ * Its events stop at the list (`lib/portalBoundary.ts`, ADR 0024): a press or a key inside it
+ * reaches no React handler above the select, as the Vue list's teleported content reaches no
+ * listener above it. A handler given to the list still runs, first, and the native event goes
+ * on to `document`.
  */
 export function SelectContent({
     className,
@@ -58,6 +64,7 @@ export function SelectContent({
         <SelectPrimitive.Portal>
             <SelectPrimitive.Content
                 {...rest}
+                {...portalBoundaryProps(rest)}
                 position={position}
                 align={align}
                 data-slot="select-content"

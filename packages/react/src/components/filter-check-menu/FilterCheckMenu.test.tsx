@@ -709,11 +709,11 @@ describe('FilterCheckMenu', () => {
     });
 
     describe('events from the open panel', () => {
-        // React events follow the component tree, not the DOM: the panel is portalled to the end
-        // of `body`, outside the wrapper, and a press inside it still reaches the wrapper's
-        // React handler. In the Vue family the teleported panel's native events never reach the
-        // wrapper. Recorded in docs/residuals.md; every popover, dialog and menu family shares it.
-        it('hands a press on a checkbox in the panel to a React ancestor that listens', async () => {
+        // The panel is portalled to the end of `body`, outside the wrapper, and the popover
+        // shell stops React's dispatch at its portal (ADR 0024), so a press inside it does not
+        // reach the wrapper's React handler, as in the Vue family, where the teleported panel's
+        // native events never reach the wrapper either.
+        it('keeps a press on a checkbox in the panel from a React ancestor that listens', async () => {
             const onRowClick = vi.fn();
             const emitted: string[][] = [];
             render(
@@ -728,11 +728,12 @@ describe('FilterCheckMenu', () => {
                 </div>,
             );
             await openMenu();
+            // The trigger is not portalled: its own press reaches the wrapper.
             expect(onRowClick).toHaveBeenCalledTimes(1);
             expect(byId('row')!.contains(panelEl())).toBe(false);
             await click(entry('intake'));
             expect(emitted).toEqual([['intake']]);
-            expect(onRowClick).toHaveBeenCalledTimes(2);
+            expect(onRowClick).toHaveBeenCalledTimes(1);
         });
     });
 

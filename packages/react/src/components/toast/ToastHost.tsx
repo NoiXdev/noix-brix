@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { TOAST_SUCCESS_MS, toast } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import { portalBoundaryProps } from '../../lib/portalBoundary';
 import { nodeOr } from '../../lib/slotContent';
 import { useToasts } from '../../toasts';
 import { TOAST_HOST_ATTRIBUTE } from '../dialog/toastHost';
@@ -75,6 +76,11 @@ export type ToastHostProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
  * dialog and the suites read; an `undefined` value erases neither. The viewport is portalled to
  * `body`, a sibling of the app root and of the dialog portals: a modal dialog `aria-hidden`s
  * everything outside itself except live regions, and an error has to be announced even then.
+ *
+ * EVENTS stop at the viewport (`lib/portalBoundary.ts`, ADR 0024). React hands an event along
+ * the component tree, so without it a press on a toast's close button or link would reach every
+ * React handler above the host. A handler given to the host lands on the viewport and still runs,
+ * first; the native event goes on to `document`.
  *
  * Glyphs are node props (ADR 0013): `successIcon`, `errorIcon` and `closeIcon`; a prop that holds
  * nothing draws the default.
@@ -225,6 +231,7 @@ export function ToastHost({
     return createPortal(
         <div
             {...rest}
+            {...portalBoundaryProps(rest)}
             data-testid="toast-host"
             {...{ [TOAST_HOST_ATTRIBUTE]: '' }}
             className={cn(

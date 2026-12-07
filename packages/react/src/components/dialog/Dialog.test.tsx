@@ -10,6 +10,19 @@ import { UiLabelsProvider } from '../../labels';
 // the one Critical a previous slice shipped.
 import {
     Button,
+    MenuContent,
+    MenuItem,
+    MenuRoot,
+    MenuSub,
+    MenuSubContent,
+    MenuSubTrigger,
+    MenuTrigger,
+    PopoverPanel,
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
     DEFAULT_DIALOG_EDGE,
     DEFAULT_DIALOG_SIZE,
     Dialog,
@@ -1660,5 +1673,432 @@ describe('console', () => {
         unmount();
         await settle();
         expect(spies.all()).toEqual([]);
+    });
+});
+
+// ADR 0024: the scrim and the panel are portalled to the end of `body`, and React would hand
+// their events to every component above the surface all the same. The surface stops them at
+// both, as the Vue surface's teleported content is outside those elements for its listeners too.
+describe('DialogSurface, events from inside the portal', () => {
+    it('reach no React ancestor outside it, from the panel or from the scrim', async () => {
+        const outer = {
+            onClick: vi.fn(),
+            onKeyDown: vi.fn(),
+            onPointerDown: vi.fn(),
+            onFocus: vi.fn(),
+        };
+        render(
+            <div {...outer}>
+                <DialogSurface open label="Quiet">
+                    <button type="button" data-testid="in">
+                        in
+                    </button>
+                </DialogSurface>
+            </div>,
+        );
+        await settle();
+        fireEvent.pointerDown(byTestId('in')!, { button: 0, pointerType: 'mouse' });
+        fireEvent.click(byTestId('in')!);
+        fireEvent.keyDown(byTestId('in')!, { key: 'a' });
+        byTestId('in')!.focus();
+        fireEvent.pointerDown(byTestId('dialog-overlay')!, { button: 2, pointerType: 'mouse' });
+        expect(outer.onClick).not.toHaveBeenCalled();
+        expect(outer.onKeyDown).not.toHaveBeenCalled();
+        expect(outer.onPointerDown).not.toHaveBeenCalled();
+        expect(outer.onFocus).not.toHaveBeenCalled();
+    });
+
+    it('still reach a handler given to the surface, and one given to Dialog', async () => {
+        for (const Mounted of ['surface', 'dialog'] as const) {
+            const onClick = vi.fn();
+            const onKeyDown = vi.fn();
+            const outer = vi.fn();
+            const body = (
+                <button type="button" data-testid="in">
+                    in
+                </button>
+            );
+            render(
+                <div onClick={outer}>
+                    {Mounted === 'surface' ? (
+                        <DialogSurface open label="Heard" onClick={onClick} onKeyDown={onKeyDown}>
+                            {body}
+                        </DialogSurface>
+                    ) : (
+                        <Dialog open title="Heard" onClick={onClick} onKeyDown={onKeyDown}>
+                            {body}
+                        </Dialog>
+                    )}
+                </div>,
+            );
+            await settle();
+            fireEvent.click(byTestId('in')!);
+            fireEvent.keyDown(byTestId('in')!, { key: 'a' });
+            expect(onClick, Mounted).toHaveBeenCalledTimes(1);
+            expect(onKeyDown, Mounted).toHaveBeenCalledTimes(1);
+            expect(outer, Mounted).not.toHaveBeenCalled();
+            cleanup();
+            document.body.innerHTML = '';
+            document.body.removeAttribute('style');
+        }
+    });
+
+    it('lets a press outside still close it after a press inside', async () => {
+        const outside = document.createElement('div');
+        document.body.appendChild(outside);
+        const onOpenChange = vi.fn();
+        render(
+            <DialogSurface open label="Twice" onOpenChange={onOpenChange}>
+                <button type="button" data-testid="in">
+                    in
+                </button>
+            </DialogSurface>,
+        );
+        await settle();
+        outsidePress(byTestId('in')!);
+        await settle();
+        expect(onOpenChange).not.toHaveBeenCalled();
+        outsidePress(outside);
+        await settle();
+        expect(onOpenChange.mock.calls).toEqual([[false]]);
+    });
+});
+
+// Review Focus 1 of the plan that put the boundary in: a layer inside a layer. Each shell stops
+// its events at its own portal, and the engine reads part of its nesting from React bubbling
+// through portals, so each of these is driven in a real nested render rather than argued.
+describe('a layer inside a Dialog, with every shell stopping its events at its portal', () => {
+    interface Nested {
+        onDialog: (open: boolean) => void;
+        children: ReactNode;
+    }
+
+    function InDialog({ onDialog, children }: Nested) {
+        const [open, setOpen] = useState(true);
+        return (
+            <div data-testid="app" onClick={appHeard} onKeyDown={appHeard}>
+                <Dialog
+                    open={open}
+                    title="Edit the job"
+                    onOpenChange={(next) => {
+                        onDialog(next);
+                        setOpen(next);
+                    }}
+                >
+                    <button type="button" data-testid="in-dialog">
+                        in the dialog
+                    </button>
+                    {children}
+                </Dialog>
+            </div>
+        );
+    }
+    const appHeard = vi.fn();
+
+    afterEach(() => {
+        appHeard.mockClear();
+        document.body.removeAttribute('style');
+    });
+
+    async function key(target: Element | null, name: string): Promise<void> {
+        if (target) fireEvent.keyDown(target, { key: name });
+        await settle();
+    }
+    const wait = (ms: number) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    const focused = () => (document.activeElement as HTMLElement | null)?.dataset.testid;
+
+    const select = (onValueChange = vi.fn()) => (
+        <Select onValueChange={onValueChange}>
+            <SelectTrigger data-testid="select-trigger" aria-label="Bench">
+                <SelectValue placeholder="Bench" />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectItem value="front" data-testid="front">
+                    Front
+                </SelectItem>
+                <SelectItem value="middle" data-testid="middle">
+                    Middle
+                </SelectItem>
+                <SelectItem value="back" data-testid="back">
+                    Back
+                </SelectItem>
+            </SelectContent>
+        </Select>
+    );
+
+    const menu = (onPick = vi.fn()) => (
+        <MenuRoot>
+            <MenuTrigger asChild>
+                <button type="button" data-testid="menu-trigger">
+                    Actions
+                </button>
+            </MenuTrigger>
+            <MenuContent data-testid="menu">
+                <MenuItem data-testid="rename" onSelect={() => onPick('rename')}>
+                    Rename
+                </MenuItem>
+                <MenuItem data-testid="archive" onSelect={() => onPick('archive')}>
+                    Archive
+                </MenuItem>
+                <MenuSub>
+                    <MenuSubTrigger data-testid="move">Move to</MenuSubTrigger>
+                    <MenuSubContent data-testid="sub">
+                        <MenuItem data-testid="bench" onSelect={() => onPick('bench')}>
+                            Bench
+                        </MenuItem>
+                        <MenuItem data-testid="shelf" onSelect={() => onPick('shelf')}>
+                            Shelf
+                        </MenuItem>
+                        <MenuItem data-testid="store" onSelect={() => onPick('store')}>
+                            Store
+                        </MenuItem>
+                    </MenuSubContent>
+                </MenuSub>
+            </MenuContent>
+        </MenuRoot>
+    );
+
+    const popover = (
+        <PopoverPanel
+            trigger={
+                <button type="button" data-testid="popover-trigger">
+                    Colour
+                </button>
+            }
+            panel={
+                <button type="button" data-testid="swatch">
+                    Teal
+                </button>
+            }
+        />
+    );
+
+    describe('a Select', () => {
+        it('closes alone on Escape and hands the focus back to its trigger', async () => {
+            const onDialog = vi.fn();
+            render(<InDialog onDialog={onDialog}>{select()}</InDialog>);
+            await settle();
+            byTestId('select-trigger')!.focus();
+            await key(byTestId('select-trigger'), 'Enter');
+            expect(byTestId('front')).not.toBeNull();
+            await key(document.activeElement, 'Escape');
+            expect(byTestId('front')).toBeNull();
+            expect(content()).not.toBeNull();
+            expect(onDialog).not.toHaveBeenCalled();
+            expect(focused()).toBe('select-trigger');
+        });
+
+        it('closes alone on a press elsewhere in the dialog, after a press inside it', async () => {
+            const onDialog = vi.fn();
+            render(<InDialog onDialog={onDialog}>{select()}</InDialog>);
+            await settle();
+            byTestId('select-trigger')!.focus();
+            await key(byTestId('select-trigger'), 'Enter');
+            fireEvent.pointerDown(byTestId('middle')!, { button: 0, pointerType: 'mouse' });
+            await settle();
+            outsidePress(byTestId('in-dialog')!);
+            await settle();
+            expect(byTestId('front')).toBeNull();
+            expect(content()).not.toBeNull();
+            expect(onDialog).not.toHaveBeenCalled();
+        });
+
+        it('keeps its typeahead and its arrow keys, and chooses on Enter', async () => {
+            const onValueChange = vi.fn();
+            render(<InDialog onDialog={vi.fn()}>{select(onValueChange)}</InDialog>);
+            await settle();
+            byTestId('select-trigger')!.focus();
+            await key(byTestId('select-trigger'), 'Enter');
+            await key(document.activeElement, 'b');
+            expect(focused()).toBe('back');
+            await key(document.activeElement, 'ArrowUp');
+            expect(focused()).toBe('middle');
+            await key(document.activeElement, 'Enter');
+            expect(onValueChange.mock.calls).toEqual([['middle']]);
+            expect(content()).not.toBeNull();
+            expect(appHeard).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('a Menu', () => {
+        async function openMenu(): Promise<void> {
+            byTestId('menu-trigger')!.focus();
+            await key(byTestId('menu-trigger'), 'Enter');
+        }
+
+        it('closes alone on Escape and hands the focus back to its trigger', async () => {
+            const onDialog = vi.fn();
+            render(<InDialog onDialog={onDialog}>{menu()}</InDialog>);
+            await settle();
+            await openMenu();
+            expect(byTestId('menu')).not.toBeNull();
+            await key(document.activeElement, 'Escape');
+            expect(byTestId('menu')).toBeNull();
+            expect(content()).not.toBeNull();
+            expect(onDialog).not.toHaveBeenCalled();
+            expect(focused()).toBe('menu-trigger');
+        });
+
+        it('closes alone on a press elsewhere in the dialog, after a press inside it', async () => {
+            const onDialog = vi.fn();
+            render(<InDialog onDialog={onDialog}>{menu()}</InDialog>);
+            await settle();
+            await openMenu();
+            fireEvent.pointerDown(byTestId('menu')!, { button: 0, pointerType: 'mouse' });
+            await settle();
+            expect(byTestId('menu')).not.toBeNull();
+            outsidePress(byTestId('in-dialog')!);
+            await settle();
+            expect(byTestId('menu')).toBeNull();
+            expect(content()).not.toBeNull();
+            expect(onDialog).not.toHaveBeenCalled();
+        });
+
+        it('walks its sub-menu by arrow keys and leaves it on ArrowLeft', async () => {
+            render(<InDialog onDialog={vi.fn()}>{menu()}</InDialog>);
+            await settle();
+            await openMenu();
+            expect(focused()).toBe('rename');
+            await key(document.activeElement, 'ArrowDown');
+            await key(document.activeElement, 'ArrowDown');
+            expect(focused()).toBe('move');
+            await key(document.activeElement, 'ArrowRight');
+            expect(focused()).toBe('bench');
+            await key(document.activeElement, 'ArrowDown');
+            expect(focused()).toBe('shelf');
+            await key(document.activeElement, 'End');
+            expect(focused()).toBe('store');
+            await key(document.activeElement, 'ArrowLeft');
+            expect(byTestId('sub')).toBeNull();
+            expect(byTestId('menu')).not.toBeNull();
+            expect(focused()).toBe('move');
+            expect(appHeard).not.toHaveBeenCalled();
+        });
+
+        it('keeps its typeahead in the menu and in the sub-menu', async () => {
+            render(<InDialog onDialog={vi.fn()}>{menu()}</InDialog>);
+            await settle();
+            await openMenu();
+            await key(document.activeElement, 'a');
+            expect(focused()).toBe('archive');
+            await wait(1100);
+            await key(document.activeElement, 'm');
+            expect(focused()).toBe('move');
+            await key(document.activeElement, 'ArrowRight');
+            await key(document.activeElement, 's');
+            expect(focused()).toBe('shelf');
+            await wait(1100);
+            await key(document.activeElement, 's');
+            expect(focused()).toBe('store');
+            await key(document.activeElement, 'ArrowLeft');
+            await wait(1100);
+            await key(document.activeElement, 'r');
+            expect(focused()).toBe('rename');
+        });
+
+        it('closes the whole menu, and only the menu, on Escape in its sub-menu', async () => {
+            const onDialog = vi.fn();
+            render(<InDialog onDialog={onDialog}>{menu()}</InDialog>);
+            await settle();
+            await openMenu();
+            byTestId('move')!.focus();
+            await key(byTestId('move'), 'ArrowRight');
+            expect(focused()).toBe('bench');
+            await key(document.activeElement, 'Escape');
+            // The engine's own rule: Escape in a sub-menu closes the menu it belongs to.
+            expect(byTestId('sub')).toBeNull();
+            expect(byTestId('menu')).toBeNull();
+            expect(content()).not.toBeNull();
+            expect(onDialog).not.toHaveBeenCalled();
+            expect(focused()).toBe('menu-trigger');
+        });
+
+        it('closes alone on a press elsewhere in the dialog, after a press in its sub-menu', async () => {
+            const onDialog = vi.fn();
+            render(<InDialog onDialog={onDialog}>{menu()}</InDialog>);
+            await settle();
+            await openMenu();
+            byTestId('move')!.focus();
+            await key(byTestId('move'), 'ArrowRight');
+            fireEvent.pointerDown(byTestId('sub')!, { button: 0, pointerType: 'mouse' });
+            await settle();
+            expect(byTestId('sub')).not.toBeNull();
+            outsidePress(byTestId('in-dialog')!);
+            await settle();
+            expect(byTestId('menu')).toBeNull();
+            expect(byTestId('sub')).toBeNull();
+            expect(content()).not.toBeNull();
+            expect(onDialog).not.toHaveBeenCalled();
+            expect(appHeard).not.toHaveBeenCalled();
+        });
+
+        it('starts a fresh typeahead after a trip into the sub-menu and straight back', async () => {
+            render(<InDialog onDialog={vi.fn()}>{menu()}</InDialog>);
+            await settle();
+            await openMenu();
+            // "m" lasts a second in the menu's search; the arrow keys do not end it, the focus
+            // leaving the sub-menu does.
+            await key(document.activeElement, 'm');
+            expect(focused()).toBe('move');
+            await key(document.activeElement, 'ArrowRight');
+            expect(focused()).toBe('bench');
+            await key(document.activeElement, 'ArrowLeft');
+            expect(focused()).toBe('move');
+            await key(document.activeElement, 'r');
+            expect(focused()).toBe('rename');
+        });
+
+        it('chooses a sub-menu row by keyboard, closes, and hands the focus back', async () => {
+            const onPick = vi.fn();
+            const onDialog = vi.fn();
+            render(<InDialog onDialog={onDialog}>{menu(onPick)}</InDialog>);
+            await settle();
+            await openMenu();
+            byTestId('move')!.focus();
+            await key(byTestId('move'), 'ArrowRight');
+            await key(document.activeElement, 'ArrowDown');
+            await key(document.activeElement, 'Enter');
+            expect(onPick.mock.calls).toEqual([['shelf']]);
+            expect(byTestId('menu')).toBeNull();
+            expect(content()).not.toBeNull();
+            expect(onDialog).not.toHaveBeenCalled();
+            expect(focused()).toBe('menu-trigger');
+        });
+    });
+
+    describe('a PopoverPanel', () => {
+        it('closes alone on Escape and hands the focus back to its trigger', async () => {
+            const onDialog = vi.fn();
+            render(<InDialog onDialog={onDialog}>{popover}</InDialog>);
+            await settle();
+            byTestId('popover-trigger')!.focus();
+            fireEvent.click(byTestId('popover-trigger')!);
+            await settle();
+            byTestId('swatch')!.focus();
+            await key(byTestId('swatch'), 'Escape');
+            expect(byTestId('swatch')).toBeNull();
+            expect(content()).not.toBeNull();
+            expect(onDialog).not.toHaveBeenCalled();
+            expect(focused()).toBe('popover-trigger');
+        });
+
+        it('closes alone on a press elsewhere in the dialog, after a press inside it', async () => {
+            const onDialog = vi.fn();
+            render(<InDialog onDialog={onDialog}>{popover}</InDialog>);
+            await settle();
+            fireEvent.click(byTestId('popover-trigger')!);
+            await settle();
+            outsidePress(byTestId('swatch')!);
+            await settle();
+            expect(byTestId('swatch')).not.toBeNull();
+            outsidePress(byTestId('in-dialog')!);
+            await settle();
+            expect(byTestId('swatch')).toBeNull();
+            expect(content()).not.toBeNull();
+            expect(onDialog).not.toHaveBeenCalled();
+            // The app around the dialog heard none of it, only the press that opened the panel
+            // and the one in the dialog, which are inside the dialog's portal too.
+            expect(appHeard).not.toHaveBeenCalled();
+        });
     });
 });

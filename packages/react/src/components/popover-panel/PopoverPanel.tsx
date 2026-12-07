@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { Popover as PopoverPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
+import { portalBoundaryProps } from '../../lib/portalBoundary';
 import { useControllableState } from '../../lib/useControllableState';
 
 export type PopoverPanelProps = Omit<
@@ -124,6 +125,12 @@ function without(props: object, names: readonly string[]): Record<string, unknow
  *   stops there are.
  * - Escape closes it and focus returns to the trigger. `disabled` keeps it shut however the
  *   open state is driven.
+ * - Its events stop at the panel. React hands an event along the component tree, and the panel
+ *   is a child of whatever holds the shell there although it is portalled, so the panel ends
+ *   React's dispatch at itself (`lib/portalBoundary.ts`, ADR 0024): a press or a key inside it
+ *   reaches no React handler above the shell, as the Vue shell's teleported panel reaches no
+ *   listener above it. A handler given to the shell lands on the panel and still runs, first.
+ *   The native event is not stopped, so a listener on `document` still hears it.
  *
  * The panel is portalled to `document.body`, the one place the playground's contrast walk can
  * see it, and it lands four pixels off its trigger. `--popover` ground, `--border` edge and
@@ -187,6 +194,7 @@ export function PopoverPanel({
                     align={align}
                     sideOffset={sideOffset}
                     {...rest}
+                    {...portalBoundaryProps(rest)}
                     aria-labelledby={triggerId}
                     data-slot="popover-panel"
                     className={cn(PANEL, className)}

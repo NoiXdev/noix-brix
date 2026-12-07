@@ -760,3 +760,43 @@ describe('ToastHost', () => {
         expect(props.duration).toBeNull();
     });
 });
+
+// ADR 0024: the stack is portalled to the end of `body`, and it stops its events there.
+describe('ToastHost, events from inside the stack', () => {
+    afterEach(() => {
+        cleanup();
+        toast.clear();
+        document.body.innerHTML = '';
+    });
+
+    it('reach no React ancestor outside the portal, and the toast still closes', () => {
+        const onClick = vi.fn();
+        const onKeyDown = vi.fn();
+        raise(() => toast.error('Could not save'));
+        render(
+            <div onClick={onClick} onKeyDown={onKeyDown}>
+                <ToastHost />
+            </div>,
+        );
+        fireEvent.keyDown(at('toast-close')!, { key: 'Enter' });
+        act(() => {
+            fireEvent.click(at('toast-close')!);
+        });
+        expect(onClick).not.toHaveBeenCalled();
+        expect(onKeyDown).not.toHaveBeenCalled();
+        expect(at('toast-error')).toBeNull();
+    });
+
+    it('still reach a handler given to the host, which lands on the stack, and the link', () => {
+        const onClick = vi.fn();
+        raise(() => toast.success('Job saved', { to: '/jobs/7', label: 'Open job' }));
+        render(<ToastHost onClick={onClick} />);
+        const link = at('toast-link')!;
+        link.addEventListener('click', (event) => event.preventDefault());
+        act(() => {
+            fireEvent.click(link);
+        });
+        expect(onClick).toHaveBeenCalledTimes(1);
+        expect(at('toast-success')).toBeNull();
+    });
+});

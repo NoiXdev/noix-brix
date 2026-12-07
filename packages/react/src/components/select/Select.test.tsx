@@ -1335,3 +1335,37 @@ describe('Select, the real scroll buttons', () => {
         expect(document.querySelector('[data-slot="select-scroll-down-button"]')).not.toBeNull();
     });
 });
+
+// ADR 0024: the list is portalled to the end of `body`, and the list stops its events there.
+describe('Select, events from inside the open list', () => {
+    it('reach no React ancestor outside the portal', async () => {
+        const onClick = vi.fn();
+        const onKeyDown = vi.fn();
+        render(
+            <div onClick={onClick} onKeyDown={onKeyDown}>
+                <Fixed />
+            </div>,
+        );
+        await openByPointer();
+        expect(content()).not.toBeNull();
+        fireEvent.keyDown(option('Normal'), { key: 'ArrowDown' });
+        fireEvent.click(option('Normal'));
+        expect(onClick).not.toHaveBeenCalled();
+        expect(onKeyDown).not.toHaveBeenCalled();
+    });
+
+    it('still reach a handler given to the list itself, and the list still works', async () => {
+        const onKeyDown = vi.fn();
+        const onValueChange = vi.fn();
+        render(<Fixed selectProps={{ onValueChange }} contentProps={{ onKeyDown }} />);
+        trigger().focus();
+        await press('Enter');
+        await press('u', document.activeElement!);
+        expect(document.activeElement).toBe(option('Urgent'));
+        await press('ArrowUp', document.activeElement!);
+        expect(document.activeElement).toBe(option('Normal'));
+        await press('Enter', document.activeElement!);
+        expect(onKeyDown.mock.calls.map(([event]) => event.key)).toEqual(['u', 'ArrowUp', 'Enter']);
+        expect(onValueChange.mock.calls).toEqual([['normal']]);
+    });
+});

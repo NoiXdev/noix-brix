@@ -1,6 +1,7 @@
 import { useContext, type ComponentPropsWithRef } from 'react';
 import { DropdownMenu as MenuPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
+import { portalBoundaryProps } from '../../lib/portalBoundary';
 import { menuPanelClass } from './menuClasses';
 import {
     PANEL_ALIASES,
@@ -26,6 +27,12 @@ export type MenuContentProps = ComponentPropsWithRef<typeof MenuPrimitive.Conten
  * `role`, `id`, `aria-labelledby`, `data-state`, `data-side` and `data-align` are the
  * library's: a consumer value for one of them is dropped, on the props and on an `asChild` child. The panel is named by its trigger.
  *
+ * Its events stop at the panel (`lib/portalBoundary.ts`, ADR 0024): React hands an event along
+ * the component tree, and a press or a key inside the portalled panel, or inside a sub-panel
+ * under it, reaches no React handler above the menu, as the Vue family's teleported panel
+ * reaches no listener above it. A handler given to the panel still runs, first, and the native
+ * event goes on to `document`.
+ *
  * It is one of the menu family's parts (`MenuRoot`, `MenuTrigger`, `MenuGroup`, `MenuLabel`,
  * `MenuRadioGroup`, the rows, and `MenuSub` with its own trigger and panel are the others),
  * exported from the package barrel.
@@ -48,6 +55,7 @@ export function MenuContent({
         <MenuPrimitive.Portal forceMount={forceMount}>
             <MenuPrimitive.Content
                 {...rest}
+                {...portalBoundaryProps(rest)}
                 {...named}
                 forceMount={forceMount}
                 asChild={asChild}

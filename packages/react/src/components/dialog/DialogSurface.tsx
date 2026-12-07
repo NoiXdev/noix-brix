@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ComponentPropsWithRef } from 'react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
+import { portalBoundaryProps } from '../../lib/portalBoundary';
 import { useControllableState } from '../../lib/useControllableState';
 import {
     DIALOG_EDGE_TRANSITION,
@@ -116,6 +117,13 @@ const known = (edge: DialogEdge | undefined): boolean => !!edge && edge in DIALO
  * `tabIndex` (`-1`, written by the engine's focus scope) are the engine's and a consumer value
  * for either is dropped.
  *
+ * EVENTS stop at the portal. React hands an event along the component tree, so a press or a key
+ * on the scrim or in the panel would reach every React handler above the surface, although the
+ * portal puts neither inside them in the DOM. Both end React's dispatch at themselves
+ * (`lib/portalBoundary.ts`, ADR 0024), as the Vue surface's teleported content reaches no
+ * listener above it. A handler given to the surface lands on the panel and still runs, first;
+ * the native event goes on to `document`.
+ *
  * `className` reaches the panel only; the overlay takes none. It merges after the surface's own
  * classes, so a caller's `max-w-sm` wins over the `size` step's width. `size` names the width
  * (see `dialogSizes.ts`); it is the one axis the surface takes.
@@ -215,10 +223,12 @@ export function DialogSurface({
                 {/* The one fixed-palette colour left in this family; see the note above. */}
                 <DialogPrimitive.Overlay
                     data-testid="dialog-overlay"
+                    {...portalBoundaryProps()}
                     className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
                 />
                 <DialogPrimitive.Content
                     {...rest}
+                    {...portalBoundaryProps(rest)}
                     className={cn(
                         'fixed z-50 max-h-[90vh] w-[95vw]',
                         'bg-popover text-popover-foreground ring-foreground/10 rounded-2xl shadow-xl ring-1 focus:outline-none',

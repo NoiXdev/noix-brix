@@ -1,6 +1,7 @@
 import { useContext, type ComponentPropsWithRef } from 'react';
 import { DropdownMenu as MenuPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
+import { portalBoundaryProps } from '../../lib/portalBoundary';
 import { menuPanelClass } from './menuClasses';
 import {
     PANEL_ALIASES,
@@ -9,6 +10,9 @@ import {
     withoutChildState,
     withoutState,
 } from './menuContext';
+
+/** What crosses the sub-panel's boundary: the blur the menu panel's typeahead reset reads. */
+const SUB_PANEL_CROSSING = ['onFocus', 'onBlur'] as const;
 
 export type MenuSubContentProps = ComponentPropsWithRef<typeof MenuPrimitive.SubContent>;
 
@@ -26,6 +30,13 @@ export type MenuSubContentProps = ComponentPropsWithRef<typeof MenuPrimitive.Sub
  * the component tree, which a portal does not change; and ArrowLeft closes only the level it is
  * pressed in. `role`, `id`, `aria-labelledby`, `data-state`, `data-side` and `data-align` are
  * the library's, on the props and on an `asChild` child; the panel is named by its sub-trigger.
+ *
+ * Its events stop at the sub-panel (`lib/portalBoundary.ts`, ADR 0024), **except focus and
+ * blur**. The library clears the menu's typeahead when a node outside the menu panel loses focus,
+ * which it hears from a sub-row's blur reaching the menu panel along the component tree; so
+ * `onFocus` and `onBlur` from a sub-panel still reach the menu panel, a handler given to it, and
+ * an element inside it that wraps the `MenuSub`, and stop at the menu panel. Every other event
+ * stops here.
  */
 export function MenuSubContent({
     className,
@@ -43,6 +54,7 @@ export function MenuSubContent({
         <MenuPrimitive.Portal forceMount={forceMount}>
             <MenuPrimitive.SubContent
                 {...rest}
+                {...portalBoundaryProps(rest, SUB_PANEL_CROSSING)}
                 {...named}
                 forceMount={forceMount}
                 asChild={asChild}
