@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Button, ConfirmDialog, FormField, Input } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -24,6 +25,16 @@ const subject = `${headline?.service} · ${headline?.bike}`;
  * under its own name, which is worse than no answer.
  */
 const MEASURED = 'confirm-dialog-measured';
+const BATCH = 'confirm-dialog-batch';
+const JOBS = 38;
+
+/**
+ * The batch dialog's state lives in the component, so the open state below reaches it through
+ * this hook, which the page sets while it is mounted: `true` holds the batch busy at 12 of 38
+ * with no timer behind it, `false` puts it away. It is for the walk only, no button reaches it,
+ * so nobody is left behind a dialog that is locked while busy.
+ */
+let holdBatch: ((on: boolean) => void) | null = null;
 
 /** The one button on the page whose text is exactly `text`; a throw naming it otherwise. */
 function buttonNamed(text: string): HTMLElement {
@@ -54,6 +65,21 @@ const openStates: OpenState[] = [
             await goes(MEASURED, 'a click on its Cancel button');
         },
     },
+    // The batch dialog held part-way: the line is `--primary` on its track, drawn only while
+    // `busy`, and a running batch would still be moving while the walk reads.
+    {
+        name: 'the busy dialog at 12 of 38',
+        open: async () => {
+            if (!holdBatch) throw new Error('the confirm dialog page is not mounted');
+            holdBatch(true);
+            await appears(BATCH, 'holding the batch dialog busy');
+        },
+        close: async () => {
+            if (!holdBatch) throw new Error('the confirm dialog page is not mounted');
+            holdBatch(false);
+            await goes(BATCH, 'letting the batch dialog go');
+        },
+    },
 ];
 
 export function ConfirmDialogView() {
@@ -66,9 +92,81 @@ export function ConfirmDialogView() {
     const [removing, setRemoving] = useState(false);
     const [note, setNote] = useState(headline?.note ?? '');
 
+    const [archiving, setArchiving] = useState(false);
+    const [archiveBusy, setArchiveBusy] = useState(false);
+    const [archiveDone, setArchiveDone] = useState(0);
+    const [waiting, setWaiting] = useState(false);
+    const [waitingBusy, setWaitingBusy] = useState(false);
+
     // The pending round trip, cleared when the page goes, so nothing updates after unmount.
     const pending = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-    useEffect(() => () => clearTimeout(pending.current), []);
+    // Every other timer a demo starts, cleared the same way.
+    const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+    useEffect(() => {
+        const running = timers.current;
+        return () => {
+            clearTimeout(pending.current);
+            for (const id of running) {
+                clearTimeout(id);
+                clearInterval(id);
+            }
+            running.clear();
+        };
+    }, []);
+    useEffect(() => {
+        // Flushed at once, as a click's updates are: a state driven from outside an event would
+        // otherwise be queued and a test that wraps the drive in `act` would never see it land.
+        holdBatch = (on) => {
+            flushSync(() => {
+                setArchiving(on);
+                setArchiveBusy(on);
+                setArchiveDone(on ? 12 : 0);
+            });
+        };
+        return () => {
+            holdBatch = null;
+        };
+    }, []);
+
+    /**
+     * Stands in for a batch on the server: it is the page, not the dialog, that sets `busy`,
+     * feeds `progress` and `progressLabel`, and closes the dialog when the work is done.
+     */
+    function archiveJobs(): void {
+        if (archiveBusy) return;
+        setArchiveBusy(true);
+        setArchiveDone(0);
+        let done = 0;
+        const id = setInterval(() => {
+            done += 1;
+            setArchiveDone(done);
+            if (done < JOBS) return;
+            clearInterval(id);
+            timers.current.delete(id);
+            // One beat on a full line before the dialog goes.
+            const end = setTimeout(() => {
+                timers.current.delete(end);
+                setArchiveBusy(false);
+                setArchiving(false);
+                setLastAction(`${JOBS} collected jobs were archived.`);
+            }, 400);
+            timers.current.add(end);
+        }, 80);
+        timers.current.add(id);
+    }
+
+    /** The same, with no length to report: the line sweeps until the answer comes. */
+    function checkShelf(): void {
+        if (waitingBusy) return;
+        setWaitingBusy(true);
+        const end = setTimeout(() => {
+            timers.current.delete(end);
+            setWaitingBusy(false);
+            setWaiting(false);
+            setLastAction('The shelf count matches the books.');
+        }, 2500);
+        timers.current.add(end);
+    }
 
     /** Stands in for a server round trip, so the busy state can be watched. */
     function confirmDelete(): void {
@@ -91,7 +189,9 @@ export function ConfirmDialogView() {
             lead="The one question asked before something that is hard to take back. It names what is
               about to happen and to what, and has two answers. The focus starts on Cancel, so
               Enter never deletes. It does not close itself when you confirm: you do, once the
-              server has agreed, and until then it can show why it refused."
+              server has agreed, and until then it can show why it refused. While it is busy it
+              can also show how far the work has come, or that it is still going, and you close
+              it when the work ends."
             variants={
                 <DemoBlock
                     title="Destructive and neutral"
@@ -138,45 +238,89 @@ export function ConfirmDialogView() {
                 </DemoBlock>
             }
             states={
-                <DemoBlock
-                    title="Running, and refused"
-                    note="While the action runs both buttons are locked and Escape does nothing, so a
+                <>
+                    <DemoBlock
+                        title="Running, and refused"
+                        note="While the action runs both buttons are locked and Escape does nothing, so a
                       second click cannot send a second request. The refusal is shown in place
                       with the decision still on screen; the reader can cancel or try again."
-                >
-                    <div className="flex flex-wrap gap-3">
-                        <Button variant="outline" onClick={() => setRunning(true)}>
-                            While it runs
-                        </Button>
-                        <Button variant="outline" onClick={() => setRefused(true)}>
-                            After a refusal
-                        </Button>
-                    </div>
+                    >
+                        <div className="flex flex-wrap gap-3">
+                            <Button variant="outline" onClick={() => setRunning(true)}>
+                                While it runs
+                            </Button>
+                            <Button variant="outline" onClick={() => setRefused(true)}>
+                                After a refusal
+                            </Button>
+                        </div>
 
-                    <ConfirmDialog
-                        open={running}
-                        onOpenChange={setRunning}
-                        tone="danger"
-                        title="Delete the repair job?"
-                        subject={subject}
-                        busy={busy}
-                        confirmLabel="Delete"
-                        onConfirm={confirmDelete}
-                    />
-                    <ConfirmDialog
-                        open={refused}
-                        onOpenChange={setRefused}
-                        data-testid={MEASURED}
-                        tone="danger"
-                        title="Delete the repair job?"
-                        subject={subject}
-                        description="This cannot be undone."
-                        warning="The job's notes and photos are deleted with it."
-                        error="A job with parts on order cannot be deleted."
-                        confirmLabel="Delete"
-                        onConfirm={() => setRefused(true)}
-                    />
-                </DemoBlock>
+                        <ConfirmDialog
+                            open={running}
+                            onOpenChange={setRunning}
+                            tone="danger"
+                            title="Delete the repair job?"
+                            subject={subject}
+                            busy={busy}
+                            confirmLabel="Delete"
+                            onConfirm={confirmDelete}
+                        />
+                        <ConfirmDialog
+                            open={refused}
+                            onOpenChange={setRefused}
+                            data-testid={MEASURED}
+                            tone="danger"
+                            title="Delete the repair job?"
+                            subject={subject}
+                            description="This cannot be undone."
+                            warning="The job's notes and photos are deleted with it."
+                            error="A job with parts on order cannot be deleted."
+                            confirmLabel="Delete"
+                            onConfirm={() => setRefused(true)}
+                        />
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Busy with progress"
+                        note="A batch of 38 jobs: the page sets `busy`, feeds `progress` as a fraction and
+                      `progressLabel` as the words under the line, and closes the dialog when the
+                      last job is done. The line is drawn only while busy; the buttons stay locked
+                      and Escape does nothing. With a `progress` of `null` the line sweeps instead,
+                      for work whose length nobody knows, and holds still under reduced motion."
+                    >
+                        <div className="flex flex-wrap gap-3">
+                            <Button variant="outline" onClick={() => setArchiving(true)}>
+                                Archive 38 jobs
+                            </Button>
+                            <Button variant="outline" onClick={() => setWaiting(true)}>
+                                Count the shelf
+                            </Button>
+                        </div>
+
+                        <ConfirmDialog
+                            open={archiving}
+                            onOpenChange={setArchiving}
+                            data-testid={BATCH}
+                            title="Archive the collected jobs?"
+                            subject={`${JOBS} collected jobs`}
+                            description="They leave the bench list and stay searchable."
+                            confirmLabel="Archive"
+                            busy={archiveBusy}
+                            progress={archiveDone / JOBS}
+                            progressLabel={`${archiveDone} of ${JOBS}`}
+                            onConfirm={archiveJobs}
+                        />
+                        <ConfirmDialog
+                            open={waiting}
+                            onOpenChange={setWaiting}
+                            title="Count the shelf against the books?"
+                            description="The shop's server compares every part."
+                            confirmLabel="Count"
+                            busy={waitingBusy}
+                            progress={null}
+                            progressLabel="Waiting for the server"
+                            onConfirm={checkShelf}
+                        />
+                    </DemoBlock>
+                </>
             }
             form={
                 <DemoBlock

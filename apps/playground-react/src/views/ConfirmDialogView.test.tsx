@@ -82,7 +82,10 @@ describe('the confirm dialog page', () => {
     it('declares one open state that shows the refusal and closes again', async () => {
         render(<ConfirmDialogView />);
         const states = declared.current ?? [];
-        expect(states.map((s) => s.name)).toEqual(['the destructive confirmation open']);
+        expect(states.map((s) => s.name)).toEqual([
+            'the destructive confirmation open',
+            'the busy dialog at 12 of 38',
+        ]);
 
         await act(async () => {
             await states[0]!.open();
@@ -94,6 +97,81 @@ describe('the confirm dialog page', () => {
             await states[0]!.close();
         });
         expect(at('confirm-dialog-measured')).toBeNull();
+    });
+
+    it('runs a batch of 38 with its count under the line, then closes the dialog', async () => {
+        render(<ConfirmDialogView />);
+        await press(buttonReading('Archive 38 jobs'));
+        expect(at('confirm-progress-label')).toBeNull();
+        vi.useFakeTimers({
+            toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+        });
+
+        fireEvent.click(at('confirm-dialog-confirm')!);
+        await act(async () => {
+            vi.advanceTimersByTime(80 * 12);
+        });
+        expect(at('confirm-progress-label')?.textContent).toBe('12 of 38');
+        expect(document.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe(
+            '32',
+        );
+        expect((at('confirm-dialog-confirm') as HTMLButtonElement).disabled).toBe(true);
+
+        await act(async () => {
+            vi.advanceTimersByTime(80 * 26 + 400);
+        });
+        vi.useRealTimers();
+        await settle();
+        expect(at('confirm-dialog-batch')).toBeNull();
+        expect(document.body.textContent).toContain('38 collected jobs were archived.');
+    });
+
+    it('draws an open-ended line while the shelf is counted, then closes', async () => {
+        render(<ConfirmDialogView />);
+        await press(buttonReading('Count the shelf'));
+        vi.useFakeTimers({
+            toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+        });
+
+        fireEvent.click(at('confirm-dialog-confirm')!);
+        const bar = document.querySelector('[role="progressbar"]');
+        expect(bar).not.toBeNull();
+        expect(bar?.hasAttribute('aria-valuenow')).toBe(false);
+        expect(at('confirm-progress-label')?.textContent).toBe('Waiting for the server');
+
+        await act(async () => {
+            vi.advanceTimersByTime(2500);
+        });
+        vi.useRealTimers();
+        await settle();
+        expect(document.querySelector('[role="progressbar"]')).toBeNull();
+        expect(document.body.textContent).toContain('The shelf count matches the books.');
+    });
+
+    it('holds the batch dialog busy at 12 of 38 for the walk and lets it go', async () => {
+        render(<ConfirmDialogView />);
+        const state = (declared.current ?? [])[1]!;
+        await act(async () => {
+            await state.open();
+        });
+        expect(at('confirm-progress-label')?.textContent).toBe('12 of 38');
+        await act(async () => {
+            await state.close();
+        });
+        expect(at('confirm-dialog-batch')).toBeNull();
+    });
+
+    it('stops the batch when the page goes', async () => {
+        render(<ConfirmDialogView />);
+        await press(buttonReading('Archive 38 jobs'));
+        vi.useFakeTimers({
+            toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+        });
+        fireEvent.click(at('confirm-dialog-confirm')!);
+        const stopped = vi.spyOn(globalThis, 'clearInterval');
+
+        cleanup();
+        expect(stopped).toHaveBeenCalled();
     });
 
     it('names the test id it looked for when the panel is not there', async () => {

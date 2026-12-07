@@ -1,4 +1,4 @@
-import { toast } from '@noix-dev/brix-core';
+import { TOAST_SUCCESS_MS, toast } from '@noix-dev/brix-core';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../../../packages/react/src/test/dom';
@@ -86,6 +86,8 @@ describe('the toast page', () => {
             'a success with a link',
             'an error with the fallback wording',
             'a full stack of both kinds',
+            'a task with measured progress',
+            'a task of unknown length',
         ]);
 
         await act(async () => {
@@ -115,6 +117,107 @@ describe('the toast page', () => {
         expect(at('toast-host')).toBeNull();
     });
 
+    it('declares task states that show a task toast and a progressbar, and put it away', async () => {
+        render(<ToastView />);
+        const states = declared.current ?? [];
+
+        await act(async () => {
+            await states[3]!.open();
+        });
+        expect(
+            at('toast-task')?.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow'),
+        ).toBe('40');
+        expect(at('toast-message')?.textContent).toContain('48 of 120 parts');
+        await act(async () => {
+            await states[3]!.close();
+        });
+        expect(at('toast-task')).toBeNull();
+
+        await act(async () => {
+            await states[4]!.open();
+        });
+        const bar = at('toast-task')?.querySelector('[role="progressbar"]');
+        expect(bar).not.toBeNull();
+        expect(bar?.hasAttribute('aria-valuenow')).toBe(false);
+        await act(async () => {
+            await states[4]!.close();
+        });
+        expect(at('toast-task')).toBeNull();
+    });
+
+    it('moves every toast to the bar mode that is chosen', async () => {
+        render(<ToastView />);
+        await press(buttonReading('Save the note'));
+        expect(at('toast-success')?.getAttribute('data-progress')).toBe('edge');
+
+        await press(at('toast-bar-inline')!);
+        expect(at('toast-success')?.getAttribute('data-progress')).toBe('inline');
+
+        await press(at('toast-bar-none')!);
+        expect(at('toast-success')?.getAttribute('data-progress')).toBe('none');
+    });
+
+    it('reports a measured import, then replaces the task with its outcome', async () => {
+        vi.useFakeTimers({
+            toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+        });
+        render(<ToastView />);
+        fireEvent.click(buttonReading('Import the parts list'));
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(260);
+        });
+        expect(
+            at('toast-task')?.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow'),
+        ).toBe('7');
+        expect(at('toast-message')?.textContent).toContain('8 of 120 parts');
+
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(250 * 14 + 400);
+        });
+        expect(at('toast-task')).toBeNull();
+        expect(at('toast-title')?.textContent).toBe('Parts list imported');
+    });
+
+    it('raises a failing task as an error in the same place', async () => {
+        vi.useFakeTimers({
+            toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+        });
+        render(<ToastView />);
+        fireEvent.click(buttonReading('Import a bad list'));
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(900);
+        });
+        expect(at('toast-message')?.textContent).toContain('24 of 60 parts');
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(1200);
+        });
+        expect(at('toast-error')).not.toBeNull();
+        expect(at('toast-message')?.textContent).toBe('Row 25 has no part number.');
+    });
+
+    it('gives a success and an error their own clocks', async () => {
+        render(<ToastView />);
+        await press(buttonReading('A success for 15 seconds'));
+        await press(buttonReading('An error for 10 seconds'));
+        // A clock draws its bar, and each fill runs for the toast's own duration: the success
+        // for 15 s rather than the host's six, the error for 10 s although an error has no clock
+        // of its own.
+        const fill = (testid: string): HTMLElement | null | undefined =>
+            at(testid)?.querySelector<HTMLElement>('[data-slot="toast-progress"] > span');
+        expect(fill('toast-success')?.style.animationDuration).toBe('15000ms');
+        expect(fill('toast-error')?.style.animationDuration).toBe('10000ms');
+    });
+
+    it('stops the simulated work when the page goes', async () => {
+        vi.useFakeTimers({
+            toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+        });
+        const { unmount } = render(<ToastView />);
+        fireEvent.click(buttonReading('Import the parts list'));
+        unmount();
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
     it('holds a success up while a state is open', async () => {
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
         render(<ToastView />);
@@ -130,5 +233,25 @@ describe('the toast page', () => {
             await vi.advanceTimersByTimeAsync(60_000);
         });
         expect(at('toast-success')).not.toBeNull();
+    });
+
+    it('lets a success close again after the page was left with a state open', async () => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        const first = render(<ToastView />);
+        const opened = (declared.current ?? [])[0]!.open();
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(50);
+        });
+        await opened;
+        first.unmount();
+
+        render(<ToastView />);
+        act(() => {
+            toast.success('Brake pads logged');
+        });
+        await act(async () => {
+            await vi.advanceTimersByTimeAsync(TOAST_SUCCESS_MS + 100);
+        });
+        expect(at('toast-success')).toBeNull();
     });
 });

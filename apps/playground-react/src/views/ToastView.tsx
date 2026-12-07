@@ -1,6 +1,14 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { toast } from '@noix-dev/brix-core';
-import { Button, Dialog, FormField, Input, ToastHost } from '@noix-dev/brix-react';
+import {
+    Button,
+    Dialog,
+    FormField,
+    Input,
+    SegmentedChoice,
+    Switch,
+    ToastHost,
+} from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import { repairJobs } from '../../../playground/src/fixtures/workshop';
@@ -20,7 +28,9 @@ const JOB_PAGE = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/dialog`;
  * one place that margin could shrink, and `duration` is a public prop. Every state sets it in
  * `open()` and puts it back in `close()`; the host takes it as `duration: null`.
  *
- * The states are module-level, so the flag is too: a small store the page reads.
+ * The states are module-level, so the flag is too: a small store the page reads. Leaving the
+ * page puts it back, so a page left while a state was open does not come back with every clock
+ * switched off; the Vue page's flag is its own per mount.
  */
 let held = false;
 const listeners = new Set<() => void>();
@@ -34,15 +44,52 @@ function subscribeHeld(listener: () => void): () => void {
 }
 const readHeld = (): boolean => held;
 
+type BarMode = 'edge' | 'inline' | 'none';
+const barOptions = [
+    { value: 'edge', label: 'edge' },
+    { value: 'inline', label: 'inline' },
+    { value: 'none', label: 'none' },
+];
+
+/**
+ * Every timer a demo starts, so that leaving the page stops the simulated work. A task whose
+ * timer is gone simply never settles, and the queue is cleared on the way out as well.
+ */
+const timers = new Set<ReturnType<typeof setTimeout>>();
+function later(run: () => void, ms: number): void {
+    const id = setTimeout(() => {
+        timers.delete(id);
+        run();
+    }, ms);
+    timers.add(id);
+}
+function every(run: () => void, ms: number): ReturnType<typeof setInterval> {
+    const id = setInterval(run, ms);
+    timers.add(id);
+    return id;
+}
+function stop(id: ReturnType<typeof setInterval>): void {
+    clearInterval(id);
+    timers.delete(id);
+}
+function stopAll(): void {
+    for (const id of timers) {
+        clearTimeout(id);
+        clearInterval(id);
+    }
+    timers.clear();
+}
+
 /**
  * What the page hands the contrast instrument on top of the resting page. A toast exists only
  * while it is shown, and it is portalled to `document.body`, so without these states the
  * surface - `--popover`, a different ground from the page and in dark a lighter one - would
  * be measured as a page with no toast on it.
  *
- * One state per kind the queue holds: a success (which also carries the link), an error with
- * the fallback wording, and the stack with both kinds at its limit. The queue has no neutral
- * kind to declare; the stack state is the third surface.
+ * Five states: a success (which also carries the link), an error with the fallback wording, the
+ * stack with both of those kinds at its limit, a task with measured progress and a task of
+ * unknown length. No state shows a timed toast with its countdown running: the note above the
+ * two task states says why.
  *
  * The surface is looked up when the state is **driven**, not when it is declared, and `show`
  * throws, naming the test id it looked for, when that toast is not on the page after the open:
@@ -104,6 +151,25 @@ const openStates: OpenState[] = [
             }),
         close: () => hide('toast-host'),
     },
+    // A task keeps no clock, so these two hold nothing running but the bar. The measured bar is
+    // a transition that ends; the indeterminate bar and the badge's turning circle loop, and the
+    // walk does not wait for a loop (`stillSettling` skips an infinite animation), so neither
+    // holds the reading. A timed toast with its countdown is deliberately not declared: its
+    // bar drains for as long as the toast has a clock and the walk would wait for it.
+    {
+        name: 'a task with measured progress',
+        open: () =>
+            show('toast-task', () => {
+                const task = toast.task('Importing the parts list', '48 of 120 parts');
+                task.progress(0.4, '48 of 120 parts');
+            }),
+        close: () => hide('toast-task'),
+    },
+    {
+        name: 'a task of unknown length',
+        open: () => show('toast-task', () => void toast.task('Syncing the shelf stock')),
+        close: () => hide('toast-task'),
+    },
 ];
 
 function saved(): void {
@@ -115,6 +181,66 @@ function failed(): void {
 function reasoned(): void {
     toast.error('The job could not be closed', 'It still has a part on order.');
 }
+
+const PARTS = 120;
+/** A task that reports how far it has come: the bar fills and the message counts. */
+function importParts(): void {
+    const task = toast.task('Importing the parts list', `0 of ${PARTS} parts`);
+    let done = 0;
+    const id = every(() => {
+        done = Math.min(PARTS, done + 8);
+        task.progress(done / PARTS, `${done} of ${PARTS} parts`);
+        if (done === PARTS) {
+            stop(id);
+            later(() => task.success('Parts list imported'), 300);
+        }
+    }, 250);
+}
+/** A task with no length to report: the bar sweeps until the outcome arrives. */
+function syncShelf(): void {
+    const task = toast.task('Syncing the shelf stock');
+    later(() => task.success('Shelf stock synced'), 4000);
+}
+/** A task that gets part of the way and then fails, in place. */
+function importSupplier(): void {
+    const task = toast.task('Importing the supplier list', '0 of 60 parts');
+    later(() => task.progress(0.4, '24 of 60 parts'), 800);
+    later(
+        () => task.error('The supplier list could not be imported', 'Row 25 has no part number.'),
+        2000,
+    );
+}
+/** `toast.promise` with a reporter: the work receives `report` and the toast follows it. */
+function printLabels(): void {
+    const LABELS = 12;
+    void toast.promise(
+        (report) =>
+            new Promise<number>((resolve) => {
+                let printed = 0;
+                const id = every(() => {
+                    printed += 1;
+                    report(printed / LABELS, `${printed} of ${LABELS} labels`);
+                    if (printed === LABELS) {
+                        stop(id);
+                        resolve(LABELS);
+                    }
+                }, 250);
+            }),
+        {
+            loading: 'Printing the shelf labels',
+            success: (count) => `${count} labels printed`,
+            error: 'The labels could not be printed',
+        },
+    );
+}
+function savedLong(): void {
+    toast.success('Chain waxed, ready for collection', null, { duration: 15_000 });
+}
+function failedLong(): void {
+    toast.error('The part is on back order', 'Check the shelf again tomorrow.', {
+        duration: 10_000,
+    });
+}
 function flood(): void {
     for (const title of ['Chain waxed', 'Tyres pumped', 'Brakes trued', 'Bell fitted']) {
         toast.success(title);
@@ -125,8 +251,24 @@ export function ToastView() {
     const [editing, setEditing] = useState(false);
     const [note, setNote] = useState(headline?.note ?? '');
     const holding = useSyncExternalStore(subscribeHeld, readHeld);
+    const [barMode, setBarMode] = useState<BarMode>('edge');
+    const [pauseOnBlur, setPauseOnBlur] = useState(true);
 
-    useEffect(() => () => toast.clear(), []);
+    useEffect(
+        () => () => {
+            stopAll();
+            toast.clear();
+            hold(false);
+        },
+        [],
+    );
+
+    /** `SegmentedChoice` emits a bare string; narrowed rather than cast, so an unknown one is ignored. */
+    function chooseBar(value: string): void {
+        if (value === 'edge' || value === 'inline' || value === 'none') {
+            setBarMode(value);
+        }
+    }
 
     return (
         <>
@@ -137,10 +279,13 @@ export function ToastView() {
                 openStates={openStates}
                 lead="A short notice that something was saved or failed, in the top corner and over
                   whatever is open. A success closes itself after six seconds and waits while the
-                  pointer or the keyboard is on it; an error stays until it is closed, and so does a
-                  success that carries a link, whose link would otherwise expire before a keyboard
-                  user could reach it. At most three are shown and the oldest goes first. You drive
-                  the queue from anywhere and mount one host."
+                  pointer, the keyboard or a hidden window has it; an error stays until it is closed,
+                  and so does a success that carries a link, whose link would otherwise expire before
+                  a keyboard user could reach it. Either can be given a duration of its own. A toast
+                  with a clock draws the time it has left as a bar. A task toast shows work that is
+                  still running, with a bar that fills or sweeps, and turns into a success or an error
+                  in place. Three are shown and the oldest goes first, but a running task is never
+                  dropped, so more can be up. You drive the queue from anywhere and mount one host."
                 variants={
                     <DemoBlock
                         title="A success, with and without a link, and an error"
@@ -163,21 +308,83 @@ export function ToastView() {
                     </DemoBlock>
                 }
                 states={
-                    <DemoBlock
-                        title="The limit, hover and staying put"
-                        note="Four successes at once leave three, the oldest gone. Rest the pointer on a
+                    <>
+                        <DemoBlock
+                            title="Tasks: measured, open-ended, failing"
+                            note="A task toast stays until its work ends and then becomes the outcome, in the
+                          same place. The bar fills for measured work and sweeps when the length is
+                          unknown; the message under the title says where it is. The close control only
+                          hides the notice: the work goes on, and its outcome arrives as a new toast
+                          when it ends. A task has no clock, so nothing here expires. `toast.promise`
+                          starts a task from a promise and passes the work a reporter."
+                        >
+                            <div className="flex flex-wrap gap-3">
+                                <Button onClick={importParts}>Import the parts list</Button>
+                                <Button variant="outline" onClick={syncShelf}>
+                                    Sync the shelf stock
+                                </Button>
+                                <Button variant="outline" onClick={importSupplier}>
+                                    Import a bad list
+                                </Button>
+                                <Button variant="outline" onClick={printLabels}>
+                                    Print the shelf labels
+                                </Button>
+                            </div>
+                        </DemoBlock>
+
+                        <DemoBlock
+                            title="The bar, the clock and the window"
+                            note="The bar takes the toast's tone: green on a success, red on an error that was
+                          given a duration. `edge` draws it along the lower edge and keeps the height;
+                          `inline` draws a line of its own under the message, and the toast grows; `none`
+                          draws no bar and the clock runs just the same. Switch the window away from
+                          the page and the clocks stop, then run on with the time they had left;
+                          switch the option off and they keep running."
+                        >
+                            <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+                                <SegmentedChoice
+                                    value={barMode}
+                                    options={barOptions}
+                                    groupLabel="Progress bar"
+                                    testidPrefix="toast-bar"
+                                    onValueChange={chooseBar}
+                                />
+                                <label className="flex items-center gap-2">
+                                    <Switch
+                                        id="pause-on-blur"
+                                        value={pauseOnBlur}
+                                        onValueChange={setPauseOnBlur}
+                                        size="sm"
+                                    />
+                                    Pause when the window loses focus
+                                </label>
+                            </div>
+                            <div className="flex flex-wrap gap-3">
+                                <Button variant="outline" onClick={savedLong}>
+                                    A success for 15 seconds
+                                </Button>
+                                <Button variant="outline" onClick={failedLong}>
+                                    An error for 10 seconds
+                                </Button>
+                            </div>
+                        </DemoBlock>
+
+                        <DemoBlock
+                            title="The limit, hover and staying put"
+                            note="Four successes at once leave three, the oldest gone. Rest the pointer on a
                           success and its clock stops; move off and it runs on with the time it had left.
                           Errors have no clock unless they name a duration."
-                    >
-                        <div className="flex flex-wrap gap-3">
-                            <Button variant="outline" onClick={flood}>
-                                Raise four at once
-                            </Button>
-                            <Button variant="outline" onClick={() => toast.clear()}>
-                                Clear them all
-                            </Button>
-                        </div>
-                    </DemoBlock>
+                        >
+                            <div className="flex flex-wrap gap-3">
+                                <Button variant="outline" onClick={flood}>
+                                    Raise four at once
+                                </Button>
+                                <Button variant="outline" onClick={() => toast.clear()}>
+                                    Clear them all
+                                </Button>
+                            </div>
+                        </DemoBlock>
+                    </>
                 }
                 form={
                     <DemoBlock
@@ -225,17 +432,25 @@ export function ToastView() {
                 usage={
                     <DemoBlock title="Usage">
                         <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
-                            <code>{`<ToastHost />  {/* once, near the root */}
+                            <code>{`<ToastHost progress="edge" />  {/* once, near the root */}
 
 import { toast } from '@noix-dev/brix-core';
 toast.success('Job saved', { to: '/jobs/1042' });
-toast.error('Saving failed', 'The job is closed.');`}</code>
+toast.error('Saving failed', 'The job is closed.', { duration: 10_000 });
+
+const task = toast.task('Importing the parts list');
+task.progress(0.4, '48 of 120 parts');
+task.success('Parts list imported');`}</code>
                         </pre>
                     </DemoBlock>
                 }
             />
 
-            <ToastHost duration={holding ? null : undefined} />
+            <ToastHost
+                duration={holding ? null : undefined}
+                progress={barMode}
+                pauseOnWindowBlur={pauseOnBlur}
+            />
         </>
     );
 }
