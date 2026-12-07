@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, useId } from 'vue';
 import {
     MenuContent,
     MenuItem,
@@ -54,6 +54,12 @@ import { RecordAvatar } from '../record-avatar';
  *
  * A hint on a **disabled** row drops the quiet ink and keeps the size, for the reason
  * `RowActions` gives and `DropdownItems` repeats: the row is already at `opacity-50`.
+ *
+ * THE HINT IS NAMED. A row that draws a hint carries `aria-describedby` pointing at it, as the
+ * rows of `RowActions` and `Dropdown` do, whether or not the row is disabled: a disabled row is
+ * skipped by the arrow keys, so the reason it gives would otherwise reach only a pointer. The id
+ * is built from the instance's `useId` and the row's position, never from the row's `id` (which
+ * is the consumer's and may hold a space), so two instances on a page never share one.
  */
 defineOptions({ inheritAttrs: false });
 
@@ -72,6 +78,14 @@ const emit = defineEmits<{
     (e: 'select', id: string): void;
     (e: 'update:open', open: boolean): void;
 }>();
+
+/** This instance's prefix for hint ids, so two menus on a page never share one. */
+const uid = useId();
+
+/** A hint's own id, so the row can point `aria-describedby` at it. */
+function hintId(index: number): string {
+    return `${uid}-hint-i:${index}`;
+}
 
 /**
  * The quiet text beside a label. On a disabled row it is the row's own ink at the row's own fade
@@ -128,14 +142,20 @@ const initials = computed(() =>
             </div>
             <MenuSeparator v-if="items.length > 0" />
             <MenuItem
-                v-for="item in items"
+                v-for="(item, index) in items"
                 :key="item.id"
                 :data-testid="`user-menu-${item.id}`"
                 :disabled="item.disabled"
+                :aria-describedby="item.hint ? hintId(index) : undefined"
                 @select="emit('select', item.id)"
             >
                 <span>{{ item.label }}</span>
-                <span v-if="item.hint" data-slot="user-menu-hint" :class="hintClass(item.disabled)">
+                <span
+                    v-if="item.hint"
+                    :id="hintId(index)"
+                    data-slot="user-menu-hint"
+                    :class="hintClass(item.disabled)"
+                >
                     {{ item.hint }}
                 </span>
             </MenuItem>
