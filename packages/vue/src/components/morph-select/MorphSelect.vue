@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { useUiLabels } from '../../labels';
-import { computed, ref, useAttrs, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, useAttrs, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { Combobox } from '../combobox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../select';
 
 /**
  * Two controls that make one value: a type, then an entry of that type. Choosing a type
- * clears the entry and loads the new type's list through `search`.
+ * clears the entry and loads the new type's list through `search`. Choosing the type that is
+ * already chosen does nothing: it reports no `null` and searches nothing. A search answer is
+ * used only while it is the latest request, so a type changed during an earlier search never
+ * shows that search's entries, and an answer arriving after the component is gone is dropped.
  *
  * Both halves are keyboard-operable: the type is a `Select` (Tab to it, Enter or ArrowDown to
  * open, arrows and Enter to choose), the entry is a `Combobox` (see its keyboard notes). `id`
@@ -68,20 +71,40 @@ function seedInitialOption(): void {
 }
 seedInitialOption();
 
+// The number of the latest search. An answer is taken only while it is still the latest, so a
+// type changed during an earlier search cannot show that search's entries under the new type,
+// and an answer arriving after the component is gone writes nothing.
+let latestSearch = 0;
+onBeforeUnmount(() => {
+    latestSearch += 1;
+});
+
 async function fetchOptions(q: string): Promise<void> {
+    const mine = ++latestSearch;
     if (!type.value) {
         options.value = [];
+        loading.value = false;
         return;
     }
     loading.value = true;
     try {
-        options.value = await props.search(type.value, q);
+        const answer = await props.search(type.value, q);
+        if (mine === latestSearch) {
+            options.value = answer;
+        }
     } finally {
-        loading.value = false;
+        if (mine === latestSearch) {
+            loading.value = false;
+        }
     }
 }
 
 async function onTypeChange(next: string): Promise<void> {
+    // The same type again is no change: nothing is reported and nothing is searched, as in the
+    // React family, whose select does not report the type that is already chosen.
+    if (next === type.value) {
+        return;
+    }
     type.value = next;
     entityId.value = null;
     emit('update:modelValue', null);

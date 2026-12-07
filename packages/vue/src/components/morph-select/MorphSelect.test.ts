@@ -73,6 +73,103 @@ describe('MorphSelect', () => {
         expect(wrapper.get('[data-testid="morph-type"]').text()).toContain('Customer');
     });
 
+    it('neither reports null nor searches again when the chosen type is chosen again', async () => {
+        const search = vi.fn().mockResolvedValue([{ id: 7, label: 'Marta Lindqvist' }]);
+        const wrapper = mountInDocument({ modelValue: null, types, search });
+        await chooseType(wrapper, 'Customer');
+        expect(search).toHaveBeenCalledTimes(1);
+        expect(wrapper.emitted('update:modelValue')).toHaveLength(1);
+
+        wrapper.findComponent(Combobox).vm.$emit('update:modelValue', 7);
+        await wrapper.vm.$nextTick();
+        expect(wrapper.emitted('update:modelValue')).toHaveLength(2);
+
+        await chooseType(wrapper, 'Customer');
+
+        expect(search).toHaveBeenCalledTimes(1);
+        expect(wrapper.emitted('update:modelValue')).toHaveLength(2);
+        expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual({
+            type: 'customer',
+            id: 7,
+        });
+    });
+
+    describe('a search answer that is no longer the latest', () => {
+        function deferred<T>() {
+            let resolve!: (value: T) => void;
+            const promise = new Promise<T>((r) => (resolve = r));
+            return { promise, resolve };
+        }
+        type Answer = { id: number; label: string }[];
+        const entries = (wrapper: ReturnType<typeof mount>) =>
+            wrapper.findComponent(Combobox).props('options');
+
+        it('is dropped when the type changed while it was pending', async () => {
+            const first = deferred<Answer>();
+            const second = deferred<Answer>();
+            const search = vi
+                .fn()
+                .mockReturnValueOnce(first.promise)
+                .mockReturnValueOnce(second.promise);
+            const wrapper = mountInDocument({ modelValue: null, types, search });
+
+            await chooseType(wrapper, 'Customer');
+            await chooseType(wrapper, 'Repair job');
+            second.resolve([{ id: 9, label: 'Job 4821: brake service' }]);
+            await settle();
+            first.resolve([{ id: 7, label: 'Marta Lindqvist' }]);
+            await settle();
+
+            expect(search).toHaveBeenNthCalledWith(1, 'customer', '');
+            expect(search).toHaveBeenNthCalledWith(2, 'job', '');
+            expect(entries(wrapper)).toEqual([{ id: 9, label: 'Job 4821: brake service' }]);
+            expect(wrapper.findComponent(Combobox).props('loading')).toBe(false);
+        });
+
+        it('leaves the field loading while the latest request is still pending', async () => {
+            const first = deferred<Answer>();
+            const second = deferred<Answer>();
+            const search = vi
+                .fn()
+                .mockReturnValueOnce(first.promise)
+                .mockReturnValueOnce(second.promise);
+            const wrapper = mountInDocument({ modelValue: null, types, search });
+
+            await chooseType(wrapper, 'Customer');
+            await chooseType(wrapper, 'Repair job');
+            first.resolve([{ id: 7, label: 'Marta Lindqvist' }]);
+            await settle();
+
+            expect(entries(wrapper)).toEqual([]);
+            expect(wrapper.findComponent(Combobox).props('loading')).toBe(true);
+            second.resolve([{ id: 9, label: 'Job 4821: brake service' }]);
+            await settle();
+            expect(entries(wrapper)).toEqual([{ id: 9, label: 'Job 4821: brake service' }]);
+            expect(wrapper.findComponent(Combobox).props('loading')).toBe(false);
+        });
+
+        it('does not reopen a list the person has closed', async () => {
+            const slow = deferred<Answer>();
+            const search = vi.fn().mockResolvedValueOnce([]).mockReturnValueOnce(slow.promise);
+            const wrapper = mountInDocument({ modelValue: null, types, search });
+            await chooseType(wrapper, 'Customer');
+
+            const input = wrapper.get('[data-testid="combobox-input"]');
+            await input.trigger('focus');
+            await input.setValue('mar');
+            await new Promise((resolve) => setTimeout(resolve, 300));
+            expect(search).toHaveBeenLastCalledWith('customer', 'mar');
+            await input.trigger('keydown', { key: 'Escape' });
+            expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+
+            slow.resolve([{ id: 7, label: 'Marta Lindqvist' }]);
+            await settle();
+
+            expect(entries(wrapper)).toEqual([{ id: 7, label: 'Marta Lindqvist' }]);
+            expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+        });
+    });
+
     it('shows an English type placeholder by default, not one language of the first consumer', () => {
         const wrapper = mount(MorphSelect, { props: { modelValue: null, types, search: vi.fn() } });
 

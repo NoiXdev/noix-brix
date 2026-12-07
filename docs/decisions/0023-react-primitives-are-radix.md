@@ -272,7 +272,8 @@ underneath does, and these are the places it shows:
   `MenuRoot` whose trigger is a hidden span at the cursor, and the kebab's `aria-expanded` stays
   `false` while that menu is open.
 - **`MorphSelect`'s type select reports nothing when the chosen type is chosen again**, the
-  `Select` rule above; the Vue family reports `null` and searches again (probed).
+  `Select` rule above; the Vue family ignores it too, so neither package reports `null` or
+  searches again.
 
 What is left open from this list, with what would close each, is in `docs/residuals.md`.
 
