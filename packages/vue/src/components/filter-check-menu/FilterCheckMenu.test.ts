@@ -838,6 +838,18 @@ describe('FilterCheckMenu', () => {
             expect(document.activeElement).toBe(reveal());
         });
 
+        // With a selection, no search field and no entry, the first focusable control is the
+        // reset button, and that is where the first focus lands.
+        it('opens onto the reset button when the panel holds no field and no entry', async () => {
+            mountMenu({ collapseAfter: 0, modelValue: ['legacy-state'] });
+            await openMenu();
+            expect(document.querySelectorAll('[data-testid^="filter-check-option-"]')).toHaveLength(
+                0,
+            );
+            expect(hasClear()).toBe(true);
+            expect(document.activeElement).toBe(clear());
+        });
+
         it('steps from the search field down into the first entry', async () => {
             mountMenu({ searchable: true });
             await openMenu();

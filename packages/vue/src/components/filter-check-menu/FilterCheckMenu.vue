@@ -340,9 +340,9 @@ function focusables(): HTMLElement[] {
 
 /**
  * Where focus belongs when the panel appears, or when whatever held it was removed: the
- * search field, else the first entry, else anything at all inside the panel. Never the reset
- * button, which is the panel's first focusable element and the last thing a user opening the
- * menu wants.
+ * search field, else the first entry, else the first focusable control in the panel. The reset
+ * button is the panel's first focusable element, so it takes the focus only when the panel holds
+ * no search field and no entry; with either of those it never does.
  *
  * The last fallback is not pedantry. The panel's keyboard handlers are bound to the panel, so
  * focus on `<body>` leaves an open menu that cannot be navigated and cannot be closed with

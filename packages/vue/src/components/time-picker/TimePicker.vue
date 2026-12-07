@@ -48,8 +48,10 @@ import { PopoverPanel } from '../popover-panel';
  *
  * KEYBOARD. Both columns hold ONE tab stop between them, on the option in force (the hour,
  * or 08 when nothing is chosen: the earliest hour a day usually starts, rather than midnight),
- * and every other option is `tabindex="-1"`, so Tab leaves the panel instead of walking
- * twenty-four hours and four minutes. Up and Down, PageUp and PageDown, Home and End move
+ * and every other option is `tabindex="-1"`, so Tab never walks twenty-four hours and four
+ * minutes. There is no second stop to move to and the panel has no trap of its own: the engine's
+ * focus loop takes Tab and Shift+Tab on that stop, focus stays on it and the panel stays open
+ * (Escape closes it). Up and Down, PageUp and PageDown, Home and End move
  * within a column; Left and Right cross to the other. Moving picks nothing: Enter or Space on
  * the focused option does, through its own click.
  *

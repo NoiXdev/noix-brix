@@ -68,6 +68,12 @@ function nameOf(el: HTMLElement): string | null {
 const key = (el: Element, name: string) =>
     el.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
 
+// Returns false when the keydown was cancelled, which is how the engine's focus loop answers Tab.
+const tab = (el: Element, shiftKey: boolean) =>
+    el.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true }),
+    );
+
 describe('TimePicker', () => {
     describe('the field', () => {
         it('shows the model as hh:mm, shortening one that carries seconds', () => {
@@ -492,6 +498,22 @@ describe('TimePicker', () => {
             expect(stops).toHaveLength(1);
             expect(stops[0]).toBe(option('hour', '09'));
             expect(document.activeElement).toBe(option('hour', '09'));
+        });
+
+        // The panel has no focus trap, and what Tab does there is the engine's loop: with one tab
+        // stop for both columns, Tab and Shift+Tab on it are taken, focus stays on it and the panel
+        // stays open. A Tab between two stops is the browser's own move, which jsdom does not make.
+        it('keeps Tab and Shift+Tab on the one stop, with the panel open', async () => {
+            const wrapper = mountPicker({ modelValue: '09:30' });
+            await open();
+            const stop = option('hour', '09');
+            expect(tab(stop, false)).toBe(false);
+            expect(document.activeElement).toBe(stop);
+            expect(panel()).not.toBeNull();
+            expect(tab(stop, true)).toBe(false);
+            expect(document.activeElement).toBe(stop);
+            expect(panel()).not.toBeNull();
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
         });
 
         it('starts the stop on the morning when nothing is chosen, not on midnight', async () => {
