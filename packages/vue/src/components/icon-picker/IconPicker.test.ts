@@ -332,6 +332,36 @@ describe('IconPicker', () => {
             expect(symbols()).toEqual(ICONS.map((entry) => entry.symbol.trim()));
             expect(groups().map(headingOf)).toHaveLength(GROUP_ORDER.length);
         });
+
+        it('gives a group named with a space a heading the group is still named by', async () => {
+            mountPicker({ icons: [{ symbol: 'A', group: 'two words', keys: [] }] });
+            await open();
+            expect(groups().map(headingOf)).toEqual(['two words']);
+            // `aria-labelledby` is a list of ids: every token has to name an element.
+            const tokens = groups()[0]!.getAttribute('aria-labelledby')!.split(/\s+/);
+            expect(tokens).toHaveLength(1);
+            expect(document.getElementById(tokens[0]!)).not.toBeNull();
+        });
+
+        it('keeps a consumer group named current apart from the synthetic group', async () => {
+            const logged = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            try {
+                mountPicker({
+                    modelValue: 'Z',
+                    icons: [
+                        { symbol: 'A', group: 'held', keys: [] },
+                        { symbol: 'B', group: 'current', keys: [] },
+                    ],
+                });
+                await open();
+                expect(groups().map(headingOf)).toEqual(['Currently chosen', 'held', 'current']);
+                const ids = groups().map((g) => g.getAttribute('aria-labelledby'));
+                expect(new Set(ids).size).toBe(3);
+                expect(logged).not.toHaveBeenCalled();
+            } finally {
+                logged.mockRestore();
+            }
+        });
     });
 
     describe('the groups', () => {

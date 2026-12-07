@@ -279,14 +279,15 @@ const sections = computed<Section[]>(() => {
             : null;
     const out: { key: string; heading: string; entries: IconEntry[] }[] = [];
     if (held) {
-        out.push({ key: 'current', heading: text.value.iconPickerCurrent, entries: [held] });
+        out.push({ key: 'held', heading: text.value.iconPickerCurrent, entries: [held] });
     }
     for (const group of order.value) {
         const entries = matches.value.filter(
             (entry) => entry.group === group && entry.symbol !== held?.symbol,
         );
         if (entries.length > 0) {
-            out.push({ key: group, heading: headingFor(group), entries });
+            // Prefixed, so a consumer's group named `held` cannot take the synthetic group's key.
+            out.push({ key: `g:${group}`, heading: headingFor(group), entries });
         }
     }
     let index = 0;
@@ -300,7 +301,9 @@ const sections = computed<Section[]>(() => {
 /** The list the keyboard walks, in rendered order: derived from the sections, so it cannot drift. */
 const flat = computed(() => sections.value.flatMap((section) => section.cells.map((c) => c.entry)));
 const optionId = (index: number) => `${listId}-${index}`;
-const headingId = (key: string) => `${listId}-group-${key}`;
+// By the section's place, not its group's name: a group identifier may hold a space, which
+// an `aria-labelledby` would read as two ids.
+const headingId = (place: number) => `${listId}-group-${place}`;
 
 watch(open, (isOpen) => {
     if (!isOpen) {
@@ -500,14 +503,14 @@ function describedBy(): string | undefined {
                                 the heading's text.
                             -->
                             <div
-                                v-for="section in sections"
+                                v-for="(section, place) in sections"
                                 :key="section.key"
                                 role="group"
                                 class="mt-3 first:mt-0"
-                                :aria-labelledby="headingId(section.key)"
+                                :aria-labelledby="headingId(place)"
                             >
                                 <p
-                                    :id="headingId(section.key)"
+                                    :id="headingId(place)"
                                     role="presentation"
                                     class="text-muted-foreground mx-0.5 mb-1 mt-0.5 text-xs font-semibold"
                                 >
