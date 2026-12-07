@@ -1847,11 +1847,11 @@ Each was found by reading the record's markup beside the components.
    motion as in the record. It is an icon-family glyph so that `taskIcon` (the `task-icon` slot in
    Vue) replaces it the way the other badges' glyphs are replaced.
 
-6. **A task turned success has no second line.** The record's fifth toast reads "Wheels trued"
-   over "8 of 8 done". The handle's `success(title, link?, options?)` takes no message and settles
-   with `message: null` (`packages/core/src/toast.ts:158-165`), as `toast.success` has none, so a
-   settled success shows its title alone. The record's line cannot be produced; giving the handle
-   a message is a change to core's API (`docs/residuals.md`).
+6. **A task turned success takes its second line from an option.** The record's fifth toast reads
+   "Wheels trued" over "8 of 8 done". The handle draws that as
+   `success('Wheels trued', null, { message: '8 of 8 done' })`; without the option a settled
+   success shows its title alone, and the running task's line is not carried over. The owner
+   asked for the option on 2026-12-07, after the first shipped handle had none.
 
 7. **The countdown is derived from the clock, not paused with `animation-play-state`.** The
    record's live toast stops its animation with the play state under `:hover` and

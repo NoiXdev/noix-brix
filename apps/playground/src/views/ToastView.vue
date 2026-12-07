@@ -188,7 +188,13 @@ function importParts(): void {
         task.progress(done / PARTS, `${done} of ${PARTS} parts`);
         if (done === PARTS) {
             stop(id);
-            later(() => task.success('Parts list imported'), 300);
+            later(
+                () =>
+                    task.success('Parts list imported', null, {
+                        message: `${PARTS} of ${PARTS} parts`,
+                    }),
+                300,
+            );
         }
     }, 250);
 }
@@ -375,7 +381,7 @@ toast.error('Saving failed', 'The job is closed.', { duration: 10_000 });
 
 const task = toast.task('Importing the parts list');
 task.progress(0.4, '48 of 120 parts');
-task.success('Parts list imported');</code></pre>
+task.success('Parts list imported', null, { message: '120 of 120 parts' });</code></pre>
             </DemoBlock>
         </template>
     </FamilyPage>

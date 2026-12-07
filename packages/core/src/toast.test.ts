@@ -168,6 +168,29 @@ describe('toast tasks', () => {
         expect(getToasts()[0]).toMatchObject({ progress: null, kind: 'success' });
     });
 
+    it('gives a settled success the second line it was handed, and none otherwise', () => {
+        const task = toast.task('Truing 8 wheels', '7 of 8');
+        task.success('Wheels trued', null, { message: '8 of 8 done' });
+        expect(getToasts()[0]).toMatchObject({
+            id: task.id,
+            kind: 'success',
+            title: 'Wheels trued',
+            message: '8 of 8 done',
+        });
+
+        // The running line is not carried over: a success without one shows its title alone.
+        const bare = toast.task('Truing 8 wheels', '7 of 8');
+        bare.success('Wheels trued', null, { message: null });
+        expect(getToasts()[0]).toMatchObject({ id: bare.id, message: null });
+    });
+
+    it('keeps the second line when the task was dismissed and the success arrives anew', () => {
+        const task = toast.task('Truing 8 wheels');
+        task.dismiss();
+        task.success('Wheels trued', null, { message: '8 of 8 done' });
+        expect(getToasts()[0]).toMatchObject({ kind: 'success', message: '8 of 8 done' });
+    });
+
     it('settles a queued task in place and keeps its id', () => {
         const task = toast.task('Importing', 'Reading');
         task.progress(0.5);

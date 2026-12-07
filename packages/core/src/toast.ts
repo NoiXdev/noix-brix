@@ -11,9 +11,10 @@ export interface ToastItem {
     kind: ToastKind;
     title: string;
     /**
-     * `null` for a success, and for an error that was given no words of its own. The host
-     * words that fallback from the label contract (`writeError`), so it follows the
-     * application's language and this module stays free of copy.
+     * `null` for a success that was given no second line, and for an error that was given no
+     * words of its own. The host words the error's fallback from the label contract
+     * (`writeError`), so it follows the application's language and this module stays free of
+     * copy; a success has no fallback and shows its title alone.
      */
     message: string | null;
     link: ToastLink | null;
@@ -28,12 +29,17 @@ export interface ToastOptions {
     duration?: number | null;
 }
 
+export interface ToastTaskSuccessOptions extends ToastOptions {
+    /** A second line under the title, "8 of 8 done" say. Omitted or `null`: the title alone. */
+    message?: string | null;
+}
+
 /** The handle `toast.task` returns. Every method is a no-op once the task has settled. */
 export interface ToastTask {
     readonly id: number;
     /** `message` omitted keeps the current one; `null` clears it. */
     progress(fraction: number | null, message?: string | null): void;
-    success(title: string, link?: ToastLink | null, options?: ToastOptions): void;
+    success(title: string, link?: ToastLink | null, options?: ToastTaskSuccessOptions): void;
     error(title: string, message?: string | null, options?: ToastOptions): void;
     /** Removes the toast and cancels nothing: a later settle arrives as a new toast. */
     dismiss(): void;
@@ -159,7 +165,7 @@ function createTask(title: string, message: string | null): ToastTask {
             settle({
                 kind: 'success',
                 title: next,
-                message: null,
+                message: options?.message ?? null,
                 link,
                 duration: options?.duration,
             });

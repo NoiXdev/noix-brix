@@ -176,6 +176,7 @@ describe('the toast page', () => {
         });
         expect(at('toast-task')).toBeNull();
         expect(at('toast-title')?.textContent).toBe('Parts list imported');
+        expect(at('toast-message')?.textContent).toBe('120 of 120 parts');
     });
 
     it('raises a failing task as an error in the same place', async () => {

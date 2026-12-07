@@ -136,45 +136,46 @@ source only, and **probed** that it was run outside the repository.
   none planned; a caller that wants an instant close calls `toast.dismiss`.
 - **The queue can hold more than `TOAST_MAX`.** A push trims the queue to the limit, dropping
   the oldest entries that are not running tasks and never the one pushed
-  (`packages/core/src/toast.ts:76-97`). So three running tasks and a new plain toast are four
+  (`packages/core/src/toast.ts:82-103`). So three running tasks and a new plain toast are four
   entries, and while the tasks run every further plain toast replaces the previous plain one
-  (pinned, `toast.test.ts:239`). A task that settles stays where it is, so once the tasks have
+  (pinned, `toast.test.ts:262`). A task that settles stays where it is, so once the tasks have
   settled the queue stays above the limit until the next push, which then trims it back in one
   go: four tasks and a plain toast, all four settled as errors, are five entries, and the next
-  success leaves three, dropping three errors nobody closed (pinned, `toast.test.ts:261`). A
+  success leaves three, dropping three errors nobody closed (pinned, `toast.test.ts:284`). A
   consumer that read `getToasts().length <= TOAST_MAX` as a promise is wrong now; its docblock
   says so. **Repair:** none for the running tasks, which the design note forbids pushing out;
   for the settled ones, a trim when a task settles, which would drop entries without a push.
 - **`ToastKind` has a third member and `ToastItem` two more fields.** `'task'`, `progress` and
-  `duration` (`toast.ts:1-24`). A consumer that switches exhaustively on the kind, or builds
+  `duration` (`toast.ts:1-25`). A consumer that switches exhaustively on the kind, or builds
   `ToastItem` objects by hand (a test double), stops compiling. **Repair:** none; it is the new
   API.
 - **Dismissing a task's toast cancels nothing.** The handle's `dismiss()` and the toast's close
   control only remove the notice; when the task settles, its outcome is pushed as a new toast,
-  once (pinned, `toast.test.ts:209`). There is no way to cancel the work from the toast: the
+  once (pinned, `toast.test.ts:232`). There is no way to cancel the work from the toast: the
   design note leaves that out. **Repair:** a cancel callback on `toast.task`, which is a new API
   and a new control on the toast, so a design pass first.
 - **A `toast.promise` words function that throws is swallowed.** When the work resolved and
   `words.success` throws, the task still settles as a success, titled `words.loading`: the work
   did succeed, and an error toast would invite a retry of work already done (pinned,
-  `toast.test.ts:376`). When the work rejected and `words.error` throws, it settles as an error
+  `toast.test.ts:399`). When the work rejected and `words.error` throws, it settles as an error
   titled `words.error` when that is a string, else `words.loading`, with the message read from
-  the rejection reason when there is one (pinned, `:401`). The returned promise is the work's own
-  either way (`toast.ts:206-251`). The throw itself is reported nowhere, so a broken success
+  the rejection reason when there is one (pinned, `:424`). The returned promise is the work's own
+  either way (`toast.ts:212-257`). The throw itself is reported nowhere, so a broken success
   formatter shows as a success named by the loading words. A ruling of the plan's controller,
   confirmed by the owner on 2026-12-07.
   **Repair:** pass the thrown value on (to the console, or a callback), a decision.
-- **A settled task's success has no message.** `task.success(title, link?, options?)` settles
-  with `message: null` (`toast.ts:158-165`), so the record's "8 of 8 done" under a finished task
-  cannot be drawn. **Repair:** a message argument on the handle's `success`, a core API change.
-
+- **A settled task's success takes a second line, and `toast.success` does not.** The handle's
+  `success(title, link?, options?)` reads `options.message` (`ToastTaskSuccessOptions`), which
+  the owner asked for on 2026-12-07 so that the record's "8 of 8 done" can be drawn; both hosts
+  already drew a message on any kind, so nothing changed there. A plain `toast.success` has no
+  such option: nobody asked for one. **Repair:** the same option on `toast.success`, a decision.
 - **A task is announced when it appears and when it turns, not on every report.** A `status`
   region is atomic by default, so every `progress()` call would have read the whole toast again
   and a long import queued a reading per step. A task's toast now carries `aria-atomic="false"`,
   and its message line and percentage sit in an element with `aria-live="off"`
   (`ToastHost.vue:436`, `:485` and `:524`; `ToastHost.tsx:490`, `:543` and `:589`); a success and
-  an error carry neither (pinned in both host suites, `ToastHost.test.ts:1154` and `:1174`,
-  `ToastHost.test.tsx:1137` and `:1158`). This follows the ARIA definitions and **was not checked
+  an error carry neither (pinned in both host suites, `ToastHost.test.ts:1167` and `:1187`,
+  `ToastHost.test.tsx:1153` and `:1174`). This follows the ARIA definitions and **was not checked
   with a screen reader**. What remains: the bar's value changes are available on demand only, to
   a user who moves to the progressbar; nothing announces how far a task has come. **Repair:** a
   reading with screen readers; a coarse announcement (every quarter, say) if one is wanted.
@@ -212,7 +213,7 @@ source only, and **probed** that it was run outside the repository.
   over the page has never been read by the instrument. **Repair:** a state that shows a held
   countdown (the bar is then still), which needs a way to hold a clock from the page.
 - **The fraction is clamped in three places and nothing compares them.** Core's
-  `progress()` (`toast.ts:147-152`) and the two `ConfirmDialog`s (`ConfirmDialog.vue:112-118`,
+  `progress()` (`toast.ts:153-158`) and the two `ConfirmDialog`s (`ConfirmDialog.vue:112-118`,
   `ConfirmDialog.tsx:140-143`) each clamp to 0..1 and read `NaN` as indeterminate; core keeps
   its clamp private. Today all three agree (read). **Repair:** export one helper from core and
   use it in both dialogs, which adds a public name.
@@ -240,7 +241,7 @@ source only, and **probed** that it was run outside the repository.
   an unmounted page, which throws nothing. **Repair:** a suite beside each Vue page, and the timer
   added to the page's own set.
 - **The unhandled-rejection check in core's suite is not proven to fire.** The cases listen for
-  `unhandledRejection` on `process` (`packages/core/src/toast.test.ts:353` and `:363`), and the
+  `unhandledRejection` on `process` (`packages/core/src/toast.test.ts:376` and `:386`), and the
   test runner traps such rejections itself; the listener was never shown to catch one. What
   fails on the defects those cases name is their toast assertions. **Repair:** prove the listener
   against a deliberate leak, or drop it and say the toast assertions are the check.
@@ -858,7 +859,7 @@ from the repository's suites, and a reader who needs it should probe again befor
   reports it through `console.error`, Vue through `console.warn`. A consumer suite that fails on
   any console error fails on the React one only. **Repair:** none in the family.
 - **The toast suites pin the recipe, not the browser.**
-  `packages/react/src/components/toast/ToastHost.test.tsx:1429` ("is reachable under a modal
+  `packages/react/src/components/toast/ToastHost.test.tsx:1445` ("is reachable under a modal
   dialog") asserts the viewport's `pointer-events-none`, the item's `pointer-events-auto` and a
   `fireEvent.click`, which ignores CSS `pointer-events`, so it does not prove a press lands under
   the dialog's `pointer-events: none` on `body`. And only a press on a toast is driven against an

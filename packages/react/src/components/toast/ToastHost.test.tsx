@@ -1026,6 +1026,22 @@ describe('ToastHost', () => {
             runningFrom(fill(), TOAST_SUCCESS_MS, 0);
         });
 
+        it('draws the second line a settled success was given, announced with the toast', () => {
+            render(<ToastHost />);
+            let task!: ReturnType<typeof toast.task>;
+            raise(() => {
+                task = toast.task('Truing 8 wheels', '7 of 8');
+            });
+
+            raise(() => task.success('Wheels trued', null, { message: '8 of 8 done' }));
+            const line = document.querySelector<HTMLElement>(
+                '[data-testid="toast-success"] [data-testid="toast-message"]',
+            )!;
+            expect(line.textContent).toBe('8 of 8 done');
+            // Only a running task silences its line; a settled toast is read whole.
+            expect(line.hasAttribute('aria-live')).toBe(false);
+        });
+
         it('takes the tone of an error that was given a duration', () => {
             render(<ToastHost />);
             raise(() => toast.error('Parts order failed', null, { duration: 3_000 }));
