@@ -166,8 +166,8 @@ export function ToastView() {
                     <DemoBlock
                         title="The limit, hover and staying put"
                         note="Four successes at once leave three, the oldest gone. Rest the pointer on a
-                          success and its clock stops; move off and it gets the full time back. Errors
-                          are not on a clock at all."
+                          success and its clock stops; move off and it runs on with the time it had left.
+                          Errors have no clock unless they name a duration."
                     >
                         <div className="flex flex-wrap gap-3">
                             <Button variant="outline" onClick={flood}>

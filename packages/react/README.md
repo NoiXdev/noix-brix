@@ -115,12 +115,17 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   ended, and calls `onStay`, `onLogout` and `onSignIn`. Neither dialog closes on Escape or a press
   outside, and the warning's focus starts on staying signed in.
 - `Toast`: `ToastHost`, the one toast stack of an app, top-right, newest on top, drawn in `body` above an
-  open dialog. Mount it once; the queue is `toast` from `@noix-dev/brix-core`. A success closes
-  after `duration` milliseconds (`null` keeps it) and waits while the pointer or focus is on it;
-  an error, and a success that carries a link, stay until closed. `successIcon`, `errorIcon` and
-  `closeIcon` replace the glyphs and `className` moves the viewport. A toast's link is a plain
-  anchor to a string `to`, since this package knows no router; any other `to` draws its label
-  with no `href`. A press on a toast does not close a dialog.
+  open dialog. Mount it once; the queue is `toast` from `@noix-dev/brix-core`. A plain success
+  closes after `duration` milliseconds (`null` keeps it); an error, and a success that carries a
+  link, stay until closed unless that toast names its own `duration`; a task toast stays until it
+  turns into a success or an error in place, and its close control only hides the notice: the task
+  goes on, and its outcome then arrives as a new toast. A clock keeps its remainder while the pointer or
+  focus is on its toast and, unless `pauseOnWindowBlur` is `false`, while the window has lost focus
+  or the page is hidden. `progress` draws the countdown and a task's progress along the lower edge
+  (`'edge'`, the default), on a line under the message (`'inline'`) or not at all (`'none'`).
+  `successIcon`, `errorIcon`, `taskIcon` and `closeIcon` replace the glyphs and `className` moves
+  the viewport. A toast's link is a plain anchor to a string `to`, since this package knows no
+  router; any other `to` draws its label with no `href`. A press on a toast does not close a dialog.
 - `ResultWindow`, with the types `ResultRow` and `ResultSection`: the window a product opens to
   search and jump, a field over grouped rows with the match marked in both lines. It does not
   search: `sections` is the answer, and `onSelect` is called with what the chosen row `opens`,

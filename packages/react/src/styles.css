@@ -7,3 +7,32 @@
    excluded so a fixture class in a test never compiles into a consumer's stylesheet. */
 @source not './components/**/*.test.ts';
 @source not './components/**/*.test.tsx';
+
+/* The toast's two animations, declared here for the same reason the Vue package declares them:
+   the classes that use them live only inside a component, and a consuming application's theme
+   cannot be expected to carry them. `packages/vue/src/styles.css` explains both; the block is
+   the same, so an application that imports either package's stylesheet gets the same bars. The
+   indeterminate task bar sweeps with `table-progress`; the countdown's 6s is a placeholder that
+   `ToastHost` replaces inline with the clock's own length and a negative delay. */
+@theme {
+    --animate-table-progress: table-progress 1.1s ease-in-out infinite;
+    --animate-toast-countdown: toast-countdown 6s linear forwards;
+
+    @keyframes toast-countdown {
+        from {
+            width: 100%;
+        }
+        to {
+            width: 0;
+        }
+    }
+
+    @keyframes table-progress {
+        from {
+            transform: translateX(-100%);
+        }
+        to {
+            transform: translateX(300%);
+        }
+    }
+}
