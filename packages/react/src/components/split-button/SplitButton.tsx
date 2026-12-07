@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, ReactNode } from 'react';
+import { useState, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
@@ -47,10 +47,13 @@ export type SplitButtonProps = Omit<ComponentPropsWithRef<'div'>, 'children' | '
  *
  * DISABLED AND EMPTY. `disabled` disables both parts at once (the arrow's button and the menu
  * engine's trigger both hear it, because a pointer event still reaches a disabled button in a
- * test document): the main part emits nothing and
- * the arrow opens nothing, by the pointer or by a key. An item carries no `disabled` of its
- * own. With no `items` there is no arrow and no menu, only the main part, which still emits the
- * primary value; nothing throws.
+ * test document): the main part emits nothing and the arrow opens nothing, by the pointer or by
+ * a key. A menu that is open when `disabled` turns on closes at once and the change itself
+ * emits nothing, because the engine would leave the panel drawn and its rows live. Focus is then
+ * handed back to the arrow, which is disabled by then, so it ends up where a disabled control
+ * leaves it (probed: the document body, with the arrow focused before the menu opened). An item
+ * carries no `disabled` of its own. With no `items` there is no arrow and no menu, only the main
+ * part, which still emits the primary value; nothing throws.
  *
  * THE JOIN. Both parts draw `Button`'s look: the main part is a `Button` and the arrow a plain
  * `<button>` in `buttonVariants()` (see ATTRIBUTES). The main part drops its right corners and the
@@ -95,6 +98,11 @@ export function SplitButton({
     const labels = useUiLabels();
     const hasItems = items.length > 0;
 
+    // The menu engine does not close a panel that is already open when its trigger is disabled,
+    // so the family holds the open state and shuts the menu when `disabled` turns on.
+    const [menuOpen, setMenuOpen] = useState(false);
+    if (disabled && menuOpen) setMenuOpen(false);
+
     return (
         <div {...rest} data-slot="split-button" className={cn('inline-flex', className)}>
             <Button
@@ -110,7 +118,7 @@ export function SplitButton({
                 {primary.label}
             </Button>
             {hasItems && (
-                <MenuRoot>
+                <MenuRoot open={menuOpen} onOpenChange={setMenuOpen}>
                     <MenuTrigger asChild disabled={disabled}>
                         <button
                             type="button"

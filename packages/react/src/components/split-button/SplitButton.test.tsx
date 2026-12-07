@@ -242,6 +242,19 @@ describe('SplitButton: disabled', () => {
         expect(onSelect).not.toHaveBeenCalled();
     });
 
+    // The twin of the Vue case of the same name: the press and every opening key, from the start.
+    it('never opens when it is disabled from the start', async () => {
+        const { onSelect } = await mountButton({ disabled: true });
+        await openMenu();
+        for (const key of ['Enter', ' ', 'ArrowDown']) {
+            await press(arrow(), key);
+        }
+        expect(panel()).toBeNull();
+        expect(item('show')).toBeNull();
+        expect(arrow()?.getAttribute('aria-expanded')).toBe('false');
+        expect(onSelect).not.toHaveBeenCalled();
+    });
+
     it('disables a lone main part too, and emits nothing', async () => {
         const { onSelect } = await mountButton({ disabled: true, items: [] });
         expect(main()?.disabled).toBe(true);
@@ -255,9 +268,11 @@ describe('SplitButton: disabled', () => {
         expect(arrow()?.disabled).toBe(false);
     });
 
-    it('leaves an open menu open once it is disabled, and emits nothing on the change', async () => {
+    it('closes an open menu at once when it turns disabled, and emits nothing on the change', async () => {
         const { onSelect, rerender } = await mountButton();
+        arrow()?.focus();
         await openMenu();
+        expect(panel()?.getAttribute('data-state')).toBe('open');
         rerender(
             <SplitButton
                 primary={primary}
@@ -268,12 +283,36 @@ describe('SplitButton: disabled', () => {
             />,
         );
         await settle();
-        // The engine does not close a panel that is already open when its trigger is disabled:
-        // the change itself emits nothing, the arrow is disabled, and the panel stays drawn.
-        expect(panel()?.getAttribute('data-state')).toBe('open');
-        expect(arrow()?.getAttribute('aria-expanded')).toBe('true');
-        expect(onSelect).not.toHaveBeenCalled();
+        expect(panel()).toBeNull();
+        expect(item('show')).toBeNull();
+        expect(arrow()?.getAttribute('aria-expanded')).toBe('false');
         expect(arrow()?.disabled).toBe(true);
+        expect(onSelect).not.toHaveBeenCalled();
+        // The engine hands focus back to the arrow, which is disabled by then and cannot take it.
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    it('opens again after it is enabled again, with nothing left open meanwhile', async () => {
+        const { onSelect, rerender } = await mountButton();
+        const render = (disabled: boolean) =>
+            rerender(
+                <SplitButton
+                    primary={primary}
+                    items={items}
+                    testid="save"
+                    onSelect={onSelect}
+                    disabled={disabled}
+                />,
+            );
+        await openMenu();
+        render(true);
+        await settle();
+        render(false);
+        await settle();
+        expect(panel()).toBeNull();
+
+        await openMenu();
+        expect(panel()?.getAttribute('data-state')).toBe('open');
     });
 });
 
