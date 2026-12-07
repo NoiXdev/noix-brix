@@ -454,6 +454,14 @@
       "over": "--sidebar-accent",
       "min": 4.5,
       "site": "nav-sidebar, which slice D ships — a hovered row's label where the theme re-inks it. These two names are the hover pair of the vocabulary they come from, so a theme that re-inks a hovered row binds this one, and all three bind it apart from `--sidebar-foreground` in light mode; the entry above is the other case"
+    },
+    {
+      "text": "--primary-on-wash",
+      "on": "--primary",
+      "over": "--popover",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "toast/ToastHost.vue"
     }
   ],
   "indicators": [
@@ -678,6 +686,51 @@
       "enforced": false,
       "why": "The ground a hovered or active navigation row is drawn on (nav-sidebar, slice D), read against the column itself. Every theme binds it as a deliberately faint tint of the column — 1.04 to 1.18 across the three themes and both modes, under 3:1 everywhere — because a row that announced itself at 3:1 would read as a filled block in a list of them. What carries the cue is the enforced `--accent-base` entry above: the bar beside the active row and its section dot, 3.12 at worst against the same column among the theme-level bindings the gate walks. The fill is measured all the same, and this is the reason it is here rather than left out: a theme that bound `--sidebar-accent` to the column's own value would read 1.00, fall out of the range below and be named by the gate, where nothing else in the contract would notice an active row whose ground had gone flat.",
       "recorded": [1.04, 1.18]
+    },
+    {
+      "ink": "--success",
+      "against": "--popover",
+      "min": 3,
+      "site": "toast/ToastHost.vue — the countdown bar of a plain toast, read against the toast's own --popover panel"
+    },
+    {
+      "ink": "--primary",
+      "against": "--popover",
+      "min": 3,
+      "site": "toast/ToastHost.vue — the task toast's 4px start edge, read against the --popover panel it borders. The bars, the task's and the confirm dialog's, always lie on a --muted track and are read against it in the --primary against --muted entry"
+    },
+    {
+      "ink": "--success",
+      "against": "--muted",
+      "min": 3,
+      "site": "toast/ToastHost.vue — the countdown bar read against the --muted track it runs along"
+    },
+    {
+      "ink": "--primary",
+      "against": "--muted",
+      "min": 3,
+      "site": "toast/ToastHost.vue — the task bar read against its --muted track; confirm-dialog/ConfirmDialog.vue — the dialog's bar on the same track"
+    },
+    {
+      "ink": "--destructive",
+      "against": "--popover",
+      "min": 3,
+      "site": "toast/ToastHost.vue — the countdown bar of an error that was given a duration, read against the toast's own --popover panel"
+    },
+    {
+      "ink": "--destructive",
+      "against": "--muted",
+      "min": 3,
+      "site": "toast/ToastHost.vue — the countdown bar of an error that was given a duration, read against the --muted track it runs along"
+    },
+    {
+      "ink": "--muted",
+      "against": "--popover",
+      "min": 3,
+      "site": "toast/ToastHost.vue — the bar's track (`bg-muted`) read against the --popover panel it lies on; confirm-dialog/ConfirmDialog.vue — the dialog's track on the same panel",
+      "enforced": false,
+      "why": "The unfilled track of a progress bar, read against the panel behind it. `--muted` is a deliberately faint tint of the surface in every theme, so the track reads 1.09 to 1.18 in all three themes and both modes, under 3:1 everywhere. The track is not what carries the progress: the filled part is the enforced entries above, and the bar's length against the track's carries the amount, so the track is measured to keep a theme that bound `--muted` to the panel's own value (1.00, a bar with no visible extent) from passing unnoticed.",
+      "recorded": [1.09, 1.18]
     }
   ]
 }

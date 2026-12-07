@@ -103,8 +103,8 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **four** kinds of entry — **nineteen**
-`pairs`, ink on a ground at 4.5:1, **23** `indicators`, a shape against what surrounds
+theme, in light and under both dark preludes. It holds **four** kinds of entry — **twenty**
+`pairs`, ink on a ground at 4.5:1, **30** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -131,6 +131,7 @@ all (ADR 0015), and one `syntax`, the eight code-editor colours (ADR 0016), whic
 --primary-on-wash     on --sidebar
 --sidebar-foreground  on --sidebar-accent
 --sidebar-accent-foreground on --sidebar-accent
+--primary-on-wash     on a 10% wash of --primary  over --popover
 ```
 
 **Three fields make an entry say more than a single figure could.** `modes` gives a pairing
@@ -218,6 +219,20 @@ and it is measurably not safe: the badge's `teal` tone bound to the raw rung mea
 on a mid-brand fill, a pairing no theme promises. Both now bind a gated pair.
 
 A ramp rung is still right where nothing has to be read on it: a tint, a border, a bar.
+
+**Six entries arrived with the toast's progress bar and the task badge**, ahead of the code
+that draws them: one pair and five indicators, all naming `toast/ToastHost.vue`. The pair is the
+badge's ink, `--primary-on-wash` on a 10% wash of `--primary` over `--popover`, enforced at 4.5:1;
+it reads 5.03 at worst, in noix light. The enforced indicators are the countdown bar's
+`--success` against `--popover` (5.48 at worst) and against its `--muted` track (5.02), the task
+edge's `--primary` against `--popover` (5.79), and the task bar's `--primary` against the track
+(5.32, noix light again), which the confirm dialog's bar shares: both bars always lie on a track. The fifth is the track itself,
+`--muted` against `--popover`, recorded at 1.09-1.18 and not enforced: a track is a faint tint of
+its panel by design, and the filled part carries the amount.
+
+**Two more followed**, when the countdown took its toast's tone: an error that was given a
+duration drains a `--destructive` bar, read against `--popover` (4.90 at worst, kingfisher light)
+and against its `--muted` track (4.50, kingfisher light again), both enforced at 3:1.
 
 #### Six pairings this system draws that nothing measures
 
@@ -383,9 +398,9 @@ column, is the enforced entry beside it: 3.12 at worst, also noix light.
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures nineteen pairings
-over ten inks (`--primary-on-wash` four times — on its own 10% wash over `--background`, on a
-5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active, and
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures twenty pairings
+over ten inks (`--primary-on-wash` five times — on its own 10% wash over `--background` and over
+`--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active, and
 plain on `--sidebar`, where a shut group names its page —
 `--warning-on-wash` twice, over the page and over a card, `--sidebar-foreground` twice, a
 resting row's label and a hovered row's where the theme leaves that ink unchanged,
@@ -393,7 +408,7 @@ resting row's label and a hovered row's where the theme leaves that ink unchange
 `--primary-foreground`, `--warning-foreground`, `--success-on-wash`, `--success-foreground`,
 `--muted-foreground`, whose two entries are the idle chip's resting ink over a sidebar,
 recorded at 4.46 rather than enforced, and a navigation section heading on the column itself, and
-`--destructive-on-wash`, which carries four of the nineteen: the resting wash over the page and
+`--destructive-on-wash`, which carries four of the twenty: the resting wash over the page and
 over a card, and the hover wash over each), but the system still draws four more
 that it does not, and one hover state that fails, because no component names the new ink yet
 (the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
@@ -470,7 +485,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with nineteen entries and a gate that is
+Knowing this is the difference between a gate with twenty entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 
