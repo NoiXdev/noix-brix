@@ -17,6 +17,7 @@ import {
     whyUnread,
 } from '../lib/measureContrast';
 import { devView } from '../lib/devView';
+import { hasDocs } from '../lib/docs';
 import { driveOpenStates, setDriveOpenStates } from '../lib/openStates';
 import facts from '../facts.generated.json';
 import DemoBlock from './DemoBlock.vue';
@@ -27,6 +28,12 @@ import FamilyPage from './FamilyPage.vue';
  * test that lines an event up with the end of a watch window lines it up against the number
  * the component is actually using rather than a copy of it.
  */
+/** The real family list, with the one answer a case needs to change wrapped so it can be. */
+vi.mock('../lib/docs', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../lib/docs')>();
+    return { ...actual, hasDocs: vi.fn(actual.hasDocs) };
+});
+
 vi.mock('../lib/measureContrast', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../lib/measureContrast')>()),
     readContrast: vi.fn(() => null),
@@ -78,6 +85,7 @@ const slots = { variants: 'v', states: 's', form: 'f', usage: 'u' };
 enableAutoUnmount(afterEach);
 
 beforeEach(() => {
+    vi.mocked(hasDocs).mockReset().mockReturnValue(true);
     // Every case below whose subject is the walk is armed, because the walk is what it is
     // about. The switch itself ships off (`openStates.ts`, and the cases under "the
     // open-state switch" drive it from both sides), so a case that wants the shipped default
@@ -95,6 +103,26 @@ beforeEach(() => {
     vi.mocked(stillSettling).mockReturnValue(false);
     vi.mocked(whyUnread).mockReset();
     vi.mocked(whyUnread).mockReturnValue('no-ground');
+});
+
+describe('the docs link', () => {
+    const link = (page: ReturnType<typeof mount>) => page.find('a[data-slot="family-docs-link"]');
+
+    it('sits beside the title and opens the family docs page in a new tab', () => {
+        const page = mount(FamilyPage, { props, slots });
+        const a = link(page);
+        expect(a.exists()).toBe(true);
+        expect(a.text()).toBe('Docs');
+        expect(a.attributes('href')).toBe('https://docs.noix.dev/brix/components/button/#vue');
+        expect(a.attributes('target')).toBe('_blank');
+        expect(a.attributes('rel')).toBe('noopener');
+        expect(a.element.parentElement).toBe(page.find('h1').element.parentElement);
+    });
+
+    it('is absent when the family has no docs page', () => {
+        vi.mocked(hasDocs).mockReturnValue(false);
+        expect(link(mount(FamilyPage, { props, slots })).exists()).toBe(false);
+    });
 });
 
 describe('the family page', () => {

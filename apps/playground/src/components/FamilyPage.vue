@@ -5,6 +5,7 @@ import { computed, onBeforeUnmount, onMounted, provide, ref, useSlots, watch } f
 import facts from '../facts.generated.json';
 import { copyRuns } from '../lib/copy';
 import { devView } from '../lib/devView';
+import { docsUrl, hasDocs } from '../lib/docs';
 import { driveOpenStates, setDriveOpenStates } from '../lib/openStates';
 import {
     type OpenState,
@@ -953,7 +954,18 @@ onBeforeUnmount(() => {
                 >{{ tag }}</span
             >
         </div>
-        <h1 class="font-heading mb-1 text-[25px] font-extrabold tracking-tight">{{ title }}</h1>
+        <h1 class="font-heading mr-3 mb-1 inline-block text-[25px] font-extrabold tracking-tight">
+            {{ title }}
+        </h1>
+        <a
+            v-if="hasDocs(family)"
+            data-slot="family-docs-link"
+            :href="docsUrl(family)"
+            target="_blank"
+            rel="noopener"
+            class="text-muted-foreground hover:text-foreground focus-visible:ring-ring focus-visible:ring-offset-background rounded text-[12.5px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+            >Docs</a
+        >
         <p class="text-muted-foreground mb-4 max-w-[66ch] text-sm">
             <template v-for="(run, index) in leadRuns" :key="index"
                 ><code
