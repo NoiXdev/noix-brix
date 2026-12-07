@@ -166,7 +166,9 @@ const statusText = computed(() => {
     return formatLabel(labels.value.notificationsCount, { count: props.items.length });
 });
 
-const openId = (item: Notification): string => `${uid}-open-${item.id}`;
+// By position, never by the consumer's id: an id may hold whitespace, which would split an
+// `aria-describedby` token list, and two ids can differ only by it.
+const openId = (index: number): string => `${uid}-open-${index}`;
 
 const rowMissing = computed(() => slots.row === undefined && props.items.length > 0);
 watch(
@@ -270,14 +272,14 @@ function openRow(item: Notification): void {
 
             <ul v-if="items.length > 0" class="m-0 list-none p-0">
                 <li
-                    v-for="item in items"
+                    v-for="(item, index) in items"
                     :key="item.id"
                     data-slot="notification-row"
                     :data-unread="item.readAt === null ? 'true' : 'false'"
                     class="border-border flex items-stretch border-b last:border-b-0"
                 >
                     <button
-                        :id="openId(item)"
+                        :id="openId(index)"
                         type="button"
                         :data-testid="`notification-open-${item.id}`"
                         class="hover:bg-accent focus-visible:ring-ring flex min-w-0 flex-1 items-start gap-2 px-3 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-inset"
@@ -299,9 +301,9 @@ function openRow(item: Notification): void {
                     <button
                         v-if="item.readAt === null"
                         type="button"
-                        :data-testid="`notification-read-${item.id}`"
+                        :data-testid="`notification-read-item-${item.id}`"
                         :aria-label="readOneText"
-                        :aria-describedby="openId(item)"
+                        :aria-describedby="openId(index)"
                         :title="readOneText"
                         class="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring px-3 text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset"
                         @click="emit('read', item.id)"
