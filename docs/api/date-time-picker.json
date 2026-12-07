@@ -17,7 +17,7 @@
         "name": "DateTimePicker",
         "importPath": "@noix-dev/brix-vue/date-time-picker",
         "peers": ["@internationalized/date"],
-        "description": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means 09:00) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours). The model is an ISO 8601 instant or `null`; the field shows and takes local time. id / name / data-testid / aria-* / required / disabled land on the inner text input.",
+        "description": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means 09:00) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours). The model is an ISO 8601 instant or `null`; the field shows and takes local time. `id`, `name`, `data-testid`, `aria-*`, `required` and `disabled` land on the inner text input.",
         "domTarget": null,
         "props": [
           {
@@ -25,7 +25,7 @@
             "type": "string | null",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The moment as an ISO 8601 instant, or `null` for none; shown and typed in local time.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The id of the inner text input, so a `<label for>` can name it.",
             "kind": "prop",
             "source": "brix"
           }
@@ -44,7 +44,7 @@
           {
             "name": "update:modelValue",
             "payload": "value: string | null",
-            "description": ""
+            "description": "The committed moment as an ISO 8601 instant, or `null` when the field is cleared."
           }
         ],
         "slots": [],

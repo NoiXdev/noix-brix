@@ -12,7 +12,7 @@ import { cn } from '../../lib/cn';
  * A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means 09:00) or
  * pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter
  * hours). The model is an ISO 8601 instant or `null`; the field shows and takes local time.
- * id / name / data-testid / aria-* / required / disabled land on the inner text input.
+ * `id`, `name`, `data-testid`, `aria-*`, `required` and `disabled` land on the inner text input.
  *
  * It owns the calendar (`CalendarPanel`), which needs the optional peer
  * `@internationalized/date`; this is why the component is published on its own subpath,
@@ -29,8 +29,17 @@ import { cn } from '../../lib/cn';
  */
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{ modelValue: string | null; id?: string; class?: string }>();
-const emit = defineEmits<{ (e: 'update:modelValue', value: string | null): void }>();
+const props = defineProps<{
+    /** The moment as an ISO 8601 instant, or `null` for none; shown and typed in local time. */
+    modelValue: string | null;
+    /** The id of the inner text input, so a `<label for>` can name it. */
+    id?: string;
+    class?: string;
+}>();
+const emit = defineEmits<{
+    /** The committed moment as an ISO 8601 instant, or `null` when the field is cleared. */
+    (e: 'update:modelValue', value: string | null): void;
+}>();
 
 const labels = useUiLabels();
 

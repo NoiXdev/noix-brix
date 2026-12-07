@@ -31,6 +31,9 @@ type AppearancePickerProps = Omit<ComponentProps<'div'>, 'children'> & {
     themes: string[];
     /** Prefix of the four storage keys, as handed to `initAppearance`. */
     storagePrefix: string;
+    /**
+     * `rows` draws every group in place; `popover` puts them in a panel behind one trigger button.
+     */
     layout?: AppearanceLayout;
     /**
      * Which edge of the trigger the `popover` panel lines up with. `end` is what a

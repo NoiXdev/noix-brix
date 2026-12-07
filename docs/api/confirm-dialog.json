@@ -25,7 +25,7 @@
             "type": "boolean",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Whether the dialog is open.",
             "kind": "prop",
             "source": "brix"
           },
@@ -134,12 +134,12 @@
           {
             "name": "update:open",
             "payload": "value: boolean",
-            "description": ""
+            "description": "Every request to open or close, with the state asked for: a dismissal asks for `false`."
           },
           {
             "name": "confirm",
             "payload": "",
-            "description": ""
+            "description": "The reader pressed the confirming button. The dialog stays open until the caller closes it."
           }
         ],
         "slots": [],
@@ -246,7 +246,7 @@
             "type": "(open: boolean) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Every request to open or close, with the state asked for: a dismissal asks for `false`.",
             "kind": "callback",
             "source": "brix"
           },

@@ -25,7 +25,7 @@
             "type": "DropdownItem[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "What the panel holds, in order: actions, separators, headings, radio lists, tickable rows and sub-menus.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,7 @@
             "type": "'start' | 'center' | 'end'",
             "required": false,
             "default": "undefined",
-            "description": "",
+            "description": "How the panel lines up with the trigger along that side. Forwarded to the panel.",
             "kind": "prop",
             "source": "brix"
           },
@@ -80,7 +80,7 @@
           {
             "name": "update:open",
             "payload": "value: boolean",
-            "description": ""
+            "description": "Called with what the user asked for, whether or not the dropdown is controlled."
           }
         ],
         "slots": [
@@ -112,7 +112,7 @@
             "type": "DropdownItem[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "What the panel holds, in order: actions, separators, headings, radio lists, tickable rows and sub-menus.",
             "kind": "prop",
             "source": "brix"
           },
@@ -139,7 +139,7 @@
             "type": "'start' | 'center' | 'end'",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "How the panel lines up with the trigger along that side. Forwarded to the panel.",
             "kind": "prop",
             "source": "brix"
           },

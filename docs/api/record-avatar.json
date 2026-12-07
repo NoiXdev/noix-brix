@@ -52,7 +52,7 @@
             "type": "'square' | 'round'",
             "required": false,
             "default": null,
-            "description": "`square` (default) stands for a record. `round` is for a person's account only: see the note above on why it is a named exception.",
+            "description": "`square` (default) stands for a record. `round` is for a person's account only.",
             "kind": "prop",
             "source": "brix"
           }
@@ -109,7 +109,7 @@
             "type": "'square' | 'round'",
             "required": false,
             "default": null,
-            "description": "`square` (default) stands for a record. `round` is for a person's account only: see the note above on why it is a named exception.",
+            "description": "`square` (default) stands for a record. `round` is for a person's account only.",
             "kind": "prop",
             "source": "brix"
           }

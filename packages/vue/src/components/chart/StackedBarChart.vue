@@ -35,16 +35,25 @@ interface StackDataset {
 }
 
 /**
+ * A column chart of several series stacked on each other, one column per label, each series in
+ * a colour role of the theme.
+ *
  * Known limit: with no document the chart draws nothing, only its wrapper. A server-rendered page
  * will therefore log a hydration mismatch when the client adds the canvas. A consumer who minds
  * should wrap the chart in a client-only boundary. Server rendering is not otherwise supported.
  */
 const props = withDefaults(
     defineProps<{
+        /** The category of each column, in order. */
         labels: string[];
+        /**
+         * The series stacked in each column, bottom first: a `label`, one value per column and an
+         * optional colour role.
+         */
         datasets: StackDataset[];
         /** The opaque role the grid is composited over: name what the chart sits on. */
         ground?: string;
+        /** Text appended to a value in the tooltip, such as a unit; nothing when not given. */
         valueSuffix?: string;
         /**
          * The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the

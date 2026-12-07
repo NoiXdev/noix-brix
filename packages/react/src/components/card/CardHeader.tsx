@@ -3,6 +3,7 @@ import { cn } from '../../lib/cn';
 
 export type CardHeaderProps = ComponentProps<'div'>;
 
+/** The top of a card, holding its title, description and action. */
 export function CardHeader({ className, children, ...rest }: CardHeaderProps) {
     return (
         <div

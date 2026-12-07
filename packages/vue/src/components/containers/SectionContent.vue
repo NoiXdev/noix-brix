@@ -2,6 +2,12 @@
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 
+/**
+ * The region under a section's header that the application fills.
+ *
+ * @slot default - - The section's content.
+ */
+
 const props = defineProps<{
     class?: HTMLAttributes['class'];
 }>();

@@ -23,12 +23,20 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<{
+        /** The date as ISO `'YYYY-MM-DD'`, or `''` for none. */
         modelValue: string;
+        /**
+         * Whether the period has no end: the field shows the `dateToday` label and the date
+         * stays empty.
+         */
         openEnd: boolean;
         /** Overrides the `dateOpenEnd` label. */
         openEndLabel?: string;
+        /** The earliest date that can be typed or picked, as ISO; no limit when empty. */
         min?: string;
+        /** The latest date that can be typed or picked, as ISO; no limit when empty. */
         max?: string;
+        /** Greys the field and the open-end button out. */
         disabled?: boolean;
         class?: HTMLAttributes['class'];
     }>(),
@@ -36,7 +44,12 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
+    /**
+     * The committed date as ISO `'YYYY-MM-DD'`, or `''` when the field is cleared or the end is
+     * opened.
+     */
     (e: 'update:modelValue', value: string): void;
+    /** The open-end button was pressed: the new state of the switch. */
     (e: 'update:openEnd', value: boolean): void;
 }>();
 

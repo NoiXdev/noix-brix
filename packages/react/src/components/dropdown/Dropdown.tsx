@@ -6,11 +6,16 @@ import { DropdownItems } from './DropdownItems';
 import type { DropdownItem } from './dropdownItem';
 
 export type DropdownProps = Omit<ComponentPropsWithRef<'button'>, 'children' | 'type'> & {
+    /**
+     * What the panel holds, in order: actions, separators, headings, radio lists, tickable rows
+     * and sub-menus.
+     */
     items: DropdownItem[];
     /** Accessible name of a trigger with no text of its own. */
     label?: string;
     /** Where the panel sits against the trigger. Forwarded to the panel. */
     side?: 'top' | 'right' | 'bottom' | 'left';
+    /** How the panel lines up with the trigger along that side. Forwarded to the panel. */
     align?: 'start' | 'center' | 'end';
     /** Whether the panel is open. Give it and the caller owns it; leave it out and the dropdown keeps its own. */
     open?: boolean;

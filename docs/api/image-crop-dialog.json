@@ -25,7 +25,7 @@
             "type": "boolean",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Whether the dialog is open; it is drawn only while `src` is set as well.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "string | null",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The address of the image to crop, or `null` for none.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "number",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Locks the selection to this width-to-height ratio, such as `1` for a square; free when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -89,7 +89,7 @@
           {
             "name": "cancel",
             "payload": "",
-            "description": ""
+            "description": "Every way out without applying: Cancel, the close button, Escape and a press outside. The caller closes the dialog."
           },
           {
             "name": "apply",
@@ -101,42 +101,42 @@
           {
             "name": "close-icon",
             "props": "",
-            "description": ""
+            "description": "The close button's glyph, in place of the package's cross."
           },
           {
             "name": "load-error-icon",
             "props": "",
-            "description": ""
+            "description": "The glyph shown when the image fails to load."
           },
           {
             "name": "zoom-in-icon",
             "props": "",
-            "description": ""
+            "description": "The zoom-in button's glyph."
           },
           {
             "name": "zoom-out-icon",
             "props": "",
-            "description": ""
+            "description": "The zoom-out button's glyph."
           },
           {
             "name": "rotate-left-icon",
             "props": "",
-            "description": ""
+            "description": "The rotate-left button's glyph."
           },
           {
             "name": "rotate-right-icon",
             "props": "",
-            "description": ""
+            "description": "The rotate-right button's glyph."
           },
           {
             "name": "flip-icon",
             "props": "",
-            "description": ""
+            "description": "The flip button's glyph."
           },
           {
             "name": "reset-icon",
             "props": "",
-            "description": ""
+            "description": "The reset button's glyph."
           }
         ],
         "exposed": []

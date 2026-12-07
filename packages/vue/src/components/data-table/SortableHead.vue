@@ -57,12 +57,16 @@ import type { DataTableColumn, TableSort } from './types';
  * `ring-inset` site in CLAUDE.md's control-state recipe.
  */
 const props = defineProps<{
+    /** The column this head names: its label, and whether and how it sorts. */
     column: DataTableColumn;
+    /** The table's whole sort; the head shows its own part of it. */
     sort: TableSort;
 }>();
 
 const emit = defineEmits<{
+    /** "Advance this column": carries the column's own `key`, never its `sortKey`. */
     (e: 'cycle', key: string): void;
+    /** The exact sort a menu entry picked, or `null` for "clear sort". */
     (e: 'choose', sort: TableSort): void;
 }>();
 

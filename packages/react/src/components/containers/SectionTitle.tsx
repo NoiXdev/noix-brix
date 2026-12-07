@@ -3,6 +3,7 @@ import { cn } from '../../lib/cn';
 
 export type SectionTitleProps = ComponentProps<'div'>;
 
+/** The heading of a section. */
 export function SectionTitle({ className, children, ...rest }: SectionTitleProps) {
     return (
         <div

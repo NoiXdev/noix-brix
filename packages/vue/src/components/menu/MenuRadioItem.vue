@@ -10,11 +10,13 @@ import { menuRowClass, menuTickLayoutClass } from './menuClasses';
 
 /**
  * One choice of a set, inside a `MenuRadioGroup`: the label, and a tick at the right of the
- * chosen one. The tick is `indicator-icon`, a named slot (ADR 0013) that defaults to the
- * package's own glyph, and the default slot's scope is `{ checked }` — so a row can draw its
- * own label differently when it is the chosen one. `MenuCheckboxItem` is the sibling row, for
- * a choice that stands on its own; it hands over the same state under two names, because the
- * library does.
+ * chosen one. The tick is `indicator-icon`, a named slot that defaults to the package's own
+ * glyph, and the default slot's scope is `{ checked }` — so a row can draw its own label
+ * differently when it is the chosen one. `MenuCheckboxItem` is the sibling row, for a choice
+ * that stands on its own; it hands over the same state under two names, because the library
+ * does.
+ *
+ * The glyph is a slot by ADR 0013.
  */
 defineOptions({ inheritAttrs: false });
 

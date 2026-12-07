@@ -25,7 +25,7 @@
             "type": "{ type: string; id: number } | null",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The type and the entry chosen, or `null` for none.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "{ value: string; label: string }[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The types on offer in the first control, each a `value` and a `label`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "(type: string, q: string) => Promise<{ id: number; label: string }[]>",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Answers a search for entries of a type: called with the type and the text typed, it resolves to the matching entries.",
             "kind": "prop",
             "source": "brix"
           },
@@ -89,7 +89,7 @@
           {
             "name": "update:modelValue",
             "payload": "value: { type: string; id: number } | null",
-            "description": ""
+            "description": "The type and the entry chosen, or `null` when a new type is chosen or the entry is cleared."
           }
         ],
         "slots": [
@@ -139,7 +139,7 @@
             "type": "(value: Related | null) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The type and the entry chosen, or `null` when a new type is chosen or the entry is cleared.",
             "kind": "callback",
             "source": "brix"
           },
@@ -148,7 +148,7 @@
             "type": "{ value: string; label: string }[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The types on offer in the first control, each a `value` and a `label`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -157,7 +157,7 @@
             "type": "(type: string, q: string) => Promise<Entry[]>",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Answers a search for entries of a type: called with the type and the text typed, it resolves to the matching entries.",
             "kind": "prop",
             "source": "brix"
           },

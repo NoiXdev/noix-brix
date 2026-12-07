@@ -1,3 +1,5 @@
+/** Bordered surfaces a page is built from: a plain box and a section with a header. */
+
 // The containers family. Each container is exported here by name; add the next one as one more
 // `export { default as X } from './X.vue';` line, keeping the list alphabetical.
 export { default as Box } from './Box.vue';

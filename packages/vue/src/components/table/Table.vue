@@ -21,6 +21,9 @@ import { cn } from '../../lib/cn';
  * `[&:has([role=checkbox])]:pr-0` — a checkbox in the **last** column would sit flush against
  * the right clip. There is no such table in the catalogue today; a container around one pays
  * `px-1 -mx-1` through `containerClass`, which is why that prop reaches this element.
+ *
+ * @slot default - - The table's parts: a `TableHeader`, a `TableBody` and an optional
+ * `TableFooter` and `TableCaption`.
  */
 const props = defineProps<{
     class?: HTMLAttributes['class'];

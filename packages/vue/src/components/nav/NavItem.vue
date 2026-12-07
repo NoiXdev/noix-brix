@@ -73,12 +73,18 @@ import type { NavEntry } from './navRegistry';
  * its name: a link takes `aria-label` and `title`; a row with no `to` is a `div`, on which ARIA
  * prohibits `aria-label`, so it keeps the label as visually hidden text instead (and a `title`
  * for the pointer).
+ *
+ * @slot icon - - The leading glyph. A row in a rail needs one.
+ * @slot default - - The row's text, hidden in a rail.
  */
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{
+    /** The destination. With it the row is a link; without it a non-interactive `div`. */
     to?: string;
+    /** The current page: drawn as the current row and announced as `aria-current="page"`. */
     current?: boolean;
+    /** The row's name, where its content is not plain text; required for such a row in a rail. */
     label?: string;
     class?: HTMLAttributes['class'];
 }>();

@@ -20,7 +20,9 @@ export type PopoverPanelProps = Omit<
     open?: boolean;
     /** Whether the panel starts open while the shell keeps its own state. */
     defaultOpen?: boolean;
+    /** Called with what the user asked for, whether or not the panel is controlled. */
     onOpenChange?: (open: boolean) => void;
+    /** Keeps the panel shut however the open state is driven, and disables the trigger. */
     disabled?: boolean;
     /** Which side of the trigger the panel takes. */
     side?: ComponentPropsWithRef<typeof PopoverPrimitive.Content>['side'];
@@ -28,7 +30,7 @@ export type PopoverPanelProps = Omit<
     align?: ComponentPropsWithRef<typeof PopoverPrimitive.Content>['align'];
     /** The gap between the trigger and the panel, in pixels. */
     sideOffset?: number;
-    /** The element that opens the panel: ONE element, see the docblock. */
+    /** The element that opens the panel: ONE element, which becomes the trigger. */
     trigger: ReactNode;
     /** What the panel holds. */
     panel?: ReactNode;

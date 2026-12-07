@@ -13,8 +13,10 @@ export type MenuItemProps = ComponentPropsWithRef<typeof MenuPrimitive.Item>;
  * chosen, which also closes the menu unless the handler calls `preventDefault()` on the event.
  * `disabled` fades it and takes it out of the focus path; `textValue` is what typing a letter
  * matches against where the label is not plain text. A dialog the row's action opens returns
- * the focus to the menu's trigger when it closes, since the row has gone with the menu by then
- * (`menuReturn.ts`); the checkbox and radio rows do the same.
+ * the focus to the menu's trigger when it closes, since the row has gone with the menu by then;
+ * the checkbox and radio rows do the same.
+ *
+ * The focus return is `menuReturn.ts`.
  *
  * The layout (label and hint at either end, no wrapping) is a default: a `className` that says
  * `justify-start whitespace-normal` replaces it.

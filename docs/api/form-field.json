@@ -25,7 +25,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The label's text; it names the control.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The id handed to the control; generated when not given. It is not put on anything itself.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "A validation message under the control, announced with it as an alert.",
             "kind": "prop",
             "source": "brix"
           },
@@ -63,7 +63,7 @@
           {
             "name": "default",
             "props": "{ id: string; describedBy: string | undefined }",
-            "description": "The control. It MUST bind `:id=\"id\"` **and** `:aria-describedby=\"describedBy\"`."
+            "description": "The control. It must bind `:id=\"id\"` and `:aria-describedby=\"describedBy\"`."
           },
           {
             "name": "note",
@@ -93,7 +93,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The label's text; it names the control.",
             "kind": "prop",
             "source": "brix"
           },
@@ -102,7 +102,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The id handed to the control; generated when not given. It is not put on anything itself.",
             "kind": "prop",
             "source": "brix"
           },
@@ -111,7 +111,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "A validation message under the control, announced with it as an alert.",
             "kind": "prop",
             "source": "brix"
           },
@@ -138,7 +138,7 @@
             "type": "(field: { id: string; describedBy: string | undefined }) => ReactNode",
             "required": true,
             "default": null,
-            "description": "The control. It MUST set `id` **and** `aria-describedby={describedBy}`.",
+            "description": "The control. It must set `id` and `aria-describedby={describedBy}`.",
             "kind": "render",
             "source": "brix"
           }

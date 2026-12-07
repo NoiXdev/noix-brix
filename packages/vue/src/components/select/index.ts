@@ -1,3 +1,4 @@
+/** A field that opens a list of options and picks one of them. */
 export { default as Select } from './Select.vue';
 export { default as SelectContent } from './SelectContent.vue';
 export { default as SelectGroup } from './SelectGroup.vue';

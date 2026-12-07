@@ -2,6 +2,13 @@
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 
+/**
+ * The top of a section, holding its title, description and action above a divider. It must be a
+ * direct child of `Section` for the accent bar to draw.
+ *
+ * @slot default - - The title, the description and the action.
+ */
+
 const props = defineProps<{
     class?: HTMLAttributes['class'];
 }>();

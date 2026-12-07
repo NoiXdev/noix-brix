@@ -25,7 +25,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Keeps the panel shut however the open state is driven, and disables the trigger.",
             "kind": "prop",
             "source": "brix"
           },
@@ -61,7 +61,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Whether the panel is open, as `v-model:open`.",
             "kind": "prop",
             "source": "brix"
           }
@@ -78,12 +78,12 @@
           {
             "name": "trigger",
             "props": "",
-            "description": ""
+            "description": "The element that opens the panel: ONE element, which becomes the trigger."
           },
           {
             "name": "panel",
             "props": "",
-            "description": ""
+            "description": "What the panel holds."
           }
         ],
         "exposed": []
@@ -261,7 +261,7 @@
             "type": "(open: boolean) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Called with what the user asked for, whether or not the panel is controlled.",
             "kind": "callback",
             "source": "brix"
           },
@@ -270,7 +270,7 @@
             "type": "boolean",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Keeps the panel shut however the open state is driven, and disables the trigger.",
             "kind": "prop",
             "source": "brix"
           },
@@ -306,7 +306,7 @@
             "type": "ReactNode",
             "required": true,
             "default": null,
-            "description": "The element that opens the panel: ONE element, see the docblock.",
+            "description": "The element that opens the panel: ONE element, which becomes the trigger.",
             "kind": "render",
             "source": "brix"
           },

@@ -25,7 +25,7 @@
             "type": "Notification[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The notifications to list, in order; the unread count on the trigger is taken from them.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The key of the chip drawn as pressed; none is pressed when it matches no chip.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,7 @@
             "type": "number",
             "required": false,
             "default": "undefined",
-            "description": "How high the trigger's count may read before it caps: the two sources chose differently.",
+            "description": "How high the trigger's count may read: above it the count reads `cap+`. Without it the count reads in full.",
             "kind": "prop",
             "source": "brix"
           },
@@ -61,7 +61,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "The caller is fetching: the panel says so in place of the list.",
             "kind": "prop",
             "source": "brix"
           },
@@ -79,7 +79,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "",
+            "description": "The mark-all button's text; the contract's wording when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -88,7 +88,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "",
+            "description": "The accessible name of a row's mark-read button; the contract's wording when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -97,7 +97,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "",
+            "description": "Shown when there is nothing to list; the contract's wording when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -106,7 +106,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "",
+            "description": "Shown while `loading`; the contract's wording when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -115,7 +115,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Whether the panel is open, as `v-model:open`.",
             "kind": "prop",
             "source": "brix"
           }
@@ -125,7 +125,7 @@
           {
             "name": "filter",
             "payload": "key: string",
-            "description": ""
+            "description": "A chip was pressed: emitted with its key."
           },
           {
             "name": "update:open",
@@ -135,34 +135,34 @@
           {
             "name": "open",
             "payload": "id: string",
-            "description": ""
+            "description": "A ROW was opened: emitted with the item's id. Not the panel's open state, see `update:open`."
           },
           {
             "name": "read",
             "payload": "id: string",
-            "description": ""
+            "description": "A row was marked read, by opening it while unread or by its own button."
           },
           {
             "name": "read-all",
             "payload": "",
-            "description": ""
+            "description": "The mark-all button was pressed."
           }
         ],
         "slots": [
           {
             "name": "row",
             "props": "{ item: Notification }",
-            "description": ""
+            "description": "What a row shows. Without it a row draws nothing visible, and development warns."
           },
           {
             "name": "bell",
             "props": "",
-            "description": ""
+            "description": "The bell glyph. Defaults to the package's own bell."
           },
           {
             "name": "check",
             "props": "",
-            "description": ""
+            "description": "The mark-one-read glyph. Defaults to the package's own tick."
           }
         ],
         "exposed": []
@@ -187,7 +187,7 @@
             "type": "Notification[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The notifications to list, in order; the unread count on the trigger is taken from them.",
             "kind": "prop",
             "source": "brix"
           },
@@ -205,7 +205,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The key of the chip drawn as pressed; none is pressed when it matches no chip.",
             "kind": "prop",
             "source": "brix"
           },
@@ -214,7 +214,7 @@
             "type": "number",
             "required": false,
             "default": null,
-            "description": "How high the trigger's count may read before it caps: the two sources chose differently.",
+            "description": "How high the trigger's count may read: above it the count reads `cap+`. Without it the count reads in full.",
             "kind": "prop",
             "source": "brix"
           },
@@ -223,7 +223,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "The caller is fetching: the panel says so in place of the list.",
             "kind": "prop",
             "source": "brix"
           },
@@ -241,7 +241,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The mark-all button's text; the contract's wording when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -250,7 +250,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The accessible name of a row's mark-read button; the contract's wording when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -259,7 +259,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Shown when there is nothing to list; the contract's wording when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -268,7 +268,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Shown while `loading`; the contract's wording when not given.",
             "kind": "prop",
             "source": "brix"
           },

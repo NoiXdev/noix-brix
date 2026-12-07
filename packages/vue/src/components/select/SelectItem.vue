@@ -7,6 +7,11 @@ import { cn } from '../../lib/cn';
 import { CheckIcon } from '../icon';
 import SelectItemText from './SelectItemText.vue';
 
+/**
+ * One option. `value` is what `update:modelValue` reports, and `disabled` takes it out of reach
+ * and out of the choice.
+ */
+
 const props = defineProps<SelectItemProps & { class?: HTMLAttributes['class'] }>();
 
 defineSlots<{

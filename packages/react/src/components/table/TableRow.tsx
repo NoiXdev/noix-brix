@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 
+/** One row of a table. */
 export function TableRow({ className, children, ...rest }: ComponentProps<'tr'>) {
     return (
         <tr

@@ -1,3 +1,5 @@
+/** The parts a dropdown menu is built from: a root, a trigger, a panel and its rows. */
+
 // The parts a dropdown menu is built from: the root and trigger (thin wrappers, so a consumer
 // never reads the underlying library's documentation), the panel, the action row, the group and
 // its heading, the radio group and row, the tickable row, the hairline between groups, and the

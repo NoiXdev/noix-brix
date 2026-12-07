@@ -36,7 +36,9 @@ export type TimePickerProps = Omit<
     value?: string;
     /** The time the field starts on while it keeps its own. */
     defaultValue?: string;
+    /** The time as `'HH:MM'`, or `''` when the field is cleared. */
     onValueChange?: (value: string) => void;
+    /** The visible label above the field, which names the input. */
     label?: string;
     /** The error message. It marks the input invalid and is announced with it. */
     error?: string;

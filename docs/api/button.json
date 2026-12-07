@@ -3,7 +3,7 @@
   "family": "button",
   "title": "Button",
   "group": "Display",
-  "summary": "",
+  "summary": "A button for an action, in one of several variants and sizes.",
   "playground": {
     "vue": "/button",
     "react": "/button"
@@ -17,7 +17,7 @@
         "name": "Button",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "A button for an action, in one of several variants and sizes.",
         "domTarget": null,
         "props": [
           {
@@ -25,7 +25,7 @@
             "type": "ButtonVariants['variant']",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "How the button is drawn: `default`, `outline`, `secondary`, `ghost`, `destructive`, `link` or `brand`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "ButtonVariants['size']",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The button's height and padding; the `icon` sizes make a square button for a single glyph.",
             "kind": "prop",
             "source": "brix"
           },
@@ -63,7 +63,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The button's content: a label, a glyph or both."
           }
         ],
         "exposed": []
@@ -80,7 +80,7 @@
         "name": "Button",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "A button for an action, in one of several variants and sizes.",
         "domTarget": null,
         "props": [
           {
@@ -88,7 +88,7 @@
             "type": "ButtonVariants['variant']",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "How the button is drawn: `default`, `outline`, `secondary`, `ghost`, `destructive`, `link` or `brand`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -97,7 +97,7 @@
             "type": "ButtonVariants['size']",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The button's height and padding; the `icon` sizes make a square button for a single glyph.",
             "kind": "prop",
             "source": "brix"
           },
@@ -115,7 +115,7 @@
             "type": "T",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The element to render in place of a native `button`, such as `a`.",
             "kind": "prop",
             "source": "brix"
           }

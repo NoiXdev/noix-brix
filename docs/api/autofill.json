@@ -3,7 +3,7 @@
   "family": "autofill",
   "title": "Autofill",
   "group": "Application",
-  "summary": "",
+  "summary": "A searchable dialog for taking over one or several entries from a list.",
   "playground": {
     "vue": "/autofill",
     "react": "/autofill"
@@ -25,7 +25,7 @@
             "type": "boolean",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Whether the dialog is open.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The dialog's title.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "A line of help under the title, read out as the dialog's description.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,7 @@
             "type": "{ value: string; label: string }[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The entries to pick from, each a stable `value` and the `label` shown and handed back.",
             "kind": "prop",
             "source": "brix"
           },
@@ -61,7 +61,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Ticks several entries and hands them back on confirm; without it a press on an entry picks it and asks to close.",
             "kind": "prop",
             "source": "brix"
           },
@@ -88,7 +88,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "The caller is saving: Confirm and Cancel are disabled (in a single dialog, the entries too), and a request to close is refused.",
             "kind": "prop",
             "source": "brix"
           },
@@ -106,7 +106,7 @@
             "type": "string | null",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "A message shown under the list, announced as an alert.",
             "kind": "prop",
             "source": "brix"
           },
@@ -115,7 +115,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The search field's placeholder and accessible name.",
             "kind": "prop",
             "source": "brix"
           },
@@ -124,7 +124,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The text of the Cancel button.",
             "kind": "prop",
             "source": "brix"
           },
@@ -133,7 +133,7 @@
             "type": "(count: number) => string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The text of the confirm button, given the number of ticked entries.",
             "kind": "prop",
             "source": "brix"
           },
@@ -142,7 +142,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The tag shown beside an entry that is taken already.",
             "kind": "prop",
             "source": "brix"
           },
@@ -151,7 +151,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Shown in place of the list when no entry matches the search.",
             "kind": "prop",
             "source": "brix"
           },
@@ -170,17 +170,17 @@
           {
             "name": "update:open",
             "payload": "value: boolean",
-            "description": ""
+            "description": "Every request to open or close: a pick, Cancel, the X, Escape and a press outside ask for `false`."
           },
           {
             "name": "pick",
             "payload": "label: string",
-            "description": ""
+            "description": "A single dialog: the clicked entry's label. Followed by `update:open` with `false`."
           },
           {
             "name": "confirm",
             "payload": "labels: string[]",
-            "description": ""
+            "description": "A multiple dialog: the ticked labels in the list's order. The caller closes it."
           },
           {
             "name": "closeAutoFocus",
@@ -192,22 +192,22 @@
           {
             "name": "header-action",
             "props": "",
-            "description": ""
+            "description": "Beside the hint."
           },
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "Replaces the list and the buttons (an edit view in the same dialog)."
           },
           {
             "name": "extra",
             "props": "",
-            "description": ""
+            "description": "Between the search and the list, in a multiple dialog."
           },
           {
             "name": "entry",
             "props": "{ label: string; value: string; }",
-            "description": ""
+            "description": "Beside each ticked entry of a multiple dialog, outside its label."
           }
         ],
         "exposed": [
@@ -337,7 +337,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The dialog's title.",
             "kind": "prop",
             "source": "brix"
           },
@@ -346,7 +346,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "A line of help under the title, read out as the dialog's description.",
             "kind": "prop",
             "source": "brix"
           },
@@ -355,7 +355,7 @@
             "type": "{ value: string; label: string }[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The entries to pick from, each a stable `value` and the `label` shown and handed back.",
             "kind": "prop",
             "source": "brix"
           },
@@ -364,7 +364,7 @@
             "type": "boolean",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Ticks several entries and hands them back on confirm; without it a press on an entry picks it and asks to close.",
             "kind": "prop",
             "source": "brix"
           },
@@ -391,7 +391,7 @@
             "type": "boolean",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The caller is saving: Confirm and Cancel are disabled (in a single dialog, the entries too), and a request to close is refused.",
             "kind": "prop",
             "source": "brix"
           },
@@ -409,7 +409,7 @@
             "type": "string | null",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "A message shown under the list, announced as an alert.",
             "kind": "prop",
             "source": "brix"
           },
@@ -418,7 +418,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The search field's placeholder and accessible name.",
             "kind": "prop",
             "source": "brix"
           },
@@ -427,7 +427,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The text of the Cancel button.",
             "kind": "prop",
             "source": "brix"
           },
@@ -436,7 +436,7 @@
             "type": "(count: number) => string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The text of the confirm button, given the number of ticked entries.",
             "kind": "prop",
             "source": "brix"
           },
@@ -445,7 +445,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The tag shown beside an entry that is taken already.",
             "kind": "prop",
             "source": "brix"
           },
@@ -454,7 +454,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Shown in place of the list when no entry matches the search.",
             "kind": "prop",
             "source": "brix"
           },

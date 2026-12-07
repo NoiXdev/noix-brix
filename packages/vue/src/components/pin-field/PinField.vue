@@ -99,7 +99,9 @@ const props = withDefaults(
         masked?: boolean;
         /** Focus the first empty box on mount (interactive only). */
         autofocus?: boolean;
+        /** Greys the boxes out and takes them out of the tab order. */
         disabled?: boolean;
+        /** The visible label above the boxes, which names the field. */
         label?: string;
         /** Overrides the three phrases below member by member; the rest keep the contract's. */
         labels?: Partial<PinFieldLabels>;
@@ -119,7 +121,12 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
+    /** Called with the digits the boxes show after every edit, a paste or a deletion. */
     (e: 'update:modelValue', value: string): void;
+    /**
+     * A person finished a code by typing or pasting: called with the whole code. Never for a value
+     * set from outside.
+     */
     (e: 'complete', value: string): void;
 }>();
 

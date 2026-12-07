@@ -3,7 +3,7 @@
   "family": "containers",
   "title": "Containers",
   "group": "Structure & overlays",
-  "summary": "",
+  "summary": "Bordered surfaces a page is built from: a plain box and a section with a header.",
   "playground": {
     "vue": "/containers",
     "react": "/containers"
@@ -26,7 +26,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The box's content."
           }
         ],
         "exposed": []
@@ -43,7 +43,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "A colour accent by name, set as `data-brix-accent`: it draws a bar on the header and rebinds the theme's brand colours inside the section.",
             "kind": "prop",
             "source": "brix"
           }
@@ -54,7 +54,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The section's parts: a `SectionHeader` as a direct child, then a `SectionContent`."
           }
         ],
         "exposed": []
@@ -63,7 +63,7 @@
         "name": "SectionAction",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "A control placed at the end of a section's header, beside the title.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -72,7 +72,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The control, such as a button or a menu."
           }
         ],
         "exposed": []
@@ -81,7 +81,7 @@
         "name": "SectionContent",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "The region under a section's header that the application fills.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -90,7 +90,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The section's content."
           }
         ],
         "exposed": []
@@ -99,7 +99,7 @@
         "name": "SectionDescription",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "A line of muted text under a section's title.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -108,7 +108,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The description text."
           }
         ],
         "exposed": []
@@ -117,7 +117,7 @@
         "name": "SectionHeader",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "The top of a section, holding its title, description and action above a divider. It must be a direct child of `Section` for the accent bar to draw.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -126,7 +126,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The title, the description and the action."
           }
         ],
         "exposed": []
@@ -135,7 +135,7 @@
         "name": "SectionTitle",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "The heading of a section.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -144,7 +144,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The title text."
           }
         ],
         "exposed": []
@@ -181,7 +181,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "A colour accent by name, set as `data-brix-accent`: it draws a bar on the header and rebinds the theme's brand colours inside the section.",
             "kind": "prop",
             "source": "brix"
           }
@@ -195,7 +195,7 @@
         "name": "SectionAction",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "A control placed at the end of a section's header, beside the title.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -207,7 +207,7 @@
         "name": "SectionContent",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "The region under a section's header that the application fills.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -219,7 +219,7 @@
         "name": "SectionDescription",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "A line of muted text under a section's title.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -231,7 +231,7 @@
         "name": "SectionHeader",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "The top of a section, holding its title, description and action above a divider. It must be a direct child of `Section` for the accent bar to draw.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -243,7 +243,7 @@
         "name": "SectionTitle",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "The heading of a section.",
         "domTarget": null,
         "props": [],
         "models": [],

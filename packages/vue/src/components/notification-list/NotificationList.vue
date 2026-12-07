@@ -78,24 +78,37 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<{
+        /**
+         * The notifications to list, in order; the unread count on the trigger is taken from them.
+         */
         items: Notification[];
         /**
          * The chips. The family owns the row and the pressed state; the consumer owns the
          * meaning.
          */
         filters: NotificationFilter[];
+        /** The key of the chip drawn as pressed; none is pressed when it matches no chip. */
         activeFilter: string;
+        // A prop with no default because the two sources this family replaced chose different caps.
+
         /**
-         * How high the trigger's count may read before it caps: the two sources chose
-         * differently.
+         * How high the trigger's count may read: above it the count reads `cap+`. Without it the
+         * count reads in full.
          */
         cap?: number;
+        /** The caller is fetching: the panel says so in place of the list. */
         loading?: boolean;
         /** Replaces the trigger's whole accessible name for this instance. */
         label?: string;
+        /** The mark-all button's text; the contract's wording when not given. */
         readAllLabel?: string;
+        /**
+         * The accessible name of a row's mark-read button; the contract's wording when not given.
+         */
         readOneLabel?: string;
+        /** Shown when there is nothing to list; the contract's wording when not given. */
         emptyLabel?: string;
+        /** Shown while `loading`; the contract's wording when not given. */
         loadingLabel?: string;
     }>(),
     {
@@ -110,15 +123,24 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
+    /**
+     * A ROW was opened: emitted with the item's id. Not the panel's open state, see `update:open`.
+     */
     (e: 'open', id: string): void;
+    /** A row was marked read, by opening it while unread or by its own button. */
     (e: 'read', id: string): void;
+    /** The mark-all button was pressed. */
     (e: 'read-all'): void;
+    /** A chip was pressed: emitted with its key. */
     (e: 'filter', key: string): void;
 }>();
 
 defineSlots<{
+    /** What a row shows. Without it a row draws nothing visible, and development warns. */
     row?: (props: { item: Notification }) => unknown;
+    /** The bell glyph. Defaults to the package's own bell. */
     bell?: () => unknown;
+    /** The mark-one-read glyph. Defaults to the package's own tick. */
     check?: () => unknown;
 }>();
 
@@ -127,6 +149,7 @@ const slots = useSlots();
 const attrs = useAttrs();
 const uid = useId();
 
+/** Whether the panel is open, as `v-model:open`. */
 const open = defineModel<boolean>('open', { default: false });
 
 // A plain function, not a `computed`: enumerating `useAttrs()` depends on the values of the

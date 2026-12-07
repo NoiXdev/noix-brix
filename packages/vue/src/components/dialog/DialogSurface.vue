@@ -79,6 +79,9 @@ import { TOAST_HOST_ATTRIBUTE } from './toastHost';
  * `class` reaches the panel only; the overlay takes none. It merges after the surface's own
  * classes, so a caller's `max-w-sm` wins over the `size` step's width. `size` names the width
  * (see `dialogSizes.ts`); it is the one axis the surface takes.
+ *
+ * @slot default - - Everything the panel draws: the surface brings no header, body or close
+ * button.
  */
 // The root is reka's renderless DialogRoot, so fallthrough attributes (a data-testid) would be
 // dropped; they belong on the content element.
@@ -86,6 +89,7 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<{
+        /** Whether the dialog is open. */
         open: boolean;
         class?: HTMLAttributes['class'];
         /**
@@ -107,32 +111,39 @@ const props = withDefaults(
         described?: boolean;
         /**
          * The panel's width, as a named step of `DIALOG_SIZES`. Width only: the panel's maximum
-         * height is fixed and there is no height prop. The default is the width the dialog has
-         * always had. A caller's own `class` still wins over the step. A top or bottom edge is
+         * height is fixed and there is no height prop. The default is `lg`.
+         * A caller's own `class` still wins over the step. A top or bottom edge is
          * full width and ignores it, with a development warning; cap such a sheet with
          * `class="max-w-md"` instead.
          */
         size?: DialogSize;
+        // The edges and their rules are in `dialogEdges.ts`.
+
         /**
          * Draws the panel from an edge instead of the middle. Absent is the centred dialog, which
-         * is not the same as `'end'`: see `dialogEdges.ts`. The size step governs a side panel
-         * (`start`, `end`) and is ignored by a top or bottom one.
+         * is not the same as `'end'`. The size step governs a side panel (`start`, `end`) and is
+         * ignored by a top or bottom one.
          */
         edge?: DialogEdge;
     }>(),
     { described: true },
 );
 const emits = defineEmits<{
+    /** Every request to open or close, with the state asked for: a dismissal asks for `false`. */
     (e: 'update:open', value: boolean): void;
+    // reka's own event, forwarded.
+
     /**
-     * reka's own, forwarded: it fires once the content has mounted and reka is
+     * Fires once the content has mounted and the dialog is
      * about to focus its first focusable element. A caller that wants the focus
      * elsewhere (a destructive dialog putting it on the way out) calls
      * preventDefault() here and focuses its own element.
      */
     (e: 'openAutoFocus', event: Event): void;
+    // reka's own event, forwarded.
+
     /**
-     * reka's own, forwarded: it fires as the content goes away and reka is about to hand the
+     * Fires as the content goes away and the dialog is about to hand the
      * focus back: to the element that held the focus as the dialog opened (a plain button
      * that opened it gets it back), or, when that element has left the document, to the trigger
      * of the menu whose row opened it. A caller that wants it elsewhere calls preventDefault()

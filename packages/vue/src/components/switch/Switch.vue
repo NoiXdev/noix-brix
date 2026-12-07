@@ -15,15 +15,22 @@ import { cn } from '../../lib/cn';
  */
 const props = withDefaults(
     defineProps<{
+        /** Whether the switch is on. */
         modelValue: boolean;
+        /** Greys the switch out and ignores presses. */
         disabled?: boolean;
+        /** The id of the button, so a `<label for>` can name it. */
         id?: string;
+        /** `sm` draws a smaller track and thumb. */
         size?: 'default' | 'sm';
         class?: HTMLAttributes['class'];
     }>(),
     { size: 'default' },
 );
-const emits = defineEmits<{ (e: 'update:modelValue', value: boolean): void }>();
+const emits = defineEmits<{
+    /** Called with the new state after a press. */
+    (e: 'update:modelValue', value: boolean): void;
+}>();
 </script>
 
 <template>

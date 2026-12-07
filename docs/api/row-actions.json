@@ -25,7 +25,7 @@
             "type": "RowAction[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The row's actions, in order: each a label and a handler, optionally with a hint, danger ink or disabled. They fill both the kebab menu and the right-click menu.",
             "kind": "prop",
             "source": "brix"
           },
@@ -84,7 +84,7 @@
             "type": "RowAction[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The row's actions, in order: each a label and a handler, optionally with a hint, danger ink or disabled. They fill both the kebab menu and the right-click menu.",
             "kind": "prop",
             "source": "brix"
           },

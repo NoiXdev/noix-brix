@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 
+/** The footer of a table, for rows such as totals. */
 export function TableFooter({ className, children, ...rest }: ComponentProps<'tfoot'>) {
     return (
         <tfoot

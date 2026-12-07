@@ -66,6 +66,10 @@ import { claimRowMenu, type RowAction } from './rowActions';
  */
 const props = withDefaults(
     defineProps<{
+        /**
+         * The row's actions, in order: each a label and a handler, optionally with a hint, danger
+         * ink or disabled. They fill both the kebab menu and the right-click menu.
+         */
         actions: RowAction[];
         /** The kebab's `data-testid`. */
         kebabTestid?: string;

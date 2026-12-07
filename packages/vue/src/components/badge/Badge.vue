@@ -4,8 +4,18 @@ import type { BadgeVariants } from '.';
 import { cn } from '../../lib/cn';
 import { badgeVariants } from '.';
 
+/**
+ * A small rounded label for a status or a count, coloured by its tone.
+ *
+ * @slot default - - The badge's text.
+ */
+
 const props = withDefaults(
-    defineProps<{ tone?: BadgeVariants['tone']; class?: HTMLAttributes['class'] }>(),
+    defineProps<{
+        /** The colour of the badge; `neutral` when not given. */
+        tone?: BadgeVariants['tone'];
+        class?: HTMLAttributes['class'];
+    }>(),
     {
         tone: 'neutral',
     },

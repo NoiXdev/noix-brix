@@ -8,8 +8,14 @@ import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from 
 import type { SplitButtonItem } from './splitButtonItem';
 
 export type SplitButtonProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'onSelect'> & {
+    /** What the main part of the button runs: a `value` and a `label`. */
     primary: SplitButtonItem;
+    /**
+     * The alternatives the arrow's menu offers, each a `value` and a `label`, optionally with a
+     * hint. With none it is one plain button.
+     */
     items: SplitButtonItem[];
+    /** Greys both parts out; nothing can be chosen. */
     disabled?: boolean;
     /** Prefix of the test ids: `{testid}`, `{testid}-menu`, `{testid}-item-{value}`. */
     testid: string;

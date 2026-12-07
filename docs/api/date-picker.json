@@ -17,7 +17,7 @@
         "name": "DatePicker",
         "importPath": "@noix-dev/brix-vue/date-picker",
         "peers": ["@internationalized/date"],
-        "description": "A single date field: type `DD.MM.YYYY` (the dots go in by themselves where they can only go, see `maskDateTyping`; short forms are normalised when the field is left) or pick from the calendar. A drop-in for `<input type=\"date\">`: the model is the ISO date ('YYYY-MM-DD'), `''` when empty, and id / name / data-testid / aria-* / required land on the inner text input.",
+        "description": "A single date field: type `DD.MM.YYYY` (the dots go in by themselves where they can only go, see `maskDateTyping`; short forms are normalised when the field is left) or pick from the calendar. A drop-in for `<input type=\"date\">`: the model is the ISO date ('YYYY-MM-DD'), `''` when empty, and `id`, `name`, `data-testid`, `aria-*` and `required` land on the inner text input.",
         "domTarget": null,
         "props": [
           {
@@ -25,7 +25,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The date as ISO `'YYYY-MM-DD'`, or `''` for none.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "string",
             "required": false,
             "default": "''",
-            "description": "",
+            "description": "The earliest date that can be typed or picked, as ISO; no limit when empty.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "string",
             "required": false,
             "default": "''",
-            "description": "",
+            "description": "The latest date that can be typed or picked, as ISO; no limit when empty.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Greys the field out; it cannot be typed into and the calendar does not open.",
             "kind": "prop",
             "source": "brix"
           }
@@ -62,7 +62,7 @@
           {
             "name": "update:modelValue",
             "payload": "value: string",
-            "description": ""
+            "description": "The committed date as ISO `'YYYY-MM-DD'`, or `''` when the field is cleared."
           }
         ],
         "slots": [],
@@ -80,7 +80,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The date as ISO `'YYYY-MM-DD'`, or `''` for none.",
             "kind": "prop",
             "source": "brix"
           },
@@ -89,7 +89,7 @@
             "type": "boolean",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Whether the period has no end: the field shows the `dateToday` label and the date stays empty.",
             "kind": "prop",
             "source": "brix"
           },
@@ -107,7 +107,7 @@
             "type": "string",
             "required": false,
             "default": "''",
-            "description": "",
+            "description": "The earliest date that can be typed or picked, as ISO; no limit when empty.",
             "kind": "prop",
             "source": "brix"
           },
@@ -116,7 +116,7 @@
             "type": "string",
             "required": false,
             "default": "''",
-            "description": "",
+            "description": "The latest date that can be typed or picked, as ISO; no limit when empty.",
             "kind": "prop",
             "source": "brix"
           },
@@ -125,7 +125,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Greys the field and the open-end button out.",
             "kind": "prop",
             "source": "brix"
           }
@@ -135,12 +135,12 @@
           {
             "name": "update:modelValue",
             "payload": "value: string",
-            "description": ""
+            "description": "The committed date as ISO `'YYYY-MM-DD'`, or `''` when the field is cleared or the end is opened."
           },
           {
             "name": "update:openEnd",
             "payload": "value: boolean",
-            "description": ""
+            "description": "The open-end button was pressed: the new state of the switch."
           }
         ],
         "slots": [],

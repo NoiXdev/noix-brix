@@ -25,7 +25,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The person's name: it names the trigger, heads the menu and gives the initials without an image.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,7 @@
             "type": "{ id: string; label: string; hint?: string; disabled?: boolean }[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The menu's rows, in order: each an `id`, a `label`, and optionally a hint or disabled.",
             "kind": "prop",
             "source": "brix"
           },
@@ -71,12 +71,12 @@
           {
             "name": "update:open",
             "payload": "open: boolean",
-            "description": ""
+            "description": "Called with what the menu asks for as it opens and closes. The menu keeps its own state."
           },
           {
             "name": "select",
             "payload": "id: string",
-            "description": ""
+            "description": "Called with the id of the row chosen, the leaving row's included."
           }
         ],
         "slots": [],
@@ -102,7 +102,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The person's name: it names the trigger, heads the menu and gives the initials without an image.",
             "kind": "prop",
             "source": "brix"
           },
@@ -129,7 +129,7 @@
             "type": "{ id: string; label: string; hint?: string; disabled?: boolean }[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The menu's rows, in order: each an `id`, a `label`, and optionally a hint or disabled.",
             "kind": "prop",
             "source": "brix"
           },

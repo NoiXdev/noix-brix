@@ -3,7 +3,7 @@
   "family": "comments",
   "title": "Comments",
   "group": "Application",
-  "summary": "",
+  "summary": "Comments and their answers: one message, a thread with a level filter, and a box to write in.",
   "playground": {
     "vue": "/comments",
     "react": null
@@ -52,7 +52,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The body, as HTML. **The consumer sanitises it** — this family draws what it is given, which is the same contract both of the implementations it replaces work under. A consumer that will not hand over HTML uses the `body` slot instead.",
+            "description": "The body, as HTML. The consumer sanitises it: this family draws what it is given. A consumer that will not hand over HTML uses the `body` slot instead.",
             "kind": "prop",
             "source": "brix"
           },
@@ -79,7 +79,7 @@
             "type": "'card' | 'row'",
             "required": false,
             "default": "'card'",
-            "description": "",
+            "description": "`card` for a reading surface, `row` for a dense list; `card` when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -97,7 +97,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Draws a dot that marks the comment as not yet read.",
             "kind": "prop",
             "source": "brix"
           },
@@ -115,7 +115,7 @@
             "type": "Tone",
             "required": false,
             "default": null,
-            "description": "The role pill's tone. Left out, `Badge`'s own default stands — this file keeps no second copy of it.",
+            "description": "The role pill's tone. Left out, `Badge`'s own default stands.",
             "kind": "prop",
             "source": "brix"
           },
@@ -142,7 +142,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The unread dot's accessible name and tooltip; the contract's `commentsUnread` when not given.",
             "kind": "prop",
             "source": "brix"
           }
@@ -153,27 +153,27 @@
           {
             "name": "meta",
             "props": "",
-            "description": ""
+            "description": "Beside the author and the badges, before the timestamp."
           },
           {
             "name": "body",
             "props": "",
-            "description": ""
+            "description": "Replaces the rendered body, for example with an editor while the comment is edited."
           },
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The body, written as children; the same place as the `body` slot."
           },
           {
             "name": "actions",
             "props": "",
-            "description": ""
+            "description": "A row of actions under the body."
           },
           {
             "name": "answers",
             "props": "",
-            "description": ""
+            "description": "The answers to this comment, drawn indented under it as list items."
           }
         ],
         "exposed": []
@@ -190,7 +190,7 @@
             "type": "readonly CommentNode[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The top-level comments in order, each carrying its answers.",
             "kind": "prop",
             "source": "brix"
           },
@@ -217,7 +217,7 @@
             "type": "'card' | 'row'",
             "required": false,
             "default": "'card'",
-            "description": "",
+            "description": "`card` for a reading surface, `row` for a dense list; `card` when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -226,7 +226,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "The caller is fetching: a status line says so above the comments already given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -235,7 +235,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The status line while loading; the contract's `commentsLoading` when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -244,7 +244,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Shown when there are no comments at all; the contract's `commentsEmpty` when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -253,7 +253,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Shown when the filter hides every comment; the contract's `commentsEmptyFiltered` when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -262,7 +262,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The filter's option for every level; the contract's `commentsAllLevels` when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -271,7 +271,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The filter's accessible name; the contract's `commentsFilterName` when not given.",
             "kind": "prop",
             "source": "brix"
           }
@@ -281,24 +281,24 @@
           {
             "name": "update:filterLevel",
             "payload": "value: string",
-            "description": ""
+            "description": "The filter the reader chose: a level key, or `''` for all levels."
           }
         ],
         "slots": [
           {
             "name": "meta",
             "props": "{ comment: CommentNode; answer: boolean; }",
-            "description": ""
+            "description": "Passed to each comment's `meta` slot, with the comment and whether it is an answer."
           },
           {
             "name": "body",
             "props": "{ comment: CommentNode; answer: boolean; }",
-            "description": ""
+            "description": "Replaces each comment's rendered body, with the comment and whether it is an answer."
           },
           {
             "name": "actions",
             "props": "{ comment: CommentNode; answer: boolean; }",
-            "description": ""
+            "description": "A row of actions under each comment, with the comment and whether it is an answer."
           }
         ],
         "exposed": []
@@ -324,7 +324,7 @@
             "type": "readonly CommentLevel[]",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The levels a comment can be posted at; a choice is drawn when there are two or more.",
             "kind": "prop",
             "source": "brix"
           },
@@ -342,7 +342,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The level of the comment being answered. `undefined` is a new comment, so nothing constrains the choice; a key that is not in `levels` is an **unknown** parent, and then only the narrowest level stays enabled.",
+            "description": "The level of the comment being answered. `undefined` is a new comment, so nothing constrains the choice; a key that is not in `levels` is an unknown parent, and then only the narrowest level stays enabled.",
             "kind": "prop",
             "source": "brix"
           },
@@ -360,7 +360,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Disables the level choice and the send button.",
             "kind": "prop",
             "source": "brix"
           },
@@ -378,7 +378,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The send button's text; the contract's `commentsSend` when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -387,7 +387,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The send button's text while `busy`; the contract's `commentsSending` when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -396,7 +396,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The level choice's accessible name; the contract's `commentsLevelName` when not given.",
             "kind": "prop",
             "source": "brix"
           }
@@ -406,29 +406,29 @@
           {
             "name": "update:modelValue",
             "payload": "html: string",
-            "description": ""
+            "description": "The body as HTML, on every edit."
           },
           {
             "name": "update:level",
             "payload": "key: string",
-            "description": ""
+            "description": "The level the writer chose, by key."
           },
           {
             "name": "submit",
             "payload": "payload: { body: string; level: string | undefined }",
-            "description": ""
+            "description": "The writer pressed send: the body and the level that applies. Sent once until the body changes or `busy` falls back to false."
           }
         ],
         "slots": [
           {
             "name": "header",
             "props": "",
-            "description": ""
+            "description": "A strip above the editor, inside the box."
           },
           {
             "name": "hint",
             "props": "",
-            "description": ""
+            "description": "Beside the level choice in the footer, before the send button."
           }
         ],
         "exposed": []

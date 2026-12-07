@@ -14,7 +14,9 @@ export type ColumnMenuProps = Omit<
     ComponentProps<typeof PopoverPanel>,
     'open' | 'defaultOpen' | 'onOpenChange' | 'trigger' | 'panel' | 'onOpenAutoFocus'
 > & {
+    /** Every column of the table; an `alwaysVisible` one is not offered. */
     columns: DataTableColumn[];
+    /** The keys of the columns currently shown. Owned by the caller. */
     visibleKeys: string[];
     /** Called with the new keys, in column-definition order, after a toggle or a show-all. */
     onVisibleKeysChange?: (keys: string[]) => void;

@@ -26,9 +26,17 @@ import type { CommentNode } from './commentNode';
  * place every time — and the status line says so above them. Where a filter is also matching
  * nothing, the line still reads "loading": while a fetch is in flight it is not yet true that
  * nothing matches, so that is the honest answer and not a wording bug.
+ *
+ * @slot meta { comment: CommentNode; answer: boolean } - Passed to each comment's `meta` slot,
+ * with the comment and whether it is an answer.
+ * @slot body { comment: CommentNode; answer: boolean } - Replaces each comment's rendered body,
+ * with the comment and whether it is an answer.
+ * @slot actions { comment: CommentNode; answer: boolean } - A row of actions under each comment,
+ * with the comment and whether it is an answer.
  */
 const props = withDefaults(
     defineProps<{
+        /** The top-level comments in order, each carrying its answers. */
         comments: readonly CommentNode[];
         /** The levels a comment's `levelKey` is resolved against. */
         levels?: readonly CommentLevel[];
@@ -37,19 +45,36 @@ const props = withDefaults(
          * emits `update:filterLevel` and draws what it is then given.
          */
         filterLevel?: string;
+        /** `card` for a reading surface, `row` for a dense list; `card` when not given. */
         density?: 'card' | 'row';
+        /** The caller is fetching: a status line says so above the comments already given. */
         loading?: boolean;
+        /** The status line while loading; the contract's `commentsLoading` when not given. */
         loadingLabel?: string;
+        /**
+         * Shown when there are no comments at all; the contract's `commentsEmpty` when not given.
+         */
         emptyLabel?: string;
+        /**
+         * Shown when the filter hides every comment; the contract's `commentsEmptyFiltered` when
+         * not given.
+         */
         emptyFilteredLabel?: string;
+        /**
+         * The filter's option for every level; the contract's `commentsAllLevels` when not given.
+         */
         allLevelsLabel?: string;
+        /** The filter's accessible name; the contract's `commentsFilterName` when not given. */
         filterLabel?: string;
         class?: string;
     }>(),
     { density: 'card', filterLevel: '' },
 );
 
-const emit = defineEmits<{ (e: 'update:filterLevel', value: string): void }>();
+const emit = defineEmits<{
+    /** The filter the reader chose: a level key, or `''` for all levels. */
+    (e: 'update:filterLevel', value: string): void;
+}>();
 
 const labels = useUiLabels();
 

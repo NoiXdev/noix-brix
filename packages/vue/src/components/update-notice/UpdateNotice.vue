@@ -45,6 +45,8 @@ import { type ClassValue, cn } from '../../lib/cn';
  * The reload button needs no entry of its own. Contrast is symmetric, so the full-strength pair
  * the gate already holds (`--primary-foreground` on `--primary`) is its reading backwards. The
  * shadow is a mix of `--primary` in sRGB, never a hex, so it follows the theme.
+ *
+ * @slot close-icon - - The dismiss control's glyph, in place of the package's cross.
  */
 defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();

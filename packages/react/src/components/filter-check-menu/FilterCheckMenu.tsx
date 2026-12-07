@@ -23,6 +23,10 @@ export type FilterCheckMenuProps = Omit<
      * selection such as 'Only: On the bench'. Omit for the trigger to show `label`.
      */
     triggerLabel?: string;
+    /**
+     * The entries to tick, in order: each a key, a label and the values it stands for, optionally
+     * with a count and one level of children.
+     */
     options: FilterCheckOption[];
     /** Selected values, flat. May hold values no entry stands for; they are kept as they are. */
     value?: string[];

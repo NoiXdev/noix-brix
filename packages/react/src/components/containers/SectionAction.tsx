@@ -3,6 +3,7 @@ import { cn } from '../../lib/cn';
 
 export type SectionActionProps = ComponentProps<'div'>;
 
+/** A control placed at the end of a section's header, beside the title. */
 export function SectionAction({ className, children, ...rest }: SectionActionProps) {
     return (
         <div

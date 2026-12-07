@@ -2,6 +2,12 @@
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 
+/**
+ * A line of muted text under a section's title.
+ *
+ * @slot default - - The description text.
+ */
+
 const props = defineProps<{
     class?: HTMLAttributes['class'];
 }>();

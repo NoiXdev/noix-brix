@@ -128,6 +128,15 @@ import CropVariantStrip from './CropVariantStrip.vue';
  *
  * `Dialog` keeps its own `data-testid="dialog-close"` on the X; the other controls carry
  * `crop-*` ids.
+ *
+ * @slot close-icon - - The close button's glyph, in place of the package's cross.
+ * @slot load-error-icon - - The glyph shown when the image fails to load.
+ * @slot zoom-in-icon - - The zoom-in button's glyph.
+ * @slot zoom-out-icon - - The zoom-out button's glyph.
+ * @slot rotate-left-icon - - The rotate-left button's glyph.
+ * @slot rotate-right-icon - - The rotate-right button's glyph.
+ * @slot flip-icon - - The flip button's glyph.
+ * @slot reset-icon - - The reset button's glyph.
  */
 
 /** Every button and aria string of the dialog except the heading, which stays the `title` prop. */
@@ -163,8 +172,14 @@ export interface ImageCropDialogLabels {
 
 const props = withDefaults(
     defineProps<{
+        /** Whether the dialog is open; it is drawn only while `src` is set as well. */
         open: boolean;
+        /** The address of the image to crop, or `null` for none. */
         src: string | null;
+        /**
+         * Locks the selection to this width-to-height ratio, such as `1` for a square; free when
+         * not given.
+         */
         aspectRatio?: number;
         /**
          * The named shapes this image is cropped into. Absent, or an empty array, is the
@@ -191,6 +206,10 @@ const props = withDefaults(
 const emit = defineEmits<{
     /** `file` is the first variant's; `crops` is absent for a caller who passes no variants. */
     (e: 'apply', file: File, crops?: CropResult[]): void;
+    /**
+     * Every way out without applying: Cancel, the close button, Escape and a press outside. The
+     * caller closes the dialog.
+     */
     (e: 'cancel'): void;
 }>();
 

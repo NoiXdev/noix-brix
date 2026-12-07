@@ -21,8 +21,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{
+    /** The type and the entry chosen, or `null` for none. */
     modelValue: { type: string; id: number } | null;
+    /** The types on offer in the first control, each a `value` and a `label`. */
     types: { value: string; label: string }[];
+    /**
+     * Answers a search for entries of a type: called with the type and the text typed, it resolves
+     * to the matching entries.
+     */
     search: (type: string, q: string) => Promise<{ id: number; label: string }[]>;
     /** Placeholder for the type select. Overrides the label contract's `typePlaceholder`. */
     placeholder?: string;
@@ -34,6 +40,9 @@ const props = defineProps<{
     initialOption?: { id: number; label: string };
 }>();
 const emit = defineEmits<{
+    /**
+     * The type and the entry chosen, or `null` when a new type is chosen or the entry is cleared.
+     */
     (e: 'update:modelValue', value: { type: string; id: number } | null): void;
 }>();
 

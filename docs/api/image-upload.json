@@ -25,7 +25,7 @@
             "type": "string | null",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The stored picture's thumbnail address, or `null` while there is none yet.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "string | null",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The address of the stored original that \"adjust crop\" opens the dialog on; `null` disables that action.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "boolean",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Whether a file is stored: the thumbnail and its actions are drawn in place of the dropzone.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,7 @@
             "type": "number",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Locks the crop to this width-to-height ratio, such as `1` for a square; free when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -61,7 +61,7 @@
             "type": "string",
             "required": false,
             "default": "'image/jpeg,image/png,application/pdf'",
-            "description": "",
+            "description": "The file types the picker offers, as for `<input type=\"file\" accept>`; images and PDF by default.",
             "kind": "prop",
             "source": "brix"
           },
@@ -70,7 +70,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Blocks picking, adjusting and removing.",
             "kind": "prop",
             "source": "brix"
           },
@@ -79,7 +79,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "The caller is saving: every action is blocked until it falls back to false.",
             "kind": "prop",
             "source": "brix"
           },
@@ -152,22 +152,22 @@
           {
             "name": "error",
             "payload": "message: string",
-            "description": ""
+            "description": "Converting a PDF failed: the message to show."
           },
           {
             "name": "select",
             "payload": "payload: { cropped: File; original: File; crops?: CropResult[] }",
-            "description": ""
+            "description": "A new picture was picked and cropped: the cropped file, the original (a PDF converted to an image) and, with `variants`, every named crop."
           },
           {
             "name": "recrop",
             "payload": "payload: { cropped: File; crops?: CropResult[] }",
-            "description": ""
+            "description": "The stored picture was cropped again: the cropped file and, with `variants`, every named crop."
           },
           {
             "name": "remove",
             "payload": "",
-            "description": ""
+            "description": "The remove button was pressed."
           }
         ],
         "slots": [],

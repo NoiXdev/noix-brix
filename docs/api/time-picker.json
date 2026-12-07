@@ -34,7 +34,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "",
+            "description": "The visible label above the field, which names the input.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "",
+            "description": "Text shown in the empty input.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Marks the field as required.",
             "kind": "prop",
             "source": "brix"
           },
@@ -61,7 +61,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Greys the field out; it cannot be typed into and the list does not open.",
             "kind": "prop",
             "source": "brix"
           },
@@ -107,14 +107,14 @@
           {
             "name": "update:modelValue",
             "payload": "value: string",
-            "description": ""
+            "description": "The time as `'HH:MM'`, or `''` when the field is cleared."
           }
         ],
         "slots": [
           {
             "name": "clock-icon",
             "props": "",
-            "description": ""
+            "description": "The glyph on the button that opens the list, in place of the package's clock."
           }
         ],
         "exposed": []
@@ -157,7 +157,7 @@
             "type": "(value: string) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The time as `'HH:MM'`, or `''` when the field is cleared.",
             "kind": "callback",
             "source": "brix"
           },
@@ -166,7 +166,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The visible label above the field, which names the input.",
             "kind": "prop",
             "source": "brix"
           },

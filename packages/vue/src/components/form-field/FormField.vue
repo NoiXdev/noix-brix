@@ -21,8 +21,11 @@ import { Label } from '../label';
  * `note`; a validation message goes in `error`.
  */
 const props = defineProps<{
+    /** The label's text; it names the control. */
     label: string;
+    /** The id handed to the control; generated when not given. It is not put on anything itself. */
     id?: string;
+    /** A validation message under the control, announced with it as an alert. */
     error?: string;
     /**
      * `caps` is `uppercase` through CSS only, so the DOM text and the accessible name stay as
@@ -36,7 +39,7 @@ const props = defineProps<{
  * thirteen families are wired to `{ id, describedBy }` today and twenty-eight more will be.
  */
 defineSlots<{
-    /** The control. It MUST bind `:id="id"` **and** `:aria-describedby="describedBy"`. */
+    /** The control. It must bind `:id="id"` and `:aria-describedby="describedBy"`. */
     default: (props: { id: string; describedBy: string | undefined }) => unknown;
     /**
      * A hint under the control, announced with it: a wrapper carries an id that joins

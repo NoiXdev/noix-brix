@@ -25,7 +25,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The document as HTML.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "Record<string, string>",
             "required": false,
             "default": null,
-            "description": "Attributes for the editable area itself — the element the library creates, which no template here can reach. It is how a field names the control: `id`, `aria-label`, `aria-describedby`. Live: a change is applied to the running editor.\n\n`class` is **merged** into the content styles rather than replacing them, through `cn`, so a consumer can override one utility without losing the rest.",
+            "description": "Attributes for the editable area itself — the element the library creates, which no template here can reach. It is how a field names the control: `id`, `aria-label`, `aria-describedby`. Live: a change is applied to the running editor.\n\n`class` is merged into the content styles rather than replacing them, through `cn`, so a consumer can override one utility without losing the rest.",
             "kind": "prop",
             "source": "brix"
           }
@@ -44,39 +44,39 @@
           {
             "name": "update:modelValue",
             "payload": "html: string",
-            "description": ""
+            "description": "Called with the document as HTML after every edit."
           }
         ],
         "slots": [
           {
             "name": "bold-icon",
             "props": "",
-            "description": ""
+            "description": "The bold button's glyph."
           },
           {
             "name": "italic-icon",
             "props": "",
-            "description": ""
+            "description": "The italic button's glyph."
           },
           {
             "name": "underline-icon",
             "props": "",
-            "description": ""
+            "description": "The underline button's glyph."
           },
           {
             "name": "bullet-list-icon",
             "props": "",
-            "description": ""
+            "description": "The bullet-list button's glyph."
           },
           {
             "name": "ordered-list-icon",
             "props": "",
-            "description": ""
+            "description": "The numbered-list button's glyph."
           },
           {
             "name": "link-icon",
             "props": "",
-            "description": ""
+            "description": "The link button's glyph."
           }
         ],
         "exposed": [

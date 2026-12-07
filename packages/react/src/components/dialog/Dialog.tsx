@@ -15,14 +15,17 @@ export type DialogProps = Omit<
     open?: boolean;
     /** Whether the dialog starts open while it keeps its own state. */
     defaultOpen?: boolean;
+    /** Every request to open or close, with the state asked for: a dismissal asks for `false`. */
     onOpenChange?: (open: boolean) => void;
     /** The heading, and the dialog's accessible name: a string, or a node that holds more (a glyph beside the words). */
     title?: ReactNode;
     /** Read out by a screen reader and not drawn: a string, or a node. */
     description?: ReactNode;
-    /** The row under the body, above a rule. Not drawn when it is not given. */
+    /** The row under the body, set off by a rule. Not drawn when it is not given. */
     footer?: ReactNode;
-    /** The close button's glyph, in place of the package's cross (ADR 0013). */
+    // A node prop in place of a slot, ADR 0013.
+
+    /** The close button's glyph, in place of the package's cross. */
     closeIcon?: ReactNode;
     /** The close button's accessible name. Defaults to the `close` label of the contract. */
     closeLabel?: string;

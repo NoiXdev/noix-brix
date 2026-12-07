@@ -80,6 +80,11 @@ import { PopoverPanel } from '../popover-panel';
  * the outer element. The outer element, its label and the field box carry the `form-field`,
  * `label` and `input` slots, so a page's density settings reach this field as they reach every
  * other.
+ *
+ * @slot chevron-icon - - The field's arrow, in place of the package's chevron.
+ * @slot expand-icon - - The custom row's disclosure while it is closed.
+ * @slot collapse-icon - - The custom row's disclosure while it is open.
+ * @slot clear-icon - - The glyph on the "No colour" entry, in place of the cross.
  */
 defineOptions({ inheritAttrs: false });
 
@@ -93,8 +98,14 @@ const props = withDefaults(
     defineProps<{
         /** `'#RRGGBB'`; `''` for no colour. */
         modelValue?: string;
+        /**
+         * The visible label. It also names the trigger, so two pickers on one form can be told
+         * apart.
+         */
         label?: string;
+        /** Marks the field as required. */
         required?: boolean;
+        /** Greys the field out; the panel does not open. */
         disabled?: boolean;
         /** The error message. It marks the field invalid and is announced with it. */
         error?: string;
@@ -116,7 +127,10 @@ const props = withDefaults(
     },
 );
 
-const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>();
+const emit = defineEmits<{
+    /** The chosen colour as `'#RRGGBB'`, or `''` when no colour is chosen. */
+    (e: 'update:modelValue', value: string): void;
+}>();
 
 const attrs = useAttrs();
 const contract = useUiLabels();

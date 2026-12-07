@@ -25,7 +25,7 @@
             "type": "SplitButtonItem",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "What the main part of the button runs: a `value` and a `label`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "SplitButtonItem[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The alternatives the arrow's menu offers, each a `value` and a `label`, optionally with a hint. With none it is one plain button.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Greys both parts out; nothing can be chosen.",
             "kind": "prop",
             "source": "brix"
           },
@@ -71,7 +71,7 @@
           {
             "name": "select",
             "payload": "value: string",
-            "description": ""
+            "description": "Called with the value of what was chosen: the primary's when the main part is pressed."
           }
         ],
         "slots": [
@@ -103,7 +103,7 @@
             "type": "SplitButtonItem",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "What the main part of the button runs: a `value` and a `label`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -112,7 +112,7 @@
             "type": "SplitButtonItem[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The alternatives the arrow's menu offers, each a `value` and a `label`, optionally with a hint. With none it is one plain button.",
             "kind": "prop",
             "source": "brix"
           },
@@ -121,7 +121,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Greys both parts out; nothing can be chosen.",
             "kind": "prop",
             "source": "brix"
           },

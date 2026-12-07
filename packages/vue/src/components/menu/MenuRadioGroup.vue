@@ -8,6 +8,8 @@ import { DropdownMenuRadioGroup, useForwardPropsEmits } from 'reka-ui';
  *
  * This is a thin wrapper over the underlying library's radio group and exists so the package
  * owns its own surface. It adds no styling and no behaviour; every prop and event passes through.
+ *
+ * @slot default - - The `MenuRadioItem` rows of the set.
  */
 const props = defineProps<DropdownMenuRadioGroupProps>();
 const emits = defineEmits<DropdownMenuRadioGroupEmits>();

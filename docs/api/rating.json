@@ -25,7 +25,7 @@
             "type": "number | null",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "One to `stars`, or `null` for none given yet.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "number",
             "required": false,
             "default": "10",
-            "description": "",
+            "description": "How many stars the row has.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Shows the rating as a static image with no tab stop and no key handler.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "A static name for the group, in place of the computed one.",
             "kind": "prop",
             "source": "brix"
           },
@@ -79,7 +79,7 @@
             "type": "(value: number, stars: number) => string",
             "required": false,
             "default": null,
-            "description": "Overrides the \"{value} of {stars}\" wording of a star.\n\nIt reaches a listener through the root's `aria-valuetext`, which is built from it for the chosen star. The `aria-label` it also puts on each star button is a DOM hook and nothing more: ARIA 1.2 marks `slider` *Children Presentational: True*, so a conforming screen reader prunes those buttons and never reads their names. The pruning is what this component wants — one tab stop, one announced value — and `aria-hidden=\"true\"` on the buttons says so out loud rather than relying on it.",
+            "description": "Overrides the \"{value} of {stars}\" wording of a star.\n\nIt reaches a listener through the root's `aria-valuetext`, which is built from it for the chosen star. The `aria-label` it also puts on each star button is a DOM hook and nothing more: ARIA 1.2 marks `slider` \"Children Presentational: True\", so a conforming screen reader prunes those buttons and never reads their names. The pruning is what this component wants — one tab stop, one announced value — and `aria-hidden=\"true\"` on the buttons says so out loud rather than relying on it.",
             "kind": "prop",
             "source": "brix"
           }
@@ -89,7 +89,7 @@
           {
             "name": "update:modelValue",
             "payload": "value: number | null",
-            "description": ""
+            "description": "Called with the new rating, or `null` when it is cleared."
           }
         ],
         "slots": [
@@ -130,7 +130,7 @@
             "type": "number | null",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The rating the field starts on while it keeps its own.",
             "kind": "prop",
             "source": "brix"
           },
@@ -139,7 +139,7 @@
             "type": "(value: number | null) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Called with the new rating, or `null` when it is cleared.",
             "kind": "callback",
             "source": "brix"
           },
@@ -148,7 +148,7 @@
             "type": "number",
             "required": false,
             "default": "10",
-            "description": "",
+            "description": "How many stars the row has.",
             "kind": "prop",
             "source": "brix"
           },
@@ -157,7 +157,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Shows the rating as a static image with no tab stop and no key handler.",
             "kind": "prop",
             "source": "brix"
           },
@@ -193,7 +193,7 @@
             "type": "(value: number, stars: number) => string",
             "required": false,
             "default": null,
-            "description": "Overrides the \"{value} of {stars}\" wording of a star.\n\nIt reaches a listener through the root's `aria-valuetext`, which is built from it for the chosen star. The `aria-label` it also puts on each star button is a DOM hook and nothing more: ARIA 1.2 marks `slider` *Children Presentational: True*, so a conforming screen reader prunes those buttons and never reads their names. The pruning is what this component wants — one tab stop, one announced value — and `aria-hidden=\"true\"` on the buttons says so out loud rather than relying on it.",
+            "description": "Overrides the \"{value} of {stars}\" wording of a star.\n\nIt reaches a listener through the root's `aria-valuetext`, which is built from it for the chosen star. The `aria-label` it also puts on each star button is a DOM hook and nothing more: ARIA 1.2 marks `slider` \"Children Presentational: True\", so a conforming screen reader prunes those buttons and never reads their names. The pruning is what this component wants — one tab stop, one announced value — and `aria-hidden=\"true\"` on the buttons says so out loud rather than relying on it.",
             "kind": "prop",
             "source": "brix"
           },

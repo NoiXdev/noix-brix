@@ -30,7 +30,11 @@ import { cn } from '../../lib/cn';
  *
  * An empty `keys` renders no keys, no separator and an empty wrapper.
  */
-const props = defineProps<{ keys: string[]; class?: HTMLAttributes['class'] }>();
+const props = defineProps<{
+    /** The keys of the shortcut, in order, each drawn as one cap: `['Ctrl', 'K']`. */
+    keys: string[];
+    class?: HTMLAttributes['class'];
+}>();
 </script>
 
 <template>

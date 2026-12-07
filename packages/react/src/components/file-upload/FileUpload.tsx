@@ -17,10 +17,13 @@ import { PlusIcon, TriangleAlertIcon } from '../icon';
 type FileUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect'> & {
     /** Handed on, one file at a time, for every file that fits `maxBytes`. */
     onSelect?: (file: File) => void;
+    /** The file types the picker offers, as for `<input type="file" accept>`. */
     accept?: string;
     /** Lets the picker/drop deliver several files — `onSelect` still fires once per file. */
     multiple?: boolean;
+    /** An upload is running: the dropzone takes no new files. */
     loading?: boolean;
+    /** Greys the dropzone out; it takes no files. */
     disabled?: boolean;
     /** The dropzone's words; the labels contract's `uploadDropzone` when left out. */
     label?: string;

@@ -23,6 +23,8 @@
  * `data-slot="box"` is deliberate. `form-section`, `page-head`, `page-identity`, `status-band`,
  * `record-fields` and `collab-block` stay the application's markup (wave 2), and a container
  * claiming one of those names would change the density axis of every consuming page.
+ *
+ * @slot default - - The box's content.
  */
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';

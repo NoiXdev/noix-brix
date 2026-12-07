@@ -18,18 +18,22 @@ import { textLimitState } from './textLimit';
  */
 const props = withDefaults(
     defineProps<{
+        /** How many characters the field holds now. */
         count: number;
+        /** How many characters the field may hold; `null` draws nothing. */
         limit: number | null;
         /** Overrides the label contract's `textLimitReached`. */
         reachedText?: string;
         /** Overrides the label contract's `textLimitOver`; receives the excess. */
         overText?: (excess: number) => string;
+        // Not `'en-US'` on purpose: this is the family that exists to prove the label contract
+        // works, and a consumer who supplies the German catalogue should not get German words
+        // beside American digit grouping.
+
         /**
          * The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the
-         * runtime's own locale — deliberately, and not `'en-US'`: this is the family that
-         * exists to prove the label contract works, and a consumer who supplies the German
-         * catalogue should not get German words beside American digit grouping. A caller who
-         * wants a fixed grouping names it here.
+         * runtime's own locale, so the digits follow the reader's language. A caller who wants a
+         * fixed grouping names it here.
          */
         locale?: string;
     }>(),

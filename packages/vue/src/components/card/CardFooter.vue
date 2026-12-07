@@ -2,6 +2,12 @@
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 
+/**
+ * A tinted strip along the bottom of a card, for actions or totals.
+ *
+ * @slot default - - The footer's content.
+ */
+
 const props = defineProps<{
     class?: HTMLAttributes['class'];
 }>();

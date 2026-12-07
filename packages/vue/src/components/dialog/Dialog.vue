@@ -58,14 +58,25 @@ import DialogSurface from './DialogSurface.vue';
  * `aria-label` and from its description). A `label="..."` on a `Dialog` is therefore absorbed as
  * a prop and overridden: it names nothing and reaches no element, and no warning says so. Use
  * `aria-label` to name a dialog that shows no heading.
+ *
+ * @slot title - - The heading, in place of the `title` text: a node that holds more, such as a
+ * glyph beside the words.
+ * @slot description - - Read out by a screen reader and not drawn, in place of the `description`
+ * text.
+ * @slot default - - The body, which scrolls when it is taller than the panel.
+ * @slot footer - - The row under the body, set off by a rule. Not drawn when it is not given.
+ * @slot close-icon - - The close button's glyph, in place of the package's cross.
  */
 // The root is reka's renderless DialogRoot, so fallthrough attributes (a data-testid) would be
 // dropped; they belong on the content element.
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{
+    /** Whether the dialog is open. */
     open: boolean;
+    /** The heading, and the dialog's accessible name. */
     title?: string;
+    /** Read out by a screen reader and not drawn. */
     description?: string;
     class?: HTMLAttributes['class'];
     /** The close button's accessible name. Defaults to the `close` label of the contract. */
@@ -80,42 +91,52 @@ const props = defineProps<{
      * `persistent` for a dialog that must be answered with its own buttons.
      */
     hideClose?: boolean;
+    // | step   | class                      | width                           |
+    // | ------ | -------------------------- | ------------------------------- |
+    // | `sm`   | `max-w-sm`                 | 384px                           |
+    // | `md`   | `max-w-md`                 | 448px                           |
+    // | `lg`   | `max-w-2xl` (the default)  | 672px                           |
+    // | `xl`   | `max-w-5xl`                | 1024px                          |
+    // | `full` | `max-w-[calc(100vw-2rem)]` | the viewport less a 16px gutter |
+
     /**
-     * The panel's width, a named step of `DIALOG_SIZES`; the surface owns it. Left out, the
-     * dialog is the width it has always been. Width only: there is no height prop.
+     * The panel's width, a named step of `DIALOG_SIZES`; the surface owns it. Left out, it is
+     * `lg`. Width only: there is no height prop.
      *
-     * | step   | class                      | width                          |
-     * | ------ | -------------------------- | ------------------------------ |
-     * | `sm`   | `max-w-sm`                 | 384px                          |
-     * | `md`   | `max-w-md`                 | 448px                          |
-     * | `lg`   | `max-w-2xl` (the default)  | 672px                          |
-     * | `xl`   | `max-w-5xl`                | 1024px                         |
-     * | `full` | `max-w-[calc(100vw-2rem)]` | the viewport less a 16px gutter |
+     * `sm` is at most 384px wide, `md` 448px, `lg` 672px and `xl` 1024px; `full` is at most the
+     * viewport less a 16px gutter. Below its step's limit the panel takes 95% of the viewport's
+     * width.
      *
      * The names are this package's, not Tailwind's: `sm` and `md` match Tailwind's own, but `lg`
      * is `2xl` and `xl` is `5xl`, so do not read a step as the Tailwind class of the same name.
-     * The panel is also `w-[95vw]`, so the drawn width is the smaller of the two bounds.
      */
     size?: DialogSize;
+    // The edges and their rules are in `dialogEdges.ts`.
+
     /**
      * Draws the panel from an edge instead of the middle: a slide-over is `'end'`, the trailing
      * edge. Forwarded to the surface, which owns the geometry; absent is the centred dialog, and
      * that is not the same as `'end'`. A size step governs a side panel and a top or bottom one
-     * ignores it. See `dialogEdges.ts`.
+     * ignores it.
      */
     edge?: DialogEdge;
 }>();
 const emits = defineEmits<{
+    /** Every request to open or close, with the state asked for: a dismissal asks for `false`. */
     (e: 'update:open', value: boolean): void;
+    // reka's own event, forwarded.
+
     /**
-     * reka's own, forwarded: it fires once the content has mounted and reka is
+     * Fires once the content has mounted and the dialog is
      * about to focus its first focusable element — the close X. A caller that
      * wants the focus elsewhere (a destructive dialog putting it on the way
      * out) calls preventDefault() here and focuses its own element.
      */
     (e: 'openAutoFocus', event: Event): void;
+    // reka's own event, forwarded.
+
     /**
-     * reka's own, forwarded: it fires as the content goes away and reka is about to hand the
+     * Fires as the content goes away and the dialog is about to hand the
      * focus back: to the element that held the focus as the dialog opened (a plain button
      * that opened it gets it back), or, when that element has left the document, to the trigger
      * of the menu whose row opened it. A caller that wants it elsewhere calls preventDefault()

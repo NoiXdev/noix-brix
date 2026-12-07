@@ -2,6 +2,12 @@
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 
+/**
+ * The footer of a table, for rows such as totals.
+ *
+ * @slot default - - The footer's rows.
+ */
+
 const props = defineProps<{
     class?: HTMLAttributes['class'];
 }>();

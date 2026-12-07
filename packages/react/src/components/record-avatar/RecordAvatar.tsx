@@ -12,9 +12,10 @@ type RecordAvatarProps = Omit<ComponentProps<'div'>, 'children'> & {
      * twice.
      */
     alt?: string;
+    // The component docblock says why `round` is a named exception.
+
     /**
-     * `square` (default) stands for a record. `round` is for a person's account only: see the
-     * note above on why it is a named exception.
+     * `square` (default) stands for a record. `round` is for a person's account only.
      */
     shape?: 'square' | 'round';
 };

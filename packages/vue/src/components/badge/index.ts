@@ -1,3 +1,4 @@
+/** A small coloured label for a status or a count. */
 import type { VariantProps } from 'class-variance-authority';
 import { cva } from 'class-variance-authority';
 

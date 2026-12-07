@@ -18,9 +18,14 @@ export type PinFieldProps = Omit<
 > & {
     /** The digits, as a string. */
     value?: string | null;
+    /** The digits the field starts with while it keeps its own. */
     defaultValue?: string | null;
+    /** Called with the digits the boxes show after every edit, a paste or a deletion. */
     onValueChange?: (value: string) => void;
-    /** A person finished a code: see the component's note. */
+    /**
+     * A person finished a code by typing or pasting: called with the whole code. Never for a value
+     * set from outside.
+     */
     onComplete?: (value: string) => void;
     /** The number of boxes. */
     length?: number;
@@ -30,7 +35,9 @@ export type PinFieldProps = Omit<
     masked?: boolean;
     /** Focus the first empty box on mount (interactive only). */
     autofocus?: boolean;
+    /** Greys the boxes out and takes them out of the tab order. */
     disabled?: boolean;
+    /** The visible label above the boxes, which names the field. */
     label?: string;
     /** Overrides the three phrases below member by member; the rest keep the contract's. */
     labels?: Partial<PinFieldLabels>;

@@ -62,12 +62,19 @@
  * `data-slot="section"` is deliberate. `form-section`, `page-head`, `page-identity`,
  * `status-band`, `record-fields` and `collab-block` stay the application's markup (wave 2), and a
  * container claiming one would change the density axis of every consuming page.
+ *
+ * @slot default - - The section's parts: a `SectionHeader` as a direct child, then a
+ * `SectionContent`.
  */
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 
 const props = defineProps<{
     class?: HTMLAttributes['class'];
+    /**
+     * A colour accent by name, set as `data-brix-accent`: it draws a bar on the header and rebinds
+     * the theme's brand colours inside the section.
+     */
     accent?: string;
 }>();
 </script>

@@ -15,6 +15,9 @@ import { DropdownMenuSub, useForwardPropsEmits } from 'reka-ui';
  * This is a thin wrapper over the underlying library's sub-root and exists so the package owns
  * its own surface: a consumer imports the whole menu from here and reads this documentation,
  * not the library's. It adds no styling and no behaviour; every prop and event passes through.
+ *
+ * @slot default { open: boolean } - A `MenuSubTrigger` and a `MenuSubContent`, with whether the
+ * sub-panel is open.
  */
 const props = defineProps<DropdownMenuSubProps>();
 const emits = defineEmits<DropdownMenuSubEmits>();

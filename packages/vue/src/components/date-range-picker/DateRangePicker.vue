@@ -20,7 +20,7 @@ import { useDateField } from '../date-picker/useDateField';
  * A from/to date field for list filters: one text field (`01.10.2026 – 31.10.2026`, `from …`,
  * `until …`) that can be typed into, and a calendar with presets and two months. The models are
  * two ISO dates ('YYYY-MM-DD'), `''` when empty, and either side may be empty on its own.
- * id / name / data-testid / aria-* / required land on the inner text input.
+ * `id`, `name`, `data-testid`, `aria-*` and `required` land on the inner text input.
  *
  * Picking the end day or a preset commits and closes. Closing after only a start was picked
  * commits that start alone. Nothing is committed on the first click, so a filter does not
@@ -41,8 +41,11 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<{
+        /** The start of the range as ISO `'YYYY-MM-DD'`, or `''` for an open start. */
         from: string;
+        /** The end of the range as ISO `'YYYY-MM-DD'`, or `''` for an open end. */
         to: string;
+        /** Greys the field out; it cannot be typed into and the calendar does not open. */
         disabled?: boolean;
         class?: HTMLAttributes['class'];
     }>(),
@@ -50,7 +53,9 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
+    /** The committed start, after `update:range`. */
     (e: 'update:from', value: string): void;
+    /** The committed end, after `update:range` and `update:from`. */
     (e: 'update:to', value: string): void;
     /** Both ends in one event, once per commit: what a filter view binds. */
     (e: 'update:range', value: DateRange): void;

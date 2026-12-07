@@ -4,15 +4,25 @@ import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { CheckIcon } from '../icon';
 
+/**
+ * A box a person ticks to turn one option on or off, with an indeterminate state for a partly
+ * chosen group.
+ */
+
 const props = defineProps<{
     // 'indeterminate' is display-only: the box reports `aria-checked="mixed"`, and a click
     // still emits a plain boolean for the caller to interpret.
     modelValue: boolean | 'indeterminate';
+    /** Greys the box out and ignores presses. */
     disabled?: boolean;
+    /** The id of the box, so a `<label for>` can name it. */
     id?: string;
     class?: HTMLAttributes['class'];
 }>();
-const emits = defineEmits<{ (e: 'update:modelValue', value: boolean): void }>();
+const emits = defineEmits<{
+    /** A press: the new state, always a plain boolean (a press on a half-ticked box is `true`). */
+    (e: 'update:modelValue', value: boolean): void;
+}>();
 
 defineSlots<{
     /** The tick drawn when the box is checked. Defaults to the package's own glyph. */

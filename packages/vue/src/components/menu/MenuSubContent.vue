@@ -25,6 +25,8 @@ import { menuPanelClass } from './menuClasses';
  * the cascade case of `Menu.test.ts`, which is why that case is three levels and not two.
  * Returning the focus to whatever opened the menu survives the move: the panel's focus scope is
  * nested by the component tree, which a portal does not change.
+ *
+ * @slot default - - The rows the sub-panel holds.
  */
 defineOptions({ inheritAttrs: false });
 

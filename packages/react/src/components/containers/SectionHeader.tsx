@@ -3,6 +3,10 @@ import { cn } from '../../lib/cn';
 
 export type SectionHeaderProps = ComponentProps<'div'>;
 
+/**
+ * The top of a section, holding its title, description and action above a divider. It must be a
+ * direct child of `Section` for the accent bar to draw.
+ */
 export function SectionHeader({ className, children, ...rest }: SectionHeaderProps) {
     return (
         <div

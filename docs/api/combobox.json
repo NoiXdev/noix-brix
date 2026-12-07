@@ -25,7 +25,7 @@
             "type": "number | null",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The chosen option's id, or `null` for none.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "Option[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The options to show for the current search, each an `id` and a `label`; the caller supplies them.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "A short caption inside the field, also its accessible name when it has no `FormField`.\n\nRead that second half as a warning, not a condition the component checks: it sets `aria-label` from this prop whenever it is given, and `aria-label` out-ranks a `<label for>`. So inside a `FormField` this silently replaces the field's visible label as the accessible name. Pass it only where there is no other label, or pass an `aria-label` of your own — that wins over this one.",
+            "description": "A short caption inside the field. It is also the field's accessible name whenever it is given, so inside a `FormField` it replaces the visible label as that name. Pass it only where there is no other label, or pass an `aria-label` of your own, which wins.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "",
+            "description": "Text shown in the empty field.",
             "kind": "prop",
             "source": "brix"
           },
@@ -70,7 +70,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Shows a loading line in the list while the caller fetches options.",
             "kind": "prop",
             "source": "brix"
           },
@@ -79,7 +79,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Greys the field out and ignores input.",
             "kind": "prop",
             "source": "brix"
           }
@@ -89,12 +89,12 @@
           {
             "name": "update:modelValue",
             "payload": "id: number | null",
-            "description": ""
+            "description": "The chosen option's id, or `null` when the field is cleared."
           },
           {
             "name": "search",
             "payload": "term: string",
-            "description": ""
+            "description": "The text typed, debounced by a quarter of a second."
           }
         ],
         "slots": [
@@ -126,7 +126,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Greys the field out and ignores input.",
             "kind": "prop",
             "source": "brix"
           },
@@ -135,7 +135,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Text shown in the empty field.",
             "kind": "prop",
             "source": "brix"
           },
@@ -153,7 +153,7 @@
             "type": "number | null",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The option the field starts on while it keeps its own.",
             "kind": "prop",
             "source": "brix"
           },
@@ -162,7 +162,7 @@
             "type": "(id: number | null) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The chosen option's id, or `null` when the field is cleared.",
             "kind": "callback",
             "source": "brix"
           },
@@ -180,7 +180,7 @@
             "type": "Option[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The options to show for the current search, each an `id` and a `label`; the caller supplies them.",
             "kind": "prop",
             "source": "brix"
           },
@@ -189,7 +189,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "A short caption inside the field, also its accessible name when it has no `FormField`.\n\nRead that second half as a warning, not a condition the component checks: it sets `aria-label` from this prop whenever it is given, and `aria-label` out-ranks a `<label for>`. So inside a `FormField` this silently replaces the field's visible label as the accessible name. Pass it only where there is no other label, or pass an `aria-label` of your own — that wins over this one.",
+            "description": "A short caption inside the field. It is also the field's accessible name whenever it is given, so inside a `FormField` it replaces the visible label as that name. Pass it only where there is no other label, or pass an `aria-label` of your own, which wins.",
             "kind": "prop",
             "source": "brix"
           },
@@ -207,7 +207,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Shows a loading line in the list while the caller fetches options.",
             "kind": "prop",
             "source": "brix"
           },

@@ -1,6 +1,7 @@
 import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 
+/** One heading cell of the header row. */
 export function TableHead({ className, children, ...rest }: ComponentProps<'th'>) {
     return (
         <th

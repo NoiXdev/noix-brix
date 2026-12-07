@@ -6,7 +6,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 958,
+    "lines": 964,
     "roles": 5,
     "source": "brix",
     "tests": 1
@@ -16,7 +16,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
     "fixed": 0,
-    "lines": 1604,
+    "lines": 1608,
     "roles": 19,
     "source": "brix",
     "tests": 1
@@ -26,7 +26,7 @@
     "deps": [],
     "files": 4,
     "fixed": 0,
-    "lines": 786,
+    "lines": 817,
     "roles": 7,
     "source": "brix",
     "tests": 1
@@ -36,7 +36,7 @@
     "deps": ["class-variance-authority"],
     "files": 3,
     "fixed": 20,
-    "lines": 187,
+    "lines": 198,
     "roles": 10,
     "source": "brix",
     "tests": 1
@@ -56,7 +56,7 @@
     "deps": ["class-variance-authority", "reka-ui"],
     "files": 3,
     "fixed": 0,
-    "lines": 421,
+    "lines": 435,
     "roles": 35,
     "source": "brix",
     "tests": 1
@@ -66,7 +66,7 @@
     "deps": ["class-variance-authority"],
     "files": 9,
     "fixed": 0,
-    "lines": 293,
+    "lines": 339,
     "roles": 5,
     "source": "brix",
     "tests": 1
@@ -76,7 +76,7 @@
     "deps": ["@noix-dev/brix-core", "@noix-dev/brix-tokens", "chart.js", "vue-chartjs"],
     "files": 8,
     "fixed": 0,
-    "lines": 1006,
+    "lines": 1021,
     "roles": 0,
     "source": "brix",
     "tests": 3
@@ -88,7 +88,7 @@
     "deps": ["reka-ui"],
     "files": 3,
     "fixed": 0,
-    "lines": 156,
+    "lines": 167,
     "roles": 8,
     "source": "brix",
     "tests": 1
@@ -104,7 +104,7 @@
     ],
     "files": 5,
     "fixed": 0,
-    "lines": 1154,
+    "lines": 1160,
     "roles": 4,
     "source": "brix",
     "tests": 2
@@ -116,7 +116,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 968,
+    "lines": 982,
     "roles": 35,
     "source": "brix",
     "tests": 1
@@ -128,7 +128,7 @@
     "deps": ["@vueuse/core"],
     "files": 3,
     "fixed": 0,
-    "lines": 836,
+    "lines": 844,
     "roles": 19,
     "source": "brix",
     "tests": 1
@@ -138,7 +138,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 13,
     "fixed": 0,
-    "lines": 3055,
+    "lines": 3111,
     "roles": 17,
     "source": "brix",
     "tests": 5
@@ -148,7 +148,7 @@
     "deps": [],
     "files": 3,
     "fixed": 0,
-    "lines": 660,
+    "lines": 665,
     "roles": 11,
     "source": "brix",
     "tests": 1
@@ -158,7 +158,7 @@
     "deps": [],
     "files": 10,
     "fixed": 0,
-    "lines": 527,
+    "lines": 569,
     "roles": 8,
     "source": "brix",
     "tests": 2
@@ -170,7 +170,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 24,
     "fixed": 0,
-    "lines": 4149,
+    "lines": 4214,
     "roles": 38,
     "source": "brix",
     "tests": 11
@@ -182,7 +182,7 @@
     "deps": ["@internationalized/date", "@noix-dev/brix-core", "@vueuse/core", "reka-ui"],
     "files": 12,
     "fixed": 1,
-    "lines": 2611,
+    "lines": 2632,
     "roles": 60,
     "source": "brix",
     "tests": 5
@@ -192,7 +192,7 @@
     "deps": ["@noix-dev/brix-core", "@vueuse/core"],
     "files": 3,
     "fixed": 0,
-    "lines": 1136,
+    "lines": 1141,
     "roles": 5,
     "source": "brix",
     "tests": 1
@@ -202,7 +202,7 @@
     "deps": ["@noix-dev/brix-core", "@vueuse/core"],
     "files": 3,
     "fixed": 0,
-    "lines": 990,
+    "lines": 999,
     "roles": 8,
     "source": "brix",
     "tests": 1
@@ -214,7 +214,7 @@
     "deps": ["@noix-dev/brix-core", "reka-ui"],
     "files": 7,
     "fixed": 1,
-    "lines": 2407,
+    "lines": 2439,
     "roles": 6,
     "source": "brix",
     "tests": 1
@@ -224,7 +224,7 @@
     "deps": [],
     "files": 5,
     "fixed": 0,
-    "lines": 859,
+    "lines": 867,
     "roles": 1,
     "source": "brix",
     "tests": 1
@@ -234,7 +234,7 @@
     "deps": [],
     "files": 3,
     "fixed": 0,
-    "lines": 212,
+    "lines": 215,
     "roles": 4,
     "source": "brix",
     "tests": 1
@@ -246,7 +246,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 612,
+    "lines": 621,
     "roles": 21,
     "source": "brix",
     "tests": 1
@@ -258,7 +258,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
     "fixed": 0,
-    "lines": 1752,
+    "lines": 1763,
     "roles": 30,
     "source": "brix",
     "tests": 1
@@ -268,7 +268,7 @@
     "deps": [],
     "files": 4,
     "fixed": 0,
-    "lines": 318,
+    "lines": 321,
     "roles": 2,
     "source": "brix",
     "tests": 1
@@ -278,7 +278,7 @@
     "deps": [],
     "files": 7,
     "fixed": 0,
-    "lines": 949,
+    "lines": 954,
     "roles": 6,
     "source": "brix",
     "tests": 3
@@ -290,7 +290,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 1293,
+    "lines": 1306,
     "roles": 32,
     "source": "brix",
     "tests": 1
@@ -302,7 +302,7 @@
     "deps": ["@noix-dev/brix-core", "cropperjs"],
     "files": 7,
     "fixed": 4,
-    "lines": 4562,
+    "lines": 4581,
     "roles": 31,
     "source": "brix",
     "tests": 3
@@ -312,7 +312,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 1232,
+    "lines": 1261,
     "roles": 1,
     "source": "brix",
     "tests": 1
@@ -322,7 +322,7 @@
     "deps": ["@vueuse/core"],
     "files": 3,
     "fixed": 0,
-    "lines": 195,
+    "lines": 201,
     "roles": 13,
     "source": "brix",
     "tests": 1
@@ -332,7 +332,7 @@
     "deps": [],
     "files": 3,
     "fixed": 0,
-    "lines": 118,
+    "lines": 122,
     "roles": 3,
     "source": "brix",
     "tests": 1
@@ -342,7 +342,7 @@
     "deps": ["@vueuse/core", "reka-ui"],
     "files": 3,
     "fixed": 0,
-    "lines": 52,
+    "lines": 59,
     "roles": 0,
     "source": "brix",
     "tests": 1
@@ -354,7 +354,7 @@
     "deps": ["@noix-dev/brix-core", "@vueuse/core", "reka-ui"],
     "files": 17,
     "fixed": 0,
-    "lines": 1869,
+    "lines": 1895,
     "roles": 10,
     "source": "brix",
     "tests": 1
@@ -364,7 +364,7 @@
     "deps": [],
     "files": 3,
     "fixed": 0,
-    "lines": 619,
+    "lines": 628,
     "roles": 0,
     "source": "brix",
     "tests": 1
@@ -374,7 +374,7 @@
     "deps": ["@vueuse/core", "reka-ui"],
     "files": 17,
     "fixed": 0,
-    "lines": 4002,
+    "lines": 4041,
     "roles": 17,
     "source": "brix",
     "tests": 6
@@ -386,7 +386,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
     "fixed": 0,
-    "lines": 880,
+    "lines": 903,
     "roles": 25,
     "source": "brix",
     "tests": 1
@@ -398,7 +398,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 880,
+    "lines": 893,
     "roles": 6,
     "source": "brix",
     "tests": 1
@@ -408,7 +408,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 995,
+    "lines": 1002,
     "roles": 9,
     "source": "brix",
     "tests": 1
@@ -418,7 +418,7 @@
     "deps": ["reka-ui"],
     "files": 3,
     "fixed": 0,
-    "lines": 583,
+    "lines": 588,
     "roles": 3,
     "source": "brix",
     "tests": 1
@@ -430,7 +430,7 @@
     "deps": [],
     "files": 3,
     "fixed": 0,
-    "lines": 587,
+    "lines": 594,
     "roles": 7,
     "source": "brix",
     "tests": 1
@@ -440,7 +440,7 @@
     "deps": [],
     "files": 3,
     "fixed": 0,
-    "lines": 200,
+    "lines": 201,
     "roles": 1,
     "source": "brix",
     "tests": 1
@@ -452,7 +452,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
     "fixed": 0,
-    "lines": 1253,
+    "lines": 1266,
     "roles": 12,
     "source": "brix",
     "tests": 1
@@ -464,7 +464,7 @@
     "deps": ["@tiptap/extension-link", "@tiptap/starter-kit", "@tiptap/vue-3"],
     "files": 5,
     "fixed": 0,
-    "lines": 1240,
+    "lines": 1251,
     "roles": 20,
     "source": "brix",
     "tests": 2
@@ -474,7 +474,7 @@
     "deps": [],
     "files": 4,
     "fixed": 0,
-    "lines": 1156,
+    "lines": 1160,
     "roles": 7,
     "source": "brix",
     "tests": 1
@@ -486,7 +486,7 @@
     "deps": ["@noix-dev/brix-core", "@vueuse/core"],
     "files": 4,
     "fixed": 0,
-    "lines": 1438,
+    "lines": 1451,
     "roles": 30,
     "source": "brix",
     "tests": 1
@@ -496,7 +496,7 @@
     "deps": [],
     "files": 4,
     "fixed": 0,
-    "lines": 414,
+    "lines": 420,
     "roles": 11,
     "source": "brix",
     "tests": 1
@@ -508,7 +508,7 @@
     "deps": ["@vueuse/core", "reka-ui"],
     "files": 14,
     "fixed": 0,
-    "lines": 611,
+    "lines": 678,
     "roles": 21,
     "source": "brix",
     "tests": 2
@@ -520,7 +520,7 @@
     "deps": [],
     "files": 5,
     "fixed": 0,
-    "lines": 582,
+    "lines": 591,
     "roles": 15,
     "source": "brix",
     "tests": 2
@@ -532,7 +532,7 @@
     "deps": [],
     "files": 4,
     "fixed": 0,
-    "lines": 564,
+    "lines": 573,
     "roles": 0,
     "source": "brix",
     "tests": 1
@@ -542,7 +542,7 @@
     "deps": ["reka-ui"],
     "files": 3,
     "fixed": 0,
-    "lines": 168,
+    "lines": 175,
     "roles": 6,
     "source": "brix",
     "tests": 1
@@ -552,7 +552,7 @@
     "deps": ["@vueuse/core"],
     "files": 11,
     "fixed": 0,
-    "lines": 638,
+    "lines": 690,
     "roles": 8,
     "source": "brix",
     "tests": 1
@@ -562,7 +562,7 @@
     "deps": ["reka-ui"],
     "files": 4,
     "fixed": 0,
-    "lines": 796,
+    "lines": 803,
     "roles": 16,
     "source": "brix",
     "tests": 1
@@ -572,7 +572,7 @@
     "deps": ["@noix-dev/brix-core", "@vueuse/core"],
     "files": 9,
     "fixed": 0,
-    "lines": 809,
+    "lines": 825,
     "roles": 22,
     "source": "brix",
     "tests": 4
@@ -584,7 +584,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 1126,
+    "lines": 1136,
     "roles": 25,
     "source": "brix",
     "tests": 1
@@ -596,7 +596,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 2027,
+    "lines": 2045,
     "roles": 30,
     "source": "brix",
     "tests": 1
@@ -608,7 +608,7 @@
     "deps": [],
     "files": 3,
     "fixed": 0,
-    "lines": 301,
+    "lines": 303,
     "roles": 12,
     "source": "brix",
     "tests": 1
@@ -618,7 +618,7 @@
     "deps": [],
     "files": 3,
     "fixed": 0,
-    "lines": 651,
+    "lines": 658,
     "roles": 5,
     "source": "brix",
     "tests": 1

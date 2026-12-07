@@ -45,7 +45,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The table's parts: a `TableHeader`, a `TableBody` and an optional `TableFooter` and `TableCaption`."
           }
         ],
         "exposed": []
@@ -54,7 +54,7 @@
         "name": "TableBody",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "The body of a table, holding its rows.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -63,7 +63,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The rows."
           }
         ],
         "exposed": []
@@ -72,7 +72,7 @@
         "name": "TableCaption",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "A caption under the table that names or explains it.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -81,7 +81,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The caption's text."
           }
         ],
         "exposed": []
@@ -90,7 +90,7 @@
         "name": "TableCell",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "One data cell of a row.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -99,7 +99,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The cell's content."
           }
         ],
         "exposed": []
@@ -116,7 +116,7 @@
             "type": "number",
             "required": false,
             "default": "1",
-            "description": "",
+            "description": "The number of columns the table draws, which the row spans.",
             "kind": "prop",
             "source": "brix"
           },
@@ -125,7 +125,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "The rows are on their way: the row says so with the contract's `tableLoading` in place of the message.",
             "kind": "prop",
             "source": "brix"
           },
@@ -145,7 +145,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The message shown when there are no rows; replaced while `loading`."
           }
         ],
         "exposed": []
@@ -154,7 +154,7 @@
         "name": "TableFooter",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "The footer of a table, for rows such as totals.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -163,7 +163,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The footer's rows."
           }
         ],
         "exposed": []
@@ -172,7 +172,7 @@
         "name": "TableHead",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "One heading cell of the header row.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -181,7 +181,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The heading's text."
           }
         ],
         "exposed": []
@@ -190,7 +190,7 @@
         "name": "TableHeader",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "The header of a table, holding its header row.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -199,7 +199,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The header row."
           }
         ],
         "exposed": []
@@ -208,7 +208,7 @@
         "name": "TableRow",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "One row of a table.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -217,7 +217,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The row's cells."
           }
         ],
         "exposed": []
@@ -234,7 +234,7 @@
         "name": "Table",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "A table and the box that scrolls it. The box is `overflow-x-auto`, and a scrolling axis makes the other one clip too — so the container clips vertically whether or not anything ever scrolls that way.",
         "domTarget": null,
         "props": [
           {
@@ -265,7 +265,7 @@
         "name": "TableBody",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "The body of a table, holding its rows.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -277,7 +277,7 @@
         "name": "TableCaption",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "A caption under the table that names or explains it.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -289,7 +289,7 @@
         "name": "TableCell",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "One data cell of a row.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -301,7 +301,7 @@
         "name": "TableEmpty",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "The one row a table draws when it has no rows, and the one it draws while the rows are still on their way. Those are two different things to say to a reader — \"nothing here\" and \"wait\" — and a table that shows the first while it is still doing the second is telling them something untrue. So `loading` replaces the caller's message with the contract's `tableLoading`, whatever the caller put in `children`.",
         "domTarget": null,
         "props": [
           {
@@ -309,7 +309,7 @@
             "type": "number",
             "required": false,
             "default": "1",
-            "description": "",
+            "description": "The number of columns the table draws, which the row spans.",
             "kind": "prop",
             "source": "brix"
           },
@@ -318,7 +318,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "The rows are on their way: the row says so with the contract's `tableLoading` in place of the message.",
             "kind": "prop",
             "source": "brix"
           },
@@ -341,7 +341,7 @@
         "name": "TableFooter",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "The footer of a table, for rows such as totals.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -353,7 +353,7 @@
         "name": "TableHead",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "One heading cell of the header row.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -365,7 +365,7 @@
         "name": "TableHeader",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "The header of a table, holding its header row.",
         "domTarget": null,
         "props": [],
         "models": [],
@@ -377,7 +377,7 @@
         "name": "TableRow",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "One row of a table.",
         "domTarget": null,
         "props": [],
         "models": [],

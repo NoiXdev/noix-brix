@@ -16,10 +16,13 @@ import { cn } from '../../lib/cn';
  */
 const props = withDefaults(
     defineProps<{
+        /** The picture's address, or `null` while there is none yet. */
         previewUrl: string | null;
+        /** Whether there is a file at all; without one nothing is drawn. */
         hasFile?: boolean;
         /** Circular avatar-style preview (e.g. profile images) instead of the default rectangular thumbnail. */
         round?: boolean;
+        /** The picture's alternative text; empty when not given, which marks it decorative. */
         alt?: string;
         /** The words in the pending frame. */
         label?: string;

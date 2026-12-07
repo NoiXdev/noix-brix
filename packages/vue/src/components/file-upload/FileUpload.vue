@@ -28,6 +28,9 @@ import { PlusIcon, TriangleAlertIcon } from '../icon';
  * `destructive` and not `warning` because the file
  * is refused outright, not let through with a caution: the component draws one kind of limit,
  * a hard one, so there is no soft limit for `warning` to name. Nothing here is a swatch.
+ *
+ * @slot icon - - The plus in the dropzone.
+ * @slot warning-icon - - The triangle before each refusal message.
  */
 
 // Attributes (data-testid & co.) belong on the dropzone, not on the wrapper that also holds
@@ -36,10 +39,13 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<{
+        /** The file types the picker offers, as for `<input type="file" accept>`. */
         accept?: string;
         /** Lets the picker/drop deliver several files — `select` still fires once per file. */
         multiple?: boolean;
+        /** An upload is running: the dropzone takes no new files. */
         loading?: boolean;
+        /** Greys the dropzone out; it takes no files. */
         disabled?: boolean;
         /** The dropzone's words; the labels contract's `uploadDropzone` when left out. */
         label?: string;
@@ -54,7 +60,10 @@ const props = withDefaults(
     },
 );
 
-const emit = defineEmits<{ (e: 'select', file: File): void }>();
+const emit = defineEmits<{
+    /** Handed on, one file at a time, for every file that fits `maxBytes`. */
+    (e: 'select', file: File): void;
+}>();
 
 const labels = useUiLabels();
 const inputRef = ref<HTMLInputElement>();

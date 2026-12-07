@@ -52,21 +52,24 @@ import { cn } from '../../lib/cn';
 
 const props = withDefaults(
     defineProps<{
+        /** The document's text. */
         modelValue: string;
         /** The consumer's own extensions — a language grammar, a keymap, a lint source. */
         extensions?: Extension[];
         /** The least room the box takes, so a short document still reads as an editor. */
         minHeight?: string;
+        /** Shows the document without letting it be edited. */
         readonly?: boolean;
+        // The playground's page once named its field through `extensions`, which made it import
+        // `@codemirror/view` to name a field, an import no consumer of this prop needs.
+
         /**
          * Attributes for the content element itself — the one the library creates, which no
          * template here can reach. It is how a field names the control: `id`, `aria-label`,
          * `aria-describedby`. Live: a change is applied to the running editor.
          *
-         * It exists so a consumer wires a field WITHOUT importing the editor library. The same
-         * thing is reachable through `extensions` as `EditorView.contentAttributes.of(…)`, and
-         * that is how the playground's page used to do it — which made the page import
-         * `@codemirror/view` to name a field, an import no consumer of this prop needs.
+         * It lets a consumer wire a field without importing the editor library. The same thing
+         * is reachable through `extensions` as `EditorView.contentAttributes.of(…)`.
          */
         contentAttributes?: Record<string, string>;
         class?: HTMLAttributes['class'];
@@ -80,7 +83,10 @@ const props = withDefaults(
     },
 );
 
-const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>();
+const emit = defineEmits<{
+    /** The document changed, by an edit or by a new `modelValue` being applied: its whole text. */
+    (e: 'update:modelValue', value: string): void;
+}>();
 
 const host = ref<HTMLElement | null>(null);
 

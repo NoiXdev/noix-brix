@@ -15,13 +15,18 @@ import { TableHead } from '../table';
 import type { DataTableColumn, TableSort } from './types';
 
 export type SortableHeadProps = Omit<ComponentProps<'th'>, 'children'> & {
+    /** The column this head names: its label, and whether and how it sorts. */
     column: DataTableColumn;
+    /** The table's whole sort; the head shows its own part of it. */
     sort: TableSort;
     /** "Advance this column": carries the column's own `key`, never its `sortKey`. */
     onCycle?: (key: string) => void;
     /** The exact sort a menu entry picked, or `null` for "clear sort". */
     onChoose?: (sort: TableSort) => void;
 };
+
+const BUTTON =
+    'hover:bg-muted/50 hover:text-foreground focus-visible:ring-ring flex h-8 w-full items-center gap-1 rounded-sm px-2.5 uppercase transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset';
 
 /**
  * One column head. A plain column is a label; a sortable one is a button that fills the whole
@@ -66,9 +71,6 @@ export type SortableHeadProps = Omit<ComponentProps<'th'>, 'children'> & {
  * here would be drawn on two sides out of four, which is not an indicator. The fourth kind of
  * `ring-inset` site in CLAUDE.md's control-state recipe.
  */
-const BUTTON =
-    'hover:bg-muted/50 hover:text-foreground focus-visible:ring-ring flex h-8 w-full items-center gap-1 rounded-sm px-2.5 uppercase transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset';
-
 export function SortableHead({
     column,
     sort,

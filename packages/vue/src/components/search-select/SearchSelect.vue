@@ -26,17 +26,25 @@ import type { SearchSelectOption } from './types';
  */
 const props = withDefaults(
     defineProps<{
+        /** The chosen option's value, or `null` for none. */
         modelValue: string | number | null;
+        /** The options to choose from, each a `value` and a `label`, optionally disabled. */
         options: SearchSelectOption[];
+        /** The trigger's id, so a `<label for>` can name it. */
         id?: string;
+        /** The trigger's text while nothing is chosen; `Select…` when not given. */
         placeholder?: string;
         /** Overrides the label contract's `search` for this control's search field. */
         searchPlaceholder?: string;
         /** Overrides the label contract's `noMatches` for this control's empty list. */
         emptyText?: string;
+        /** Greys the trigger out; the list does not open. */
         disabled?: boolean;
+        /** Draws a clear button beside the trigger while a value is chosen; on by default. */
         clearable?: boolean;
+        /** Shows a loading line in place of the list while the caller fetches options. */
         loading?: boolean;
+        /** Offers a quick-create row for a typed term that matches no option exactly. */
         creatable?: boolean;
         // When true the component stops filtering locally and defers to the parent,
         // which reacts to `search` and feeds back a pre-filtered `options` list.
@@ -56,8 +64,13 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
+    /** The chosen option's value, or `null` when the select is cleared. */
     (e: 'update:modelValue', value: string | number | null): void;
+    /** The term typed in the quick-create row's offer, trimmed, when that row is chosen. */
     (e: 'create', term: string): void;
+    /**
+     * The text typed, debounced by a quarter of a second. Only emitted when `serverFilter` is set.
+     */
     (e: 'search', term: string): void;
 }>();
 

@@ -41,6 +41,13 @@ import { levelTone, toneInk, type CommentLevel } from './commentLevels';
  *
  * **Editing in place is a slot, not a mode.** The `body` slot replaces the rendered body, so a
  * consumer puts its own editor there and this family owns no second one.
+ *
+ * @slot default - - The body, written as children; the same place as the `body` slot.
+ * @slot meta - - Beside the author and the badges, before the timestamp.
+ * @slot body - - Replaces the rendered body, for example with an editor while the comment is
+ * edited.
+ * @slot actions - - A row of actions under the body.
+ * @slot answers - - The answers to this comment, drawn indented under it as list items.
  */
 const props = withDefaults(
     defineProps<{
@@ -50,9 +57,10 @@ const props = withDefaults(
         initials?: string;
         /** The author's picture. Null, undefined or empty all mean "no picture". */
         avatarSrc?: string | null;
+        // The same contract both of the implementations this family replaces work under.
+
         /**
-         * The body, as HTML. **The consumer sanitises it** — this family draws what it is given,
-         * which is the same contract both of the implementations it replaces work under. A
+         * The body, as HTML. The consumer sanitises it: this family draws what it is given. A
          * consumer that will not hand over HTML uses the `body` slot instead.
          */
         body?: string;
@@ -60,19 +68,26 @@ const props = withDefaults(
         timestamp?: string;
         /** The machine value for `<time datetime>`. Without it no `<time>` element is drawn. */
         datetime?: string;
+        /** `card` for a reading surface, `row` for a dense list; `card` when not given. */
         density?: 'card' | 'row';
         /** The answer role: the smaller avatar, at either density. */
         answer?: boolean;
+        /** Draws a dot that marks the comment as not yet read. */
         unread?: boolean;
         /** The role pill's text — the consumer's own word for what the author is. */
         role?: string;
-        /** The role pill's tone. Left out, `Badge`'s own default stands — this file keeps no
-         * second copy of it. */
+        // This file keeps no second copy of `Badge`'s default.
+
+        /** The role pill's tone. Left out, `Badge`'s own default stands. */
         roleTone?: Tone;
         /** Drawn as a 3px edge in the level's tone, plus a badge carrying its label. */
         level?: CommentLevel;
         /** The list the fallback tone is positioned in; only needed when `level.tone` is absent. */
         levels?: readonly CommentLevel[];
+        /**
+         * The unread dot's accessible name and tooltip; the contract's `commentsUnread` when not
+         * given.
+         */
         unreadLabel?: string;
         class?: string;
     }>(),

@@ -71,6 +71,7 @@ import { Dialog } from '../dialog';
  */
 const props = withDefaults(
     defineProps<{
+        /** Whether the dialog is open. */
         open: boolean;
         /** The question, as a question: "Delete the repair job?" */
         title: string;
@@ -102,7 +103,11 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
+    /** Every request to open or close, with the state asked for: a dismissal asks for `false`. */
     (e: 'update:open', value: boolean): void;
+    /**
+     * The reader pressed the confirming button. The dialog stays open until the caller closes it.
+     */
     (e: 'confirm'): void;
 }>();
 

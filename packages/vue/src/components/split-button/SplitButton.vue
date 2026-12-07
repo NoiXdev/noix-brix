@@ -61,8 +61,14 @@ import type { SplitButtonItem } from './splitButtonItem';
  */
 const props = withDefaults(
     defineProps<{
+        /** What the main part of the button runs: a `value` and a `label`. */
         primary: SplitButtonItem;
+        /**
+         * The alternatives the arrow's menu offers, each a `value` and a `label`, optionally with
+         * a hint. With none it is one plain button.
+         */
         items: SplitButtonItem[];
+        /** Greys both parts out; nothing can be chosen. */
         disabled?: boolean;
         /** Prefix of the test ids: `{testid}`, `{testid}-menu`, `{testid}-item-{value}`. */
         testid: string;
@@ -72,7 +78,10 @@ const props = withDefaults(
     { disabled: false, menuLabel: undefined },
 );
 
-const emit = defineEmits<{ (e: 'select', value: string): void }>();
+const emit = defineEmits<{
+    /** Called with the value of what was chosen: the primary's when the main part is pressed. */
+    (e: 'select', value: string): void;
+}>();
 
 defineSlots<{
     /** The glyph on the arrow. Defaults to the package's own chevron. */

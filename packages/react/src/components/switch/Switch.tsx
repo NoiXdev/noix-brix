@@ -7,9 +7,16 @@ export type SwitchProps = Omit<
     ComponentPropsWithRef<'button'>,
     'defaultValue' | 'onChange' | 'children' | 'value' | 'type' | 'role' | 'aria-checked'
 > & {
+    /**
+     * Whether the switch is on. Give it and the caller owns it; leave it out and the switch keeps
+     * its own.
+     */
     value?: boolean;
+    /** Whether the switch starts on while it keeps its own state. */
     defaultValue?: boolean;
+    /** Called with the new state after a press. */
     onValueChange?: (value: boolean) => void;
+    /** `sm` draws a smaller track and thumb. */
     size?: 'default' | 'sm';
 };
 

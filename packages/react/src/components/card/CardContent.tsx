@@ -3,6 +3,7 @@ import { cn } from '../../lib/cn';
 
 export type CardContentProps = ComponentProps<'div'>;
 
+/** The main body of a card. */
 export function CardContent({ className, children, ...rest }: CardContentProps) {
     return (
         <div

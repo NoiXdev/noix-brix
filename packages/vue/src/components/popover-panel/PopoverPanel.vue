@@ -59,11 +59,15 @@ import { cn } from '../../lib/cn';
  * The panel is portalled to `document.body`, the one place the playground's contrast walk can
  * see it, and it lands four pixels off its trigger. `--popover` ground, `--border` edge and
  * `--radius` are role tokens, so every theme and mode restyles it with no rule of its own.
+ *
+ * @slot trigger - - The element that opens the panel: ONE element, which becomes the trigger.
+ * @slot panel - - What the panel holds.
  */
 defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<{
+        /** Keeps the panel shut however the open state is driven, and disables the trigger. */
         disabled?: boolean;
         /** Replaces the panel's own padding, radius and caps, through `tailwind-merge`. */
         class?: HTMLAttributes['class'];
@@ -128,6 +132,7 @@ const Trigger: FunctionalComponent = (_props, { slots }) =>
         ),
     ]);
 
+/** Whether the panel is open, as `v-model:open`. */
 const open = defineModel<boolean>('open', { default: false });
 
 /**

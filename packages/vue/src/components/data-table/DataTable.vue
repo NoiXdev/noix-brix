@@ -33,10 +33,12 @@ import type { DataTableColumn, TableSort } from './types';
  * A table that sorts, hides and shows columns, activates rows, picks rows, opens a panel under
  * a row, folds rows under group headers, and pins a trailing actions cell against the right edge
  * while wide columns scroll. It composes the `table` primitives, `Checkbox` and the parts
- * published beside it (ADR 0022: `SortableHead`, `ExpandCaret`, `ColumnMenu`, `TableLoadingRow`,
+ * published beside it (`SortableHead`, `ExpandCaret`, `ColumnMenu`, `TableLoadingRow`,
  * `TableProgressRow`, `nextSort`, `isRowActivationTarget`, the selection arithmetic and the
  * pinned-cell strings), keeps nothing private beneath them, and draws nothing they already draw:
  * the empty and the first-load state are `TableEmpty`, and `aria-busy` is the `Table`'s own.
+ *
+ * The parts are published by ADR 0022.
  *
  * WHAT THE CALLER OWNS. Everything that changes is the caller's: `visibleKeys`, `sort`,
  * `expandedKeys`, `collapsedGroups` and `selectedKeys` come in as props and go out as `update:*`
@@ -66,14 +68,31 @@ import type { DataTableColumn, TableSort } from './types';
  *
  * THE GLYPHS are slots (ADR 0013): `expand-icon` for every row caret and group caret, and
  * `columns-icon`, `chevron-icon` and `search-icon` for the column menu.
+ *
+ * @slot cell:<key> { row: T } - The body of the cell in the column with that key. A key without
+ * one draws an empty cell.
  */
 const props = withDefaults(
     defineProps<{
+        /**
+         * Every column the table knows, in order: its key, label, alignment and whether it sorts.
+         */
         columns: DataTableColumn[];
+        /** The rows of the current page, in the order they are drawn. */
         rows: T[];
+        /** Gives each row its stable key, used for expansion, selection and the panel ids. */
         rowKey: (row: T) => string | number;
+        /**
+         * The keys of the columns that are shown. Owned by the caller; the column menu asks for a
+         * change.
+         */
         visibleKeys: string[];
+        /** The sort in force: a column and a direction, or `null` for none. Owned by the caller. */
         sort: TableSort;
+        /**
+         * The caller is fetching: a spinner on the first load, a progress bar over rows already
+         * shown.
+         */
         loading?: boolean;
         // Announced while loading, on the first-load spinner and as the reload bar's label.
         // Defaults to the contract's `tableLoading`.
@@ -124,11 +143,17 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
+    /** Asked for with the new keys, after a toggle, a show-all or a reset in the column menu. */
     (e: 'update:visibleKeys', keys: string[]): void;
+    /** Asked for with the next sort, after a press on a head or a pick in a head's menu. */
     (e: 'update:sort', sort: TableSort): void;
+    /** A press on a row's data cells, with that row; only when `rowActivatable` is set. */
     (e: 'rowActivate', row: T): void;
+    /** Asked for with the new keys, after a caret or Escape opens or closes a row's panel. */
     (e: 'update:expandedKeys', keys: (string | number)[]): void;
+    /** Asked for with the new keys, after a group header is folded or unfolded. */
     (e: 'update:collapsedGroups', keys: (string | number)[]): void;
+    /** Asked for with the new keys, after a row's box or the header box is pressed. */
     (e: 'update:selectedKeys', keys: (string | number)[]): void;
 }>();
 
@@ -141,17 +166,31 @@ const emit = defineEmits<{
 // whole feature on, including the leading caret column.
 const slots = defineSlots<
     {
-        actions?(props: { row: T }): unknown;
-        toolbar?(props: { columnMenu: FunctionalComponent }): unknown;
-        expanded?(props: { row: T }): unknown;
         /**
-         * The header row of one group. A LINK, A FIELD OR A LABEL IN HERE KEEPS ITS OWN CLICK;
-         * A BUTTON DOES NOT. The whole header toggles the group, and `onGroupClick` excludes
-         * `a, input, select, textarea, label` from that — deliberately not `button`, because
-         * the group's own caret is a button with no click of its own and folds the group by
-         * bubbling into this handler. So a consumer's action button placed here fires its own
-         * handler AND folds the group. Put such an action in the row's `actions` cell, or in a
-         * link, or accept the fold.
+         * The trailing per-row actions cell. Given, the column is drawn; the column menu never
+         * lists it.
+         */
+        actions?(props: { row: T }): unknown;
+        /**
+         * The caller's toolbar row (its filters etc.), given the table's column menu to place in
+         * it. Not given, the menu is drawn alone, right-aligned.
+         */
+        toolbar?(props: { columnMenu: FunctionalComponent }): unknown;
+        /**
+         * A full-width panel under its row. Given, it turns the whole feature on, including the
+         * leading caret column.
+         */
+        expanded?(props: { row: T }): unknown;
+        // A LINK, A FIELD OR A LABEL IN HERE KEEPS ITS OWN CLICK; A BUTTON DOES NOT. The whole
+        // header toggles the group, and `onGroupClick` excludes `a, input, select, textarea, label`
+        // from that — deliberately not `button`, because the group's own caret is a button with no
+        // click of its own and folds the group by bubbling into this handler. So a consumer's
+        // action button placed here fires its own handler AND folds the group.
+
+        /**
+         * The header row of one group, given its key, its rows and whether it is folded. A press on
+         * it folds or unfolds the group; a link, a field or a label inside keeps its own click, but
+         * a button also folds the group, so put such an action in the row's `actions` cell.
          */
         group?(props: { groupKey: string | number; rows: T[]; collapsed: boolean }): unknown;
         /** The glyph of every row caret and group caret. Defaults to a chevron. */

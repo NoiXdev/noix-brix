@@ -43,9 +43,15 @@ export type IconPickerProps = Omit<
     value?: string;
     /** The symbol the field starts on while it keeps its own. */
     defaultValue?: string;
+    /** The chosen symbol, or `''` when no symbol is chosen. */
     onValueChange?: (value: string) => void;
+    /**
+     * The visible label. It also names the trigger, so two pickers on one form can be told apart.
+     */
     label?: string;
+    /** Marks the field as required. */
     required?: boolean;
+    /** Greys the field out; the panel does not open. */
     disabled?: boolean;
     /** The error message. It marks the field invalid and is announced with it. */
     error?: string;

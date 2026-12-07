@@ -43,23 +43,34 @@ import RichEditorLinkDialog from './RichEditorLinkDialog.vue';
  * the document with `emitUpdate: false`, so a parent that resets the field is not told what it
  * just wrote. `editor` is exposed for a consumer that needs a command this toolbar does not
  * carry.
+ *
+ * @slot bold-icon - - The bold button's glyph.
+ * @slot italic-icon - - The italic button's glyph.
+ * @slot underline-icon - - The underline button's glyph.
+ * @slot bullet-list-icon - - The bullet-list button's glyph.
+ * @slot ordered-list-icon - - The numbered-list button's glyph.
+ * @slot link-icon - - The link button's glyph.
  */
 
 const props = defineProps<{
+    /** The document as HTML. */
     modelValue: string;
     /**
      * Attributes for the editable area itself — the element the library creates, which no
      * template here can reach. It is how a field names the control: `id`, `aria-label`,
      * `aria-describedby`. Live: a change is applied to the running editor.
      *
-     * `class` is **merged** into the content styles rather than replacing them, through `cn`, so
+     * `class` is merged into the content styles rather than replacing them, through `cn`, so
      * a consumer can override one utility without losing the rest.
      */
     contentAttributes?: Record<string, string>;
     class?: HTMLAttributes['class'];
 }>();
 
-const emit = defineEmits<{ (e: 'update:modelValue', html: string): void }>();
+const emit = defineEmits<{
+    /** Called with the document as HTML after every edit. */
+    (e: 'update:modelValue', html: string): void;
+}>();
 
 const labels = useUiLabels();
 

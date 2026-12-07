@@ -47,11 +47,16 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<{
+        /**
+         * What the panel holds, in order: actions, separators, headings, radio lists, tickable
+         * rows and sub-menus.
+         */
         items: DropdownItem[];
         /** Accessible name of a trigger with no text of its own. */
         label?: string;
         /** Where the panel sits against the trigger. Forwarded to the panel. */
         side?: 'top' | 'right' | 'bottom' | 'left';
+        /** How the panel lines up with the trigger along that side. Forwarded to the panel. */
         align?: 'start' | 'center' | 'end';
         /**
          * Controlled when given; otherwise the component holds its own open state. Decide which
@@ -65,7 +70,10 @@ const props = withDefaults(
     { label: undefined, side: undefined, align: undefined, open: undefined, panelClass: undefined },
 );
 
-const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>();
+const emit = defineEmits<{
+    /** Called with what the user asked for, whether or not the dropdown is controlled. */
+    (e: 'update:open', value: boolean): void;
+}>();
 
 defineSlots<{
     /** The trigger's content. A plain `Button` when absent. */

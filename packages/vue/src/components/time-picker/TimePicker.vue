@@ -87,6 +87,9 @@ import { PopoverPanel } from '../popover-panel';
  * the outer element. The outer element, its label and the field box carry the `form-field`,
  * `label` and `input` slots, so a page's density settings reach this field as they reach every
  * other.
+ *
+ * @slot clock-icon - - The glyph on the button that opens the list, in place of the package's
+ * clock.
  */
 defineOptions({ inheritAttrs: false });
 
@@ -100,9 +103,13 @@ const props = withDefaults(
     defineProps<{
         /** `'HH:MM'` (`'HH:MM:SS'` is shortened); `''` for no time. */
         modelValue?: string;
+        /** The visible label above the field, which names the input. */
         label?: string;
+        /** Text shown in the empty input. */
         placeholder?: string;
+        /** Marks the field as required. */
         required?: boolean;
+        /** Greys the field out; it cannot be typed into and the list does not open. */
         disabled?: boolean;
         /** The error message. It marks the input invalid and is announced with it. */
         error?: string;
@@ -128,7 +135,10 @@ const props = withDefaults(
     },
 );
 
-const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>();
+const emit = defineEmits<{
+    /** The time as `'HH:MM'`, or `''` when the field is cleared. */
+    (e: 'update:modelValue', value: string): void;
+}>();
 
 const attrs = useAttrs();
 const contract = useUiLabels();

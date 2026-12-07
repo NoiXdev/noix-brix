@@ -25,7 +25,7 @@
             "type": "number",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The page the list holds, counted from 1; a page past the last one is shown as the last.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "number",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The number of the last page; `0` before anything has loaded reads as page 1 of 1.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "number",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "How many entries the whole list has, across every page.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,7 @@
             "type": "number",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "How many entries one page holds.",
             "kind": "prop",
             "source": "brix"
           },
@@ -89,12 +89,12 @@
           {
             "name": "update:page",
             "payload": "page: number",
-            "description": ""
+            "description": "The page a reader asked for; or, when there are entries, the inputs agree and the held page is out of range, the nearest page there is (never on mount)."
           },
           {
             "name": "update:perPage",
             "payload": "choice: PerPageChoice",
-            "description": "The list resets to page 1 itself; the pager never also emits `update:page`."
+            "description": "The page size a reader chose. The list resets to page 1 itself; the pager never also emits `update:page`."
           }
         ],
         "slots": [
@@ -136,7 +136,7 @@
             "type": "number",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The page the list holds, counted from 1; a page past the last one is shown as the last.",
             "kind": "prop",
             "source": "brix"
           },
@@ -145,7 +145,7 @@
             "type": "number",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The number of the last page; `0` before anything has loaded reads as page 1 of 1.",
             "kind": "prop",
             "source": "brix"
           },
@@ -154,7 +154,7 @@
             "type": "number",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "How many entries the whole list has, across every page.",
             "kind": "prop",
             "source": "brix"
           },
@@ -163,7 +163,7 @@
             "type": "number",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "How many entries one page holds.",
             "kind": "prop",
             "source": "brix"
           },
@@ -199,7 +199,7 @@
             "type": "(page: number) => void",
             "required": false,
             "default": null,
-            "description": "The page a reader asked for, or the clamped page when the inputs left it apart.",
+            "description": "The page a reader asked for; or, when there are entries, the inputs agree and the held page is out of range, the nearest page there is (never on mount).",
             "kind": "callback",
             "source": "brix"
           },
@@ -208,7 +208,7 @@
             "type": "(choice: PerPageChoice) => void",
             "required": false,
             "default": null,
-            "description": "The list resets to page 1 itself; the pager never also calls `onPageChange`.",
+            "description": "The page size a reader chose. The list resets to page 1 itself; the pager never also calls `onPageChange`.",
             "kind": "callback",
             "source": "brix"
           },

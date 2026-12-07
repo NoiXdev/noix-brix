@@ -1,3 +1,4 @@
+/** Bar and stacked column charts drawn in the theme's colour roles. */
 export { default as BarChart } from './BarChart.vue';
 export { default as StackedBarChart } from './StackedBarChart.vue';
 // The five categorical series roles leave through this door too. A consumer drawing a legend

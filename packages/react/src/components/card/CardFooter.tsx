@@ -3,6 +3,7 @@ import { cn } from '../../lib/cn';
 
 export type CardFooterProps = ComponentProps<'div'>;
 
+/** A tinted strip along the bottom of a card, for actions or totals. */
 export function CardFooter({ className, children, ...rest }: CardFooterProps) {
     return (
         <div

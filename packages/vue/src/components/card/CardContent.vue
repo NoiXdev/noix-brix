@@ -2,6 +2,12 @@
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 
+/**
+ * The main body of a card.
+ *
+ * @slot default - - The card's content.
+ */
+
 const props = defineProps<{
     class?: HTMLAttributes['class'];
 }>();

@@ -45,33 +45,47 @@ import {
  *
  * **It owns no submission.** No request, no optimistic row, no error state: `submit` is an
  * instruction and `busy` is the consumer's answer (ADR 0017).
+ *
+ * @slot header - - A strip above the editor, inside the box.
+ * @slot hint - - Beside the level choice in the footer, before the send button.
  */
 const props = defineProps<{
     /** The body as HTML. */
     modelValue: string;
+    /** The levels a comment can be posted at; a choice is drawn when there are two or more. */
     levels?: readonly CommentLevel[];
     /** The chosen level's key. Controlled; without it the composer names the narrowest. */
     level?: string;
     /**
      * The level of the comment being answered. `undefined` is a new comment, so nothing
-     * constrains the choice; a key that is not in `levels` is an **unknown** parent, and then
+     * constrains the choice; a key that is not in `levels` is an unknown parent, and then
      * only the narrowest level stays enabled.
      */
     parentLevel?: string;
     /** The consumer's own in-flight flag. Falling true to false releases the re-entry latch. */
     busy?: boolean;
+    /** Disables the level choice and the send button. */
     disabled?: boolean;
     /** Characters of the HTML string, as the server measures it. With it, a counter is drawn. */
     limit?: number;
+    /** The send button's text; the contract's `commentsSend` when not given. */
     sendLabel?: string;
+    /** The send button's text while `busy`; the contract's `commentsSending` when not given. */
     sendingLabel?: string;
+    /** The level choice's accessible name; the contract's `commentsLevelName` when not given. */
     levelName?: string;
     class?: string;
 }>();
 
 const emit = defineEmits<{
+    /** The body as HTML, on every edit. */
     (e: 'update:modelValue', html: string): void;
+    /** The level the writer chose, by key. */
     (e: 'update:level', key: string): void;
+    /**
+     * The writer pressed send: the body and the level that applies. Sent once until the body
+     * changes or `busy` falls back to false.
+     */
     (e: 'submit', payload: { body: string; level: string | undefined }): void;
 }>();
 

@@ -7,6 +7,12 @@ import { cn } from '../../lib/cn';
 import SelectScrollDownButton from './SelectScrollDownButton.vue';
 import SelectScrollUpButton from './SelectScrollUpButton.vue';
 
+/**
+ * The list a trigger opens, portalled to the body. `position` is `item-aligned` (the default: the
+ * list opens over the trigger with the chosen option on it) or `popper` (it opens under it and
+ * takes the trigger's width).
+ */
+
 defineOptions({
     inheritAttrs: false,
 });
@@ -21,6 +27,7 @@ const props = withDefaults(
 const emits = defineEmits<SelectContentEmits>();
 
 defineSlots<{
+    /** The options, groups, labels and separators the list holds. */
     default?: () => unknown;
     /** Replaces the arrow on the scroll-up button. Defaults to the package's own chevron. */
     'scroll-up-icon'?: () => unknown;

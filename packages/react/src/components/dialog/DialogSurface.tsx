@@ -20,6 +20,7 @@ export type DialogSurfaceProps = Omit<ContentProps, 'asChild' | 'forceMount'> & 
     open?: boolean;
     /** Whether the surface starts open while it keeps its own state. */
     defaultOpen?: boolean;
+    /** Every request to open or close, with the state asked for: a dismissal asks for `false`. */
     onOpenChange?: (open: boolean) => void;
     /**
      * Keeps the dialog open on Escape and on a click outside, for content a slip must not lose.
@@ -31,25 +32,28 @@ export type DialogSurfaceProps = Omit<ContentProps, 'asChild' | 'forceMount'> & 
      * A surface whose children render a title of their own needs none.
      */
     label?: string;
+    // Kept for the Vue surface's contract; the engine here has no id to clear (ADR 0023).
+
     /**
-     * Says whether anything in this surface describes it. Kept for the Vue surface's contract;
-     * the engine here links a drawn description by itself and generates no id when there is
-     * none, so `false` has nothing to clear (ADR 0023). A caller's own `aria-describedby` is
-     * kept whatever this says.
+     * Says whether anything in this surface describes it. A drawn description is linked by
+     * itself and no id is made when there is none, so `false` changes nothing here. A caller's
+     * own `aria-describedby` is kept whatever this says.
      */
     described?: boolean;
     /**
      * The panel's width, as a named step of `DIALOG_SIZES`. Width only: the panel's maximum
-     * height is fixed and there is no height prop. The default is the width the dialog has
-     * always had. A caller's own `className` still wins over the step. A top or bottom edge is
+     * height is fixed and there is no height prop. The default is `lg`.
+     * A caller's own `className` still wins over the step. A top or bottom edge is
      * full width and ignores it, with a development warning; cap such a sheet with
      * `className="max-w-md"` instead.
      */
     size?: DialogSize;
+    // The edges and their rules are in `dialogEdges.ts`.
+
     /**
      * Draws the panel from an edge instead of the middle. Absent is the centred dialog, which
-     * is not the same as `'end'`: see `dialogEdges.ts`. The size step governs a side panel
-     * (`start`, `end`) and is ignored by a top or bottom one.
+     * is not the same as `'end'`. The size step governs a side panel (`start`, `end`) and is
+     * ignored by a top or bottom one.
      */
     edge?: DialogEdge;
 };

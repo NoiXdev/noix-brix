@@ -18,11 +18,18 @@ import TableRow from './TableRow.vue';
  * region holds its updates until it clears, so what the specification calls for is one
  * announcement when loading ends, not a two-step narration. That is reasoned from the ARIA
  * specification and has NOT been verified with a screen reader.
+ *
+ * @slot default - - The message shown when there are no rows; replaced while `loading`.
  */
 const props = withDefaults(
     defineProps<{
         class?: HTMLAttributes['class'];
+        /** The number of columns the table draws, which the row spans. */
         colspan?: number;
+        /**
+         * The rows are on their way: the row says so with the contract's `tableLoading` in place
+         * of the message.
+         */
         loading?: boolean;
         /**
          * Overrides the contract's `tableLoading` for one call site, and only while `loading`.

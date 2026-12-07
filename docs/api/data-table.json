@@ -25,7 +25,7 @@
             "type": "DataTableColumn[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Every column of the table; an `alwaysVisible` one is not offered.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "string[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The keys of the columns currently shown. Owned by the caller.",
             "kind": "prop",
             "source": "brix"
           }
@@ -44,12 +44,12 @@
           {
             "name": "reset",
             "payload": "",
-            "description": ""
+            "description": "Called with nothing when the reset button is pressed."
           },
           {
             "name": "update:visibleKeys",
             "payload": "keys: string[]",
-            "description": ""
+            "description": "Called with the new keys, in column-definition order, after a toggle or a show-all."
           }
         ],
         "slots": [
@@ -75,7 +75,7 @@
         "name": "DataTable",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A table that sorts, hides and shows columns, activates rows, picks rows, opens a panel under a row, folds rows under group headers, and pins a trailing actions cell against the right edge while wide columns scroll. It composes the `table` primitives, `Checkbox` and the parts published beside it (ADR 0022: `SortableHead`, `ExpandCaret`, `ColumnMenu`, `TableLoadingRow`, `TableProgressRow`, `nextSort`, `isRowActivationTarget`, the selection arithmetic and the pinned-cell strings), keeps nothing private beneath them, and draws nothing they already draw: the empty and the first-load state are `TableEmpty`, and `aria-busy` is the `Table`'s own.",
+        "description": "A table that sorts, hides and shows columns, activates rows, picks rows, opens a panel under a row, folds rows under group headers, and pins a trailing actions cell against the right edge while wide columns scroll. It composes the `table` primitives, `Checkbox` and the parts published beside it (`SortableHead`, `ExpandCaret`, `ColumnMenu`, `TableLoadingRow`, `TableProgressRow`, `nextSort`, `isRowActivationTarget`, the selection arithmetic and the pinned-cell strings), keeps nothing private beneath them, and draws nothing they already draw: the empty and the first-load state are `TableEmpty`, and `aria-busy` is the `Table`'s own.",
         "domTarget": null,
         "props": [
           {
@@ -83,7 +83,7 @@
             "type": "DataTableColumn[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Every column the table knows, in order: its key, label, alignment and whether it sorts.",
             "kind": "prop",
             "source": "brix"
           },
@@ -92,7 +92,7 @@
             "type": "T[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The rows of the current page, in the order they are drawn.",
             "kind": "prop",
             "source": "brix"
           },
@@ -101,7 +101,7 @@
             "type": "(row: T) => string | number",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Gives each row its stable key, used for expansion, selection and the panel ids.",
             "kind": "prop",
             "source": "brix"
           },
@@ -110,7 +110,7 @@
             "type": "string[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The keys of the columns that are shown. Owned by the caller; the column menu asks for a change.",
             "kind": "prop",
             "source": "brix"
           },
@@ -119,7 +119,7 @@
             "type": "TableSort",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The sort in force: a column and a direction, or `null` for none. Owned by the caller.",
             "kind": "prop",
             "source": "brix"
           },
@@ -128,7 +128,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "The caller is fetching: a spinner on the first load, a progress bar over rows already shown.",
             "kind": "prop",
             "source": "brix"
           },
@@ -225,54 +225,54 @@
           {
             "name": "update:visibleKeys",
             "payload": "keys: string[]",
-            "description": ""
+            "description": "Asked for with the new keys, after a toggle, a show-all or a reset in the column menu."
           },
           {
             "name": "update:sort",
             "payload": "sort: TableSort",
-            "description": ""
+            "description": "Asked for with the next sort, after a press on a head or a pick in a head's menu."
           },
           {
             "name": "rowActivate",
             "payload": "row: T",
-            "description": ""
+            "description": "A press on a row's data cells, with that row; only when `rowActivatable` is set."
           },
           {
             "name": "update:expandedKeys",
             "payload": "keys: (string | number)[]",
-            "description": ""
+            "description": "Asked for with the new keys, after a caret or Escape opens or closes a row's panel."
           },
           {
             "name": "update:collapsedGroups",
             "payload": "keys: (string | number)[]",
-            "description": ""
+            "description": "Asked for with the new keys, after a group header is folded or unfolded."
           },
           {
             "name": "update:selectedKeys",
             "payload": "keys: (string | number)[]",
-            "description": ""
+            "description": "Asked for with the new keys, after a row's box or the header box is pressed."
           }
         ],
         "slots": [
           {
             "name": "actions",
             "props": "{ row: T }",
-            "description": ""
+            "description": "The trailing per-row actions cell. Given, the column is drawn; the column menu never lists it."
           },
           {
             "name": "toolbar",
             "props": "{ columnMenu: FunctionalComponent }",
-            "description": ""
+            "description": "The caller's toolbar row (its filters etc.), given the table's column menu to place in it. Not given, the menu is drawn alone, right-aligned."
           },
           {
             "name": "expanded",
             "props": "{ row: T }",
-            "description": ""
+            "description": "A full-width panel under its row. Given, it turns the whole feature on, including the leading caret column."
           },
           {
             "name": "group",
             "props": "{ groupKey: string | number; rows: T[]; collapsed: boolean }",
-            "description": "The header row of one group. A LINK, A FIELD OR A LABEL IN HERE KEEPS ITS OWN CLICK; A BUTTON DOES NOT. The whole header toggles the group, and `onGroupClick` excludes `a, input, select, textarea, label` from that — deliberately not `button`, because the group's own caret is a button with no click of its own and folds the group by bubbling into this handler. So a consumer's action button placed here fires its own handler AND folds the group. Put such an action in the row's `actions` cell, or in a link, or accept the fold."
+            "description": "The header row of one group, given its key, its rows and whether it is folded. A press on it folds or unfolds the group; a link, a field or a label inside keeps its own click, but a button also folds the group, so put such an action in the row's `actions` cell."
           },
           {
             "name": "expand-icon",
@@ -293,6 +293,11 @@
             "name": "search-icon",
             "props": "",
             "description": "The column menu's search glyph."
+          },
+          {
+            "name": "cell:<key>",
+            "props": "{ row: T }",
+            "description": "The body of the cell in the column with that key. A key without one draws an empty cell."
           }
         ],
         "exposed": []
@@ -309,7 +314,7 @@
             "type": "boolean",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Whether the group or panel the caret controls is open; the chevron turns down when it is.",
             "kind": "prop",
             "source": "brix"
           }
@@ -337,7 +342,7 @@
             "type": "DataTableColumn",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The column this head names: its label, and whether and how it sorts.",
             "kind": "prop",
             "source": "brix"
           },
@@ -346,7 +351,7 @@
             "type": "TableSort",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The table's whole sort; the head shows its own part of it.",
             "kind": "prop",
             "source": "brix"
           }
@@ -356,12 +361,12 @@
           {
             "name": "cycle",
             "payload": "key: string",
-            "description": ""
+            "description": "\"Advance this column\": carries the column's own `key`, never its `sortKey`."
           },
           {
             "name": "choose",
             "payload": "sort: TableSort",
-            "description": ""
+            "description": "The exact sort a menu entry picked, or `null` for \"clear sort\"."
           }
         ],
         "slots": [],
@@ -371,7 +376,7 @@
         "name": "TableLoadingRow",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "The first load of a table that has no rows yet: the table primitive's own loading state, in place of the empty text, so an empty result never flashes before the data arrives. The primitive draws the spinner and says what the contract says; `label` overrides that wording for one table, and left out it is the contract's (`tableLoading`).",
         "domTarget": null,
         "props": [
           {
@@ -379,7 +384,7 @@
             "type": "number",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The number of columns the table draws, which the row spans.",
             "kind": "prop",
             "source": "brix"
           },
@@ -388,7 +393,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The spinner's wording; the contract's `tableLoading` when not given.",
             "kind": "prop",
             "source": "brix"
           }
@@ -402,7 +407,7 @@
         "name": "TableProgressRow",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "A reload of a table that already shows rows: the stale rows stay (the caller dims them) and a 2px bar runs right under the header. Belongs in the table header, after the header row.",
         "domTarget": null,
         "props": [
           {
@@ -410,7 +415,7 @@
             "type": "number",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The number of columns the table draws, which the row spans.",
             "kind": "prop",
             "source": "brix"
           },
@@ -419,7 +424,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The progress bar's accessible name.",
             "kind": "prop",
             "source": "brix"
           }
@@ -512,7 +517,7 @@
             "type": "boolean",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Keeps the panel shut however the open state is driven, and disables the trigger.",
             "kind": "prop",
             "source": "brix"
           },
@@ -620,7 +625,7 @@
             "type": "DataTableColumn[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Every column of the table; an `alwaysVisible` one is not offered.",
             "kind": "prop",
             "source": "brix"
           },
@@ -629,7 +634,7 @@
             "type": "string[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The keys of the columns currently shown. Owned by the caller.",
             "kind": "prop",
             "source": "brix"
           },
@@ -679,7 +684,7 @@
         "name": "DataTable",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "A table that sorts, hides and shows columns, activates rows, picks rows, opens a panel under a row, folds rows under group headers, and pins a trailing actions cell against the right edge while wide columns scroll. It composes the `table` primitives, `Checkbox` and the parts published beside it (ADR 0022: `SortableHead`, `ExpandCaret`, `ColumnMenu`, `TableLoadingRow`, `TableProgressRow`, `nextSort`, `isRowActivationTarget`, the selection arithmetic and the pinned-cell strings), keeps nothing private beneath them, and draws nothing they already draw: the empty and the first-load state are `TableEmpty`, and `aria-busy` is the `Table`'s own.",
+        "description": "A table that sorts, hides and shows columns, activates rows, picks rows, opens a panel under a row, folds rows under group headers, and pins a trailing actions cell against the right edge while wide columns scroll. It composes the `table` primitives, `Checkbox` and the parts published beside it (`SortableHead`, `ExpandCaret`, `ColumnMenu`, `TableLoadingRow`, `TableProgressRow`, `nextSort`, `isRowActivationTarget`, the selection arithmetic and the pinned-cell strings), keeps nothing private beneath them, and draws nothing they already draw: the empty and the first-load state are `TableEmpty`, and `aria-busy` is the `Table`'s own.",
         "domTarget": null,
         "props": [
           {
@@ -687,7 +692,7 @@
             "type": "DataTableColumn[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Every column the table knows, in order: its key, label, alignment and whether it sorts.",
             "kind": "prop",
             "source": "brix"
           },
@@ -696,7 +701,7 @@
             "type": "T[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The rows of the current page, in the order they are drawn.",
             "kind": "prop",
             "source": "brix"
           },
@@ -705,7 +710,7 @@
             "type": "(row: T) => string | number",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Gives each row its stable key, used for expansion, selection and the panel ids.",
             "kind": "prop",
             "source": "brix"
           },
@@ -714,7 +719,7 @@
             "type": "string[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The keys of the columns that are shown. Owned by the caller; the column menu asks for a change.",
             "kind": "prop",
             "source": "brix"
           },
@@ -732,7 +737,7 @@
             "type": "TableSort",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The sort in force: a column and a direction, or `null` for none. Owned by the caller.",
             "kind": "prop",
             "source": "brix"
           },
@@ -750,7 +755,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "The caller is fetching: a spinner on the first load, a progress bar over rows already shown.",
             "kind": "prop",
             "source": "brix"
           },
@@ -786,7 +791,7 @@
             "type": "(row: T) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "A press on a row's data cells, with that row; only when `rowActivatable` is set.",
             "kind": "callback",
             "source": "brix"
           },
@@ -804,7 +809,7 @@
             "type": "(keys: (string | number)[]) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Asked for with the new keys, after a caret or Escape opens or closes a row's panel.",
             "kind": "callback",
             "source": "brix"
           },
@@ -840,7 +845,7 @@
             "type": "(keys: (string | number)[]) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Asked for with the new keys, after a group header is folded or unfolded.",
             "kind": "callback",
             "source": "brix"
           },
@@ -858,7 +863,7 @@
             "type": "(keys: (string | number)[]) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Asked for with the new keys, after a row's box or the header box is pressed.",
             "kind": "callback",
             "source": "brix"
           },
@@ -912,7 +917,7 @@
             "type": "(state: { groupKey: string | number; rows: T[]; collapsed: boolean }) => ReactNode",
             "required": false,
             "default": null,
-            "description": "The header row of one group. A LINK, A FIELD OR A LABEL IN HERE KEEPS ITS OWN CLICK; A BUTTON DOES NOT. The whole header toggles the group, and `onGroupClick` excludes `a, input, select, textarea, label` from that — deliberately not `button`, because the group's own caret is a button with no click of its own and folds the group by bubbling into this handler. So a consumer's action button placed here fires its own handler AND folds the group. Put such an action in the row's `actions` cell, or in a link, or accept the fold.",
+            "description": "The header row of one group, given its key, its rows and whether it is folded. A press on it folds or unfolds the group; a link, a field or a label inside keeps its own click, but a button also folds the group, so put such an action in the row's `actions` cell.",
             "kind": "render",
             "source": "brix"
           },
@@ -970,7 +975,7 @@
             "type": "boolean",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Whether the group or panel the caret controls is open; the chevron turns down when it is.",
             "kind": "prop",
             "source": "brix"
           },
@@ -993,7 +998,7 @@
         "name": "SortableHead",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "One column head. A plain column is a label; a sortable one is a button that fills the whole cell (full width, the row's height and the cell's own padding), so the entire head is the sort target and not just the text; a column with `sortChoices` opens a menu instead.",
         "domTarget": null,
         "props": [
           {
@@ -1001,7 +1006,7 @@
             "type": "DataTableColumn",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The column this head names: its label, and whether and how it sorts.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1010,7 +1015,7 @@
             "type": "TableSort",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The table's whole sort; the head shows its own part of it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1042,7 +1047,7 @@
         "name": "TableLoadingRow",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "The first load of a table that has no rows yet: the table primitive's own loading state, in place of the empty text, so an empty result never flashes before the data arrives. The primitive draws the spinner and says what the contract says; `label` overrides that wording for one table, and left out it is the contract's (`tableLoading`).",
         "domTarget": null,
         "props": [
           {
@@ -1050,7 +1055,7 @@
             "type": "number",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The number of columns the table draws, which the row spans.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1059,7 +1064,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The spinner's wording; the contract's `tableLoading` when not given.",
             "kind": "prop",
             "source": "brix"
           }
@@ -1073,7 +1078,7 @@
         "name": "TableProgressRow",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "A reload of a table that already shows rows: the stale rows stay (the caller dims them) and a 2px bar runs right under the header. Belongs in the table header, after the header row.",
         "domTarget": null,
         "props": [
           {
@@ -1081,7 +1086,7 @@
             "type": "number",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The number of columns the table draws, which the row spans.",
             "kind": "prop",
             "source": "brix"
           },
@@ -1090,7 +1095,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The progress bar's accessible name.",
             "kind": "prop",
             "source": "brix"
           }

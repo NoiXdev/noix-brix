@@ -3,7 +3,7 @@
   "family": "label",
   "title": "Label",
   "group": "Controls",
-  "summary": "",
+  "summary": "The text that names a form control.",
   "playground": {
     "vue": "/label",
     "react": "/label"
@@ -17,7 +17,7 @@
         "name": "Label",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "The text that names a form control, drawn as a `<label>`.",
         "domTarget": null,
         "props": [
           {
@@ -54,7 +54,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The label's text."
           }
         ],
         "exposed": []
@@ -71,7 +71,7 @@
         "name": "Label",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "The text that names a form control, drawn as a `<label>`.",
         "domTarget": null,
         "props": [
           {

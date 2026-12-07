@@ -3,7 +3,11 @@ import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 
 export type InputProps = Omit<ComponentPropsWithRef<'input'>, 'size' | 'value' | 'defaultValue'> & {
+    /**
+     * The field's text. Give it and the caller owns it; leave it out and the field keeps its own.
+     */
     value?: string | number;
+    /** The text the field starts with while it keeps its own. */
     defaultValue?: string | number;
     /** Called with the field's text after every change, beside a consumer's own `onChange`. */
     onValueChange?: (value: string) => void;
@@ -15,6 +19,7 @@ export type InputProps = Omit<ComponentPropsWithRef<'input'>, 'size' | 'value' |
     size?: 'default' | 'lg';
 };
 
+/** A single-line text field. */
 export function Input({
     value,
     defaultValue,

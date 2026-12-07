@@ -12,7 +12,8 @@ import { useDateField } from './useDateField';
  * A single date field: type `DD.MM.YYYY` (the dots go in by themselves where they can only go,
  * see `maskDateTyping`; short forms are normalised when the field is left) or pick from the
  * calendar. A drop-in for `<input type="date">`: the model is the ISO date ('YYYY-MM-DD'),
- * `''` when empty, and id / name / data-testid / aria-* / required land on the inner text input.
+ * `''` when empty, and `id`, `name`, `data-testid`, `aria-*` and `required` land on the inner text
+ * input.
  *
  * A typed date that does not parse, or lies outside `min`/`max`, keeps its text, shows the
  * field's own error and leaves the model as it was.
@@ -28,16 +29,23 @@ defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
     defineProps<{
+        /** The date as ISO `'YYYY-MM-DD'`, or `''` for none. */
         modelValue: string;
+        /** The earliest date that can be typed or picked, as ISO; no limit when empty. */
         min?: string;
+        /** The latest date that can be typed or picked, as ISO; no limit when empty. */
         max?: string;
+        /** Greys the field out; it cannot be typed into and the calendar does not open. */
         disabled?: boolean;
         class?: HTMLAttributes['class'];
     }>(),
     { min: '', max: '', disabled: false, class: undefined },
 );
 
-const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>();
+const emit = defineEmits<{
+    /** The committed date as ISO `'YYYY-MM-DD'`, or `''` when the field is cleared. */
+    (e: 'update:modelValue', value: string): void;
+}>();
 
 const labels = useUiLabels();
 

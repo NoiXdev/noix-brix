@@ -90,9 +90,15 @@ import {
  */
 const props = withDefaults(
     defineProps<{
+        /**
+         * The page the list holds, counted from 1; a page past the last one is shown as the last.
+         */
         currentPage: number;
+        /** The number of the last page; `0` before anything has loaded reads as page 1 of 1. */
         lastPage: number;
+        /** How many entries the whole list has, across every page. */
         total: number;
+        /** How many entries one page holds. */
         perPage: number;
         /** Replaces the position text; receives the shown page and the clamped last page. */
         pageLabel?: (current: number, last: number) => string;
@@ -105,8 +111,15 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
+    /**
+     * The page a reader asked for; or, when there are entries, the inputs agree and the held
+     * page is out of range, the nearest page there is (never on mount).
+     */
     (e: 'update:page', page: number): void;
-    /** The list resets to page 1 itself; the pager never also emits `update:page`. */
+    /**
+     * The page size a reader chose. The list resets to page 1 itself; the pager never also emits
+     * `update:page`.
+     */
     (e: 'update:perPage', choice: PerPageChoice): void;
 }>();
 

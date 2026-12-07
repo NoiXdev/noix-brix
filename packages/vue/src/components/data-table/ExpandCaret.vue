@@ -20,7 +20,10 @@ import { ChevronRightIcon } from '../icon';
  * The glyph is the `icon` slot (ADR 0013). The turn belongs to the wrapper around it and not
  * to the chevron, so a glyph of the caller's turns with the state too.
  */
-defineProps<{ expanded: boolean }>();
+defineProps<{
+    /** Whether the group or panel the caret controls is open; the chevron turns down when it is. */
+    expanded: boolean;
+}>();
 
 defineSlots<{
     /** The glyph. Defaults to a chevron pointing right, which turns down when open. */

@@ -25,7 +25,7 @@
             "type": "string | number | null",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The chosen option's value, or `null` for none.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "SearchSelectOption[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The options to choose from, each a `value` and a `label`, optionally disabled.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The trigger's id, so a `<label for>` can name it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,7 @@
             "type": "string",
             "required": false,
             "default": "'Select…'",
-            "description": "",
+            "description": "The trigger's text while nothing is chosen; `Select…` when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -79,7 +79,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Greys the trigger out; the list does not open.",
             "kind": "prop",
             "source": "brix"
           },
@@ -88,7 +88,7 @@
             "type": "boolean",
             "required": false,
             "default": "true",
-            "description": "",
+            "description": "Draws a clear button beside the trigger while a value is chosen; on by default.",
             "kind": "prop",
             "source": "brix"
           },
@@ -97,7 +97,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Shows a loading line in place of the list while the caller fetches options.",
             "kind": "prop",
             "source": "brix"
           },
@@ -106,7 +106,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Offers a quick-create row for a typed term that matches no option exactly.",
             "kind": "prop",
             "source": "brix"
           },
@@ -125,17 +125,17 @@
           {
             "name": "update:modelValue",
             "payload": "value: string | number | null",
-            "description": ""
+            "description": "The chosen option's value, or `null` when the select is cleared."
           },
           {
             "name": "search",
             "payload": "term: string",
-            "description": ""
+            "description": "The text typed, debounced by a quarter of a second. Only emitted when `serverFilter` is set."
           },
           {
             "name": "create",
             "payload": "term: string",
-            "description": ""
+            "description": "The term typed in the quick-create row's offer, trimmed, when that row is chosen."
           }
         ],
         "slots": [
@@ -186,7 +186,7 @@
             "type": "string | number | null",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The value the select starts on while it keeps its own.",
             "kind": "prop",
             "source": "brix"
           },
@@ -195,7 +195,7 @@
             "type": "(value: string | number | null) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The chosen option's value, or `null` when the select is cleared.",
             "kind": "callback",
             "source": "brix"
           },
@@ -222,7 +222,7 @@
             "type": "SearchSelectOption[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The options to choose from, each a `value` and a `label`, optionally disabled.",
             "kind": "prop",
             "source": "brix"
           },
@@ -231,7 +231,7 @@
             "type": "string",
             "required": false,
             "default": "'Select…'",
-            "description": "",
+            "description": "The trigger's text while nothing is chosen; `Select…` when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -258,7 +258,7 @@
             "type": "boolean",
             "required": false,
             "default": "true",
-            "description": "",
+            "description": "Draws a clear button beside the trigger while a value is chosen; on by default.",
             "kind": "prop",
             "source": "brix"
           },
@@ -267,7 +267,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Shows a loading line in place of the list while the caller fetches options.",
             "kind": "prop",
             "source": "brix"
           },
@@ -276,7 +276,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Offers a quick-create row for a typed term that matches no option exactly.",
             "kind": "prop",
             "source": "brix"
           },

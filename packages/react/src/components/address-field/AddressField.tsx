@@ -42,6 +42,7 @@ export type AddressFieldProps = Omit<ComponentProps<'div'>, 'children' | 'defaul
     onValueChange?: (value: PostalAddress | null) => void;
     /** The address as the consumer rendered it, one line per line of text. It wins while given. */
     summary?: string | null;
+    /** Disables the edit button; a dialog that is open when this turns on closes without saving. */
     disabled?: boolean;
     /** The refusal of the address as a whole. */
     error?: string;
@@ -51,7 +52,9 @@ export type AddressFieldProps = Omit<ComponentProps<'div'>, 'children' | 'defaul
     label?: string;
     /** Overrides the contract's wording member by member; the rest keep the contract's. */
     labels?: Partial<AddressFieldLabels>;
-    /** The glyph on the edit button, in place of the package's pen (ADR 0013). */
+    // A node prop in place of a slot, ADR 0013.
+
+    /** The glyph on the edit button, in place of the package's pen. */
     editIcon?: ReactNode;
 };
 

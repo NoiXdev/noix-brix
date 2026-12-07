@@ -2,6 +2,13 @@
 import type { SelectRootEmits, SelectRootProps } from 'reka-ui';
 import { SelectRoot, useForwardPropsEmits } from 'reka-ui';
 
+/**
+ * The root of a select: it holds the chosen value and the open state, and renders no element of
+ * its own. Compose a `SelectTrigger` and a `SelectContent` inside it.
+ *
+ * @slot default - - The trigger and the list, with the chosen value and whether the list is open.
+ */
+
 const props = defineProps<SelectRootProps>();
 const emits = defineEmits<SelectRootEmits>();
 

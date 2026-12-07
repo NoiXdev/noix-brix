@@ -2,6 +2,12 @@
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 
+/**
+ * One data cell of a row.
+ *
+ * @slot default - - The cell's content.
+ */
+
 const props = defineProps<{
     class?: HTMLAttributes['class'];
 }>();

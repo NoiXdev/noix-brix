@@ -12,10 +12,14 @@ import { useHoldMenuTrigger } from './menuReturn';
  * it `menuItemHintClass`, so it follows the row's highlighted ink). Emits `select` when
  * chosen, which also closes the menu. `disabled` fades it and takes it out of the focus path.
  * A dialog the row's action opens returns the focus to the menu's trigger when it closes, since
- * the row has gone with the menu by then (`menuReturn.ts`); the checkbox and radio rows do the same.
+ * the row has gone with the menu by then; the checkbox and radio rows do the same.
+ *
+ * The focus return is `menuReturn.ts`.
  *
  * The layout (label and hint at either end, no wrapping) is a default: a `class` that says
  * `justify-start whitespace-normal` replaces it.
+ *
+ * @slot default - - The row's label and, if wanted, a hint.
  */
 defineOptions({ inheritAttrs: false });
 

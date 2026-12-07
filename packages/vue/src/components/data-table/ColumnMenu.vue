@@ -46,12 +46,16 @@ import type { DataTableColumn } from './types';
  * `search-icon` in the panel.
  */
 const props = defineProps<{
+    /** Every column of the table; an `alwaysVisible` one is not offered. */
     columns: DataTableColumn[];
+    /** The keys of the columns currently shown. Owned by the caller. */
     visibleKeys: string[];
 }>();
 
 const emit = defineEmits<{
+    /** Called with the new keys, in column-definition order, after a toggle or a show-all. */
     (e: 'update:visibleKeys', keys: string[]): void;
+    /** Called with nothing when the reset button is pressed. */
     (e: 'reset'): void;
 }>();
 

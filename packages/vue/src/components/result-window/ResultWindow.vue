@@ -60,23 +60,36 @@ import { splitMatches, type ResultRow, type ResultSection } from './results';
  */
 const props = withDefaults(
     defineProps<{
+        /** Whether the window is open. */
         open: boolean;
+        /** The sections to draw, in order. A section with no rows draws nothing. */
         sections: ResultSection[];
+        /** The text in the field. */
         query: string;
         /** While true, Enter is held: it must not open a row from the previous answer. */
         pending?: boolean;
+        /**
+         * The last answer failed: the window shows its failure state, and a held Enter opens
+         * nothing.
+         */
         failed?: boolean;
     }>(),
     { pending: false, failed: false },
 );
 
 const emit = defineEmits<{
+    /** Escape, a press outside and a chosen row all ask for `false` here. */
     (e: 'update:open', open: boolean): void;
+    /** Called with the field's text after every change. */
     (e: 'update:query', query: string): void;
+    /** A row was chosen, by Enter or by a press: emitted with what it opens. */
     (e: 'select', opens: string): void;
 }>();
 
-defineSlots<{ magnifier?: () => unknown }>();
+defineSlots<{
+    /** Replaces the drawn magnifier glyph in front of the field. */
+    magnifier?: () => unknown;
+}>();
 
 const labels = useUiLabels();
 const uid = useId();

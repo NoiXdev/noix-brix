@@ -3,7 +3,7 @@
   "family": "input",
   "title": "Input",
   "group": "Controls",
-  "summary": "",
+  "summary": "A single-line text field.",
   "playground": {
     "vue": "/input",
     "react": "/input"
@@ -17,7 +17,7 @@
         "name": "Input",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "A single-line text field.",
         "domTarget": null,
         "props": [
           {
@@ -25,7 +25,7 @@
             "type": "string | number",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The text the field starts with when no `v-model` is bound.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "string | number",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The field's text.",
             "kind": "prop",
             "source": "brix"
           },
@@ -53,7 +53,7 @@
           {
             "name": "update:modelValue",
             "payload": "payload: string | number",
-            "description": ""
+            "description": "Called with the field's text after every change."
           }
         ],
         "slots": [],
@@ -71,7 +71,7 @@
         "name": "Input",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "A single-line text field.",
         "domTarget": null,
         "props": [
           {
@@ -79,7 +79,7 @@
             "type": "string | number",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The field's text. Give it and the caller owns it; leave it out and the field keeps its own.",
             "kind": "prop",
             "source": "brix"
           },
@@ -88,7 +88,7 @@
             "type": "string | number",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The text the field starts with while it keeps its own.",
             "kind": "prop",
             "source": "brix"
           },

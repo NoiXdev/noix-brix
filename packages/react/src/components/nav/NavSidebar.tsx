@@ -9,7 +9,9 @@ import { NAV_COLLAPSED, NAV_NAVIGATE } from './navRegistry';
 import type { NavNavigate } from './navRegistry';
 
 export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
-    /** The rail. The consumer owns it (ADR 0017). */
+    // ADR 0017.
+
+    /** Whether the column is folded to its narrow rail. The consumer owns it. */
     collapsed?: boolean;
     /** Asked for through the `toggle` `top` is handed; nothing inside the column toggles the rail. */
     onCollapsedChange?: (collapsed: boolean) => void;

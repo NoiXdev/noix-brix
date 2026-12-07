@@ -3,6 +3,7 @@ import { cn } from '../../lib/cn';
 
 export type CardDescriptionProps = ComponentProps<'div'>;
 
+/** A line of muted text under a card's title. */
 export function CardDescription({ className, children, ...rest }: CardDescriptionProps) {
     return (
         <div

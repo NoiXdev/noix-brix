@@ -9,11 +9,13 @@ export type TabsProps = Omit<
     ComponentPropsWithRef<'div'>,
     'defaultValue' | 'onChange' | 'children' | 'role' | 'dir'
 > & {
+    /** The tabs, in order: each a `value`, a `label`, and optionally a count or a short tag. */
     items: TabItem[];
     /** The active tab. Give it and the caller owns it; leave it out and the bar keeps its own. */
     value?: string;
     /** The tab the bar starts on while it keeps its own value. Defaults to the first item. */
     defaultValue?: string;
+    /** Called with the `value` of the tab a person chose. */
     onValueChange?: (value: string) => void;
     /**
      * The tab list's accessible name. Required: a page with two of them must not

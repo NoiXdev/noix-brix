@@ -6,6 +6,7 @@ export type LabelProps = ComponentPropsWithRef<'label'> & {
     as?: ElementType;
 };
 
+/** The text that names a form control, drawn as a `<label>`. */
 export function Label({ as: Tag = 'label', onMouseDown, className, ...rest }: LabelProps) {
     // The one behaviour the Vue twin's primitive adds: a double click on a label would select its
     // text, so the press is cancelled from the second click on, unless the consumer's own handler

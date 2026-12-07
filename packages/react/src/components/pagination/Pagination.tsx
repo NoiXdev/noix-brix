@@ -22,9 +22,13 @@ import {
 } from '../menu';
 
 export type PaginationProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+    /** The page the list holds, counted from 1; a page past the last one is shown as the last. */
     currentPage: number;
+    /** The number of the last page; `0` before anything has loaded reads as page 1 of 1. */
     lastPage: number;
+    /** How many entries the whole list has, across every page. */
     total: number;
+    /** How many entries one page holds. */
     perPage: number;
     /** Replaces the position text; receives the shown page and the clamped last page. */
     pageLabel?: (current: number, last: number) => string;
@@ -32,9 +36,15 @@ export type PaginationProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
     pageSizeSwitch?: boolean;
     /** True while the list shows all entries (up to the cap): the switch reads "All". */
     showAll?: boolean;
-    /** The page a reader asked for, or the clamped page when the inputs left it apart. */
+    /**
+     * The page a reader asked for; or, when there are entries, the inputs agree and the held
+     * page is out of range, the nearest page there is (never on mount).
+     */
     onPageChange?: (page: number) => void;
-    /** The list resets to page 1 itself; the pager never also calls `onPageChange`. */
+    /**
+     * The page size a reader chose. The list resets to page 1 itself; the pager never also calls
+     * `onPageChange`.
+     */
     onPerPageChange?: (choice: PerPageChoice) => void;
     /** The glyph on the size button. Defaults to the package's own chevron. */
     triggerIcon?: ReactNode;

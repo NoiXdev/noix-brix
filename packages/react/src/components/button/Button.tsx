@@ -4,7 +4,14 @@ import { Slot } from '../../lib/Slot';
 import { buttonVariants, type ButtonVariants } from './index';
 
 type ButtonOwnProps = {
+    /**
+     * How the button is drawn: `default`, `outline`, `secondary`, `ghost`, `destructive`, `link` or
+     * `brand`.
+     */
     variant?: ButtonVariants['variant'];
+    /**
+     * The button's height and padding; the `icon` sizes make a square button for a single glyph.
+     */
     size?: ButtonVariants['size'];
     /** Draw the single child element as the button instead of rendering an element of its own. */
     asChild?: boolean;
@@ -12,11 +19,13 @@ type ButtonOwnProps = {
 
 /** The props of the element named by `as`, a native `button` unless told otherwise. */
 export type ButtonProps<T extends ElementType = 'button'> = ButtonOwnProps & {
+    /** The element to render in place of a native `button`, such as `a`. */
     as?: T;
 } & Omit<ComponentPropsWithRef<T>, keyof ButtonOwnProps | 'as'>;
 
 // `variant` and `size` are left undefined on purpose: their defaults live in the `cva`
 // `defaultVariants`, so a button that never asked for either writes neither data attribute.
+/** A button for an action, in one of several variants and sizes. */
 export function Button<T extends ElementType = 'button'>({
     variant,
     size,

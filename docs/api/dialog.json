@@ -25,7 +25,7 @@
             "type": "boolean",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Whether the dialog is open.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The heading, and the dialog's accessible name.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Read out by a screen reader and not drawn.",
             "kind": "prop",
             "source": "brix"
           },
@@ -79,7 +79,7 @@
             "type": "DialogSize",
             "required": false,
             "default": null,
-            "description": "The panel's width, a named step of `DIALOG_SIZES`; the surface owns it. Left out, the dialog is the width it has always been. Width only: there is no height prop.\n\n| step   | class                      | width                          | | ------ | -------------------------- | ------------------------------ | | `sm`   | `max-w-sm`                 | 384px                          | | `md`   | `max-w-md`                 | 448px                          | | `lg`   | `max-w-2xl` (the default)  | 672px                          | | `xl`   | `max-w-5xl`                | 1024px                         | | `full` | `max-w-[calc(100vw-2rem)]` | the viewport less a 16px gutter |\n\nThe names are this package's, not Tailwind's: `sm` and `md` match Tailwind's own, but `lg` is `2xl` and `xl` is `5xl`, so do not read a step as the Tailwind class of the same name. The panel is also `w-[95vw]`, so the drawn width is the smaller of the two bounds.",
+            "description": "The panel's width, a named step of `DIALOG_SIZES`; the surface owns it. Left out, it is `lg`. Width only: there is no height prop.\n\n`sm` is at most 384px wide, `md` 448px, `lg` 672px and `xl` 1024px; `full` is at most the viewport less a 16px gutter. Below its step's limit the panel takes 95% of the viewport's width.\n\nThe names are this package's, not Tailwind's: `sm` and `md` match Tailwind's own, but `lg` is `2xl` and `xl` is `5xl`, so do not read a step as the Tailwind class of the same name.",
             "kind": "prop",
             "source": "brix"
           },
@@ -88,7 +88,7 @@
             "type": "DialogEdge",
             "required": false,
             "default": null,
-            "description": "Draws the panel from an edge instead of the middle: a slide-over is `'end'`, the trailing edge. Forwarded to the surface, which owns the geometry; absent is the centred dialog, and that is not the same as `'end'`. A size step governs a side panel and a top or bottom one ignores it. See `dialogEdges.ts`.",
+            "description": "Draws the panel from an edge instead of the middle: a slide-over is `'end'`, the trailing edge. Forwarded to the surface, which owns the geometry; absent is the centred dialog, and that is not the same as `'end'`. A size step governs a side panel and a top or bottom one ignores it.",
             "kind": "prop",
             "source": "brix"
           }
@@ -98,44 +98,44 @@
           {
             "name": "update:open",
             "payload": "value: boolean",
-            "description": ""
+            "description": "Every request to open or close, with the state asked for: a dismissal asks for `false`."
           },
           {
             "name": "closeAutoFocus",
             "payload": "event: Event",
-            "description": "reka's own, forwarded: it fires as the content goes away and reka is about to hand the focus back: to the element that held the focus as the dialog opened (a plain button that opened it gets it back), or, when that element has left the document, to the trigger of the menu whose row opened it. A caller that wants it elsewhere calls preventDefault() here and focuses its own element; no fallback is tried then."
+            "description": "Fires as the content goes away and the dialog is about to hand the focus back: to the element that held the focus as the dialog opened (a plain button that opened it gets it back), or, when that element has left the document, to the trigger of the menu whose row opened it. A caller that wants it elsewhere calls preventDefault() here and focuses its own element; no fallback is tried then."
           },
           {
             "name": "openAutoFocus",
             "payload": "event: Event",
-            "description": "reka's own, forwarded: it fires once the content has mounted and reka is about to focus its first focusable element — the close X. A caller that wants the focus elsewhere (a destructive dialog putting it on the way out) calls preventDefault() here and focuses its own element."
+            "description": "Fires once the content has mounted and the dialog is about to focus its first focusable element — the close X. A caller that wants the focus elsewhere (a destructive dialog putting it on the way out) calls preventDefault() here and focuses its own element."
           }
         ],
         "slots": [
           {
             "name": "title",
             "props": "",
-            "description": ""
+            "description": "The heading, in place of the `title` text: a node that holds more, such as a glyph beside the words."
           },
           {
             "name": "close-icon",
             "props": "",
-            "description": ""
+            "description": "The close button's glyph, in place of the package's cross."
           },
           {
             "name": "description",
             "props": "",
-            "description": ""
+            "description": "Read out by a screen reader and not drawn, in place of the `description` text."
           },
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The body, which scrolls when it is taller than the panel."
           },
           {
             "name": "footer",
             "props": "",
-            "description": ""
+            "description": "The row under the body, set off by a rule. Not drawn when it is not given."
           }
         ],
         "exposed": []
@@ -152,7 +152,7 @@
             "type": "boolean",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Whether the dialog is open.",
             "kind": "prop",
             "source": "brix"
           },
@@ -188,7 +188,7 @@
             "type": "DialogSize",
             "required": false,
             "default": null,
-            "description": "The panel's width, as a named step of `DIALOG_SIZES`. Width only: the panel's maximum height is fixed and there is no height prop. The default is the width the dialog has always had. A caller's own `class` still wins over the step. A top or bottom edge is full width and ignores it, with a development warning; cap such a sheet with `class=\"max-w-md\"` instead.",
+            "description": "The panel's width, as a named step of `DIALOG_SIZES`. Width only: the panel's maximum height is fixed and there is no height prop. The default is `lg`. A caller's own `class` still wins over the step. A top or bottom edge is full width and ignores it, with a development warning; cap such a sheet with `class=\"max-w-md\"` instead.",
             "kind": "prop",
             "source": "brix"
           },
@@ -197,7 +197,7 @@
             "type": "DialogEdge",
             "required": false,
             "default": null,
-            "description": "Draws the panel from an edge instead of the middle. Absent is the centred dialog, which is not the same as `'end'`: see `dialogEdges.ts`. The size step governs a side panel (`start`, `end`) and is ignored by a top or bottom one.",
+            "description": "Draws the panel from an edge instead of the middle. Absent is the centred dialog, which is not the same as `'end'`. The size step governs a side panel (`start`, `end`) and is ignored by a top or bottom one.",
             "kind": "prop",
             "source": "brix"
           }
@@ -207,24 +207,24 @@
           {
             "name": "update:open",
             "payload": "value: boolean",
-            "description": ""
+            "description": "Every request to open or close, with the state asked for: a dismissal asks for `false`."
           },
           {
             "name": "closeAutoFocus",
             "payload": "event: Event",
-            "description": "reka's own, forwarded: it fires as the content goes away and reka is about to hand the focus back: to the element that held the focus as the dialog opened (a plain button that opened it gets it back), or, when that element has left the document, to the trigger of the menu whose row opened it. A caller that wants it elsewhere calls preventDefault() here and focuses its own element; no fallback is tried then."
+            "description": "Fires as the content goes away and the dialog is about to hand the focus back: to the element that held the focus as the dialog opened (a plain button that opened it gets it back), or, when that element has left the document, to the trigger of the menu whose row opened it. A caller that wants it elsewhere calls preventDefault() here and focuses its own element; no fallback is tried then."
           },
           {
             "name": "openAutoFocus",
             "payload": "event: Event",
-            "description": "reka's own, forwarded: it fires once the content has mounted and reka is about to focus its first focusable element. A caller that wants the focus elsewhere (a destructive dialog putting it on the way out) calls preventDefault() here and focuses its own element."
+            "description": "Fires once the content has mounted and the dialog is about to focus its first focusable element. A caller that wants the focus elsewhere (a destructive dialog putting it on the way out) calls preventDefault() here and focuses its own element."
           }
         ],
         "slots": [
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "Everything the panel draws: the surface brings no header, body or close button."
           }
         ],
         "exposed": []
@@ -321,7 +321,7 @@
             "type": "DialogSize",
             "required": false,
             "default": null,
-            "description": "The panel's width, as a named step of `DIALOG_SIZES`. Width only: the panel's maximum height is fixed and there is no height prop. The default is the width the dialog has always had. A caller's own `className` still wins over the step. A top or bottom edge is full width and ignores it, with a development warning; cap such a sheet with `className=\"max-w-md\"` instead.",
+            "description": "The panel's width, as a named step of `DIALOG_SIZES`. Width only: the panel's maximum height is fixed and there is no height prop. The default is `lg`. A caller's own `className` still wins over the step. A top or bottom edge is full width and ignores it, with a development warning; cap such a sheet with `className=\"max-w-md\"` instead.",
             "kind": "prop",
             "source": "brix"
           },
@@ -330,7 +330,7 @@
             "type": "DialogEdge",
             "required": false,
             "default": null,
-            "description": "Draws the panel from an edge instead of the middle. Absent is the centred dialog, which is not the same as `'end'`: see `dialogEdges.ts`. The size step governs a side panel (`start`, `end`) and is ignored by a top or bottom one.",
+            "description": "Draws the panel from an edge instead of the middle. Absent is the centred dialog, which is not the same as `'end'`. The size step governs a side panel (`start`, `end`) and is ignored by a top or bottom one.",
             "kind": "prop",
             "source": "brix"
           },
@@ -357,7 +357,7 @@
             "type": "(open: boolean) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Every request to open or close, with the state asked for: a dismissal asks for `false`.",
             "kind": "callback",
             "source": "brix"
           },
@@ -384,7 +384,7 @@
             "type": "ReactNode",
             "required": false,
             "default": null,
-            "description": "The row under the body, above a rule. Not drawn when it is not given.",
+            "description": "The row under the body, set off by a rule. Not drawn when it is not given.",
             "kind": "render",
             "source": "brix"
           },
@@ -393,7 +393,7 @@
             "type": "ReactNode",
             "required": false,
             "default": null,
-            "description": "The close button's glyph, in place of the package's cross (ADR 0013).",
+            "description": "The close button's glyph, in place of the package's cross.",
             "kind": "render",
             "source": "brix"
           },
@@ -514,7 +514,7 @@
             "type": "(open: boolean) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Every request to open or close, with the state asked for: a dismissal asks for `false`.",
             "kind": "callback",
             "source": "brix"
           },
@@ -541,7 +541,7 @@
             "type": "boolean",
             "required": false,
             "default": null,
-            "description": "Says whether anything in this surface describes it. Kept for the Vue surface's contract; the engine here links a drawn description by itself and generates no id when there is none, so `false` has nothing to clear (ADR 0023). A caller's own `aria-describedby` is kept whatever this says.",
+            "description": "Says whether anything in this surface describes it. A drawn description is linked by itself and no id is made when there is none, so `false` changes nothing here. A caller's own `aria-describedby` is kept whatever this says.",
             "kind": "prop",
             "source": "brix"
           },
@@ -550,7 +550,7 @@
             "type": "DialogSize",
             "required": false,
             "default": null,
-            "description": "The panel's width, as a named step of `DIALOG_SIZES`. Width only: the panel's maximum height is fixed and there is no height prop. The default is the width the dialog has always had. A caller's own `className` still wins over the step. A top or bottom edge is full width and ignores it, with a development warning; cap such a sheet with `className=\"max-w-md\"` instead.",
+            "description": "The panel's width, as a named step of `DIALOG_SIZES`. Width only: the panel's maximum height is fixed and there is no height prop. The default is `lg`. A caller's own `className` still wins over the step. A top or bottom edge is full width and ignores it, with a development warning; cap such a sheet with `className=\"max-w-md\"` instead.",
             "kind": "prop",
             "source": "brix"
           },
@@ -559,7 +559,7 @@
             "type": "DialogEdge",
             "required": false,
             "default": null,
-            "description": "Draws the panel from an edge instead of the middle. Absent is the centred dialog, which is not the same as `'end'`: see `dialogEdges.ts`. The size step governs a side panel (`start`, `end`) and is ignored by a top or bottom one.",
+            "description": "Draws the panel from an edge instead of the middle. Absent is the centred dialog, which is not the same as `'end'`. The size step governs a side panel (`start`, `end`) and is ignored by a top or bottom one.",
             "kind": "prop",
             "source": "brix"
           }

@@ -43,7 +43,7 @@
             "type": "AppearanceLayout",
             "required": false,
             "default": "'rows'",
-            "description": "",
+            "description": "`rows` draws every group in place; `popover` puts them in a panel behind one trigger button.",
             "kind": "prop",
             "source": "brix"
           },
@@ -100,7 +100,7 @@
             "type": "AppearanceLayout",
             "required": false,
             "default": "'rows'",
-            "description": "",
+            "description": "`rows` draws every group in place; `popover` puts them in a panel behind one trigger button.",
             "kind": "prop",
             "source": "brix"
           },

@@ -3,7 +3,7 @@
   "family": "menu",
   "title": "Menu",
   "group": "Structure & overlays",
-  "summary": "",
+  "summary": "The parts a dropdown menu is built from: a root, a trigger, a panel and its rows.",
   "playground": {
     "vue": "/menu",
     "react": "/menu"
@@ -363,7 +363,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The rows, groups, separators and sub-menus the panel holds."
           }
         ],
         "exposed": []
@@ -400,7 +400,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "A `MenuLabel` first, then the rows it names."
           }
         ],
         "exposed": []
@@ -409,7 +409,7 @@
         "name": "MenuItem",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "One action row of a menu: a label and, if the caller draws one, a hint at the right (give it `menuItemHintClass`, so it follows the row's highlighted ink). Emits `select` when chosen, which also closes the menu. `disabled` fades it and takes it out of the focus path. A dialog the row's action opens returns the focus to the menu's trigger when it closes, since the row has gone with the menu by then (`menuReturn.ts`); the checkbox and radio rows do the same.",
+        "description": "One action row of a menu: a label and, if the caller draws one, a hint at the right (give it `menuItemHintClass`, so it follows the row's highlighted ink). Emits `select` when chosen, which also closes the menu. `disabled` fades it and takes it out of the focus path. A dialog the row's action opens returns the focus to the menu's trigger when it closes, since the row has gone with the menu by then; the checkbox and radio rows do the same.",
         "domTarget": null,
         "props": [
           {
@@ -461,7 +461,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The row's label and, if wanted, a hint."
           }
         ],
         "exposed": []
@@ -498,7 +498,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The heading's text."
           }
         ],
         "exposed": []
@@ -550,7 +550,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The `MenuRadioItem` rows of the set."
           }
         ],
         "exposed": []
@@ -559,7 +559,7 @@
         "name": "MenuRadioItem",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "One choice of a set, inside a `MenuRadioGroup`: the label, and a tick at the right of the chosen one. The tick is `indicator-icon`, a named slot (ADR 0013) that defaults to the package's own glyph, and the default slot's scope is `{ checked }` — so a row can draw its own label differently when it is the chosen one. `MenuCheckboxItem` is the sibling row, for a choice that stands on its own; it hands over the same state under two names, because the library does.",
+        "description": "One choice of a set, inside a `MenuRadioGroup`: the label, and a tick at the right of the chosen one. The tick is `indicator-icon`, a named slot that defaults to the package's own glyph, and the default slot's scope is `{ checked }` — so a row can draw its own label differently when it is the chosen one. `MenuCheckboxItem` is the sibling row, for a choice that stands on its own; it hands over the same state under two names, because the library does.",
         "domTarget": null,
         "props": [
           {
@@ -695,7 +695,7 @@
           {
             "name": "default",
             "props": "{ open: boolean; }",
-            "description": ""
+            "description": "A `MenuTrigger` and a `MenuContent`, with whether the menu is open."
           }
         ],
         "exposed": []
@@ -769,7 +769,7 @@
           {
             "name": "default",
             "props": "{ open: boolean; }",
-            "description": ""
+            "description": "A `MenuSubTrigger` and a `MenuSubContent`, with whether the sub-panel is open."
           }
         ],
         "exposed": []
@@ -1031,7 +1031,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The rows the sub-panel holds."
           }
         ],
         "exposed": []
@@ -1146,7 +1146,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The trigger's content, or with `as-child` the button that becomes the trigger."
           }
         ],
         "exposed": []
@@ -1454,7 +1454,7 @@
         "name": "MenuItem",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "One action row of a menu: a label and, if the caller draws one, a hint at the right (give it `menuItemHintClass`, so it follows the row's highlighted ink). `onSelect` is called when it is chosen, which also closes the menu unless the handler calls `preventDefault()` on the event. `disabled` fades it and takes it out of the focus path; `textValue` is what typing a letter matches against where the label is not plain text. A dialog the row's action opens returns the focus to the menu's trigger when it closes, since the row has gone with the menu by then (`menuReturn.ts`); the checkbox and radio rows do the same.",
+        "description": "One action row of a menu: a label and, if the caller draws one, a hint at the right (give it `menuItemHintClass`, so it follows the row's highlighted ink). `onSelect` is called when it is chosen, which also closes the menu unless the handler calls `preventDefault()` on the event. `disabled` fades it and takes it out of the focus path; `textValue` is what typing a letter matches against where the label is not plain text. A dialog the row's action opens returns the focus to the menu's trigger when it closes, since the row has gone with the menu by then; the checkbox and radio rows do the same.",
         "domTarget": null,
         "props": [
           {
@@ -1560,7 +1560,7 @@
             "type": "(value: string) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Called with the value of the row that was chosen.",
             "kind": "callback",
             "source": "brix"
           }
@@ -1685,7 +1685,7 @@
             "type": "(open: boolean) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Called with what the user asked for, whether or not the menu is controlled.",
             "kind": "callback",
             "source": "brix"
           },
@@ -1756,7 +1756,7 @@
             "type": "(open: boolean) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Called with what the user asked for, whether or not the sub-menu is controlled.",
             "kind": "callback",
             "source": "brix"
           },

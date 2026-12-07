@@ -43,7 +43,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Disables the edit button; a dialog that is open when this turns on closes without saving.",
             "kind": "prop",
             "source": "brix"
           },
@@ -89,14 +89,14 @@
           {
             "name": "update:modelValue",
             "payload": "value: PostalAddress | null",
-            "description": ""
+            "description": "The one report: the saved address, or `null` when nothing is left in any part."
           }
         ],
         "slots": [
           {
             "name": "edit-icon",
             "props": "",
-            "description": ""
+            "description": "The glyph on the edit button, in place of the package's pen."
           }
         ],
         "exposed": []
@@ -157,7 +157,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Disables the edit button; a dialog that is open when this turns on closes without saving.",
             "kind": "prop",
             "source": "brix"
           },
@@ -202,7 +202,7 @@
             "type": "ReactNode",
             "required": false,
             "default": null,
-            "description": "The glyph on the edit button, in place of the package's pen (ADR 0013).",
+            "description": "The glyph on the edit button, in place of the package's pen.",
             "kind": "render",
             "source": "brix"
           }

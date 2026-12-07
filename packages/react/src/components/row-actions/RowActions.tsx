@@ -20,6 +20,10 @@ import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from 
 import { claimRowMenu, type RowAction } from './rowAction';
 
 export type RowActionsProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+    /**
+     * The row's actions, in order: each a label and a handler, optionally with a hint, danger ink
+     * or disabled. They fill both the kebab menu and the right-click menu.
+     */
     actions: RowAction[];
     /** The kebab's `data-testid`. */
     kebabTestid?: string;

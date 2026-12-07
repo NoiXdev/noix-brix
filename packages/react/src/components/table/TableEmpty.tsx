@@ -4,6 +4,21 @@ import { cn } from '../../lib/cn';
 import { TableCell } from './TableCell';
 import { TableRow } from './TableRow';
 
+export type TableEmptyProps = ComponentProps<'tr'> & {
+    /** The number of columns the table draws, which the row spans. */
+    colspan?: number;
+    /**
+     * The rows are on their way: the row says so with the contract's `tableLoading` in place of
+     * the message.
+     */
+    loading?: boolean;
+    /**
+     * Overrides the contract's `tableLoading` for one call site, and only while `loading`.
+     * Omitted, the contract's sentence is what is shown.
+     */
+    loadingText?: string;
+};
+
 /**
  * The one row a table draws when it has no rows, and the one it draws while the rows are
  * still on their way. Those are two different things to say to a reader — "nothing here" and
@@ -20,16 +35,6 @@ import { TableRow } from './TableRow';
  * `className` lands on the cell; the other attributes land on the row, which is the root
  * element, exactly where the Vue family's fallthrough attributes land.
  */
-export type TableEmptyProps = ComponentProps<'tr'> & {
-    colspan?: number;
-    loading?: boolean;
-    /**
-     * Overrides the contract's `tableLoading` for one call site, and only while `loading`.
-     * Omitted, the contract's sentence is what is shown.
-     */
-    loadingText?: string;
-};
-
 export function TableEmpty({
     className,
     colspan = 1,

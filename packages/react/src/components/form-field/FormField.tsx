@@ -9,8 +9,11 @@ import { Label } from '../label';
 export type FormFieldLabelVariant = 'default' | 'caps';
 
 export type FormFieldProps = Omit<ComponentProps<'div'>, 'id' | 'children'> & {
+    /** The label's text; it names the control. */
     label: string;
+    /** The id handed to the control; generated when not given. It is not put on anything itself. */
     id?: string;
+    /** A validation message under the control, announced with it as an alert. */
     error?: string;
     /**
      * `caps` is `uppercase` through CSS only, so the DOM text and the accessible name stay as
@@ -24,7 +27,7 @@ export type FormFieldProps = Omit<ComponentProps<'div'>, 'id' | 'children'> & {
      * named by `describedBy`; `0` is content.
      */
     note?: ReactNode;
-    /** The control. It MUST set `id` **and** `aria-describedby={describedBy}`. */
+    /** The control. It must set `id` and `aria-describedby={describedBy}`. */
     children: (field: { id: string; describedBy: string | undefined }) => ReactNode;
 };
 

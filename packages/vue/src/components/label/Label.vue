@@ -5,6 +5,12 @@ import { reactiveOmit } from '@vueuse/core';
 import { Label as RekaLabel } from 'reka-ui';
 import { cn } from '../../lib/cn';
 
+/**
+ * The text that names a form control, drawn as a `<label>`.
+ *
+ * @slot default - - The label's text.
+ */
+
 const props = defineProps<LabelProps & { class?: HTMLAttributes['class'] }>();
 
 const delegatedProps = reactiveOmit(props, 'class');

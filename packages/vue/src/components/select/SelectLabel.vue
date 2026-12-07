@@ -4,6 +4,12 @@ import type { HTMLAttributes } from 'vue';
 import { SelectLabel } from 'reka-ui';
 import { cn } from '../../lib/cn';
 
+/**
+ * The name of the `SelectGroup` it sits in.
+ *
+ * @slot default - - The label's text.
+ */
+
 const props = defineProps<SelectLabelProps & { class?: HTMLAttributes['class'] }>();
 </script>
 

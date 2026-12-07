@@ -3,7 +3,7 @@
   "family": "chart",
   "title": "Chart",
   "group": "Data",
-  "summary": "",
+  "summary": "Bar and stacked column charts drawn in the theme's colour roles.",
   "playground": {
     "vue": "/chart",
     "react": null
@@ -17,7 +17,7 @@
         "name": "BarChart",
         "importPath": "@noix-dev/brix-vue/chart",
         "peers": ["chart.js", "vue-chartjs"],
-        "description": "Known limit: with no document the chart draws nothing, only its wrapper. A server-rendered page will therefore log a hydration mismatch when the client adds the canvas. A consumer who minds should wrap the chart in a client-only boundary. Server rendering is not otherwise supported.",
+        "description": "A horizontal bar chart: one bar per label, in a colour role of the theme.",
         "domTarget": null,
         "props": [
           {
@@ -25,7 +25,7 @@
             "type": "string[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The category of each bar, in order.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "number[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The value of each bar, in the order of `labels`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -61,7 +61,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "",
+            "description": "Text appended to a value in the tooltip, such as a unit; nothing when not given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -84,7 +84,7 @@
         "name": "StackedBarChart",
         "importPath": "@noix-dev/brix-vue/chart",
         "peers": ["chart.js", "vue-chartjs"],
-        "description": "Known limit: with no document the chart draws nothing, only its wrapper. A server-rendered page will therefore log a hydration mismatch when the client adds the canvas. A consumer who minds should wrap the chart in a client-only boundary. Server rendering is not otherwise supported.",
+        "description": "A column chart of several series stacked on each other, one column per label, each series in a colour role of the theme.",
         "domTarget": null,
         "props": [
           {
@@ -92,7 +92,7 @@
             "type": "string[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The category of each column, in order.",
             "kind": "prop",
             "source": "brix"
           },
@@ -101,7 +101,7 @@
             "type": "StackDataset[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The series stacked in each column, bottom first: a `label`, one value per column and an optional colour role.",
             "kind": "prop",
             "source": "brix"
           },
@@ -119,7 +119,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "",
+            "description": "Text appended to a value in the tooltip, such as a unit; nothing when not given.",
             "kind": "prop",
             "source": "brix"
           },

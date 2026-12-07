@@ -27,7 +27,9 @@ import type { NavEntry, NavGroupApi } from './navRegistry';
 export type NavGroupProps = Omit<ComponentProps<'div'>, 'children'> & {
     /** The trigger row's label, and the name the group is known by. */
     label: string;
-    /** Whether the group is open in the column. The consumer's (ADR 0017). */
+    // ADR 0017.
+
+    /** Whether the group is open in the column. The consumer owns it. */
     open?: boolean;
     /** Asked for by a press on the trigger in the column; the group never sets `open` itself. */
     onOpenChange?: (open: boolean) => void;
@@ -39,9 +41,10 @@ export type NavGroupProps = Omit<ComponentProps<'div'>, 'children'> & {
 
 /**
  * A navigation level that holds levels: a trigger row and, beneath it, the items and groups it
- * contains. `open` is the consumer's (ADR 0017); the group only asks for a change, through
- * `onOpenChange`, and holds no open state of its own in the column, so there is no
- * `defaultOpen`.
+ * contains. `open` is the consumer's; the group only asks for a change, through `onOpenChange`,
+ * and holds no open state of its own in the column, so there is no `defaultOpen`.
+ *
+ * Who owns `open` is ADR 0017.
  *
  * While shut it names the current page it holds, and is drawn as a current row while it does,
  * as the record draws it. To know that it needs its items mounted even when they are not on

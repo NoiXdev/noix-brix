@@ -3,7 +3,7 @@
   "family": "badge",
   "title": "Badge",
   "group": "Display",
-  "summary": "",
+  "summary": "A small coloured label for a status or a count.",
   "playground": {
     "vue": "/badge",
     "react": "/badge"
@@ -17,7 +17,7 @@
         "name": "Badge",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "A small rounded label for a status or a count, coloured by its tone.",
         "domTarget": null,
         "props": [
           {
@@ -25,7 +25,7 @@
             "type": "BadgeVariants['tone']",
             "required": false,
             "default": "'neutral'",
-            "description": "",
+            "description": "The colour of the badge; `neutral` when not given.",
             "kind": "prop",
             "source": "brix"
           }
@@ -36,7 +36,7 @@
           {
             "name": "default",
             "props": "",
-            "description": ""
+            "description": "The badge's text."
           }
         ],
         "exposed": []
@@ -53,7 +53,7 @@
         "name": "Badge",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "A small rounded label for a status or a count, coloured by its tone.",
         "domTarget": null,
         "props": [
           {
@@ -61,7 +61,7 @@
             "type": "BadgeVariants['tone']",
             "required": false,
             "default": "'neutral'",
-            "description": "",
+            "description": "The colour of the badge; `neutral` when not given.",
             "kind": "prop",
             "source": "brix"
           }

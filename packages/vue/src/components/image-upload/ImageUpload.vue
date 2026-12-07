@@ -105,12 +105,31 @@ export interface ImageUploadLabels {
 
 const props = withDefaults(
     defineProps<{
+        /** The stored picture's thumbnail address, or `null` while there is none yet. */
         previewUrl: string | null;
+        /**
+         * The address of the stored original that "adjust crop" opens the dialog on; `null`
+         * disables that action.
+         */
         recropUrl: string | null;
+        /**
+         * Whether a file is stored: the thumbnail and its actions are drawn in place of the
+         * dropzone.
+         */
         hasFile: boolean;
+        /**
+         * Locks the crop to this width-to-height ratio, such as `1` for a square; free when not
+         * given.
+         */
         aspectRatio?: number;
+        /**
+         * The file types the picker offers, as for `<input type="file" accept>`; images and PDF by
+         * default.
+         */
         accept?: string;
+        /** Blocks picking, adjusting and removing. */
         disabled?: boolean;
+        /** The caller is saving: every action is blocked until it falls back to false. */
         busy?: boolean;
         /** Circular avatar-style preview and dropzone. The crop itself is unaffected: `aspectRatio` still drives it. */
         round?: boolean;
@@ -183,9 +202,19 @@ const roundDropzoneClass =
     'h-20 w-20 shrink-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-full p-2 text-center';
 
 const emit = defineEmits<{
+    /**
+     * A new picture was picked and cropped: the cropped file, the original (a PDF converted to an
+     * image) and, with `variants`, every named crop.
+     */
     (e: 'select', payload: { cropped: File; original: File; crops?: CropResult[] }): void;
+    /**
+     * The stored picture was cropped again: the cropped file and, with `variants`, every named
+     * crop.
+     */
     (e: 'recrop', payload: { cropped: File; crops?: CropResult[] }): void;
+    /** The remove button was pressed. */
     (e: 'remove'): void;
+    /** Converting a PDF failed: the message to show. */
     (e: 'error', message: string): void;
 }>();
 

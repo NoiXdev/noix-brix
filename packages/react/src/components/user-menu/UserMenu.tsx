@@ -14,11 +14,16 @@ export type UserMenuProps = Omit<
     ComponentPropsWithRef<'button'>,
     'children' | 'name' | 'onSelect' | 'type'
 > & {
+    /**
+     * The person's name: it names the trigger, heads the menu and gives the initials without an
+     * image.
+     */
     name: string;
     /** The quiet line under the name: a role, an address, a tenant. */
     secondary?: string;
     /** An image for the identity; initials are drawn from `name` when absent. */
     image?: string;
+    /** The menu's rows, in order: each an `id`, a `label`, and optionally a hint or disabled. */
     items: { id: string; label: string; hint?: string; disabled?: boolean }[];
     /** The row for leaving, drawn apart and in the destructive ink. */
     leave?: { id: string; label: string };

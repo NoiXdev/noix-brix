@@ -29,32 +29,62 @@ import type { AutoFillDialogHandle } from './handle';
  * too, since two presses asked to close twice (probed). A press that reports nothing (confirm with
  * nothing ticked, or while `busy`) opens no window. After the window a press reports again, so the
  * buttons are never dead; anything that has to hold longer is the caller's `busy`.
+ *
+ * @slot default - - Replaces the list and the buttons (an edit view in the same dialog).
+ * @slot header-action - - Beside the hint.
+ * @slot extra - - Between the search and the list, in a multiple dialog.
+ * @slot entry { label: string; value: string } - Beside each ticked entry of a multiple dialog,
+ * outside its label.
  */
 const props = defineProps<{
+    /** Whether the dialog is open. */
     open: boolean;
+    /** The dialog's title. */
     title: string;
+    /** A line of help under the title, read out as the dialog's description. */
     hint?: string;
+    /** The entries to pick from, each a stable `value` and the `label` shown and handed back. */
     entries: { value: string; label: string }[];
+    /**
+     * Ticks several entries and hands them back on confirm; without it a press on an entry picks it
+     * and asks to close.
+     */
     multiple?: boolean;
     /** Labels that are taken already; compared trimmed and case-insensitively. */
     disabledLabels?: string[];
     /** How many more may be ticked; unset is no limit. */
     limitLeft?: number;
+    /**
+     * The caller is saving: Confirm and Cancel are disabled (in a single dialog, the entries too),
+     * and a request to close is refused.
+     */
     busy?: boolean;
     /** The caller's own reason the ticked set cannot be taken over yet (a rating still to give). */
     confirmDisabled?: boolean;
+    /** A message shown under the list, announced as an alert. */
     error?: string | null;
+    /** The search field's placeholder and accessible name. */
     searchPlaceholder: string;
+    /** The text of the Cancel button. */
     cancelLabel: string;
+    /** The text of the confirm button, given the number of ticked entries. */
     confirmLabel: (count: number) => string;
+    /** The tag shown beside an entry that is taken already. */
     alreadyLabel: string;
+    /** Shown in place of the list when no entry matches the search. */
     emptyLabel: string;
     /** The close button's accessible name; unset keeps the Dialog's own default. */
     closeLabel?: string;
 }>();
 const emit = defineEmits<{
+    /**
+     * Every request to open or close: a pick, Cancel, the X, Escape and a press outside ask for
+     * `false`.
+     */
     (e: 'update:open', value: boolean): void;
+    /** A single dialog: the clicked entry's label. Followed by `update:open` with `false`. */
     (e: 'pick', label: string): void;
+    /** A multiple dialog: the ticked labels in the list's order. The caller closes it. */
     (e: 'confirm', labels: string[]): void;
     /** Forwarded from the Dialog: the caller returns the focus to the button it opened from. */
     (e: 'closeAutoFocus', event: Event): void;

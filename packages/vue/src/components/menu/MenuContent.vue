@@ -19,6 +19,8 @@ import { menuPanelClass } from './menuClasses';
  * It is one of the menu family's parts (`MenuRoot`, `MenuTrigger`, `MenuGroup`, `MenuLabel`,
  * `MenuRadioGroup`, the rows, and `MenuSub` with its own trigger and panel are the others),
  * exported from the package barrel.
+ *
+ * @slot default - - The rows, groups, separators and sub-menus the panel holds.
  */
 defineOptions({ inheritAttrs: false });
 

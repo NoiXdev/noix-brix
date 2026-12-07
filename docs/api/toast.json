@@ -3,7 +3,7 @@
   "family": "toast",
   "title": "Toast",
   "group": "Structure & overlays",
-  "summary": "",
+  "summary": "A stack of short messages that report an outcome or a running task; by default a plain success closes by itself, and an error or a success with a link stays until closed.",
   "playground": {
     "vue": "/toast",
     "react": "/toast"
@@ -25,7 +25,7 @@
             "type": "number | null",
             "required": false,
             "default": "TOAST_SUCCESS_MS",
-            "description": "",
+            "description": "How long a host-timed success stays, in milliseconds: one that names no duration of its own and carries no link. `null` switches that default off; `undefined` takes `TOAST_SUCCESS_MS`. A toast that names its own duration keeps it either way.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "'edge' | 'inline' | 'none'",
             "required": false,
             "default": "'edge'",
-            "description": "",
+            "description": "Where the bar is drawn: along the lower edge (the default), on a row of its own, or not.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "boolean",
             "required": false,
             "default": "true",
-            "description": "",
+            "description": "Holds every clock while the window has lost focus or the document is hidden.",
             "kind": "prop",
             "source": "brix"
           }
@@ -54,22 +54,22 @@
           {
             "name": "error-icon",
             "props": "",
-            "description": ""
+            "description": "Replaces the `!` in an error's badge."
           },
           {
             "name": "task-icon",
             "props": "",
-            "description": ""
+            "description": "Replaces the turning circle in a task's badge."
           },
           {
             "name": "success-icon",
             "props": "",
-            "description": ""
+            "description": "Replaces the check in a success's badge."
           },
           {
             "name": "close-icon",
             "props": "",
-            "description": ""
+            "description": "Replaces the cross in the close control."
           }
         ],
         "exposed": []

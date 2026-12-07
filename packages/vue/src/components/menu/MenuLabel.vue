@@ -9,6 +9,8 @@ import { DropdownMenuLabel, useForwardProps } from 'reka-ui';
  *
  * This is a thin wrapper over the underlying library's label and exists so the package owns its
  * own surface. It adds no styling and no behaviour; every prop passes through.
+ *
+ * @slot default - - The heading's text.
  */
 const props = defineProps<DropdownMenuLabelProps>();
 

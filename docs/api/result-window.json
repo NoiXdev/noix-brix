@@ -25,7 +25,7 @@
             "type": "boolean",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "Whether the window is open.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "ResultSection[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The sections to draw, in order. A section with no rows draws nothing.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The text in the field.",
             "kind": "prop",
             "source": "brix"
           },
@@ -61,7 +61,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "The last answer failed: the window shows its failure state, and a held Enter opens nothing.",
             "kind": "prop",
             "source": "brix"
           }
@@ -71,24 +71,24 @@
           {
             "name": "update:open",
             "payload": "open: boolean",
-            "description": ""
+            "description": "Escape, a press outside and a chosen row all ask for `false` here."
           },
           {
             "name": "select",
             "payload": "opens: string",
-            "description": ""
+            "description": "A row was chosen, by Enter or by a press: emitted with what it opens."
           },
           {
             "name": "update:query",
             "payload": "query: string",
-            "description": ""
+            "description": "Called with the field's text after every change."
           }
         ],
         "slots": [
           {
             "name": "magnifier",
             "props": "",
-            "description": ""
+            "description": "Replaces the drawn magnifier glyph in front of the field."
           }
         ],
         "exposed": []
@@ -105,7 +105,7 @@
         "name": "ResultWindow",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "The window a product opens to search and jump: a field, grouped rows with the match highlighted, an empty state, a failure state and a keyboard contract, on the published `DialogSurface`. Sections arrive as a prop; a selection leaves through `onSelect`, carrying what the row opens. Nothing here ranks, filters or knows what a record is. Restated from the Vue family (`packages/vue/src/components/result-window/ResultWindow.vue`), whose docblock gives the reasons; what follows is what this one does.",
+        "description": "The window a product opens to search and jump: a field, grouped rows with the match highlighted, an empty state, a failure state and a keyboard contract, on the published `DialogSurface`. Sections arrive as a prop; a selection leaves through `onSelect`, carrying what the row opens. Nothing here ranks, filters or knows what a record is.",
         "domTarget": null,
         "props": [
           {
@@ -185,7 +185,7 @@
             "type": "DialogSize",
             "required": false,
             "default": null,
-            "description": "The panel's width, as a named step of `DIALOG_SIZES`. Width only: the panel's maximum height is fixed and there is no height prop. The default is the width the dialog has always had. A caller's own `className` still wins over the step. A top or bottom edge is full width and ignores it, with a development warning; cap such a sheet with `className=\"max-w-md\"` instead.",
+            "description": "The panel's width, as a named step of `DIALOG_SIZES`. Width only: the panel's maximum height is fixed and there is no height prop. The default is `lg`. A caller's own `className` still wins over the step. A top or bottom edge is full width and ignores it, with a development warning; cap such a sheet with `className=\"max-w-md\"` instead.",
             "kind": "prop",
             "source": "brix"
           },
@@ -194,7 +194,7 @@
             "type": "DialogEdge",
             "required": false,
             "default": null,
-            "description": "Draws the panel from an edge instead of the middle. Absent is the centred dialog, which is not the same as `'end'`: see `dialogEdges.ts`. The size step governs a side panel (`start`, `end`) and is ignored by a top or bottom one.",
+            "description": "Draws the panel from an edge instead of the middle. Absent is the centred dialog, which is not the same as `'end'`. The size step governs a side panel (`start`, `end`) and is ignored by a top or bottom one.",
             "kind": "prop",
             "source": "brix"
           },
@@ -275,7 +275,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "The last answer failed: the window shows its failure state, and a held Enter opens nothing.",
             "kind": "prop",
             "source": "brix"
           },

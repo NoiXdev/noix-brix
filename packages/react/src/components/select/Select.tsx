@@ -28,11 +28,13 @@ export type SelectProps = Omit<
     value?: string;
     /** The value the select starts on while it keeps its own. */
     defaultValue?: string;
+    /** Called with the value of the option a person chose. */
     onValueChange?: (value: string) => void;
     /** Whether the list is open. Give it and the caller owns it. */
     open?: boolean;
     /** Whether the list starts open while the select keeps its own state. */
     defaultOpen?: boolean;
+    /** Called with what the user asked for, whether or not the select is controlled. */
     onOpenChange?: (open: boolean) => void;
     /** The trigger and the list, or a function of the state that returns them. */
     children?: ReactNode | ((state: SelectState) => ReactNode);

@@ -16,13 +16,17 @@ import { useAppearanceRevision } from './appearanceRevision';
 import { readRoleColor } from './chartColor';
 
 /**
+ * A horizontal bar chart: one bar per label, in a colour role of the theme.
+ *
  * Known limit: with no document the chart draws nothing, only its wrapper. A server-rendered page
  * will therefore log a hydration mismatch when the client adds the canvas. A consumer who minds
  * should wrap the chart in a client-only boundary. Server rendering is not otherwise supported.
  */
 const props = withDefaults(
     defineProps<{
+        /** The category of each bar, in order. */
         labels: string[];
+        /** The value of each bar, in the order of `labels`. */
         values: number[];
         /**
          * The colour role the bars take, as the custom property's own name (`--primary`). A
@@ -35,6 +39,7 @@ const props = withDefaults(
          * nothing to blend with on a canvas. Name what the chart sits on.
          */
         ground?: string;
+        /** Text appended to a value in the tooltip, such as a unit; nothing when not given. */
         valueSuffix?: string;
         /**
          * The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the

@@ -3,7 +3,11 @@ import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 
 export type TextareaProps = Omit<ComponentPropsWithRef<'textarea'>, 'value' | 'defaultValue'> & {
+    /**
+     * The field's text. Give it and the caller owns it; leave it out and the field keeps its own.
+     */
     value?: string | number;
+    /** The text the field starts with while it keeps its own. */
     defaultValue?: string | number;
     /** Called with the field's text after every change, beside a consumer's own `onChange`. */
     onValueChange?: (value: string) => void;
@@ -20,6 +24,7 @@ export type TextareaProps = Omit<ComponentPropsWithRef<'textarea'>, 'value' | 'd
  * hook is here so a later rule — padding, or the font size the compact and dense axes give
  * the fields beside it — has something to address.
  */
+/** A multi-line text field that grows with its content. */
 export function Textarea({
     value,
     defaultValue,

@@ -20,12 +20,13 @@ import { NAV_COLLAPSED, NAV_DEPTH, NAV_GROUP, NAV_NAVIGATE } from './navRegistry
 import type { NavNavigate } from './navRegistry';
 
 export type NavItemProps = Omit<AnchorHTMLAttributes<HTMLElement>, 'children'> & {
+    /** Reaches the row's element: the link, or the `div` of a row without `to`. */
     ref?: Ref<HTMLElement>;
     /** The destination. With it the row is a link; without it a non-interactive `div`. */
     to?: string;
     /** The current page: drawn as the current row and announced as `aria-current="page"`. */
     current?: boolean;
-    /** The row's name, where its children are not plain text (see the rail, below). */
+    /** The row's name, where its content is not plain text; required for such a row in a rail. */
     label?: string;
     /** The leading glyph, a node (the Vue `#icon` slot). A row in a rail needs one. */
     icon?: ReactNode;
@@ -36,6 +37,7 @@ export type NavItemProps = Omit<AnchorHTMLAttributes<HTMLElement>, 'children'> &
      * delivers. React-only.
      */
     onNavigate?: NavNavigate;
+    /** The row's text, hidden in a rail. */
     children?: ReactNode;
 };
 

@@ -3,13 +3,18 @@ import type { HTMLAttributes } from 'vue';
 import { useVModel } from '@vueuse/core';
 import { cn } from '../../lib/cn';
 
+/** A multi-line text field that grows with its content. */
+
 const props = defineProps<{
     class?: HTMLAttributes['class'];
+    /** The text the field starts with when no `v-model` is bound. */
     defaultValue?: string | number;
+    /** The field's text. */
     modelValue?: string | number;
 }>();
 
 const emits = defineEmits<{
+    /** Called with the field's text after every change. */
     (e: 'update:modelValue', payload: string | number): void;
 }>();
 

@@ -1,7 +1,10 @@
 import { Fragment, type ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 
-export type KeycapProps = Omit<ComponentProps<'span'>, 'children'> & { keys: string[] };
+export type KeycapProps = Omit<ComponentProps<'span'>, 'children'> & {
+    /** The keys of the shortcut, in order, each drawn as one cap: `['Ctrl', 'K']`. */
+    keys: string[];
+};
 
 /**
  * A keyboard shortcut drawn as keys: `['Ctrl', 'K']` is two caps with a `+` between them.

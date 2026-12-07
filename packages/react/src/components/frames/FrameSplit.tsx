@@ -5,10 +5,12 @@ import { hasContent } from '../../lib/slotContent';
 export type FrameSplitProps = Omit<ComponentProps<'div'>, 'children'> & {
     /** The 55% region. Absent, the form takes the whole frame. */
     brand?: ReactNode;
+    // One child, as the design record's `.fwrap` is one wrapper.
+
     /**
      * The 45% region. Absent, the brand takes the whole frame. The region is a flex row that
-     * centres a single child, as the record's `.fwrap` is one wrapper, so a form with several
-     * root nodes wraps them in one element or they lay out side by side.
+     * centres a single child, so a form with several root nodes wraps them in one element or
+     * they lay out side by side.
      */
     form?: ReactNode;
 };

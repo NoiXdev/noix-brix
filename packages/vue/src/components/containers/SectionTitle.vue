@@ -2,6 +2,12 @@
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 
+/**
+ * The heading of a section.
+ *
+ * @slot default - - The title text.
+ */
+
 const props = defineProps<{
     class?: HTMLAttributes['class'];
 }>();

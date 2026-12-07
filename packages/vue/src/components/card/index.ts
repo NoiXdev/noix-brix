@@ -1,3 +1,4 @@
+/** A surface that groups related content, with a header, content and a footer. */
 import type { VariantProps } from 'class-variance-authority';
 import { cva } from 'class-variance-authority';
 

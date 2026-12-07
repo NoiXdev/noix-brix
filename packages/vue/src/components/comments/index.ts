@@ -1,3 +1,5 @@
+/** Comments and their answers: one message, a thread with a level filter, and a box to write in. */
+
 // The comment family.
 //
 // **Reached from `src/index.ts`, which is one of the two things that make this directory a

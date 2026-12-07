@@ -2,6 +2,12 @@
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 
+/**
+ * The top of a card, holding its title, description and action.
+ *
+ * @slot default - - The title, the description and the action.
+ */
+
 const props = defineProps<{
     class?: HTMLAttributes['class'];
 }>();

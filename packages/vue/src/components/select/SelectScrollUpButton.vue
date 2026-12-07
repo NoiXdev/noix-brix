@@ -6,6 +6,11 @@ import { SelectScrollUpButton, useForwardProps } from 'reka-ui';
 import { cn } from '../../lib/cn';
 import { ChevronUpIcon } from '../icon';
 
+/**
+ * The arrow at the top of a list that has more above. It is drawn only while the list can scroll
+ * up, and is hidden from readers.
+ */
+
 const props = defineProps<SelectScrollUpButtonProps & { class?: HTMLAttributes['class'] }>();
 
 defineSlots<{

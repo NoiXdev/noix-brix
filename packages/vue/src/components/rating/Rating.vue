@@ -26,9 +26,13 @@ import { StarIcon } from '../icon';
  */
 const props = withDefaults(
     defineProps<{
+        /** One to `stars`, or `null` for none given yet. */
         modelValue: number | null;
+        /** How many stars the row has. */
         stars?: number;
+        /** Shows the rating as a static image with no tab stop and no key handler. */
         readonly?: boolean;
+        /** A static name for the group, in place of the computed one. */
         label?: string;
         /**
          * Overrides the group name; a static `label` still wins. By default the editable slider
@@ -47,7 +51,7 @@ const props = withDefaults(
          *
          * It reaches a listener through the root's `aria-valuetext`, which is built from it
          * for the chosen star. The `aria-label` it also puts on each star button is a DOM
-         * hook and nothing more: ARIA 1.2 marks `slider` *Children Presentational: True*, so
+         * hook and nothing more: ARIA 1.2 marks `slider` "Children Presentational: True", so
          * a conforming screen reader prunes those buttons and never reads their names. The
          * pruning is what this component wants — one tab stop, one announced value — and
          * `aria-hidden="true"` on the buttons says so out loud rather than relying on it.
@@ -57,7 +61,10 @@ const props = withDefaults(
     }>(),
     { stars: 10, readonly: false },
 );
-const emits = defineEmits<{ (e: 'update:modelValue', value: number | null): void }>();
+const emits = defineEmits<{
+    /** Called with the new rating, or `null` when it is cleared. */
+    (e: 'update:modelValue', value: number | null): void;
+}>();
 
 defineSlots<{
     /** The star glyph. Replaces the internal star, for a filled and for an empty star alike. */

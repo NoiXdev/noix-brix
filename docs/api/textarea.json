@@ -3,7 +3,7 @@
   "family": "textarea",
   "title": "Textarea",
   "group": "Controls",
-  "summary": "",
+  "summary": "Multi-line text fields, with an optional limit the field shows but does not enforce.",
   "playground": {
     "vue": "/textarea",
     "react": "/textarea"
@@ -25,7 +25,7 @@
             "type": "string | number",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The field's text.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "number | null",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "How many characters the text may have, counted after trimming; `null` for no limit and no counter.",
             "kind": "prop",
             "source": "brix"
           },
@@ -71,7 +71,7 @@
           {
             "name": "update:modelValue",
             "payload": "payload: string | number",
-            "description": ""
+            "description": "Called with the field's text after every change, whole even past the limit."
           }
         ],
         "slots": [],
@@ -81,7 +81,7 @@
         "name": "Textarea",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "",
+        "description": "A multi-line text field that grows with its content.",
         "domTarget": null,
         "props": [
           {
@@ -89,7 +89,7 @@
             "type": "string | number",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The text the field starts with when no `v-model` is bound.",
             "kind": "prop",
             "source": "brix"
           },
@@ -98,7 +98,7 @@
             "type": "string | number",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The field's text.",
             "kind": "prop",
             "source": "brix"
           }
@@ -108,7 +108,7 @@
           {
             "name": "update:modelValue",
             "payload": "payload: string | number",
-            "description": ""
+            "description": "Called with the field's text after every change."
           }
         ],
         "slots": [],
@@ -126,7 +126,7 @@
             "type": "number",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "How many characters the field holds now.",
             "kind": "prop",
             "source": "brix"
           },
@@ -135,7 +135,7 @@
             "type": "number | null",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "How many characters the field may hold; `null` draws nothing.",
             "kind": "prop",
             "source": "brix"
           },
@@ -162,7 +162,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale — deliberately, and not `'en-US'`: this is the family that exists to prove the label contract works, and a consumer who supplies the German catalogue should not get German words beside American digit grouping. A caller who wants a fixed grouping names it here.",
+            "description": "The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale, so the digits follow the reader's language. A caller who wants a fixed grouping names it here.",
             "kind": "prop",
             "source": "brix"
           }
@@ -192,7 +192,7 @@
             "type": "string | number",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The field's text. Give it and the caller owns it; leave it out and the field keeps its own.",
             "kind": "prop",
             "source": "brix"
           },
@@ -201,7 +201,7 @@
             "type": "string | number",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The text the field starts with while it keeps its own.",
             "kind": "prop",
             "source": "brix"
           },
@@ -219,7 +219,7 @@
             "type": "number | null",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "How many characters the text may have, counted after trimming; `null` for no limit and no counter.",
             "kind": "prop",
             "source": "brix"
           },
@@ -268,7 +268,7 @@
             "type": "number",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "How many characters the field holds now.",
             "kind": "prop",
             "source": "brix"
           },
@@ -277,7 +277,7 @@
             "type": "number | null",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "How many characters the field may hold; `null` draws nothing.",
             "kind": "prop",
             "source": "brix"
           },
@@ -304,7 +304,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale — deliberately, and not `'en-US'`: this is the family that exists to prove the label contract works, and a consumer who supplies the German catalogue should not get German words beside American digit grouping. A caller who wants a fixed grouping names it here.",
+            "description": "The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale, so the digits follow the reader's language. A caller who wants a fixed grouping names it here.",
             "kind": "prop",
             "source": "brix"
           },
@@ -327,7 +327,7 @@
         "name": "Textarea",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "",
+        "description": "A multi-line text field that grows with its content.",
         "domTarget": null,
         "props": [
           {
@@ -335,7 +335,7 @@
             "type": "string | number",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The field's text. Give it and the caller owns it; leave it out and the field keeps its own.",
             "kind": "prop",
             "source": "brix"
           },
@@ -344,7 +344,7 @@
             "type": "string | number",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The text the field starts with while it keeps its own.",
             "kind": "prop",
             "source": "brix"
           },

@@ -41,17 +41,21 @@ import type { TabItem } from './tabItem';
  * reka's to do — it gives every instance its own id prefix and points each trigger's
  * aria-controls at its panel. Setting our own ids here broke exactly that, pointing the
  * triggers at elements that did not exist, so none of that is overridden.
+ *
+ * @slot <value> - - The panel of the tab whose `value` this is. A tab with no slot has an empty
+ * panel.
  */
 const props = defineProps<{
+    /** The tabs, in order: each a `value`, a `label`, and optionally a count or a short tag. */
     items: TabItem[];
+    /** The active tab's `value`. */
     modelValue: string;
+    // Not called `ariaLabel`: TypeScript resolves a template's `aria-label` to the HTML attribute
+    // of that name rather than to the prop, so the two silently compete.
+
     /**
      * The tab list's accessible name. Required: a page with two of them must not
      * have two unnamed lists.
-     *
-     * Not called `ariaLabel`: TypeScript resolves a template's `aria-label` to the
-     * HTML attribute of that name rather than to the prop, so the two silently
-     * compete.
      */
     listLabel: string;
     /**
@@ -81,7 +85,10 @@ const props = defineProps<{
     class?: string;
 }>();
 
-defineEmits<{ (e: 'update:modelValue', value: string): void }>();
+defineEmits<{
+    /** Called with the `value` of the tab a person chose. */
+    (e: 'update:modelValue', value: string): void;
+}>();
 
 defineSlots<{ [K: string]: (props: Record<string, never>) => unknown }>();
 

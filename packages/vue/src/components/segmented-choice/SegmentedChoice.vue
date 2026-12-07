@@ -20,17 +20,23 @@ import type { SegmentedOption } from './segmentedOption';
  * enabled option and choose it, wrapping at the ends. Home and End jump to the first and last.
  */
 const props = defineProps<{
+    /** The value of the chosen option. */
     modelValue: string;
+    /** The options, all drawn side by side: each a `value` and a `label`, optionally disabled. */
     options: SegmentedOption[];
     /** Names the group for a screen reader — it has no visible label of its own. */
     groupLabel: string;
+    /** Greys every option out; none can be chosen. */
     disabled?: boolean;
     /** Starts each option's test id (`<prefix>-<value>`) — for two choices on one page that share a value. */
     testidPrefix?: string;
     class?: string;
 }>();
 
-const emit = defineEmits<{ (e: 'update:modelValue', value: string): void }>();
+const emit = defineEmits<{
+    /** Called with the value of the option a person chose. */
+    (e: 'update:modelValue', value: string): void;
+}>();
 
 const buttons = ref<HTMLButtonElement[]>([]);
 

@@ -25,7 +25,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The file types the picker offers, as for `<input type=\"file\" accept>`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "An upload is running: the dropzone takes no new files.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Greys the dropzone out; it takes no files.",
             "kind": "prop",
             "source": "brix"
           },
@@ -89,19 +89,19 @@
           {
             "name": "select",
             "payload": "file: File",
-            "description": ""
+            "description": "Handed on, one file at a time, for every file that fits `maxBytes`."
           }
         ],
         "slots": [
           {
             "name": "icon",
             "props": "",
-            "description": ""
+            "description": "The plus in the dropzone."
           },
           {
             "name": "warning-icon",
             "props": "",
-            "description": ""
+            "description": "The triangle before each refusal message."
           }
         ],
         "exposed": []
@@ -135,7 +135,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The file types the picker offers, as for `<input type=\"file\" accept>`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -153,7 +153,7 @@
             "type": "boolean",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "An upload is running: the dropzone takes no new files.",
             "kind": "prop",
             "source": "brix"
           },
@@ -162,7 +162,7 @@
             "type": "boolean",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Greys the dropzone out; it takes no files.",
             "kind": "prop",
             "source": "brix"
           },

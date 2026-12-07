@@ -77,6 +77,8 @@ import { Label } from '../label';
  *
  * Attributes land on the outer element. The inputs are `Input` and carry the `input` slot; the
  * parts sit in `FormField`, so a page's density settings reach them as they reach every field.
+ *
+ * @slot edit-icon - - The glyph on the edit button, in place of the package's pen.
  */
 defineOptions({ inheritAttrs: true });
 
@@ -99,6 +101,9 @@ const props = withDefaults(
         modelValue?: PostalAddress | null;
         /** The address as the consumer rendered it, one line per line of text. It wins while given. */
         summary?: string | null;
+        /**
+         * Disables the edit button; a dialog that is open when this turns on closes without saving.
+         */
         disabled?: boolean;
         /** The refusal of the address as a whole. */
         error?: string;
@@ -123,6 +128,7 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
+    /** The one report: the saved address, or `null` when nothing is left in any part. */
     (e: 'update:modelValue', value: PostalAddress | null): void;
 }>();
 

@@ -2,6 +2,10 @@ import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 
 export type SectionProps = ComponentProps<'div'> & {
+    /**
+     * A colour accent by name, set as `data-brix-accent`: it draws a bar on the header and rebinds
+     * the theme's brand colours inside the section.
+     */
     accent?: string;
 };
 

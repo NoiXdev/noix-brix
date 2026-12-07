@@ -39,6 +39,9 @@ export type ResultWindowProps = Omit<
     onQueryChange?: (query: string) => void;
     /** While true, Enter is held: it must not open a row from the previous answer. */
     pending?: boolean;
+    /**
+     * The last answer failed: the window shows its failure state, and a held Enter opens nothing.
+     */
     failed?: boolean;
     /** A row was chosen, by Enter or by a press: called with what it opens. */
     onSelect?: (opens: string) => void;
@@ -50,9 +53,10 @@ export type ResultWindowProps = Omit<
  * The window a product opens to search and jump: a field, grouped rows with the match
  * highlighted, an empty state, a failure state and a keyboard contract, on the published
  * `DialogSurface`. Sections arrive as a prop; a selection leaves through `onSelect`, carrying what
- * the row opens. Nothing here ranks, filters or knows what a record is. Restated from the Vue
- * family (`packages/vue/src/components/result-window/ResultWindow.vue`), whose docblock gives the
- * reasons; what follows is what this one does.
+ * the row opens. Nothing here ranks, filters or knows what a record is.
+ *
+ * Restated from the Vue family (`packages/vue/src/components/result-window/ResultWindow.vue`),
+ * whose docblock gives the reasons; what follows is what this one does.
  *
  * - **`open` and `query` are controllable.** Give either and the caller owns it (the Vue
  *   family's `open` and `query` with their `update:` events); leave it out and the window keeps

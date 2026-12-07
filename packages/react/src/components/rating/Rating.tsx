@@ -9,9 +9,13 @@ export type RatingProps = Omit<
 > & {
     /** One to `stars`, or `null` for none given yet. */
     value?: number | null;
+    /** The rating the field starts on while it keeps its own. */
     defaultValue?: number | null;
+    /** Called with the new rating, or `null` when it is cleared. */
     onValueChange?: (value: number | null) => void;
+    /** How many stars the row has. */
     stars?: number;
+    /** Shows the rating as a static image with no tab stop and no key handler. */
     readonly?: boolean;
     /**
      * A static name for the group. A consumer's own `aria-label` still wins over it; it is
@@ -35,7 +39,7 @@ export type RatingProps = Omit<
      *
      * It reaches a listener through the root's `aria-valuetext`, which is built from it
      * for the chosen star. The `aria-label` it also puts on each star button is a DOM
-     * hook and nothing more: ARIA 1.2 marks `slider` *Children Presentational: True*, so
+     * hook and nothing more: ARIA 1.2 marks `slider` "Children Presentational: True", so
      * a conforming screen reader prunes those buttons and never reads their names. The
      * pruning is what this component wants — one tab stop, one announced value — and
      * `aria-hidden="true"` on the buttons says so out loud rather than relying on it.

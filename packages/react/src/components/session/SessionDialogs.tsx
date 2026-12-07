@@ -11,6 +11,10 @@ import { Dialog } from '../dialog';
 import { CircleAlertIcon, TriangleAlertIcon } from '../icon';
 
 export interface SessionDialogsProps {
+    /**
+     * The monitor's phase, which alone opens the dialogs: `warning` the warning, `ended` the
+     * notice, `stopped` and `active` nothing.
+     */
     phase: SessionPhase;
     /** Milliseconds until the client deadline; the warning counts it down. */
     remainingMs: number;
@@ -29,9 +33,11 @@ export interface SessionDialogsProps {
 /**
  * The two dialogs of a session's life, driven by the monitor's phase: a warning while the
  * client deadline is two minutes away, and a notice once the session has ended. State enters by
- * props and leaves by callbacks (ADR 0017): the component owns no timer and no open flag, so the
- * phase is the only thing that can open or close either dialog, and it cannot drift from it.
+ * props and leaves by callbacks: the component owns no timer and no open flag, so the phase is the
+ * only thing that can open or close either dialog, and it cannot drift from it.
  * `useSessionMonitor` is how an application reads the monitor's three values for it.
+ *
+ * The ownership rule is ADR 0017.
  *
  * - `warning` opens the warning: a countdown, a bar that follows it, and two answers, `onStay`
  *   and `onLogout`;

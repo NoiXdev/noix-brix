@@ -43,7 +43,7 @@
             "type": "FilterCheckOption[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The entries to tick, in order: each a key, a label and the values it stands for, optionally with a count and one level of children.",
             "kind": "prop",
             "source": "brix"
           },
@@ -152,24 +152,24 @@
           {
             "name": "update:modelValue",
             "payload": "values: string[]",
-            "description": ""
+            "description": "Called with the whole new selection after every press; `[]` is a valid selection."
           }
         ],
         "slots": [
           {
             "name": "chevron-icon",
             "props": "",
-            "description": ""
+            "description": "The trigger's arrow, in place of the package's chevron."
           },
           {
             "name": "collapse-icon",
             "props": "",
-            "description": ""
+            "description": "An open group's toggle and the open reveal."
           },
           {
             "name": "expand-icon",
             "props": "",
-            "description": ""
+            "description": "A closed group's toggle and the closed reveal."
           }
         ],
         "exposed": []
@@ -212,7 +212,7 @@
             "type": "FilterCheckOption[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The entries to tick, in order: each a key, a label and the values it stands for, optionally with a count and one level of children.",
             "kind": "prop",
             "source": "brix"
           },

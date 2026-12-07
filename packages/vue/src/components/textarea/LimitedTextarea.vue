@@ -14,7 +14,12 @@ import { textLength, textLimitFieldClass, textLimitState } from './textLimit';
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{
+    /** The field's text. */
     modelValue?: string | number;
+    /**
+     * How many characters the text may have, counted after trimming; `null` for no limit and no
+     * counter.
+     */
     limit: number | null;
     /** Overrides the label contract's `textLimitReached`. */
     reachedText?: string;
@@ -25,6 +30,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+    /** Called with the field's text after every change, whole even past the limit. */
     (e: 'update:modelValue', payload: string | number): void;
 }>();
 

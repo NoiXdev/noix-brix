@@ -2,6 +2,12 @@
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 
+/**
+ * One heading cell of the header row.
+ *
+ * @slot default - - The heading's text.
+ */
+
 const props = defineProps<{
     class?: HTMLAttributes['class'];
 }>();

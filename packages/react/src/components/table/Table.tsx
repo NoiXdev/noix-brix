@@ -1,6 +1,17 @@
 import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 
+export type TableProps = ComponentProps<'div'> & {
+    /** Classes for the scrolling wrapper around the table, e.g. a top border. */
+    containerClass?: string;
+    /**
+     * Rows are on their way. Sets `aria-busy` on the table so assistive technology does not
+     * read a half-filled table as the finished one; `TableEmpty`'s own `loading` is what
+     * tells the reader that nothing is missing yet.
+     */
+    loading?: boolean;
+};
+
 /**
  * A table and the box that scrolls it. The box is `overflow-x-auto`, and a scrolling axis
  * makes the other one clip too — so the container clips vertically whether or not anything
@@ -24,17 +35,6 @@ import { cn } from '../../lib/cn';
  * `className` lands on the table; the other attributes land on the container, which is the
  * root element, exactly where the Vue family's fallthrough attributes land.
  */
-export type TableProps = ComponentProps<'div'> & {
-    /** Classes for the scrolling wrapper around the table, e.g. a top border. */
-    containerClass?: string;
-    /**
-     * Rows are on their way. Sets `aria-busy` on the table so assistive technology does not
-     * read a half-filled table as the finished one; `TableEmpty`'s own `loading` is what
-     * tells the reader that nothing is missing yet.
-     */
-    loading?: boolean;
-};
-
 export function Table({ className, containerClass, loading, children, ...rest }: TableProps) {
     return (
         <div

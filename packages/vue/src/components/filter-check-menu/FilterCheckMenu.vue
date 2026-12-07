@@ -63,6 +63,10 @@ import type { FilterCheckOption } from './filterCheckOption';
  * THE SHELL KEEPS ITS OWN STATE ATTRIBUTES: `PopoverPanel` takes `aria-expanded`, `aria-controls`
  * and `data-state` off its trigger before the engine merges it, so a consumer value for one of
  * those three never reaches the trigger, which always says what the panel is doing.
+ *
+ * @slot chevron-icon - - The trigger's arrow, in place of the package's chevron.
+ * @slot expand-icon - - A closed group's toggle and the closed reveal.
+ * @slot collapse-icon - - An open group's toggle and the open reveal.
  */
 defineOptions({ inheritAttrs: false });
 
@@ -75,6 +79,10 @@ const props = withDefaults(
          * selection such as 'Only: On the bench'. Omit for the trigger to show `label`.
          */
         triggerLabel?: string;
+        /**
+         * The entries to tick, in order: each a key, a label and the values it stands for,
+         * optionally with a count and one level of children.
+         */
         options: FilterCheckOption[];
         /** Selected values, flat. May hold values no entry stands for; they are kept as they are. */
         modelValue: string[];
@@ -125,7 +133,10 @@ const props = withDefaults(
 
 // An empty selection is a valid result ("unfiltered" is the caller's contract), so
 // nothing here ever refuses to emit [].
-const emit = defineEmits<{ (e: 'update:modelValue', values: string[]): void }>();
+const emit = defineEmits<{
+    /** Called with the whole new selection after every press; `[]` is a valid selection. */
+    (e: 'update:modelValue', values: string[]): void;
+}>();
 
 const attrs = useAttrs();
 const contract = useUiLabels();

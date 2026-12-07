@@ -2,9 +2,16 @@
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 
+/**
+ * A surface that groups related content, made of a header, content and a footer.
+ *
+ * @slot default - - The card's parts: a header, content and a footer.
+ */
+
 const props = withDefaults(
     defineProps<{
         class?: HTMLAttributes['class'];
+        /** `sm` tightens the card's spacing and pulls its title down to a smaller size. */
         size?: 'default' | 'sm';
     }>(),
     {

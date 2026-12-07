@@ -34,7 +34,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "",
+            "description": "The visible label. It also names the trigger, so two pickers on one form can be told apart.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Marks the field as required.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Greys the field out; the panel does not open.",
             "kind": "prop",
             "source": "brix"
           },
@@ -89,29 +89,29 @@
           {
             "name": "update:modelValue",
             "payload": "value: string",
-            "description": ""
+            "description": "The chosen colour as `'#RRGGBB'`, or `''` when no colour is chosen."
           }
         ],
         "slots": [
           {
             "name": "chevron-icon",
             "props": "",
-            "description": ""
+            "description": "The field's arrow, in place of the package's chevron."
           },
           {
             "name": "collapse-icon",
             "props": "",
-            "description": ""
+            "description": "The custom row's disclosure while it is open."
           },
           {
             "name": "expand-icon",
             "props": "",
-            "description": ""
+            "description": "The custom row's disclosure while it is closed."
           },
           {
             "name": "clear-icon",
             "props": "",
-            "description": ""
+            "description": "The glyph on the \"No colour\" entry, in place of the cross."
           }
         ],
         "exposed": []
@@ -154,7 +154,7 @@
             "type": "(value: string) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The chosen colour as `'#RRGGBB'`, or `''` when no colour is chosen.",
             "kind": "callback",
             "source": "brix"
           },
@@ -163,7 +163,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The visible label. It also names the trigger, so two pickers on one form can be told apart.",
             "kind": "prop",
             "source": "brix"
           },
@@ -172,7 +172,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Marks the field as required.",
             "kind": "prop",
             "source": "brix"
           },
@@ -181,7 +181,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Greys the field out; the panel does not open.",
             "kind": "prop",
             "source": "brix"
           },

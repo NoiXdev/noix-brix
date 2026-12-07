@@ -11,7 +11,9 @@ export type CheckboxProps = Omit<
     // 'indeterminate' is display-only: the box reports `aria-checked="mixed"`, and a press
     // still reports a plain boolean for the caller to interpret.
     value?: boolean | 'indeterminate';
+    /** The state the box starts in while it keeps its own; unticked when not given. */
     defaultValue?: boolean | 'indeterminate';
+    /** A press: the new state, always a plain boolean (a press on a half-ticked box is `true`). */
     onValueChange?: (value: boolean) => void;
     /** The tick drawn when the box is checked. Defaults to the package's own glyph. */
     check?: ReactNode;
@@ -19,6 +21,10 @@ export type CheckboxProps = Omit<
     indeterminate?: ReactNode;
 };
 
+/**
+ * A box a person ticks to turn one option on or off, with an indeterminate state for a partly
+ * chosen group.
+ */
 export function Checkbox({
     value,
     defaultValue,

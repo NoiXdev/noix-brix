@@ -37,7 +37,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The document's text.",
             "kind": "prop",
             "source": "brix"
           },
@@ -64,7 +64,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Shows the document without letting it be edited.",
             "kind": "prop",
             "source": "brix"
           },
@@ -73,7 +73,7 @@
             "type": "Record<string, string>",
             "required": false,
             "default": "undefined",
-            "description": "Attributes for the content element itself — the one the library creates, which no template here can reach. It is how a field names the control: `id`, `aria-label`, `aria-describedby`. Live: a change is applied to the running editor.\n\nIt exists so a consumer wires a field WITHOUT importing the editor library. The same thing is reachable through `extensions` as `EditorView.contentAttributes.of(…)`, and that is how the playground's page used to do it — which made the page import `@codemirror/view` to name a field, an import no consumer of this prop needs.",
+            "description": "Attributes for the content element itself — the one the library creates, which no template here can reach. It is how a field names the control: `id`, `aria-label`, `aria-describedby`. Live: a change is applied to the running editor.\n\nIt lets a consumer wire a field without importing the editor library. The same thing is reachable through `extensions` as `EditorView.contentAttributes.of(…)`.",
             "kind": "prop",
             "source": "brix"
           }
@@ -83,7 +83,7 @@
           {
             "name": "update:modelValue",
             "payload": "value: string",
-            "description": ""
+            "description": "The document changed, by an edit or by a new `modelValue` being applied: its whole text."
           }
         ],
         "slots": [],

@@ -9,6 +9,8 @@ import { DropdownMenuGroup, useForwardProps } from 'reka-ui';
  *
  * This is a thin wrapper over the underlying library's group and exists so the package owns its
  * own surface. It adds no styling and no behaviour; every prop passes through.
+ *
+ * @slot default - - A `MenuLabel` first, then the rows it names.
  */
 const props = defineProps<DropdownMenuGroupProps>();
 

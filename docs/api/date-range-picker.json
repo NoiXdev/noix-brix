@@ -17,7 +17,7 @@
         "name": "DateRangePicker",
         "importPath": "@noix-dev/brix-vue/date-range-picker",
         "peers": ["@internationalized/date"],
-        "description": "A from/to date field for list filters: one text field (`01.10.2026 – 31.10.2026`, `from …`, `until …`) that can be typed into, and a calendar with presets and two months. The models are two ISO dates ('YYYY-MM-DD'), `''` when empty, and either side may be empty on its own. id / name / data-testid / aria-* / required land on the inner text input.",
+        "description": "A from/to date field for list filters: one text field (`01.10.2026 – 31.10.2026`, `from …`, `until …`) that can be typed into, and a calendar with presets and two months. The models are two ISO dates ('YYYY-MM-DD'), `''` when empty, and either side may be empty on its own. `id`, `name`, `data-testid`, `aria-*` and `required` land on the inner text input.",
         "domTarget": null,
         "props": [
           {
@@ -25,7 +25,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The start of the range as ISO `'YYYY-MM-DD'`, or `''` for an open start.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The end of the range as ISO `'YYYY-MM-DD'`, or `''` for an open end.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Greys the field out; it cannot be typed into and the calendar does not open.",
             "kind": "prop",
             "source": "brix"
           }
@@ -53,12 +53,12 @@
           {
             "name": "update:from",
             "payload": "value: string",
-            "description": ""
+            "description": "The committed start, after `update:range`."
           },
           {
             "name": "update:to",
             "payload": "value: string",
-            "description": ""
+            "description": "The committed end, after `update:range` and `update:from`."
           },
           {
             "name": "update:range",

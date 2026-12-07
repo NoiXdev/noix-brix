@@ -6,6 +6,10 @@ import { TextLimitCounter } from './TextLimitCounter';
 import { textLength, textLimitFieldClass, textLimitState } from './textLimit';
 
 export type LimitedTextareaProps = TextareaProps & {
+    /**
+     * How many characters the text may have, counted after trimming; `null` for no limit and no
+     * counter.
+     */
     limit: number | null;
     /** Overrides the label contract's `textLimitReached`. */
     reachedText?: string;

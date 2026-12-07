@@ -54,11 +54,16 @@ import { NAV_COLLAPSED, NAV_DEPTH } from './navRegistry';
  *
  * The title is the `#title` slot when given and otherwise the `title` prop; with neither there
  * is no header element at all.
+ *
+ * @slot title - - The band's title, in place of the `title` text: a node that holds more.
+ * @slot default - - The rows and groups the band holds.
  */
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{
+    /** The band's title, drawn as its uppercase header. */
     title?: string;
+    /** An accent name, put on a `data-brix-accent` attribute for the theme to read. */
     accent?: string;
     class?: HTMLAttributes['class'];
 }>();

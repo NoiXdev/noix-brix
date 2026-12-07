@@ -6,6 +6,11 @@ import { SelectScrollDownButton, useForwardProps } from 'reka-ui';
 import { cn } from '../../lib/cn';
 import { ChevronDownIcon } from '../icon';
 
+/**
+ * The arrow at the bottom of a list that has more below. It is drawn only while the list can
+ * scroll down, and is hidden from readers.
+ */
+
 const props = defineProps<SelectScrollDownButtonProps & { class?: HTMLAttributes['class'] }>();
 
 defineSlots<{

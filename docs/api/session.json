@@ -3,7 +3,7 @@
   "family": "session",
   "title": "Session",
   "group": "Application",
-  "summary": "",
+  "summary": "An idle timer and the dialogs that warn before a session ends and say when it has.",
   "playground": {
     "vue": "/session",
     "react": "/session"
@@ -17,7 +17,7 @@
         "name": "IdleTimer",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A small chip that counts down to the sign-out after inactivity. It takes the time left as a prop and draws it; the monitor that owns the clock is the application's (ADR 0017: state enters by props, leaves by events), so there is no timer, no injection and no event here.",
+        "description": "A small chip that counts down to the sign-out after inactivity. It takes the time left as a prop and draws it; the monitor that owns the clock is the application's (state enters by props, leaves by events), so there is no timer, no injection and no event here.",
         "domTarget": null,
         "props": [
           {
@@ -48,7 +48,7 @@
         "name": "SessionDialogs",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "The two dialogs of a session's life, driven by the monitor's phase: a warning while the client deadline is two minutes away, and a notice once the session has ended. State enters by props and leaves by events (ADR 0017): the component owns no timer and no open flag, so the phase is the only thing that can open or close either dialog, and it cannot drift from it.",
+        "description": "The two dialogs of a session's life, driven by the monitor's phase: a warning while the client deadline is two minutes away, and a notice once the session has ended. State enters by props and leaves by events: the component owns no timer and no open flag, so the phase is the only thing that can open or close either dialog, and it cannot drift from it.",
         "domTarget": null,
         "props": [
           {
@@ -56,7 +56,7 @@
             "type": "SessionPhase",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The monitor's phase, which alone opens the dialogs: `warning` the warning, `ended` the notice, `stopped` and `active` nothing.",
             "kind": "prop",
             "source": "brix"
           },
@@ -121,7 +121,7 @@
         "name": "IdleTimer",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "A small chip that counts down to the sign-out after inactivity. It takes the time left as a prop and draws it; the monitor that owns the clock is the application's (ADR 0017: state enters by props, leaves by events), so there is no timer, no subscription and no callback here. `useSessionMonitor` is how an application reads the monitor's `remainingMs` for it.",
+        "description": "A small chip that counts down to the sign-out after inactivity. It takes the time left as a prop and draws it; the monitor that owns the clock is the application's (state enters by props, leaves by events), so there is no timer, no subscription and no callback here. `useSessionMonitor` is how an application reads the monitor's `remainingMs` for it.",
         "domTarget": null,
         "props": [
           {
@@ -152,7 +152,7 @@
         "name": "SessionDialogs",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "The two dialogs of a session's life, driven by the monitor's phase: a warning while the client deadline is two minutes away, and a notice once the session has ended. State enters by props and leaves by callbacks (ADR 0017): the component owns no timer and no open flag, so the phase is the only thing that can open or close either dialog, and it cannot drift from it. `useSessionMonitor` is how an application reads the monitor's three values for it.",
+        "description": "The two dialogs of a session's life, driven by the monitor's phase: a warning while the client deadline is two minutes away, and a notice once the session has ended. State enters by props and leaves by callbacks: the component owns no timer and no open flag, so the phase is the only thing that can open or close either dialog, and it cannot drift from it. `useSessionMonitor` is how an application reads the monitor's three values for it.",
         "domTarget": null,
         "props": [
           {
@@ -160,7 +160,7 @@
             "type": "SessionPhase",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The monitor's phase, which alone opens the dialogs: `warning` the warning, `ended` the notice, `stopped` and `active` nothing.",
             "kind": "prop",
             "source": "brix"
           },

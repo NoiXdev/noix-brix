@@ -3,7 +3,7 @@
   "family": "frames",
   "title": "Frames",
   "group": "Structure & overlays",
-  "summary": "",
+  "summary": "Page frames that lay out an application's regions: split, sidebar and centred.",
   "playground": {
     "vue": "/frames",
     "react": "/frames"
@@ -25,7 +25,7 @@
             "type": "Width",
             "required": false,
             "default": "'default'",
-            "description": "Which step the column's maximum width takes. Absent, `default` — the record's 560px. `wide` is deliberately past the comfortable reading measure; see the note above.",
+            "description": "Which step the column's maximum width takes. Absent, `default`, which is 560px. `wide` is deliberately past the comfortable reading measure.",
             "kind": "prop",
             "source": "brix"
           }
@@ -102,7 +102,7 @@
           {
             "name": "form",
             "props": "",
-            "description": "The 45% region. Absent, the brand takes the whole frame. The region is a flex row that centres a single child, as the record's `.fwrap` is one wrapper, so a form with several root nodes wraps them in one element or they lay out side by side."
+            "description": "The 45% region. Absent, the brand takes the whole frame. The region is a flex row that centres a single child, so a form with several root nodes wraps them in one element or they lay out side by side."
           }
         ],
         "exposed": []
@@ -127,7 +127,7 @@
             "type": "Width",
             "required": false,
             "default": "'default'",
-            "description": "Which step the column's maximum width takes. Absent, `default` — the record's 560px. `wide` is deliberately past the comfortable reading measure; see the note above.",
+            "description": "Which step the column's maximum width takes. Absent, `default`, which is 560px. `wide` is deliberately past the comfortable reading measure.",
             "kind": "prop",
             "source": "brix"
           },
@@ -234,7 +234,7 @@
             "type": "ReactNode",
             "required": false,
             "default": null,
-            "description": "The 45% region. Absent, the brand takes the whole frame. The region is a flex row that centres a single child, as the record's `.fwrap` is one wrapper, so a form with several root nodes wraps them in one element or they lay out side by side.",
+            "description": "The 45% region. Absent, the brand takes the whole frame. The region is a flex row that centres a single child, so a form with several root nodes wraps them in one element or they lay out side by side.",
             "kind": "render",
             "source": "brix"
           }

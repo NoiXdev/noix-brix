@@ -25,7 +25,7 @@
             "type": "string",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The value of the chosen option.",
             "kind": "prop",
             "source": "brix"
           },
@@ -34,7 +34,7 @@
             "type": "SegmentedOption[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The options, all drawn side by side: each a `value` and a `label`, optionally disabled.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "",
+            "description": "Greys every option out; none can be chosen.",
             "kind": "prop",
             "source": "brix"
           },
@@ -71,7 +71,7 @@
           {
             "name": "update:modelValue",
             "payload": "value: string",
-            "description": ""
+            "description": "Called with the value of the option a person chose."
           }
         ],
         "slots": [],
@@ -97,7 +97,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The value of the chosen option. Give it and the caller owns it; leave it out and the group keeps its own.",
             "kind": "prop",
             "source": "brix"
           },
@@ -106,7 +106,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "The value the group starts on while it keeps its own.",
             "kind": "prop",
             "source": "brix"
           },
@@ -115,7 +115,7 @@
             "type": "(value: string) => void",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Called with the value of the option a person chose.",
             "kind": "callback",
             "source": "brix"
           },
@@ -124,7 +124,7 @@
             "type": "SegmentedOption[]",
             "required": true,
             "default": null,
-            "description": "",
+            "description": "The options, all drawn side by side: each a `value` and a `label`, optionally disabled.",
             "kind": "prop",
             "source": "brix"
           },
@@ -142,7 +142,7 @@
             "type": "boolean",
             "required": false,
             "default": null,
-            "description": "",
+            "description": "Greys every option out; none can be chosen.",
             "kind": "prop",
             "source": "brix"
           },

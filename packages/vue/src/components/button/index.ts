@@ -1,3 +1,4 @@
+/** A button for an action, in one of several variants and sizes. */
 import type { VariantProps } from 'class-variance-authority';
 import { cva } from 'class-variance-authority';
 

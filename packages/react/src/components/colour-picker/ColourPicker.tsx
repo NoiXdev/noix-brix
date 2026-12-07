@@ -23,9 +23,15 @@ export type ColourPickerProps = Omit<
     value?: string;
     /** The colour the field starts on while it keeps its own. */
     defaultValue?: string;
+    /** The chosen colour as `'#RRGGBB'`, or `''` when no colour is chosen. */
     onValueChange?: (value: string) => void;
+    /**
+     * The visible label. It also names the trigger, so two pickers on one form can be told apart.
+     */
     label?: string;
+    /** Marks the field as required. */
     required?: boolean;
+    /** Greys the field out; the panel does not open. */
     disabled?: boolean;
     /** The error message. It marks the field invalid and is announced with it. */
     error?: string;

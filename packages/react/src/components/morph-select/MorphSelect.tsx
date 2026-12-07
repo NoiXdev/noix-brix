@@ -18,8 +18,16 @@ export type MorphSelectProps = Omit<
     value?: Related | null;
     /** The value the field starts on while it keeps its own. */
     defaultValue?: Related | null;
+    /**
+     * The type and the entry chosen, or `null` when a new type is chosen or the entry is cleared.
+     */
     onValueChange?: (value: Related | null) => void;
+    /** The types on offer in the first control, each a `value` and a `label`. */
     types: { value: string; label: string }[];
+    /**
+     * Answers a search for entries of a type: called with the type and the text typed, it resolves
+     * to the matching entries.
+     */
     search: (type: string, q: string) => Promise<Entry[]>;
     /** Placeholder for the type select. Overrides the label contract's `typePlaceholder`. */
     placeholder?: string;

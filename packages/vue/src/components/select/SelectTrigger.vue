@@ -6,9 +6,20 @@ import { SelectIcon, SelectTrigger, useForwardProps } from 'reka-ui';
 import { cn } from '../../lib/cn';
 import { ChevronDownIcon } from '../icon';
 
+/**
+ * The field that opens the list: a button with the `combobox` role, holding a `SelectValue` and an
+ * arrow.
+ */
+
 const props = withDefaults(
     defineProps<
-        SelectTriggerProps & { class?: HTMLAttributes['class']; size?: 'sm' | 'default' }
+        SelectTriggerProps & {
+            class?: HTMLAttributes['class'];
+            /**
+             * The height: `default` is the compact field of a dense screen, `sm` is for a toolbar.
+             */
+            size?: 'sm' | 'default';
+        }
     >(),
     { size: 'default' },
 );

@@ -58,14 +58,22 @@ import { NAV_COLLAPSED } from './navRegistry';
  *
  * `v-bind="$attrs"` comes before `data-slot` so a consumer attribute cannot overwrite the
  * selector anchor.
+ *
+ * @slot top { collapsed: boolean; toggle: () => void } - Above the rows, such as a search field;
+ * handed whether the column is a rail and a `toggle` that asks for the other width.
+ * @slot default { collapsed: boolean } - The column's `NavSection`, `NavGroup` and `NavItem` rows,
+ * handed whether it is a rail. Not drawn when `items` is given.
  */
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{
-    /** The rail. The consumer owns it (ADR 0017). */
+    // ADR 0017.
+
+    /** Whether the column is folded to its narrow rail. The consumer owns it. */
     collapsed?: boolean;
     /** The drawer. Absent means the column is in the page, not over it. */
     drawer?: boolean;
+    /** Whether the drawer is open. The consumer owns it. */
     open?: boolean;
     /** The object door. Absent means the markup door. */
     items?: NavNode[];
@@ -74,7 +82,12 @@ const props = defineProps<{
     class?: HTMLAttributes['class'];
 }>();
 const emit = defineEmits<{
+    /**
+     * Asked for through the `toggle` the `#top` slot is handed; nothing inside the column toggles
+     * the rail.
+     */
     'update:collapsed': [boolean];
+    /** Asked for when the drawer is dismissed (Escape, a press on the scrim). */
     'update:open': [boolean];
 }>();
 

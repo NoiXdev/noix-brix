@@ -9,6 +9,8 @@ import { DropdownMenuTrigger, useForwardProps } from 'reka-ui';
  *
  * This is a thin wrapper over the underlying library's trigger and exists so the package owns
  * its own surface. It adds no styling and no behaviour; every prop passes through.
+ *
+ * @slot default - - The trigger's content, or with `as-child` the button that becomes the trigger.
  */
 const props = defineProps<DropdownMenuTriggerProps>();
 

@@ -25,25 +25,33 @@ export type ComboboxProps = Omit<
 > & {
     /** The chosen option's id, or `null` for none. `null` is a controlled, empty field. */
     value?: number | null;
+    /** The option the field starts on while it keeps its own. */
     defaultValue?: number | null;
+    /** The chosen option's id, or `null` when the field is cleared. */
     onValueChange?: (id: number | null) => void;
     /** The text typed, debounced by a quarter of a second. */
     onSearch?: (term: string) => void;
-    options: Option[];
     /**
-     * A short caption inside the field, also its accessible name when it has no `FormField`.
-     *
-     * Read that second half as a warning, not a condition the component checks: it sets
-     * `aria-label` from this prop whenever it is given, and `aria-label` out-ranks a
-     * `<label for>`. So inside a `FormField` this silently replaces the field's visible
-     * label as the accessible name. Pass it only where there is no other label, or pass
-     * an `aria-label` of your own — that wins over this one.
+     * The options to show for the current search, each an `id` and a `label`; the caller supplies
+     * them.
+     */
+    options: Option[];
+    // The component does not check for a `FormField`: it sets `aria-label` from this prop whenever
+    // it is given, and `aria-label` out-ranks a `<label for>`.
+
+    /**
+     * A short caption inside the field. It is also the field's accessible name whenever it
+     * is given, so inside a `FormField` it replaces the visible label as that name. Pass it
+     * only where there is no other label, or pass an `aria-label` of your own, which wins.
      */
     label?: string;
+    /** Text shown in the empty field. */
     placeholder?: string;
     /** Overrides the label contract's `noMatches` for this field's empty list. */
     emptyText?: string;
+    /** Shows a loading line in the list while the caller fetches options. */
     loading?: boolean;
+    /** Greys the field out and ignores input. */
     disabled?: boolean;
     /**
      * The glyph on the clear button. Anything that draws nothing (`undefined`, `null`, `false`,

@@ -4,6 +4,7 @@ import { nodeOr } from '../../lib/slotContent';
 import { ChevronRightIcon } from '../icon';
 
 export type ExpandCaretProps = Omit<ComponentPropsWithRef<'button'>, 'children'> & {
+    /** Whether the group or panel the caret controls is open; the chevron turns down when it is. */
     expanded: boolean;
     /** The glyph (the Vue `#icon` slot). Defaults to a chevron pointing right, which turns down when open. */
     icon?: ReactNode;

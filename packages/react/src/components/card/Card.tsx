@@ -2,9 +2,11 @@ import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 
 export type CardProps = ComponentProps<'div'> & {
+    /** `sm` tightens the card's spacing and pulls its title down to a smaller size. */
     size?: 'default' | 'sm';
 };
 
+/** A surface that groups related content, made of a header, content and a footer. */
 export function Card({ size = 'default', className, children, ...rest }: CardProps) {
     return (
         <div

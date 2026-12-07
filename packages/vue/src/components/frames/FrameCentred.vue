@@ -91,9 +91,11 @@ const COLUMN_WIDTHS: Record<Width, string> = {
 const props = withDefaults(
     defineProps<{
         class?: HTMLAttributes['class'];
+        // `default` is the design record's 560px; the component docblock says why `wide` exists.
+
         /**
-         * Which step the column's maximum width takes. Absent, `default` — the record's 560px.
-         * `wide` is deliberately past the comfortable reading measure; see the note above.
+         * Which step the column's maximum width takes. Absent, `default`, which is 560px.
+         * `wide` is deliberately past the comfortable reading measure.
          */
         width?: Width;
     }>(),

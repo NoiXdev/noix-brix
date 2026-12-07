@@ -3,8 +3,12 @@ import type { HTMLAttributes } from 'vue';
 import { useVModel } from '@vueuse/core';
 import { cn } from '../../lib/cn';
 
+/** A single-line text field. */
+
 const props = defineProps<{
+    /** The text the field starts with when no `v-model` is bound. */
     defaultValue?: string | number;
+    /** The field's text. */
     modelValue?: string | number;
     /**
      * `default` is the compact field of a dense screen. `lg` is the roomier,
@@ -16,6 +20,7 @@ const props = defineProps<{
 }>();
 
 const emits = defineEmits<{
+    /** Called with the field's text after every change. */
     (e: 'update:modelValue', payload: string | number): void;
 }>();
 

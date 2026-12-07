@@ -16,9 +16,11 @@ const COLUMN_WIDTHS: Record<Width, string> = {
 };
 
 export type FrameCentredProps = Omit<ComponentProps<'div'>, 'children'> & {
+    // `default` is the design record's 560px; the component docblock says why `wide` exists.
+
     /**
-     * Which step the column's maximum width takes. Absent, `default` — the record's 560px.
-     * `wide` is deliberately past the comfortable reading measure; see the note above.
+     * Which step the column's maximum width takes. Absent, `default`, which is 560px.
+     * `wide` is deliberately past the comfortable reading measure.
      */
     width?: Width;
     /** The top bar. It sticks to the top of the scrolling window. Absent, no bar is drawn. */

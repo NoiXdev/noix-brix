@@ -8,12 +8,20 @@ export type SegmentedChoiceProps = Omit<
     ComponentPropsWithRef<'div'>,
     'defaultValue' | 'onChange' | 'children' | 'role'
 > & {
+    /**
+     * The value of the chosen option. Give it and the caller owns it; leave it out and the group
+     * keeps its own.
+     */
     value?: string;
+    /** The value the group starts on while it keeps its own. */
     defaultValue?: string;
+    /** Called with the value of the option a person chose. */
     onValueChange?: (value: string) => void;
+    /** The options, all drawn side by side: each a `value` and a `label`, optionally disabled. */
     options: SegmentedOption[];
     /** Names the group for a screen reader — it has no visible label of its own. */
     groupLabel: string;
+    /** Greys every option out; none can be chosen. */
     disabled?: boolean;
     /** Starts each option's test id (`<prefix>-<value>`) — for two choices on one page that share a value. */
     testidPrefix?: string;

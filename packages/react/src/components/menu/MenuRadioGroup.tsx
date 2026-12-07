@@ -15,6 +15,7 @@ export type MenuRadioGroupProps = Omit<
     value?: string;
     /** The value the group starts on while it keeps its own. */
     defaultValue?: string;
+    /** Called with the value of the row that was chosen. */
     onValueChange?: (value: string) => void;
 };
 

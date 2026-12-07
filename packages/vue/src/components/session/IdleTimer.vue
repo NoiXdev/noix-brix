@@ -5,8 +5,10 @@ import { IDLE_TIMER_ORANGE_MS, formatIdleRemaining } from '../../lib/sessionMoni
 
 /**
  * A small chip that counts down to the sign-out after inactivity. It takes the time left as a
- * prop and draws it; the monitor that owns the clock is the application's (ADR 0017: state
- * enters by props, leaves by events), so there is no timer, no injection and no event here.
+ * prop and draws it; the monitor that owns the clock is the application's (state enters by
+ * props, leaves by events), so there is no timer, no injection and no event here.
+ *
+ * The ownership rule is ADR 0017.
  *
  * The number is whole minutes while a minute or more is left and seconds in the last one
  * (`formatIdleRemaining` decides, this only draws it). From `IDLE_TIMER_ORANGE_MS` (five

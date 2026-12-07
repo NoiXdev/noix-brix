@@ -47,7 +47,7 @@
           {
             "name": "close-icon",
             "props": "",
-            "description": ""
+            "description": "The dismiss control's glyph, in place of the package's cross."
           }
         ],
         "exposed": []

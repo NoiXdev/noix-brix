@@ -3,6 +3,7 @@ import { cn } from '../../lib/cn';
 
 export type CardActionProps = ComponentProps<'div'>;
 
+/** A control placed at the end of a card's header, beside the title. */
 export function CardAction({ className, children, ...rest }: CardActionProps) {
     return (
         <div

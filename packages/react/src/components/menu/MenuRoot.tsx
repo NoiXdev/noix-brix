@@ -11,6 +11,7 @@ export type MenuRootProps = Omit<
     open?: boolean;
     /** Whether the menu starts open while it keeps its own state. */
     defaultOpen?: boolean;
+    /** Called with what the user asked for, whether or not the menu is controlled. */
     onOpenChange?: (open: boolean) => void;
     /** The trigger and the panel, or a function of `{ open }` that returns them. */
     children?: ReactNode | ((state: { open: boolean }) => ReactNode);

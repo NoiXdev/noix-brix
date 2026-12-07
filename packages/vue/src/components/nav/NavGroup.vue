@@ -35,7 +35,9 @@ import type { NavEntry, NavGroupApi } from './navRegistry';
 
 /**
  * A navigation level that holds levels: a trigger row and, beneath it, the items and groups it
- * contains. `open` is the consumer's (ADR 0017); the group only asks for a change.
+ * contains. `open` is the consumer's; the group only asks for a change.
+ *
+ * Who owns `open` is ADR 0017.
  *
  * While shut it names the current page it holds, and is drawn as a current row while it does,
  * as the record draws it. To know that it needs its items mounted even when they are not on
@@ -69,15 +71,25 @@ import type { NavEntry, NavGroupApi } from './navRegistry';
  * The holds label resolves after the first tick. Items register while the group renders, after
  * its own trigger has been drawn, so the label follows on the next render. That is inherent to
  * registration during render and is not a bug; it is also absent from server output.
+ *
+ * @slot icon - - The trigger row's leading glyph. A group in a rail needs one.
+ * @slot default - - The items and groups the group holds.
  */
 defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{
+    /** The trigger row's label, and the name the group is known by. */
     label: string;
+    // ADR 0017.
+
+    /** Whether the group is open in the column. The consumer owns it. */
     open?: boolean;
     class?: HTMLAttributes['class'];
 }>();
-const emit = defineEmits<{ 'update:open': [boolean] }>();
+const emit = defineEmits<{
+    /** Asked for by a press on the trigger in the column; the group never sets `open` itself. */
+    'update:open': [boolean];
+}>();
 
 const depth = inject(NAV_DEPTH, ref(0));
 const collapsed = inject(NAV_COLLAPSED, ref(false));

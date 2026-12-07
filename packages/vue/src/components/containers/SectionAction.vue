@@ -2,6 +2,12 @@
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 
+/**
+ * A control placed at the end of a section's header, beside the title.
+ *
+ * @slot default - - The control, such as a button or a menu.
+ */
+
 const props = defineProps<{
     class?: HTMLAttributes['class'];
 }>();

@@ -134,14 +134,28 @@ import { type ClassValue, cn } from '../../lib/cn';
  *
  * Glyphs are named slots (ADR 0013): `success-icon`, `error-icon`, `task-icon` (by default a
  * turning circle, still under reduced motion) and `close-icon`.
+ *
+ * @slot success-icon - - Replaces the check in a success's badge.
+ * @slot error-icon - - Replaces the `!` in an error's badge.
+ * @slot task-icon - - Replaces the turning circle in a task's badge.
+ * @slot close-icon - - Replaces the cross in the close control.
  */
 defineOptions({ inheritAttrs: false });
 const attrs = useAttrs();
 
 const props = withDefaults(
     defineProps<{
+        /**
+         * How long a host-timed success stays, in milliseconds: one that names no duration of its
+         * own and carries no link. `null` switches that default off; `undefined` takes
+         * `TOAST_SUCCESS_MS`. A toast that names its own duration keeps it either way.
+         */
         duration?: number | null;
+        /**
+         * Where the bar is drawn: along the lower edge (the default), on a row of its own, or not.
+         */
         progress?: 'edge' | 'inline' | 'none';
+        /** Holds every clock while the window has lost focus or the document is hidden. */
         pauseOnWindowBlur?: boolean;
     }>(),
     {
