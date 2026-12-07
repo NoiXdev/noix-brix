@@ -1234,8 +1234,18 @@ code:
   `onXChange` and `defaultX`. An event is an `on…` callback. The default slot is `children`; a
   named slot is a prop that takes a node or a render function. Fallthrough attributes are DOM props, and `className`
   lands on the same element the Vue class does. Two rules follow from how React composes
-  props, and both are the reverse of a Vue fallthrough. A consumer's event handler runs first
-  and the component's own always runs after it. In a family the package draws itself there is
+  props. A consumer's event handler runs first
+  and the component's own always runs after it, except where the consumer's lands on an
+  ancestor of the element that acts: a press on one of `Rating`'s stars runs the star's own
+  first and the root's `onClick` after it, in both packages, as the React `Tabs` does below
+  and the Vue `Tabs` was measured to do as well. A Vue
+  fallthrough has no single order. Measured, a consumer's handler runs first on `Checkbox`,
+  `Switch`, `Input` and `SelectTrigger`, and after the component's own on `MenuItem` (a click
+  and Enter), on `Tabs` (a press on a tab and Enter, the consumer's on the root), on a press on
+  one of `Rating`'s stars (the consumer's on the root) and on `Rating`'s keys; a
+  `preventDefault()` in it vetoes the component's own on
+  `SelectTrigger` only, where the engine reads `defaultPrevented`, and not on `Checkbox` or
+  `Switch`, which the React twins, built on the library, veto. In a family the package draws itself there is
   no veto (`Label`'s double-click guard is the one exception: it stands down when the
   consumer's `onMouseDown` already prevented the default). In the families that wrap
   `radix-ui` (ADR 0023: seven, and `nav`, whose flyout panel is an eighth importer and is
@@ -1257,7 +1267,9 @@ code:
   lands on the `PopoverPanel` trigger and keeps the panel shut (pinned in both suites). And
   `{...rest}` is spread **before** the component's own state attributes (`role`,
   `type`, `tabIndex`, `aria-expanded`, `aria-controls`, `aria-value*`) and its `data-slot`, so a
-  consumer cannot overwrite them, where a Vue fallthrough can, except on a popover trigger: the
+  consumer cannot overwrite them, where a Vue fallthrough can (measured on `Button`, `Switch`,
+  `Rating`, the `Tabs` root and `MenuItem`; the `role`, `type`, `aria-*` state and `data-state`
+  the engine writes on `Checkbox` and `SelectTrigger` survive a Vue fallthrough), except on a popover trigger: the
   Vue `PopoverPanel` takes `aria-expanded`, `aria-controls` and `data-state` off its trigger
   child as well, so those three are the shell's in both packages. That is a slot the family draws: a
   part that draws none takes a consumer's `data-slot` in both packages, as `IconPicker`'s and
