@@ -171,10 +171,8 @@ is merged over the panel's own, so `class="max-w-none p-0"` gives an unpadded, w
 rather than two padding classes fighting in the cascade. Everything else the engine offers
 (`collision-padding`, `@open-auto-focus`) falls through onto the panel.
 
-DO NOT put `aria-expanded`, `aria-controls` or `data-state` on your trigger element. It is
-rendered as-child, and the merge lets YOUR attribute win, so one of those three names
-replaces what the shell writes and the trigger then says it is shut while this panel stands
-open. Leave those three to the shell; the shell reserving them is a fix still owed.
+`aria-expanded`, `aria-controls` and `data-state` on your trigger element are the shell's: a
+value you write there is dropped, so the trigger always says what the panel is doing.
 
 It is on the root barrel: no subpath is needed.</code></pre>
             </DemoBlock>

@@ -58,8 +58,9 @@ import type { Notification, NotificationFilter } from './notifications';
  * `loadingLabel` override ONE instance over the registry value and never replace the registry;
  * `label` replaces the trigger's whole accessible name, count included.
  *
- * DO NOT WRITE `aria-expanded`, `aria-controls` OR `data-state` ON THE TRIGGER: the popover shell
- * writes them and a copy of yours would replace its.
+ * THE SHELL KEEPS ITS OWN STATE ATTRIBUTES: the popover shell takes `aria-expanded`,
+ * `aria-controls` and `data-state` off the trigger, so a value of yours for one of them never
+ * reaches the bell.
  *
  * ATTRIBUTES go to the trigger, where the person finds the control: `class`, `id`, `data-*` and
  * `aria-*` land on the bell button, and `class` merges with its own through `cn`. The panel is

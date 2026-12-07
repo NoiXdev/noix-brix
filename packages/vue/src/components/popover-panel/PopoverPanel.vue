@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { PopoverContentProps } from 'reka-ui';
-import type { HTMLAttributes } from 'vue';
+import { cloneVNode, Comment, Fragment, h, isVNode } from 'vue';
+import type { FunctionalComponent, HTMLAttributes, VNode } from 'vue';
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { cn } from '../../lib/cn';
 
@@ -14,22 +15,14 @@ import { cn } from '../../lib/cn';
  * 2.12) an `aria-controls` that names the panel only while the panel is rendered and is absent
  * otherwise, instead of dangling at nothing.
  *
- * DO NOT WRITE `aria-expanded`, `aria-controls` OR `data-state` ON THAT ELEMENT YOURSELF, and
- * this is the half of `as-child` nobody guesses. The trigger is rendered `as-child`, so reka
- * merges with `mergeProps(shell, child)` and the CHILD WINS: an attribute of one of those three
- * names, passed in on the element in `trigger` or forwarded onto it by a consuming family,
- * **replaces** the one the popover engine writes. The result is a trigger that says
- * `aria-expanded="false"` while its panel stands open — a screen reader is told the thing is
- * shut, and nothing in the repository objects. A notification bell that wires its own
- * `aria-expanded` onto its own button is the first way in. Four shipped families forward a
- * consumer's attributes onto this trigger (`ColourPicker`, `TimePicker`, `IconPicker`,
- * `FilterCheckMenu`), so a consumer meets the rule through them too.
- *
- * **Reserving those three names here is the fix that is owed** — the shell keeping the engine's
- * value whatever a consumer passes, rather than every consumer defending itself and the next
- * family finding this again. It changes the behaviour of a shipped family with four in-house
- * callers, so it is a slice of its own and not a line in this one. Until it lands this is a
- * rule and not a guard, written here and on this family's own page, and parked in `CLAUDE.md`.
+ * **The shell, and not the consumer, owns `aria-expanded`, `aria-controls` and `data-state` on
+ * that element.** The trigger is rendered `as-child`, so reka merges with
+ * `mergeProps(shell, child)` and a child's attribute would win; the shell therefore takes those
+ * three names off the vnodes in `trigger` before reka sees them, so the trigger always says what
+ * the panel is doing. This holds for an element and for a component that forwards its
+ * attributes onto its root, and for what a consuming family forwards onto it (`ColourPicker`,
+ * `IconPicker`, `FilterCheckMenu`, `NotificationList`). Everything else on the child (`id`,
+ * `class`, `onClick`, `aria-label`, `disabled`, its ref) is kept. The React shell does the same.
  *
  * WHAT THE PANEL IS: a non-modal dialog (`role="dialog"`, no `aria-modal`), NAMED BY ITS TRIGGER
  * (`aria-labelledby` points at it), so the trigger's own label ("Choose a colour") is the panel's
@@ -57,7 +50,9 @@ import { cn } from '../../lib/cn';
  *   whatever it landed on.
  * - No tab stop of its own, and no focus trap. Whatever the family puts in `panel` decides how
  *   many stops there are: a grid keeps one (a roving tabindex, `tabindex="-1"` on all but the
- *   current cell), and Tab then leaves it.
+ *   current cell). The engine's focus scope loops Tab inside the panel: on a panel with one
+ *   stop, Tab and Shift+Tab are taken and focus stays there (`TimePicker`'s suite pins it), and
+ *   a family that wants Tab to close the panel handles the key itself (`FilterCheckMenu`).
  * - Escape closes it and focus returns to the trigger. `disabled` keeps it shut however the
  *   open state is driven.
  *
@@ -82,6 +77,57 @@ const props = withDefaults(
     { side: 'bottom', align: 'start', sideOffset: 4 },
 );
 
+const TRIGGER_STATE = [
+    'aria-expanded',
+    'aria-controls',
+    'data-state',
+    'ariaExpanded',
+    'ariaControls',
+    'dataState',
+];
+
+/**
+ * The vnodes of `nodes` without the three state names in their props. Fragments (the `slot`
+ * outlet is one) are flattened, so the result holds the element or component itself.
+ */
+function withoutTriggerState(nodes: VNode[]): VNode[] {
+    return nodes.flatMap((node) => {
+        if (!isVNode(node) || node.type === Comment) return [node];
+        if (node.type === Fragment && Array.isArray(node.children)) {
+            return withoutTriggerState(node.children as VNode[]);
+        }
+        if (!node.props || !TRIGGER_STATE.some((name) => name in node.props!)) return [node];
+        const clone = cloneVNode(node);
+        const props = { ...node.props };
+        for (const name of TRIGGER_STATE) delete props[name];
+        clone.props = props;
+        // A compiled child names its dynamic props, and the removed ones must not be patched
+        // from that list. FULL_PROPS (16) makes the renderer diff every prop instead and ignore
+        // the list; the other bits (text, class, style) stay, so nothing else goes stale and
+        // this does not lean on reka cloning the vnode again. A hoisted or bailed-out node
+        // (a negative flag) is mounted whole and never patched by name.
+        if (clone.patchFlag > 0) clone.patchFlag |= 16;
+        (clone as unknown as { dynamicProps: string[] | null }).dynamicProps = null;
+        return [clone];
+    });
+}
+
+/**
+ * The anchor and the trigger around the `trigger` slot, built here so that reka's `as-child`
+ * merge sees the slot's own vnodes (stripped of the three names) and not a wrapper: through a
+ * wrapper component, reka's attributes would fall through over the child's `id`, `aria-label`
+ * and the rest, and the child would no longer win on anything. The slot is handed to it as its
+ * children (`<Trigger><slot name="trigger" /></Trigger>`), so that a parent re-rendering with a
+ * new `trigger` slot function (one that closes over a scoped-slot value or a `v-for` item)
+ * re-renders it too; a functional component with no children is skipped by that update.
+ */
+const Trigger: FunctionalComponent = (_props, { slots }) =>
+    h(PopoverAnchor, { asChild: true }, () => [
+        h(PopoverTrigger, { asChild: true, disabled: props.disabled }, () =>
+            withoutTriggerState(slots.default?.() ?? []),
+        ),
+    ]);
+
 const open = defineModel<boolean>('open', { default: false });
 
 /**
@@ -94,11 +140,7 @@ const PANEL =
 
 <template>
     <PopoverRoot :open="open && !disabled" @update:open="(next) => (open = next)">
-        <PopoverAnchor as-child>
-            <PopoverTrigger as-child :disabled="disabled">
-                <slot name="trigger" />
-            </PopoverTrigger>
-        </PopoverAnchor>
+        <Trigger><slot name="trigger" /></Trigger>
         <PopoverPortal>
             <PopoverContent
                 data-slot="popover-panel"

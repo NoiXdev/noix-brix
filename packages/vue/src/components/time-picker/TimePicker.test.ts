@@ -316,6 +316,23 @@ describe('TimePicker', () => {
             expect(column('minute').classList.contains('relative')).toBe(true);
         });
 
+        it("hands a consumer aria-expanded, aria-controls and data-state to the input, and keeps the button's own", async () => {
+            const wrapper = mountPicker(
+                {},
+                { 'aria-expanded': 'true', 'aria-controls': 'mine', 'data-state': 'open' },
+            );
+            // They land on the input like every other attribute and never reach the button.
+            expect(input(wrapper).attributes('aria-expanded')).toBe('true');
+            expect(trigger().getAttribute('aria-expanded')).toBe('false');
+            expect(trigger().hasAttribute('aria-controls')).toBe(false);
+            expect(trigger().getAttribute('data-state')).toBe('closed');
+            await open();
+            expect(trigger().getAttribute('aria-expanded')).toBe('true');
+            expect(trigger().getAttribute('aria-controls')).toBe(panel()?.id);
+            expect(trigger().getAttribute('data-state')).toBe('open');
+            expect(input(wrapper).attributes('aria-expanded')).toBe('true');
+        });
+
         it('is named for what it does, and that name is the panel’s name', async () => {
             mountPicker();
             expect(trigger().getAttribute('aria-label')).toBe('Choose a time');

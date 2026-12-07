@@ -16,7 +16,21 @@ function reset(): void {
 
 afterEach(reset);
 
-function mountShell(props: Record<string, unknown> = {}) {
+type TriggerKind = 'element' | 'component';
+
+// A component that forwards what it is given onto its root, the way the families' triggers do.
+const Forwarder = defineComponent({
+    inheritAttrs: true,
+    setup(_props, { slots }) {
+        return () => h('button', { type: 'button' }, slots.default?.());
+    },
+});
+
+function mountShell(
+    props: Record<string, unknown> = {},
+    triggerAttrs: Record<string, unknown> = {},
+    kind: TriggerKind = 'element',
+) {
     const open = ref(Boolean(props.open));
     const host = defineComponent({
         setup() {
@@ -31,7 +45,17 @@ function mountShell(props: Record<string, unknown> = {}) {
                         },
                         {
                             trigger: () =>
-                                h('button', { type: 'button', id: 'trigger' }, 'Choose a thing'),
+                                kind === 'component'
+                                    ? h(
+                                          Forwarder,
+                                          { id: 'trigger', ...triggerAttrs },
+                                          () => 'Choose a thing',
+                                      )
+                                    : h(
+                                          'button',
+                                          { type: 'button', id: 'trigger', ...triggerAttrs },
+                                          'Choose a thing',
+                                      ),
                             panel: () => [
                                 h('div', { id: 'grid', tabindex: 0 }, 'grid'),
                                 h('button', { type: 'button', id: 'inside' }, 'inside'),
@@ -110,6 +134,115 @@ describe('PopoverPanel', () => {
         await flushPromises();
         expect(panel()).toBeNull();
         expect(trigger().hasAttribute('aria-controls')).toBe(false);
+    });
+
+    describe.each<TriggerKind>(['element', 'component'])('a hostile %s trigger', (kind) => {
+        const hostile = {
+            'aria-expanded': 'false',
+            'aria-controls': 'mine',
+            'data-state': 'closed',
+            'aria-label': 'Mine',
+            'data-keep': 'yes',
+        };
+
+        it('reports the real state of the panel and keeps the rest of its attributes', async () => {
+            mountShell({}, hostile, kind);
+            expect(trigger().getAttribute('aria-expanded')).toBe('false');
+            expect(trigger().hasAttribute('aria-controls')).toBe(false);
+            expect(trigger().getAttribute('data-state')).toBe('closed');
+
+            trigger().click();
+            await flushPromises();
+            expect(trigger().getAttribute('aria-expanded')).toBe('true');
+            expect(trigger().getAttribute('aria-controls')).toBe(panel()?.id);
+            expect(trigger().getAttribute('data-state')).toBe('open');
+            expect(panel()?.getAttribute('aria-labelledby')).toBe(trigger().id);
+            expect(trigger().getAttribute('aria-label')).toBe('Mine');
+            expect(trigger().getAttribute('data-keep')).toBe('yes');
+        });
+
+        it('says closed again after the panel shuts, whatever was passed', async () => {
+            mountShell({}, { 'aria-expanded': 'false', 'data-state': 'closed' }, kind);
+            trigger().click();
+            await flushPromises();
+            expect(trigger().getAttribute('aria-expanded')).toBe('true');
+            expect(trigger().getAttribute('data-state')).toBe('open');
+
+            trigger().click();
+            await flushPromises();
+            expect(panel()).toBeNull();
+            expect(trigger().getAttribute('aria-expanded')).toBe('false');
+            expect(trigger().getAttribute('data-state')).toBe('closed');
+        });
+    });
+
+    // The trigger slot closes over something a parent hands down (a scoped-slot prop, a `v-for`
+    // item), not over reactive state of its own: when that changes, the trigger must follow.
+    describe('a trigger slot that closes over a value its parent hands down', () => {
+        const label = (el: HTMLElement | null) => [el?.getAttribute('title'), el?.textContent];
+
+        it('follows a scoped-slot value', async () => {
+            const Outer = defineComponent({
+                props: { label: { type: String, default: '' } },
+                setup(outerProps, { slots }) {
+                    return () => slots.default?.({ label: outerProps.label });
+                },
+            });
+            const Host = defineComponent({
+                props: { label: { type: String, default: '' } },
+                setup(hostProps) {
+                    return () =>
+                        h(
+                            Outer,
+                            { label: hostProps.label },
+                            {
+                                default: ({ label: l }: { label: string }) =>
+                                    h(PopoverPanel, null, {
+                                        trigger: () => h('button', { id: 'trigger', title: l }, l),
+                                        panel: () => h('div', 'panel'),
+                                    }),
+                            },
+                        );
+                },
+            });
+            const wrapper = mount(Host, { props: { label: 'first' }, attachTo: document.body });
+            mounted.push(wrapper);
+            await flushPromises();
+            expect(label(trigger())).toEqual(['first', 'first']);
+            await wrapper.setProps({ label: 'second' });
+            await flushPromises();
+            expect(label(trigger())).toEqual(['second', 'second']);
+        });
+
+        it('follows a v-for item', async () => {
+            const Host = defineComponent({
+                props: { items: { type: Array as () => { name: string }[], required: true } },
+                setup(hostProps) {
+                    return () =>
+                        hostProps.items.map((item, i) =>
+                            h(
+                                PopoverPanel,
+                                { key: i },
+                                {
+                                    trigger: () =>
+                                        h('button', { id: 'trigger', title: item.name }, item.name),
+                                    panel: () => h('div', 'panel'),
+                                },
+                            ),
+                        );
+                },
+            });
+            const wrapper = mount(Host, {
+                props: { items: [{ name: 'a' }] },
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            await flushPromises();
+            expect(label(trigger())).toEqual(['a', 'a']);
+            await wrapper.setProps({ items: [{ name: 'b' }] });
+            await flushPromises();
+            expect(label(trigger())).toEqual(['b', 'b']);
+        });
     });
 
     it('adds no tab stop of its own and makes nothing outside inert', async () => {

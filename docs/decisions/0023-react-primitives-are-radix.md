@@ -99,16 +99,9 @@ a suite pins the alias on the rendered element. `menuClasses.ts`'s note that nam
 `--reka-popper-available-height` is copied with the string and gains one line saying which
 variable the React panel aliases.
 
-### Three deliberate differences from the Vue families
+### Two deliberate differences from the Vue families
 
-1. **`PopoverPanel`'s trigger keeps its own state attributes.** In Vue a consumer's
-   `aria-expanded`, `aria-controls` or `data-state` on the trigger wins over the engine's (the
-   parked finding in `CLAUDE.md`). Radix's `asChild` merges the same way: in the probe, a child
-   written `aria-expanded="false" data-state="x"` kept both while the panel stood open. So the
-   React `PopoverPanel` removes `aria-expanded`, `aria-controls` and `data-state` from the
-   trigger child before the library merges, and the trigger reports the true state. Task 5 pins
-   it.
-2. **An empty-string select option.** `reka-ui` 2.12 throws when a `SelectItem`'s value is
+1. **An empty-string select option.** `reka-ui` 2.12 throws when a `SelectItem`'s value is
    `''` (read in reka's source, not probed). `radix-ui` 1.8.2 (`@radix-ui/react-select` 2.4.2) does not: it renders the option, and
    choosing it reports `''` to `onValueChange` and puts the trigger back on its placeholder,
    with `data-placeholder` set — `''` is the cleared value, as it is in reka (read in reka's source). And a value that
@@ -116,7 +109,7 @@ variable the React panel aliases.
    not marked as a placeholder (read in reka's source, not probed), Radix's value is empty
    (probed). The React `Select` keeps Radix's acceptance of an empty-string item value; Task 7
    pins it with a test.
-3. **The custom-property aliases above**, which are the mismatch rather than a behaviour, but
+2. **The custom-property aliases above**, which are the mismatch rather than a behaviour, but
    the React panels carry a `style` the Vue ones do not.
 
 ### Smaller things the owning tasks should know
@@ -247,11 +240,14 @@ underneath does, and these are the places it shows:
   on the `PopoverPanel` trigger and keeps the panel shut (pinned in both suites); reka's
   `PopoverTrigger` toggles on the click whatever the consumer's handler did (read in its source,
   not probed).
-- **A popover family's trigger keeps the shell's state attributes**, difference 1 above. A
-  consumer's `aria-expanded`, `aria-controls` or `data-state` given to `ColourPicker`,
-  `IconPicker`, `FilterCheckMenu` or `NotificationList` never reaches the trigger, where the Vue
-  family lets it win (pinned in each suite). `TimePicker` hands its attributes to its input in both
-  packages, so the difference does not reach its clock button.
+- **A popover family's trigger keeps the shell's state attributes, in both packages.** Both
+  engines merge a child's props over their own under `as-child` (in the Radix probe, a child
+  written `aria-expanded="false" data-state="x"` kept both while the panel stood open), so each
+  `PopoverPanel` takes `aria-expanded`, `aria-controls` and `data-state` off the trigger child
+  before the engine merges it. A consumer's value for one of them given to `ColourPicker`,
+  `IconPicker`, `FilterCheckMenu` or `NotificationList` never reaches the trigger (pinned in
+  each suite of both packages). `TimePicker` hands its attributes to its input in both
+  packages, so they never reach its clock button either.
 - **A popover panel and the two form dialogs close on the click that completes an outside
   press**, the outside dismissal above; the suites of `ColourPicker`, `FilterCheckMenu`,
   `NotificationList` and the two dialogs drive a pointer down and a click. The `TimePicker` and

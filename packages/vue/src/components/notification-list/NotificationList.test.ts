@@ -72,6 +72,22 @@ describe('NotificationList', () => {
             expect(trigger(wrapper).attributes('aria-label')).toBe('Notifications (2 unread)');
         });
 
+        it('keeps a consumer aria-expanded, aria-controls and data-state off the trigger', async () => {
+            const wrapper = mountList({
+                'aria-expanded': 'true',
+                'aria-controls': 'mine',
+                'data-state': 'open',
+            });
+            // The shell owns these three names, whatever a consumer forwards onto the trigger.
+            expect(trigger(wrapper).element.getAttribute('aria-expanded')).toBe('false');
+            expect(trigger(wrapper).element.hasAttribute('aria-controls')).toBe(false);
+            expect(trigger(wrapper).element.getAttribute('data-state')).toBe('closed');
+            await open(wrapper);
+            expect(trigger(wrapper).element.getAttribute('aria-expanded')).toBe('true');
+            expect(trigger(wrapper).element.getAttribute('aria-controls')).toBe(panel()?.id);
+            expect(trigger(wrapper).element.getAttribute('data-state')).toBe('open');
+        });
+
         // Reddened by dropping `$attrs` from the trigger, or by sending them to the panel
         // (`PopoverPanel` binds its own `$attrs` on the portalled content).
         it('puts a consumer class and attributes on the trigger, and none on the panel', async () => {

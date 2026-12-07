@@ -131,6 +131,24 @@ function press(target: Element, key: string) {
 
 describe('FilterCheckMenu', () => {
     describe('trigger', () => {
+        it('keeps a consumer aria-expanded, aria-controls and data-state off the trigger', async () => {
+            mountMenu({
+                'aria-expanded': 'true',
+                'aria-controls': 'mine',
+                'data-state': 'open',
+            } as never);
+            // The shell owns these three names, whatever a consumer forwards onto the trigger.
+            expect(trigger().getAttribute('aria-expanded')).toBe('false');
+            expect(trigger().hasAttribute('aria-controls')).toBe(false);
+            expect(trigger().getAttribute('data-state')).toBe('closed');
+            await openMenu();
+            expect(trigger().getAttribute('aria-expanded')).toBe('true');
+            expect(trigger().getAttribute('aria-controls')).toBe(
+                document.querySelector('[data-slot="popover-panel"]')?.id,
+            );
+            expect(trigger().getAttribute('data-state')).toBe('open');
+        });
+
         it('shows the label plus the number of selected top-level entries', () => {
             mountMenu({ modelValue: ['intake', 'in-workshop', 'waiting-for-part'] });
             expect(text(trigger())).toContain('Job status');

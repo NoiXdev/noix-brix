@@ -138,8 +138,8 @@ const DOT = 'size-4 flex-none rounded-full border border-foreground/15';
  * `aria-required`, `aria-describedby` and `aria-invalid` come after the consumer's props (a
  * consumer's `aria-describedby` is kept in front of the family's ids, and its `aria-invalid`
  * stands until an `error` is given), and the shell takes `aria-expanded`, `aria-controls` and
- * `data-state` off the trigger: a consumer value for one of those three never reaches it, where
- * the Vue shell lets it win. The outer element, its label and the field box carry the
+ * `data-state` off the trigger: a consumer value for one of those three never reaches it, as in
+ * the Vue shell. The outer element, its label and the field box carry the
  * `form-field`, `label` and `input` slots, so a page's density settings reach this field as they
  * reach every other.
  */

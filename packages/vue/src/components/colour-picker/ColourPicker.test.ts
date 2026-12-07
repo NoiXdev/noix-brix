@@ -193,6 +193,20 @@ describe('ColourPicker', () => {
             expect(row.classList.contains('border-input')).toBe(false);
         });
 
+        it('keeps a consumer aria-expanded, aria-controls and data-state off the trigger', async () => {
+            mountPicker(
+                {},
+                { 'aria-expanded': 'true', 'aria-controls': 'mine', 'data-state': 'open' },
+            );
+            expect(trigger().getAttribute('aria-expanded')).toBe('false');
+            expect(trigger().hasAttribute('aria-controls')).toBe(false);
+            expect(trigger().getAttribute('data-state')).toBe('closed');
+            await open();
+            expect(trigger().getAttribute('aria-expanded')).toBe('true');
+            expect(trigger().getAttribute('aria-controls')).toBe(panel()?.id);
+            expect(trigger().getAttribute('data-state')).toBe('open');
+        });
+
         it('names the trigger for the action, and that name is the panel’s name', async () => {
             mountPicker();
             expect(trigger().getAttribute('aria-label')).toBe('Choose a colour');

@@ -124,7 +124,7 @@ function defined<T extends object>(props: T): T {
  *
  * THE SHELL KEEPS ITS OWN STATE ATTRIBUTES: it takes `aria-expanded`, `aria-controls` and
  * `data-state` off the trigger, so a consumer value for one of those three never reaches it,
- * where the Vue shell lets it win (parked in `CLAUDE.md`, decided in ADR 0023).
+ * as in the Vue shell.
  *
  * KEYS. A row's React key is its id prefixed `n:` and a chip's its key prefixed `f:`, so a
  * consumer id can never collide with another list's key or with an index. The `data-testid`

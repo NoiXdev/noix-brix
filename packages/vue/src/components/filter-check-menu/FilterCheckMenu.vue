@@ -60,15 +60,9 @@ import type { FilterCheckOption } from './filterCheckOption';
  * exception is `type`, which is always `button`: a trigger that submitted a form would be a defect.
  * Listeners are merged, not replaced.
  *
- * IT ALSO BEATS THE SHELL'S OWN STATE ATTRIBUTES, which is the half of the rule a consumer
- * would not guess. `PopoverPanel` renders its trigger `as-child`, and reka's `mergeProps(shell,
- * child)` lets the child win, so an `aria-expanded`, `aria-controls` or `data-state` passed in
- * here replaces the one the popover engine writes — a trigger that then says `aria-expanded`
- * is false while its panel is open. Do not pass those three names. The rule belongs to the
- * shell and is written in `PopoverPanel`'s own docblock and on its page, which is where a
- * consumer of the published shell meets it; it is restated here because this family forwards
- * attributes onto that trigger. The finding is parked in `CLAUDE.md`, because the fix — the
- * shell reserving the three names — belongs there rather than in a consumer.
+ * THE SHELL KEEPS ITS OWN STATE ATTRIBUTES: `PopoverPanel` takes `aria-expanded`, `aria-controls`
+ * and `data-state` off its trigger before the engine merges it, so a consumer value for one of
+ * those three never reaches the trigger, which always says what the panel is doing.
  */
 defineOptions({ inheritAttrs: false });
 

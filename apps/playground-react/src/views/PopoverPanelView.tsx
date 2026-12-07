@@ -197,8 +197,7 @@ rather than two padding classes fighting in the cascade. Everything else the eng
 (\`collisionPadding\`, \`onOpenAutoFocus\`) lands on the panel.
 
 \`aria-expanded\`, \`aria-controls\` and \`data-state\` on your trigger element are the shell's: a
-value you write there is dropped, so the trigger always says what the panel is doing. (The Vue
-shell lets yours win, which is a parked finding there.)
+value you write there is dropped, so the trigger always says what the panel is doing.
 
 It is on the root barrel: no subpath is needed.`}</code>
                     </pre>

@@ -199,7 +199,7 @@ function defined<T extends object>(props: T): T {
  *
  * THE SHELL KEEPS ITS OWN STATE ATTRIBUTES: it takes `aria-expanded`, `aria-controls` and
  * `data-state` off the trigger, so a consumer value for one of those three never reaches it,
- * where the Vue shell lets it win (parked in `CLAUDE.md`, decided in ADR 0023).
+ * as in the Vue shell.
  */
 export function FilterCheckMenu({
     label,

@@ -92,12 +92,10 @@ function without(props: object, names: readonly string[]): Record<string, unknow
  * node is inert, as the Vue shell leaves a text slot, and the panel then opens only by `open`.
  *
  * **The shell, and not the consumer, owns `aria-expanded`, `aria-controls` and `data-state` on
- * the trigger.** This is the one deliberate difference from the Vue shell, whose trigger lets
- * a child's attribute of one of those names replace the engine's (parked in `CLAUDE.md`, and
- * decided in ADR 0023): the library merges a child's props over its own in the same way, so
- * the three names are taken off the child before it gets there and the trigger always says
- * what the panel is doing. The child keeps everything else: `id`, `className`, `onClick`,
- * `aria-label`, `disabled`, its ref.
+ * the trigger.** The Vue shell does the same (ADR 0023): the library merges a child's props
+ * over its own, so the three names are taken off the child before it gets there and the
+ * trigger always says what the panel is doing. The child keeps everything else: `id`,
+ * `className`, `onClick`, `aria-label`, `disabled`, its ref.
  *
  * WHAT THE PANEL IS: a non-modal dialog (`role="dialog"`, no `aria-modal`), NAMED BY ITS
  * TRIGGER (`aria-labelledby` points at the trigger's id; a trigger with none is given one), so

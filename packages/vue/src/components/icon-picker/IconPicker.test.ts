@@ -86,6 +86,21 @@ const inCatalogue = (group: string) => ICONS.filter((entry) => entry.group === g
 
 describe('IconPicker', () => {
     describe('the field', () => {
+        it('keeps a consumer aria-expanded, aria-controls and data-state off the trigger', async () => {
+            mountPicker(
+                {},
+                { 'aria-expanded': 'true', 'aria-controls': 'mine', 'data-state': 'open' },
+            );
+            // The shell owns these three names, whatever a consumer forwards onto the trigger.
+            expect(trigger().getAttribute('aria-expanded')).toBe('false');
+            expect(trigger().hasAttribute('aria-controls')).toBe(false);
+            expect(trigger().getAttribute('data-state')).toBe('closed');
+            await open();
+            expect(trigger().getAttribute('aria-expanded')).toBe('true');
+            expect(trigger().getAttribute('aria-controls')).toBe(panel()?.id);
+            expect(trigger().getAttribute('data-state')).toBe('open');
+        });
+
         it('shows the chosen symbol', () => {
             const wrapper = mountPicker({ modelValue: '🏀' });
             expect(wrapper.get('[data-slot="input"]').text()).toContain('🏀');

@@ -221,8 +221,8 @@ interface Section {
  * consumer who wants another name changes `label` or `labels.iconPickerChoose`. A consumer's
  * `aria-describedby` is kept in front of the family's ids, and its `aria-invalid` stands until an
  * `error` is given. The shell takes `aria-expanded`, `aria-controls` and `data-state` off the
- * trigger: a consumer value for one of those three never reaches it, where the Vue shell lets it
- * win. The outer element, its label and the field box carry the `form-field`, `label` and `input`
+ * trigger: a consumer value for one of those three never reaches it, as in the Vue shell.
+ * The outer element, its label and the field box carry the `form-field`, `label` and `input`
  * slots, so a page's density settings reach this field as they reach every other.
  */
 export function IconPicker({

@@ -456,43 +456,6 @@ not, so **which colour a reader sees depends on their display's gamut and their 
 mapping**, and no number in this repository describes it. That is a different kind of gap from
 the six pairings above: those are measured and below AA, these cannot be measured here at all.
 
-#### A parked finding that is not about colour
-
-This is where the file parks what it knows and has not fixed, so the one finding of another
-kind sits here rather than in a section of its own.
-
-**The Vue `PopoverPanel` lets a consumer overwrite the shell's own state attributes.** The
-finding is the Vue package's alone: the React `PopoverPanel` takes `aria-expanded`,
-`aria-controls` and `data-state` off the trigger child before the library merges it, so its
-trigger always reports the panel's real state (ADR 0023, and pinned in its suite). The two
-packages differ here on purpose, and the reservation below is what would make them agree. In
-Vue the trigger is rendered `as-child`, and reka's `mergeProps(shell, child)` lets the child win, so an
-`aria-expanded`, `aria-controls` or `data-state` passed into a consuming family lands on the
-trigger in place of the one the popover engine writes — a trigger that says it is collapsed
-while its panel is open. The shipped families that forward a consumer's attributes onto that
-trigger are `ColourPicker`, `IconPicker`, `FilterCheckMenu` and `NotificationList` (each binds
-them with `v-bind` on the button it hands the shell). `TimePicker`, which an earlier revision of
-this sentence named, hands them to its input (`v-bind="inputAttrs"`), so none reaches its clock
-button, the trigger. The fix belongs in `PopoverPanel` — reserve those three
-names, or merge rather than overwrite — and not in a consumer, because a consumer that
-defended itself would leave the next family to find it again. It is a shipped family that other
-shipped families call, so the reservation is a slice of its own.
-
-**The React ports of those families do not carry it.** Each hangs its trigger on the React
-shell, which removes the three names, so a consumer's value never reaches the trigger, and each
-family's suite pins that with a hostile value (`TimePicker`'s pins that the three land on its
-input and the clock button keeps its own). A consumer moving from one package to the other sees
-the difference, and it lasts until the Vue reservation lands (`docs/residuals.md`).
-
-Until then the rule is written where a consumer of the **shell** meets it: `PopoverPanel`'s own
-docblock and the usage note on its playground page, both in the shell's own words, with
-`FilterCheckMenu`'s docblock restating it for the family that forwards attributes onto that
-trigger. This paragraph used to end "the rule is written in `FilterCheckMenu`'s docblock, which
-is the only place a consumer would meet it", and that was true for exactly as long as
-`popover-panel/` was an internal directory. Slice H published the shell, and the first consumer
-to hit this is a notification bell wiring its own `aria-expanded` onto its own button, which
-never reads a filter menu's source.
-
 #### `pairs` carries a mode now, and what that cost to find out
 
 This section used to say a `pairs` entry carries no mode, so the gate could only describe a
