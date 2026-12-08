@@ -83,6 +83,10 @@ const entry = (symbol: string, group: IconGroup, keys: string): IconEntry => ({
     keys: keys.split(', '),
 });
 
+/**
+ * The built-in symbols: each one with the group it is browsed under and the keys it is searched
+ * by. A consumer's own set, where one is given, takes their place.
+ */
 export const ICONS: readonly IconEntry[] = [
     entry('⚽', 'sport', 'football, soccer, ball'),
     entry('🏀', 'sport', 'basketball, ball, hoop'),

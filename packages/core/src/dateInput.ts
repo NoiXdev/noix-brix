@@ -58,6 +58,12 @@ function expandYear(yy: number, currentYear: number): number {
 const SEPARATED = /^(\d{1,2})(?:\s*[./-]\s*|\s+)(\d{1,2})(?:\s*[./-]\s*|\s+)(\d{4}|\d{2})$/;
 const COMPACT = /^(\d{2})(\d{2})(\d{4}|\d{2})$/;
 
+/**
+ * Reads a typed date: day, month and year separated by `.`, `-`, `/` or spaces, or written
+ * together as ddmmyy or ddmmyyyy. A two-digit year is 20xx up to the current year plus ten, else
+ * 19xx. Blank text is `empty`; anything else it cannot read, an impossible day included, is
+ * `invalid`.
+ */
 export function parseDateInput(text: string, today: Date = new Date()): DateParse {
     const value = text.trim();
 
@@ -145,6 +151,11 @@ export function formatIsoDate(iso: string): string {
 // A trailing time: H:MM / HH:MM, or four digits (HHMM).
 const TRAILING_TIME = /^(.+?)\s+(?:(\d{1,2}):(\d{2})|(\d{2})(\d{2}))$/;
 
+/**
+ * Reads a typed date with an optional time after a space (H:MM, HH:MM or HHMM). A date alone
+ * takes 09:00, as picking a day does. Blank text is `empty`; an unreadable date or a time past
+ * 23:59 is `invalid`.
+ */
 export function parseDateTimeInput(text: string, today: Date = new Date()): DateTimeParse {
     const value = text.trim();
 
@@ -181,6 +192,12 @@ const UNTIL_PREFIX = /^(?:bis|until)\s+(.+)$/i;
 // An en dash with or without spaces, or a hyphen WITH spaces: a bare hyphen is a date separator.
 const RANGE_SEPARATOR = /\s*–\s*|\s+-\s+/;
 
+/**
+ * Reads a typed range: two dates around an en dash or a hyphen with spaces round it, a start
+ * alone after `ab` or `from`, an end alone after `bis` or `until`, or one date as both ends. Two
+ * ends in the wrong order are swapped. Blank text is `empty`; anything else it cannot read is
+ * `invalid`.
+ */
 export function parseRangeInput(text: string, today: Date = new Date()): RangeParse {
     const value = text.trim();
 
@@ -247,6 +264,10 @@ export function isWithin(iso: string, min?: string, max?: string): boolean {
     return (!min || iso >= min) && (!max || iso <= max);
 }
 
+/**
+ * The first and last day of a preset range around `today`, as 'YYYY-MM-DD'. A week starts on
+ * Monday, and `last30Days` ends today and counts it as one of its thirty days.
+ */
 export function rangePreset(key: RangePresetKey, today: Date): { from: string; to: string } {
     const year = today.getFullYear();
     const month = today.getMonth() + 1;

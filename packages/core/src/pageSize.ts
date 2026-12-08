@@ -3,6 +3,7 @@ export const PAGE_SIZE_OPTIONS = [10, 15, 20, 25, 30, 40, 50] as const;
 
 export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
 
+/** The size `asPageSize` returns for anything that is not an allowed size. */
 export const DEFAULT_PAGE_SIZE: PageSize = 25;
 
 /** What "show all" asks the API for: the server's hard cap, not a page size anyone stores. */

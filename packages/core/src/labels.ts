@@ -389,6 +389,10 @@ export interface UiLabels {
     editorLinkConfirm: string;
 }
 
+/**
+ * The English wording of every label, frozen: what a key the application does not override
+ * reads. `mergeUiLabels` lays the overrides over it, and `catalogues/en.json` mirrors it.
+ */
 export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     tableLoading: 'Loading data…',
     tableEmpty: 'No entries',

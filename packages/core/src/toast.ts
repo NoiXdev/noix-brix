@@ -60,6 +60,10 @@ export interface ToastPromiseWords<T> {
  * keyboard user can reach it. `toastClockLength` holds the rule.
  */
 export const TOAST_SUCCESS_MS = 6_000;
+/**
+ * How many toasts the queue holds: a push beyond it drops the oldest that is not a running task.
+ * Running tasks and the toast just pushed are never dropped, so they can hold the queue above it.
+ */
 export const TOAST_MAX = 3;
 
 /**
@@ -185,6 +189,11 @@ function createTask(title: string, message: string | null): ToastTask {
     };
 }
 
+/**
+ * Shows a toast from anywhere: `success`, `error`, `task` (a running toast the caller settles),
+ * `promise` (a task that settles as the given work does), `dismiss` by id, and `clear`. Every
+ * call goes into the one queue `getToasts` and `subscribeToasts` read.
+ */
 export const toast = {
     success(title: string, link: ToastLink | null = null, options?: ToastOptions): void {
         push({
