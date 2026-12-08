@@ -343,12 +343,44 @@ silent drift.
 
 ### No gated claim anchors the number of subpath doors
 
-The package's subpath exports are counted in prose, and the counts were made auditable by writing
-their lists out beside them. Prose discipline is not a gate: a door added or removed without
-touching the prose leaves the count wrong and everything green.
+The Vue package's subpath exports are counted in prose, and the counts were made auditable by
+writing their lists out beside them. Prose discipline is not a gate: a door added or removed
+without touching the prose leaves the count wrong and everything green. The React package's doors
+are named in prose and deliberately counted nowhere (ADR 0014's amendment of 2026-12-08 reads them
+from `packages/react/package.json`), so the same hole there leaves a list short rather than a
+figure wrong; `packages/react/src/entry.test.ts` pins each door it knows by name, which does not
+notice a new one.
 
 **Repair:** a derived claim computed from the exports map, checked the way the catalogue figures
 are checked in `scripts/derived-numbers-check.mjs`.
+
+### The tarball proof's own minors
+
+Five small faults in `scripts/tarball-proof.sh`, none of which makes a passing run wrong today:
+
+- **`assert_tarball_pins` leaves `pkg` global.** Its `local` line (`:159`) names `dir`, `used`,
+  `entry` and `found`, and the loop variable `pkg` (`:163`) is not among them, so the function
+  overwrites any `pkg` of its caller.
+- **The version check needs the root `packageManager` to be exactly `pnpm@x.y.z`.** It compares
+  `pnpm@` and the output of `pnpm --version` with that value as a string (`:161-162`), so a
+  value with a hash suffix (`pnpm@10.34.3+sha512...`) fails every application with a message that
+  blames the machine's pnpm rather than the manifest's spelling.
+- **The tokens-only and the core-only applications get no pnpm version check.** Both name the
+  pinned `packageManager`, but `assert_tarball_pins` runs only after the four installs that carry
+  overrides (`:461`, `:762`, `:1089`, `:1378`), so a pnpm that ignored the field there goes
+  unnoticed.
+- **The React barrel regression was measured with `ImageCropDialog` only.** Exporting `ImageUpload`
+  from the barrel, or re-exporting a `cropperjs` name directly, was not tried; the graph check's
+  pattern names both families and the library (`:1344-1356` describes it), so each should fail the
+  same way, which is reasoning and not a measurement.
+- **A renamed `<cropper-shade>` would fail with a message naming the wrong cause.** The library
+  witness is an element name in `cropperjs`'s default template (`:1248`); if a release renamed it,
+  the bundle check (`:1265-1266`) would report that the library did not reach the bundle through
+  its door.
+
+**Repair:** `local pkg`; compare against the version with any `+` suffix cut off; call the version
+half of the check after the two plain installs; one regression run per door and one with a
+direct re-export; a witness check that names the template when it fails.
 
 ### A playground measurement hangs against a hidden pane
 
@@ -569,8 +601,8 @@ context and a `ResizeObserver`. Parked:
   package needs a registered router link; the warning itself and the chart's colour-role
   requirement are still unsaid there.
 - **Some examples show less than the family does.** `frames` shows `FrameCentred` only.
-  `image-upload`'s example rejects PDFs in its required `convertPdf` and does not revoke its object
-  URLs. `autofill`, `notification-list` and `menu` show no result handler.
+  `image-upload`'s example, in both packages now, rejects PDFs in its required `convertPdf` and
+  does not revoke its object URLs. `autofill`, `notification-list` and `menu` show no result handler.
 - **The docs site draws the heading "Example" as an `h2` with the look of an `h3`**, so that the
   heading order holds.
 
@@ -609,10 +641,17 @@ hold panelFocus once for both packages` to `feat: export AutoFillDialogHandle fr
 packages`, and the records commit `docs: record the owner's decisions on the composite and
 popover slices`, then the navigation and data table slice: `docs(decisions): record the engine
 part of the React nav flyout`, `feat(react): add Nav`, `feat(react): add DataTable` and the
-records commit `docs: record what the nav and data table slice left open`.
+records commit `docs: record what the nav and data table slice left open`, then the cropper
+doors slice: `build(api): resolve a React subpath door and its optional peers`, `feat(react): add
+ImageCropDialog`, `feat(react): add ImageUpload`, the two `test(proof)` commits that open the
+React doors in the proof and pin its applications to the repository's package manager, and the
+records commit `docs: record the React package's first subpath doors`.
 Every anchor in this section was verified against the tree on 2026-12-07 after the
 owner-decisions plan, and every one into a file the navigation and data table slice changed was
-verified again after that slice; the sections above keep their own date.
+verified again after that slice. On 2026-12-08, after the cropper doors slice, every anchor was
+checked against the line it named in the commit that wrote it, and those the usage examples, the
+Vue handler order and this slice had moved were moved with the code; the sections above keep
+their own date.
 
 ### Server rendering is not promised
 
@@ -723,7 +762,7 @@ else records the list, on purpose.
   against `STATE_DEADLINE_MS` (`withDeadline`, line 231); when the deadline wins the state is
   reported as not opened and closed, but the abandoned `open()` is not cancelled, so a surface it opens afterwards is on the page while
   the next state is read, and is printed under that state's name. The Vue page shares the shape
-  (`apps/playground/src/components/FamilyPage.vue:495`, the same loop). **Repair:** a state's
+  (`apps/playground/src/components/FamilyPage.vue:496`, the same loop). **Repair:** a state's
   `open()` takes an abort signal and must not open after it fires, or the walk closes every
   surface it did not see before moving on.
 - **The Combobox open state presses ArrowDown before the pointer highlight, so the refusal
@@ -745,7 +784,7 @@ else records the list, on purpose.
   defaults and variant keys, read a class
   property in a `.vue` `<script>` before `rich-editor` is ported, and let a literal class attribute
   hold a quote inside an arbitrary value.
-- **`Label` has no `asChild`.** `packages/react/src/components/label/Label.tsx:9` takes `as`
+- **`Label` has no `asChild`.** `packages/react/src/components/label/Label.tsx:10` takes `as`
   where the Vue twin's primitive also accepts `asChild`. A consumer that draws the label as its
   own element has to name the tag. **Repair:** accept `asChild` through `Slot` once a caller needs
   it; until then the difference is a prop the React page never sets.
@@ -762,10 +801,10 @@ else records the list, on purpose.
   can overlap for a moment. Development only: a built page loads the module once. **Repair:**
   none worth making; keep the lock on `globalThis` if it ever bites.
 - **The React `SearchSelect` has no counterpart of the Vue term reset.**
-  `packages/vue/src/components/search-select/SearchSelect.vue:414` watches `modelValue` and clears
+  `packages/vue/src/components/search-select/SearchSelect.vue:427` watches `modelValue` and clears
   `term` when the list is closed. The React component has no such effect. Both controls already
-  clear the term when the list opens (`SearchSelect.vue:209`, `SearchSelect.tsx:286`) and when it
-  closes (`SearchSelect.vue:227`, `SearchSelect.tsx:297`), and the search field is drawn only
+  clear the term when the list opens (`SearchSelect.vue:222`, `SearchSelect.tsx:293`) and when it
+  closes (`SearchSelect.vue:240`, `SearchSelect.tsx:304`), and the search field is drawn only
   while open, so no path was found that shows a stale term. **Repair:** confirm that by a case
   that changes `value` on a closed list, then either drop the Vue watch or port it.
 - **`Slot` throws on a child that is not an element.**
@@ -784,22 +823,22 @@ else records the list, on purpose.
   `scripts/component-test-check.mjs:114` would demand a suite for `Foo.stories.tsx`. **Repair:**
   exclude story files by name when the first one appears.
 - **The Vue page prints nothing for a finished walk with no text.**
-  `apps/playground/src/components/FamilyPage.vue:1056` shows the "Measured" line only when
+  `apps/playground/src/components/FamilyPage.vue:1068` shows the "Measured" line only when
   `readCount > 0`, so a walk that read nothing leaves an empty panel, which reads as a pass. The
   React page says "No readings" (`data-slot="contrast-empty"`) and resets its canvas count when
-  it gives up; the Vue page's `giveUp` (`FamilyPage.vue:752`) still leaves `canvasCount` standing.
+  it gives up; the Vue page's `giveUp` (`FamilyPage.vue:753`) still leaves `canvasCount` standing.
   **Repair:** the same line and the same reset in the Vue page.
 - **The Vue headline counts a refused state among the states it read, and re-reads a leftover
-  surface.** `apps/playground/src/components/FamilyPage.vue:294` takes the scope from the number
+  surface.** `apps/playground/src/components/FamilyPage.vue:295` takes the scope from the number
   of driven states, so a state whose `open()` threw or opened nothing is still counted in "over the
-  resting page and N declared states". `FamilyPage.vue:493` takes the elements already on the page and uses them only to refuse a state that
+  resting page and N declared states". `FamilyPage.vue:494` takes the elements already on the page and uses them only to refuse a state that
   added nothing; the reading itself (`readEach(opened, …)`) covers every element beside the page
   under the current state, including a surface a previous state's throwing `close()` left up, which
   is then printed under the wrong state's name. The React walk counts only the states it read
   ("K not read") and skips body-level elements that were present before the state opened.
   **Repair:** the same two rules in the Vue page.
-- **The Vue page waits on a frame in a hidden pane.** `apps/playground/src/components/FamilyPage.vue:666`
-  (`remeasure`) and `:565` (`nextFrame`) use `requestAnimationFrame`, which does not fire in a
+- **The Vue page waits on a frame in a hidden pane.** `apps/playground/src/components/FamilyPage.vue:667`
+  (`remeasure`) and `:566` (`nextFrame`) use `requestAnimationFrame`, which does not fire in a
   hidden pane, so arming the switch or changing the appearance there stays at "Measuring…". The
   React walk waits on timers. **Repair:** timers in the Vue page.
 - **The React playground types every `.vue` import as opaque.**
@@ -808,7 +847,7 @@ else records the list, on purpose.
 - **`BadgeProps` omits the span's `color` attribute without saying why.**
   `packages/react/src/components/badge/Badge.tsx:5`. **Repair:** one comment naming the reason.
 - **`Button` with `asChild` ignores `as`, and `disabled` on a non-button element blocks
-  nothing.** `packages/react/src/components/button/Button.tsx:29-43`. The Vue component blocks
+  nothing.** `packages/react/src/components/button/Button.tsx:38-52`. The Vue component blocks
   nothing on the second either: `packages/vue/src/components/button/Button.vue` hands every
   attribute to reka-ui's `Primitive`, which only adds `aria-disabled` on a plain non-form tag. **Repair:** state both in the docblock, or make `as` and `asChild` a
   union that cannot be passed together.
@@ -831,14 +870,16 @@ else records the list, on purpose.
   `scripts/component-test-check.mjs:114`: several components in one file need one suite
   between them. **Repair:** `react/no-multi-comp` for `packages/react`.
 - **The React proof application is plain `.jsx`.**
-  `scripts/tarball-proof.sh:901` (the comment above the `main.jsx` it writes), on purpose, so the shipped `.tsx` is the only TypeScript in
+  `scripts/tarball-proof.sh:964` (the comment above the `main.jsx` it writes), on purpose, so the shipped `.tsx` is the only TypeScript in
   it; but nothing type-checks that `.tsx` under a consumer's tsconfig. **Repair:** a `.tsx` entry
   and a `tsc --noEmit` step in the proof application.
 - **The framework-free proof application carries no `pnpm.overrides`.**
-  The `package.json` it writes (`scripts/tarball-proof.sh:1199-1211`) has no `pnpm` block, where
-  the other two applications pin core and tokens to the tarballs (`:212` and `:865`). Fine while
-  core has no dependencies. **Repair:** add them the
-  day it gains one.
+  The `package.json` it writes (`scripts/tarball-proof.sh:1296-1310`) has no `pnpm` block, where
+  the Vue and the React application pin core and tokens to the tarballs (`:267` and `:925`), and
+  their bare copies keep those pins. Those four also assert, after the install, that the pinned
+  pnpm ran and that core and tokens came from the tarballs (`assert_tarball_pins`, `:158`); this
+  one is not asserted, having no pins to check. Fine while core has no dependencies.
+  **Repair:** add the pins and the assertion the day it gains one.
 - **The keycap page's test does not assert the family it names.**
   `apps/playground-react/src/views/KeycapView.test.tsx:8` only proves the family is one the
   facts file knows. **Repair:** assert the family name the page passes to `FamilyPage`.
@@ -851,16 +892,16 @@ else records the list, on purpose.
   consumer's `title` should win, accept it on the React side and say so in both docblocks, and if
   not, reserve it in the Vue component.
 - **`FilePreview` draws no `data-slot`, in either package.**
-  `packages/react/src/components/file-preview/FilePreview.tsx:53` and
-  `packages/vue/src/components/file-preview/FilePreview.vue:51` are the root, with none, so no
+  `packages/react/src/components/file-preview/FilePreview.tsx:56` and
+  `packages/vue/src/components/file-preview/FilePreview.vue:54` are the root, with none, so no
   density rule or consumer selector can address the frame. The two match, which is why the parity
   check says nothing. **Repair:** add one value to both at once; parity then pins it.
 - **`FileUpload`'s dragleave is stricter than Vue's, and one Vue quirk is kept.**
-  `packages/react/src/components/file-upload/FileUpload.tsx:179-189` ignores a dragleave whose
+  `packages/react/src/components/file-upload/FileUpload.tsx:182-192` ignores a dragleave whose
   `relatedTarget` is a node inside the zone and ends the drag state otherwise (also when the
-  target is null, which is Vue's behaviour); `packages/vue/src/components/file-upload/FileUpload.vue:135`
+  target is null, which is Vue's behaviour); `packages/vue/src/components/file-upload/FileUpload.vue:144`
   ends it on every dragleave, so the highlight can drop while the pointer is still over a child.
-  Both packages draw `pointer-events-none` while inactive (`FileUpload.tsx:233`, `FileUpload.vue:186`),
+  Both packages draw `pointer-events-none` while inactive (`FileUpload.tsx:236`, `FileUpload.vue:195`),
   so a real drop on a disabled or loading zone lands on whatever lies under it and the browser's
   own file handling can take it. **Repair:** the same `relatedTarget` check in the Vue zone; for the
   drop, `pointer-events-none` replaced by a handler that refuses the drop, in both packages.
@@ -875,9 +916,9 @@ else records the list, on purpose.
   with a default decides it in one place, `nodeOr` (`packages/react/src/lib/slotContent.ts:48`),
   which draws the default wherever `hasContent` says nothing was given: `null`, `undefined`,
   `true`, `false`, an empty or whitespace-only string and an empty fragment, as a Vue slot that
-  renders nothing falls back to its default; `0` is content. Its sites are `Combobox.tsx:327`,
-  `SearchSelect.tsx:495`, `:505` and `:518`, `UpdateNotice.tsx:113` and `FileUpload.tsx:254` and
-  `:268`. The limit is `hasContent`'s, in the next entry: a component element that renders `null`
+  renders nothing falls back to its default; `0` is content. Its sites are `Combobox.tsx:335`,
+  `SearchSelect.tsx:502`, `:512` and `:525`, `UpdateNotice.tsx:113` and `FileUpload.tsx:257` and
+  `:271`. The limit is `hasContent`'s, in the next entry: a component element that renders `null`
   counts as given, so the glyph's place is left empty. **Repair:** none without rendering.
 - **`hasContent` counts an element whose render returns `null` as content.**
   `packages/react/src/lib/slotContent.ts:30-31` judges the elements a node holds before any
@@ -885,37 +926,38 @@ else records the list, on purpose.
   region and its grid column. The Vue helper has the same limit. **Repair:** none without
   rendering; a caller decides before the element exists (`bar={hasBar ? <Bar /> : null}`).
 - **The frame pages carry no instrument, in either playground.** `/frame-sidebar` and
-  `/frame-centred` are family-less bleed pages (`apps/playground-react/src/routes.ts:96-97`,
+  `/frame-centred` are family-less bleed pages (`apps/playground-react/src/routes.ts:98-99`,
   `apps/playground/src/routes.ts:376` and `:382`), so no `FamilyPage` mounts and no contrast walk
-  reads them; `/frames` (`routes.ts:98`) is the page that does. The two playgrounds agree.
+  reads them; `/frames` (`routes.ts:100`) is the page that does. The two playgrounds agree.
   **Repair:** a reading wrapper that walks a page without a family, or a family entry per frame
   page.
 - **Two rows of the React frame sidebar lead to the start page.** The stand-in is gone: the page
   draws the ported `NavSidebar` and routes through `onNavigate`. Its `Jobs table` and `Job record`
   rows go to `/jobs` and `/jobs/w-1042` (`apps/playground-react/src/views/FrameSidebarView.tsx:51`
   and `:52`), which the React router does not have, so they land on the start page
-  (`apps/playground-react/src/routes.ts:67`); the Vue playground has both pages
+  (`apps/playground-react/src/routes.ts:69`); the Vue playground has both pages
   (`apps/playground/src/routes.ts:394` and `:400`). The rows of the navigation page go to
   addresses neither playground has (`/overview` and the rest, `views/NavView.tsx:82`), and both
   send those to the start page (`apps/playground/src/routes.ts:418-420`). **Repair:** port the two
   job pages, or drop the two rows from the React page.
 - **`data-testid` is written on both sides of the consumer's spread.** `RecordAvatar` writes it
-  before `{...rest}` (`packages/react/src/components/record-avatar/RecordAvatar.tsx:56-57`), so a
+  before `{...rest}` (`packages/react/src/components/record-avatar/RecordAvatar.tsx:57-58`), so a
   consumer's own `data-testid` wins, as the Vue fallthrough lets it win there
-  (`packages/vue/src/components/record-avatar/RecordAvatar.vue:52`); `UpdateNotice` writes it after
+  (`packages/vue/src/components/record-avatar/RecordAvatar.vue:53`); `UpdateNotice` writes it after
   (`packages/react/src/components/update-notice/UpdateNotice.tsx:79` and `:81`), so it is pinned,
   as its Vue file's `inheritAttrs: false` binding pins it
-  (`packages/vue/src/components/update-notice/UpdateNotice.vue:69` and `:71`). The composites
+  (`packages/vue/src/components/update-notice/UpdateNotice.vue:71` and `:73`). The composites
   slice added one of each: `IdleTimer` lets a consumer's `data-testid` win
-  (`packages/react/src/components/session/IdleTimer.tsx:59`), as the Vue chip's fallthrough does,
+  (`packages/react/src/components/session/IdleTimer.tsx:61`), as the Vue chip's fallthrough does,
   and `ToastHost` writes its own after the spread
   (`packages/react/src/components/toast/ToastHost.tsx:467-469`), as its Vue file's
-  `inheritAttrs: false` binding does (`ToastHost.vue:418-419`). Each port follows its own Vue
+  `inheritAttrs: false` binding does (`ToastHost.vue:432-433`). Each port follows its own Vue
   original, and the two originals disagree. The data table slice added the one port that does
   not: `DataTable` writes its own after the spread
   (`packages/react/src/components/data-table/DataTable.tsx:479-481`, pinned at
-  `DataTable.test.tsx:1666`), where the Vue root takes a consumer's through the fallthrough
-  (`packages/vue/src/components/data-table/DataTable.vue:408`, no `inheritAttrs: false`). **Repair:** one rule for both packages,
+  `DataTable.test.tsx:1666`), where the Vue root binds a consumer's attributes after its own
+  (`packages/vue/src/components/data-table/DataTable.vue:416-418`, under `inheritAttrs: false`),
+  so a consumer's `data-testid` wins there (read from the template, not probed). **Repair:** one rule for both packages,
   that a hook the component's own tests and playground read is never the consumer's to replace
   (or always is), applied to both families in both packages.
 - **Neither shell has an accent-set switch, so no page walks the accent sets.** The React shell's
@@ -944,7 +986,7 @@ do.
   check of the family's own, as `Dialog` already has its own name check, if a missing
   description should be as loud in React as in Vue.
 - **A `''`-valued select item carries the tick while nothing is chosen.**
-  `packages/react/src/components/select/Select.tsx:83` hands the library `''` for an unset value,
+  `packages/react/src/components/select/Select.tsx:85` hands the library `''` for an unset value,
   and Radix ticks the item whose value equals the root's, so that item is ticked while the trigger
   shows its placeholder. Pinned in `Select.test.tsx`, and the Vue family cannot have such an item
   at all. **Repair:** a decision: keep it, or tick nothing while the value is unset.
@@ -969,14 +1011,14 @@ do.
   `menu/MenuGroup.tsx:37` provides the id to everything below it, a sub-panel included; pinned in
   `menu/Menu.test.tsx:1048`, as reka does it. **Repair:** both panels reset the group context, and
   each label registers as above.
-- **A sub-menu that never opened reports `onOpenChange(false)`.** `menu/MenuSub.tsx:30` and `:39`:
+- **A sub-menu that never opened reports `onOpenChange(false)`.** `menu/MenuSub.tsx:31` and `:40`:
   Radix's sub-root calls its handler with `false` when the menu around it closes and when it
   unmounts, and `useControllableState` passes it on without comparing (the entry above on a
   same-value request). Read in source, not pinned, and whether reka does the same is unverified.
   **Repair:** a case in each suite, then either a comparison in `useControllableState` or a
   documented rule that `false` may come twice.
 - **An uncontrolled `Tabs` whose items arrive after its first render selects nothing.**
-  `packages/react/src/components/tabs/Tabs.tsx:115` seeds the value once, from `defaultValue` or
+  `packages/react/src/components/tabs/Tabs.tsx:117` seeds the value once, from `defaultValue` or
   the first item, and `useControllableState` keeps its first default; a bar first rendered with no
   items (a fetch) stays on `''`, so no tab is selected and no panel is drawn until one is pressed.
   Pinned in `Tabs.test.tsx`. The Vue `Tabs` is controlled only and has no such case.
@@ -1024,7 +1066,7 @@ from the repository's suites, and a reader who needs it should probe again befor
 - **`RowActions`' cursor path still differs from the Vue kebab in two attributes.** The menu
   engine anchors a panel to its trigger and offers no virtual reference, so the right-click path
   is a second `MenuRoot` on a zero-size, `aria-hidden` anchor portalled to `body`
-  (`packages/react/src/components/row-actions/RowActions.tsx:417-440`). It is mounted only while a
+  (`packages/react/src/components/row-actions/RowActions.tsx:421-444`). It is mounted only while a
   cursor point is held, and the kebab reports `aria-expanded="true"`, with `aria-controls` naming
   the cursor panel, on both paths, as the Vue kebab does (pinned in `RowActions.test.tsx`). What is
   left:
@@ -1035,13 +1077,13 @@ from the repository's suites, and a reader who needs it should probe again befor
     the Vue panel is labelled by the kebab. The name is the same ("names a right-click panel by the
     kebab label" passes on the anchor's `aria-label`);
   - the two attributes the kebab does report are written onto its DOM node after each commit, by
-    a layout effect (`RowActions.tsx:260-284`), because `menu/MenuTrigger.tsx` takes them off a
+    a layout effect (`RowActions.tsx:264-288`), because `menu/MenuTrigger.tsx` takes them off a
     consumer's props. They are written only when they differ, so a render that changes nothing
     leaves the kebab alone (pinned with a `MutationObserver`). The DOM therefore disagrees with
     the props React holds for the kebab, whose own value stays `false`: it holds only because React
     writes an attribute when its prop changes and the kebab root's props are constant on the
     cursor path (probed: no other value is observable before paint);
-  - the guard in `openAtPointer` (`RowActions.tsx:196`) that acts only on a target inside the
+  - the guard in `openAtPointer` (`RowActions.tsx:200`) that acts only on a target inside the
     row's own DOM is unreachable from the panel now that the panel ends React's dispatch at
     itself (ADR 0024). It is kept as a second line.
 
@@ -1060,7 +1102,7 @@ from the repository's suites, and a reader who needs it should probe again befor
   both, so no row becomes a way in, and only a selector on `tabindex` can see the difference.
   **Repair:** none in a family: it is the menu engine's roving focus.
 - **`SplitButton`'s arrow is a plain `<button>`, not a `Button`.**
-  `packages/react/src/components/split-button/SplitButton.tsx:123`: the React `Button` writes
+  `packages/react/src/components/split-button/SplitButton.tsx:129`: the React `Button` writes
   `data-slot="button"` after its props, so it cannot carry `split-button-trigger`, which the Vue
   arrow takes through a fallthrough. The arrow draws `buttonVariants()` instead, the same class
   string, so a later change to `Button`'s markup does not reach it. `parity:check` reads the
@@ -1069,9 +1111,9 @@ from the repository's suites, and a reader who needs it should probe again befor
   that lets a composing family name its slot, which goes against the rule that a family's
   `data-slot` is its own; an owner's decision.
 - **`ResultWindow` mounted open announces its count as a change.**
-  `packages/react/src/components/result-window/ResultWindow.tsx:259` starts the live region empty
+  `packages/react/src/components/result-window/ResultWindow.tsx:263` starts the live region empty
   and the effect after it fills the text once the first render is on the page, so a screen reader
-  hears the count arrive. The Vue window's `immediate` watcher (`ResultWindow.vue:228-246`) has the
+  hears the count arrive. The Vue window's `immediate` watcher (`ResultWindow.vue:241-259`) has the
   text in place when it is inserted, which its own docblock says is announced unreliably.
   **Repair:** seed the text in the initial state if the Vue behaviour is
   the one wanted; the owner decides which.
@@ -1092,7 +1134,7 @@ from the repository's suites, and a reader who needs it should probe again befor
   nothing" (`packages/vue/src/components/user-menu/UserMenu.test.ts:82`) asserts the absence of
   Vue's warning about attributes on a component with more than one root, which React has no
   counterpart of; the React suite pins where the attributes land. `Dropdown`'s count of rendered
-  `DropdownItems` instances (`packages/vue/src/components/dropdown/Dropdown.test.ts:535`) is
+  `DropdownItems` instances (`packages/vue/src/components/dropdown/Dropdown.test.ts:606`) is
   restated as the rendered heading over its sub-trigger. With the held Enter above, those are the
   slice's Vue cases a task could not express as written. **Repair:** none.
 
@@ -1108,9 +1150,9 @@ decide or to do. **Probed** means what it means in the subsection above.
 - **A consumer's `type` and `data-slot` win on the Vue bell and not on the React one.**
   `NotificationList`'s bell writes `type="button"` and `data-slot="notification-list-trigger"`
   before `v-bind="triggerAttrs()"`
-  (`packages/vue/src/components/notification-list/NotificationList.vue:201-203`), so a consumer's
+  (`packages/vue/src/components/notification-list/NotificationList.vue:224-226`), so a consumer's
   own wins there; the React bell spreads the consumer's props first
-  (`NotificationList.tsx:229-231`) and pins that neither changes
+  (`NotificationList.tsx:238-240`) and pins that neither changes
   (`NotificationList.test.tsx:134`). The three state attributes no longer differ: both
   `PopoverPanel`s take them off the trigger. **Repair:** the owner decides whether a consumer's
   `type` and `data-slot` on the bell should win, in both packages together.
@@ -1139,7 +1181,7 @@ decide or to do. **Probed** means what it means in the subsection above.
   ADR 0023. **Repair:** none.
 - **`TimePicker` reports the short form again on blur, in both packages, and once on mount.** A
   value carrying seconds is reported shortened on mount and whenever the model turns long again
-  (`TimePicker.tsx:273-283`, Vue's immediate watch at `TimePicker.vue:184-192`): long, settled
+  (`TimePicker.tsx:275-285`, Vue's immediate watch at `TimePicker.vue:194-202`): long, settled
   short, then long again is two reports in both (pinned at `TimePicker.test.tsx:234`). With a
   parent that keeps the long prop, each blur reports it again, because the blur compares the time
   with the prop (`TimePicker.test.tsx:245`, probed in Vue). The mount report is once under
@@ -1149,11 +1191,11 @@ decide or to do. **Probed** means what it means in the subsection above.
   value.
 - **`FilterCheckMenu`: an entry with empty `values` in both packages, and two keys that can
   collide in Vue.** An entry that stands for no value reads unchecked, and a press reports the
-  selection unchanged (`FilterCheckMenu.test.tsx:1443`; the Vue `toggle`, `FilterCheckMenu.vue:315`,
+  selection unchanged (`FilterCheckMenu.test.tsx:1443`; the Vue `toggle`, `FilterCheckMenu.vue:326`,
   emits the same). A child whose `key` equals a top-level key, or another group's child's, gives
-  a duplicate key in Vue (`:key="row.key"`, `FilterCheckMenu.vue:457`). React keys a top-level
+  a duplicate key in Vue (`:key="row.key"`, `FilterCheckMenu.vue:468`). React keys a top-level
   row by `t` and its key, and a child row by `i`, its group's key and its own
-  (`FilterCheckMenu.tsx:534`), so it cannot, and pins that no duplicate-key error is logged
+  (`FilterCheckMenu.tsx:538`), so it cannot, and pins that no duplicate-key error is logged
   (`FilterCheckMenu.test.tsx:741`). And with no `value`, two
   presses in one task build on the same render, so the second replaces the first (probed;
   React-only, as the Vue family has no uncontrolled form, and out of reach of human input, where
@@ -1162,18 +1204,18 @@ decide or to do. **Probed** means what it means in the subsection above.
   case.
 - **`AutoFillDialog`'s `children`, `headerAction` and `hint` given empty.** `children` and
   `headerAction` of `null`, `''` or whitespace count as not given (`hasContent`,
-  `AutoFillDialog.tsx:260`, `:297`, `:309`), where Vue counts any passed slot
-  (`AutoFillDialog.vue:180`, `:190`, `:195`), so `headerAction=""` draws no header row in React
-  and an empty one in Vue. `hint=""` hands the dialog no description (`AutoFillDialog.tsx:268`);
-  Vue passes the empty string (`:172`). **Repair:** none needed; the owner decides if one should
+  `AutoFillDialog.tsx:277`, `:314`, `:326`), where Vue counts any passed slot
+  (`AutoFillDialog.vue:210`, `:220`, `:225`), so `headerAction=""` draws no header row in React
+  and an empty one in Vue. `hint=""` hands the dialog no description (`AutoFillDialog.tsx:285`);
+  Vue passes the empty string (`:202`). **Repair:** none needed; the owner decides if one should
   move.
 - **`AddressField` keeps its own address without `value`, and returns focus itself.** With no
-  `value` the React field holds its own state from `defaultValue` (`AddressField.tsx:168-174`,
+  `value` the React field holds its own state from `defaultValue` (`AddressField.tsx:171-177`,
   pinned at `AddressField.test.tsx:325`), the fixed translation; the Vue field defaults
-  `modelValue` to `null` and keeps nothing (`AddressField.vue:114`). On close, `returnFocus`
-  (`AddressField.tsx:285-288`) focuses the edit button and prevents the surface's own return,
-  where the Vue family relies on reka cancelling its own (`AddressField.vue:273`). When `disabled`
-  arrives while the dialog is open (`AddressField.tsx:232`), that button is disabled, so focus
+  `modelValue` to `null` and keeps nothing (`AddressField.vue:119`). On close, `returnFocus`
+  (`AddressField.tsx:288-291`) focuses the edit button and prevents the surface's own return,
+  where the Vue family relies on reka cancelling its own (`AddressField.vue:279`). When `disabled`
+  arrives while the dialog is open (`AddressField.tsx:235`), that button is disabled, so focus
   falls to `body`, in both packages (probed in Vue; pinned at `AddressField.test.tsx:776`).
   **Repair:** for the last, focus the field's label or the next focusable element when the button
   is disabled, in both packages.
@@ -1261,7 +1303,7 @@ means in the subsections above.
     returns there (probed in both packages with a 50 ms delay). If the action has also removed the
     trigger (its own row) before the dialog opens, the dialog records nothing: the React surface
     then focuses `body` on close, and the Vue surface has nothing to fall back to and the focus
-    falls to `body` (read in `DialogSurface.tsx:217-228` and `DialogSurface.vue:163-190`, not
+    falls to `body` (read in `DialogSurface.tsx:221-232` and `DialogSurface.vue:175-202`, not
     probed).
 
   Three more things rest on the same module. The hold is module state, one per copy of
@@ -1303,15 +1345,15 @@ means in the subsections above.
   document. **Repair:** focus the main part, which is disabled as well, or the next focusable
   element after the button, in both packages; a decision first.
 - **The Vue `MorphSelect`'s unmount guard has no test.** `onBeforeUnmount` advances the request
-  counter (`packages/vue/src/components/morph-select/MorphSelect.vue:78-80`), so an answer that
+  counter (`packages/vue/src/components/morph-select/MorphSelect.vue:87-89`), so an answer that
   arrives after unmount is dropped. After unmount a write to the component's refs is observable
   in no way a suite can read (no warning, no emit), so no case can fail without the guard; the
   React twin pins its own ("writes no state and opens no list when an answer arrives after
   unmount", `MorphSelect.test.tsx:533`). **Repair:** none in a suite; keep the guard.
 - **A `PopoverPanel` disabled while open reopens on its own when it is enabled again, in both
   packages.** The shell binds the engine's open state as `open && !disabled`
-  (`packages/vue/src/components/popover-panel/PopoverPanel.vue:142`,
-  `packages/react/src/components/popover-panel/PopoverPanel.tsx:181`), so `disabled` hides an
+  (`packages/vue/src/components/popover-panel/PopoverPanel.vue:176`,
+  `packages/react/src/components/popover-panel/PopoverPanel.tsx:183`), so `disabled` hides an
   open panel but keeps its own open state, and turning `disabled` off draws the panel again with
   no press (probed in both packages; it predates the plan). That is the opposite of what the
   owner decided for `SplitButton`, whose menu closes when `disabled` arrives. **Repair:** close
@@ -1319,7 +1361,7 @@ means in the subsections above.
   inherits.
 - **The mark-one-read button's published test id changed.** In both packages it was
   `notification-read-<id>` and is now `notification-read-item-<id>`
-  (`NotificationList.vue:305`, `NotificationList.tsx:332`), so a row whose id is `all` can no
+  (`NotificationList.vue:328`, `NotificationList.tsx:341`), so a row whose id is `all` can no
   longer take the mark-all button's `notification-read-all`. `notification-open-<id>` and
   `notification-read-all` are unchanged. A consumer suite that selected the old id breaks.
   **Repair:** none; say so in the release notes of the version that ships it.
@@ -1349,8 +1391,8 @@ something still to decide or to do. **Probed** means what it means in the subsec
   (`packages/react/src/components/nav/navRegistry.ts:40`), delivered by context to every row the
   column draws, in the drawer and in every flyout panel (`navRegistry.ts:43`). It is called for a
   primary press without modifier keys on a row with `to`, after the consumer's own `onClick` and
-  not when that prevented the default (`NavItem.tsx:188-189`), and only when the row's `target`
-  is absent, empty or `_self` in any case (`NavItem.tsx:70-75`), as vue-router's link leaves any
+  not when that prevented the default (`NavItem.tsx:190-191`), and only when the row's `target`
+  is absent, empty or `_self` in any case (`NavItem.tsx:72-77`), as vue-router's link leaves any
   other target to the browser. Pinned at `NavItem.test.tsx:433` and in `NavFlyout.test.tsx`,
   "following a link". A followed link in a panel closes the whole chain whether or not the event
   was cancelled. A row's `href` is its `to` as written, so a consumer served under a base path
@@ -1373,12 +1415,12 @@ something still to decide or to do. **Probed** means what it means in the subsec
   carries a component to render; `NavSection.title` is one node prop (`NavSection.tsx:16`) that
   stands for the Vue `title` prop and `#title` slot together, so "the slot wins over the prop" has
   no React form; `top` is a render function of `{ collapsed, toggle }` and `children` may be one
-  of `{ collapsed }` (`NavSidebar.tsx:36` and `:38`), the scoped slots' fixed translation; and
+  of `{ collapsed }` (`NavSidebar.tsx:38` and `:40`), the scoped slots' fixed translation; and
   `onNavigate`, above. Three smaller differences come with them: the rail's missing-name warning
   says "children" and "prop" where the Vue one says "default slot" and "attribute"
-  (`NavItem.tsx:171`); a row registers with its group in a layout effect, so the group's
+  (`NavItem.tsx:173`); a row registers with its group in a layout effect, so the group's
   "holds" label is there before the first paint, where the Vue row's is a tick later
-  (`NavItem.tsx:140-143`); and a row whose label or `current` changes withdraws and registers
+  (`NavItem.tsx:142-145`); and a row whose label or `current` changes withdraws and registers
   again, which moves it to the end of the group's registration order (only the first current row
   is read, as in Vue). **Repair:** none needed; each is the translation's or React's shape.
 - **The Vue cases the slice could not express as written.**
@@ -1395,7 +1437,7 @@ something still to decide or to do. **Probed** means what it means in the subsec
     viewport and a row rect they supply, because jsdom computes no layout.
   - `packages/vue/src/components/data-table/DataTable.test.ts:222` has the head's instance emit
     its choice; `DataTable.test.tsx:282` opens the head's menu and presses the entry.
-  - `DataTable.test.ts:1012` listens for the stopped Escape on the table's parent element;
+  - `DataTable.test.ts:1054` listens for the stopped Escape on the table's parent element;
     `DataTable.test.tsx:1256` listens on `document.body`, the first node a stopped key does not
     reach under React's root listener.
 
@@ -1492,6 +1534,107 @@ something still to decide or to do. **Probed** means what it means in the subsec
   Nothing compares the two, so a change to the Vue fixture leaves both React pages behind it.
   **Repair:** the option type from a module that names no framework, then one fixture for both
   playgrounds (the same move as the opaque `.vue` imports above).
+
+### What the cropper doors slice left open
+
+The slice put `ImageCropDialog` and `ImageUpload` behind the React package's first subpath doors
+(ADR 0014's amendment of 2026-12-08). **No Vue test case was dropped from either suite.** Every
+case is restated: an `emitted()` assertion becomes one on a callback, `setProps` a rerender, the
+strip's props a spy that wraps the real component, and the Vue canvas rule an assertion on the
+canvas's inline style. A Vue behaviour marked "probed" below was settled by mounting the Vue
+family outside the repository and is pinned in the React suite; one read from the code says so.
+
+**Four differences are deliberate**, each with what would close it:
+
+- **An export that finishes after the dialog was closed, or given another `src`, reports nothing
+  in React and still emits `apply` in Vue** (probed). The React press compares the run it started
+  with the current one before reporting
+  (`packages/react/src/components/image-crop-dialog/ImageCropDialog.tsx:1110` and `:1126`, pinned at
+  `ImageCropDialog.test.tsx:2179` and `:2195`); the Vue press emits whatever the dialog's state
+  (`packages/vue/src/components/image-crop-dialog/ImageCropDialog.vue:1294` and `:1310`). An
+  unmount during the export reports nothing in both. **Repair:** the same run check in the Vue
+  family, which changes what a Vue caller receives and is the owner's call.
+- **An export that rejects is logged with `console.error` in React and surfaces as an unhandled
+  error in Vue** (probed: Vue warns of an unhandled error and the promise rejects). A React
+  application has nothing that catches a rejection from an event handler, so the dialog catches
+  it, reports nothing and logs it (`ImageCropDialog.tsx:1131`, pinned at `:2253` of its suite).
+  **Repair:** one rule for both, which is either a Vue catch or an error callback in both
+  packages; the second is new API.
+- **The React props type leaves out five of the dialog's switches**: `description`, `persistent`,
+  `hideClose`, `edge` and `deferPointerDownOutside` (`ImageCropDialog.tsx:75-90`), and restates
+  each as `undefined` after the consumer's spread so that a value passed anyway cannot take a way
+  to `onCancel` away (`:1485-1489`, pinned at `ImageCropDialog.test.tsx:1106`). It keeps the rest
+  of the dialog's props, the outside, auto-focus and Escape handlers among them, as
+  `AutoFillDialog` and `ConfirmDialog` do. The Vue family declares none of the five and hands
+  whatever a caller passes to its `Dialog` as fallthrough attributes (`ImageCropDialog.vue:1322`,
+  no `inheritAttrs: false`; read from the code, not probed). **Repair:** none planned; the React
+  shape follows the package's two other dialog composites.
+- **A conversion that settles after `ImageUpload` unmounted creates an object URL in Vue that is
+  never revoked; React creates none** (probed). Both report nothing then. The React pick checks
+  that it is still mounted and still the newest before it creates the URL
+  (`packages/react/src/components/image-upload/ImageUpload.tsx:298-326`, pinned at
+  `ImageUpload.test.tsx:1060`); the Vue pick creates it unconditionally once `convertPdf` resolves
+  (`packages/vue/src/components/image-upload/ImageUpload.vue:259-273`). **Repair:** the same check
+  in the Vue family; the leak is one URL per unmount during a conversion.
+
+**Behaviours a probe settled and both packages share**, pinned as they are rather than fixed,
+because each is what a Vue caller already gets:
+
+- Two presses on Apply in one task, before the processing state is drawn, export and report
+  twice; a press after it finds the button disabled (`ImageCropDialog.test.tsx:2120` and `:2143`).
+- Cancel stays enabled while exporting, so `onCancel` is reported at once and the `onApply` that
+  finishes after it on a dialog that stays open is reported too (`:2164`).
+- A selection with no width or no height is exported at one pixel on that axis rather than
+  refused (`:2222`), and a canvas that yields no blob reports nothing (`:2243`).
+- In `ImageUpload`, a file whose type `accept` does not name still opens the dialog, `disabled`
+  arriving while a conversion runs does not stop the dialog opening afterwards, and Remove pressed
+  while the crop dialog is open is reported while the dialog stays open
+  (`ImageUpload.test.tsx:1160`, `:1172` and `:1191`).
+
+**Nothing in either suite proves the real cropper.** Both React suites replace `cropperjs`
+module-wide, because the library drives DOM and canvas work jsdom cannot do
+(`ImageCropDialog.test.tsx:23`, `ImageUpload.test.tsx:23`), as the Vue suites do. The only reading
+of the real library is a browser pass taken by hand on each React page, in three themes and both
+modes (probed): no reading below 4.5 on either page, the dialog's class multiset, text and canvas
+rectangle equal to the Vue page's in three states, and a real pick, crop and apply, and a text
+file, behaving as on the Vue page. **Repair:** a browser runner for the two families' suites, or
+a proof step that mounts a door and drives one crop.
+
+**The canvas is sized inline, where the Vue family uses a scoped rule.** The Vue file sizes the
+library's canvas with `.crop-stage :deep(cropper-canvas)` (`ImageCropDialog.vue:1555-1559`); the
+React dialog sets the same three declarations in `style` after every construction
+(`ImageCropDialog.tsx:426-428`), because a class with an arbitrary variant would add React-only
+tokens and fail `parity:check`, and a rule in `styles.css` would ship to every consumer.
+`parity:check` reads neither form, so nothing holds the two equal; the React suite pins the inline
+values after a reset, a new source and a reopen (`ImageCropDialog.test.tsx:615`). **Repair:** none
+planned while the rule is three declarations; a parity check of scoped rules if more appear.
+
+Smaller things the slice knowingly deferred:
+
+- **Two prop changes are handled after paint in React and before it in Vue.** A new `variants`
+  or `aspectRatio` reaches the cropper from a passive effect (`ImageCropDialog.tsx:1390-1399`),
+  where the Vue family's two watchers run before the render; a frame with the previous framing
+  may show. **Repair:** layout effects, if the frame is ever seen.
+- **A double press on Apply with a variant set is not pinned.** The single-crop double press is;
+  with variants the second export can lay the first variant's box onto the open one, the same code
+  as the Vue family's. **Repair:** a case, and a guard in both packages if the owner wants one.
+- **Reopening during a pending export shows the processing wording** until that export settles,
+  as in Vue. It heals itself. **Repair:** reset the state on open, in both packages.
+- **`ImageUpload`'s run counter guards a case nothing reaches.** A running conversion blocks every
+  pick, so a newer pick cannot start, and the counter (`ImageUpload.tsx:257` and `:298-299`) only
+  matters if that block is lifted, when the older run's `finally` would skip clearing the
+  converting state. **Repair:** drop the counter, or clear the state whenever the component is
+  still mounted.
+- **No case picks a file while `busy` is set.** `disabled` is covered (`ImageUpload.test.tsx:373`).
+  **Repair:** the same case for `busy`.
+- **Two after-unmount cases spy on `console.error` to no effect.** React 19 does not warn about a
+  state update after unmount, so the spies at `ImageUpload.test.tsx:1064` and `:1091` would stay
+  silent either way. In the first case the assertion that no object URL was created is what proves
+  it; the second, a rejection after unmount, rests on `onError` not being called and on nothing
+  else. **Repair:** drop the spies, or assert on the state setter.
+- **The two React pages carry no "Usage" block.** The Vue pages wrap their demo in one, and so
+  does `apps/playground-react/src/views/FileUploadView.tsx:204`; `ImageCropDialogView.tsx` and
+  `ImageUploadView.tsx` do not. **Repair:** the same wrapper.
 
 ## Recorded elsewhere
 

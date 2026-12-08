@@ -789,6 +789,23 @@ regression. A first application, with `cropperjs`
 installed, renders both cropper subpaths and asserts the bundle carries them. The three families
 once listed here as planned — `rich-editor`, `code-editor`, `chart` — have all landed, and
 `comment-composer` with them.
+
+**The React package takes the same doors under the same names** (ADR 0014's amendment of
+2026-12-08), and which of its families are doors is read from `packages/react/package.json`'s
+`exports` map, never from a count written here. The first two are `ImageCropDialog` and
+`ImageUpload`, as `@noix-dev/brix-react/image-crop-dialog` and `@noix-dev/brix-react/image-upload`,
+with `cropperjs` (`^2.3.1`) declared in the same three places and at the same range as in the Vue
+package; `ImageUpload` again imports the dialog and no library of its own. **No module of
+`@noix-dev/brix-react` outside the crop dialog's directory imports `cropperjs`.** The proof holds
+it the same two ways: its React application, with `cropperjs`, renders both doors and asserts the
+bundle carries them, and a bare React application without it builds against the barrel, the
+install and the module graph proved separately (regression-checked by exporting `ImageCropDialog`
+from the React barrel on purpose: the bundle was byte for byte the clean one, and only the graph
+check failed). Every throwaway application names the root `packageManager`, and after each
+install that carries the tarball overrides the proof asserts that pnpm version and that core and
+tokens came from the tarballs: measured, without the pin a newer pnpm on the same machine ignored
+the overrides and installed core from the registry.
+
 Outside the barrel and those subpaths a component is private (see `AppearanceSegment`). The suites are the one thing
 deliberately left out of the tarball. Each package also ships a `README.md` of its own —
 npm renders the package-local one, so without it the registry page is blank for a package
@@ -1338,6 +1355,15 @@ code:
   string or a message is never a token. **The check has limits, and a green run says nothing about
   them:** per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by dropdown, split-button, row-actions, user-menu and keycap in both packages, and `buttonVariants(...)` from `../button`, used by filter-check-menu and the data table's `ColumnMenu`, in both packages, and by the React split button's arrow; and `menuLabelClass` from `../menu`, used by dropdown and the data table's sort head in both packages); the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition; a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; the keys of an object a function returns are not read (`return { 'ring-2': on }`, where its values are); a second declarator in one `const` is not a symbol (`const A = 'p-1', B = 'ring-2'` never reads `B`); and, loud, a default in the parameter list of an arrow function that a class position calls is read as a class on the side that writes it (`({ x = 'ring-2' }) => 'p-1'` reads `ring-2` too, where a `function` declaration's does not); a property, a call result and `classList.add(...)` are unseen, and of a concatenation the literal halves are read but the joined class is not (`'p-' + n` yields `p-`); a `class:` or `className:` property in a `.vue` `<script>` is not a position, because only the template is read there, so `rich-editor/RichEditor.vue`'s `CONTENT_CLASS` (43 words, handed on as `{ class: cn(CONTENT_CLASS, …) }`) reads as nothing, which has to be closed before that family is ported; and a literal class attribute in a `.tsx` that holds a quote inside an arbitrary value (`className="[&_[data-slot='x']]:m-2 p-1"`, `content-['*']`) reads as nothing, the whole attribute, where the same string inside `cn(…)` is read. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. A string hoisted into a same-directory constant on one side only passes when the
   render is equal, which is the point; a `cva` compound entry's `class` is read, its selectors are not.
+- **A family behind a Vue door is ported behind the same door.** Its React door is an `exports`
+  entry under the Vue name, its optional peer is declared as the Vue package declares it, it stays
+  out of the barrel (`src/entry.test.ts` pins the barrel's keys and each door), and the proof's
+  React application with the optional peer imports it by its subpath, while the bare one imports
+  only `Button` from the barrel (invariant 9). Where the Vue family sizes a
+  library's element with a scoped rule, the React family says it inline: the crop dialog sets the
+  cropper canvas's `display`, `width` and `height` in `style` after every construction, because a
+  class with an arbitrary variant adds tokens `parity:check` fails and a rule in `styles.css`
+  ships to every consumer.
 - **A lowercase Vue module beside a component of the same name is renamed on the React side.**
   The Vue `dropdown/dropdown.ts` and `row-actions/rowActions.ts` sit beside `Dropdown.vue` and
   `RowActions.vue`, which the extension keeps apart. Beside `Dropdown.tsx` they would not be: on a

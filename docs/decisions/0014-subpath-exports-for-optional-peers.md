@@ -127,3 +127,37 @@ and none is an editor or chart library, but the libraries those families will us
 chosen yet, so nothing could be built against them.
 
 Whether the three date subpaths stay is open and the owner's call.
+
+## Amendment (2026-12-08): the React package takes the same doors
+
+The React package follows this decision under the same subpath names:
+`@noix-dev/brix-react/<family>` for every family that carries an optional peer or statically
+imports a family that does. It starts with the cropper pair. `ImageCropDialog` ships as
+`@noix-dev/brix-react/image-crop-dialog` and carries `cropperjs` (`^2.3.1`), declared in
+`devDependencies`, in `peerDependencies` and as optional in `peerDependenciesMeta`, the same
+three places and the same range as in `packages/vue/package.json`. `ImageUpload` ships as
+`@noix-dev/brix-react/image-upload` for the reason the Vue one does: it imports the dialog
+relatively and no library of its own. Neither family, nor any name of theirs, is in the React
+barrel, and `packages/react/src/entry.test.ts` pins both the barrel's keys and each door.
+
+Which React families are doors is read from `packages/react/package.json`'s `exports` map,
+never from a count written here. The other families behind a Vue door are not ported yet; each
+takes its Vue door's name when it is, so a consumer who moves between the two packages changes
+the package name and nothing else. The nine names above remain the Vue package's list.
+
+The proof holds the invariant for both packages. The React application, with `cropperjs`
+installed, renders both doors and asserts that the bundle carries each family and the library.
+A bare React application, the same manifest without `cropperjs`, imports `Button` from the
+barrel and proves two things separately, as the Vue one does: the install (no `cropperjs` and
+no `@cropper/*` package present, and the build passes) and the module graph (neither cropper
+family, nor the library, nor the stand-in Vite puts in place of an absent optional peer is in
+it). The graph is the half that catches a regression. Measured by exporting `ImageCropDialog`
+from the React barrel on purpose: the build with the graph check taken out still passed, its
+bundle was byte for byte the clean one, and only the graph check failed, naming the family's
+modules and the optional-peer stand-in. This is what the cropper measurement above found for
+the Vue barrel.
+
+`pnpm api` follows the doors: the React program is rooted at the barrel and at every
+`.ts`/`.tsx` target of the exports map, so a door family's `react.importPath` names its subpath
+and `react.peers` lists the optional peers its module graph reaches, through a sibling door as
+well (`image-upload` lists `cropperjs`).

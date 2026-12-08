@@ -28,7 +28,7 @@ import { stripComments, withoutComments } from './source-comments.mjs';
 // points into it. An internal directory (`icon/`, ADR 0013) is excluded by both, without a
 // list to maintain.
 //
-// The second door is ADR 0014: the nine families behind a door leave the barrel for
+// The second door is ADR 0014: the nine Vue families behind a door leave the barrel for
 // `@noix-dev/brix-vue/<family>`. Five of them import an optional peer themselves — `chart`,
 // `code-editor`, `date-picker`, `image-crop-dialog`, `rich-editor` — and the other four reach
 // one through a family that does: `comments` through `rich-editor`, `date-range-picker` and
@@ -37,6 +37,12 @@ import { stripComments, withoutComments } from './source-comments.mjs';
 // optional peer, the eighth imports a family that does" when there were eight doors and the
 // true split of those eight was five and three — so the total was not the only figure wrong,
 // and a count nobody can check against a list is a count nobody checks.
+//
+// The React package takes the same doors under the same names, `@noix-dev/brix-react/<family>`
+// (ADR 0014's amendment of 2026-12-08), so its exports map is read the same way: the crop dialog
+// and the image upload are families there because their subpaths point into them, with the
+// barrel exporting neither. Which React families are doors is that map's to say, never a count
+// written here.
 //
 // Reading the barrel alone would have made `chart` invisible to this generator on the day it
 // lands, and `FamilyPage` throws `No generated facts for "chart"` rather than rendering
