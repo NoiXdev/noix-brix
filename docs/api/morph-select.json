@@ -104,7 +104,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { MorphSelect } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst related = ref<{ type: string; id: number } | null>(null);\nconst types = [\n    { value: 'customer', label: 'Customer' },\n    { value: 'job', label: 'Repair job' },\n];\n\nasync function search(type: string, q: string) {\n    return [{ id: 1, label: `${type} ${q}` }];\n}\n</script>\n\n<template>\n    <MorphSelect v-model=\"related\" aria-label=\"Related record\" :types=\"types\" :search=\"search\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -234,6 +234,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import { MorphSelect } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst types = [\n    { value: 'customer', label: 'Customer' },\n    { value: 'job', label: 'Repair job' },\n];\n\nasync function search(type: string, q: string) {\n    return [{ id: 1, label: `${type} ${q}` }];\n}\n\nexport function Example() {\n    const [related, setRelated] = useState<{ type: string; id: number } | null>(null);\n\n    return (\n        <MorphSelect\n            aria-label=\"Related record\"\n            value={related}\n            onValueChange={setRelated}\n            types={types}\n            search={search}\n        />\n    );\n}\n"
   }
 }
