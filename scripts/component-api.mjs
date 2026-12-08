@@ -92,6 +92,13 @@ import { withoutComments } from './source-comments.mjs';
 // `@slot <name> <props or -> - <text>` adds a slot the template cannot name (`cell:<key>`), or
 // gives a declared one its description.
 //
+// EXAMPLES: `vue.example` and `react.example` are the text of `packages/<pkg>/examples/<family>.vue`
+// or `.tsx`, exactly as on disk, or `null` when the family has no such file; the key comes last in
+// its object, and a family not ported has no `react` at all. The directory also holds the suite
+// and its setup, which are not examples. A file named after no family of its package fails the
+// run, naming it. `exampleGaps` lists an example longer than `MAX_EXAMPLE_LINES` lines, and
+// `api:check` fails on one. It does not yet list a family with no example.
+//
 // BLIND SPOTS: a slot whose name is computed is seen only through an `@slot` tag; a `//`
 // comment that is a maintainer's note rather than a description is printed like any other; a
 // non-component value export (a `cva` recipe, a constant, a helper) is not in schema 1: it is in
@@ -103,6 +110,9 @@ const ts = require('typescript');
 
 export const SCHEMA = 1;
 export const OUT_DIR = 'docs/api';
+export const MAX_EXAMPLE_LINES = 40;
+
+const EXAMPLE_EXTENSION = { vue: '.vue', react: '.tsx' };
 
 export const PACKAGES = {
     vue: {
@@ -1470,6 +1480,46 @@ function reactComponent(checker, fn, name, importPath) {
 // Assembly
 
 /**
+ * The example texts of one package, by family. A file in `examples/` with the package's extension
+ * that is not the suite or its setup must be named after a family of the package.
+ */
+function packageExamples(root, pkg, families) {
+    const dir = resolve(root, PACKAGES[pkg].dir, 'examples');
+    const extension = EXAMPLE_EXTENSION[pkg];
+    const found = new Map();
+    if (!existsSync(dir)) return found;
+    for (const name of readdirSync(dir).sort()) {
+        if (!name.endsWith(extension) || name.startsWith('examples.test.')) continue;
+        const family = name.slice(0, -extension.length);
+        if (!families.has(family)) {
+            throw new Error(
+                `${PACKAGES[pkg].dir}/examples/${name}: an example named after no ${pkg} family`,
+            );
+        }
+        found.set(family, read(join(dir, name)));
+    }
+    return found;
+}
+
+/** One line per example longer than `MAX_EXAMPLE_LINES` lines, the final newline not counted. */
+export function exampleGaps(api) {
+    const gaps = [];
+    for (const [family, data] of Object.entries(api)) {
+        for (const pkg of ['vue', 'react']) {
+            const text = data[pkg]?.example;
+            if (typeof text !== 'string') continue;
+            const count = text.replace(/\n$/, '').split('\n').length;
+            if (count > MAX_EXAMPLE_LINES) {
+                gaps.push(
+                    `${family}: the ${pkg} example is ${count} lines, over the limit of ${MAX_EXAMPLE_LINES}`,
+                );
+            }
+        }
+    }
+    return gaps;
+}
+
+/**
  * Every family's API, read from the tree under `root`.
  * @returns {Record<string, object>} family -> FamilyApi, families sorted
  */
@@ -1482,6 +1532,9 @@ export function componentApi(root) {
     const catalogue = catalogueEntries(root);
     const meta = vueChecker(root);
     const { program, checker } = reactProgram(root);
+
+    const vueExamples = packageExamples(root, 'vue', new Set(vueFamilies));
+    const reactExamples = packageExamples(root, 'react', ported);
 
     const result = {};
     for (const family of vueFamilies) {
@@ -1525,6 +1578,7 @@ export function componentApi(root) {
             peers: [...new Set([...doorPeers.values()].flat())].sort(),
             components: vueComponents,
             types: names.filter((n) => n.type).map((n) => n.name),
+            example: vueExamples.get(family) ?? null,
         };
 
         let react = null;
@@ -1564,6 +1618,7 @@ export function componentApi(root) {
                 peers: [],
                 components,
                 types: reactEntries.filter((n) => n.type).map((n) => n.name),
+                example: reactExamples.get(family) ?? null,
             };
         }
 
@@ -1788,6 +1843,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         for (const problem of problems) console.error(problem);
         const gaps = docsGaps(api, root);
         for (const gap of gaps) console.error(gap);
+        const longExamples = exampleGaps(api);
+        for (const gap of longExamples) console.error(gap);
         const undocumented = referenceGaps(reference, root, api);
         for (const gap of undocumented) console.error(gap);
         if (problems.length > 0) {
@@ -1803,7 +1860,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
                 `api:check: ${undocumented.length} exports with no description or documented nowhere.`,
             );
         }
-        if (problems.length > 0 || gaps.length > 0 || undocumented.length > 0) process.exit(1);
+        if (longExamples.length > 0) {
+            console.error(
+                `api:check: ${longExamples.length} examples over ${MAX_EXAMPLE_LINES} lines.`,
+            );
+        }
+        if (
+            problems.length > 0 ||
+            gaps.length > 0 ||
+            undocumented.length > 0 ||
+            longExamples.length > 0
+        ) {
+            process.exit(1);
+        }
         console.log('api:check clean');
     } else {
         const api = componentApi(root);

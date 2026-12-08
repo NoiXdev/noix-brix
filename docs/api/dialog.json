@@ -236,7 +236,8 @@
         "exposed": []
       }
     ],
-    "types": ["DialogEdge", "DialogSize"]
+    "types": ["DialogEdge", "DialogSize"],
+    "example": null
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -576,6 +577,7 @@
         "exposed": []
       }
     ],
-    "types": ["DialogEdge", "DialogSize"]
+    "types": ["DialogEdge", "DialogSize"],
+    "example": null
   }
 }

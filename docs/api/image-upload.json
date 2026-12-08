@@ -178,7 +178,8 @@
         "exposed": []
       }
     ],
-    "types": ["ImageUploadLabels"]
+    "types": ["ImageUploadLabels"],
+    "example": null
   },
   "react": null
 }

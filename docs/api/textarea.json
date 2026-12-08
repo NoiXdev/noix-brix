@@ -175,7 +175,8 @@
         "exposed": []
       }
     ],
-    "types": ["TextLimitState"]
+    "types": ["TextLimitState"],
+    "example": null
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -366,6 +367,7 @@
         "exposed": []
       }
     ],
-    "types": ["TextLimitState"]
+    "types": ["TextLimitState"],
+    "example": null
   }
 }

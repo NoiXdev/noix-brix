@@ -176,7 +176,8 @@
         "exposed": []
       }
     ],
-    "types": ["FilterCheckOption"]
+    "types": ["FilterCheckOption"],
+    "example": null
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -368,6 +369,7 @@
         "exposed": []
       }
     ],
-    "types": ["FilterCheckOption"]
+    "types": ["FilterCheckOption"],
+    "example": null
   }
 }

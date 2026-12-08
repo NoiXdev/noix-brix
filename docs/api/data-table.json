@@ -445,7 +445,8 @@
         "exposed": []
       }
     ],
-    "types": ["DataTableColumn", "DataTableSortChoice", "SelectionKey", "TableSort"]
+    "types": ["DataTableColumn", "DataTableSortChoice", "SelectionKey", "TableSort"],
+    "example": null
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -1116,6 +1117,7 @@
         "exposed": []
       }
     ],
-    "types": ["DataTableColumn", "DataTableSortChoice", "SelectionKey", "TableSort"]
+    "types": ["DataTableColumn", "DataTableSortChoice", "SelectionKey", "TableSort"],
+    "example": null
   }
 }

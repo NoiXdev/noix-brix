@@ -161,7 +161,8 @@
         "exposed": []
       }
     ],
-    "types": ["SearchSelectOption"]
+    "types": ["SearchSelectOption"],
+    "example": null
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -335,6 +336,7 @@
         "exposed": []
       }
     ],
-    "types": ["SearchSelectOption"]
+    "types": ["SearchSelectOption"],
+    "example": null
   }
 }

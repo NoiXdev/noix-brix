@@ -139,7 +139,8 @@
         "exposed": []
       }
     ],
-    "types": []
+    "types": [],
+    "example": null
   },
   "react": null
 }

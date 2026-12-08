@@ -223,7 +223,8 @@
         ]
       }
     ],
-    "types": ["AutoFillDialogHandle"]
+    "types": ["AutoFillDialogHandle"],
+    "example": null
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -538,6 +539,7 @@
         ]
       }
     ],
-    "types": ["AutoFillDialogHandle"]
+    "types": ["AutoFillDialogHandle"],
+    "example": null
   }
 }

@@ -85,7 +85,8 @@
         "exposed": []
       }
     ],
-    "types": ["TabItem"]
+    "types": ["TabItem"],
+    "example": null
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -178,6 +179,7 @@
         "exposed": []
       }
     ],
-    "types": ["TabItem"]
+    "types": ["TabItem"],
+    "example": null
   }
 }

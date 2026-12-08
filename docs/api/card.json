@@ -160,7 +160,8 @@
         "exposed": []
       }
     ],
-    "types": ["CardTitleVariants"]
+    "types": ["CardTitleVariants"],
+    "example": null
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -272,6 +273,7 @@
         "exposed": []
       }
     ],
-    "types": ["CardTitleVariants"]
+    "types": ["CardTitleVariants"],
+    "example": null
   }
 }

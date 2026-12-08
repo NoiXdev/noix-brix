@@ -69,7 +69,8 @@
         "exposed": []
       }
     ],
-    "types": ["ButtonVariants"]
+    "types": ["ButtonVariants"],
+    "example": "<script setup lang=\"ts\">\nimport { Button } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Button>Book repair</Button>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -126,6 +127,7 @@
         "exposed": []
       }
     ],
-    "types": ["ButtonVariants"]
+    "types": ["ButtonVariants"],
+    "example": "import { Button } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return <Button>Book repair</Button>;\n}\n"
   }
 }

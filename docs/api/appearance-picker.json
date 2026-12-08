@@ -63,7 +63,8 @@
         "exposed": []
       }
     ],
-    "types": ["AppearanceAlign", "AppearanceLayout"]
+    "types": ["AppearanceAlign", "AppearanceLayout"],
+    "example": null
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -120,6 +121,7 @@
         "exposed": []
       }
     ],
-    "types": ["AppearanceAlign", "AppearanceLayout"]
+    "types": ["AppearanceAlign", "AppearanceLayout"],
+    "example": null
   }
 }

@@ -438,7 +438,8 @@
         "exposed": []
       }
     ],
-    "types": ["CommentLevel", "CommentNode"]
+    "types": ["CommentLevel", "CommentNode"],
+    "example": null
   },
   "react": null
 }

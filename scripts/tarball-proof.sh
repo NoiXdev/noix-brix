@@ -169,6 +169,9 @@ for tgz in "$CORE_TGZ" "$TOKENS_TGZ" "$VUE_TGZ" "$REACT_TGZ"; do
     if tar -tzf "$tgz" | grep -E '\.test\.(ts|tsx|js)$' >/dev/null; then
         fail "$(basename "$tgz") contains test files"
     fi
+    if tar -tzf "$tgz" | grep -E '/examples/' >/dev/null; then
+        fail "$(basename "$tgz") contains examples"
+    fi
 done
 
 # 2. Scaffold. Versions follow the playground's, which is what the repository tests with.

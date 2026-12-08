@@ -173,7 +173,8 @@
         "exposed": []
       }
     ],
-    "types": ["Notification", "NotificationFilter"]
+    "types": ["Notification", "NotificationFilter"],
+    "example": null
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -374,6 +375,7 @@
         "exposed": []
       }
     ],
-    "types": ["Notification", "NotificationFilter"]
+    "types": ["Notification", "NotificationFilter"],
+    "example": null
   }
 }

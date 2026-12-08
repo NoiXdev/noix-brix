@@ -79,7 +79,8 @@
         "exposed": []
       }
     ],
-    "types": ["SegmentedOption"]
+    "types": ["SegmentedOption"],
+    "example": null
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -163,6 +164,7 @@
         "exposed": []
       }
     ],
-    "types": ["SegmentedOption"]
+    "types": ["SegmentedOption"],
+    "example": null
   }
 }

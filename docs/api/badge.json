@@ -42,7 +42,8 @@
         "exposed": []
       }
     ],
-    "types": ["BadgeVariants", "Tone"]
+    "types": ["BadgeVariants", "Tone"],
+    "example": null
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -72,6 +73,7 @@
         "exposed": []
       }
     ],
-    "types": ["BadgeVariants", "Tone"]
+    "types": ["BadgeVariants", "Tone"],
+    "example": null
   }
 }

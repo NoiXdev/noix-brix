@@ -97,7 +97,8 @@
         ]
       }
     ],
-    "types": ["SyntaxRoleNames"]
+    "types": ["SyntaxRoleNames"],
+    "example": null
   },
   "react": null
 }

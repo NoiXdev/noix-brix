@@ -1422,18 +1422,36 @@ code:
   figure, and a claim that **matches nothing** fails exactly as loudly as a wrong number. When
   a sentence legitimately moves, move its pattern with it — never delete the entry, which
   would leave a number reading as guarded while nothing guards it.
-- **A change to a component's public API, to what core exports, or to the doc comments of either
-  regenerates the API data in the same commit.** `pnpm api` writes `docs/api/<family>.json` and
+- **A change to a component's public API, to what core exports, to the doc comments of either, or
+  to an example regenerates the API data in the same commit.** `pnpm api` writes `docs/api/<family>.json` and
   `docs/api/reference/functions.json`, the reference for the exported functions, hooks and
-  constants. `pnpm api:check` fails in three ways: on a data file that is missing, stale or has no
+  constants. `pnpm api:check` fails in four ways: on a data file that is missing, stale or has no
   family in the source; on a family the docs repository refuses (no summary, no catalogue place);
-  and on a functions entry with no description or a runtime export of a barrel or a subpath door
-  that neither data set documents. A new family gets its "Docs" link on both playgrounds' family pages by
+  on a functions entry with no description or a runtime export of a barrel or a subpath door
+  that neither data set documents; and on a usage example longer than 40 lines. A new family gets its "Docs" link on both playgrounds' family pages by
   having a JSON file, with nothing to add by hand. The slice that changes the data also runs
   `npm run brix:sync` in `noix-docs` and commits the result there, with a difference note on the
   page where the two packages behave differently; nothing in CI notices docs that are behind
   (`docs/residuals.md`). By the owner's decision those docs go live first, before a playground
   image that carries the link is released, or the link answers 404 until they do.
+- **Every family's usage example lives in `packages/vue/examples/<family>.vue` and
+  `packages/react/examples/<family>.tsx`**, outside `src` so that it never ships (the tarball
+  proof fails on a path with `/examples/`), and `pnpm api` copies its text, exactly as on disk,
+  into the family's `vue.example` and `react.example` (`null` where there is none; a file named
+  after no family fails the run, and `api:check` fails on one over 40 lines). The rules, one
+  sentence each:
+  - Imports are the consumer's: by package name, never a relative path into `src`.
+  - An example is minimal, at most 40 lines.
+  - It carries no `class` or `style` attribute.
+  - It is accessible: a control that needs a label has one.
+  - Names and data come from the demo world, the bicycle workshop.
+  - Both packages show the same thing.
+  - A family with functions and components shows both.
+
+  Each package's `examples/examples.test.*` mounts every example, so one that no longer renders
+  fails `pnpm test`; the `TYPECHECK_ONLY` list in those suites is pinned by name and must stay
+  empty unless the owner decides otherwise. A new family ships its example in its own commit.
+
 - **Density is a user preference, never a theme property.** A theme says what the
   application looks like; density says how much of it fits on a screen. No theme file
   touches `data-brix-table-density` or `data-brix-page-density`.
@@ -1470,7 +1488,7 @@ pnpm components:check # every component has a test
 pnpm commits:check    # Conventional Commits over what a push would send
 pnpm facts:check      # both playgrounds' generated facts bars, against the source
 pnpm parity:check     # every ported React family against its Vue family: every utility, slots, exports
-pnpm api:check        # docs/api/ (families and reference/functions.json) against the source; every family has a summary and a page; every export is documented
+pnpm api:check        # docs/api/ (families and reference/functions.json) against the source; every family has a summary and a page; every export is documented; no example over 40 lines
 pnpm records:check    # the design records: token copies byte-identical, no unkeyed attribute write
 pnpm proof            # packs the four packages and builds strangers' applications from the tarballs, a React one and a framework-free one among them
 pnpm numbers:check    # the counted figures in this file and the spec, against the generated sources

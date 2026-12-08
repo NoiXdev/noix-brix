@@ -140,7 +140,8 @@
         "exposed": []
       }
     ],
-    "types": []
+    "types": [],
+    "example": null
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -314,6 +315,7 @@
         "exposed": []
       }
     ],
-    "types": []
+    "types": [],
+    "example": null
   }
 }

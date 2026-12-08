@@ -85,7 +85,8 @@
         "exposed": []
       }
     ],
-    "types": ["SplitButtonItem"]
+    "types": ["SplitButtonItem"],
+    "example": null
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -169,6 +170,7 @@
         "exposed": []
       }
     ],
-    "types": ["SplitButtonItem"]
+    "types": ["SplitButtonItem"],
+    "example": null
   }
 }

@@ -150,7 +150,8 @@
         "exposed": []
       }
     ],
-    "types": ["DateFieldGuard"]
+    "types": ["DateFieldGuard"],
+    "example": null
   },
   "react": null
 }

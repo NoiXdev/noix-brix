@@ -94,7 +94,8 @@
         "exposed": []
       }
     ],
-    "types": ["DropdownItem"]
+    "types": ["DropdownItem"],
+    "example": null
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -196,6 +197,7 @@
         "exposed": []
       }
     ],
-    "types": ["DropdownItem"]
+    "types": ["DropdownItem"],
+    "example": null
   }
 }

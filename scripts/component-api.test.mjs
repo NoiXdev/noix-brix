@@ -19,6 +19,8 @@ import {
     componentApi,
     docsGaps,
     emptyDescriptions,
+    exampleGaps,
+    MAX_EXAMPLE_LINES,
     missingSummaries,
     moduleExports,
     playgroundTable,
@@ -690,6 +692,87 @@ describe('writeApi and checkApi', () => {
         const first = await renderFamily(bell);
         assert.ok(first.endsWith('}\n'));
         assert.equal(await renderFamily(componentApi(fixture)['bell-toggle']), first);
+    });
+});
+
+describe('the usage example of a family', () => {
+    const exampleFile = (root, pkg, name) => join(root, 'packages', pkg, 'examples', name);
+
+    it("a family's example is its file's text", () => {
+        assert.equal(
+            bell.vue.example,
+            readFileSync(exampleFile(fixture, 'vue', 'bell-toggle.vue'), 'utf8'),
+        );
+        assert.equal(
+            bell.react.example,
+            readFileSync(exampleFile(fixture, 'react', 'bell-toggle.tsx'), 'utf8'),
+        );
+        assert.equal(Object.keys(bell.vue).at(-1), 'example');
+        assert.equal(Object.keys(bell.react).at(-1), 'example');
+    });
+
+    it('a family without an example file has null', () => {
+        assert.equal(api['part-list'].vue.example, null);
+        assert.equal(api['part-list'].react.example, null);
+    });
+
+    it('a family not ported to React has no react member, example or otherwise', () => {
+        assert.equal(api['tyre-gauge'].react, null);
+    });
+
+    it('a changed example makes the data stale', async () => {
+        const copy = fixtureCopy();
+        const out = scratch('component-api-out-');
+        await writeApi(copy, out);
+        assert.deepEqual(await checkApi(copy, out), []);
+        const file = exampleFile(copy, 'vue', 'bell-toggle.vue');
+        writeFileSync(file, `${readFileSync(file, 'utf8')}<!-- changed -->\n`);
+        const problems = await checkApi(copy, out);
+        assert.equal(problems.length, 1);
+        assert.match(problems[0], /bell-toggle: .*stale/);
+    });
+
+    it('an example named after no family is refused', () => {
+        const copy = fixtureCopy();
+        writeFileSync(exampleFile(copy, 'vue', 'nowhere.vue'), '<template />\n');
+        assert.throws(() => componentApi(copy), /nowhere\.vue/);
+    });
+
+    it('a react example named after a family not ported is refused', () => {
+        const copy = fixtureCopy();
+        writeFileSync(exampleFile(copy, 'react', 'tyre-gauge.tsx'), 'export {};\n');
+        assert.throws(() => componentApi(copy), /tyre-gauge\.tsx/);
+    });
+
+    it('trailing blank lines count, a CRLF file counts its lines once', () => {
+        const withExample = (example) => ({
+            'bell-toggle': { family: 'bell-toggle', vue: { example }, react: null },
+        });
+        const crlf = `${Array.from({ length: MAX_EXAMPLE_LINES }, () => 'x').join('\r\n')}\r\n`;
+        assert.deepEqual(exampleGaps(withExample(crlf)), []);
+        const gaps = exampleGaps(withExample(`${crlf}\r\n`));
+        assert.equal(gaps.length, 1);
+        assert.match(gaps[0], /41/);
+        const lf = `${'x\n'.repeat(MAX_EXAMPLE_LINES)}\n`;
+        assert.match(exampleGaps(withExample(lf))[0], /41/);
+    });
+
+    it('an example over 40 lines is a gap', () => {
+        const lines = (n) => `${Array.from({ length: n }, () => 'x').join('\n')}\n`;
+        const long = {
+            'bell-toggle': {
+                family: 'bell-toggle',
+                vue: { example: lines(MAX_EXAMPLE_LINES + 1) },
+                react: { example: lines(MAX_EXAMPLE_LINES) },
+            },
+            'part-list': { family: 'part-list', vue: { example: null }, react: null },
+        };
+        const gaps = exampleGaps(long);
+        assert.equal(gaps.length, 1);
+        assert.match(gaps[0], /bell-toggle/);
+        assert.match(gaps[0], /vue/);
+        assert.match(gaps[0], /41/);
+        assert.deepEqual(exampleGaps(api), []);
     });
 });
 

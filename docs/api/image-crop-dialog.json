@@ -144,7 +144,8 @@
         "exposed": []
       }
     ],
-    "types": ["ImageCropDialogLabels"]
+    "types": ["ImageCropDialogLabels"],
+    "example": null
   },
   "react": null
 }

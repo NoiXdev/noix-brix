@@ -65,7 +65,8 @@
         "exposed": []
       }
     ],
-    "types": ["RowAction"]
+    "types": ["RowAction"],
+    "example": null
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -131,6 +132,7 @@
         "exposed": []
       }
     ],
-    "types": ["RowAction"]
+    "types": ["RowAction"],
+    "example": null
   }
 }
