@@ -18,7 +18,7 @@
  */
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createApp, defineComponent, h, type Component, type VNode } from 'vue';
+import { createApp, defineComponent, h, ref, type Component, type VNode } from 'vue';
 import Checkbox from './components/checkbox/Checkbox.vue';
 import Switch from './components/switch/Switch.vue';
 import Label from './components/label/Label.vue';
@@ -32,7 +32,10 @@ import SelectItem from './components/select/SelectItem.vue';
 import SelectTrigger from './components/select/SelectTrigger.vue';
 import SelectValue from './components/select/SelectValue.vue';
 import MenuContent from './components/menu/MenuContent.vue';
+import MenuCheckboxItem from './components/menu/MenuCheckboxItem.vue';
 import MenuItem from './components/menu/MenuItem.vue';
+import MenuRadioGroup from './components/menu/MenuRadioGroup.vue';
+import MenuRadioItem from './components/menu/MenuRadioItem.vue';
 import MenuRoot from './components/menu/MenuRoot.vue';
 import MenuSub from './components/menu/MenuSub.vue';
 import MenuSubContent from './components/menu/MenuSubContent.vue';
@@ -177,7 +180,27 @@ const watchPrevent = () => {
     preventSpy?.mockRestore();
     preventSpy = vi.spyOn(Event.prototype, 'preventDefault');
 };
+/**
+ * A menu row's own `pointerdown` only marks, in a ref of the engine's, that the press began on the
+ * row; nothing reads it until the release. The mark is seen as it is written: the setter all refs
+ * share is wrapped for the row, and a write of `true` from the engine's row module is the effect.
+ * If the engine moves that code, the effect is never seen and the row fails, it does not pass.
+ */
+let pressMarked = false;
+const refValue = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(ref(false)), 'value')!;
+const watchPress = () => {
+    pressMarked = false;
+    Object.defineProperty(Object.getPrototypeOf(ref(false)), 'value', {
+        ...refValue,
+        set(this: object, value: unknown) {
+            if (value === true && /Menu[\\/]MenuItem\.js/.test(new Error().stack ?? ''))
+                pressMarked = true;
+            refValue.set!.call(this, value);
+        },
+    });
+};
 afterEach(() => {
+    Object.defineProperty(Object.getPrototypeOf(ref(false)), 'value', refValue);
     preventSpy?.mockRestore();
     preventSpy = undefined;
     toast.clear();
@@ -265,6 +288,65 @@ const menuOf = (trigger: Record<string, unknown>, content: () => VNode[] = () =>
         h(MenuTrigger, trigger, () => 'Open'),
         h(MenuContent, null, content),
     ]);
+
+const menuRow = (part: Component, props: Record<string, unknown>) =>
+    h(MenuRoot, { modal: false, defaultOpen: true }, () => [
+        h(MenuTrigger, null, () => 'Open'),
+        h(MenuContent, null, () =>
+            part === MenuRadioItem
+                ? h(MenuRadioGroup, { modelValue: 'other' }, () =>
+                      h(part, { value: 'this', ...props }, () => 'Row'),
+                  )
+                : h(part, props, () => 'Row'),
+        ),
+    ]);
+
+/**
+ * The three menu rows, on the three events their engine part handles on the row itself. A row is
+ * chosen synchronously by its own click handler (it emits `select`), and Enter chooses it by
+ * clicking it. No veto: the engine reads no `defaultPrevented` there, so the row is still chosen
+ * after a consumer's `preventDefault()`, where the React rows are not.
+ */
+const MENU_ROWS: Row[] = (
+    [
+        ['a menu item', MenuItem, 'menu-item'],
+        ['a checkbox item', MenuCheckboxItem, 'menu-checkbox-item'],
+        ['a radio item', MenuRadioItem, 'menu-radio-item'],
+    ] as const
+).flatMap(([part, component, slot]): Row[] => {
+    const common = {
+        family: 'menu',
+        part,
+        target: (root: Element) => $(root, `[data-slot="${slot}"]`),
+        veto: 'none' as const,
+    };
+    const chosen = () => seen.emitted.includes('select');
+    return [
+        {
+            ...common,
+            mount: () => menuRow(component, { onSelect: note('select'), ...on('click') }),
+            event: 'click',
+            effect: chosen,
+            applied: chosen,
+        },
+        {
+            ...common,
+            mount: () => menuRow(component, { onSelect: note('select'), ...on('keydown') }),
+            event: 'keydown',
+            init: { key: 'Enter' },
+            effect: chosen,
+            applied: chosen,
+        },
+        {
+            ...common,
+            mount: () => menuRow(component, on('pointerdown')),
+            prepare: watchPress,
+            event: 'pointerdown',
+            effect: () => pressMarked,
+            applied: () => pressMarked,
+        },
+    ];
+});
 
 const ROWS: Row[] = [
     {
@@ -638,6 +720,7 @@ const ROWS: Row[] = [
         applied: (root) => root.querySelector('[data-testid="appearance-panel"]') === null,
         veto: 'none',
     },
+    ...MENU_ROWS,
 ];
 
 type AncestorRow = {
@@ -1129,6 +1212,15 @@ describe('the families', () => {
             'data-table: the root, keydown',
             'row-actions: the root, contextmenu',
             'appearance-picker: the popover layout, keydown',
+            'menu: a menu item, click',
+            'menu: a menu item, keydown',
+            'menu: a menu item, pointerdown',
+            'menu: a checkbox item, click',
+            'menu: a checkbox item, keydown',
+            'menu: a checkbox item, pointerdown',
+            'menu: a radio item, click',
+            'menu: a radio item, keydown',
+            'menu: a radio item, pointerdown',
         ]);
     });
 

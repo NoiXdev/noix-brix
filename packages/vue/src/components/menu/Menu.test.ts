@@ -5,6 +5,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import type { DropdownMenuCheckboxItemProps } from 'reka-ui';
 import * as reka from 'reka-ui';
+import { takeFocusReturn } from '@noix-dev/brix-core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 import * as barrel from '../../index';
@@ -1284,5 +1285,228 @@ describe('MenuCheckboxItem', () => {
         at('parts')?.click();
         await flushPromises();
         expect(parts.value).toBe(true);
+    });
+});
+
+describe("the three rows, drawn by brix with the engine's listeners composed in", () => {
+    // Since the rows put a consumer's handler before the engine's, the row element is drawn by
+    // brix under the engine part. What a consumer reaches on it is pinned here as it was measured
+    // before (jsdom): where the attributes land, which of them win, what each row emits, and that
+    // choosing a row still closes the menu and still holds the trigger for a dialog's focus.
+    const ROWS = [
+        { name: 'MenuItem', part: MenuItem, slot: 'menu-item', role: 'menuitem' },
+        {
+            name: 'MenuCheckboxItem',
+            part: MenuCheckboxItem,
+            slot: 'menu-checkbox-item',
+            role: 'menuitemcheckbox',
+        },
+        {
+            name: 'MenuRadioItem',
+            part: MenuRadioItem,
+            slot: 'menu-radio-item',
+            role: 'menuitemradio',
+        },
+    ] as const;
+
+    async function mountRow(
+        part: (typeof ROWS)[number]['part'],
+        props: Record<string, unknown>,
+        content: () => unknown = () => 'Row',
+    ) {
+        const row = () =>
+            part === MenuRadioItem
+                ? h(MenuRadioGroup, { modelValue: 'other' }, () =>
+                      h(part, { value: 'this', ...props }, content),
+                  )
+                : h(part as never, props, content);
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h(MenuRoot, { defaultOpen: true, modal: false }, () => [
+                        h(MenuTrigger, { 'data-testid': 'trigger' }, () => 'open'),
+                        h(MenuContent, null, row),
+                    ]),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        return wrapper;
+    }
+
+    for (const { name, part, slot, role } of ROWS) {
+        describe(name, () => {
+            it('puts the slot, the classes and the attributes on the row element', async () => {
+                await mountRow(part, {
+                    id: 'mine',
+                    'aria-label': 'Mine',
+                    'data-testid': 'row',
+                    class: 'consumer-class',
+                });
+                const el = row()!;
+                expect(el.tagName).toBe('DIV');
+                expect(el.getAttribute('data-slot')).toBe(slot);
+                expect(el.getAttribute('role')).toBe(role);
+                expect(el.getAttribute('tabindex')).toBe('-1');
+                expect(el.id).toBe('mine');
+                expect(el.getAttribute('aria-label')).toBe('Mine');
+                expect(el.classList.contains('group/item')).toBe(true);
+                expect(el.classList.contains('consumer-class')).toBe(true);
+                expect(el.hasAttribute('data-reka-collection-item')).toBe(true);
+            });
+
+            it("lets a consumer's role, tabindex, state and slot win, but not the disabled or highlighted marks", async () => {
+                await mountRow(part, {
+                    'data-testid': 'row',
+                    role: 'x-role',
+                    tabindex: '7',
+                    'aria-checked': 'x',
+                    'data-state': 'x-state',
+                    'data-slot': 'x-slot',
+                    'aria-disabled': 'x',
+                    'data-disabled': 'x',
+                    'data-highlighted': 'x',
+                });
+                const el = row()!;
+                expect(el.getAttribute('role')).toBe('x-role');
+                expect(el.getAttribute('tabindex')).toBe('7');
+                expect(el.getAttribute('aria-checked')).toBe('x');
+                expect(el.getAttribute('data-state')).toBe('x-state');
+                expect(el.getAttribute('data-slot')).toBe('x-slot');
+                expect(el.hasAttribute('aria-disabled')).toBe(false);
+                expect(el.hasAttribute('data-disabled')).toBe(false);
+                expect(el.hasAttribute('data-highlighted')).toBe(false);
+            });
+
+            it('emits select, closes the menu and holds the trigger for the focus to go back to', async () => {
+                const chosen: Event[] = [];
+                await mountRow(part, {
+                    'data-testid': 'row',
+                    onSelect: (event: Event) => chosen.push(event),
+                });
+                takeFocusReturn();
+                row()!.click();
+                await flushPromises();
+                expect(chosen).toHaveLength(1);
+                expect(panel()).toBeNull();
+                expect(takeFocusReturn()).toBe(at('trigger'));
+            });
+
+            it('runs a handler on a disabled row, and chooses nothing', async () => {
+                const calls: string[] = [];
+                await mountRow(part, {
+                    'data-testid': 'row',
+                    disabled: true,
+                    onClick: () => calls.push('click'),
+                    onSelect: () => calls.push('select'),
+                });
+                row()!.click();
+                await flushPromises();
+                expect(calls).toEqual(['click']);
+                expect(panel()).not.toBeNull();
+            });
+
+            it('draws the element `as` names, with the consumer attributes on it', async () => {
+                await mountRow(part, { 'data-testid': 'row', as: 'a', href: '#here' });
+                const el = row()!;
+                expect(el.tagName).toBe('A');
+                expect(el.getAttribute('href')).toBe('#here');
+                expect(el.getAttribute('data-slot')).toBe(slot);
+            });
+        });
+    }
+
+    it("MenuItem as-child: the consumer's child is the row, and its own handler runs with the consumer's", async () => {
+        const calls: string[] = [];
+        await mountRow(
+            MenuItem,
+            {
+                asChild: true,
+                class: 'consumer-class',
+                role: 'consumer-role',
+                onClick: () => calls.push('consumer'),
+                onSelect: () => calls.push('select'),
+            },
+            () =>
+                h(
+                    'a',
+                    {
+                        href: '#y',
+                        role: 'child-role',
+                        'data-testid': 'row',
+                        class: 'child',
+                        onClick: () => calls.push('child'),
+                    },
+                    'Link',
+                ),
+        );
+        const el = row()!;
+        expect(el.tagName).toBe('A');
+        expect(el.getAttribute('href')).toBe('#y');
+        expect(el.getAttribute('role')).toBe('child-role');
+        expect(el.getAttribute('data-slot')).toBe('menu-item');
+        expect([...el.classList].slice(-2)).toEqual(['consumer-class', 'child']);
+        el.click();
+        await flushPromises();
+        expect(calls).toEqual(['consumer', 'child', 'select']);
+    });
+
+    it("a tickable row as-child: the tick's box is the first child, so it is what takes the row, as before", async () => {
+        // Measured before the change: the library's as-child takes the first node of the row's
+        // own content, which is the box the tick is drawn in, and the consumer's child sits beside
+        // it. Kept as it was; a consumer who wants a link row uses MenuItem.
+        await mountRow(MenuCheckboxItem, { asChild: true, class: 'consumer-class' }, () =>
+            h('a', { href: '#y', 'data-testid': 'link' }, 'Link'),
+        );
+        const box = document.body.querySelector('[data-slot="menu-checkbox-item"]')!;
+        expect(box.tagName).toBe('SPAN');
+        expect(box.classList.contains('consumer-class')).toBe(true);
+        expect(box.nextElementSibling).toBe(at('link'));
+    });
+
+    it('MenuCheckboxItem still emits its model beside select', async () => {
+        const calls: unknown[] = [];
+        await mountRow(MenuCheckboxItem, {
+            'data-testid': 'row',
+            modelValue: false,
+            'onUpdate:modelValue': (value: unknown) => calls.push(value),
+        });
+        row()!.click();
+        await flushPromises();
+        expect(calls).toEqual([true]);
+    });
+
+    it('chooses on Enter, and typeahead still moves the highlight across the rows', async () => {
+        const chosen: string[] = [];
+        mount(
+            defineComponent({
+                render: () =>
+                    h(MenuRoot, { defaultOpen: true, modal: false }, () => [
+                        h(MenuTrigger, null, () => 'open'),
+                        h(MenuContent, null, () => [
+                            h(MenuItem, { onSelect: () => chosen.push('Brake') }, () => 'Brake'),
+                            h(MenuItem, { onSelect: () => chosen.push('Chain') }, () => 'Chain'),
+                        ]),
+                    ]),
+            }),
+            { attachTo: document.body },
+        );
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        const content = panel()!;
+        content.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'c', bubbles: true, cancelable: true }),
+        );
+        await flushPromises();
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        const highlighted = document.activeElement as HTMLElement;
+        expect(highlighted.textContent).toBe('Chain');
+        highlighted.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        );
+        await flushPromises();
+        expect(chosen).toEqual(['Chain']);
     });
 });

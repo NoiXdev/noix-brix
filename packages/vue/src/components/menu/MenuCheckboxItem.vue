@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { DropdownMenuCheckboxItemEmits, DropdownMenuCheckboxItemProps } from 'reka-ui';
-import type { HTMLAttributes } from 'vue';
+import { useAttrs, type HTMLAttributes } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
 import { DropdownMenuCheckboxItem, DropdownMenuItemIndicator, useForwardPropsEmits } from 'reka-ui';
 import { cn } from '../../lib/cn';
+import EngineChild, { splitForEngine } from '../../lib/EngineChild.vue';
 import { CheckIcon } from '../icon';
 import { useHoldMenuTrigger } from './menuReturn';
 import { menuRowClass, menuTickLayoutClass } from './menuClasses';
@@ -43,25 +44,43 @@ defineSlots<{
 
 const delegatedProps = reactiveOmit(props, 'class');
 const forwarded = useForwardPropsEmits(delegatedProps, emits);
+const attrs = useAttrs();
+// The engine part takes its own props and emits and is drawn as-child over `EngineChild`, which
+// draws the row and puts a consumer's handler before the engine's on it (`lib/EngineChild.vue`).
+// The slot and the classes are the row's own; the consumer's attributes still win over the slot.
+const split = () => splitForEngine(DropdownMenuCheckboxItem, { ...attrs, ...forwarded.value });
 // Choosing the row takes it out of the document; see `menuReturn.ts`.
 const holdTrigger = useHoldMenuTrigger();
+// The names the engine part writes after a consumer's attributes, so that its value wins today
+// (measured on the three rows on 2026-12-08); every other name is the consumer's.
+const ENGINE_WINS = ['aria-disabled', 'data-disabled', 'data-highlighted'];
 </script>
 
 <template>
     <DropdownMenuCheckboxItem
         v-slot="{ checked, modelValue }"
-        data-slot="menu-checkbox-item"
-        v-bind="{ ...$attrs, ...forwarded }"
-        :class="cn(menuRowClass, menuTickLayoutClass, props.class)"
+        v-bind="split().engine"
+        as-child
         @select="holdTrigger"
     >
-        <span class="pointer-events-none absolute right-2 flex size-4 items-center justify-center">
-            <DropdownMenuItemIndicator>
-                <slot name="indicator-icon">
-                    <CheckIcon />
-                </slot>
-            </DropdownMenuItemIndicator>
-        </span>
-        <slot v-bind="{ checked, modelValue }" />
+        <EngineChild
+            data-slot="menu-checkbox-item"
+            :class="cn(menuRowClass, menuTickLayoutClass, props.class)"
+            :as="props.as"
+            :as-child="props.asChild"
+            :consumer="split().consumer"
+            :own-wins="ENGINE_WINS"
+        >
+            <span
+                class="pointer-events-none absolute right-2 flex size-4 items-center justify-center"
+            >
+                <DropdownMenuItemIndicator>
+                    <slot name="indicator-icon">
+                        <CheckIcon />
+                    </slot>
+                </DropdownMenuItemIndicator>
+            </span>
+            <slot v-bind="{ checked, modelValue }" />
+        </EngineChild>
     </DropdownMenuCheckboxItem>
 </template>
