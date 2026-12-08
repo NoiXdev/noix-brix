@@ -56,6 +56,20 @@ import { BarChart, StackedBarChart } from '@noix-dev/brix-react/chart';
 
 An application that never imports that path installs and builds without the library.
 
+The code editor edits with a third-party editor library, in five packages, so it has a path of
+its own too, and those packages are optional peer dependencies in the same way:
+
+```sh
+pnpm add codemirror @codemirror/state @codemirror/view @codemirror/language @lezer/highlight
+```
+
+```tsx
+import { CodeEditor } from '@noix-dev/brix-react/code-editor';
+```
+
+A language grammar is yours to add (`@codemirror/lang-html`, for example) and goes in through
+`extensions`. An application that never imports the path installs and builds without the library.
+
 ## What is exported today
 
 - `cn`: joins class lists and lets the last utility of a kind win.
@@ -165,6 +179,19 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   (`--card` by default) is what the grid is composited over, `valueSuffix` follows a value in the
   tooltip and `locale` groups the numbers. The chart is built in an effect and destroyed with it,
   and with no document only the wrapper is drawn. Attributes and `className` land on the wrapper.
+- `CodeEditor`, from `@noix-dev/brix-react/code-editor` (see "Families behind their own path"
+  above), with `SYNTAX_ROLES`, the eight syntax role names in order, `syntaxHighlighting`, the
+  highlight extension built from them (it takes eight names of your own), and the type
+  `SyntaxRoleNames`. `value`, `defaultValue` and `onValueChange` carry the whole text;
+  `onValueChange` says the document changed, so a new `value` from outside is applied and echoed
+  back, and a value equal to the document changes nothing. `extensions` (a grammar, a keymap) is
+  read once, when the editor is built; remount with a `key` to change it. `readonly` and
+  `contentAttributes` (the `id`, `aria-label` and `aria-describedby` of the content element a
+  field has to name) are live, and `minHeight` (`'320px'`) is the least room the box takes. The
+  `ref` reaches `insertAtCursor(text)`, which does nothing until the editor is built a few ticks
+  after mount. Every colour is a role the cascade resolves, so a theme or mode change repaints it
+  with nothing told. The editor is built in an effect and destroyed with it, and with no document
+  only the box is drawn. Attributes and `className` land on the box.
 - `Session`: `IdleTimer`, `SessionDialogs`, `createSessionMonitor`, `useSessionMonitor`,
   `formatRemaining`, `formatIdleRemaining`, the constants `SESSION_WARNING_MS`,
   `SESSION_MARGIN_MS`, `SESSION_KEEPALIVE_MS` and `IDLE_TIMER_ORANGE_MS`, and the types

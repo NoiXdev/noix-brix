@@ -207,7 +207,15 @@ describe('the image crop dialog door', () => {
         // And nowhere a consumer would have to install it.
         expect(manifest.dependencies.cropperjs).toBeUndefined();
         // The optional peers, whole: a further one is a door somebody has to have decided on.
-        expect(Object.keys(manifest.peerDependenciesMeta)).toEqual(['chart.js', 'cropperjs']);
+        expect(Object.keys(manifest.peerDependenciesMeta)).toEqual([
+            '@codemirror/language',
+            '@codemirror/state',
+            '@codemirror/view',
+            '@lezer/highlight',
+            'chart.js',
+            'codemirror',
+            'cropperjs',
+        ]);
     });
 
     it('is not reachable from the root barrel', () => {
@@ -234,7 +242,15 @@ describe('the image upload door', () => {
         };
         expect(manifest.exports['./image-upload']).toBe('./src/components/image-upload/index.ts');
         // It brings no peer of its own: the cropper it reaches is the crop dialog's.
-        expect(Object.keys(manifest.peerDependenciesMeta)).toEqual(['chart.js', 'cropperjs']);
+        expect(Object.keys(manifest.peerDependenciesMeta)).toEqual([
+            '@codemirror/language',
+            '@codemirror/state',
+            '@codemirror/view',
+            '@lezer/highlight',
+            'chart.js',
+            'codemirror',
+            'cropperjs',
+        ]);
     });
 
     it('names its type in the door source', () => {
@@ -304,6 +320,68 @@ describe('the chart door', () => {
         expect(Object.keys(barrel)).not.toContain('BarChart');
         expect(Object.keys(barrel)).not.toContain('StackedBarChart');
         expect(Object.keys(barrel)).not.toContain('SERIES_ROLES');
+    });
+});
+
+// The code editor door, restated from the Vue package's own case. It carries the editor library
+// as five optional peers (no wrapping library: the React family builds the view itself), and the
+// eight syntax role names with the highlight extension built from them, which arrive with those
+// peers because the extension reaches them.
+describe('the code editor door', () => {
+    const read = (relative: string): string =>
+        readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+    const pkg = (): {
+        exports: Record<string, string>;
+        dependencies: Record<string, string>;
+        devDependencies: Record<string, string>;
+        peerDependencies: Record<string, string>;
+        peerDependenciesMeta: Record<string, unknown>;
+    } => JSON.parse(read('../package.json'));
+    const PEERS = {
+        '@codemirror/language': '^6.13.1',
+        '@codemirror/state': '^6.7.6',
+        '@codemirror/view': '^6.44.2',
+        '@lezer/highlight': '^1.2.5',
+        codemirror: '^6.0.2',
+    };
+
+    it('exports the editor, the syntax role names and the extension, and nothing else', async () => {
+        const door = await import('./components/code-editor');
+        expect(Object.keys(door).sort()).toEqual([
+            'CodeEditor',
+            'SYNTAX_ROLES',
+            'syntaxHighlighting',
+        ]);
+    });
+
+    it('names its type in the door source', () => {
+        expect(read('./components/code-editor/index.ts')).toMatch(
+            /export type \{ SyntaxRoleNames \} from '\.\/syntaxTheme';/,
+        );
+    });
+
+    it('declares the subpath in the package exports', () => {
+        expect(pkg().exports['./code-editor']).toBe('./src/components/code-editor/index.ts');
+    });
+
+    it('declares the editor library as optional peers, and as dev dependencies for the suites', () => {
+        const manifest = pkg();
+        for (const [name, range] of Object.entries(PEERS)) {
+            expect(manifest.peerDependencies[name]).toBe(range);
+            expect(manifest.peerDependenciesMeta[name]).toEqual({ optional: true });
+            expect(manifest.devDependencies[name]).toBe(range);
+            // And nowhere a consumer would have to install it.
+            expect(manifest.dependencies[name]).toBeUndefined();
+        }
+        // The grammar the suites measure with is the suites' alone, as in the Vue package.
+        expect(manifest.peerDependencies['@codemirror/lang-html']).toBeUndefined();
+    });
+
+    it('is not reachable from the root barrel', () => {
+        expect(read('./index.ts')).not.toMatch(/code-editor|codemirror|syntax/i);
+        expect(Object.keys(barrel)).not.toContain('CodeEditor');
+        expect(Object.keys(barrel)).not.toContain('SYNTAX_ROLES');
+        expect(Object.keys(barrel)).not.toContain('syntaxHighlighting');
     });
 });
 

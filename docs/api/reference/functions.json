@@ -718,6 +718,29 @@
         "types": []
       },
       {
+        "id": "code-editor",
+        "title": "Code editor",
+        "family": "code-editor",
+        "importPath": "@noix-dev/brix-react/code-editor",
+        "entries": [
+          {
+            "name": "SYNTAX_ROLES",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "The eight syntax roles, in the order the token contract declares them. The contract gates exactly these — 4.5:1 against `--code-surface` and 0.08 ΔEok apart under four simulated visions — so a ninth group of marks has no role to default to."
+          },
+          {
+            "name": "syntaxHighlighting",
+            "kind": "function",
+            "signature": "(roles?: SyntaxRoleNames) => Extension",
+            "value": null,
+            "description": "The highlight style the editor paints with: one rule per group, each colour handed over as the string `var(--syntax-…)` rather than as a value."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "data-table",
         "title": "Data table",
         "family": "data-table",

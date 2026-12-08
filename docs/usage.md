@@ -110,6 +110,19 @@ chart, install it yourself (`pnpm add chart.js`). The React charts draw with it 
 no wrapping library beside it. Nothing in the root barrel imports the path or the library, so an
 application that never imports it installs and builds without it.
 
+The code editor is behind a path of its own for the same reason: it edits with a third-party
+editor library.
+
+```tsx
+import { CodeEditor } from '@noix-dev/brix-react/code-editor';
+```
+
+`codemirror` (`^6.0.2`), `@codemirror/state` (`^6.7.6`), `@codemirror/view` (`^6.44.2`),
+`@codemirror/language` (`^6.13.1`) and `@lezer/highlight` (`^1.2.5`) are optional peer
+dependencies of `@noix-dev/brix-react`. If you render an editor, install them yourself, and add a
+language grammar of your own through `extensions`. Nothing in the root barrel imports the path or
+the library, so an application that never imports it installs and builds without them.
+
 ## Use the stylesheet
 
 Tailwind CSS 4 is a peer dependency: install it in your application as usual.

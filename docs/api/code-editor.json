@@ -6,7 +6,7 @@
   "summary": "A code editor on the eight syntax roles: a text surface with line numbers, undo history, bracket matching and highlighting, two-way bound to `modelValue`.",
   "playground": {
     "vue": "/code-editor",
-    "react": null
+    "react": "/code-editor"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -100,5 +100,116 @@
     "types": ["SyntaxRoleNames"],
     "example": "<script setup lang=\"ts\">\nimport { CodeEditor } from '@noix-dev/brix-vue/code-editor';\nimport { ref } from 'vue';\n\nconst code = ref('const wheel = 28;');\n</script>\n\n<template>\n    <CodeEditor v-model=\"code\" :content-attributes=\"{ 'aria-label': 'Job script' }\" />\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react/code-editor",
+    "peers": [
+      "@codemirror/language",
+      "@codemirror/state",
+      "@codemirror/view",
+      "@lezer/highlight",
+      "codemirror"
+    ],
+    "components": [
+      {
+        "name": "CodeEditor",
+        "importPath": "@noix-dev/brix-react/code-editor",
+        "peers": [
+          "@codemirror/language",
+          "@codemirror/state",
+          "@codemirror/view",
+          "@lezer/highlight",
+          "codemirror"
+        ],
+        "description": "A code editor on the eight syntax roles: a text surface with line numbers, undo history, bracket matching and highlighting, two-way bound to `value`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The document's text. Give it and the caller owns it; leave it out and the editor keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The document changed, by an edit or by a new `value` being applied: its whole text. It says the document changed, not that a person typed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The document's starting text while the editor keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "extensions",
+            "type": "Extension[]",
+            "required": false,
+            "default": "[]",
+            "description": "The consumer's own extensions — a language grammar, a keymap, a lint source. Read once, when the editor is built: a later change does not reconfigure it. Remount with a `key` to change it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "minHeight",
+            "type": "string",
+            "required": false,
+            "default": "'320px'",
+            "description": "The least room the box takes, so a short document still reads as an editor.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readonly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows the document without letting it be edited.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "contentAttributes",
+            "type": "Record<string, string>",
+            "required": false,
+            "default": null,
+            "description": "Attributes for the content element itself — the one the library creates, which no markup here can reach. It is how a field names the control: `id`, `aria-label`, `aria-describedby`. Live: a change is applied to the running editor.\n\nIt lets a consumer wire a field without importing the editor library. The same thing is reachable through `extensions` as `EditorView.contentAttributes.of(…)`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ref",
+            "type": "Ref<CodeEditorHandle>",
+            "required": false,
+            "default": null,
+            "description": "Reaches `insertAtCursor`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": [
+          {
+            "name": "insertAtCursor",
+            "type": "(text: string) => void",
+            "description": "Insert `text` over the current selection and refocus — the one reason to hold a reference.\n\nIt does nothing before the view exists, which is until the library's chunk has loaded a tick or two after mount, and nothing after the component is unmounted. A caller that needs to know the text landed should read `value` back rather than assume the call took."
+          }
+        ]
+      }
+    ],
+    "types": ["SyntaxRoleNames"],
+    "example": "import { CodeEditor } from '@noix-dev/brix-react/code-editor';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [code, setCode] = useState('const wheel = 28;');\n    return (\n        <CodeEditor\n            value={code}\n            onValueChange={setCode}\n            contentAttributes={{ 'aria-label': 'Job script' }}\n        />\n    );\n}\n"
+  }
 }

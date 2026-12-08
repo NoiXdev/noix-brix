@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@codemirror/lang-html": "^6.4.12",
     "@noix-dev/brix-core": "workspace:*",
     "@noix-dev/brix-react": "workspace:*",
     "@noix-dev/brix-tokens": "workspace:*",

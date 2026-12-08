@@ -1,0 +1,629 @@
+import type { Extension } from '@codemirror/state';
+import { html } from '@codemirror/lang-html';
+import { EditorView, ViewPlugin } from '@codemirror/view';
+import { act, cleanup, render } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { type ComponentProps, StrictMode, useState } from 'react';
+import { renderToString } from 'react-dom/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CodeEditor } from './CodeEditor';
+
+/**
+ * The grammar is a development dependency of this package and nothing else: the component takes
+ * its languages through the `extensions` prop, which is the reason no grammar is a peer. A suite
+ * still needs one to have a mark to measure.
+ */
+
+/**
+ * The real library, with one thing added: a count of the views built. Several cases turn on
+ * whether a view was CONSTRUCTED rather than on what it drew — a view built after the component
+ * went away is detached, so it appends nothing to the document and the DOM cannot tell. The
+ * subclass inherits every static the component uses, so nothing else about the suite changes.
+ */
+const { built } = vi.hoisted(() => ({ built: { count: 0 } }));
+vi.mock('codemirror', async (importOriginal) => {
+    const real = await importOriginal<typeof import('codemirror')>();
+    class CountingView extends real.EditorView {
+        constructor(...args: ConstructorParameters<typeof real.EditorView>) {
+            built.count += 1;
+            super(...args);
+        }
+    }
+    return { ...real, EditorView: CountingView };
+});
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+type Props = ComponentProps<typeof CodeEditor>;
+interface Handle {
+    insertAtCursor: (text: string) => void;
+}
+
+function mountEditor(props: Props): {
+    container: HTMLElement;
+    handle: { current: Handle | null };
+    rerender: (next: Props) => void;
+    unmount: () => void;
+} {
+    const handle: { current: Handle | null } = { current: null };
+    const view = render(<CodeEditor ref={handle} {...props} />);
+    return {
+        container: view.container,
+        handle,
+        rerender: (next) => view.rerender(<CodeEditor ref={handle} {...next} />),
+        unmount: view.unmount,
+    };
+}
+
+/**
+ * The library is imported dynamically inside the effect, so the view exists a few microtasks
+ * after the mount. Waiting on a real timer is what lets those imports settle; polling for the
+ * content element is what keeps the wait from being a guess.
+ */
+async function flush(container: HTMLElement): Promise<void> {
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+        if (container.querySelector('.cm-content')) return;
+        await act(() => new Promise<void>((done) => setTimeout(done, 0)));
+    }
+    throw new Error('the editor never rendered its content element');
+}
+
+function settle(): Promise<void> {
+    return act(() => new Promise<void>((done) => setTimeout(done, 0)));
+}
+
+function contentElement(container: HTMLElement): HTMLElement {
+    const content = container.querySelector('.cm-content');
+    if (!(content instanceof HTMLElement)) throw new Error('the editor rendered no content');
+    return content;
+}
+
+function documentText(container: HTMLElement): string {
+    return contentElement(container).textContent ?? '';
+}
+
+/** The colour declared on every mark reading `text` — one value, or a throw if they disagree. */
+function colourOf(container: HTMLElement, text: string): string {
+    const marks = [...contentElement(container).querySelectorAll('span')].filter(
+        (span) => span.textContent === text,
+    );
+    if (marks.length === 0) {
+        throw new Error(
+            `no mark reads ${JSON.stringify(text)}: nothing parsed the document, or the grammar ` +
+                'tagged it differently',
+        );
+    }
+    const colours = new Set(marks.map((mark) => getComputedStyle(mark).color));
+    if (colours.size !== 1) {
+        throw new Error(
+            `the ${marks.length} marks reading ${JSON.stringify(text)} disagree: ` +
+                [...colours].join(', '),
+        );
+    }
+    return [...colours][0]!;
+}
+
+/** The font style of the first mark reading `text`, which only one group sets. */
+function fontStyleOf(container: HTMLElement, text: string): string {
+    const mark = [...contentElement(container).querySelectorAll('span')].find(
+        (span) => span.textContent === text,
+    );
+    if (!mark) throw new Error(`no mark reads ${JSON.stringify(text)}`);
+    return getComputedStyle(mark).fontStyle;
+}
+
+function insertAtCursor(handle: { current: Handle | null }, text: string): void {
+    act(() => handle.current!.insertAtCursor(text));
+}
+
+/**
+ * The view, reached the way the library means an extension to reach it: a plugin through the
+ * `extensions` prop, the public road to it rather than a back door into private state.
+ */
+function captureView(into: { view?: EditorView }): Extension {
+    return ViewPlugin.define((view) => {
+        into.view = view;
+        return {};
+    });
+}
+
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+});
+
+describe('CodeEditor', () => {
+    describe('colour', () => {
+        /*
+         * What these cases measure is the declaration a mark is handed, read off the mark itself:
+         * the role string goes into the generated stylesheet verbatim and reaches the rendered
+         * mark. jsdom does not implement `var()`, so the painted colour is read on the
+         * playground's page in a real browser, not here.
+         */
+        it('hands the mark its role rather than a resolved colour', async () => {
+            const { container } = mountEditor({
+                value: '<section class="lede">1</section>',
+                extensions: [html()],
+            });
+            await flush(container);
+
+            expect(colourOf(container, 'section')).toBe('var(--syntax-tag)');
+        });
+
+        it('hands each kind of mark the role for its own group', async () => {
+            const { container } = mountEditor({
+                value: [
+                    '<!doctype html>',
+                    '<style>a{width:3px}</style>',
+                    '<section class="lede">',
+                    '<!-- note -->',
+                ].join('\n'),
+                extensions: [html()],
+            });
+            await flush(container);
+
+            // Seven of the eight roles, through one grammar; `--syntax-invalid` has no mark in
+            // this fragment and is covered by `syntaxTheme.test.ts`.
+            const expected = [
+                ['<!doctype html>', 'var(--syntax-meta)'],
+                ['section', 'var(--syntax-tag)'],
+                ['class', 'var(--syntax-attribute)'],
+                ['"lede"', 'var(--syntax-string)'],
+                ['width', 'var(--syntax-keyword)'],
+                ['3px', 'var(--syntax-number)'],
+                ['<!-- note -->', 'var(--syntax-comment)'],
+            ];
+
+            expect(expected.map(([text]) => [text, colourOf(container, text!)])).toEqual(expected);
+            expect(fontStyleOf(container, '<!-- note -->')).toBe('italic');
+            expect(fontStyleOf(container, 'section')).not.toBe('italic');
+        });
+    });
+
+    describe('chrome', () => {
+        function editorSheet(): string {
+            return [...document.querySelectorAll('style')]
+                .map((style) => style.textContent ?? '')
+                .join('\n');
+        }
+
+        /** The contract's entries for the chrome, read from the file the gate reads. */
+        const indicators = (
+            JSON.parse(
+                readFileSync(
+                    resolve(
+                        dirname(fileURLToPath(import.meta.url)),
+                        '../../../../tokens/src/contract.json',
+                    ),
+                    'utf8',
+                ),
+            ) as {
+                indicators: { ink: string; alpha?: number; over?: string; enforced?: boolean }[];
+            }
+        ).indicators;
+
+        it('paints the gutter at the share the contract measures', async () => {
+            const entry = indicators.find(
+                (indicator) =>
+                    indicator.ink === '--code-foreground' &&
+                    indicator.over === '--code-surface' &&
+                    indicator.enforced !== false,
+            );
+            if (entry?.alpha === undefined) throw new Error('the contract has no gutter entry');
+            const { container } = mountEditor({ value: 'a' });
+            await flush(container);
+
+            const rule = editorSheet().match(/[^{}]*\.cm-gutters[^{}]*\{[^{}]*color-mix[^{}]*\}/);
+            expect(rule?.[0]).toContain(
+                `color-mix(in oklab, var(--code-foreground) ${Math.round(entry.alpha * 100)}%, transparent)`,
+            );
+        });
+
+        it('paints the selection from its own role, which the contract records', async () => {
+            expect(indicators.some((indicator) => indicator.ink === '--code-selection')).toBe(true);
+            const { container } = mountEditor({ value: 'a' });
+            await flush(container);
+
+            const rule = editorSheet().match(
+                /[^{}]*\.cm-selectionBackground[^{}]*\{[^{}]*code-selection[^{}]*\}/,
+            );
+            expect(rule?.[0]).toContain('::selection');
+            expect(rule?.[0]).toContain('background: var(--code-selection)');
+            expect(rule?.[0]).not.toContain('--primary');
+        });
+
+        it('puts no ground behind the active line, whatever the library would draw', async () => {
+            const { container } = mountEditor({ value: 'one\ntwo' });
+            await flush(container);
+
+            const line = container.querySelector('.cm-activeLine');
+            if (!(line instanceof HTMLElement)) throw new Error('no active line was drawn');
+            expect(['transparent', 'rgba(0, 0, 0, 0)']).toContain(
+                getComputedStyle(line).backgroundColor,
+            );
+        });
+    });
+
+    describe('the two-way binding', () => {
+        it('reports the document when it is edited', async () => {
+            const onValueChange = vi.fn();
+            const { container, handle } = mountEditor({ value: 'a', onValueChange });
+            await flush(container);
+
+            insertAtCursor(handle, 'b');
+
+            expect(onValueChange.mock.calls).toEqual([['ba']]);
+        });
+
+        it('keeps its own document when no value is given', async () => {
+            const onValueChange = vi.fn();
+            const { container, handle } = mountEditor({ defaultValue: 'a', onValueChange });
+            await flush(container);
+            expect(documentText(container)).toBe('a');
+
+            insertAtCursor(handle, 'b');
+            await settle();
+
+            expect(documentText(container)).toBe('ba');
+            expect(onValueChange.mock.calls).toEqual([['ba']]);
+        });
+
+        it('re-seeds the document when the value arrives from outside', async () => {
+            const onValueChange = vi.fn();
+            const { container, rerender } = mountEditor({ value: 'first', onValueChange });
+            await flush(container);
+
+            act(() => rerender({ value: 'second', onValueChange }));
+
+            expect(documentText(container)).toBe('second');
+            // Pinned, as in the Vue family: the callback says the document CHANGED, not that a
+            // person typed, so an external value is echoed straight back.
+            expect(onValueChange.mock.calls).toEqual([['second']]);
+        });
+
+        it('keeps the caret where it is when a parent writes back while typing', async () => {
+            /*
+             * The pending mark, measured by where the next character lands. A parent that writes
+             * back something it has CHANGED — an upper-casing here — would otherwise have its
+             * value re-seed the whole document in the middle of a keystroke, the caret would map
+             * to the start of the replaced range, and the next character would land in front of
+             * what came before. Measured: with the mark ignored, this case reads `bA`.
+             */
+            const handle: { current: Handle | null } = { current: null };
+            function Parent() {
+                const [value, setValue] = useState('');
+                return (
+                    <CodeEditor
+                        ref={handle}
+                        value={value}
+                        onValueChange={(next) => setValue(next.toUpperCase())}
+                    />
+                );
+            }
+            const { container } = render(<Parent />);
+            await flush(container);
+
+            insertAtCursor(handle, 'a');
+            await settle();
+            expect(documentText(container)).toBe('a');
+
+            insertAtCursor(handle, 'b');
+            await settle();
+
+            expect(documentText(container)).toBe('ab');
+        });
+
+        /*
+         * A value set from outside while the user types (review focus 3). The parent here holds
+         * its value and does not take the edits, so the document runs ahead of it; what it then
+         * writes is external, and is held against what the document already says.
+         */
+        describe('a value set from outside after an edit', () => {
+            it('moves neither the caret nor the callback when it equals the document', async () => {
+                const onValueChange = vi.fn();
+                const held: { view?: EditorView } = {};
+                const { container, handle, rerender } = mountEditor({
+                    value: 'abc',
+                    onValueChange,
+                    extensions: [captureView(held)],
+                });
+                await flush(container);
+                act(() => held.view!.dispatch({ selection: { anchor: 3 } }));
+                insertAtCursor(handle, 'd');
+                await settle();
+                act(() => held.view!.dispatch({ selection: { anchor: 2 } }));
+                const dispatch = vi.spyOn(EditorView.prototype, 'dispatch');
+
+                act(() => rerender({ value: 'abcd', onValueChange, extensions: [] }));
+                await settle();
+
+                expect(documentText(container)).toBe('abcd');
+                expect(held.view!.state.selection.main.head).toBe(2);
+                expect(dispatch).not.toHaveBeenCalled();
+                expect(onValueChange.mock.calls).toEqual([['abcd']]);
+            });
+
+            // The Vue family's watch fires when the value changes and at no other time, so a
+            // render that leaves the value where it was does not hold the document to it.
+            it('is not reapplied by a render that leaves the value where it was', async () => {
+                const onValueChange = vi.fn();
+                const { container, handle, rerender } = mountEditor({
+                    value: 'abc',
+                    onValueChange,
+                });
+                await flush(container);
+                insertAtCursor(handle, 'x');
+                await settle();
+                const dispatch = vi.spyOn(EditorView.prototype, 'dispatch');
+
+                act(() => rerender({ value: 'abc', onValueChange, className: 'max-w-xl' }));
+
+                expect(documentText(container)).toBe('xabc');
+                expect(dispatch).not.toHaveBeenCalled();
+                expect(onValueChange.mock.calls).toEqual([['xabc']]);
+            });
+
+            it('replaces the content and echoes it when it differs', async () => {
+                const onValueChange = vi.fn();
+                const { container, handle, rerender } = mountEditor({
+                    value: 'abc',
+                    onValueChange,
+                });
+                await flush(container);
+                insertAtCursor(handle, 'x');
+                await settle();
+                expect(documentText(container)).toBe('xabc');
+
+                act(() => rerender({ value: 'fresh', onValueChange }));
+
+                expect(documentText(container)).toBe('fresh');
+                // The edit, then the echo of the re-seed. The mark the edit left is cleared by
+                // the commit that answered it, so it cannot swallow this later value.
+                expect(onValueChange.mock.calls).toEqual([['xabc'], ['fresh']]);
+            });
+        });
+    });
+
+    it('replaces the selection with the inserted text and takes focus back', async () => {
+        const held: { view?: EditorView } = {};
+        const { container, handle } = mountEditor({
+            value: 'abcdef',
+            extensions: [captureView(held)],
+        });
+        await flush(container);
+
+        act(() => held.view!.dispatch({ selection: { anchor: 1, head: 4 } }));
+        insertAtCursor(handle, 'X');
+
+        expect(documentText(container)).toBe('aXef');
+        expect(document.activeElement).toBe(contentElement(container));
+    });
+
+    it('takes the content out of contenteditable while readonly, and puts it back', async () => {
+        const { container, rerender } = mountEditor({ value: 'a' });
+        await flush(container);
+        expect(contentElement(container).getAttribute('contenteditable')).toBe('true');
+
+        act(() => rerender({ value: 'a', readonly: true }));
+        expect(contentElement(container).getAttribute('contenteditable')).toBe('false');
+
+        act(() => rerender({ value: 'a', readonly: false }));
+        expect(contentElement(container).getAttribute('contenteditable')).toBe('true');
+    });
+
+    it('starts readonly when the prop says so', async () => {
+        const { container } = mountEditor({ value: 'a', readonly: true });
+        await flush(container);
+
+        expect(contentElement(container).getAttribute('contenteditable')).toBe('false');
+    });
+
+    it('reads its extensions once, when the editor is built', async () => {
+        const held: { view?: EditorView } = {};
+        const { container, rerender } = mountEditor({
+            value: '<p>1</p>',
+            extensions: [captureView(held)],
+        });
+        await flush(container);
+        const first = held.view;
+        const dispatch = vi.spyOn(EditorView.prototype, 'dispatch');
+
+        act(() => rerender({ value: '<p>1</p>', extensions: [html()] }));
+
+        expect(built.count).toBeGreaterThan(0);
+        expect(held.view).toBe(first);
+        expect(dispatch).not.toHaveBeenCalled();
+        // Nothing parsed the text: the grammar handed over later never reached the editor.
+        expect(contentElement(container).querySelector('span')).toBeNull();
+    });
+
+    describe('the consumer’s content attributes', () => {
+        it('puts them on the content element the field has to name', async () => {
+            const { container } = mountEditor({
+                value: 'a',
+                contentAttributes: {
+                    id: 'job-sheet',
+                    'aria-label': 'Job sheet template',
+                    'aria-describedby': 'job-sheet-note',
+                },
+            });
+            await flush(container);
+
+            const content = contentElement(container);
+            expect(content.id).toBe('job-sheet');
+            expect(content.getAttribute('aria-label')).toBe('Job sheet template');
+            expect(content.getAttribute('aria-describedby')).toBe('job-sheet-note');
+        });
+
+        it('applies a change to the running editor, and drops what is no longer named', async () => {
+            const { container, rerender } = mountEditor({
+                value: 'a',
+                contentAttributes: { id: 'job-sheet', 'aria-describedby': 'job-sheet-note' },
+            });
+            await flush(container);
+
+            act(() =>
+                rerender({
+                    value: 'a',
+                    contentAttributes: { id: 'job-sheet', 'aria-label': 'Renamed' },
+                }),
+            );
+
+            const content = contentElement(container);
+            expect(content.getAttribute('aria-label')).toBe('Renamed');
+            expect(content.getAttribute('aria-describedby')).toBeNull();
+        });
+
+        it('does not reconfigure the editor for a rebuilt object that says the same', async () => {
+            const { container, rerender } = mountEditor({
+                value: 'a',
+                contentAttributes: { id: 'job-sheet' },
+            });
+            await flush(container);
+            const dispatch = vi.spyOn(EditorView.prototype, 'dispatch');
+
+            act(() => rerender({ value: 'a', contentAttributes: { id: 'job-sheet' } }));
+
+            expect(dispatch).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('the box', () => {
+        it('draws the box the Vue family draws, with the host inside it', () => {
+            const { container } = mountEditor({ value: 'a' });
+
+            const box = container.firstElementChild as HTMLElement;
+            expect(box.getAttribute('data-slot')).toBe('code-editor');
+            expect(box.style.minHeight).toBe('320px');
+            expect(box.className).toBe(
+                'border-muted-foreground focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background overflow-hidden rounded-lg border outline-none focus-within:ring-2 focus-within:ring-offset-2',
+            );
+            expect(box.children).toHaveLength(1);
+            expect(box.firstElementChild?.className).toBe('[min-height:inherit]');
+        });
+
+        it('takes attributes, a class and a style on the box, and keeps its slot', () => {
+            const { container } = mountEditor({
+                value: 'a',
+                minHeight: '80px',
+                className: 'max-w-xl',
+                style: { width: '10rem' },
+                id: 'template',
+                ...({ 'data-slot': 'mine' } as object),
+            });
+
+            const box = container.firstElementChild as HTMLElement;
+            expect(box.getAttribute('data-slot')).toBe('code-editor');
+            expect(box.id).toBe('template');
+            expect(box.className).toContain('max-w-xl');
+            expect(box.style.minHeight).toBe('80px');
+            expect(box.style.width).toBe('10rem');
+        });
+    });
+
+    describe('lifetime', () => {
+        // The library owns DOM, listeners and an injected stylesheet, and `destroy` is what
+        // releases them. React removes the host whether or not that happened, so the call is
+        // what the case reads.
+        it('destroys the view when it is unmounted', async () => {
+            const destroy = vi.spyOn(EditorView.prototype, 'destroy');
+            const { container, unmount } = mountEditor({ value: 'a' });
+            await flush(container);
+            expect(destroy).not.toHaveBeenCalled();
+
+            unmount();
+
+            expect(destroy).toHaveBeenCalledTimes(1);
+        });
+
+        // Unmounting while the library's chunk is loading cleans up a run that has no view yet;
+        // without the per-run flag the import's continuation would build a detached editor that
+        // nothing will ever destroy. It appends nothing, so the count is what this case reads.
+        it('builds no view at all when it is unmounted before the library settles', async () => {
+            built.count = 0;
+            const destroy = vi.spyOn(EditorView.prototype, 'destroy');
+            const { unmount } = mountEditor({ value: 'a' });
+
+            unmount();
+            await settle();
+            await settle();
+
+            expect(built.count).toBe(0);
+            expect(destroy).not.toHaveBeenCalled();
+        });
+
+        it('builds one view under StrictMode, and leaves none after unmount', async () => {
+            /*
+             * StrictMode runs the build effect, its cleanup and the effect again, all before the
+             * import settles. The first run is cancelled by its own cleanup, so it builds
+             * nothing and there is nothing for it to destroy; the second builds the one view.
+             * Unlike the chart, whose construction is synchronous, the double run therefore shows
+             * as ONE build rather than a built-and-destroyed pair, and that is the assertion.
+             *
+             * Counted through a plugin rather than through the module mock above: the plugin is
+             * created by each view's constructor and destroyed by its `destroy`, whichever class
+             * built it. Measured: the two runs import the library in the same tick, and the mock
+             * answers the second of two concurrent imports with the ORIGINAL module, so the
+             * subclass's count read 0 here with an editor on the page.
+             */
+            const life = { created: 0, destroyed: 0 };
+            const counter = ViewPlugin.define(() => {
+                life.created += 1;
+                return {
+                    destroy: () => {
+                        life.destroyed += 1;
+                    },
+                };
+            });
+            const { container, unmount } = render(
+                <StrictMode>
+                    <CodeEditor value="a" extensions={[counter]} />
+                </StrictMode>,
+            );
+            await flush(container);
+            await settle();
+
+            expect(life).toEqual({ created: 1, destroyed: 0 });
+            expect(container.querySelectorAll('.cm-editor')).toHaveLength(1);
+
+            unmount();
+
+            expect(life).toEqual({ created: 1, destroyed: 1 });
+            expect(container.querySelectorAll('.cm-editor')).toHaveLength(0);
+        });
+
+        it('builds a fresh view on a second mount and destroys each once', async () => {
+            built.count = 0;
+            const destroy = vi.spyOn(EditorView.prototype, 'destroy');
+            const first = mountEditor({ value: 'a' });
+            await flush(first.container);
+            first.unmount();
+            const second = mountEditor({ value: 'b' });
+            await flush(second.container);
+
+            expect(built.count).toBe(2);
+            expect(destroy).toHaveBeenCalledTimes(1);
+            expect(documentText(second.container)).toBe('b');
+
+            second.unmount();
+            expect(destroy).toHaveBeenCalledTimes(2);
+        });
+    });
+
+    /*
+     * The guard decides whether the HOST ELEMENT is rendered, so the host is what is read: its
+     * class is written at exactly one place in the component, and with the guard gone it is in
+     * the markup.
+     */
+    it('renders its box without the host the library would own, where there is no document', () => {
+        vi.stubGlobal('document', undefined);
+
+        const markup = renderToString(<CodeEditor value="<p>1</p>" />);
+
+        expect(markup).toContain('data-slot="code-editor"');
+        expect(markup).not.toContain('min-height:inherit');
+    });
+});

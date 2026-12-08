@@ -108,6 +108,9 @@ importers:
 
   apps/playground-react:
     dependencies:
+      '@codemirror/lang-html':
+        specifier: ^6.4.12
+        version: 6.4.12
       '@noix-dev/brix-core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -197,6 +200,21 @@ importers:
         specifier: ^3.7.0
         version: 3.7.1
     devDependencies:
+      '@codemirror/lang-html':
+        specifier: ^6.4.12
+        version: 6.4.12
+      '@codemirror/language':
+        specifier: ^6.13.1
+        version: 6.13.1
+      '@codemirror/state':
+        specifier: ^6.7.6
+        version: 6.7.6
+      '@codemirror/view':
+        specifier: ^6.44.2
+        version: 6.44.2
+      '@lezer/highlight':
+        specifier: ^1.2.5
+        version: 1.2.5
       '@testing-library/dom':
         specifier: ^10.4.2
         version: 10.4.2
@@ -215,6 +233,9 @@ importers:
       chart.js:
         specifier: ^4.6.1
         version: 4.6.2
+      codemirror:
+        specifier: ^6.0.2
+        version: 6.0.2
       cropperjs:
         specifier: ^2.3.1
         version: 2.3.1

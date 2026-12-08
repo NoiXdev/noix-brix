@@ -10,6 +10,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./chart": "./src/components/chart/index.ts",
+    "./code-editor": "./src/components/code-editor/index.ts",
     "./image-crop-dialog": "./src/components/image-crop-dialog/index.ts",
     "./image-upload": "./src/components/image-upload/index.ts",
     "./styles.css": "./src/styles.css",
@@ -35,12 +36,18 @@
     "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
+    "@codemirror/lang-html": "^6.4.12",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@lezer/highlight": "^1.2.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "chart.js": "^4.6.1",
+    "codemirror": "^6.0.2",
     "cropperjs": "^2.3.1",
     "jsdom": "^27.0.0",
     "react": "^19.3.1",
@@ -50,14 +57,34 @@
     "vitest": "^4.1.12"
   },
   "peerDependencies": {
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@lezer/highlight": "^1.2.5",
     "chart.js": "^4.6.1",
+    "codemirror": "^6.0.2",
     "cropperjs": "^2.3.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "typescript": "^5.8.3"
   },
   "peerDependenciesMeta": {
+    "@codemirror/language": {
+      "optional": true
+    },
+    "@codemirror/state": {
+      "optional": true
+    },
+    "@codemirror/view": {
+      "optional": true
+    },
+    "@lezer/highlight": {
+      "optional": true
+    },
     "chart.js": {
+      "optional": true
+    },
+    "codemirror": {
       "optional": true
     },
     "cropperjs": {
