@@ -1754,11 +1754,6 @@ it, from the suite:
   installs the one it needs before its cases and removes it after (`CommentsView.test.tsx:33-42`).
   Harmless
   while each file runs in its own environment. **Repair:** the comments suite's form.
-- **The entry suite's barrel walk is narrower than a bundler.** It follows `import` and `export`
-  statements with a single-quoted specifier only (`packages/react/src/entry.test.ts:545-547`), so
-  a dynamic `import()` or a double-quoted specifier is not followed. The proof's module graph is
-  the authoritative check. **Repair:** follow both forms, or say in the case
-  that it is a first line only.
 - **The API data names two handle types no door exports.** `docs/api/code-editor.json:192` and
   `docs/api/rich-editor.json:199` type the `ref` as `Ref<CodeEditorHandle>` and
   `Ref<RichEditorHandle>`, names a reader cannot import. **Repair:** have `pnpm api` write the

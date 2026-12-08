@@ -627,18 +627,35 @@ describe('CodeEditor', () => {
 
         // Unmounting while the library's chunk is loading cleans up a run that has no view yet;
         // without the per-run flag the import's continuation would build a detached editor that
-        // nothing will ever destroy. It appends nothing, so the count is what this case reads.
+        // nothing will ever destroy. It appends nothing, so a count is what this case reads, and
+        // it counts through a plugin, as the StrictMode case below does and for its reason: the
+        // plugin is created by any view's constructor, whichever class the import answered with.
         it('builds no view at all when it is unmounted before the library settles', async () => {
-            built.count = 0;
-            const destroy = vi.spyOn(EditorView.prototype, 'destroy');
-            const { unmount } = mountEditor({ value: 'a' });
+            const life = { created: 0, destroyed: 0 };
+            const counter = ViewPlugin.define(() => {
+                life.created += 1;
+                return {
+                    destroy: () => {
+                        life.destroyed += 1;
+                    },
+                };
+            });
+            const { unmount } = mountEditor({ value: 'a', extensions: [counter] });
 
             unmount();
+            // The same three modules the effect imports, awaited here, so the effect's own
+            // continuation has had its turn before the count is read, however cold the cache.
+            await act(async () => {
+                await Promise.all([
+                    import('codemirror'),
+                    import('@codemirror/state'),
+                    import('./syntaxTheme'),
+                ]);
+            });
             await settle();
             await settle();
 
-            expect(built.count).toBe(0);
-            expect(destroy).not.toHaveBeenCalled();
+            expect(life).toEqual({ created: 0, destroyed: 0 });
         });
 
         it('builds one view under StrictMode, and leaves none after unmount', async () => {

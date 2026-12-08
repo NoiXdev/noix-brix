@@ -104,7 +104,7 @@
     ],
     "files": 6,
     "fixed": 0,
-    "lines": 1494,
+    "lines": 1511,
     "roles": 4,
     "source": "brix",
     "tests": 2
@@ -432,7 +432,7 @@
     "deps": ["@tiptap/core", "@tiptap/extension-link", "@tiptap/starter-kit"],
     "files": 6,
     "fixed": 0,
-    "lines": 1628,
+    "lines": 1657,
     "roles": 20,
     "source": "brix",
     "tests": 2

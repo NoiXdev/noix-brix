@@ -663,6 +663,35 @@ describe('RichEditor', () => {
             },
         );
 
+        /*
+         * A fence on the configuration, not on this family's code: the dialog hands any trimmed
+         * string to `setLink`, and the link extension's default is what refuses a script URL,
+         * there and when HTML is parsed. A change to the configuration that let one through (an
+         * `isAllowedUri` that allows everything, a protocol added) fails here.
+         */
+        it('refuses a javascript: URL from the dialog, and leaves the selection unlinked', async () => {
+            const onValueChange = vi.fn();
+            const { container, handle } = mountEditor({ value: '<p>Rim tape</p>', onValueChange });
+            const editor = editorOf(handle);
+            act(() => {
+                editor.commands.selectAll();
+            });
+
+            await askForLink(container, { url: 'javascript:alert(1)', press: 'confirm' });
+
+            expect(editor.getHTML()).toBe('<p>Rim tape</p>');
+            expect(onValueChange).not.toHaveBeenCalled();
+        });
+
+        it('draws no link for a javascript: href in a value it is given', () => {
+            const { container, handle } = mountEditor({
+                value: '<p><a href="javascript:alert(1)">Rim tape</a></p>',
+            });
+
+            expect(editorOf(handle).getHTML()).toBe('<p>Rim tape</p>');
+            expect(editableArea(container).querySelector('a')).toBeNull();
+        });
+
         it('marks the link button active while the caret sits in a link', () => {
             const { container, handle } = mountEditor({
                 value: '<p><a href="https://example.com/rim-tape">Rim tape</a></p>',

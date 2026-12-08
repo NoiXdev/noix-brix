@@ -523,8 +523,13 @@ describe('the comment composer door', () => {
      * the barrel exports; this sees what it LOADS, which is what reaches a consumer's bundle: a
      * helper of the comments family that imported the composer would keep every key above
      * unchanged and still put the editor library into an application that never renders one.
+     *
+     * Every door family is held here, not only the composer's, and the walk follows a dynamic
+     * `import()` and either quote as a bundler does: the code editor loads its library through
+     * `import()`, so a walk of static imports alone would miss the one form that family uses. The
+     * proof's module graph stays the authoritative check; this is the one inside `pnpm test`.
      */
-    it('reaches neither the composer nor the rich editor nor tiptap from the barrel', () => {
+    it('reaches no door family and no door library from the barrel', () => {
         const root = `${dirname(fileURLToPath(import.meta.url))}/`;
         const resolveModule = (from: string, specifier: string): string => {
             const base = resolve(dirname(from), specifier);
@@ -543,9 +548,9 @@ describe('the comment composer door', () => {
             seen.add(file);
             const source = readFileSync(file, 'utf8');
             for (const match of source.matchAll(
-                /^\s*(?:import|export)\s[^;]*?from\s+'([^']+)'|^\s*import\s+'([^']+)'/gm,
+                /^\s*(?:import|export)\s[^;]*?from\s+(['"])([^'"]+)\1|^\s*import\s+(['"])([^'"]+)\3|\bimport\(\s*(['"])([^'"]+)\5\s*\)/gm,
             )) {
-                const specifier = match[1] ?? match[2]!;
+                const specifier = match[2] ?? match[4] ?? match[6]!;
                 if (specifier.startsWith('.')) {
                     queue.push(resolveModule(file, specifier));
                 } else {
@@ -558,8 +563,16 @@ describe('the comment composer door', () => {
         expect(reached).toContain('components/comments/CommentThread.tsx');
         expect(reached).not.toContain('components/comments/composer.ts');
         expect(reached).not.toContain('components/comments/CommentComposer.tsx');
-        expect(reached.filter((file) => file.startsWith('components/rich-editor/'))).toEqual([]);
-        expect([...packages].filter((name) => name.startsWith('@tiptap/'))).toEqual([]);
+        const under = (directory: string) => reached.filter((file) => file.startsWith(directory));
+        expect(under('components/rich-editor/')).toEqual([]);
+        expect(under('components/chart/')).toEqual([]);
+        expect(under('components/code-editor/')).toEqual([]);
+        const named = (test: (name: string) => boolean) => [...packages].filter(test);
+        expect(named((name) => name.startsWith('@tiptap/'))).toEqual([]);
+        expect(named((name) => name === 'chart.js')).toEqual([]);
+        expect(named((name) => name === 'codemirror')).toEqual([]);
+        expect(named((name) => name.startsWith('@codemirror/'))).toEqual([]);
+        expect(named((name) => name.startsWith('@lezer/'))).toEqual([]);
     });
 });
 
