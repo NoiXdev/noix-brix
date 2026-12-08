@@ -71,7 +71,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { Label, Switch } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst express = ref(false);\n</script>\n\n<template>\n    <Switch id=\"express\" v-model=\"express\" />\n    <Label for=\"express\">Express repair</Label>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -129,6 +129,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import { Label, Switch } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [express, setExpress] = useState(false);\n\n    return (\n        <>\n            <Switch id=\"express\" value={express} onValueChange={setExpress} />\n            <Label htmlFor=\"express\">Express repair</Label>\n        </>\n    );\n}\n"
   }
 }
