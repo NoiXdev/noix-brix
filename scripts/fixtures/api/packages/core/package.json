@@ -2,6 +2,8 @@
   "name": "@noix-dev/brix-core",
   "exports": {
     ".": "./src/index.ts",
+    "./wheel-size": "./src/wheelSize.ts",
+    "./catalogues/*.json": "./src/catalogues/*.json",
     "./package.json": "./package.json"
   }
 }

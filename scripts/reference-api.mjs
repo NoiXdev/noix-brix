@@ -15,8 +15,9 @@ import {
     vueChecker,
 } from './component-api.mjs';
 
-// The reference data for everything the two component packages export that is not a component:
-// functions, hooks, constants, and the one non-family component (React's `UiLabelsProvider`).
+// The reference data for everything the three TypeScript packages export that is not a component:
+// the two component packages' functions, hooks, constants and the one non-family component
+// (React's `UiLabelsProvider`), and every runtime export of `@noix-dev/brix-core`.
 // `component-api.mjs` calls it: `pnpm api` writes `docs/api/reference/functions.json` beside the
 // family files, and `pnpm api:check` fails on a stale file, on an entry with no description, and
 // on a runtime export of a barrel or a subpath door that neither data set documents.
@@ -24,9 +25,10 @@ import {
 // The file lives one directory down on purpose: both playgrounds and the docs repository's sync
 // read `docs/api/*.json` as families, and this file is not one.
 //
-// WHAT AN ENTRY IS: every runtime name a barrel (`src/index.ts`) or a subpath door exports that
-// is not a component recorded in a family file. A name exported as a type, or declared as one, is
-// not an entry; a non-family module's types are listed under its group's `types`, by name.
+// WHAT AN ENTRY IS, in a component package: every runtime name a barrel (`src/index.ts`) or a
+// subpath door exports that is not a component recorded in a family file. A name exported as a
+// type, or declared as one, is not an entry; a non-family module's types are listed under its
+// group's `types`, by name.
 //
 // ITS GROUP is the family whose `index.ts` the barrel or the door takes it from, else the module
 // (`./labels`, `./toasts`, `./lib/updateCheck`, `./lib/sessionMonitor` or `./sessionMonitor`,
@@ -40,6 +42,17 @@ import {
 // else null; a constant's is its declared type, else its widened one. `value` is a constant's
 // literal as written, when it is a string, a number or a boolean. The description is the first
 // paragraph of the declaration's `/** … */` docblock; a `//` run is not one.
+//
+// CORE is read from its barrel alone, which is nothing but `export * from './module'` lines: each
+// line is one group, in the barrel's order, its `id` the module name in kebab case and its `title`
+// the same words in sentence case, with no family and `@noix-dev/brix-core` as its import path.
+// Its entries are the module's runtime exports (never `component`), its `types` the rest. Any
+// other statement in that barrel is an error rather than a guess. Of core's other export-map
+// entries, `./appearance` is a TypeScript door onto a module the barrel already re-exports whole,
+// so its names are the `appearance` group's and are not listed twice (a door onto anything else
+// is an error); `./catalogues/*.json` and `./package.json` are not TypeScript and are no entries.
+// A name a component package re-exports from core is listed under that package as well, because
+// that is where its consumer imports it from.
 
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
@@ -60,6 +73,17 @@ const MODULES = [
     },
     { id: 'class-names', title: 'Class names', paths: ['lib/cn'] },
 ];
+
+/** Core: its barrel, its manifest and the tsconfig its program is compiled with. */
+export const CORE = {
+    dir: 'packages/core',
+    barrel: 'packages/core/src/index.ts',
+    manifest: 'packages/core/package.json',
+    tsconfig: 'packages/core/tsconfig.json',
+};
+
+/** The frameworks and core, in the order the file prints them. */
+const MEMBERS = ['vue', 'react', 'core'];
 
 const read = (path) => readFileSync(path, 'utf8');
 const byName = (a, b) => a.localeCompare(b, 'en');
@@ -204,7 +228,8 @@ function collect(root, components) {
         schema: SCHEMA,
         title: 'Functions',
         summary:
-            'The functions, hooks and constants the two component packages export beside their components.',
+            'The functions, hooks and constants the component packages export beside their ' +
+            'components, and everything the core package exports.',
     };
     /** Every runtime export of a barrel or a door: `{ framework, name, importPath }`. */
     const runtime = [];
@@ -270,9 +295,107 @@ function collect(root, components) {
         }
         api[framework] = { package: packageName, groups: sorted };
     }
+    api.core = coreReference(root, runtime);
     const result = { api, runtime };
     collected.set(components, result);
     return result;
+}
+
+/** A module name in kebab case: `dataTable` → `data-table`. */
+export const kebab = (name) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+
+/** A module name in sentence case: `toastClock` → `Toast clock`. */
+export const sentence = (name) => {
+    const words = kebab(name).split('-').join(' ');
+    return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/** The `./module` specifiers core's barrel re-exports whole, in its order. */
+function coreModules(barrel) {
+    const source = ts.createSourceFile(barrel, read(barrel), ts.ScriptTarget.Latest, true);
+    return source.statements.map((statement) => {
+        if (
+            !ts.isExportDeclaration(statement) ||
+            statement.exportClause !== undefined ||
+            statement.isTypeOnly ||
+            !statement.moduleSpecifier ||
+            !/^\.\/[A-Za-z0-9]+$/.test(statement.moduleSpecifier.text)
+        ) {
+            throw new Error(
+                `${barrel}: only \`export * from './module'\` is read here, not ` +
+                    `\`${oneLine(statement.getText())}\``,
+            );
+        }
+        return statement.moduleSpecifier.text;
+    });
+}
+
+/** Core's program, compiled with its own tsconfig from its barrel. */
+function coreProgram(root) {
+    const config = ts.getParsedCommandLineOfConfigFile(
+        resolve(root, CORE.tsconfig),
+        {},
+        {
+            ...ts.sys,
+            onUnRecoverableConfigFileDiagnostic: (d) => {
+                throw new Error(ts.flattenDiagnosticMessageText(d.messageText, '\n'));
+            },
+        },
+    );
+    const program = ts.createProgram({
+        rootNames: [resolve(root, CORE.barrel)],
+        options: config.options,
+    });
+    return { program, checker: program.getTypeChecker() };
+}
+
+/** Core's member of the data: one group per module its barrel re-exports. */
+function coreReference(root, runtime) {
+    const manifest = JSON.parse(read(resolve(root, CORE.manifest)));
+    const barrel = resolve(root, CORE.barrel);
+    const specifiers = coreModules(barrel);
+    const files = specifiers.map((specifier) => resolveModule(barrel, specifier));
+    for (const [key, target] of Object.entries(manifest.exports ?? {})) {
+        if (key === '.' || typeof target !== 'string' || !/\.tsx?$/.test(target)) continue;
+        if (!files.includes(resolve(root, CORE.dir, target))) {
+            throw new Error(
+                `${CORE.manifest}: the door ${key} is not a module the barrel re-exports whole`,
+            );
+        }
+    }
+    const { program, checker } = coreProgram(root);
+    const groups = [];
+    specifiers.forEach((specifier, index) => {
+        const name = specifier.slice(2);
+        const source = program.getSourceFile(files[index]);
+        const moduleSymbol = source && checker.getSymbolAtLocation(source);
+        if (!moduleSymbol) throw new Error(`${files[index]}: not in the program`);
+        const group = {
+            id: kebab(name),
+            title: sentence(name),
+            family: null,
+            importPath: manifest.name,
+            entries: [],
+            types: [],
+        };
+        for (const exported of checker.getExportsOfModule(moduleSymbol)) {
+            const symbol =
+                exported.flags & ts.SymbolFlags.Alias
+                    ? checker.getAliasedSymbol(exported)
+                    : exported;
+            if ((symbol.flags & ts.SymbolFlags.Value) === 0) {
+                group.types.push(exported.name);
+                continue;
+            }
+            runtime.push({ framework: 'core', name: exported.name, importPath: manifest.name });
+            group.entries.push(readEntry(checker, exported.name, symbol, 'core'));
+        }
+        if (group.entries.length === 0 && group.types.length === 0) return;
+        group.entries.sort((a, b) => byName(a.name, b.name));
+        group.types.sort(byName);
+        groups.push(group);
+    });
+    return { package: manifest.name, groups };
 }
 
 /**
@@ -290,7 +413,7 @@ export function referenceApi(root, components = componentApi(root)) {
 export function referenceGaps(api, root, components = componentApi(root)) {
     const out = [];
     const listed = new Set();
-    for (const framework of ['vue', 'react']) {
+    for (const framework of MEMBERS) {
         for (const group of api[framework]?.groups ?? []) {
             for (const entry of group.entries) {
                 listed.add(`${framework}\u0000${entry.name}`);
@@ -306,6 +429,7 @@ export function referenceGaps(api, root, components = componentApi(root)) {
     const recorded = {
         vue: recordedComponents(components, 'vue'),
         react: recordedComponents(components, 'react'),
+        core: new Set(),
     };
     for (const { framework, name, importPath } of collect(root, components).runtime) {
         if (recorded[framework].has(name) || listed.has(`${framework}\u0000${name}`)) continue;

@@ -453,11 +453,14 @@ would bring nothing, because nothing uses the value.
 of a barrel or a subpath door that neither the family files nor the functions file documents.
 The file covers the label provider and its hook, `useToasts`, the update check, the session
 monitor, `cn` and the value exports of the families (recipes, constants, helper functions) of
-both component packages. What is still open there:
+both component packages, and every runtime export of the core package. What is still open there:
 
-- **Core's barrel is not walked itself.** A name core exports reaches the reference only when a
-  component package re-exports it from a barrel or a door, so `rowPanelId`, which neither data
-  table index re-exports, is in no reference.
+- **Core's barrel is walked itself now, and only in one shape.** Each `export * from './module'`
+  line of `packages/core/src/index.ts` is one group under `core`, so `rowPanelId`, which neither
+  data table index re-exports, has an entry. A name a component package re-exports from core is
+  listed under that package as well. Core's `./appearance` door opens a module the barrel already
+  re-exports whole, so its names are listed once, under the barrel. A barrel line of any other
+  form, or a door onto any other module, stops `pnpm api` with an error instead of being read.
 - **Six exported names may not belong in the public API, and the owner decides.**
   `TOAST_HOST_ATTRIBUTE`, `edgeTakesWidth`, `DIALOG_EDGES`, `textLimitFieldClass`, `DIALOG_SIZES`
   and `DEFAULT_DIALOG_SIZE` are documented in the functions data as they stand. **Repair:** for

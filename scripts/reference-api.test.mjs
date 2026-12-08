@@ -51,13 +51,22 @@ function fixtureCopy() {
 
 describe('referenceApi, over the fixture tree', () => {
     it('keeps the keys of the file and of each group and entry in the fixed order of schema 1', () => {
-        assert.deepEqual(Object.keys(reference), ['schema', 'title', 'summary', 'vue', 'react']);
+        assert.deepEqual(Object.keys(reference), [
+            'schema',
+            'title',
+            'summary',
+            'vue',
+            'react',
+            'core',
+        ]);
         assert.equal(reference.schema, 1);
         assert.equal(reference.title, 'Functions');
         assert.match(reference.summary, /^[A-Z][^.]*\.$/);
         assert.deepEqual(Object.keys(reference.vue), ['package', 'groups']);
         assert.equal(reference.vue.package, '@noix-dev/brix-vue');
         assert.equal(reference.react.package, '@noix-dev/brix-react');
+        assert.deepEqual(Object.keys(reference.core), ['package', 'groups']);
+        assert.equal(reference.core.package, '@noix-dev/brix-core');
         assert.deepEqual(Object.keys(group('vue', 'labels')), [
             'id',
             'title',
@@ -188,6 +197,78 @@ describe('referenceApi, over the fixture tree', () => {
             ['vue part-list partCount', 'react part-list partCount'],
         );
         assert.match(gaps[0], /no description/);
+    });
+});
+
+describe('referenceApi, over core', () => {
+    it("gives core one group per module its barrel re-exports, in the barrel's order", () => {
+        assert.deepEqual(
+            reference.core.groups.map((g) => g.id),
+            ['shelf', 'wheel-size'],
+        );
+    });
+
+    it('derives a group id in kebab case and a title in sentence case from the module name', () => {
+        const wheel = group('core', 'wheel-size');
+        assert.equal(wheel.title, 'Wheel size');
+        assert.equal(wheel.family, null);
+        assert.equal(wheel.importPath, '@noix-dev/brix-core');
+    });
+
+    it('reads a core entry at its declaration, and orders the entries by name', () => {
+        assert.deepEqual(entry('core', 'wheel-size', 'isWheelSize'), {
+            name: 'isWheelSize',
+            kind: 'function',
+            signature: '(value: number) => value is WheelSize',
+            value: null,
+            description: 'Whether a bead seat diameter is one the bench stocks rims for.',
+        });
+        assert.deepEqual(
+            group('core', 'wheel-size').entries.map((e) => e.name),
+            ['isWheelSize', 'WHEEL_SIZES'],
+        );
+        assert.equal(entry('core', 'wheel-size', 'WHEEL_SIZES').kind, 'constant');
+    });
+
+    it("lists a core module's types by name, an interface and a type alias alike", () => {
+        assert.deepEqual(group('core', 'wheel-size').types, ['RimOrder', 'WheelSize']);
+    });
+
+    it('keeps a name a component package re-exports from core under both', () => {
+        assert.ok(entry('core', 'shelf', 'shelfOrder'));
+        assert.ok(entry('vue', 'part-list', 'shelfOrder'));
+        assert.ok(entry('react', 'part-list', 'shelfOrder'));
+    });
+
+    it('fails a core entry whose description is blank', () => {
+        const blank = structuredClone(reference);
+        const wheel = blank.core.groups.find((g) => g.id === 'wheel-size');
+        wheel.entries.find((e) => e.name === 'isWheelSize').description = '';
+        const gaps = referenceGaps(blank, fixture, components);
+        assert.ok(
+            gaps.some((line) => line.startsWith('core wheel-size isWheelSize: no description')),
+            gaps.join('\n'),
+        );
+    });
+
+    it('refuses a core barrel line that is not `export * from` a module', () => {
+        const copy = fixtureCopy();
+        const barrel = join(copy, 'packages/core/src/index.ts');
+        writeFileSync(
+            barrel,
+            `${readFileSync(barrel, 'utf8')}export { WHEEL_SIZES as SIZES } from './wheelSize';\n`,
+        );
+        assert.throws(() => referenceApi(copy, componentApi(copy)), /only `export \* from/);
+    });
+
+    it('refuses a core door onto a module the barrel does not re-export whole', () => {
+        const copy = fixtureCopy();
+        writeFileSync(join(copy, 'packages/core/src/spokes.ts'), 'export const SPOKES = 32;\n');
+        const manifest = join(copy, 'packages/core/package.json');
+        const data = JSON.parse(readFileSync(manifest, 'utf8'));
+        data.exports['./spokes'] = './src/spokes.ts';
+        writeFileSync(manifest, JSON.stringify(data));
+        assert.throws(() => referenceApi(copy, componentApi(copy)), /the door \.\/spokes/);
     });
 });
 

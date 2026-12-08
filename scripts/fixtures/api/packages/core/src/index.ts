@@ -1,1 +1,2 @@
-export { shelfOrder } from './shelf';
+export * from './shelf';
+export * from './wheelSize';

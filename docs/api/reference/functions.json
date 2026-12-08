@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "title": "Functions",
-  "summary": "The functions, hooks and constants the two component packages export beside their components.",
+  "summary": "The functions, hooks and constants the component packages export beside their components, and everything the core package exports.",
   "vue": {
     "package": "@noix-dev/brix-vue",
     "groups": [
@@ -880,6 +880,710 @@
             "signature": "(count: number, limit: number | null) => TextLimitState",
             "value": null,
             "description": "Where a count stands against a limit: `none` without a limit, `ok` under it, `reached` at it and `over` past it."
+          }
+        ],
+        "types": []
+      }
+    ]
+  },
+  "core": {
+    "package": "@noix-dev/brix-core",
+    "groups": [
+      {
+        "id": "appearance",
+        "title": "Appearance",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "applyPageDensity",
+            "kind": "function",
+            "signature": "(density: PageDensity, storageKey: string) => void",
+            "value": null,
+            "description": "Apply the page density to the document root and remember it under `storageKey`."
+          },
+          {
+            "name": "applyTableDensity",
+            "kind": "function",
+            "signature": "(density: TableDensity, storageKey: string) => void",
+            "value": null,
+            "description": "Apply the table density to the document root and remember it under `storageKey`."
+          },
+          {
+            "name": "applyTheme",
+            "kind": "function",
+            "signature": "(preference: ThemePreference, storageKey: string) => void",
+            "value": null,
+            "description": "Apply the colour MODE (light, dark or system) by toggling the `dark` class on the document root, and persist it under `storageKey`. Despite the name this is not the named theme; that is `applyThemeName`. 'system' follows prefers-color-scheme and keeps following it until another preference is applied; what is stored is 'system' itself, not the colour it currently resolves to."
+          },
+          {
+            "name": "applyThemeName",
+            "kind": "function",
+            "signature": "(theme: string, storageKey: string) => void",
+            "value": null,
+            "description": "Apply the named THEME by writing it as `data-brix-theme` on the document root, and persist it under `storageKey`. One value, replaced on each call. The name is trimmed, and a blank one is ignored. This is not the colour mode; that is `applyTheme`."
+          },
+          {
+            "name": "asPageDensity",
+            "kind": "function",
+            "signature": "(value: unknown) => PageDensity",
+            "value": null,
+            "description": "Narrow an untrusted value to a page density; anything unrecognised becomes 'normal'."
+          },
+          {
+            "name": "asTableDensity",
+            "kind": "function",
+            "signature": "(value: unknown) => TableDensity",
+            "value": null,
+            "description": "Narrow an untrusted value to a table density; anything unrecognised becomes 'normal'."
+          },
+          {
+            "name": "asThemeName",
+            "kind": "function",
+            "signature": "(value: unknown, known: readonly string[], fallback: string) => string",
+            "value": null,
+            "description": "Narrow an untrusted theme name to one of `known`; anything else becomes `fallback`. The same shape as `asTableDensity` and `asThemePreference`, with the list passed in rather than built in, because this package deliberately holds no registry of theme names: a theme is a CSS file an application chooses to import, and only the application knows which ones it did."
+          },
+          {
+            "name": "asThemePreference",
+            "kind": "function",
+            "signature": "(value: unknown) => ThemePreference",
+            "value": null,
+            "description": "Narrow an untrusted value to a colour-mode preference; anything unrecognised becomes 'light'."
+          },
+          {
+            "name": "initAppearance",
+            "kind": "function",
+            "signature": "(prefix: string, fallbackTheme?: string, knownThemes?: readonly string[]) => void",
+            "value": null,
+            "description": "Apply everything a user has chosen, from the keys `<prefix>.theme` (the theme's name), `<prefix>.mode` (light, dark or system), `<prefix>.tableDensity` and `<prefix>.pageDensity`. Call it before first paint. A theme's roles only exist under `[data-brix-theme='<name>']`, so a visitor with nothing stored would otherwise get a page with no tokens bound; `fallbackTheme` is bound for them, and defaults to the brand-free reference theme."
+          },
+          {
+            "name": "initPageDensity",
+            "kind": "function",
+            "signature": "(storageKey: string) => void",
+            "value": null,
+            "description": "Apply the remembered page density. Missing, unknown or unreadable storage means 'normal'."
+          },
+          {
+            "name": "initTableDensity",
+            "kind": "function",
+            "signature": "(storageKey: string) => void",
+            "value": null,
+            "description": "Apply the remembered table density. Missing, unknown or unreadable storage means 'normal'."
+          },
+          {
+            "name": "initTheme",
+            "kind": "function",
+            "signature": "(storageKey: string) => void",
+            "value": null,
+            "description": "Apply the remembered colour MODE (light, dark or system), not the named theme; that is `initThemeName`. Missing, unknown or unreadable storage means 'light'."
+          },
+          {
+            "name": "initThemeName",
+            "kind": "function",
+            "signature": "(storageKey: string, fallback: string, known?: readonly string[]) => void",
+            "value": null,
+            "description": "Apply the remembered named THEME, not the colour mode; that is `initTheme`. Absent, blank or unreadable storage applies `fallback`, and so does a stored name that is not in `known`."
+          },
+          {
+            "name": "subscribeAppearance",
+            "kind": "function",
+            "signature": "(listener: () => void) => () => void",
+            "value": null,
+            "description": "Be told whenever the applied appearance changes — any `apply*` call, and the OS flipping its colour scheme while the preference is 'system'. The listener is called after the change has been applied to the document and persisted, so it can simply read the current state back. Returns the unsubscribe."
+          }
+        ],
+        "types": ["PageDensity", "TableDensity", "ThemePreference"]
+      },
+      {
+        "id": "build-stamp",
+        "title": "Build stamp",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "parseBuild",
+            "kind": "function",
+            "signature": "(value: unknown) => Build | null",
+            "value": null,
+            "description": "The build a decoded value describes, or null when it is not one. Never throws."
+          }
+        ],
+        "types": ["Build"]
+      },
+      {
+        "id": "colour-palette",
+        "title": "Colour palette",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "isPaletteColour",
+            "kind": "function",
+            "signature": "(hex: string) => boolean",
+            "value": null,
+            "description": "Whether a colour, however written, is one of the palette's swatches."
+          },
+          {
+            "name": "normaliseHex",
+            "kind": "function",
+            "signature": "(text: string) => string | null",
+            "value": null,
+            "description": "Reads a hex colour, with or without the hash and in three or six digits, and returns it as `#RRGGBB` in upper case, or `null` when the text is not one."
+          },
+          {
+            "name": "PALETTE",
+            "kind": "constant",
+            "signature": "readonly string[]",
+            "value": null,
+            "description": "Fifty colours in rows of ten: teal and orange, blues, purples, reds, greens, browns, greys."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "crop-variant",
+        "title": "Crop variant",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "asQuarter",
+            "kind": "function",
+            "signature": "(value: unknown) => Quarter",
+            "value": null,
+            "description": "Anything that is not exactly 0, 90, 180 or 270 is 0, so bad stored data stops here."
+          },
+          {
+            "name": "centredRect",
+            "kind": "function",
+            "signature": "(ratio: number | null, frameAspect: number) => CropRect",
+            "value": null,
+            "description": "The largest box of `ratio` that fits the image, centred. A null ratio is the whole image, and so is a frame with no size, which cannot fit a ratio into itself."
+          },
+          {
+            "name": "clampRect",
+            "kind": "function",
+            "signature": "(rect: CropRect) => CropRect",
+            "value": null,
+            "description": "Pulls a rectangle back inside the image, shrinking it first when it is larger than the image."
+          },
+          {
+            "name": "fitRectToRatio",
+            "kind": "function",
+            "signature": "(rect: CropRect, ratio: number | null, frameAspect: number) => CropRect",
+            "value": null,
+            "description": "Moves a rectangle to a new ratio, keeping its centre and its height. `ratio` is width / height of the box as drawn; `frameAspect` is width / height of the displayed frame (the original's reciprocal after a quarter turn), since the rectangle is in fractions of each edge. A box that then leaves the image is scaled down on both edges by the same factor, so the ratio survives, and clamped. A null ratio leaves the rectangle alone."
+          },
+          {
+            "name": "mirrorRect",
+            "kind": "function",
+            "signature": "(rect: CropRect) => CropRect",
+            "value": null,
+            "description": "The same box seen after a horizontal flip of the image."
+          },
+          {
+            "name": "resolveSelection",
+            "kind": "function",
+            "signature": "(variant: CropVariant, frameAspect: number) => CropSelection",
+            "value": null,
+            "description": "The selection a variant starts from: the stored one when its ratio is still allowed, otherwise a centred box of the first allowed ratio. A variant with no ratios is free: the whole image. A stored rectangle is re-fitted to its ratio at `frameAspect` (the displayed frame's width / height), so it never contradicts `ratio`; a free ratio is only clamped."
+          }
+        ],
+        "types": ["CropRatio", "CropRect", "CropResult", "CropSelection", "CropVariant", "Quarter"]
+      },
+      {
+        "id": "data-table",
+        "title": "Data table",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "defaultVisibleKeys",
+            "kind": "function",
+            "signature": "(columns: readonly DataTableColumn[]) => string[]",
+            "value": null,
+            "description": "The one definition of \"visible by default\", shared by the column menu's reset and by any per-user preference default a caller keeps: a column is on unless it opts out with `defaultVisible: false`, and an `alwaysVisible` column is on regardless (it cannot be hidden, so a reset must keep it)."
+          },
+          {
+            "name": "headSelection",
+            "kind": "function",
+            "signature": "(pageKeys: readonly SelectionKey[], selected: readonly SelectionKey[]) => { checked: boolean | \"indeterminate\"; disabled: boolean; }",
+            "value": null,
+            "description": "What the header box draws for this page and this list."
+          },
+          {
+            "name": "isRowActivationTarget",
+            "kind": "function",
+            "signature": "(event: Event, row?: Node) => boolean",
+            "value": null,
+            "description": "Whether a click on a body row should activate the row (open it, expand it): true for a click on the plain cells, false for one on a genuine control, in the trailing actions cell or the selection cell, or while a text selection reaches into the row. A caller whose event's `currentTarget` is not the row, as with the native event a React handler hands on, passes the row as the second argument, or any text selection in the page blocks the press."
+          },
+          {
+            "name": "nextSort",
+            "kind": "function",
+            "signature": "(sort: TableSort, key: string) => TableSort",
+            "value": null,
+            "description": "The sort after a click on a sortable header, for the `cycle` event of `SortableHead`: asc -> desc -> none (`null`); a click on any other column, or on an unsorted table, starts that column at asc. `key` is the column's own key; a caller that needs another name for it (`sortKey`) maps it itself. Pure: it returns the next sort and writes nothing, so the caller stores the result, sorts its own rows, and passes it back to the heads as `sort`."
+          },
+          {
+            "name": "rowPanelId",
+            "kind": "function",
+            "signature": "(scope: string, key: SelectionKey) => string",
+            "value": null,
+            "description": "The id of the panel a row opens, built from a scope that is unique to the table and the row's key, so rows keyed `1` and `'1'`, and rows of two tables on one page, get ids of their own. The scope is the framework's own id for the table instance; Vue counts those per application, so two separately mounted Vue applications on one page give equal scopes unless each sets `app.config.idPrefix`."
+          },
+          {
+            "name": "withPageSelected",
+            "kind": "function",
+            "signature": "(selected: readonly SelectionKey[], pageKeys: readonly SelectionKey[], on: boolean) => SelectionKey[]",
+            "value": null,
+            "description": "The list after a press on the header box: every missing page key added at the end, in row order (a key the page lists twice is added once), or every page key removed. A caller passes `on` as the box's next value, which is `true` from unchecked and from indeterminate and `false` from checked."
+          },
+          {
+            "name": "withRowSelected",
+            "kind": "function",
+            "signature": "(selected: readonly SelectionKey[], key: SelectionKey, on: boolean) => SelectionKey[]",
+            "value": null,
+            "description": "The list after a press on one row's box: its key added at the end, or removed."
+          }
+        ],
+        "types": ["DataTableColumn", "DataTableSortChoice", "SelectionKey", "TableSort"]
+      },
+      {
+        "id": "date-input",
+        "title": "Date input",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "formatIsoDate",
+            "kind": "function",
+            "signature": "(iso: string) => string",
+            "value": null,
+            "description": "'2027-03-31' → '31.03.2027'; an empty or malformed value → ''."
+          },
+          {
+            "name": "formatRange",
+            "kind": "function",
+            "signature": "(from: string, to: string, labels: Pick<UiLabels, \"dateRangeFrom\" | \"dateRangeTo\">) => string",
+            "value": null,
+            "description": "'DD.MM.YYYY – DD.MM.YYYY', or the from / to label when only one side is set."
+          },
+          {
+            "name": "isWithin",
+            "kind": "function",
+            "signature": "(iso: string, min?: string, max?: string) => boolean",
+            "value": null,
+            "description": "Whether `iso` lies inside the inclusive bounds; an empty or missing bound is open."
+          },
+          {
+            "name": "maskDateTyping",
+            "kind": "function",
+            "signature": "(text: string) => string",
+            "value": null,
+            "description": "Puts in the dots while a date is typed, wherever they can only go: a day digit 4-9 and a month digit 2-9 stand alone ('9999' → '9.9.99'), 0-3 and 0-1 wait for the next digit, and a pair that is no day or month splits ('35' → '3.5.'). A typed dot ends the part it follows; a dot with no digits before it (right after an automatic one, say) is absorbed. The year takes the digits as they come. Anything but digits and dots (other separators, a time) is left as typed."
+          },
+          {
+            "name": "parseDateInput",
+            "kind": "function",
+            "signature": "(text: string, today?: Date) => DateParse",
+            "value": null,
+            "description": "Reads a typed date: day, month and year separated by `.`, `-`, `/` or spaces, or written together as ddmmyy or ddmmyyyy. A two-digit year is 20xx up to the current year plus ten, else 19xx. Blank text is `empty`; anything else it cannot read, an impossible day included, is `invalid`."
+          },
+          {
+            "name": "parseDateTimeInput",
+            "kind": "function",
+            "signature": "(text: string, today?: Date) => DateTimeParse",
+            "value": null,
+            "description": "Reads a typed date with an optional time after a space (H:MM, HH:MM or HHMM). A date alone takes 09:00, as picking a day does. Blank text is `empty`; an unreadable date or a time past 23:59 is `invalid`."
+          },
+          {
+            "name": "parseRangeInput",
+            "kind": "function",
+            "signature": "(text: string, today?: Date) => RangeParse",
+            "value": null,
+            "description": "Reads a typed range: two dates around an en dash or a hyphen with spaces round it, a start alone after `ab` or `from`, an end alone after `bis` or `until`, or one date as both ends. Two ends in the wrong order are swapped. Blank text is `empty`; anything else it cannot read is `invalid`."
+          },
+          {
+            "name": "RANGE_PRESETS",
+            "kind": "constant",
+            "signature": "readonly RangePresetKey[]",
+            "value": null,
+            "description": "The range presets in the order the picker lists them."
+          },
+          {
+            "name": "rangePreset",
+            "kind": "function",
+            "signature": "(key: RangePresetKey, today: Date) => { from: string; to: string; }",
+            "value": null,
+            "description": "The first and last day of a preset range around `today`, as 'YYYY-MM-DD'. A week starts on Monday, and `last30Days` ends today and counts it as one of its thirty days."
+          }
+        ],
+        "types": ["DateParse", "DateTimeParse", "RangeParse", "RangePresetKey"]
+      },
+      {
+        "id": "focus-return",
+        "title": "Focus return",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "holdFocusReturn",
+            "kind": "function",
+            "signature": "(element: Element | null | undefined) => void",
+            "value": null,
+            "description": "Holds `element` as the place the focus goes back to, for a layer that opens in this task. Ignored when something is already held, and when there is no element."
+          },
+          {
+            "name": "returnFocusTo",
+            "kind": "function",
+            "signature": "(targets: readonly (Element | null | undefined)[]) => HTMLElement | null",
+            "value": null,
+            "description": "Focuses the first target that is still in the document and takes the focus, and returns it; `null` when none does. A detached element is never focused, and an element that cannot hold the focus (a plain `span`, a disabled button) is passed over for the next."
+          },
+          {
+            "name": "takeFocusReturn",
+            "kind": "function",
+            "signature": "() => HTMLElement | null",
+            "value": null,
+            "description": "The held element, if any, which is released by being taken."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "icon-catalogue",
+        "title": "Icon catalogue",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "GROUP_ORDER",
+            "kind": "constant",
+            "signature": "readonly IconGroup[]",
+            "value": null,
+            "description": "The order the groups appear in, top to bottom."
+          },
+          {
+            "name": "ICONS",
+            "kind": "constant",
+            "signature": "readonly IconEntry[]",
+            "value": null,
+            "description": "The built-in symbols: each one with the group it is browsed under and the keys it is searched by. A consumer's own set, where one is given, takes their place."
+          },
+          {
+            "name": "resolveGroupOrder",
+            "kind": "function",
+            "signature": "(icons?: readonly IconEntry[], order?: readonly string[]) => readonly string[]",
+            "value": null,
+            "description": "The order a set's groups appear in. With no set of its own the built-in order applies. `order` wins where it names a group; a group the set uses and `order` leaves out follows, in the order the set first uses it, so a symbol is never hidden by an incomplete list. A set of the consumer's own with no `order` is ordered by first use altogether."
+          },
+          {
+            "name": "searchIcons",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The entries a query matches, best first. A blank query returns everything in group order."
+          }
+        ],
+        "types": ["IconEntry", "IconGroup"]
+      },
+      {
+        "id": "labels",
+        "title": "Labels",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "DEFAULT_UI_LABELS",
+            "kind": "constant",
+            "signature": "Readonly<UiLabels>",
+            "value": null,
+            "description": "The English wording of every label, frozen: what a key the application does not override reads. `mergeUiLabels` lays the overrides over it, and `catalogues/en.json` mirrors it."
+          },
+          {
+            "name": "formatLabel",
+            "kind": "function",
+            "signature": "(template: string, values: Record<string, string | number>) => string",
+            "value": null,
+            "description": "Fills `{name}` placeholders in a label template; an unknown placeholder stays as written."
+          },
+          {
+            "name": "mergeUiLabels",
+            "kind": "function",
+            "signature": "(overrides: Partial<UiLabels>) => UiLabels",
+            "value": null,
+            "description": "The defaults with the given overrides laid over them. Only the given keys are replaced, and a key whose value is `undefined` is ignored. A component package wraps this in its own framework's provider and reader; the merge itself is framework-free."
+          }
+        ],
+        "types": ["UiLabels"]
+      },
+      {
+        "id": "page-size",
+        "title": "Page size",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "asPageSize",
+            "kind": "function",
+            "signature": "(value: unknown) => PageSize",
+            "value": null,
+            "description": "Reads whatever came back (a number, the API's string, nothing) as an allowed size; anything else — including 500, which is \"all\" and never a stored size — is the default."
+          },
+          {
+            "name": "DEFAULT_PAGE_SIZE",
+            "kind": "constant",
+            "signature": "PageSize",
+            "value": "25",
+            "description": "The size `asPageSize` returns for anything that is not an allowed size."
+          },
+          {
+            "name": "PAGE_SIZE_OPTIONS",
+            "kind": "constant",
+            "signature": "readonly [10, 15, 20, 25, 30, 40, 50]",
+            "value": null,
+            "description": "The page sizes a user can pick; the setting and the quick switch offer exactly these."
+          },
+          {
+            "name": "SHOW_ALL_LIMIT",
+            "kind": "constant",
+            "signature": "number",
+            "value": "500",
+            "description": "What \"show all\" asks the API for: the server's hard cap, not a page size anyone stores."
+          }
+        ],
+        "types": ["PageSize", "PerPageChoice"]
+      },
+      {
+        "id": "panel-focus",
+        "title": "Panel focus",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "movePanelFocus",
+            "kind": "function",
+            "signature": "(panel: HTMLElement | null, delta: number) => void",
+            "value": null,
+            "description": "Moves focus `delta` places through the panel, wrapping at both ends. With focus nowhere in the panel it enters at the first element going forwards and at the last going backwards, which is what a user pressing an arrow into the panel means by it."
+          },
+          {
+            "name": "panelFocusables",
+            "kind": "function",
+            "signature": "(panel: HTMLElement | null) => HTMLElement[]",
+            "value": null,
+            "description": "The panel's focusables in DOM order, so an arrow key walks it top to bottom. `button` reaches the checkbox controls of both packages, which render as buttons with `role=\"checkbox\"`."
+          }
+        ],
+        "types": []
+      },
+      {
+        "id": "postal-address",
+        "title": "Postal address",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "addressPart",
+            "kind": "function",
+            "signature": "(value: Partial<PostalAddress> | null | undefined, part: PostalAddressPart) => string",
+            "value": null,
+            "description": "One part as text: trimmed, and the empty string for a part that is missing or not a string. A stored address is whatever a consumer kept, so a part can be absent or `null`, and an address with some of its parts missing is read as far as it goes, never refused."
+          },
+          {
+            "name": "blankAddress",
+            "kind": "function",
+            "signature": "() => PostalAddress",
+            "value": null,
+            "description": "An address with nothing in it, a fresh object each time."
+          },
+          {
+            "name": "isEmptyAddress",
+            "kind": "function",
+            "signature": "(value: Partial<PostalAddress> | null | undefined) => boolean",
+            "value": null,
+            "description": "Whether there is no address: no value, or no part with anything in it."
+          },
+          {
+            "name": "joinAddress",
+            "kind": "function",
+            "signature": "(value: Partial<PostalAddress> | null | undefined) => string[]",
+            "value": null,
+            "description": "The lines to render: the street and its number, then the postcode and the city, then the country. A line with nothing in it is left out, and a missing part leaves no gap behind it."
+          },
+          {
+            "name": "POSTAL_ADDRESS_PARTS",
+            "kind": "constant",
+            "signature": "readonly PostalAddressPart[]",
+            "value": null,
+            "description": "The parts in the order they are read and edited."
+          }
+        ],
+        "types": ["PostalAddress", "PostalAddressPart"]
+      },
+      {
+        "id": "time-of-day",
+        "title": "Time of day",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "formatTime",
+            "kind": "function",
+            "signature": "(parts: TimeParts) => string",
+            "value": null,
+            "description": "`{ hour: 9, minute: 5 }` as `'09:05'`."
+          },
+          {
+            "name": "hourOptions",
+            "kind": "function",
+            "signature": "() => string[]",
+            "value": null,
+            "description": "The twenty-four hours as two-digit strings."
+          },
+          {
+            "name": "isWholeTime",
+            "kind": "function",
+            "signature": "(text: string) => boolean",
+            "value": null,
+            "description": "Whether the text is a finished time, which is when a typing field may commit it."
+          },
+          {
+            "name": "minuteOptions",
+            "kind": "function",
+            "signature": "(step: number) => string[]",
+            "value": null,
+            "description": "The minutes the right-hand column offers, from `'00'` in steps of `step`. A step that cannot build a column (zero, negative, fractional, past an hour) gives the quarter hour rather than an endless loop or a one-entry column."
+          },
+          {
+            "name": "parseTime",
+            "kind": "function",
+            "signature": "(text: string) => TimeParts | null",
+            "value": null,
+            "description": "Reads a whole time, or `null`. Seconds are accepted (an API hands times out as `HH:MM:SS`) and dropped. The colon-free `HHMM` and `HMM` are read too. `null` is also the answer for empty text: whether that is \"cleared\" or \"not a time\" is for the caller to decide, since only the caller knows what to do with each."
+          }
+        ],
+        "types": ["TimeParts"]
+      },
+      {
+        "id": "toast",
+        "title": "Toast",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "apiErrorMessage",
+            "kind": "function",
+            "signature": "(error: unknown) => string | null",
+            "value": null,
+            "description": "The message of an error body when it carries one, else `null` (the host words the fallback)."
+          },
+          {
+            "name": "getToasts",
+            "kind": "function",
+            "signature": "() => readonly ToastItem[]",
+            "value": null,
+            "description": "The live toasts, newest first; the same array until the queue changes. A push trims the queue to {@link TOAST_MAX}, dropping the oldest entries that are not running tasks and never the one pushed, so running tasks can hold it above the limit. A task that settles stays where it is, so after tasks settle the queue can stay above the limit until the next push, which then trims it back and can drop several entries at once."
+          },
+          {
+            "name": "subscribeToasts",
+            "kind": "function",
+            "signature": "(listener: () => void) => () => void",
+            "value": null,
+            "description": "Calls `listener` after every change to the queue. Returns the function that stops it."
+          },
+          {
+            "name": "toast",
+            "kind": "constant",
+            "signature": null,
+            "value": null,
+            "description": "Shows a toast from anywhere: `success`, `error`, `task` (a running toast the caller settles), `promise` (a task that settles as the given work does), `dismiss` by id, and `clear`. Every call goes into the one queue `getToasts` and `subscribeToasts` read."
+          },
+          {
+            "name": "TOAST_MAX",
+            "kind": "constant",
+            "signature": "number",
+            "value": "3",
+            "description": "How many toasts the queue holds: a push beyond it drops the oldest that is not a running task. Running tasks and the toast just pushed are never dropped, so they can hold the queue above it."
+          },
+          {
+            "name": "TOAST_SUCCESS_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": "6_000",
+            "description": "How long a success stays up. Errors stay until closed, and so does a success that carries a `link`, unless the toast names a duration: the host's viewport is portalled to `body`, which puts the link among the last tab stops on the page, and a clock this short expires before a keyboard user can reach it. `toastClockLength` holds the rule."
+          }
+        ],
+        "types": [
+          "ToastItem",
+          "ToastKind",
+          "ToastLink",
+          "ToastOptions",
+          "ToastPromiseWords",
+          "ToastReport",
+          "ToastTask",
+          "ToastTaskSuccessOptions"
+        ]
+      },
+      {
+        "id": "toast-clock",
+        "title": "Toast clock",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "startToastClock",
+            "kind": "function",
+            "signature": "(total: number, onEnd: () => void, held?: Iterable<ToastHoldCause>) => ToastClock",
+            "value": null,
+            "description": "Starts a clock of `total` milliseconds (taken as given: pass a length from {@link toastClockLength}). `held` lists the causes that hold it from the start; with none it runs at once. `onEnd` is called once, when the remainder runs out."
+          },
+          {
+            "name": "TOAST_CLOCK_MAX_MS",
+            "kind": "constant",
+            "signature": "number",
+            "value": null,
+            "description": "The longest clock a toast can have: the largest delay `setTimeout` takes. A longer one would overflow there and fire at once, so a finite duration is capped here instead."
+          },
+          {
+            "name": "toastClockLength",
+            "kind": "function",
+            "signature": "(item: Pick<ToastItem, \"kind\" | \"link\" | \"duration\">, hostDuration: number | null) => number | null",
+            "value": null,
+            "description": "The clock rule, for one toast: its length in milliseconds, or `null` for none, in which case the toast stays until it is closed."
+          }
+        ],
+        "types": ["ToastClock", "ToastHoldCause"]
+      },
+      {
+        "id": "upload-limit",
+        "title": "Upload limit",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "fileTooLarge",
+            "kind": "function",
+            "signature": "(file: File, template: string, maxBytes?: number) => string | null",
+            "value": null,
+            "description": "The message for a file over `maxBytes`, or null when it fits. `template` fills in `{name}`, `{size}` and `{max}` (the `uploadTooLarge` label)."
+          },
+          {
+            "name": "formatMegabytes",
+            "kind": "function",
+            "signature": "(bytes: number) => string",
+            "value": null,
+            "description": "Whole megabytes, rounded up: a file over the limit never reads as the limit itself."
+          },
+          {
+            "name": "MAX_UPLOAD_BYTES",
+            "kind": "constant",
+            "signature": "number",
+            "value": null,
+            "description": "The largest file any upload field takes: 100 MB. Checked before the upload starts, so a too-large file fails at once instead of after a long transfer. This default mirrors the server's own upload limit: keep the two in step, and pass `maxBytes` where yours differs, or the client accepts files the server rejects."
           }
         ],
         "types": []
