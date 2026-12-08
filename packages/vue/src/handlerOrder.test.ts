@@ -67,6 +67,12 @@ import RichEditor from './components/rich-editor/RichEditor.vue';
 import CodeEditor from './components/code-editor/CodeEditor.vue';
 import BarChart from './components/chart/BarChart.vue';
 import ToastHost from './components/toast/ToastHost.vue';
+import Dialog from './components/dialog/Dialog.vue';
+import DialogSurface from './components/dialog/DialogSurface.vue';
+import ConfirmDialog from './components/confirm-dialog/ConfirmDialog.vue';
+import ResultWindow from './components/result-window/ResultWindow.vue';
+import AutoFillDialog from './components/autofill/AutoFillDialog.vue';
+import { ImageCropDialog } from './components/image-crop-dialog';
 import { toast } from '@noix-dev/brix-core';
 import Badge from './components/badge/Badge.vue';
 import BuildStamp from './components/build-stamp/BuildStamp.vue';
@@ -514,6 +520,125 @@ const POPOVER_TRIGGERS: Row[] = (
     veto: 'none',
 }));
 
+/**
+ * A dialog's content, and the four families that draw one. The content's own keydown is the focus
+ * scope's: at the panel's last stop, Tab is taken (`preventDefault()`) and the focus goes back to
+ * the first stop. That call is the effect, seen as it is made from the engine's focus scope (the
+ * same stack technique and failure mode as the press mark above), so a panel with one stop, where
+ * the focus does not visibly move, is read the same way. The scope reads no `defaultPrevented`, so
+ * a consumer's `preventDefault()` does not stop the loop. Escape is dismissed by the engine from a
+ * window listener after the event has bubbled, and that one does read it: one row holds the veto.
+ */
+let scopeTook = false;
+let tabFrom: HTMLElement | undefined;
+const watchScopeTab = () => {
+    scopeTook = false;
+    preventSpy?.mockRestore();
+    const original = Event.prototype.preventDefault;
+    preventSpy = vi.spyOn(Event.prototype, 'preventDefault').mockImplementation(function (
+        this: Event,
+    ) {
+        if (/FocusScope[\\/]FocusScope\.js/.test(new Error().stack ?? '')) scopeTook = true;
+        return original.call(this);
+    });
+};
+/** Puts the focus on the content's last stop, the one a Tab leaves from. */
+const atLastStop = (root: Element) => {
+    const content = $(root, '[data-dismissable-layer]');
+    const stops = [
+        ...content.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+    ];
+    tabFrom = stops[stops.length - 1];
+    tabFrom!.focus();
+    watchScopeTab();
+};
+const DIALOG_CONTENTS: Row[] = (
+    [
+        [
+            'dialog',
+            'the content',
+            () =>
+                h(Dialog, { open: true, title: 'Dialog', ...on('keydown') }, () =>
+                    h('button', 'Go'),
+                ),
+        ],
+        [
+            'dialog',
+            'the surface',
+            () =>
+                h(DialogSurface, { open: true, label: 'Surface', ...on('keydown') }, () => [
+                    h('button', 'One'),
+                    h('button', 'Two'),
+                ]),
+        ],
+        [
+            'confirm-dialog',
+            'the content',
+            () => h(ConfirmDialog, { open: true, title: 'Remove the part?', ...on('keydown') }),
+        ],
+        [
+            'result-window',
+            'the content',
+            () =>
+                h(ResultWindow, {
+                    open: true,
+                    query: '',
+                    sections: [
+                        { key: 'jobs', heading: 'Jobs', rows: [{ id: 'j1', label: 'Wheel' }] },
+                    ],
+                    ...on('keydown'),
+                } as never),
+        ],
+        [
+            'autofill',
+            'the content',
+            () =>
+                h(AutoFillDialog, {
+                    open: true,
+                    title: 'Take parts over',
+                    entries: [{ value: 'chain', label: 'Chain' }],
+                    cancelLabel: 'Cancel',
+                    confirmLabel: () => 'Take over',
+                    ...on('keydown'),
+                } as never),
+        ],
+        [
+            'image-crop-dialog',
+            'the content',
+            () => h(ImageCropDialog, { open: true, src: 'blob:frame', ...on('keydown') } as never),
+        ],
+    ] as const
+).map(([family, part, mount]): Row => ({
+    family,
+    part: `${part} on Tab`,
+    mount,
+    prepare: atLastStop,
+    target: () => tabFrom!,
+    event: 'keydown',
+    init: { key: 'Tab' },
+    effect: () => scopeTook,
+    applied: () => scopeTook,
+    veto: 'none',
+}));
+DIALOG_CONTENTS.push({
+    family: 'dialog',
+    part: 'the content on Escape',
+    mount: () =>
+        h(
+            Dialog,
+            { open: true, title: 'Dialog', 'onUpdate:open': note('open'), ...on('keydown') },
+            () => h('button', 'Go'),
+        ),
+    target: (root) => $(root, '[data-dismissable-layer] button'),
+    event: 'keydown',
+    init: { key: 'Escape' },
+    effect: emittedAny,
+    applied: emittedAny,
+    veto: 'engine',
+});
+
 const ROWS: Row[] = [
     {
         family: 'checkbox',
@@ -889,6 +1014,7 @@ const ROWS: Row[] = [
     ...MENU_ROWS,
     ...MENU_TRIGGERS,
     ...POPOVER_TRIGGERS,
+    ...DIALOG_CONTENTS,
 ];
 
 type AncestorRow = {
@@ -1106,7 +1232,7 @@ const KEEPS_ACTING: Record<string, string> = {
 
 /** Exception C: engine internals that are not brought under the rule. */
 const ENGINE_INTERNAL: Record<string, string> = {
-    dialog: "The content's capture-phase pointerdown only sets a flag in the dismissable layer.",
+    dialog: "The content's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters; they stay the engine's and run before a consumer's capture listener of the same name. The content's keydown runs the consumer first (rows above), and so do the four families that draw one.",
     menu: "The content's capture-phase pointerdown only sets a flag in the dismissable layer.",
     'popover-panel':
         "The content's capture-phase pointerdown only sets a flag in the dismissable layer.",
@@ -1136,16 +1262,7 @@ const NO_OWN_HANDLER: Record<string, string> = {
  * Temporary. The families the conversion tasks will bring under the rule; each task removes its
  * families from here as it adds their rows above. Empty when the work is done.
  */
-const TO_CHANGE: string[] = [
-    'autofill',
-    'confirm-dialog',
-    'dialog',
-    'image-crop-dialog',
-    'menu',
-    'popover-panel',
-    'result-window',
-    'select',
-];
+const TO_CHANGE: string[] = ['menu', 'popover-panel', 'select'];
 
 // ---------------------------------------------------------------------------------------------
 // What is already consumer-first.
@@ -1394,6 +1511,13 @@ describe('the families', () => {
             'icon-picker: the trigger, click',
             'notification-list: the trigger, click',
             'filter-check-menu: the trigger, click',
+            'dialog: the content on Tab, keydown',
+            'dialog: the surface on Tab, keydown',
+            'confirm-dialog: the content on Tab, keydown',
+            'result-window: the content on Tab, keydown',
+            'autofill: the content on Tab, keydown',
+            'image-crop-dialog: the content on Tab, keydown',
+            'dialog: the content on Escape, keydown',
         ]);
     });
 
@@ -1450,15 +1574,6 @@ describe('the families', () => {
     });
 
     it('the temporary list of families still to convert is exactly this', () => {
-        expect(TO_CHANGE).toEqual([
-            'autofill',
-            'confirm-dialog',
-            'dialog',
-            'image-crop-dialog',
-            'menu',
-            'popover-panel',
-            'result-window',
-            'select',
-        ]);
+        expect(TO_CHANGE).toEqual(['menu', 'popover-panel', 'select']);
     });
 });

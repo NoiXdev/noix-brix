@@ -1,5 +1,5 @@
 <script lang="ts">
-import { Primitive } from 'reka-ui';
+import { FocusScope, Primitive } from 'reka-ui';
 import {
     camelize,
     Comment,
@@ -11,7 +11,7 @@ import {
     type PropType,
     type VNode,
 } from 'vue';
-import { consumerFirst, splitListeners } from './consumerFirst';
+import { consumerFirst, splitListeners, type OwnListener } from './consumerFirst';
 
 type Bag = Record<string, unknown>;
 
@@ -32,6 +32,17 @@ function opened(nodes: VNode[]): VNode[] {
     );
 }
 
+/** Whether a listener key is one for these emits, as Vue tells an emit listener apart. */
+function emitMatcher(emits: string[]): (key: string) => boolean {
+    const known = new Set(emits);
+    return (key) => {
+        if (!/^on[A-Z]/.test(key)) return false;
+        const name = key.slice(2).replace(/Once$/, '');
+        const lower = name[0]!.toLowerCase() + name.slice(1);
+        return known.has(lower) || known.has(hyphenate(name)) || known.has(name);
+    };
+}
+
 /**
  * Splits what a brix part was given into what its engine part takes (the engine's public runtime
  * `props` and `emits`, as Vue itself tells them apart) and everything else, which is the
@@ -46,13 +57,7 @@ export function splitForEngine(
     const names = (value: unknown): string[] =>
         Array.isArray(value) ? (value as string[]) : Object.keys(value ?? {});
     const props = new Set(names(options.props).map((name) => camelize(name)));
-    const emits = new Set(names(options.emits));
-    const isEmit = (key: string): boolean => {
-        if (!/^on[A-Z]/.test(key)) return false;
-        const name = key.slice(2).replace(/Once$/, '');
-        const lower = name[0]!.toLowerCase() + name.slice(1);
-        return emits.has(lower) || emits.has(hyphenate(name)) || emits.has(name);
-    };
+    const isEmit = emitMatcher(names(options.emits));
     const split = {
         engine: {} as Bag,
         consumer: {} as Bag,
@@ -68,6 +73,56 @@ export function splitForEngine(
     }
     return split;
 }
+
+/** A listener key Vue binds in the capture phase (`onPointerdownCapture`, `onFocusOnceCapture`). */
+const CAPTURE = /Capture(?:Once|Passive)*$/;
+
+/**
+ * Splits what a brix part gives an engine CONTENT (a dialog's, a popover's) into what keeps the
+ * engine's route and the consumer's bubble listeners, which go to `EngineChild`. Unlike
+ * `splitForEngine`, the consumer's other attributes stay on the engine's side: a content passes
+ * them through several layers that each decide who wins a name (the panel's `role`, `id`,
+ * `aria-labelledby`, `data-state`, its position and its `style`), and keeping that route keeps
+ * every one of those decisions as it was. A capture listener stays there too: the content's own
+ * capture listeners are the dismissable layer's flag setters, which run before a consumer's of the
+ * same name and are not brought under the rule; so does a listener for an emit of the content's
+ * inner layers (below). `as` and `asChild` are set aside for `EngineChild`, as in `splitForEngine`.
+ */
+export function splitForContent(
+    engine: Component,
+    given: Bag,
+): { engine: Bag; listeners: Bag; as: string | Component | undefined; asChild: boolean } {
+    const split = splitForEngine(engine, given);
+    const theirs = splitListeners(split.consumer);
+    const result = {
+        engine: { ...split.engine, ...theirs.rest } as Bag,
+        listeners: {} as Bag,
+        // Whatever the consumer gave; `EngineChild` hands it to the engine's `Primitive`, which
+        // checks it as it always did.
+        as: split.as as string | Component | undefined,
+        asChild: split.asChild,
+    };
+    for (const [key, value] of Object.entries(theirs.listeners)) {
+        if (CAPTURE.test(key) || isInnerEmit(key)) result.engine[key] = value;
+        else result.listeners[key] = value;
+    }
+    return result;
+}
+
+/**
+ * The emits of the layers a content passes its attributes down through: the focus scope's
+ * (`mountAutoFocus`, `unmountAutoFocus`), the dismissable layer's (`dismiss`) and, under a
+ * popover's content, the popper layer's (`placed`). The engine exports neither of the last two
+ * layers, so their one emit each is named here. They are not the content's public emits, but a
+ * consumer's listener for one reached the layer by fallthrough and ran, so it keeps that route;
+ * bound on the element it would be a DOM listener for an event nothing dispatches. Every other
+ * emit of those layers is one of the content's public emits already.
+ */
+const isInnerEmit = emitMatcher([
+    ...((FocusScope as { emits?: string[] }).emits ?? []),
+    'dismiss',
+    'placed',
+]);
 
 /**
  * The element an engine part draws, owned by brix so that its listeners can be composed: the
@@ -124,10 +179,24 @@ export default defineComponent({
                         ? [...listeners(consumer.listeners[key]), ...listeners(value)]
                         : value;
             }
-            const composed = consumerFirst(
-                theirs,
-                engine.listeners as Record<string, (event: Event) => void>,
-            );
+            // A capture listener is not a case for the rule (the content's own are the
+            // dismissable layer's flag setters): where both sides have one, they keep the order
+            // the engine's as-child merge gave them, the engine's first. Every other key is
+            // composed, consumer first; either side may hold an array there.
+            const own: Bag = {};
+            const captured: Bag = {};
+            for (const [key, value] of Object.entries(engine.listeners)) {
+                if (CAPTURE.test(key) && key in theirs) {
+                    captured[key] = [...listeners(value), ...listeners(theirs[key])];
+                    delete theirs[key];
+                } else {
+                    own[key] = value;
+                }
+            }
+            const composed = {
+                ...consumerFirst(theirs, own as Record<string, OwnListener>),
+                ...captured,
+            };
 
             const rest = mergeProps(engine.rest, consumer.rest) as Bag;
             for (const name of props.ownWins) {

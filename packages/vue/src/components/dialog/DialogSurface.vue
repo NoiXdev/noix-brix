@@ -2,8 +2,9 @@
 import { returnFocusTo, takeFocusReturn } from '@noix-dev/brix-core';
 import { DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
-import { computed, useAttrs, watch } from 'vue';
+import { computed, onBeforeUpdate, shallowRef, useAttrs, watch } from 'vue';
 import { cn } from '../../lib/cn';
+import EngineChild, { splitForContent } from '../../lib/EngineChild.vue';
 import {
     DIALOG_EDGE_TRANSITION,
     DIALOG_EDGES,
@@ -251,6 +252,17 @@ const contentAttrs = (): Record<string, unknown> => ({
     ...attrs,
     ...(props.described || 'aria-describedby' in attrs ? {} : { 'aria-describedby': undefined }),
 });
+
+// The content is drawn `as-child` over `EngineChild`, so that a consumer's listener on it runs
+// before the engine's own on the same element (the focus scope's Tab loop). Everything else the
+// consumer passes keeps the engine's route and lands as it did (`splitForContent`). The split is
+// taken once per render, before it, and read from there by every place the template needs it.
+// It is held in a ref because the engine's layers render the slot that reads it in their own
+// render, and they do not re-render when only this part's attributes change and the slots it
+// was given are stable (a compiled parent template): reading the ref makes them follow it.
+const split = shallowRef(splitForContent(DialogContent, contentAttrs()));
+onBeforeUpdate(() => (split.value = splitForContent(DialogContent, contentAttrs())));
+const content = () => split.value;
 </script>
 
 <template>
@@ -262,7 +274,8 @@ const contentAttrs = (): Record<string, unknown> => ({
                 class="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
             />
             <DialogContent
-                v-bind="contentAttrs()"
+                v-bind="content().engine"
+                as-child
                 :class="
                     cn(
                         'fixed z-50 max-h-[90vh] w-[95vw]',
@@ -280,8 +293,14 @@ const contentAttrs = (): Record<string, unknown> => ({
                 @interact-outside="onInteractOutside"
                 @escape-key-down="onEscapeKeyDown"
             >
-                <DialogTitle v-if="label" class="sr-only">{{ label }}</DialogTitle>
-                <slot />
+                <EngineChild
+                    :as="content().as"
+                    :as-child="content().asChild"
+                    :consumer="content().listeners"
+                >
+                    <DialogTitle v-if="label" class="sr-only">{{ label }}</DialogTitle>
+                    <slot />
+                </EngineChild>
             </DialogContent>
         </DialogPortal>
     </DialogRoot>

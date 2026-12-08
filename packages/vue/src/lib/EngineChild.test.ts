@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils';
 import { Primitive } from 'reka-ui';
 import { describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, type VNode } from 'vue';
-import EngineChild, { splitForEngine } from './EngineChild.vue';
+import EngineChild, { splitForContent, splitForEngine } from './EngineChild.vue';
 
 // The engine part is stood in for by the engine's own `Primitive` rendered `as-child`: its slot
 // merges the engine's attributes into `EngineChild` exactly as a real part's does.
@@ -68,6 +68,30 @@ describe('EngineChild', () => {
         await wait();
         wrapper.element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
         expect(order).toEqual(['consumer', 'engine 1', 'engine 2']);
+        wrapper.unmount();
+    });
+
+    it("keeps the engine's order for a capture listener both sides hold, an engine array included", async () => {
+        // A content keeps a consumer's capture listener on the engine's route, where it is merged
+        // with the dismissable layer's own into an array; a child given as-child may carry one too.
+        // A capture listener is not a case for the rule: the engine's as-child merge put its own
+        // first and the child's after, and that order is kept.
+        const order: string[] = [];
+        const wrapper = underEngine(
+            {
+                onPointerdownCapture: [
+                    () => order.push('layer capture'),
+                    () => order.push('consumer capture'),
+                ],
+            },
+            () =>
+                h(EngineChild, { asChild: true, consumer: {} }, () =>
+                    h('button', { onPointerdownCapture: () => order.push('child capture') }),
+                ),
+        );
+        await wait();
+        wrapper.element.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+        expect(order).toEqual(['layer capture', 'consumer capture', 'child capture']);
         wrapper.unmount();
     });
 
@@ -339,5 +363,66 @@ describe('splitForEngine', () => {
         const split = splitForEngine(engine, { as: undefined, 'as-child': '' });
         expect(split.engine).toEqual({});
         expect(split.asChild).toBe(true);
+    });
+});
+
+describe('splitForContent', () => {
+    const engine = defineComponent({
+        props: { forceMount: Boolean, asChild: Boolean, as: { type: String, default: undefined } },
+        emits: ['escapeKeyDown', 'openAutoFocus'],
+        render: () => null,
+    });
+
+    it("keeps everything on the engine's route but the consumer's bubble listeners", () => {
+        const escape = () => undefined;
+        const keydown = () => undefined;
+        const click = () => undefined;
+        const capture = () => undefined;
+        const captureOnce = () => undefined;
+        const split = splitForContent(engine, {
+            forceMount: true,
+            onEscapeKeyDown: escape,
+            onKeydown: keydown,
+            onClickOnce: click,
+            onPointerdownCapture: capture,
+            onFocusOnceCapture: captureOnce,
+            id: 'mine',
+            style: 'color: red',
+            as: 'section',
+        });
+        expect(split.engine).toEqual({
+            forceMount: true,
+            onEscapeKeyDown: escape,
+            onPointerdownCapture: capture,
+            onFocusOnceCapture: captureOnce,
+            id: 'mine',
+            style: 'color: red',
+        });
+        expect(split.listeners).toEqual({ onKeydown: keydown, onClickOnce: click });
+        expect(split.as).toBe('section');
+        expect(split.asChild).toBe(false);
+    });
+
+    it("keeps a listener for an emit of the content's inner layers on the engine's route", () => {
+        // A content hands its attributes down through a focus scope, a dismissable layer and, in a
+        // popover, a popper layer, whose own emits a consumer's listener used to reach.
+        const mounted = () => undefined;
+        const unmounted = () => undefined;
+        const dismiss = () => undefined;
+        const placed = () => undefined;
+        const split = splitForContent(engine, {
+            onMountAutoFocus: mounted,
+            onUnmountAutoFocus: unmounted,
+            onDismissOnce: dismiss,
+            onPlaced: placed,
+            onKeydown: mounted,
+        });
+        expect(split.engine).toEqual({
+            onMountAutoFocus: mounted,
+            onUnmountAutoFocus: unmounted,
+            onDismissOnce: dismiss,
+            onPlaced: placed,
+        });
+        expect(split.listeners).toEqual({ onKeydown: mounted });
     });
 });

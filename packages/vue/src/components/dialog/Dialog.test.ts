@@ -1747,3 +1747,325 @@ describe('a dialog opened from a menu row', () => {
         wrapper.unmount();
     });
 });
+
+/**
+ * The content's six events, each fired through to a consumer's listener given to `Dialog` and to
+ * `DialogSurface`. `openAutoFocus` and `closeAutoFocus` are declared and forwarded; the other four
+ * reach the engine's content as fallthrough listeners. Written before the content was drawn over
+ * an element of brix's own, to hold that none of them is lost on the way.
+ */
+describe('the content events a consumer listens to', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        document.body.innerHTML = '';
+    });
+
+    const wait = (ms = 20) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+    const outsideElement = (): HTMLElement => {
+        const outside = document.createElement('button');
+        outside.id = 'outside';
+        document.body.appendChild(outside);
+        return outside;
+    };
+    const EMITS: [string, (wrapper: ReturnType<typeof mount>) => Promise<void>][] = [
+        ['openAutoFocus', async () => {}],
+        ['closeAutoFocus', async (wrapper) => void (await wrapper.setProps({ open: false }))],
+        ['escapeKeyDown', async () => pressEscape()],
+        [
+            'pointerDownOutside',
+            async () =>
+                void outsideElement().dispatchEvent(
+                    new MouseEvent('pointerdown', { bubbles: true, button: 0 }),
+                ),
+        ],
+        [
+            'interactOutside',
+            async () =>
+                void outsideElement().dispatchEvent(
+                    new MouseEvent('pointerdown', { bubbles: true, button: 0 }),
+                ),
+        ],
+        [
+            'focusOutside',
+            // The layer counts a focus outside only once the focus has left it, so the blur comes
+            // first. A real move would not do: the modal trap takes the focus straight back, and
+            // the layer then reads it as inside again before it looks.
+            async () => {
+                document.activeElement?.dispatchEvent(new FocusEvent('blur'));
+                outsideElement().dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+            },
+        ],
+    ];
+    const PARTS = [
+        ['Dialog', Dialog, { title: 'Events' }],
+        ['DialogSurface', DialogSurface, { label: 'Events' }],
+    ] as const;
+
+    for (const [name, part, props] of PARTS) {
+        it.each(EMITS)(`${name} fires %s to a consumer's listener`, async (emit, cause) => {
+            const heard: string[] = [];
+            const key = `on${emit[0]!.toUpperCase()}${emit.slice(1)}`;
+            const wrapper = mount(part as never, {
+                props: { open: true, ...props } as never,
+                attrs: { [key]: () => heard.push(emit) },
+                slots: { default: '<button>Inside</button>' },
+                attachTo: document.body,
+            });
+            await flushPromises();
+            await wait();
+            await cause(wrapper as never);
+            await afterFocusReturn();
+            expect(heard).toEqual([emit]);
+            wrapper.unmount();
+        });
+    }
+});
+
+/**
+ * The three events of the layers the content passes its attributes down through: the focus
+ * scope's `mountAutoFocus` and `unmountAutoFocus` and the dismissable layer's `dismiss`. They are
+ * not the content's own, but a consumer's listener reached them by fallthrough before the content
+ * was drawn over brix's element, and lost them after it until `splitForContent` kept them on the
+ * engine's route. `dismiss` reaches the listener twice on one Escape, as it did before.
+ */
+describe("the content's inner layers' events a consumer listens to", () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        document.body.innerHTML = '';
+    });
+
+    const wait = (ms = 20) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+    const EMITS: [string, (wrapper: ReturnType<typeof mount>) => Promise<void>][] = [
+        ['mountAutoFocus', async () => {}],
+        ['unmountAutoFocus', async (wrapper) => void (await wrapper.setProps({ open: false }))],
+        ['dismiss', async () => pressEscape()],
+    ];
+    const PARTS = [
+        ['Dialog', Dialog, { title: 'Events' }],
+        ['DialogSurface', DialogSurface, { label: 'Events' }],
+    ] as const;
+
+    for (const [name, part, props] of PARTS) {
+        it.each(EMITS)(`${name} fires %s to a consumer's listener`, async (emit, cause) => {
+            const heard: string[] = [];
+            const key = `on${emit[0]!.toUpperCase()}${emit.slice(1)}`;
+            const wrapper = mount(part as never, {
+                props: { open: true, ...props } as never,
+                attrs: { [key]: () => heard.push(emit) },
+                slots: { default: '<button>Inside</button>' },
+                attachTo: document.body,
+            });
+            await flushPromises();
+            await wait();
+            await cause(wrapper as never);
+            await afterFocusReturn();
+            expect(heard.length).toBeGreaterThan(0);
+            expect(new Set(heard)).toEqual(new Set([emit]));
+            wrapper.unmount();
+        });
+    }
+
+    it('takes a listener the consumer adds after the mount', async () => {
+        const heard: string[] = [];
+        const wrapper = mount(DialogSurface, {
+            props: { open: true, label: 'Events' },
+            slots: { default: '<button>Inside</button>' },
+            attachTo: document.body,
+        });
+        await flushPromises();
+        await wait();
+        await wrapper.setProps({ onKeydown: () => heard.push('keydown') } as never);
+        await wait();
+        document
+            .querySelector('[role="dialog"] button')!
+            .dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+        expect(heard).toEqual(['keydown']);
+        wrapper.unmount();
+    });
+
+    // A parent's compiled template hands its slots over marked stable, so a change to the
+    // attributes alone re-renders the part but not the engine's layers that forward those slots:
+    // the content only follows it when what it reads from the split is tracked. The listener is
+    // bound as a prop (`:onKeydown`), which a compiled template does not cache.
+    it.each([
+        ['DialogSurface', DialogSurface],
+        ['Dialog', Dialog],
+    ] as const)(
+        '%s follows a change to its attributes alone while open, from stable slots',
+        async (_name, part) => {
+            const heard: string[] = [];
+            const name = ref('First');
+            const listener = ref<(event: Event) => void>(() => heard.push('first'));
+            const Parent = defineComponent({
+                components: { Part: part },
+                setup: () => ({ name, listener }),
+                template: `
+                    <Part open label="Events" :aria-label="name" :onKeydown="listener">
+                        <button>Inside</button>
+                    </Part>`,
+            });
+            const wrapper = mount(Parent, { attachTo: document.body });
+            await flushPromises();
+            await wait();
+            const dialog = () => document.querySelector('[role="dialog"]')!;
+            const press = () =>
+                dialog()
+                    .querySelector('button')!
+                    .dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+            expect(dialog().getAttribute('aria-label')).toBe('First');
+            // The listener alone first, then the attribute alone: each a change of one kind.
+            listener.value = () => heard.push('second');
+            await flushPromises();
+            await wait();
+            press();
+            expect(heard).toEqual(['second']);
+            name.value = 'Second';
+            await flushPromises();
+            await wait();
+            expect(dialog().getAttribute('aria-label')).toBe('Second');
+            wrapper.unmount();
+        },
+    );
+});
+
+/**
+ * A consumer's keydown on the content, which is drawn `as-child` over brix's own element so that
+ * the consumer's listener runs before the engine's focus scope on the same element. Each case was
+ * written before the change; the order cases failed on it (the scope ran first).
+ */
+describe("a consumer's listeners on the content", () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        document.body.innerHTML = '';
+    });
+
+    const wait = (ms = 20) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+    const content = (): HTMLElement => document.querySelector<HTMLElement>('[role="dialog"]')!;
+    const buttons = (): HTMLButtonElement[] => [...content().querySelectorAll('button')];
+    const tab = (from: Element): KeyboardEvent => {
+        const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+        from.dispatchEvent(event);
+        return event;
+    };
+
+    async function open(attrs: Record<string, unknown>, part: 'Dialog' | 'DialogSurface') {
+        const wrapper = mount((part === 'Dialog' ? Dialog : DialogSurface) as never, {
+            props: (part === 'Dialog'
+                ? { open: true, title: 'Order' }
+                : { open: true, label: 'Order' }) as never,
+            attrs,
+            slots: { default: '<button>One</button><button>Two</button>' },
+            attachTo: document.body,
+        });
+        await flushPromises();
+        await wait();
+        return wrapper;
+    }
+
+    it.each(['Dialog', 'DialogSurface'] as const)(
+        "%s: runs a consumer's keydown before the focus loop, which still loops after a veto",
+        async (part) => {
+            const seen: string[] = [];
+            const wrapper = await open(
+                {
+                    onKeydown: (event: KeyboardEvent) => {
+                        seen.push(document.activeElement === buttons().at(-1) ? 'last' : 'moved');
+                        event.preventDefault();
+                    },
+                },
+                part,
+            );
+            buttons().at(-1)!.focus();
+            tab(buttons().at(-1)!);
+            // The consumer saw the focus still on the last stop; the loop then took it round,
+            // although the consumer prevented the default: the scope reads no veto.
+            expect(seen).toEqual(['last']);
+            expect(document.activeElement).toBe(buttons()[0]);
+            wrapper.unmount();
+        },
+    );
+
+    it("runs the consumer's keydown once, with the event the loop then takes", async () => {
+        const events: Event[] = [];
+        const wrapper = await open({ onKeydown: (event: Event) => events.push(event) }, 'Dialog');
+        buttons().at(-1)!.focus();
+        const made = tab(buttons().at(-1)!);
+        expect(events).toEqual([made]);
+        expect(made.defaultPrevented).toBe(true);
+        wrapper.unmount();
+    });
+
+    it('skips the loop when the consumer stops the event immediately', async () => {
+        const wrapper = await open(
+            { onKeydown: (event: Event) => event.stopImmediatePropagation() },
+            'Dialog',
+        );
+        buttons().at(-1)!.focus();
+        const made = tab(buttons().at(-1)!);
+        expect(made.defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(buttons().at(-1));
+        wrapper.unmount();
+    });
+
+    it("still lets a consumer's preventDefault on Escape keep the dialog open", async () => {
+        const wrapper = await open(
+            { onKeydown: (event: Event) => event.preventDefault() },
+            'Dialog',
+        );
+        buttons()[0]!.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
+        await flushPromises();
+        expect(wrapper.emitted('update:open')).toBeUndefined();
+        wrapper.unmount();
+    });
+
+    // A capture listener is not brought under the rule: the dismissable layer's flag setter still
+    // runs first, as it did, and the consumer's after it.
+    it("keeps the layer's capture pointerdown ahead of a consumer's", async () => {
+        const wrapper = await open({ onPointerdownCapture: () => undefined }, 'Dialog');
+        const symbol = Object.getOwnPropertySymbols(content()).find(
+            (s) => s.description === '_vei',
+        )!;
+        const invokers = (
+            content() as unknown as Record<symbol, Record<string, { value: unknown }>>
+        )[symbol]!;
+        const capture = invokers.onPointerdownCapture!.value as { name: string }[];
+        expect(capture.map((fn) => fn.name)).toEqual([
+            'onPointerDownCapture',
+            'onPointerdownCapture',
+        ]);
+        wrapper.unmount();
+    });
+
+    // Measured before the change: every one of these names was the consumer's, with the style
+    // merged after the engine's own, and it stays so.
+    it("lets the consumer's attributes win on the content as they did", async () => {
+        const wrapper = await open(
+            {
+                id: 'mine',
+                role: 'region',
+                'aria-labelledby': 'lab',
+                'aria-describedby': 'desc',
+                'data-state': 'mine',
+                tabindex: '3',
+                'data-dismissable-layer': 'mine',
+                'data-slot': 'mine',
+                style: 'color: red',
+            },
+            'DialogSurface',
+        );
+        const el = document.querySelector<HTMLElement>('[data-slot="mine"]')!;
+        expect(el.id).toBe('mine');
+        expect(el.getAttribute('role')).toBe('region');
+        expect(el.getAttribute('aria-labelledby')).toBe('lab');
+        expect(el.getAttribute('aria-describedby')).toBe('desc');
+        expect(el.getAttribute('data-state')).toBe('mine');
+        expect(el.getAttribute('tabindex')).toBe('3');
+        expect(el.getAttribute('data-dismissable-layer')).toBe('mine');
+        expect(el.getAttribute('style')).toBe(
+            'color: red; --nested-dialogs: 0; pointer-events: auto;',
+        );
+        wrapper.unmount();
+    });
+});
