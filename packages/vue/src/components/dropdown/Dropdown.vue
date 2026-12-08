@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
 import { Button } from '../button';
+import EngineChild from '../../lib/EngineChild.vue';
 import { MenuContent, MenuRoot, MenuTrigger } from '../menu';
 import type { DropdownItem } from './dropdown';
 import DropdownItems from './DropdownItems.vue';
@@ -70,6 +71,10 @@ const props = withDefaults(
     { label: undefined, side: undefined, align: undefined, open: undefined, panelClass: undefined },
 );
 
+// The engine's trigger is drawn as-child over `EngineChild`, which draws the `Button` and runs a
+// consumer's handler before the engine's on it (`lib/EngineChild.vue`). The consumer's attributes
+// win every name, as they did on the `Button`, and `type` stays `button`.
+
 const emit = defineEmits<{
     /** Called with what the user asked for, whether or not the dropdown is controlled. */
     (e: 'update:open', value: boolean): void;
@@ -88,13 +93,14 @@ defineSlots<{
         @update:open="emit('update:open', $event)"
     >
         <MenuTrigger as-child>
-            <Button
+            <EngineChild
+                :as="Button"
                 variant="outline"
                 :aria-label="$slots.trigger ? props.label : undefined"
-                v-bind="{ ...$attrs, type: 'button' }"
+                :consumer="{ ...$attrs, type: 'button' }"
             >
                 <slot name="trigger" :open="isOpen">{{ props.label }}</slot>
-            </Button>
+            </EngineChild>
         </MenuTrigger>
         <MenuContent
             v-bind="{

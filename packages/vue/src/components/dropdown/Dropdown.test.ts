@@ -507,6 +507,77 @@ describe('Dropdown: the trigger', () => {
     });
 });
 
+describe("Dropdown: a consumer's handler on the trigger", () => {
+    const wait = (ms = 20) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+    async function mountWith(attrs: Record<string, unknown>) {
+        const opened: boolean[] = [];
+        const wrapper = mount(Dropdown, {
+            attachTo: document.body,
+            props: {
+                items: [{ kind: 'separator' }],
+                label: 'Actions',
+                'onUpdate:open': (value: boolean) => opened.push(value),
+            },
+            attrs,
+        });
+        mounted.push(wrapper);
+        await flushPromises();
+        await wait();
+        return { trigger: wrapper.get('button').element, opened };
+    }
+
+    it.each([
+        ['click', () => new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })],
+        [
+            'keydown',
+            () => new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+        ],
+    ])(
+        'runs before the menu opens on %s, and its preventDefault keeps it shut',
+        async (name, make) => {
+            const key = `on${name[0]!.toUpperCase()}${name.slice(1)}`;
+            const seen: boolean[] = [];
+            const plain = await mountWith({ [key]: () => seen.push(panel() === null) });
+            plain.trigger.dispatchEvent(make());
+            await flushPromises();
+            expect(seen).toEqual([true]);
+            expect(plain.opened).toEqual([true]);
+            expect(panel()).not.toBeNull();
+            mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+            document.body.innerHTML = '';
+
+            const vetoed = await mountWith({ [key]: (event: Event) => event.preventDefault() });
+            vetoed.trigger.dispatchEvent(make());
+            await flushPromises();
+            expect(vetoed.opened).toEqual([]);
+            expect(panel()).toBeNull();
+        },
+    );
+
+    it('lets the consumer win every attribute on the trigger but type, as before', async () => {
+        const names = [
+            'id',
+            'role',
+            'aria-haspopup',
+            'aria-expanded',
+            'aria-controls',
+            'data-state',
+            'data-disabled',
+            'aria-disabled',
+            'data-slot',
+            'aria-label',
+            'tabindex',
+        ];
+        const { trigger } = await mountWith({
+            ...Object.fromEntries(names.map((name) => [name, `mine-${name}`])),
+            type: 'submit',
+        });
+        for (const name of names) expect(trigger.getAttribute(name)).toBe(`mine-${name}`);
+        expect(trigger.getAttribute('type')).toBe('button');
+    });
+});
+
 describe('DropdownItems', () => {
     it('is the recursion the dropdown uses, and draws a nested list on its own root', async () => {
         const wrapper = mount(Dropdown, {

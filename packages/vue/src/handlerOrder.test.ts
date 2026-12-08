@@ -54,6 +54,7 @@ import Textarea from './components/textarea/Textarea.vue';
 import LimitedTextarea from './components/textarea/LimitedTextarea.vue';
 import AddressField from './components/address-field/AddressField.vue';
 import Pagination from './components/pagination/Pagination.vue';
+import Dropdown from './components/dropdown/Dropdown.vue';
 import CommentComposer from './components/comments/CommentComposer.vue';
 import ImageUpload from './components/image-upload/ImageUpload.vue';
 import RichEditor from './components/rich-editor/RichEditor.vue';
@@ -188,18 +189,51 @@ const watchPrevent = () => {
  */
 let pressMarked = false;
 const refValue = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(ref(false)), 'value')!;
-const watchPress = () => {
-    pressMarked = false;
+/** Wraps the setter all refs share, and calls `seen` for a write of `true` from `module`. */
+const watchRefWrite = (module: RegExp, seen: () => void) => {
     Object.defineProperty(Object.getPrototypeOf(ref(false)), 'value', {
         ...refValue,
         set(this: object, value: unknown) {
-            if (value === true && /Menu[\\/]MenuItem\.js/.test(new Error().stack ?? ''))
-                pressMarked = true;
+            if (value === true && module.test(new Error().stack ?? '')) seen();
             refValue.set!.call(this, value);
         },
     });
 };
+const watchPress = () => {
+    pressMarked = false;
+    watchRefWrite(/Menu[\\/]MenuItem\.js/, () => (pressMarked = true));
+};
+/**
+ * A menu trigger's own click asks the menu root to open, which writes `true` into the root's open
+ * state at once; the menu reports it a tick later. The write is the effect, seen as it happens,
+ * in the same way and with the same failure mode as the row's press mark above.
+ */
+let openAsked = false;
+const watchOpenAsked = () => {
+    openAsked = false;
+    watchRefWrite(/DropdownMenu[\\/]DropdownMenuRoot\.js/, () => (openAsked = true));
+};
+
+/**
+ * A menu trigger's own `pointerdown` starts tracking the press: it listens on the document, in the
+ * capture phase, for the press to end. That registration is the effect, read as it happens.
+ */
+let pressTracked = false;
+let trackSpy: ReturnType<typeof vi.spyOn> | undefined;
+const watchTrackedPress = () => {
+    pressTracked = false;
+    const original = Document.prototype.addEventListener;
+    trackSpy = vi.spyOn(document, 'addEventListener').mockImplementation(function (
+        this: Document,
+        ...args: Parameters<typeof original>
+    ) {
+        if (args[0] === 'pointercancel' && args[2] === true) pressTracked = true;
+        return original.apply(this, args);
+    });
+};
 afterEach(() => {
+    trackSpy?.mockRestore();
+    trackSpy = undefined;
     Object.defineProperty(Object.getPrototypeOf(ref(false)), 'value', refValue);
     preventSpy?.mockRestore();
     preventSpy = undefined;
@@ -344,6 +378,65 @@ const MENU_ROWS: Row[] = (
             event: 'pointerdown',
             effect: () => pressMarked,
             applied: () => pressMarked,
+        },
+    ];
+});
+
+/**
+ * The families whose trigger is the menu engine's, over a brix element: the press opens the
+ * menu by the click handler (it asks to open, synchronously), Enter by the key handler (which
+ * prevents the key's default as it acts), and the pointer down only starts tracking the press.
+ * The engine reads `defaultPrevented` in the click and key handlers, so a consumer's
+ * `preventDefault()` keeps the menu shut there; nothing reads it on the pointer down.
+ */
+const MENU_TRIGGERS: Row[] = (
+    [
+        [
+            'dropdown',
+            (events: Record<string, unknown>) =>
+                h(Dropdown, {
+                    items: [{ kind: 'separator' }],
+                    label: 'Actions',
+                    'onUpdate:open': note('open'),
+                    ...events,
+                }),
+        ],
+    ] as const
+).flatMap(([family, mountWith]): Row[] => {
+    const common = {
+        family,
+        part: 'the trigger',
+        target: (root: Element) => $(root, '[aria-haspopup="menu"]'),
+    };
+    return [
+        {
+            ...common,
+            mount: () => mountWith(on('click')),
+            prepare: watchOpenAsked,
+            event: 'click',
+            init: { button: 0 },
+            effect: () => openAsked,
+            applied: emittedAny,
+            veto: 'engine',
+        },
+        {
+            ...common,
+            mount: () => mountWith(on('keydown')),
+            event: 'keydown',
+            init: { key: 'Enter' },
+            effect: (event) => event.defaultPrevented,
+            applied: emittedAny,
+            veto: 'engine',
+        },
+        {
+            ...common,
+            mount: () => mountWith(on('pointerdown')),
+            prepare: watchTrackedPress,
+            event: 'pointerdown',
+            init: { button: 0 },
+            effect: () => pressTracked,
+            applied: () => pressTracked,
+            veto: 'none',
         },
     ];
 });
@@ -721,6 +814,7 @@ const ROWS: Row[] = [
         veto: 'none',
     },
     ...MENU_ROWS,
+    ...MENU_TRIGGERS,
 ];
 
 type AncestorRow = {
@@ -973,7 +1067,6 @@ const TO_CHANGE: string[] = [
     'colour-picker',
     'confirm-dialog',
     'dialog',
-    'dropdown',
     'filter-check-menu',
     'icon-picker',
     'image-crop-dialog',
@@ -1221,6 +1314,9 @@ describe('the families', () => {
             'menu: a radio item, click',
             'menu: a radio item, keydown',
             'menu: a radio item, pointerdown',
+            'dropdown: the trigger, click',
+            'dropdown: the trigger, keydown',
+            'dropdown: the trigger, pointerdown',
         ]);
     });
 
@@ -1282,7 +1378,6 @@ describe('the families', () => {
             'colour-picker',
             'confirm-dialog',
             'dialog',
-            'dropdown',
             'filter-check-menu',
             'icon-picker',
             'image-crop-dialog',
