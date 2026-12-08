@@ -1292,7 +1292,15 @@ export function vueChecker(root) {
 
 const NODE = /^(?:React\.)?(?:ReactNode|ReactElement(?:<.*>)?)$|^JSX\.Element$/;
 
+/**
+ * The program holds the barrel and every `.ts`/`.tsx` target of the manifest's `exports`: a
+ * family behind a subpath door is not reachable from the barrel.
+ */
 export function reactProgram(root) {
+    const manifest = JSON.parse(read(resolve(root, PACKAGES.react.manifest)));
+    const doorFiles = Object.entries(manifest.exports ?? {})
+        .filter(([key, target]) => key !== '.' && /\.tsx?$/.test(String(target)))
+        .map(([, target]) => resolve(root, PACKAGES.react.dir, target));
     const config = ts.getParsedCommandLineOfConfigFile(
         resolve(root, PACKAGES.react.tsconfig),
         {},
@@ -1304,7 +1312,7 @@ export function reactProgram(root) {
         },
     );
     const program = ts.createProgram({
-        rootNames: [resolve(root, PACKAGES.react.barrel)],
+        rootNames: [resolve(root, PACKAGES.react.barrel), ...doorFiles],
         options: config.options,
     });
     return { program, checker: program.getTypeChecker() };
@@ -1617,12 +1625,25 @@ export function componentApi(root) {
                 }
                 components.push(reactComponent(checker, fn, entry.name, entry.importPath));
             }
+            const reactDoorPeers = new Map();
+            for (const entry of reactEntries) {
+                if (entry.door === null || reactDoorPeers.has(entry.importPath)) continue;
+                const file = resolve(
+                    root,
+                    PACKAGES.react.dir,
+                    reactNames.manifest.exports[entry.door],
+                );
+                reactDoorPeers.set(entry.importPath, optionalPeers(reactNames.manifest, [file]));
+            }
+            for (const component of components) {
+                component.peers = reactDoorPeers.get(component.importPath) ?? [];
+            }
             const reactMain = main(components);
             react = {
                 package: reactNames.packageName,
                 importPath:
                     reactMain?.importPath ?? reactEntries[0]?.importPath ?? reactNames.packageName,
-                peers: [],
+                peers: [...new Set([...reactDoorPeers.values()].flat())].sort(),
                 components,
                 types: reactEntries.filter((n) => n.type).map((n) => n.name),
                 example: reactExamples.get(family) ?? null,

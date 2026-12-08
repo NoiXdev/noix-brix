@@ -417,6 +417,64 @@ describe('componentApi, over the fixture tree', () => {
         assert.deepEqual(gauge.playground, { vue: null, react: null });
     });
 
+    it("reads a React family behind a subpath door: its subpath, its optional peers, a sibling door's peer", () => {
+        const copy = fixtureCopy();
+        const react = join(copy, 'packages/react');
+        const manifestPath = join(react, 'package.json');
+        const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+        manifest.exports['./tyre-gauge'] = './src/components/tyre-gauge/index.ts';
+        manifest.exports['./wheel-parts'] = './src/components/wheel-parts/index.ts';
+        manifest.peerDependencies = { react: '^19', 'rim-lib': '^1.0.0', 'spoke-lib': '^1.0.0' };
+        manifest.peerDependenciesMeta = {
+            'rim-lib': { optional: true },
+            'spoke-lib': { optional: true },
+        };
+        writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
+        const family = (name, files) => {
+            const dir = join(react, 'src/components', name);
+            mkdirSync(dir, { recursive: true });
+            for (const [file, text] of Object.entries(files)) writeFileSync(join(dir, file), text);
+        };
+        family('tyre-gauge', {
+            'TyreGauge.tsx':
+                "import type { Rim } from 'rim-lib';\n" +
+                "/** Shows a tyre's pressure in bar. */\n" +
+                'export function TyreGauge(props: { bar?: number; rim?: Rim }) {\n' +
+                '    return <p>{props.bar}</p>;\n' +
+                '}\n',
+            'index.ts': "export { TyreGauge } from './TyreGauge';\n",
+        });
+        family('wheel-parts', {
+            'Rim.tsx':
+                "import { TyreGauge } from '../tyre-gauge';\n" +
+                '/** One rim of a wheel. */\n' +
+                'export function Rim() {\n' +
+                '    return <TyreGauge />;\n' +
+                '}\n',
+            'index.ts': "export { Rim } from './Rim';\n",
+        });
+        const doored = componentApi(copy);
+        const gauge = doored['tyre-gauge'].react;
+        assert.equal(gauge.importPath, '@noix-dev/brix-react/tyre-gauge');
+        assert.equal(gauge.components[0].importPath, '@noix-dev/brix-react/tyre-gauge');
+        assert.deepEqual(gauge.peers, ['rim-lib']);
+        assert.deepEqual(gauge.components[0].peers, ['rim-lib']);
+        // A door that imports a sibling door carries the sibling's peer.
+        const parts = doored['wheel-parts'].react;
+        assert.equal(parts.importPath, '@noix-dev/brix-react/wheel-parts');
+        assert.deepEqual(parts.peers, ['rim-lib']);
+        assert.deepEqual(parts.components[0].peers, ['rim-lib']);
+        // A family in the barrel keeps the bare package and no peers.
+        const listed = doored['part-list'].react;
+        assert.equal(listed.importPath, '@noix-dev/brix-react');
+        assert.deepEqual(listed.peers, []);
+        assert.deepEqual(listed.components[0].peers, []);
+        assert.equal(doored['bell-toggle'].react.importPath, '@noix-dev/brix-react');
+        assert.deepEqual(doored['bell-toggle'].react.peers, []);
+        // The reference reads the same program.
+        assert.ok(referenceApi(copy));
+    });
+
     it('names the playground path per playground, where the path is not the directory name', () => {
         assert.deepEqual(bell.playground, { vue: '/bell-toggle', react: '/bell-toggle' });
         assert.deepEqual(api['part-list'].playground, { vue: '/parts', react: '/parts' });
