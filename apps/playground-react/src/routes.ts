@@ -11,6 +11,7 @@ import { CheckboxView } from './views/CheckboxView';
 import { CodeEditorView } from './views/CodeEditorView';
 import { ColourPickerView } from './views/ColourPickerView';
 import { ComboboxView } from './views/ComboboxView';
+import { CommentsView } from './views/CommentsView';
 import { ConfirmDialogView } from './views/ConfirmDialogView';
 import { ContainersView } from './views/ContainersView';
 import { DataTableView } from './views/DataTableView';
@@ -91,6 +92,7 @@ export const routes: FamilyRoute[] = [
     { path: '/code-editor', family: 'code-editor', view: CodeEditorView },
     { path: '/colour-picker', family: 'colour-picker', view: ColourPickerView },
     { path: '/combobox', family: 'combobox', view: ComboboxView },
+    { path: '/comments', family: 'comments', view: CommentsView },
     { path: '/confirm-dialog', family: 'confirm-dialog', view: ConfirmDialogView },
     { path: '/containers', family: 'containers', view: ContainersView },
     { path: '/data-table', family: 'data-table', view: DataTableView },

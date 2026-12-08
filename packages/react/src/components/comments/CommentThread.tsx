@@ -1,0 +1,263 @@
+import type { ComponentProps, ReactNode } from 'react';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import { useControllableState } from '../../lib/useControllableState';
+import { SegmentedChoice, type SegmentedOption } from '../segmented-choice';
+import { CommentMessage } from './CommentMessage';
+import { levelByKey, type CommentLevel } from './commentLevels';
+import type { CommentNode } from './commentNode';
+
+type CommentThreadProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue'> & {
+    /** The top-level comments in order, each carrying its answers. */
+    comments: readonly CommentNode[];
+    /** The levels a comment's `levelKey` is resolved against. */
+    levels?: readonly CommentLevel[];
+    /**
+     * The filter's value: a level key, or `''` for all of them. Give it and the caller owns it;
+     * leave it out and the thread keeps its own.
+     */
+    filterLevel?: string;
+    /** The filter the reader chose: a level key, or `''` for all levels. */
+    onFilterLevelChange?: (value: string) => void;
+    /** The filter the thread starts on while it keeps its own; `''` when not given. */
+    defaultFilterLevel?: string;
+    /** `card` for a reading surface, `row` for a dense list; `card` when not given. */
+    density?: 'card' | 'row';
+    /** The caller is fetching: a status line says so above the comments already given. */
+    loading?: boolean;
+    /** The status line while loading; the contract's `commentsLoading` when not given. */
+    loadingLabel?: string;
+    /** Shown when there are no comments at all; the contract's `commentsEmpty` when not given. */
+    emptyLabel?: string;
+    /**
+     * Shown when the filter hides every comment; the contract's `commentsEmptyFiltered` when not
+     * given.
+     */
+    emptyFilteredLabel?: string;
+    /** The filter's option for every level; the contract's `commentsAllLevels` when not given. */
+    allLevelsLabel?: string;
+    /** The filter's accessible name; the contract's `commentsFilterName` when not given. */
+    filterLabel?: string;
+    /**
+     * Drawn beside each comment's author, with the comment and whether it is an answer. Handed to
+     * each message's `meta`.
+     */
+    meta?: (context: { comment: CommentNode; answer: boolean }) => ReactNode;
+    /**
+     * Replaces each comment's rendered body, with the comment and whether it is an answer.
+     * Handed to each message's `bodySlot`.
+     */
+    body?: (context: { comment: CommentNode; answer: boolean }) => ReactNode;
+    /**
+     * A row of actions under each comment, with the comment and whether it is an answer. Handed
+     * to each message's `actions`.
+     */
+    actions?: (context: { comment: CommentNode; answer: boolean }) => ReactNode;
+};
+
+/**
+ * A conversation: comments in order, one level of answers under each, and — where there is more
+ * than one level to choose between — a filter above them.
+ *
+ * **It draws no card and no head.** No border, no radius, no background, no title, no count. The
+ * approved record puts the thread head out of scope, and the implementation this replaces carries
+ * a `flat` prop for exactly this reason: a thread that draws its own surface inside a container
+ * that already names the section reads as a pile of boxes. A consumer that wants a surface wraps
+ * it in `Card`, which is one line.
+ *
+ * **The filter hides top-level comments only.** An answer is never hidden away from the comment it
+ * answers, because an exchange with one half missing reads as though it never happened. Whether a
+ * reader may see a body at all is the backend's business, not this family's.
+ *
+ * **It owns no loading, no paging and no read state** (ADR 0017). Comments already given stay on
+ * screen while more are fetched — a consumer that polls would otherwise throw away the reader's
+ * place every time — and the status line says so above them. Where a filter is also matching
+ * nothing, the line still reads "loading": while a fetch is in flight it is not yet true that
+ * nothing matches, so that is the honest answer and not a wording bug.
+ *
+ * The render props `meta`, `body` and `actions` are the Vue family's scoped slots. Each is handed
+ * on only when it is given, so a thread with no `body` leaves every rendered body in place. One
+ * returning nothing for a comment opts that comment out: it keeps its rendered body, or draws no
+ * actions row, where a Vue scoped slot that renders nothing still draws an empty one.
+ *
+ * Attributes and `className` land on the root.
+ */
+export function CommentThread({
+    comments,
+    levels,
+    filterLevel,
+    onFilterLevelChange,
+    defaultFilterLevel,
+    density = 'card',
+    loading,
+    loadingLabel,
+    emptyLabel,
+    emptyFilteredLabel,
+    allLevelsLabel,
+    filterLabel,
+    meta,
+    body,
+    actions,
+    className,
+    ...rest
+}: CommentThreadProps) {
+    const labels = useUiLabels();
+    const [filter, setFilter] = useControllableState<string>({
+        value: filterLevel,
+        defaultValue: defaultFilterLevel ?? '',
+        onChange: onFilterLevelChange,
+    });
+
+    /**
+     * One option fewer than two is a control that cannot be used: a radio group offering "all
+     * levels" and the single level it has says nothing a reader could act on (Review Focus 2).
+     */
+    const showFilter = (levels?.length ?? 0) > 1;
+
+    /**
+     * "All levels" plus one option per level. `''` is the sentinel for "all" and is therefore
+     * **reserved**: a level declaring it is left out rather than drawn as a second option with
+     * the same value, which produced two `aria-checked="true"` radios in one group and emitted
+     * "all" when the level was chosen.
+     */
+    const filterOptions: SegmentedOption[] = [
+        { value: '', label: allLevelsLabel ?? labels.commentsAllLevels },
+        ...(levels ?? [])
+            .filter((level) => level.key !== '')
+            .map((level) => ({ value: level.key, label: level.label })),
+    ];
+
+    /**
+     * The filter actually in force, which is not always the one the consumer passed.
+     *
+     * **A filter hides nothing it cannot offer to unhide.** Two predicates:
+     *
+     * 1. Only a **declared** level key filters. A key absent from `levels` means "all", the same
+     *    rule the marker follows — a key the consumer no longer declares is not a level. Without
+     *    this a stale key empties the thread at every level count.
+     * 2. A filter applies only where its **control is drawn**. Below two levels there is no
+     *    control, so a non-empty `filterLevel` would hide comments with no way for the reader to
+     *    clear it: "No comments at this level" and nothing to press. The wording is not a
+     *    mitigation for that.
+     *
+     * The cost is stated plainly: a one-level consumer driving `filterLevel` from a control of its
+     * own gets no filtering here. That is visible at once, because nothing is hidden.
+     */
+    const activeFilter = showFilter && levelByKey(levels ?? [], filter) !== undefined ? filter : '';
+
+    /** Top-level comments only. Their answers travel with them, whatever level each carries. */
+    const shown =
+        activeFilter === ''
+            ? comments
+            : comments.filter((comment) => comment.levelKey === activeFilter);
+
+    /**
+     * Loading first, then "none at all", then "none at this level". The middle one is the honest
+     * reading when there is nothing to filter: a reader told their filter is hiding things, when
+     * the conversation is simply empty, goes looking for a filter to clear.
+     */
+    const state: 'loading' | 'empty' | 'filtered' | 'ready' =
+        loading === true
+            ? 'loading'
+            : shown.length > 0
+              ? 'ready'
+              : comments.length === 0
+                ? 'empty'
+                : 'filtered';
+
+    const statusText =
+        state === 'loading'
+            ? (loadingLabel ?? labels.commentsLoading)
+            : state === 'empty'
+              ? (emptyLabel ?? labels.commentsEmpty)
+              : state === 'filtered'
+                ? (emptyFilteredLabel ?? labels.commentsEmptyFiltered)
+                : '';
+
+    const levelFor = (comment: CommentNode): CommentLevel | undefined =>
+        levelByKey(levels ?? [], comment.levelKey);
+
+    const gap = density === 'row' ? 'gap-2.5' : 'gap-3.5';
+
+    /** One message, with each render prop handed on only when the consumer gave it. */
+    const message = (comment: CommentNode, answer: boolean, answers?: ReactNode) => (
+        <CommentMessage
+            author={comment.author}
+            initials={comment.initials}
+            avatarSrc={comment.avatarSrc}
+            body={comment.body}
+            timestamp={comment.timestamp}
+            datetime={comment.datetime}
+            role={comment.role}
+            roleTone={comment.roleTone}
+            unread={comment.unread}
+            level={levelFor(comment)}
+            levels={levels}
+            density={density}
+            answer={answer}
+            meta={meta ? meta({ comment, answer }) : undefined}
+            bodySlot={body ? body({ comment, answer }) : undefined}
+            actions={actions ? actions({ comment, answer }) : undefined}
+            answers={answers}
+        />
+    );
+
+    return (
+        <div
+            data-testid="comment-thread"
+            {...rest}
+            data-slot="comment-thread"
+            className={cn('grid gap-3', className)}
+        >
+            {showFilter ? (
+                <SegmentedChoice
+                    data-testid="comment-filter"
+                    className="justify-self-start"
+                    value={activeFilter}
+                    options={filterOptions}
+                    groupLabel={filterLabel ?? labels.commentsFilterName}
+                    testidPrefix="comment-filter"
+                    onValueChange={setFilter}
+                />
+            ) : null}
+
+            {shown.length > 0 ? (
+                <ul data-slot="comment-thread-list" className={cn('grid', gap)}>
+                    {shown.map((comment) => (
+                        <li key={comment.id}>
+                            {message(
+                                comment,
+                                false,
+                                comment.answers !== undefined && comment.answers.length > 0
+                                    ? // One level, and the nesting is structural rather than a
+                                      // depth counter: an answer's own `answers` have nowhere to
+                                      // go here, so a second level cannot appear by accident.
+                                      comment.answers.map((answer) => (
+                                          <li key={answer.id}>{message(answer, true)}</li>
+                                      ))
+                                    : undefined,
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
+
+            {/* ONE `role="status"` node that stays put, carrying `data-state`, hidden from sight
+                when there is nothing to say. `NotificationList` — the nearest sibling, with the
+                same four states — does exactly this: what a screen reader reliably gets is the
+                TEXT CHANGING while the node stays where it is, not the insertion of a new node. */}
+            <p
+                role="status"
+                data-slot="comment-thread-empty"
+                data-state={state}
+                className={
+                    state === 'ready'
+                        ? 'sr-only'
+                        : 'text-muted-foreground py-6 text-center text-[12.5px]'
+                }
+            >
+                {statusText}
+            </p>
+        </div>
+    );
+}

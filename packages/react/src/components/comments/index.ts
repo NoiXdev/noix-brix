@@ -1,0 +1,21 @@
+/** Comments and their answers: one message, a thread with a level filter, and a box to write in. */
+
+// The comment family, as the Vue family's `comments/index.ts` exports it.
+//
+// `CommentComposer` is deliberately NOT here: it renders `RichEditor`, which carries three
+// editor packages as optional peers, and no module of the root barrel may reach that family
+// (ADR 0014). It ships from `./composer.ts`, behind `@noix-dev/brix-react/comment-composer`, the
+// way `ImageUpload` ships behind its own door for importing the crop dialog while `FileUpload`
+// stays in the barrel. Nothing exported here imports the composer.
+export { CommentMessage } from './CommentMessage';
+export { CommentThread } from './CommentThread';
+export type { CommentNode } from './commentNode';
+export {
+    levelByKey,
+    levelOptions,
+    levelTone,
+    narrowestLevel,
+    toneInk,
+    type CommentLevel,
+} from './commentLevels';
+export { isBlankBody } from './commentBody';

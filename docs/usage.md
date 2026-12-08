@@ -135,6 +135,15 @@ React editor builds the library's own editor and needs no wrapping package besid
 the root barrel imports the path or the library, so an application that never imports it installs
 and builds without them.
 
+The comment composer is built on the rich editor, so it is behind a path of its own as well.
+
+```tsx
+import { CommentComposer } from '@noix-dev/brix-react/comment-composer';
+```
+
+It needs the three editor packages above and no library of its own. `CommentMessage`,
+`CommentThread` and the comment helpers draw no editor and come from the root barrel.
+
 ## Use the stylesheet
 
 Tailwind CSS 4 is a peer dependency: install it in your application as usual.

@@ -1,0 +1,513 @@
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import { type ComponentProps, StrictMode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { UiLabelsProvider } from '../../labels';
+import { CommentThread } from './CommentThread';
+import { toneInk, type CommentLevel } from './commentLevels';
+import type { CommentNode } from './commentNode';
+
+/**
+ * The Vue suite's cases, case for case. The filter's model is `filterLevel`,
+ * `onFilterLevelChange` and `defaultFilterLevel`; the three scoped slots are the render props
+ * `meta`, `body` and `actions`. One case is added: the filter the thread keeps when no
+ * `filterLevel` is given, which the fixed prop translation brings.
+ */
+
+afterEach(() => {
+    cleanup();
+});
+
+const LEVELS: CommentLevel[] = [
+    { key: 'private', label: 'My team only', reach: 0 },
+    { key: 'shared', label: 'Shared inside', reach: 1 },
+    // No comment in the fixture carries this one, so it is the DECLARED key that matches nothing
+    // — the filtered-empty state a reader can actually reach by pressing an option.
+    { key: 'public', label: 'Everyone involved', reach: 2, external: true },
+];
+
+const COMMENTS: CommentNode[] = [
+    {
+        id: 1,
+        author: 'Rike Steinbach',
+        levelKey: 'private',
+        answers: [{ id: 11, author: 'Mara Linden', levelKey: 'shared' }],
+    },
+    { id: 2, author: 'Mara Linden', levelKey: 'shared' },
+];
+
+type Props = Partial<ComponentProps<typeof CommentThread>>;
+
+const at = (props: Props = {}): HTMLElement =>
+    render(<CommentThread comments={COMMENTS} {...props} />).container;
+
+const get = (root: ParentNode, selector: string): HTMLElement => {
+    const found = root.querySelector<HTMLElement>(selector);
+    if (found === null) throw new Error(`nothing matches ${selector}`);
+    return found;
+};
+
+const all = (root: ParentNode, selector: string): HTMLElement[] => [
+    ...root.querySelectorAll<HTMLElement>(selector),
+];
+
+const classesOf = (element: Element): string[] => [...element.classList];
+
+const status = (props: Props = {}) =>
+    get(
+        render(<CommentThread comments={[]} {...props} />).container,
+        '[data-slot="comment-thread-empty"]',
+    );
+
+const radios = (root: ParentNode): HTMLElement[] =>
+    all(get(root, '[data-testid="comment-filter"]'), '[role="radio"]');
+
+describe('CommentThread', () => {
+    // Fails if: the thread starts drawing a surface of its own.
+    it('draws no card: no surface on the thread or on its list, in any variant', () => {
+        const root = at();
+        const surface = /(^|:)(bg-|border($|-)|rounded($|-)|shadow($|-)|ring($|-)|outline-)/;
+
+        for (const slot of ['comment-thread', 'comment-thread-list']) {
+            expect(
+                classesOf(get(root, `[data-slot="${slot}"]`)).filter((one) => surface.test(one)),
+                slot,
+            ).toEqual([]);
+        }
+    });
+
+    // Fails if: the root writes `data-brix-table-density` again (CLAUDE.md invariant 5).
+    it('writes no data-brix-table-density attribute, which belongs to the document root', () => {
+        expect(
+            get(at({ density: 'row' }), '[data-slot="comment-thread"]').hasAttribute(
+                'data-brix-table-density',
+            ),
+        ).toBe(false);
+    });
+
+    describe('the status line', () => {
+        // Fails if: the line goes back to being a node that appears. What a screen reader
+        // reliably gets is the TEXT CHANGING while the node stays put.
+        it('is one node that stays put, named to assistive tech, hidden when there is nothing to say', () => {
+            const ready = get(at(), '[data-slot="comment-thread-empty"]');
+
+            expect(ready.getAttribute('role')).toBe('status');
+            expect(ready.getAttribute('data-state')).toBe('ready');
+            expect(classesOf(ready)).toContain('sr-only');
+            expect(ready.textContent).toBe('');
+        });
+
+        // Fails if: one empty state is used for all three, losing "your filter is hiding things".
+        it('says three different things, and names the state for each', () => {
+            expect(status({ loading: true }).getAttribute('data-state')).toBe('loading');
+            expect(status({ loading: true }).textContent).toBe('Loading comments');
+
+            expect(status().getAttribute('data-state')).toBe('empty');
+            expect(status().textContent).toBe('No comments yet');
+
+            const filtered = get(
+                at({ levels: LEVELS, filterLevel: 'public' }),
+                '[data-slot="comment-thread-empty"]',
+            );
+
+            expect(filtered.getAttribute('data-state')).toBe('filtered');
+            expect(filtered.textContent).toBe('No comments at this level');
+            expect(classesOf(filtered)).not.toContain('sr-only');
+        });
+
+        // Fails if: the loading state starts replacing a conversation already on screen.
+        it('keeps the list while loading over comments it already has', () => {
+            const root = at({ loading: true });
+
+            expect(get(root, '[data-slot="comment-thread-empty"]').getAttribute('data-state')).toBe(
+                'loading',
+            );
+            expect(root.querySelector('[data-slot="comment-thread-list"]')).not.toBeNull();
+            expect(root.textContent).toContain('Rike Steinbach');
+        });
+
+        // Fails if: the status node is replaced rather than kept when the state changes. The Vue
+        // family keeps it by construction; a React port that keyed or branched it would hand a
+        // screen reader a new node instead of a changed text.
+        it('keeps the same node when the state changes', () => {
+            const view = render(<CommentThread comments={[]} loading />);
+            const before = get(view.container, '[data-slot="comment-thread-empty"]');
+
+            view.rerender(<CommentThread comments={[]} />);
+
+            expect(get(view.container, '[data-slot="comment-thread-empty"]')).toBe(before);
+            expect(before.getAttribute('data-state')).toBe('empty');
+        });
+    });
+
+    // Fails if: a registry read is replaced by a literal, or a prop override is dropped.
+    it('takes all five strings from the registry, and lets props override them', () => {
+        const german = (props: Props = {}) =>
+            render(
+                <UiLabelsProvider
+                    labels={{
+                        commentsLoading: 'Kommentare werden geladen',
+                        commentsEmpty: 'Noch keine Kommentare',
+                        commentsEmptyFiltered: 'Keine Kommentare auf dieser Stufe',
+                        commentsAllLevels: 'Alle Stufen',
+                        commentsFilterName: 'Kommentare nach Stufe filtern',
+                    }}
+                >
+                    <CommentThread comments={[]} {...props} />
+                </UiLabelsProvider>,
+            ).container;
+        const line = (props: Props) =>
+            get(german(props), '[data-slot="comment-thread-empty"]').textContent;
+
+        expect(line({ loading: true })).toBe('Kommentare werden geladen');
+        expect(line({})).toBe('Noch keine Kommentare');
+        expect(line({ comments: COMMENTS, levels: LEVELS, filterLevel: 'public' })).toBe(
+            'Keine Kommentare auf dieser Stufe',
+        );
+
+        const filter = get(german({ levels: LEVELS }), '[data-testid="comment-filter"]');
+
+        // The group has no visible label, so this name is all a screen reader gets for it.
+        expect(filter.getAttribute('aria-label')).toBe('Kommentare nach Stufe filtern');
+        expect(all(filter, '[role="radio"]')[0]!.textContent).toBe('Alle Stufen');
+
+        // Each override reaches past the registry.
+        expect(line({ loading: true, loadingLabel: 'Lädt' })).toBe('Lädt');
+        expect(line({ emptyLabel: 'Leer' })).toBe('Leer');
+        expect(
+            line({
+                comments: COMMENTS,
+                levels: LEVELS,
+                filterLevel: 'public',
+                emptyFilteredLabel: 'Nichts hier',
+            }),
+        ).toBe('Nichts hier');
+        expect(radios(german({ levels: LEVELS, allLevelsLabel: 'Alles' }))[0]!.textContent).toBe(
+            'Alles',
+        );
+        expect(
+            get(
+                german({ levels: LEVELS, filterLabel: 'Stufenfilter' }),
+                '[data-testid="comment-filter"]',
+            ).getAttribute('aria-label'),
+        ).toBe('Stufenfilter');
+    });
+
+    // Fails if: the nesting grows a second level, which neither application draws.
+    it('draws one level of answers and no deeper', () => {
+        const deep: CommentNode[] = [
+            {
+                id: 1,
+                author: 'Rike',
+                answers: [{ id: 2, author: 'Mara', answers: [{ id: 3, author: 'Jonas' }] }],
+            },
+        ];
+        const root = render(<CommentThread comments={deep} />).container;
+
+        expect(all(root, '[data-slot="comment-message"]')).toHaveLength(2);
+        expect(all(root, '[data-slot="comment-author"]').map((one) => one.textContent)).toEqual([
+            'Rike',
+            'Mara',
+        ]);
+    });
+
+    // Fails if: an answer loses the answer role, which is what gives it the smaller avatar.
+    it('passes the answer role to an answer and not to its parent', () => {
+        const avatars = all(at({ density: 'card' }), '[data-slot="record-avatar"]');
+
+        expect(classesOf(avatars[0]!)).toContain('size-[34px]');
+        expect(classesOf(avatars[1]!)).toContain('size-[26px]');
+    });
+
+    // Fails if: the density stops reaching the list or the messages.
+    it('takes the record’s thread gap from the density, and hands the density to every message', () => {
+        const list = (density: 'card' | 'row') =>
+            classesOf(get(at({ density }), '[data-slot="comment-thread-list"]'));
+
+        expect(list('card')).toContain('gap-3.5');
+        expect(list('row')).toContain('gap-2.5');
+
+        expect(
+            all(at({ density: 'row' }), '[data-slot="comment-author"]').map((one) =>
+                one.classList.contains('text-[12.5px]'),
+            ),
+        ).toEqual([true, true, true]);
+        expect(
+            all(at({ density: 'card' }), '[data-slot="comment-author"]').map((one) =>
+                one.classList.contains('text-[13.5px]'),
+            ),
+        ).toEqual([true, true, true]);
+    });
+
+    // Fails if: a field of `CommentNode` stops reaching the message.
+    it('maps every field of a node onto the message it draws', () => {
+        const node: CommentNode = {
+            id: 7,
+            author: 'Rike Steinbach',
+            initials: 'ZZ',
+            body: '<p>the chain was slipping</p>',
+            timestamp: 'today, 09:12',
+            datetime: '2026-12-02T09:12:00Z',
+            role: 'Supplier',
+            roleTone: 'teal',
+            unread: true,
+            levelKey: 'private',
+        };
+        const root = render(<CommentThread comments={[node]} levels={LEVELS} />).container;
+
+        expect(get(root, '[data-slot="record-avatar"]').textContent).toBe('ZZ');
+        expect(get(root, '[data-slot="comment-body"]').innerHTML).toContain(
+            'the chain was slipping',
+        );
+        expect(get(root, 'time').getAttribute('datetime')).toBe('2026-12-02T09:12:00Z');
+        expect(get(root, '[data-slot="comment-time"]').textContent).toBe('today, 09:12');
+        expect(get(root, '[data-testid="comment-role"]').textContent).toBe('Supplier');
+        expect(get(root, '[data-testid="comment-role"]').getAttribute('data-tone')).toBe('teal');
+        expect(root.querySelector('[data-slot="comment-unread"]')).not.toBeNull();
+        expect(get(root, '[data-testid="comment-level"]').textContent).toContain('My team only');
+
+        // The avatar source reaches it too: an <img> rather than initials.
+        const pictured = render(
+            <CommentThread
+                comments={[{ ...node, avatarSrc: 'https://example.invalid/rike.png' }]}
+            />,
+        ).container;
+
+        expect(get(pictured, 'img').getAttribute('src')).toBe('https://example.invalid/rike.png');
+    });
+
+    // Fails if: `levels` stops reaching the message, so every marker comes back purple.
+    it('hands the level list down, so a marker’s tone follows its position', () => {
+        const root = render(
+            <CommentThread
+                comments={LEVELS.map((level, i) => ({ id: i, author: 'A', levelKey: level.key }))}
+                levels={LEVELS}
+            />,
+        ).container;
+        const edges = all(root, '[data-slot="comment-level-edge"]');
+
+        expect(edges).toHaveLength(3);
+        expect(classesOf(edges[0]!)).toEqual(
+            expect.arrayContaining(toneInk('purple').split(/\s+/)),
+        );
+        expect(classesOf(edges[1]!)).toEqual(expect.arrayContaining(toneInk('blue').split(/\s+/)));
+        expect(classesOf(edges[2]!)).toEqual(expect.arrayContaining(toneInk('green').split(/\s+/)));
+    });
+
+    describe('the level filter', () => {
+        // Fails if: the filter renders for a list it cannot usefully filter (Review Focus 2).
+        it('is drawn only above one level', () => {
+            const has = (levels: CommentLevel[]) => {
+                const found =
+                    render(<CommentThread comments={[]} levels={levels} />).container.querySelector(
+                        '[data-testid="comment-filter"]',
+                    ) !== null;
+                cleanup();
+                return found;
+            };
+
+            expect(has([])).toBe(false);
+            expect(has([LEVELS[0]!])).toBe(false);
+            expect(has(LEVELS)).toBe(true);
+        });
+
+        // Fails if: the filter stops offering "all", or stops reporting rather than filtering
+        // silently, or stops carrying its own test-id prefix.
+        it('offers all levels plus one option per level and reports the choice', () => {
+            const onFilterLevelChange = vi.fn();
+            const options = radios(at({ levels: LEVELS, filterLevel: '', onFilterLevelChange }));
+
+            expect(options.map((one) => one.textContent)).toEqual([
+                'All levels',
+                'My team only',
+                'Shared inside',
+                'Everyone involved',
+            ]);
+            expect(options[1]!.getAttribute('data-testid')).toBe('comment-filter-private');
+
+            fireEvent.click(options[1]!);
+
+            expect(onFilterLevelChange.mock.calls).toEqual([['private']]);
+            // Controlled: it draws what it is given, not what was pressed.
+            expect(options[0]!.getAttribute('aria-checked')).toBe('true');
+        });
+
+        // Added by the port: without `filterLevel` the thread keeps the filter itself, starting
+        // from `defaultFilterLevel`, and still reports each choice.
+        it('keeps its own filter when none is given, starting from defaultFilterLevel', () => {
+            const onFilterLevelChange = vi.fn();
+            const root = at({ levels: LEVELS, defaultFilterLevel: 'shared', onFilterLevelChange });
+
+            expect(all(root, '[data-slot="comment-message"]')).toHaveLength(1);
+
+            fireEvent.click(get(root, '[data-testid="comment-filter-private"]'));
+
+            expect(onFilterLevelChange.mock.calls).toEqual([['private']]);
+            expect(all(root, '[data-slot="comment-message"]')).toHaveLength(2);
+            expect(
+                get(root, '[data-testid="comment-filter-private"]').getAttribute('aria-checked'),
+            ).toBe('true');
+        });
+
+        // Fails if: `''` stops being reserved for "all levels".
+        it('leaves out a level that claims the all-levels sentinel', () => {
+            const options = radios(
+                render(
+                    <CommentThread
+                        comments={[]}
+                        levels={[{ key: '', label: 'Claims the sentinel', reach: 0 }, ...LEVELS]}
+                    />,
+                ).container,
+            );
+
+            expect(options.map((one) => one.textContent)).not.toContain('Claims the sentinel');
+            expect(
+                options.filter((one) => one.getAttribute('aria-checked') === 'true'),
+            ).toHaveLength(1);
+        });
+
+        // Fails if: filtering starts hiding an answer away from the comment it answers.
+        it('filters top-level comments and keeps every answer with its parent', () => {
+            const root = at({ levels: LEVELS, filterLevel: 'private' });
+
+            expect(all(root, '[data-slot="comment-message"]')).toHaveLength(2);
+            expect(root.textContent).toContain('Rike Steinbach');
+            expect(root.textContent).toContain('Mara Linden');
+
+            expect(
+                all(at({ levels: LEVELS, filterLevel: 'shared' }), '[data-slot="comment-message"]'),
+            ).toHaveLength(1);
+        });
+
+        // Fails if: a filter hides something it cannot offer to unhide.
+        it('filters only by a declared level, and only where its control is drawn', () => {
+            const oneLevel = at({ levels: [LEVELS[0]!], filterLevel: 'private' });
+
+            expect(oneLevel.querySelector('[data-testid="comment-filter"]')).toBeNull();
+            expect(all(oneLevel, '[data-slot="comment-message"]')).toHaveLength(3);
+            expect(
+                get(oneLevel, '[data-slot="comment-thread-empty"]').getAttribute('data-state'),
+            ).toBe('ready');
+
+            const stale = at({ levels: LEVELS, filterLevel: 'a-level-since-removed' });
+
+            expect(all(stale, '[data-slot="comment-message"]')).toHaveLength(3);
+            expect(radios(stale)[0]!.getAttribute('aria-checked')).toBe('true');
+        });
+    });
+
+    describe('the render props it hands on', () => {
+        // Fails if: a render prop stops reaching a message, or stops saying which one is an
+        // answer. All three are looped.
+        it.each(['meta', 'body', 'actions'] as const)(
+            'hands %s to every message, with the comment and whether it is an answer',
+            (name) => {
+                const root = at({
+                    [name]: ({ comment, answer }: { comment: CommentNode; answer: boolean }) => (
+                        <i data-answer={String(answer)}>{comment.id}</i>
+                    ),
+                });
+                const marks = all(root, 'i');
+
+                expect(marks.map((one) => one.getAttribute('data-answer'))).toEqual([
+                    'false',
+                    'true',
+                    'false',
+                ]);
+                expect(marks.map((one) => one.textContent)).toEqual(['1', '11', '2']);
+            },
+        );
+
+        // Fails if: the thread stands in for a render prop the consumer did not give.
+        it('does not stand in for a render prop the consumer did not give', () => {
+            const root = render(
+                <CommentThread comments={[{ id: 1, author: 'A', body: '<p>kept</p>' }]} />,
+            ).container;
+
+            expect(get(root, '[data-slot="comment-body"]').innerHTML).toContain('<p>kept</p>');
+            expect(root.querySelector('[data-slot="comment-actions"]')).toBeNull();
+        });
+
+        // Fails if: a consumer giving one render prop loses the others' default behaviour.
+        it('keeps the rendered body when only meta is given', () => {
+            const root = render(
+                <CommentThread
+                    comments={[{ id: 1, author: 'A', body: '<p>kept</p>' }]}
+                    meta={() => <i data-testid="bell" />}
+                />,
+            ).container;
+
+            expect(get(root, '[data-slot="comment-body"]').innerHTML).toContain('<p>kept</p>');
+            expect(root.querySelector('[data-testid="bell"]')).not.toBeNull();
+        });
+    });
+
+    // Fails if: a level key the list no longer holds starts drawing an unmarked marker.
+    it('draws no marker for a level key the consumer no longer declares', () => {
+        const gone = render(
+            <CommentThread comments={[{ id: 1, author: 'A', levelKey: 'gone' }]} levels={LEVELS} />,
+        ).container;
+
+        expect(all(gone, '[data-slot="comment-message"]')).toHaveLength(1);
+        expect(gone.querySelector('[data-slot="comment-level-edge"]')).toBeNull();
+
+        const declared = render(
+            <CommentThread
+                comments={[{ id: 1, author: 'A', levelKey: 'private' }]}
+                levels={LEVELS}
+            />,
+        ).container;
+
+        expect(declared.querySelector('[data-slot="comment-level-edge"]')).not.toBeNull();
+    });
+
+    // Fails if: either list grows a child that is not a list item.
+    it('fills both lists with list items and nothing else', () => {
+        const root = at();
+
+        for (const slot of ['comment-thread-list', 'comment-answers']) {
+            const list = get(root, `[data-slot="${slot}"]`);
+            const children = [...list.children];
+
+            expect(list.tagName, slot).toBe('UL');
+            expect(
+                children.map((one) => one.tagName),
+                slot,
+            ).toEqual(children.map(() => 'LI'));
+            expect(children.length, slot).toBeGreaterThan(0);
+        }
+    });
+
+    // Fails if: an empty answers array starts drawing the bordered guide line with nothing under
+    // it.
+    it('draws no answer list for an empty answers array', () => {
+        const root = render(
+            <CommentThread comments={[{ id: 1, author: 'A', answers: [] }]} />,
+        ).container;
+
+        expect(root.querySelector('[data-slot="comment-answers"]')).toBeNull();
+    });
+
+    // Fails if: a consumer's class stops reaching the root, or stops winning the merge.
+    it('merges a consumer’s className onto the root', () => {
+        expect(classesOf(get(at(), '[data-slot="comment-thread"]'))).toEqual(
+            expect.arrayContaining(['grid', 'gap-3']),
+        );
+
+        const root = get(at({ className: 'gap-8' }), '[data-slot="comment-thread"]');
+
+        expect(classesOf(root)).toContain('gap-8');
+        expect(classesOf(root)).not.toContain('gap-3');
+    });
+
+    // Added by the port: StrictMode renders twice and changes nothing the thread draws.
+    it('draws the same thread under StrictMode', () => {
+        const root = render(
+            <StrictMode>
+                <CommentThread comments={COMMENTS} levels={LEVELS} />
+            </StrictMode>,
+        ).container;
+
+        expect(all(root, '[data-slot="comment-message"]')).toHaveLength(3);
+        expect(root.querySelectorAll('[role="status"]')).toHaveLength(1);
+    });
+});

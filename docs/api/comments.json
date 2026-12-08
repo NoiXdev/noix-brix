@@ -6,7 +6,7 @@
   "summary": "Comments and their answers: one message, a thread with a level filter, and a box to write in.",
   "playground": {
     "vue": "/comments",
-    "react": null
+    "react": "/comments"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -441,5 +441,511 @@
     "types": ["CommentLevel", "CommentNode"],
     "example": "<script setup lang=\"ts\">\nimport { CommentMessage, CommentThread, type CommentNode } from '@noix-dev/brix-vue';\n\nconst comments: CommentNode[] = [\n    {\n        id: 1,\n        author: 'Mara Quist',\n        body: '<p>The rear wheel runs out of true.</p>',\n        timestamp: 'Today, 9:12',\n        answers: [{ id: 2, author: 'Tom Lind', body: '<p>Trued, ready for pickup.</p>' }],\n    },\n];\n</script>\n\n<template>\n    <CommentThread :comments=\"comments\" />\n    <CommentMessage author=\"Ines Roos\" body=\"<p>Brake pads ordered.</p>\" />\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": ["@tiptap/core", "@tiptap/extension-link", "@tiptap/starter-kit"],
+    "components": [
+      {
+        "name": "CommentMessage",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "One comment: an avatar, who wrote it, an optional level marker, when, the body, and whether it has been read. The atom both of this family's surfaces are built from.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "author",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Who wrote it. Also the source of the initials, unless `initials` is given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "initials",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "One or two letters. Without it the family derives them from `author`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "avatarSrc",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "The author's picture. Null, undefined or empty all mean \"no picture\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "body",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The body, as HTML. The consumer sanitises it: this family draws what it is given. A consumer that will not hand over HTML uses `bodySlot` (or `children`) instead.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timestamp",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Already formatted, by the consumer.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "datetime",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The machine value for `<time datetime>`. Without it no `<time>` element is drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "density",
+            "type": "'card' | 'row'",
+            "required": false,
+            "default": "'card'",
+            "description": "`card` for a reading surface, `row` for a dense list; `card` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "answer",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "The answer role: the smaller avatar, at either density.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unread",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Draws a dot that marks the comment as not yet read.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "role",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The role pill's text — the consumer's own word for what the author is.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "roleTone",
+            "type": "Tone",
+            "required": false,
+            "default": null,
+            "description": "The role pill's tone. Left out, `Badge`'s own default stands.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "level",
+            "type": "CommentLevel",
+            "required": false,
+            "default": null,
+            "description": "Drawn as a 3px edge in the level's tone, plus a badge carrying its label.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "levels",
+            "type": "readonly CommentLevel[]",
+            "required": false,
+            "default": null,
+            "description": "The list the fallback tone is positioned in; only needed when `level.tone` is absent.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unreadLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The unread dot's accessible name and tooltip; the contract's `commentsUnread` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The body, written as children; the same place as `bodySlot`.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "meta",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Beside the author and the badges, before the timestamp.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "bodySlot",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the rendered body, for example with an editor while the comment is edited. The Vue family's `body` slot: it takes another name here because `body` is the HTML prop.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A row of actions under the body.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "answers",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The answers to this comment, drawn indented under it as list items.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "CommentThread",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A conversation: comments in order, one level of answers under each, and — where there is more than one level to choose between — a filter above them.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "comments",
+            "type": "readonly CommentNode[]",
+            "required": true,
+            "default": null,
+            "description": "The top-level comments in order, each carrying its answers.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "levels",
+            "type": "readonly CommentLevel[]",
+            "required": false,
+            "default": null,
+            "description": "The levels a comment's `levelKey` is resolved against.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "filterLevel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The filter's value: a level key, or `''` for all of them. Give it and the caller owns it; leave it out and the thread keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onFilterLevelChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The filter the reader chose: a level key, or `''` for all levels.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultFilterLevel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The filter the thread starts on while it keeps its own; `''` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "density",
+            "type": "'card' | 'row'",
+            "required": false,
+            "default": "'card'",
+            "description": "`card` for a reading surface, `row` for a dense list; `card` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "The caller is fetching: a status line says so above the comments already given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadingLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The status line while loading; the contract's `commentsLoading` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Shown when there are no comments at all; the contract's `commentsEmpty` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyFilteredLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Shown when the filter hides every comment; the contract's `commentsEmptyFiltered` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "allLevelsLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The filter's option for every level; the contract's `commentsAllLevels` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "filterLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The filter's accessible name; the contract's `commentsFilterName` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "meta",
+            "type": "(context: { comment: CommentNode; answer: boolean }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Drawn beside each comment's author, with the comment and whether it is an answer. Handed to each message's `meta`.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "body",
+            "type": "(context: { comment: CommentNode; answer: boolean }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces each comment's rendered body, with the comment and whether it is an answer. Handed to each message's `bodySlot`.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "(context: { comment: CommentNode; answer: boolean }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A row of actions under each comment, with the comment and whether it is an answer. Handed to each message's `actions`.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "CommentComposer",
+        "importPath": "@noix-dev/brix-react/comment-composer",
+        "peers": ["@tiptap/core", "@tiptap/extension-link", "@tiptap/starter-kit"],
+        "description": "The box a comment is written in: the editor, a footer carrying who will be able to read it, and the one button that posts it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The body as HTML. Give it and the caller owns it; leave it out and the composer keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(html: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The body as HTML, on every edit of the editor's own.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The starting body while the composer keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "levels",
+            "type": "readonly CommentLevel[]",
+            "required": false,
+            "default": null,
+            "description": "The levels a comment can be posted at; a choice is drawn when there are two or more.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "level",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The chosen level's key. Give it and the caller owns it; without it, or `defaultLevel`, the composer names the narrowest.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onLevelChange",
+            "type": "(key: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The level the writer chose, by key.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultLevel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The level the composer starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "parentLevel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The level of the comment being answered. `undefined` is a new comment, so nothing constrains the choice; a key that is not in `levels` is an unknown parent, and then only the narrowest level stays enabled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "busy",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "The consumer's own in-flight flag. Falling true to false releases the re-entry latch.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Disables the level choice and the send button.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "limit",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "Characters of the HTML string, as the server measures it. With it, a counter is drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "sendLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The send button's text; the contract's `commentsSend` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "sendingLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The send button's text while `busy`; the contract's `commentsSending` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "levelName",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The level choice's accessible name; the contract's `commentsLevelName` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSubmit",
+            "type": "(payload: { body: string; level: string | undefined }) => void",
+            "required": false,
+            "default": null,
+            "description": "The writer pressed send: the body and the level that applies. Sent once until the body changes or `busy` falls back to false.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "header",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A strip above the editor, inside the box.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "hint",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Beside the level choice in the footer, before the send button.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["CommentLevel", "CommentNode"],
+    "example": "import {\n    Button,\n    CommentMessage,\n    CommentThread,\n    isBlankBody,\n    type CommentNode,\n} from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst start: CommentNode[] = [\n    {\n        id: 1,\n        author: 'Mara Quist',\n        body: '<p>The rear wheel runs out of true.</p>',\n        timestamp: 'Today, 9:12',\n        answers: [{ id: 2, author: 'Tom Lind', body: '<p>Trued, ready for pickup.</p>' }],\n    },\n];\n\nexport function Example() {\n    const [comments, setComments] = useState(start);\n    // The draft as an editor reports it: `<p></p>` is what an untouched one holds.\n    const [draft, setDraft] = useState('<p>Brake pads ordered.</p>');\n    const post = () => {\n        if (isBlankBody(draft)) return;\n        setComments([...comments, { id: comments.length + 1, author: 'Ines Roos', body: draft }]);\n        setDraft('<p></p>');\n    };\n    return (\n        <>\n            <CommentThread comments={comments} />\n            {isBlankBody(draft) ? null : <CommentMessage author=\"Ines Roos\" body={draft} />}\n            <Button disabled={isBlankBody(draft)} onClick={post}>\n                Post note\n            </Button>\n        </>\n    );\n}\n"
+  }
 }

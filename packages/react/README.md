@@ -83,6 +83,15 @@ import { RichEditor } from '@noix-dev/brix-react/rich-editor';
 
 An application that never imports the path installs and builds without the library.
 
+The comment composer is built on the rich editor, so it has a path of its own for the same
+reason and needs the same three packages. It brings no library of its own:
+
+```tsx
+import { CommentComposer } from '@noix-dev/brix-react/comment-composer';
+```
+
+The message, the thread and their helpers draw no editor and are in the root barrel.
+
 ## What is exported today
 
 - `cn`: joins class lists and lets the last utility of a kind win.
@@ -219,6 +228,21 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   built in the effect after the mount), for a command the toolbar does not carry. With no
   document only the box, the toolbar and an empty host are drawn. Attributes and `className`
   land on the box.
+- `Comments`: `CommentMessage`, `CommentThread`, `isBlankBody`, `levelByKey`, `levelOptions`,
+  `levelTone`, `narrowestLevel` and `toneInk`, with the types `CommentNode` and `CommentLevel`,
+  and `CommentComposer` from `@noix-dev/brix-react/comment-composer` (see "Families behind their
+  own path" above). A message draws one comment: `author`, `body` as HTML that you sanitise (it
+  is drawn as given), `timestamp` with `datetime`, `density` (`card` or `row`), `answer`,
+  `unread`, a `role` pill and a `level` marker. `children` or `bodySlot` replace the drawn body,
+  and `meta`, `actions` and `answers` are node props. A thread draws `comments` with one level of
+  answers and, above two `levels`, a filter: `filterLevel`, `defaultFilterLevel` and
+  `onFilterLevelChange`, where `''` is every level; the render props `meta`, `body` and `actions`
+  are called per comment with `{ comment, answer }`. The composer carries the draft as HTML in
+  `value`, `defaultValue` and `onValueChange`, and the level in `level`, `defaultLevel` and
+  `onLevelChange`, the narrowest by default; an answer (`parentLevel`) cannot reach further than
+  its parent. `onSubmit({ body, level })` is called once per press, never for a blank body, and
+  not again until the body changes or `busy` falls. It clears nothing itself: set `value` to `''`
+  after a post.
 - `Session`: `IdleTimer`, `SessionDialogs`, `createSessionMonitor`, `useSessionMonitor`,
   `formatRemaining`, `formatIdleRemaining`, the constants `SESSION_WARNING_MS`,
   `SESSION_MARGIN_MS`, `SESSION_KEEPALIVE_MS` and `IDLE_TIMER_ORANGE_MS`, and the types

@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import * as barrel from './index';
@@ -26,6 +27,8 @@ describe('the root barrel', () => {
             'ColourPicker',
             'ColumnMenu',
             'Combobox',
+            'CommentMessage',
+            'CommentThread',
             'ConfirmDialog',
             'DEFAULT_DIALOG_EDGE',
             'DEFAULT_DIALOG_SIZE',
@@ -138,14 +141,20 @@ describe('the root barrel', () => {
             'formatIdleRemaining',
             'formatRemaining',
             'headSelection',
+            'isBlankBody',
             'isRowActivationTarget',
+            'levelByKey',
+            'levelOptions',
+            'levelTone',
             'menuItemHintClass',
             'menuLabelClass',
+            'narrowestLevel',
             'nextSort',
             'textLength',
             'textLimitFieldClass',
             'textLimitState',
             'toneClasses',
+            'toneInk',
             'useSessionMonitor',
             'useToasts',
             'useUiLabels',
@@ -438,6 +447,119 @@ describe('the rich editor door', () => {
         expect(read('./index.ts')).not.toMatch(/rich-?editor|tiptap/i);
         expect(Object.keys(barrel)).not.toContain('RichEditor');
         expect(Object.keys(barrel)).not.toContain('RichEditorLinkDialog');
+    });
+});
+
+// The comment composer door, restated from the Vue package's own case. It carries no library of
+// its own: it is behind a door for what it IMPORTS, the rich editor and its three peers, the way
+// the image upload is for the crop dialog. Its siblings, the message, the thread and the helpers,
+// reach no library and are in the barrel.
+describe('the comment composer door', () => {
+    const read = (relative: string): string =>
+        readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+
+    it('exports exactly CommentComposer on its subpath', async () => {
+        const door = await import('./components/comments/composer');
+        expect(Object.keys(door)).toEqual(['CommentComposer']);
+    });
+
+    it('declares the subpath in the package exports, and no optional peer of its own', () => {
+        const manifest = JSON.parse(read('../package.json')) as {
+            exports: Record<string, string>;
+            peerDependenciesMeta: Record<string, unknown>;
+        };
+        expect(manifest.exports['./comment-composer']).toBe(
+            './src/components/comments/composer.ts',
+        );
+        // The optional peers, whole: opening this door added nothing to them, because the
+        // editor packages it reaches are the rich editor's to declare.
+        expect(Object.keys(manifest.peerDependenciesMeta)).toEqual([
+            '@codemirror/language',
+            '@codemirror/state',
+            '@codemirror/view',
+            '@lezer/highlight',
+            '@tiptap/core',
+            '@tiptap/extension-link',
+            '@tiptap/starter-kit',
+            'chart.js',
+            'codemirror',
+            'cropperjs',
+        ]);
+    });
+
+    it('imports the rich editor by relative path, which is why it is behind a door', () => {
+        const source = read('./components/comments/CommentComposer.tsx');
+        expect(source).toMatch(/from '\.\.\/rich-editor'/);
+        // The library is the rich editor's to import, never this family's.
+        expect(source).not.toMatch(/from '@tiptap\//);
+    });
+
+    it('is not reachable from the root barrel, by key', () => {
+        expect(Object.keys(barrel)).not.toContain('CommentComposer');
+        expect('CommentComposer' in barrel).toBe(false);
+    });
+
+    it('is not named in the root barrel’s own source either', () => {
+        expect(read('./index.ts')).not.toMatch(/comment-?composer|CommentComposer/i);
+    });
+
+    it('leaves the message, the thread and the helpers in the root barrel', () => {
+        for (const name of [
+            'CommentMessage',
+            'CommentThread',
+            'isBlankBody',
+            'levelByKey',
+            'levelOptions',
+            'levelTone',
+            'narrowestLevel',
+            'toneInk',
+        ]) {
+            expect(Object.keys(barrel), name).toContain(name);
+        }
+    });
+
+    /**
+     * The module graph, walked from the barrel along every relative import. A key check sees what
+     * the barrel exports; this sees what it LOADS, which is what reaches a consumer's bundle: a
+     * helper of the comments family that imported the composer would keep every key above
+     * unchanged and still put the editor library into an application that never renders one.
+     */
+    it('reaches neither the composer nor the rich editor nor tiptap from the barrel', () => {
+        const root = `${dirname(fileURLToPath(import.meta.url))}/`;
+        const resolveModule = (from: string, specifier: string): string => {
+            const base = resolve(dirname(from), specifier);
+            const found = [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`, base].find(
+                (option) => /\.tsx?$/.test(option) && existsSync(option),
+            );
+            if (found === undefined) throw new Error(`cannot resolve ${specifier} from ${from}`);
+            return found;
+        };
+        const seen = new Set<string>();
+        const packages = new Set<string>();
+        const queue = [`${root}index.ts`];
+        while (queue.length > 0) {
+            const file = queue.pop()!;
+            if (seen.has(file)) continue;
+            seen.add(file);
+            const source = readFileSync(file, 'utf8');
+            for (const match of source.matchAll(
+                /^\s*(?:import|export)\s[^;]*?from\s+'([^']+)'|^\s*import\s+'([^']+)'/gm,
+            )) {
+                const specifier = match[1] ?? match[2]!;
+                if (specifier.startsWith('.')) {
+                    queue.push(resolveModule(file, specifier));
+                } else {
+                    packages.add(specifier);
+                }
+            }
+        }
+        const reached = [...seen].map((file) => file.slice(root.length));
+
+        expect(reached).toContain('components/comments/CommentThread.tsx');
+        expect(reached).not.toContain('components/comments/composer.ts');
+        expect(reached).not.toContain('components/comments/CommentComposer.tsx');
+        expect(reached.filter((file) => file.startsWith('components/rich-editor/'))).toEqual([]);
+        expect([...packages].filter((name) => name.startsWith('@tiptap/'))).toEqual([]);
     });
 });
 

@@ -68,6 +68,21 @@ export { TimePicker } from './components/time-picker';
 export { IconPicker } from './components/icon-picker';
 export { FilterCheckMenu } from './components/filter-check-menu';
 export type { FilterCheckOption } from './components/filter-check-menu';
+// The comment family, less its composer, which ships from its own subpath because its module
+// graph reaches a family carrying optional peers (ADR 0014). `components/comments/index.ts`
+// carries the reason; it is not repeated here, because `entry.test.ts` reads this file as text
+// and refuses the name of any door in it.
+export {
+    CommentMessage,
+    CommentThread,
+    isBlankBody,
+    levelByKey,
+    levelOptions,
+    levelTone,
+    narrowestLevel,
+    toneInk,
+} from './components/comments';
+export type { CommentLevel, CommentNode } from './components/comments';
 export { NotificationList } from './components/notification-list';
 export type { Notification, NotificationFilter } from './components/notification-list';
 export { AutoFillDialog } from './components/autofill';
