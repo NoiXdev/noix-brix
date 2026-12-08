@@ -86,7 +86,7 @@
       }
     ],
     "types": ["TabItem"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { Tabs } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst tab = ref('jobs');\nconst items = [\n    { value: 'jobs', label: 'Repair jobs' },\n    { value: 'parts', label: 'Parts' },\n];\n</script>\n\n<template>\n    <Tabs v-model=\"tab\" :items=\"items\" list-label=\"Workshop\">\n        <template #jobs>Three bikes are on the bench.</template>\n        <template #parts>Chains and tyres are on the shelf.</template>\n    </Tabs>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -180,6 +180,6 @@
       }
     ],
     "types": ["TabItem"],
-    "example": null
+    "example": "import { Tabs } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst items = [\n    { value: 'jobs', label: 'Repair jobs' },\n    { value: 'parts', label: 'Parts' },\n];\n\nexport function Example() {\n    const [tab, setTab] = useState('jobs');\n\n    return (\n        <Tabs\n            value={tab}\n            onValueChange={setTab}\n            items={items}\n            listLabel=\"Workshop\"\n            panels={{\n                jobs: 'Three bikes are on the bench.',\n                parts: 'Chains and tyres are on the shelf.',\n            }}\n        />\n    );\n}\n"
   }
 }
