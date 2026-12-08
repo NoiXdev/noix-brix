@@ -18,7 +18,7 @@
  */
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createApp, defineComponent, h, type VNode } from 'vue';
+import { createApp, defineComponent, h, type Component, type VNode } from 'vue';
 import Checkbox from './components/checkbox/Checkbox.vue';
 import Switch from './components/switch/Switch.vue';
 import Select from './components/select/Select.vue';
@@ -41,6 +41,7 @@ import DatePicker from './components/date-picker/DatePicker.vue';
 import DateRangePicker from './components/date-range-picker/DateRangePicker.vue';
 import DateTimePicker from './components/date-time-picker/DateTimePicker.vue';
 import FileUpload from './components/file-upload/FileUpload.vue';
+import Input from './components/input/Input.vue';
 import AddressField from './components/address-field/AddressField.vue';
 import Pagination from './components/pagination/Pagination.vue';
 import CommentComposer from './components/comments/CommentComposer.vue';
@@ -156,6 +157,8 @@ function fire(
 }
 
 const mounted: VueWrapper[] = [];
+/** The wrapper of the row being measured, for an effect that reads a part's own state. */
+let current: VueWrapper | undefined;
 vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => void (inputClicks += 1));
 afterEach(() => {
     mounted.splice(0).forEach((w) => w.unmount());
@@ -173,6 +176,7 @@ async function run(row: Row, prevent: boolean) {
         attachTo: document.body,
     });
     mounted.push(wrapper);
+    current = wrapper;
     await flushPromises();
     await wait();
     await row.prepare?.(document.body);
@@ -205,6 +209,24 @@ const typeInto = (root: Element, text: string): Element => {
 };
 const note = (what: string) => () => void seen.emitted.push(what);
 const emittedAny = () => seen.emitted.length > 0;
+/**
+ * The text fields write the typed text into an inner ref and let a watcher emit it a tick later,
+ * so the emit cannot be the effect read on the event itself: the ref can. (In a browser a real
+ * event runs a microtask checkpoint between its listeners, so the emit lands between them too.)
+ */
+const fieldWritten = (field: Component) => () => {
+    const inner = current!.findComponent(field).vm as unknown as {
+        $: { setupState: { modelValue: unknown } };
+    };
+    return inner.$.setupState.modelValue !== '';
+};
+const typedInto = (selector: string, text: string) => (root: Element) => {
+    const field = $(root, selector) as HTMLInputElement | HTMLTextAreaElement;
+    field.value = text;
+    return field;
+};
+const compose = (selector: string) => (root: Element) =>
+    void $(root, selector).dispatchEvent(new Event('compositionstart', { bubbles: true }));
 let chosen = false;
 let inputClicks = 0;
 
@@ -417,6 +439,35 @@ const ROWS: Row[] = [
         init: { key: 'Enter' },
         effect: (event) => event.defaultPrevented,
         applied: () => inputClicks > 0,
+        veto: 'none',
+    },
+    {
+        family: 'input',
+        part: 'the input',
+        mount: () =>
+            h(Input, { modelValue: '', 'onUpdate:modelValue': note('model'), ...on('input') }),
+        target: typedInto('input', 'Chain'),
+        event: 'input',
+        effect: fieldWritten(Input),
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'input',
+        part: 'the input',
+        mount: () =>
+            h(Input, {
+                modelValue: '',
+                'onUpdate:modelValue': note('model'),
+                onInput: note('input'),
+                ...on('change'),
+            }),
+        prepare: compose('input'),
+        target: typedInto('input', 'é'),
+        event: 'change',
+        // The own handler ends the composition by dispatching the input event the browser held back.
+        effect: () => seen.emitted.includes('input'),
+        applied: () => seen.emitted.includes('model'),
         veto: 'none',
     },
 ];
@@ -670,7 +721,6 @@ const TO_CHANGE: string[] = [
     'filter-check-menu',
     'icon-picker',
     'image-crop-dialog',
-    'input',
     'label',
     'menu',
     'notification-list',
@@ -877,6 +927,8 @@ describe('the families', () => {
             'date-range-picker: the input, blur',
             'date-time-picker: the input, blur',
             'file-upload: the dropzone, keydown',
+            'input: the input, input',
+            'input: the input, change',
         ]);
     });
 
@@ -944,7 +996,6 @@ describe('the families', () => {
             'filter-check-menu',
             'icon-picker',
             'image-crop-dialog',
-            'input',
             'label',
             'menu',
             'notification-list',

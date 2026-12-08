@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from 'vue';
+import { useAttrs, type HTMLAttributes } from 'vue';
 import { useVModel } from '@vueuse/core';
 import { cn } from '../../lib/cn';
+import { useTextFieldModel } from '../../lib/textFieldModel';
 
 /** A single-line text field. */
+
+// The attributes are bound by hand: the field's own listeners go behind a consumer's, not beside.
+defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{
     /** The text the field starts with when no `v-model` is bound. */
@@ -28,11 +32,13 @@ const modelValue = useVModel(props, 'modelValue', emits, {
     passive: true,
     defaultValue: props.defaultValue,
 });
+const attrs = useAttrs();
+const { bound, vFieldValue } = useTextFieldModel(modelValue, attrs);
 </script>
 
 <template>
     <input
-        v-model="modelValue"
+        v-field-value="modelValue"
         data-slot="input"
         :class="
             cn(
@@ -49,5 +55,6 @@ const modelValue = useVModel(props, 'modelValue', emits, {
                 props.class,
             )
         "
+        v-bind="bound()"
     />
 </template>
