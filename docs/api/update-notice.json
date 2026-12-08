@@ -56,7 +56,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { parseBuild } from '@noix-dev/brix-core';\nimport { createUpdateCheck, UpdateNotice } from '@noix-dev/brix-vue';\nimport { onBeforeUnmount, onMounted } from 'vue';\n\nconst check = createUpdateCheck({\n    build: { version: '1.4.2', commit: 'a3f9c21' },\n    fetchVersion: async () => parseBuild(await (await fetch('/version.json')).json()),\n});\nconst reload = () => window.location.reload();\n\nonMounted(check.start);\nonBeforeUnmount(check.stop);\n</script>\n\n<template>\n    <UpdateNotice :available=\"check.available.value\" @reload=\"reload\" @dismiss=\"check.dismiss()\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -114,6 +114,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import { parseBuild } from '@noix-dev/brix-core';\nimport { createUpdateCheck, UpdateNotice } from '@noix-dev/brix-react';\nimport { useEffect, useSyncExternalStore } from 'react';\n\nconst check = createUpdateCheck({\n    build: { version: '1.4.2', commit: 'a3f9c21' },\n    fetchVersion: async () => parseBuild(await (await fetch('/version.json')).json()),\n});\n\nexport function Example() {\n    const available = useSyncExternalStore(check.subscribe, () => check.available);\n    useEffect(() => {\n        check.start();\n        return () => check.stop();\n    }, []);\n    return (\n        <UpdateNotice\n            available={available}\n            onReload={() => window.location.reload()}\n            onDismiss={() => check.dismiss()}\n        />\n    );\n}\n"
   }
 }
