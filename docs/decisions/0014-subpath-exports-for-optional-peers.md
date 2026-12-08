@@ -161,3 +161,61 @@ the Vue barrel.
 `.ts`/`.tsx` target of the exports map, so a door family's `react.importPath` names its subpath
 and `react.peers` lists the optional peers its module graph reaches, through a sibling door as
 well (`image-upload` lists `cropperjs`).
+
+## Amendment (2026-12-08): the chart, editor and comment doors, with no wrapper packages
+
+This supersedes one sentence of the amendment above, "The other families behind a Vue door are
+not ported yet": after this one, only the three date doors are not ported, and the rest of that
+amendment stands. The React package takes four more of the Vue doors under their Vue names.
+`@noix-dev/brix-react/chart` exports `BarChart`, `StackedBarChart` and `SERIES_ROLES` and carries
+`chart.js` (`^4.6.1`). `@noix-dev/brix-react/code-editor` exports `CodeEditor`, `SYNTAX_ROLES`,
+`syntaxHighlighting` and the type `SyntaxRoleNames` and carries `codemirror`, `@codemirror/state`,
+`@codemirror/view`, `@codemirror/language` and `@lezer/highlight`. `@noix-dev/brix-react/rich-editor`
+exports `RichEditor` and carries `@tiptap/core`, `@tiptap/starter-kit` and
+`@tiptap/extension-link` (each `^3.35.1`). `@noix-dev/brix-react/comment-composer` points at
+`components/comments/composer.ts`, exports `CommentComposer` and carries nothing of its own: it is
+the React package's second door for what it imports, as `image-upload` is, because it imports the
+rich editor's family. `CommentMessage`, `CommentThread` and the comment helpers stay in the barrel,
+as in Vue. Every library is declared in the same three places as the cropper. The list of React
+doors is still read from the exports map, and the Vue package's list above is unchanged.
+
+**Decision: each React family drives its library itself, with no wrapping package.** The Vue
+charts render through `vue-chartjs` and the Vue rich editor through `@tiptap/vue-3`; the Vue code
+editor already builds CodeMirror's view itself, as both crop dialogs drive `cropperjs`. The React
+families take neither a React counterpart of the first nor `@tiptap/react`: each builds the
+library's own instance, `chart.js`'s `Chart`, CodeMirror's `EditorView` and `@tiptap/core`'s
+`Editor`, in an effect and destroys it in that effect's cleanup, through one private hook per
+family (`useChartInstance.ts`, `useEditorView.ts`, `useEditorInstance.ts`), which no door
+exports. The reasons are one pattern for every library family and fewer optional peers for a
+consumer to install and keep in step.
+
+What it costs:
+
+- **The lifetime is this repository's code.** For the chart and the rich editor, the hook does
+  what `vue-chartjs` and `@tiptap/vue-3` did for the Vue family: build the instance, apply a prop
+  change to the running one, and destroy it, and the chart draws the canvas markup `vue-chartjs`
+  draws, which was probed and restated by hand. StrictMode's double build is React's own cost on
+  top of that. The code editor's hook is not a cost of this decision: the Vue code editor already
+  builds CodeMirror's view itself, including the guard against a dynamic import that settles
+  after the component has gone, and the React hook restates it.
+- **The React and the Vue peers differ in two names.** `@tiptap/core` is declared where the Vue
+  package declares `@tiptap/vue-3`, and nothing stands for `vue-chartjs`. The import path is the
+  same in both packages; the install line is not.
+- **The echo rules are restated, not shared.** The Vue code editor tells its own edit from an
+  outside value by a flag cleared on the next microtask, which a React parent's answer can come
+  after, so the React editor marks the edit and clears the mark in the commit that carries the
+  answer. Where the two can still differ is in `docs/residuals.md`.
+
+If this turns out wrong, a wrapper can be put inside a family's hook without changing its props or
+its door, since the hook is private; what changes is the peer list, which is what a consumer
+installs.
+
+**Measured for these doors.** The original argument of this decision is that a barrel reaching an
+absent optional peer fails a consumer's build. The measurement note above left it standing for the
+editors and the chart on reasoning alone. For the React rich editor it was measured, and it holds: exporting `RichEditor`,
+and then `CommentComposer`, from the React barrel on purpose failed the bare build even with the
+module-graph check taken out, because the family imports the named binding `Editor` from
+`@tiptap/core` and Rollup refuses a named import from the stand-in for an absent optional peer.
+The graph check failed as well and named the modules. No such run was made for the chart or the
+code editor, so for those two the argument is still reasoning; the graph check's pattern names
+their families and libraries all the same.

@@ -330,23 +330,24 @@ failure there can sit unseen through many runs — it has already done so once.
 
 **Repair:** run both legs and combine their statuses, so a red leg never hides the other.
 
-### A peer dependency no module imports
+### The bare `codemirror` peer was recorded as imported by nothing
 
 `packages/vue/package.json` lists `codemirror` in `peerDependenciesMeta` beside
-`@codemirror/language`, `@codemirror/state` and `@codemirror/view`. No module under
-`packages/vue/src` imports the bare `codemirror` meta package; only the scoped ones are imported.
-It may be there to pin resolution.
+`@codemirror/language`, `@codemirror/state` and `@codemirror/view`. An earlier revision of this
+entry said no module under `packages/vue/src` imports the bare package; that was false.
+`components/code-editor/CodeEditor.vue:127` imports it inside the mount, for `basicSetup` and
+`EditorView`, as a dynamic `import()`, which a search for static imports does not see; the React
+editor does the same (`packages/react/src/components/code-editor/useEditorView.ts:87`). The
+declaration is needed, and it is frozen into `packages/vue/src/entry.test.ts`'s exact set.
 
-**Repair:** establish whether a consumer's resolution needs it. It is now frozen into
-`packages/vue/src/entry.test.ts`'s exact set, so removing it is a two-place change rather than
-silent drift.
+**Repair:** none; the entry is kept so that the earlier claim is not found and repeated.
 
 ### No gated claim anchors the number of subpath doors
 
 The Vue package's subpath exports are counted in prose, and the counts were made auditable by
 writing their lists out beside them. Prose discipline is not a gate: a door added or removed
 without touching the prose leaves the count wrong and everything green. The React package's doors
-are named in prose and deliberately counted nowhere (ADR 0014's amendment of 2026-12-08 reads them
+are named in prose and deliberately counted nowhere (ADR 0014's first amendment of 2026-12-08 reads them
 from `packages/react/package.json`), so the same hole there leaves a list short rather than a
 figure wrong; `packages/react/src/entry.test.ts` pins each door it knows by name, which does not
 notice a new one.
@@ -356,31 +357,43 @@ are checked in `scripts/derived-numbers-check.mjs`.
 
 ### The tarball proof's own minors
 
-Five small faults in `scripts/tarball-proof.sh`, none of which makes a passing run wrong today:
+Seven small faults in `scripts/tarball-proof.sh`, none of which makes a passing run wrong today:
 
-- **`assert_tarball_pins` leaves `pkg` global.** Its `local` line (`:159`) names `dir`, `used`,
-  `entry` and `found`, and the loop variable `pkg` (`:163`) is not among them, so the function
+- **`assert_tarball_pins` leaves `pkg` global.** Its `local` line (`:179`) names `dir`, `used`,
+  `entry` and `found`, and the loop variable `pkg` (`:183`) is not among them, so the function
   overwrites any `pkg` of its caller.
 - **The version check needs the root `packageManager` to be exactly `pnpm@x.y.z`.** It compares
-  `pnpm@` and the output of `pnpm --version` with that value as a string (`:161-162`), so a
+  `pnpm@` and the output of `pnpm --version` with that value as a string (`:181-182`), so a
   value with a hash suffix (`pnpm@10.34.3+sha512...`) fails every application with a message that
   blames the machine's pnpm rather than the manifest's spelling.
 - **The tokens-only and the core-only applications get no pnpm version check.** Both name the
   pinned `packageManager`, but `assert_tarball_pins` runs only after the four installs that carry
-  overrides (`:461`, `:762`, `:1089`, `:1378`), so a pnpm that ignored the field there goes
+  overrides (`:488`, `:789`, `:1153`, `:1510`), so a pnpm that ignored the field there goes
   unnoticed.
-- **The React barrel regression was measured with `ImageCropDialog` only.** Exporting `ImageUpload`
-  from the barrel, or re-exporting a `cropperjs` name directly, was not tried; the graph check's
-  pattern names both families and the library (`:1344-1356` describes it), so each should fail the
-  same way, which is reasoning and not a measurement.
+- **The React barrel regression was measured with `ImageCropDialog`, `RichEditor` and
+  `CommentComposer` only.** Exporting `ImageUpload`, `BarChart`, `StackedBarChart` or `CodeEditor`
+  from the barrel, or re-exporting a library's name directly, was not tried; the graph check's
+  pattern names every door family and library (`:1471-1485` describes it, `:1569-1571` is the
+  pattern), so each should fail the same way, which is reasoning and not a measurement. The code
+  editor is the one worth running: it imports its library inside an effect, and the claim that a
+  dynamically imported module is in the graph like any other (`:1567-1568`) is the comment's, not
+  a measured failure.
 - **A renamed `<cropper-shade>` would fail with a message naming the wrong cause.** The library
-  witness is an element name in `cropperjs`'s default template (`:1248`); if a release renamed it,
-  the bundle check (`:1265-1266`) would report that the library did not reach the bundle through
-  its door.
+  witness is an element name in `cropperjs`'s default template (`:1312`); if a release renamed it,
+  the bundle check (`:1329-1330`) would report that the library did not reach the bundle through
+  its door. The nine chart and editor witnesses (`:1370-1380`) share the shape.
+- **Nothing proves the React bundle's Vue line can fire.** It now reads names only a Vue runtime
+  writes (`:1402-1410`), and the script never runs the same expression over the Vue application's
+  own bundle, where it must match; a runtime release that renamed all four would leave the line
+  green against any bundle.
+- **The header still says the React bundle holds no `vue`.** `:106` describes the bare
+  case-insensitive word the line used to read, not the runtime names it reads now.
 
 **Repair:** `local pkg`; compare against the version with any `+` suffix cut off; call the version
 half of the check after the two plain installs; one regression run per door and one with a
-direct re-export; a witness check that names the template when it fails.
+direct re-export; a witness check that names the template when it fails; the Vue-runtime
+expression asserted to match the Vue application's bundle before it is trusted on the React one;
+the header line reworded.
 
 ### A playground measurement hangs against a hidden pane
 
@@ -576,7 +589,8 @@ so an example that stops rendering fails `pnpm test`. `TYPECHECK_ONLY` in both s
 pinned by name. The Vue suite's `examples/setup.ts` holds the stand-ins a jsdom mount needs: a
 plain-anchor `RouterLink`, given only to the `toast` mount because `ToastHost` resolves it from the
 application, and for the charts the theme colour roles on the document root, a no-op canvas 2D
-context and a `ResizeObserver`. Parked:
+context and a `ResizeObserver`. The React suite's `examples/setup.ts` holds the chart's three and
+nothing else, since the React package needs no router link. Parked:
 
 - **The `RouterLink` stand-in and the chart's colour roles are not things jsdom lacks.** An
   application supplies both, so they go beyond what the spec allowed the setup file to hold. It is
@@ -645,13 +659,20 @@ records commit `docs: record what the nav and data table slice left open`, then 
 doors slice: `build(api): resolve a React subpath door and its optional peers`, `feat(react): add
 ImageCropDialog`, `feat(react): add ImageUpload`, the two `test(proof)` commits that open the
 React doors in the proof and pin its applications to the repository's package manager, and the
-records commit `docs: record the React package's first subpath doors`.
+records commit `docs: record the React package's first subpath doors`, then the chart, editor and
+comment doors slice: `build(parity): read a class property in a vue script`, `feat(react): add
+BarChart and StackedBarChart`, `feat(react): add CodeEditor`, `feat(react): add RichEditor`,
+`feat(react): add the comments family`, `test(proof): open the React package's chart, editor and
+comment doors`, `docs(vue): show isBlankBody in the comments example` and the records commit
+`docs: record the React package's chart, editor and comment doors`.
 Every anchor in this section was verified against the tree on 2026-12-07 after the
 owner-decisions plan, and every one into a file the navigation and data table slice changed was
 verified again after that slice. On 2026-12-08, after the cropper doors slice, every anchor was
 checked against the line it named in the commit that wrote it, and those the usage examples, the
-Vue handler order and this slice had moved were moved with the code; the sections above keep
-their own date.
+Vue handler order and this slice had moved were moved with the code. After the chart, editor and
+comment doors slice, every anchor into a file it changed was re-read: those into
+`scripts/tarball-proof.sh` and `apps/playground-react/src/routes.ts` were moved with the code, and
+those into `packages/react/src/index.ts` still held; the sections above keep their own date.
 
 ### Server rendering is not promised
 
@@ -869,14 +890,14 @@ else records the list, on purpose.
   `scripts/component-test-check.mjs:114`: several components in one file need one suite
   between them. **Repair:** `react/no-multi-comp` for `packages/react`.
 - **The React proof application is plain `.jsx`.**
-  `scripts/tarball-proof.sh:964` (the comment above the `main.jsx` it writes), on purpose, so the shipped `.tsx` is the only TypeScript in
+  `scripts/tarball-proof.sh:1004` (the comment above the `main.jsx` it writes), on purpose, so the shipped `.tsx` is the only TypeScript in
   it; but nothing type-checks that `.tsx` under a consumer's tsconfig. **Repair:** a `.tsx` entry
   and a `tsc --noEmit` step in the proof application.
 - **The framework-free proof application carries no `pnpm.overrides`.**
-  The `package.json` it writes (`scripts/tarball-proof.sh:1296-1310`) has no `pnpm` block, where
-  the Vue and the React application pin core and tokens to the tarballs (`:267` and `:925`), and
+  The `package.json` it writes (`scripts/tarball-proof.sh:1423-1437`) has no `pnpm` block, where
+  the Vue and the React application pin core and tokens to the tarballs (`:294` and `:961`), and
   their bare copies keep those pins. Those four also assert, after the install, that the pinned
-  pnpm ran and that core and tokens came from the tarballs (`assert_tarball_pins`, `:158`); this
+  pnpm ran and that core and tokens came from the tarballs (`assert_tarball_pins`, `:178`); this
   one is not asserted, having no pins to check. Fine while core has no dependencies.
   **Repair:** add the pins and the assertion the day it gains one.
 - **The keycap page's test does not assert the family it names.**
@@ -925,16 +946,16 @@ else records the list, on purpose.
   region and its grid column. The Vue helper has the same limit. **Repair:** none without
   rendering; a caller decides before the element exists (`bar={hasBar ? <Bar /> : null}`).
 - **The frame pages carry no instrument, in either playground.** `/frame-sidebar` and
-  `/frame-centred` are family-less bleed pages (`apps/playground-react/src/routes.ts:98-99`,
+  `/frame-centred` are family-less bleed pages (`apps/playground-react/src/routes.ts:105-106`,
   `apps/playground/src/routes.ts:376` and `:382`), so no `FamilyPage` mounts and no contrast walk
-  reads them; `/frames` (`routes.ts:100`) is the page that does. The two playgrounds agree.
+  reads them; `/frames` (`routes.ts:107`) is the page that does. The two playgrounds agree.
   **Repair:** a reading wrapper that walks a page without a family, or a family entry per frame
   page.
 - **Two rows of the React frame sidebar lead to the start page.** The stand-in is gone: the page
   draws the ported `NavSidebar` and routes through `onNavigate`. Its `Jobs table` and `Job record`
   rows go to `/jobs` and `/jobs/w-1042` (`apps/playground-react/src/views/FrameSidebarView.tsx:51`
   and `:52`), which the React router does not have, so they land on the start page
-  (`apps/playground-react/src/routes.ts:69`); the Vue playground has both pages
+  (`apps/playground-react/src/routes.ts:73`); the Vue playground has both pages
   (`apps/playground/src/routes.ts:394` and `:400`). The rows of the navigation page go to
   addresses neither playground has (`/overview` and the rest, `views/NavView.tsx:82`), and both
   send those to the start page (`apps/playground/src/routes.ts:418-420`). **Repair:** port the two
@@ -1537,7 +1558,7 @@ something still to decide or to do. **Probed** means what it means in the subsec
 ### What the cropper doors slice left open
 
 The slice put `ImageCropDialog` and `ImageUpload` behind the React package's first subpath doors
-(ADR 0014's amendment of 2026-12-08). **No Vue test case was dropped from either suite.** Every
+(ADR 0014's first amendment of 2026-12-08). **No Vue test case was dropped from either suite.** Every
 case is restated: an `emitted()` assertion becomes one on a callback, `setProps` a rerender, the
 strip's props a spy that wraps the real component, and the Vue canvas rule an assertion on the
 canvas's inline style. A Vue behaviour marked "probed" below was settled by mounting the Vue
@@ -1634,6 +1655,127 @@ Smaller things the slice knowingly deferred:
 - **The two React pages carry no "Usage" block.** The Vue pages wrap their demo in one, and so
   does `apps/playground-react/src/views/FileUploadView.tsx:204`; `ImageCropDialogView.tsx` and
   `ImageUploadView.tsx` do not. **Repair:** the same wrapper.
+
+### What the chart, editor and comment doors slice left open
+
+The slice put `BarChart` and `StackedBarChart`, `CodeEditor`, `RichEditor` and `CommentComposer`
+behind the React package's chart, code-editor, rich-editor and comment-composer doors, and
+`CommentMessage`, `CommentThread` and the comment helpers into the barrel (ADR 0014's second
+amendment of 2026-12-08, which also records the decision to drive each library without a wrapping
+package). A Vue behaviour marked "probed" was settled by mounting the Vue family outside the
+repository; one read from the code says so.
+
+**Deliberate differences from the Vue families**, each read from the code and, where a case pins
+it, from the suite:
+
+- **`value` is optional on both editors and on the composer, where the Vue `modelValue` is
+  required.** That is the fixed prop translation: give `value` and the parent owns the text, leave
+  it out and the component keeps its own from `defaultValue`
+  (`packages/react/src/components/code-editor/CodeEditor.tsx:103-107`,
+  `rich-editor/useEditorInstance.ts:81`, `comments/CommentComposer.tsx:134-138`; pinned at
+  `CodeEditor.test.tsx:261`, `RichEditor.test.tsx:277` and `CommentComposer.test.tsx:804`).
+- **The two editors tell their own edit from an outside value differently, each as its Vue twin
+  does.** The code editor reports an outside value it applies, and a parent's changed answer to
+  an edit (a trim) does not re-seed the document (`useEditorView.ts:198-203` and `:252-264`,
+  pinned at `CodeEditor.test.tsx:287`, `:325`, `:351` and `:369`). The rich editor reports neither,
+  and a changed answer does re-seed the document, the Vue family's deliberate choice
+  (`useEditorInstance.ts:107-116`, pinned at `RichEditor.test.tsx:319` and `:339`). The code
+  editor's mark is what differs from Vue: the Vue flag is cleared on the next microtask, which a
+  React parent's answer can come after, so the React editor marks the edit and the commit that
+  carries the answer clears the mark.
+- **The rich editor's `ref` reaches `{ editor }`, a getter whose value is `@tiptap/core`'s
+  `Editor` or `null`** (`rich-editor/RichEditor.tsx:24-31` and `:183-191`). The Vue family exposes
+  a ref holding `@tiptap/vue-3`'s `Editor`, a subclass of the same class, or `undefined` before
+  the mount (`packages/vue/src/components/rich-editor/RichEditor.vue:119` and `:262`). The type is
+  importable only from `@tiptap/core`, a declared optional peer; the door re-exports it no more than
+  the Vue door does.
+- **The comments family keeps its own state where the Vue family is controlled only.** The
+  thread's filter (`comments/CommentThread.tsx:105-109`, pinned at `CommentThread.test.tsx:336`)
+  and the composer's draft and level (`CommentComposer.tsx:134-146`, pinned at
+  `CommentComposer.test.tsx:804` and `:298`) are held when the parent gives none, from
+  `defaultFilterLevel`, `defaultValue` and `defaultLevel`.
+- **`CommentMessage`'s body slot is the node prop `bodySlot`**, because `body` is already the HTML
+  prop (`comments/CommentMessage.tsx:56`, docblock at `:138-141`); `children` is the same place
+  and `bodySlot` wins over it (pinned at `CommentMessage.test.tsx:233` and `:372`).
+- **A thread render prop that returns nothing for a comment counts as not given.** `meta`, `body`
+  and `actions` are called with `{ comment, answer }` and handed on only when given
+  (`CommentThread.tsx:198-200`), and the message judges what it receives with `hasContent`
+  (`CommentMessage.tsx:174`), so such a comment keeps its rendered body or draws no actions row,
+  where the thread's docblock says a Vue scoped slot that renders nothing still draws an empty
+  row (`CommentThread.tsx:78-81`; read from the code, no case pins it, and not probed). **Repair:**
+  a case, and the same sentence in the README.
+- **The composer's re-entry latch is a ref, and it compares the body.** It closes when
+  `onSubmit` goes out and opens when the draft changes to a body other than the one sent or `busy`
+  falls (`CommentComposer.tsx:226-251`, pinned at `CommentComposer.test.tsx:97`, `:113`, `:125`
+  and `:140`). The comparison is React's alone: an effect still pending from a parent's late
+  write-back would otherwise open the latch for a second press (pinned at `:160`). The docblock's
+  claim that the Vue `watch` has no such window (`CommentComposer.tsx:223-224`) is not probed. As
+  in Vue (probed), the composer clears nothing and moves no focus after a send (pinned at `:740`).
+- **The chart draws the canvas `vue-chartjs` draws**, an image role with no name and an empty
+  fallback paragraph (probed; `chart/BarChart.tsx:128-134`, pinned at `BarChart.test.tsx:248`),
+  and **a role no theme declares throws from the render** (`BarChart.tsx:64-76`, pinned at
+  `BarChart.test.tsx:202`). In an application that is not the same failure: without an error
+  boundary React 19 unmounts the whole root, where a Vue production build logs the error and
+  carries on (read from the two runtimes, not probed). **Repair:** a README line advising an
+  error boundary around a chart, or none if a missing role should stay that loud.
+
+**Open items:**
+
+- **A withdrawn `value` is handled three ways by three editors of one package, and two of them
+  lose the text.** This is a defect, not a deliberate difference: the Vue twins require
+  `modelValue` and have no such case. What a parent that gives `value={undefined}` after a string
+  gets:
+  - `RichEditor` keeps the document as it is, stops re-seeding it and still reports edits
+    (`rich-editor/useEditorInstance.ts:111-114`, pinned at `RichEditor.test.tsx:462`).
+  - `CodeEditor` falls back to its own state, which stays at `defaultValue` or `''` while the
+    editor is controlled, because the setter writes its own state only while uncontrolled
+    (`lib/useControllableState.ts:38-39` and `:47-49`, `code-editor/CodeEditor.tsx:103-107`). The
+    commit re-seeds the document from that text and the update listener reports it through
+    `onValueChange` (`code-editor/useEditorView.ts:198-203` and `:252-264`). Read from the code;
+    no case pins it.
+  - `CommentComposer` falls back the same way to `defaultValue` or `''`
+    (`comments/CommentComposer.tsx:134-138`) and hands that to its `RichEditor` as `value`
+    (`:281-283`). The rich editor takes a value that moved and differs from the document as an
+    outside value and replaces the document with `emitUpdate: false`
+    (`useEditorInstance.ts:112-115`), so the draft is replaced and `onValueChange` hears nothing.
+    Read from the code; no case pins it.
+
+  **Repair:** one rule for all three, the owner's call; the rich editor's is the one that loses
+  nothing, and a case per component pins it.
+
+- **A `CodeEditor` outside value that lands in the same commit as an edit's answer is skipped.**
+  The commit that clears the edit's mark records whatever `value` it carries as applied and leaves
+  the document alone (`useEditorView.ts:258-260`), so a parent that batches its answer with a
+  different value of its own (a reset in the same handler) leaves the editor and the parent apart.
+  **Repair:** compare the value with the text the edit reported, and re-seed when they differ.
+- **Nothing advises stable arrays for a chart, and nothing enforces the copies.** A chart's data
+  is memoised on the arrays it is given, `labels` and `values` in `BarChart.tsx:80-94` and
+  `labels` and `datasets` in `StackedBarChart.tsx:109-123`, so a parent that writes fresh
+  literals on every render redraws the chart on every render, and no doc line says so; the
+  lifetime hook takes copies on trust, from its docblock only (`chart/useChartInstance.ts:16-18`).
+  **Repair:** a sentence in the README and the docs page; a copy inside the hook if a second
+  caller appears.
+- **The rich editor's page suite patches `Range` for good.** It gives `Range.prototype` the two
+  rectangle methods at module scope and never takes them off
+  (`apps/playground-react/src/views/RichEditorView.test.tsx:34-37`), where the comments page suite
+  installs the one it needs before its cases and removes it after (`CommentsView.test.tsx:33-42`).
+  Harmless
+  while each file runs in its own environment. **Repair:** the comments suite's form.
+- **The entry suite's barrel walk is narrower than a bundler.** It follows `import` and `export`
+  statements with a single-quoted specifier only (`packages/react/src/entry.test.ts:545-547`), so
+  a dynamic `import()` or a double-quoted specifier is not followed. The proof's module graph is
+  the authoritative check. **Repair:** follow both forms, or say in the case
+  that it is a first line only.
+- **The API data names two handle types no door exports.** `docs/api/code-editor.json:192` and
+  `docs/api/rich-editor.json:199` type the `ref` as `Ref<CodeEditorHandle>` and
+  `Ref<RichEditorHandle>`, names a reader cannot import. **Repair:** have `pnpm api` write the
+  handle's shape, or `ComponentProps<typeof X>['ref']`, for an unexported interface.
+- **Three waits sleep a fixed time.** The latch case above (`CommentComposer.test.tsx:160`), the
+  rich editor suite's `settle` (`RichEditor.test.tsx:58`, 15 ms, for the link dialog's focus
+  return) and the rich editor page's wait for the same return (`RichEditorView.test.tsx:107`,
+  50 ms) wait on a real timer rather than on a condition, which a loaded run can outlast.
+  **Repair:** poll for the condition, as the code editor suite's `flush` does
+  (`CodeEditor.test.tsx:65`).
 
 ## Recorded elsewhere
 

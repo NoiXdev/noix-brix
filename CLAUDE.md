@@ -790,19 +790,36 @@ installed, renders both cropper subpaths and asserts the bundle carries them. Th
 once listed here as planned — `rich-editor`, `code-editor`, `chart` — have all landed, and
 `comment-composer` with them.
 
-**The React package takes the same doors under the same names** (ADR 0014's amendment of
+**The React package takes the same doors under the same names** (ADR 0014's two amendments of
 2026-12-08), and which of its families are doors is read from `packages/react/package.json`'s
-`exports` map, never from a count written here. The first two are `ImageCropDialog` and
-`ImageUpload`, as `@noix-dev/brix-react/image-crop-dialog` and `@noix-dev/brix-react/image-upload`,
-with `cropperjs` (`^2.3.1`) declared in the same three places and at the same range as in the Vue
-package; `ImageUpload` again imports the dialog and no library of its own. **No module of
-`@noix-dev/brix-react` outside the crop dialog's directory imports `cropperjs`.** The proof holds
-it the same two ways: its React application, with `cropperjs`, renders both doors and asserts the
-bundle carries them, and a bare React application without it builds against the barrel, the
-install and the module graph proved separately (regression-checked by exporting `ImageCropDialog`
-from the React barrel on purpose: the bundle was byte for byte the clean one, and only the graph
-check failed). Every throwaway application names the root `packageManager`, and after each
-install that carries the tarball overrides the proof asserts that pnpm version and that core and
+`exports` map, never from a count written here. Today that map names `image-crop-dialog` and
+`image-upload` (`cropperjs`, `^2.3.1`), `chart` (`chart.js`, `^4.6.1`), `code-editor` (`codemirror`,
+`@codemirror/state`, `@codemirror/view`, `@codemirror/language` and `@lezer/highlight`),
+`rich-editor` (`@tiptap/core`, `@tiptap/starter-kit` and `@tiptap/extension-link`, each
+`^3.35.1`) and `comment-composer`, every library declared in the same three places as in the Vue
+package and, where the Vue package declares it too, at the same range. Two of them carry no library
+of their own and are doors for what they import: `ImageUpload` imports the crop dialog, and
+`CommentComposer` imports the rich editor. The React families drive their libraries with no
+wrapping package, so the React peers differ from the Vue ones in two names: nothing stands for
+`vue-chartjs`, and `@tiptap/core` is declared where the Vue package declares `@tiptap/vue-3`.
+**No module of `@noix-dev/brix-react` outside a door family's directory imports that family's
+library**: `chart.js` only under `components/chart/`, the CodeMirror and Lezer packages only under
+`components/code-editor/`, tiptap only under `components/rich-editor/`, `cropperjs` only under
+`components/image-crop-dialog/`, and of the comments directory only `CommentComposer.tsx` imports
+the rich editor. The proof holds it the same two ways: its React application, with all ten
+libraries, renders every door, and asserts a bundle witness for each family (written in exactly
+one shipped file) and for each library (written in no file of `packages/react/src`); a bare React
+application without any of them builds against the barrel, the install and the module graph
+proved separately (regression-checked by exporting `ImageCropDialog`, then `RichEditor`, then
+`CommentComposer` from the React barrel on purpose: the cropper's bundle was byte for byte the
+clean one and only the graph check failed; for the two that reach tiptap the graph check failed
+too, and the build failed without it, because Rollup refuses the named `Editor` import from the
+stand-in Vite puts in place of an absent optional peer; no such run was made for the chart or the
+code editor, which `docs/residuals.md` records). That React bundle's Vue line reads names only a
+Vue runtime writes (`__vue_app__`, `__v_isRef`, `__v_isReactive`, `__VUE_`), because the minifier
+gave two of the rich editor library's functions that bare word as their name (measured). Every
+throwaway application names the root `packageManager`, and after each install that carries the
+tarball overrides the proof asserts that pnpm version and that core and
 tokens came from the tarballs: measured, without the pin a newer pnpm on the same machine ignored
 the overrides and installed core from the registry.
 
@@ -1364,6 +1381,22 @@ code:
   cropper canvas's `display`, `width` and `height` in `style` after every construction, because a
   class with an arbitrary variant adds tokens `parity:check` fails and a rule in `styles.css`
   ships to every consumer.
+- **A library is driven by its family, never through a React wrapper package** (ADR 0014's
+  second amendment of 2026-12-08). The chart, code-editor and rich-editor families each hold their
+  library's lifetime in one private hook, which the door does not export:
+  `chart/useChartInstance.ts`, `code-editor/useEditorView.ts` and
+  `rich-editor/useEditorInstance.ts` (the crop dialog keeps its cropper inside the component). The
+  hook builds the
+  library's instance in an effect and destroys it in that effect's cleanup, so StrictMode leaves
+  exactly one alive; the code editor imports its library inside that effect, and the flag that
+  stops a cleaned-up run from building belongs to the run, never to the component. A prop the Vue
+  family reads once is read once per construction and its docblock says so (`extensions`). A
+  Vue `defineExpose` becomes a `ref` filled with `useImperativeHandle`, whose type is not
+  exported, because the Vue family exports no name for it: a caller types the ref as
+  `ComponentProps<typeof CodeEditor>['ref']`. A Vue `v-model` that is required becomes the fixed
+  translation all the same, so `value` is optional on both editors and the comment composer. The
+  three disagree on what a parent that stops giving it gets, and two of them lose the text: an
+  open defect in `docs/residuals.md`.
 - **A lowercase Vue module beside a component of the same name is renamed on the React side.**
   The Vue `dropdown/dropdown.ts` and `row-actions/rowActions.ts` sit beside `Dropdown.vue` and
   `RowActions.vue`, which the extension keeps apart. Beside `Dropdown.tsx` they would not be: on a
