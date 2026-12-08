@@ -141,6 +141,41 @@ fail() {
 
 step() { echo "==> $*"; }
 
+# Every throwaway application names the repository's own package manager, read from the root
+# manifest at run time. Without it a directory outside the repository runs whatever pnpm the
+# machine has, and a newer major no longer reads `pnpm.overrides` from package.json: the pins
+# below would be ignored and core and tokens could arrive from the registry rather than from the
+# tarballs, which would make the whole proof about someone else's packages.
+PACKAGE_MANAGER="$(node -p "require('$REPO/package.json').packageManager")"
+case "$PACKAGE_MANAGER" in
+pnpm@*) ;;
+*) fail "the root package.json names no pnpm packageManager (read: '$PACKAGE_MANAGER')" ;;
+esac
+
+# Asserts, after an install, that the application runs the pinned pnpm and that every copy of
+# core and tokens in its store came from a tarball (`file:`), never from the registry. Called for
+# each application whose manifest carries the overrides.
+assert_tarball_pins() {
+    local dir="$1" used entry found
+    used="$(cd "$dir" && pnpm --version)"
+    [ "pnpm@$used" = "$PACKAGE_MANAGER" ] ||
+        fail "$(basename "$dir") ran pnpm $used, not the repository's $PACKAGE_MANAGER"
+    for pkg in brix-core brix-tokens; do
+        found=0
+        for entry in "$dir"/node_modules/.pnpm/@noix-dev+"$pkg"@*; do
+            [ -e "$entry" ] || continue
+            found=1
+            case "$(basename "$entry")" in
+            "@noix-dev+$pkg@file+"*) ;;
+            *) fail "$(basename "$dir") installed $(basename "$entry"), not the tarball: pnpm.overrides was not applied" ;;
+            esac
+        done
+        [ "$found" = 1 ] || fail "$(basename "$dir") has no @noix-dev/$pkg in its store"
+    done
+    echo "$(basename "$dir"): pnpm $used; core and tokens from the tarballs:"
+    (cd "$dir/node_modules/.pnpm" && ls -d @noix-dev+brix-core@* @noix-dev+brix-tokens@* | sed 's/^/  /')
+}
+
 TARBALLS="$WORK/tarballs"
 APP="$WORK/app"
 mkdir -p "$TARBALLS" "$APP/src"
@@ -201,6 +236,7 @@ cat >"$APP/package.json" <<JSON
   "name": "brix-proof-app",
   "version": "0.0.0",
   "private": true,
+  "packageManager": "$PACKAGE_MANAGER",
   "type": "module",
   "scripts": { "build": "vite build" },
   "dependencies": {
@@ -422,6 +458,7 @@ JS
 step "installing"
 (cd "$APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
     fail "install failed"
+assert_tarball_pins "$APP"
 
 # 4. Build. An unresolvable subpath fails here, naming the subpath.
 step "building"
@@ -585,6 +622,7 @@ cat >"$TOKENS_APP/package.json" <<JSON
   "name": "brix-tokens-only-proof",
   "version": "0.0.0",
   "private": true,
+  "packageManager": "$PACKAGE_MANAGER",
   "type": "module",
   "scripts": { "build": "vite build" },
   "dependencies": {
@@ -721,6 +759,7 @@ JS
 
 (cd "$BARE_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
     fail "the bare install failed"
+assert_tarball_pins "$BARE_APP"
 
 # Why the assertion is on the module GRAPH and nowhere else, measured by exporting DatePicker from
 # the barrel on purpose: the build still resolved and compiled the calendar (820 modules) and the
@@ -864,6 +903,7 @@ cat >"$REACT_APP/package.json" <<JSON
   "name": "brix-proof-react-app",
   "version": "0.0.0",
   "private": true,
+  "packageManager": "$PACKAGE_MANAGER",
   "type": "module",
   "scripts": { "build": "vite build" },
   "dependencies": {
@@ -1046,6 +1086,7 @@ JS
 
 (cd "$REACT_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
     fail "the react install failed"
+assert_tarball_pins "$REACT_APP"
 
 # `radix-ui`, the headless primitive library (ADR 0023), arrives through the React package's own
 # `dependencies` and through nothing else: this application's manifest does not name it, so
@@ -1257,6 +1298,7 @@ cat >"$CORE_APP/package.json" <<JSON
   "name": "brix-proof-core-only-app",
   "version": "0.0.0",
   "private": true,
+  "packageManager": "$PACKAGE_MANAGER",
   "type": "module",
   "scripts": { "build": "vite build" },
   "dependencies": {
@@ -1333,6 +1375,7 @@ JS
 
 (cd "$BARE_REACT_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
     fail "the bare react install failed"
+assert_tarball_pins "$BARE_REACT_APP"
 
 # THE INSTALL HALF: an optional peer is installed by nobody, so `cropperjs` is absent here in fact,
 # anywhere in the store, and so is every `@cropper/*` package it would bring.
