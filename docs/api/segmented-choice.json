@@ -80,7 +80,7 @@
       }
     ],
     "types": ["SegmentedOption"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { SegmentedChoice } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst size = ref('28');\nconst sizes = [\n    { value: '26', label: '26 inch' },\n    { value: '28', label: '28 inch' },\n    { value: '29', label: '29 inch' },\n];\n</script>\n\n<template>\n    <SegmentedChoice v-model=\"size\" :options=\"sizes\" group-label=\"Wheel size\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -165,6 +165,6 @@
       }
     ],
     "types": ["SegmentedOption"],
-    "example": null
+    "example": "import { SegmentedChoice } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst sizes = [\n    { value: '26', label: '26 inch' },\n    { value: '28', label: '28 inch' },\n    { value: '29', label: '29 inch' },\n];\n\nexport function Example() {\n    const [size, setSize] = useState('28');\n\n    return (\n        <SegmentedChoice\n            value={size}\n            onValueChange={setSize}\n            options={sizes}\n            groupLabel=\"Wheel size\"\n        />\n    );\n}\n"
   }
 }
