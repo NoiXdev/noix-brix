@@ -86,7 +86,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { UserMenu } from '@noix-dev/brix-vue';\n\nconst items = [\n    { id: 'jobs', label: 'My repair jobs' },\n    { id: 'settings', label: 'Settings' },\n];\n</script>\n\n<template>\n    <UserMenu name=\"Mara Quist\" :items=\"items\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -171,6 +171,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import { UserMenu } from '@noix-dev/brix-react';\n\nconst items = [\n    { id: 'jobs', label: 'My repair jobs' },\n    { id: 'settings', label: 'Settings' },\n];\n\nexport function Example() {\n    return <UserMenu name=\"Mara Quist\" items={items} />;\n}\n"
   }
 }
