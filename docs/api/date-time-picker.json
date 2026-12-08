@@ -53,7 +53,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { DateTimePicker } from '@noix-dev/brix-vue/date-time-picker';\nimport { ref } from 'vue';\n\nconst pickup = ref<string | null>('2026-12-10T14:30:00Z');\n</script>\n\n<template>\n    <DateTimePicker v-model=\"pickup\" aria-label=\"Bike pickup date and time\" />\n</template>\n"
   },
   "react": null
 }
