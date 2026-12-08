@@ -75,7 +75,7 @@
       }
     ],
     "types": ["FormFieldLabelVariant"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { FormField, Input } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <FormField v-slot=\"{ id, describedBy }\" label=\"Customer name\">\n        <Input :id=\"id\" :aria-describedby=\"describedBy\" />\n    </FormField>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -151,6 +151,6 @@
       }
     ],
     "types": ["FormFieldLabelVariant"],
-    "example": null
+    "example": "import { FormField, Input } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <FormField label=\"Customer name\">\n            {({ id, describedBy }) => <Input id={id} aria-describedby={describedBy} />}\n        </FormField>\n    );\n}\n"
   }
 }
