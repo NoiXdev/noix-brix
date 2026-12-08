@@ -42,6 +42,8 @@ import DateRangePicker from './components/date-range-picker/DateRangePicker.vue'
 import DateTimePicker from './components/date-time-picker/DateTimePicker.vue';
 import FileUpload from './components/file-upload/FileUpload.vue';
 import Input from './components/input/Input.vue';
+import Textarea from './components/textarea/Textarea.vue';
+import LimitedTextarea from './components/textarea/LimitedTextarea.vue';
 import AddressField from './components/address-field/AddressField.vue';
 import Pagination from './components/pagination/Pagination.vue';
 import CommentComposer from './components/comments/CommentComposer.vue';
@@ -470,6 +472,70 @@ const ROWS: Row[] = [
         applied: () => seen.emitted.includes('model'),
         veto: 'none',
     },
+    {
+        family: 'textarea',
+        part: 'the textarea',
+        mount: () =>
+            h(Textarea, { modelValue: '', 'onUpdate:modelValue': note('model'), ...on('input') }),
+        target: typedInto('textarea', 'Chain'),
+        event: 'input',
+        effect: fieldWritten(Textarea),
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'textarea',
+        part: 'the textarea',
+        mount: () =>
+            h(Textarea, {
+                modelValue: '',
+                'onUpdate:modelValue': note('model'),
+                onInput: note('input'),
+                ...on('change'),
+            }),
+        prepare: compose('textarea'),
+        target: typedInto('textarea', 'é'),
+        event: 'change',
+        // The own handler ends the composition by dispatching the input event the browser held back.
+        effect: () => seen.emitted.includes('input'),
+        applied: () => seen.emitted.includes('model'),
+        veto: 'none',
+    },
+    {
+        family: 'textarea',
+        part: 'the limited textarea',
+        mount: () =>
+            h(LimitedTextarea, {
+                modelValue: '',
+                limit: 100,
+                'onUpdate:modelValue': note('model'),
+                ...on('input'),
+            }),
+        target: typedInto('textarea', 'Chain'),
+        event: 'input',
+        effect: fieldWritten(Textarea),
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'textarea',
+        part: 'the limited textarea',
+        mount: () =>
+            h(LimitedTextarea, {
+                modelValue: '',
+                limit: 100,
+                'onUpdate:modelValue': note('model'),
+                onInput: note('input'),
+                ...on('change'),
+            }),
+        prepare: compose('textarea'),
+        target: typedInto('textarea', 'é'),
+        event: 'change',
+        // The own handler ends the composition by dispatching the input event the browser held back.
+        effect: () => seen.emitted.includes('input'),
+        applied: () => seen.emitted.includes('model'),
+        veto: 'none',
+    },
 ];
 
 type AncestorRow = {
@@ -729,7 +795,6 @@ const TO_CHANGE: string[] = [
     'result-window',
     'row-actions',
     'select',
-    'textarea',
     'user-menu',
 ];
 
@@ -929,6 +994,10 @@ describe('the families', () => {
             'file-upload: the dropzone, keydown',
             'input: the input, input',
             'input: the input, change',
+            'textarea: the textarea, input',
+            'textarea: the textarea, change',
+            'textarea: the limited textarea, input',
+            'textarea: the limited textarea, change',
         ]);
     });
 
@@ -1004,7 +1073,6 @@ describe('the families', () => {
             'result-window',
             'row-actions',
             'select',
-            'textarea',
             'user-menu',
         ]);
     });

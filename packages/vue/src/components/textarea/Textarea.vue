@@ -1,9 +1,13 @@
 <script setup lang="ts">
-import type { HTMLAttributes } from 'vue';
+import { useAttrs, type HTMLAttributes } from 'vue';
 import { useVModel } from '@vueuse/core';
 import { cn } from '../../lib/cn';
+import { useTextFieldModel } from '../../lib/textFieldModel';
 
 /** A multi-line text field that grows with its content. */
+
+// The attributes are bound by hand: the field's own listeners go behind a consumer's, not beside.
+defineOptions({ inheritAttrs: false });
 
 const props = defineProps<{
     class?: HTMLAttributes['class'];
@@ -22,6 +26,8 @@ const modelValue = useVModel(props, 'modelValue', emits, {
     passive: true,
     defaultValue: props.defaultValue,
 });
+const attrs = useAttrs();
+const { bound, vFieldValue } = useTextFieldModel(modelValue, attrs);
 </script>
 
 <template>
@@ -35,7 +41,7 @@ const modelValue = useVModel(props, 'modelValue', emits, {
          axes set. The hook is here so a later rule — padding, or the font size the compact
          and dense axes give the fields beside it — has something to address. -->
     <textarea
-        v-model="modelValue"
+        v-field-value="modelValue"
         data-slot="textarea"
         :class="
             cn(
@@ -43,5 +49,6 @@ const modelValue = useVModel(props, 'modelValue', emits, {
                 props.class,
             )
         "
+        v-bind="bound()"
     />
 </template>

@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { nextTick } from 'vue';
 import LimitedTextarea from './LimitedTextarea.vue';
 
 const counterOf = (wrapper: ReturnType<typeof mount>) =>
@@ -25,6 +26,29 @@ describe('LimitedTextarea', () => {
         const wrapper = mount(LimitedTextarea, { props: { modelValue: '', limit: 10 } });
         await wrapper.get('textarea').setValue('True the wheel');
         expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['True the wheel']);
+    });
+
+    it('makes no update during a composition, and one when it ends', async () => {
+        const wrapper = mount(LimitedTextarea, { props: { modelValue: '', limit: 10 } });
+        const el = wrapper.get('textarea').element as HTMLTextAreaElement;
+        el.dispatchEvent(new Event('compositionstart', { bubbles: true }));
+        el.value = 'é';
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        await nextTick();
+        await nextTick();
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+        el.dispatchEvent(new Event('compositionend', { bubbles: true }));
+        await nextTick();
+        await nextTick();
+        expect(wrapper.emitted('update:modelValue')).toEqual([['é']]);
+    });
+
+    it('trims on v-model.trim, as the emit does for any component', async () => {
+        const wrapper = mount(LimitedTextarea, {
+            props: { modelValue: '', limit: 10, modelModifiers: { trim: true } },
+        });
+        await wrapper.get('textarea').setValue('  Hub  ');
+        expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['Hub']);
     });
 
     it('a long value stays whole', () => {
