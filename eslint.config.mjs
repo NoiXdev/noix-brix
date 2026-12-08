@@ -99,7 +99,10 @@ export default tseslint.config(
         // export contract is fixed. The rule guards against collisions with HTML
         // elements in an application's own components, which is a different question
         // from what a design system is allowed to call its primitives.
-        files: ['packages/vue/src/components/**/*.vue'],
+        //
+        // The usage examples are named after the family they show, `button.vue`, for the
+        // same reason: the file name is the family's directory name and nothing else.
+        files: ['packages/vue/src/components/**/*.vue', 'packages/vue/examples/**/*.vue'],
         rules: { 'vue/multi-word-component-names': 'off' },
     },
     {

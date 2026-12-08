@@ -10,5 +10,9 @@ import { defineConfig } from 'vitest/config';
 // relative, and `src/portability.test.ts` holds them to it.
 export default defineConfig({
     plugins: [vue()],
-    test: { environment: 'jsdom', globals: false, include: ['src/**/*.test.ts'] },
+    test: {
+        environment: 'jsdom',
+        globals: false,
+        include: ['src/**/*.test.ts', 'examples/**/*.test.ts'],
+    },
 });
