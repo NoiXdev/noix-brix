@@ -880,4 +880,42 @@ describe('AppearancePicker', () => {
             remove.mockRestore();
         });
     });
+
+    describe("a consumer's attributes and handlers", () => {
+        it("runs a consumer's keydown handler before the popover closes on Escape", async () => {
+            const log: string[] = [];
+            const picker = mountPicker(
+                { layout: 'popover' },
+                {
+                    attachTo: document.body,
+                    attrs: {
+                        onKeydown: (event: KeyboardEvent) =>
+                            log.push(
+                                `${event.key}:${picker.find('[data-testid="appearance-panel"]').exists()}`,
+                            ),
+                    },
+                },
+            );
+            await picker.find('[data-testid="appearance-trigger"]').trigger('click');
+
+            await picker.get('[data-layout="popover"]').trigger('keydown', { key: 'Escape' });
+
+            // The panel was still open when the consumer's handler ran, and is shut after it.
+            expect(log).toEqual(['Escape:true']);
+            expect(picker.find('[data-testid="appearance-panel"]').exists()).toBe(false);
+        });
+
+        it('lets a consumer id and listener reach the root of either layout', async () => {
+            for (const layout of ['popover', 'rows']) {
+                const clicks: string[] = [];
+                const picker = mountPicker(
+                    { layout },
+                    { attrs: { id: `picker-${layout}`, onClick: () => clicks.push(layout) } },
+                );
+                expect(picker.attributes('id')).toBe(`picker-${layout}`);
+                await picker.trigger('click');
+                expect(clicks).toEqual([layout]);
+            }
+        });
+    });
 });

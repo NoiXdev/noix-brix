@@ -14,10 +14,24 @@ import {
     subscribeAppearance,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
-import { computed, onBeforeUnmount, onMounted, onUnmounted, ref, watch } from 'vue';
+import {
+    computed,
+    onBeforeUnmount,
+    onMounted,
+    onUnmounted,
+    ref,
+    useAttrs,
+    watch,
+    withKeys,
+} from 'vue';
 import { cn } from '../../lib/cn';
+import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { Button } from '../button';
 import AppearanceSegment from './AppearanceSegment.vue';
+
+// The attributes are bound by hand on either layout: the popover's own Escape handler goes behind
+// a consumer's, and the rows layout has none.
+defineOptions({ inheritAttrs: false });
 
 /**
  * Lets a person change the four things the appearance of an application is made of: the
@@ -332,6 +346,9 @@ function onEscape(event: KeyboardEvent): void {
     close();
 }
 
+const attrs = useAttrs();
+const ownKeydown = withKeys(onEscape, ['escape']) as Listener;
+
 function onPointerDown(event: Event): void {
     if (event.target instanceof Node && wrap.value?.contains(event.target)) return;
     // Focus still inside the panel means the press landed on something that does not
@@ -380,6 +397,7 @@ onUnmounted(() => {
                 props.class,
             )
         "
+        v-bind="attrs"
     >
         <!-- The settings-page shape: one card, one row per setting, hairlines between. -->
         <div
@@ -401,7 +419,7 @@ onUnmounted(() => {
         data-slot="appearance-picker"
         data-layout="popover"
         :class="cn('relative inline-block', props.class)"
-        @keydown.escape="onEscape"
+        v-bind="consumerFirst(attrs, { onKeydown: ownKeydown })"
     >
         <!-- The application-chrome shape: one trigger, one panel below it.
 

@@ -25,6 +25,7 @@ import Label from './components/label/Label.vue';
 import Rating from './components/rating/Rating.vue';
 import DataTable from './components/data-table/DataTable.vue';
 import RowActions from './components/row-actions/RowActions.vue';
+import AppearancePicker from './components/appearance-picker/AppearancePicker.vue';
 import Select from './components/select/Select.vue';
 import SelectContent from './components/select/SelectContent.vue';
 import SelectItem from './components/select/SelectItem.vue';
@@ -618,6 +619,25 @@ const ROWS: Row[] = [
         applied: () => document.querySelector('[data-slot="menu-content"]') !== null,
         veto: 'none',
     },
+    {
+        family: 'appearance-picker',
+        part: 'the popover layout',
+        mount: () =>
+            h(AppearancePicker, {
+                layout: 'popover',
+                themes: ['kingfisher'],
+                storagePrefix: 'handler-order',
+                ...on('keydown'),
+            }),
+        // An open panel is what an Escape closes, and closing hands the focus back to the trigger.
+        prepare: (root) => void ($(root, 'button') as HTMLElement).click(),
+        target: (root) => $(root, '[data-layout="popover"]'),
+        event: 'keydown',
+        init: { key: 'Escape' },
+        effect: () => document.activeElement?.getAttribute('data-testid') === 'appearance-trigger',
+        applied: (root) => root.querySelector('[data-testid="appearance-panel"]') === null,
+        veto: 'none',
+    },
 ];
 
 type AncestorRow = {
@@ -866,7 +886,6 @@ const NO_OWN_HANDLER: Record<string, string> = {
  * families from here as it adds their rows above. Empty when the work is done.
  */
 const TO_CHANGE: string[] = [
-    'appearance-picker',
     'autofill',
     'colour-picker',
     'confirm-dialog',
@@ -1109,6 +1128,7 @@ describe('the families', () => {
             'rating: the slider, keydown',
             'data-table: the root, keydown',
             'row-actions: the root, contextmenu',
+            'appearance-picker: the popover layout, keydown',
         ]);
     });
 
@@ -1166,7 +1186,6 @@ describe('the families', () => {
 
     it('the temporary list of families still to convert is exactly this', () => {
         expect(TO_CHANGE).toEqual([
-            'appearance-picker',
             'autofill',
             'colour-picker',
             'confirm-dialog',
