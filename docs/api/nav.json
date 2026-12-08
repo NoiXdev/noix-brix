@@ -239,7 +239,7 @@
       }
     ],
     "types": ["NavNode"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { NavSidebar, type NavNode } from '@noix-dev/brix-vue';\n\nconst items: NavNode[] = [\n    { label: 'Repair jobs', to: '/jobs' },\n    { label: 'Parts', to: '/parts' },\n];\n</script>\n\n<template>\n    <NavSidebar aria-label=\"Workshop\" :items=\"items\" current=\"/jobs\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -516,6 +516,6 @@
       }
     ],
     "types": ["NavNode"],
-    "example": null
+    "example": "import { NavSidebar, type NavNode } from '@noix-dev/brix-react';\n\nconst items: NavNode[] = [\n    { label: 'Repair jobs', to: '/jobs' },\n    { label: 'Parts', to: '/parts' },\n];\n\nexport function Example() {\n    return (\n        <NavSidebar\n            aria-label=\"Workshop\"\n            items={items}\n            current=\"/jobs\"\n            onNavigate={(to, event) => {\n                event.preventDefault();\n                window.history.pushState(null, '', to);\n            }}\n        />\n    );\n}\n"
   }
 }
