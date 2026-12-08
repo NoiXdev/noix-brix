@@ -17,7 +17,7 @@
  * dispatched in the render's own tick.
  */
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, type Component, type VNode } from 'vue';
 import Checkbox from './components/checkbox/Checkbox.vue';
 import Switch from './components/switch/Switch.vue';
@@ -161,8 +161,12 @@ function fire(
 const mounted: VueWrapper[] = [];
 /** The wrapper of the row being measured, for an effect that reads a part's own state. */
 let current: VueWrapper | undefined;
-vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => void (inputClicks += 1));
+const clickSpy = vi
+    .spyOn(HTMLInputElement.prototype, 'click')
+    .mockImplementation(() => void (inputClicks += 1));
+afterAll(() => clickSpy.mockRestore());
 afterEach(() => {
+    toast.clear();
     mounted.splice(0).forEach((w) => w.unmount());
     document.body.innerHTML = '';
 });
@@ -768,7 +772,7 @@ const NO_OWN_HANDLER: Record<string, string> = {
     'record-avatar':
         'A div with an image or initials: no listener on the element a consumer reaches.',
     session:
-        'The idle timer is a bare div. The dialogs render a fragment, so a consumer listener lands nowhere (Vue warns) and there is no order to keep.',
+        'The idle timer is a bare div. The dialogs are two Dialog parts in a fragment root, so a consumer listener lands on no element (Vue warns): there is no same-element order to keep.',
     table: "The table's parts are bare table elements: no listener of their own.",
 };
 
@@ -813,6 +817,9 @@ describe("where a consumer's handler already runs first", () => {
 
             if (row.veto === undefined) return;
             expect(row.applied).toBeDefined();
+            // The own action takes place without a veto, so a vetoed run that shows it did not is
+            // not a selector that never sees it.
+            expect(plain.applied).toBe(true);
             const vetoed = await run(row, true);
             expect(vetoed.calls).toBe(1);
             expect(vetoed.atConsumer).toBe(false);
@@ -838,6 +845,11 @@ describe("where the consumer's listener lands on an ancestor of the part that ac
             probe.calls = 0;
             probe.effect = undefined;
             probe.prevent = false;
+            // The consumer's element holds no other listener for the event: the only listener
+            // the part's own code put there, if any, would be counted beside the consumer's.
+            const placed = (await landing(row.mount)).filter((found) => found.event === row.event);
+            expect(placed.length).toBeGreaterThan(0);
+            expect(placed.filter((found) => !found.alone)).toEqual([]);
             const wrapper = mount(defineComponent({ render: () => row.mount() }), {
                 attachTo: document.body,
             });
@@ -846,12 +858,15 @@ describe("where the consumer's listener lands on an ancestor of the part that ac
             // The editors build their surface after the mount, so the part that acts is waited for
             // on a real timer (a frame poll never fires in a hidden pane).
             for (let waited = 0; waited < 5000 && !actingExists(row); waited += 25) await wait(25);
+            // Vue drops an event dispatched in the render's own tick, so the part that acts is
+            // given a moment even when it was there at once.
+            await wait();
             const host = hostOf(document.body, row.event)!;
             const acting = row.acting(document.body);
             expect(host).toBeDefined();
-            // The consumer's element holds no other listener for the event, and the part that acts
-            // is a descendant of it, so the platform's own order applies: the part first, then the
-            // consumer. Nothing the consumer does can veto what the part already did.
+            // The part that acts is a descendant of the consumer's element, so the platform's own
+            // order applies: the part first, then the consumer. Nothing the consumer does can veto
+            // what the part already did.
             expect(host).not.toBe(acting);
             expect(host.contains(acting)).toBe(true);
             fire(acting, row.event, row.init);
@@ -917,6 +932,12 @@ describe('where a part has no own handler', () => {
     }
 
     it('session: the dialogs render a fragment, so a listener lands on no element', async () => {
+        // The control: the same probe finds a listener on a part known to take one, so an empty
+        // answer below is the part's, not a probe that has stopped seeing Vue's listener field.
+        const control = await landing(() =>
+            h(IdleTimer, { remainingMs: 1000, ...onAll(NO_OWN_EVENTS) }),
+        );
+        expect(control.length).toBeGreaterThan(0);
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
         const found = await landing(() =>
             h(SessionDialogs, {
@@ -964,7 +985,11 @@ describe('the families', () => {
     });
 
     it('names no family that has no directory', () => {
-        const families = new Set(readdirSync(join(here, 'components')));
+        const families = new Set(
+            readdirSync(join(here, 'components')).filter((name) =>
+                statSync(join(here, 'components', name)).isDirectory(),
+            ),
+        );
         const named = [
             ...ROWS.map((row) => row.family),
             ...Object.keys(ANCESTOR),
