@@ -149,7 +149,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { Button, ConfirmDialog } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst open = ref(false);\n</script>\n\n<template>\n    <Button @click=\"open = true\">Cancel job</Button>\n    <ConfirmDialog v-model:open=\"open\" title=\"Cancel repair job 1042?\" @confirm=\"open = false\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -369,6 +369,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import { Button, ConfirmDialog } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [open, setOpen] = useState(false);\n    return (\n        <>\n            <Button onClick={() => setOpen(true)}>Cancel job</Button>\n            <ConfirmDialog\n                open={open}\n                onOpenChange={setOpen}\n                title=\"Cancel repair job 1042?\"\n                onConfirm={() => setOpen(false)}\n            />\n        </>\n    );\n}\n"
   }
 }
