@@ -23,6 +23,7 @@ import Checkbox from './components/checkbox/Checkbox.vue';
 import Switch from './components/switch/Switch.vue';
 import Label from './components/label/Label.vue';
 import Rating from './components/rating/Rating.vue';
+import DataTable from './components/data-table/DataTable.vue';
 import Select from './components/select/Select.vue';
 import SelectContent from './components/select/SelectContent.vue';
 import SelectItem from './components/select/SelectItem.vue';
@@ -577,6 +578,31 @@ const ROWS: Row[] = [
         applied: emittedAny,
         veto: 'none',
     },
+    {
+        family: 'data-table',
+        part: 'the root',
+        mount: () =>
+            h(
+                DataTable as Component,
+                {
+                    columns: [{ key: 'name', label: 'Name' }],
+                    rows: [{ id: 1, name: 'Ada' }],
+                    rowKey: (row: { id: number }) => row.id,
+                    visibleKeys: ['name'],
+                    sort: null,
+                    expandedKeys: [1],
+                    'onUpdate:expandedKeys': note('collapsed'),
+                    ...on('keydown'),
+                },
+                { 'cell:name': () => 'Ada', expanded: () => h('p', 'More') },
+            ),
+        target: (root) => $(root, '[data-testid="data-table"]'),
+        event: 'keydown',
+        init: { key: 'Escape' },
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'none',
+    },
 ];
 
 type AncestorRow = {
@@ -829,7 +855,6 @@ const TO_CHANGE: string[] = [
     'autofill',
     'colour-picker',
     'confirm-dialog',
-    'data-table',
     'dialog',
     'dropdown',
     'filter-check-menu',
@@ -1068,6 +1093,7 @@ describe('the families', () => {
             'textarea: the limited textarea, change',
             'label: the label, mousedown',
             'rating: the slider, keydown',
+            'data-table: the root, keydown',
         ]);
     });
 
@@ -1129,7 +1155,6 @@ describe('the families', () => {
             'autofill',
             'colour-picker',
             'confirm-dialog',
-            'data-table',
             'dialog',
             'dropdown',
             'filter-check-menu',

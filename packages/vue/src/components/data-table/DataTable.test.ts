@@ -997,6 +997,48 @@ describe('DataTable', () => {
             ).toEqual([]);
         });
 
+        it("runs a consumer's keydown handler before the table collapses its rows", async () => {
+            const log: string[] = [];
+            const wrapper = mount(DataTable, {
+                attachTo: document.body,
+                props: {
+                    columns,
+                    rows,
+                    rowKey: (row: unknown) => (row as Row).id,
+                    visibleKeys: ['name'],
+                    sort: null,
+                    expandedKeys: [1],
+                    'onUpdate:expandedKeys': () => log.push('collapse'),
+                } as never,
+                attrs: { onKeydown: (event: KeyboardEvent) => log.push(`consumer:${event.key}`) },
+                slots: { ...cellSlots, expanded: () => h('p', 'More') } as never,
+            });
+            mounted.push(wrapper);
+
+            await wrapper.get('[data-testid="data-table"]').trigger('keydown', { key: 'Escape' });
+            await wrapper.get('[data-testid="data-table"]').trigger('keydown', { key: 'a' });
+
+            expect(log).toEqual(['consumer:Escape', 'collapse', 'consumer:a']);
+        });
+
+        it('puts a consumer class and id on the root beside its own class', () => {
+            const wrapper = mount(DataTable, {
+                props: {
+                    columns,
+                    rows,
+                    rowKey: (row: unknown) => (row as Row).id,
+                    visibleKeys: ['name'],
+                    sort: null,
+                } as never,
+                attrs: { id: 'jobs', class: 'extra' },
+                slots: cellSlots as never,
+            });
+            mounted.push(wrapper);
+
+            expect(wrapper.attributes('id')).toBe('jobs');
+            expect(wrapper.classes()).toEqual(expect.arrayContaining(['flex', 'extra']));
+        });
+
         it('says nothing on Escape when nothing is expanded', async () => {
             const wrapper = mountTable({ withExpanded: true, expandedKeys: [] });
 

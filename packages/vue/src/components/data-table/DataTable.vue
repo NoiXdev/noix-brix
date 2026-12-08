@@ -1,7 +1,8 @@
 <script setup lang="ts" generic="T">
 import { useUiLabels } from '../../labels';
-import { computed, type FunctionalComponent, h, useId } from 'vue';
+import { computed, type FunctionalComponent, h, useAttrs, useId, withKeys } from 'vue';
 import { cn } from '../../lib/cn';
+import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { Checkbox } from '../checkbox';
 import {
     Table,
@@ -35,6 +36,9 @@ import {
 import SortableHead from './SortableHead.vue';
 import TableLoadingRow from './TableLoadingRow.vue';
 import TableProgressRow from './TableProgressRow.vue';
+
+// The attributes are bound by hand: the table's own Escape handler goes behind a consumer's.
+defineOptions({ inheritAttrs: false });
 
 /**
  * A table that sorts, hides and shows columns, activates rows, picks rows, opens a panel under
@@ -290,6 +294,8 @@ function onGroupClick(event: MouseEvent, key: string | number): void {
     toggleGroup(key);
 }
 
+const attrs = useAttrs();
+
 // Escape closes what is open, from anywhere in the table — including from inside a panel,
 // which is where focus usually is by then. Silent when nothing is open, so the key stays
 // available to whatever encloses the table — and, on the path where it is NOT silent, it stops
@@ -302,6 +308,8 @@ function onEscape(event: KeyboardEvent): void {
     emit('update:expandedKeys', []);
     event.stopPropagation();
 }
+
+const ownKeydown = withKeys(onEscape, ['escape']) as Listener;
 
 // Visibility is presentational only: hidden columns are simply not rendered.
 const visibleColumns = computed(() => {
@@ -407,7 +415,7 @@ const BoundColumnMenu: FunctionalComponent = () =>
     <div
         data-testid="data-table"
         :class="cn('flex flex-col', flush ? 'gap-0' : 'gap-3')"
-        @keydown.escape="onEscape"
+        v-bind="consumerFirst(attrs, { onKeydown: ownKeydown })"
     >
         <div
             data-testid="data-table-toolbar"
