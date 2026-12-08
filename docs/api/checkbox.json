@@ -73,7 +73,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { Checkbox, Label } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst testRide = ref(false);\n</script>\n\n<template>\n    <Checkbox id=\"test-ride\" v-model=\"testRide\" />\n    <Label for=\"test-ride\">Test ride after repair</Label>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -140,6 +140,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import { Checkbox, Label } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [testRide, setTestRide] = useState<boolean | 'indeterminate'>(false);\n\n    return (\n        <>\n            <Checkbox id=\"test-ride\" value={testRide} onValueChange={setTestRide} />\n            <Label htmlFor=\"test-ride\">Test ride after repair</Label>\n        </>\n    );\n}\n"
   }
 }
