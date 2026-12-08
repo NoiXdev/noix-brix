@@ -76,8 +76,10 @@ export default tseslint.config(
     },
     {
         // The source trees of the workspaces, which is the scope the source application
-        // gives this same exemption (one `src/**/*.vue` block per package and app).
-        files: ['packages/*/src/**/*.vue', 'apps/*/src/**/*.vue'],
+        // gives this same exemption (one `src/**/*.vue` block per package and app). The
+        // usage examples are type-checked by vue-tsc too (packages/vue/tsconfig.json
+        // includes them), so they take the same exemption.
+        files: ['packages/*/src/**/*.vue', 'packages/vue/examples/**/*.vue', 'apps/*/src/**/*.vue'],
         rules: {
             // typescript-eslint's recommended set turns `no-undef` off for `.ts` files,
             // because the compiler resolves every identifier for real while the rule only

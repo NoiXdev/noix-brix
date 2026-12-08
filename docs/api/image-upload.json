@@ -179,7 +179,7 @@
       }
     ],
     "types": ["ImageUploadLabels"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { ImageUpload } from '@noix-dev/brix-vue/image-upload';\nimport { ref } from 'vue';\n\nconst preview = ref<string | null>(null);\nconst original = ref<string | null>(null);\n\nfunction keep(cropped: File, source?: File) {\n    preview.value = URL.createObjectURL(cropped);\n    if (source) original.value = URL.createObjectURL(source);\n}\n\nfunction clear() {\n    preview.value = original.value = null;\n}\n\nconst convertPdf = () => Promise.reject(new Error('Scan the page as an image instead'));\n</script>\n\n<template>\n    <ImageUpload\n        :has-file=\"preview !== null\"\n        :preview-url=\"preview\"\n        :recrop-url=\"original\"\n        :convert-pdf=\"convertPdf\"\n        @select=\"keep($event.cropped, $event.original)\"\n        @recrop=\"keep($event.cropped)\"\n        @remove=\"clear\"\n    />\n</template>\n"
   },
   "react": null
 }
