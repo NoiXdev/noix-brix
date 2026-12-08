@@ -98,6 +98,18 @@ either, install it yourself (`pnpm add cropperjs`). Nothing in the root barrel i
 paths or the library, so an application that never imports them installs and builds without
 it.
 
+The two bar charts are behind a path of their own as well, because they draw with a third-party
+charting library:
+
+```tsx
+import { BarChart, StackedBarChart } from '@noix-dev/brix-react/chart';
+```
+
+`chart.js` (`^4.6.1`) is an optional peer dependency of `@noix-dev/brix-react`. If you render a
+chart, install it yourself (`pnpm add chart.js`). The React charts draw with it directly and need
+no wrapping library beside it. Nothing in the root barrel imports the path or the library, so an
+application that never imports it installs and builds without it.
+
 ## Use the stylesheet
 
 Tailwind CSS 4 is a peer dependency: install it in your application as usual.

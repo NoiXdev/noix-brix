@@ -6,7 +6,7 @@
   "summary": "Bar and stacked column charts drawn in the theme's colour roles.",
   "playground": {
     "vue": "/chart",
-    "react": null
+    "react": "/chart"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -142,5 +142,138 @@
     "types": [],
     "example": "<script setup lang=\"ts\">\nimport { BarChart } from '@noix-dev/brix-vue/chart';\n</script>\n\n<template>\n    <BarChart :labels=\"['Mon', 'Tue', 'Wed']\" :values=\"[4, 7, 5]\" />\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react/chart",
+    "peers": ["chart.js"],
+    "components": [
+      {
+        "name": "BarChart",
+        "importPath": "@noix-dev/brix-react/chart",
+        "peers": ["chart.js"],
+        "description": "A horizontal bar chart: one bar per label, in a colour role of the theme.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "labels",
+            "type": "string[]",
+            "required": true,
+            "default": null,
+            "description": "The category of each bar, in order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "values",
+            "type": "number[]",
+            "required": true,
+            "default": null,
+            "description": "The value of each bar, in the order of `labels`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "color",
+            "type": "string",
+            "required": false,
+            "default": "'--primary'",
+            "description": "The colour role the bars take, as the custom property's own name (`--primary`). A role and never a value, so the bars follow the theme; a consumer's theme may declare roles brix does not.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ground",
+            "type": "string",
+            "required": false,
+            "default": "'--card'",
+            "description": "The opaque role the grid is composited over, since a translucent grid colour has nothing to blend with on a canvas. Name what the chart sits on.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "valueSuffix",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Text appended to a value in the tooltip, such as a unit; nothing when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale — deliberately, and not `'en-US'` or `'de-DE'`: a consumer who supplies a catalogue in their language should not get American digit grouping beside it. A caller who wants a fixed grouping names it here.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "StackedBarChart",
+        "importPath": "@noix-dev/brix-react/chart",
+        "peers": ["chart.js"],
+        "description": "A column chart of several series stacked on each other, one column per label, each series in a colour role of the theme.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "labels",
+            "type": "string[]",
+            "required": true,
+            "default": null,
+            "description": "The category of each column, in order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "datasets",
+            "type": "StackDataset[]",
+            "required": true,
+            "default": null,
+            "description": "The series stacked in each column, bottom first: a `label`, one value per column and an optional colour role.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ground",
+            "type": "string",
+            "required": false,
+            "default": "'--card'",
+            "description": "The opaque role the grid is composited over: name what the chart sits on.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "valueSuffix",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Text appended to a value in the tooltip, such as a unit; nothing when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale the numbers are grouped in. Left out, `Intl.NumberFormat` takes the runtime's own locale, as in the other numeric families.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { BarChart } from '@noix-dev/brix-react/chart';\n\nexport function Example() {\n    return <BarChart labels={['Mon', 'Tue', 'Wed']} values={[4, 7, 5]} />;\n}\n"
+  }
 }

@@ -71,6 +71,16 @@
     "source": "brix",
     "tests": 1
   },
+  "chart": {
+    "composes": {},
+    "deps": ["@noix-dev/brix-core", "@noix-dev/brix-tokens", "chart.js"],
+    "files": 9,
+    "fixed": 0,
+    "lines": 1376,
+    "roles": 0,
+    "source": "brix",
+    "tests": 3
+  },
   "checkbox": {
     "composes": {
       "icon": { "deps": [], "files": 31, "fixed": 0, "lines": 1006, "roles": 0, "tests": 1 }

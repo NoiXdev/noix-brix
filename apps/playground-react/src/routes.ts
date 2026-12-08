@@ -6,6 +6,7 @@ import { BadgeView } from './views/BadgeView';
 import { ButtonView } from './views/ButtonView';
 import { BuildStampView } from './views/BuildStampView';
 import { CardView } from './views/CardView';
+import { ChartView } from './views/ChartView';
 import { CheckboxView } from './views/CheckboxView';
 import { ColourPickerView } from './views/ColourPickerView';
 import { ComboboxView } from './views/ComboboxView';
@@ -83,6 +84,7 @@ export const routes: FamilyRoute[] = [
     { path: '/button', family: 'button', view: ButtonView },
     { path: '/build-stamp', family: 'build-stamp', view: BuildStampView },
     { path: '/card', family: 'card', view: CardView },
+    { path: '/chart', family: 'chart', view: ChartView },
     { path: '/checkbox', family: 'checkbox', view: CheckboxView },
     { path: '/colour-picker', family: 'colour-picker', view: ColourPickerView },
     { path: '/combobox', family: 'combobox', view: ComboboxView },

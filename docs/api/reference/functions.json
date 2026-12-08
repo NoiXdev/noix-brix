@@ -702,6 +702,22 @@
         "types": []
       },
       {
+        "id": "chart",
+        "title": "Chart",
+        "family": "chart",
+        "importPath": "@noix-dev/brix-react/chart",
+        "entries": [
+          {
+            "name": "SERIES_ROLES",
+            "kind": "constant",
+            "signature": "readonly [\"--series-1\", \"--series-2\", \"--series-3\", \"--series-4\", \"--series-5\"]",
+            "value": null,
+            "description": "The five categorical series roles, in the order a multi-series chart takes them. The token contract declares and gates exactly these (contrast against the card, distance under three simulated dichromacies), so a sixth series has no role to default to."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "data-table",
         "title": "Data table",
         "family": "data-table",

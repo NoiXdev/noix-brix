@@ -1,0 +1,113 @@
+import { cleanup, render, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { installDomShims } from '../../../../packages/react/src/test/dom';
+import type { OpenState } from '../../../playground/src/lib/measureContrast';
+import type { FamilyPageProps } from '../components/FamilyPage';
+
+/**
+ * The chart page paints to canvases the contrast walk cannot read. What is pinned here is the
+ * page's intent: it shows both charts, and it declares no open states, so the panel's canvas
+ * line is the one thing that speaks for what the walk cannot see.
+ */
+
+// The page declares its open states beside the component, so the only way to reach them is
+// through what it hands `FamilyPage`; the real page is rendered around them.
+const declared: { current: OpenState[] | undefined } = { current: undefined };
+vi.mock('../components/FamilyPage', async (importOriginal) => {
+    const real = await importOriginal<typeof import('../components/FamilyPage')>();
+    return {
+        ...real,
+        FamilyPage: (props: FamilyPageProps) => {
+            declared.current = props.openStates;
+            return real.FamilyPage(props);
+        },
+    };
+});
+
+// The canvas line is in the contrast panel, and the panel is behind the dev view.
+vi.mock('../lib/devView', () => ({ devViewOn: vi.fn(() => true) }));
+
+// jsdom paints nothing, so the walk's readers answer at once: what is under test is the page
+// around the canvases, and the panel counts a canvas whatever is painted on it.
+vi.mock('../../../playground/src/lib/measureContrast', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../../playground/src/lib/measureContrast')>()),
+    readContrast: vi.fn(() => null),
+    settleDelay: vi.fn(() => 0),
+    stillSettling: vi.fn(() => false),
+    whyUnread: vi.fn(() => 'no-ground' as const),
+}));
+
+import { ChartView } from './ChartView';
+
+const ROLES = [
+    '--background',
+    '--foreground',
+    '--card',
+    '--primary',
+    '--border',
+    '--muted-foreground',
+    '--series-1',
+    '--series-2',
+    '--series-3',
+    '--series-4',
+    '--series-5',
+];
+
+installDomShims();
+// The charts are the real ones, drawing with the real library: jsdom has no 2D context, so the
+// canvas is given one that accepts every call and paints nothing.
+const getContext = HTMLCanvasElement.prototype.getContext;
+beforeEach(() => {
+    for (const role of ROLES) document.documentElement.style.setProperty(role, '#336699');
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement) {
+        const own: Record<string, unknown> = { canvas: this, measureText: () => ({ width: 0 }) };
+        return new Proxy(own, {
+            get: (target, key: string) => (key in target ? target[key] : () => undefined),
+        });
+    } as unknown as typeof HTMLCanvasElement.prototype.getContext;
+});
+afterEach(() => {
+    cleanup();
+    HTMLCanvasElement.prototype.getContext = getContext;
+    for (const role of ROLES) document.documentElement.style.removeProperty(role);
+    declared.current = undefined;
+});
+
+describe('the chart page', () => {
+    it('shows the one-series chart and the stacked chart', () => {
+        const { container } = render(<ChartView />);
+
+        const text = container.textContent ?? '';
+        expect(text).toContain('Hours booked this week');
+        expect(text).toContain('Jobs by stage');
+        // One canvas per chart drawn: the card's two, the one on the page ground, the one by
+        // the form field.
+        expect(container.querySelectorAll('canvas')).toHaveLength(4);
+    });
+
+    it('renders its blocks in the Vue page order', () => {
+        const { container } = render(<ChartView />);
+        const text = container.textContent ?? '';
+        const at = [
+            'One series',
+            'Five series, stacked',
+            'On a ground that is not the card',
+            'Beside a form field',
+            'Usage',
+        ].map((title) => text.indexOf(title));
+
+        expect(at.every((index) => index >= 0)).toBe(true);
+        expect([...at].sort((a, b) => a - b)).toEqual(at);
+    });
+
+    it('declares no open states, so the canvas line speaks for it', async () => {
+        render(<ChartView />);
+
+        expect(declared.current ?? []).toEqual([]);
+        await waitFor(() =>
+            expect(document.querySelector('[data-slot="contrast-canvas"]')?.textContent).toContain(
+                '4 canvases',
+            ),
+        );
+    });
+});

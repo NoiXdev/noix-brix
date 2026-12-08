@@ -206,8 +206,8 @@ describe('the image crop dialog door', () => {
         expect(manifest.devDependencies.cropperjs).toBe('^2.3.1');
         // And nowhere a consumer would have to install it.
         expect(manifest.dependencies.cropperjs).toBeUndefined();
-        // The one optional peer so far: a second is a door somebody has to have decided on.
-        expect(Object.keys(manifest.peerDependenciesMeta)).toEqual(['cropperjs']);
+        // The optional peers, whole: a further one is a door somebody has to have decided on.
+        expect(Object.keys(manifest.peerDependenciesMeta)).toEqual(['chart.js', 'cropperjs']);
     });
 
     it('is not reachable from the root barrel', () => {
@@ -234,7 +234,7 @@ describe('the image upload door', () => {
         };
         expect(manifest.exports['./image-upload']).toBe('./src/components/image-upload/index.ts');
         // It brings no peer of its own: the cropper it reaches is the crop dialog's.
-        expect(Object.keys(manifest.peerDependenciesMeta)).toEqual(['cropperjs']);
+        expect(Object.keys(manifest.peerDependenciesMeta)).toEqual(['chart.js', 'cropperjs']);
     });
 
     it('names its type in the door source', () => {
@@ -252,6 +252,58 @@ describe('the image upload door', () => {
 
     it('is not reachable from the root barrel', () => {
         expect(read('./index.ts')).not.toMatch(/image-?upload|image-?crop-?dialog|cropperjs/i);
+    });
+});
+
+// The chart door, restated from the Vue package's own case. It carries `chart.js` (the React
+// family draws with it directly, so there is no second, wrapping library as in Vue), and one
+// thing the cropper doors do not: a value that is not a component. `SERIES_ROLES` is the five
+// categorical role names, and a consumer drawing a legend swatch outside the canvas needs them.
+describe('the chart door', () => {
+    const read = (relative: string): string =>
+        readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+    const pkg = (): {
+        exports: Record<string, string>;
+        dependencies: Record<string, string>;
+        devDependencies: Record<string, string>;
+        peerDependencies: Record<string, string>;
+        peerDependenciesMeta: Record<string, unknown>;
+    } => JSON.parse(read('../package.json'));
+
+    it('exports the two charts and the series role names, and nothing else', async () => {
+        const door = await import('./components/chart');
+        expect(Object.keys(door).sort()).toEqual(['BarChart', 'SERIES_ROLES', 'StackedBarChart']);
+    });
+
+    it("lets the five role names out in the contract's own order", async () => {
+        const door = await import('./components/chart');
+        expect([...door.SERIES_ROLES]).toEqual([
+            '--series-1',
+            '--series-2',
+            '--series-3',
+            '--series-4',
+            '--series-5',
+        ]);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        expect(pkg().exports['./chart']).toBe('./src/components/chart/index.ts');
+    });
+
+    it('declares the chart library as an optional peer, and as a dev dependency for the suites', () => {
+        const manifest = pkg();
+        expect(manifest.peerDependencies['chart.js']).toBe('^4.6.1');
+        expect(manifest.peerDependenciesMeta['chart.js']).toEqual({ optional: true });
+        expect(manifest.devDependencies['chart.js']).toBe('^4.6.1');
+        // And nowhere a consumer would have to install it.
+        expect(manifest.dependencies['chart.js']).toBeUndefined();
+    });
+
+    it('is not reachable from the root barrel', () => {
+        expect(read('./index.ts')).not.toMatch(/chart|series/i);
+        expect(Object.keys(barrel)).not.toContain('BarChart');
+        expect(Object.keys(barrel)).not.toContain('StackedBarChart');
+        expect(Object.keys(barrel)).not.toContain('SERIES_ROLES');
     });
 });
 

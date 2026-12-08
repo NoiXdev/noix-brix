@@ -43,6 +43,19 @@ Nothing imported from `@noix-dev/brix-react` itself reaches those paths or the l
 application that never imports either installs and builds without them. `FileUpload`, the plain
 dropzone, needs no library and is in the root barrel.
 
+The two bar charts draw with a third-party charting library, so they have a path of their own as
+well, and that library is an optional peer dependency in the same way:
+
+```sh
+pnpm add chart.js
+```
+
+```tsx
+import { BarChart, StackedBarChart } from '@noix-dev/brix-react/chart';
+```
+
+An application that never imports that path installs and builds without the library.
+
 ## What is exported today
 
 - `cn`: joins class lists and lets the last utility of a kind win.
@@ -141,6 +154,17 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   there only with `variants`. `convertPdf` turns a PDF into an image first, and its failure
   calls `onError(message)`. `round` draws the dropzone and the thumbnail circular without
   touching the crop, and `labels` replaces the wording of the whole chain.
+- `Chart`: `BarChart` and `StackedBarChart`, from `@noix-dev/brix-react/chart` (see "Families
+  behind their own path" above), with `SERIES_ROLES`, the five series role names in order. A bar
+  chart takes `labels` and `values`; a stacked chart takes `labels` and `datasets` (a `label`,
+  one value per column and an optional `color`), and each series without a `color` takes the
+  series role at its own position, so a sixth needs a role of its own and one without is
+  refused. Every colour is a role named as the custom property (`color`, `--primary` by default),
+  read from the stylesheet as the chart renders and again whenever the appearance changes through
+  `@noix-dev/brix-core`; a role no theme declares throws from the render, naming it. `ground`
+  (`--card` by default) is what the grid is composited over, `valueSuffix` follows a value in the
+  tooltip and `locale` groups the numbers. The chart is built in an effect and destroyed with it,
+  and with no document only the wrapper is drawn. Attributes and `className` land on the wrapper.
 - `Session`: `IdleTimer`, `SessionDialogs`, `createSessionMonitor`, `useSessionMonitor`,
   `formatRemaining`, `formatIdleRemaining`, the constants `SESSION_WARNING_MS`,
   `SESSION_MARGIN_MS`, `SESSION_KEEPALIVE_MS` and `IDLE_TIMER_ORANGE_MS`, and the types
