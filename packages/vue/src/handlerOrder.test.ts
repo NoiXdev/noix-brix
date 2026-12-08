@@ -22,6 +22,7 @@ import { createApp, defineComponent, h, type Component, type VNode } from 'vue';
 import Checkbox from './components/checkbox/Checkbox.vue';
 import Switch from './components/switch/Switch.vue';
 import Label from './components/label/Label.vue';
+import Rating from './components/rating/Rating.vue';
 import Select from './components/select/Select.vue';
 import SelectContent from './components/select/SelectContent.vue';
 import SelectItem from './components/select/SelectItem.vue';
@@ -564,6 +565,18 @@ const ROWS: Row[] = [
         applied: () => (preventSpy?.mock.calls.length ?? 0) > (probe.prevent ? 1 : 0),
         veto: 'guard',
     },
+    {
+        family: 'rating',
+        part: 'the slider',
+        mount: () =>
+            h(Rating, { modelValue: 2, 'onUpdate:modelValue': note('model'), ...on('keydown') }),
+        target: (root) => $(root, '[role="slider"]'),
+        event: 'keydown',
+        init: { key: 'ArrowRight' },
+        effect: (event) => event.defaultPrevented,
+        applied: emittedAny,
+        veto: 'none',
+    },
 ];
 
 type AncestorRow = {
@@ -611,6 +624,13 @@ const ANCESTOR_ROWS: AncestorRow[] = [
                 ...on('click'),
             }),
         acting: (root) => $(root, '[role="button"]'),
+        event: 'click',
+    },
+    {
+        family: 'rating',
+        part: 'a star',
+        mount: () => h(Rating, { modelValue: 2, ...on('click') }),
+        acting: (root) => $(root, '[data-star="3"]'),
         event: 'click',
     },
     {
@@ -753,7 +773,7 @@ const ANCESTOR: Record<string, string> = {
     nav: 'Each row acts; a consumer listener lands on the column around the rows.',
     pagination: 'The page buttons act; a consumer listener lands on the root around them.',
     'pin-field': 'Each box acts; a consumer listener lands on the group around the boxes.',
-    rating: 'A star acts; a consumer listener on the root is an ancestor of the stars. (Its root keydown is a row to come.)',
+    rating: 'A star acts; a consumer listener on the root is an ancestor of the stars.',
     'rich-editor':
         'The toolbar buttons and the editing surface act; a consumer listener lands on the root.',
     'segmented-choice':
@@ -818,7 +838,6 @@ const TO_CHANGE: string[] = [
     'menu',
     'notification-list',
     'popover-panel',
-    'rating',
     'result-window',
     'row-actions',
     'select',
@@ -1048,6 +1067,7 @@ describe('the families', () => {
             'textarea: the limited textarea, input',
             'textarea: the limited textarea, change',
             'label: the label, mousedown',
+            'rating: the slider, keydown',
         ]);
     });
 
@@ -1118,7 +1138,6 @@ describe('the families', () => {
             'menu',
             'notification-list',
             'popover-panel',
-            'rating',
             'result-window',
             'row-actions',
             'select',

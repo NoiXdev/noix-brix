@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, useAttrs } from 'vue';
 import { cn } from '../../lib/cn';
+import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { StarIcon } from '../icon';
+
+// The attributes are bound by hand: the slider's own key handler goes behind a consumer's.
+defineOptions({ inheritAttrs: false });
 
 /**
  * A row of stars: one to `stars` given, or none yet. Editable it is a single tab stop, a
@@ -71,6 +75,7 @@ defineSlots<{
     icon?: (props: { value: number; filled: boolean }) => unknown;
 }>();
 
+const attrs = useAttrs();
 const current = computed(() => props.modelValue ?? 0);
 
 const defaultGroupLabel = (value: number, stars: number): string =>
@@ -146,6 +151,7 @@ function onKeydown(event: KeyboardEvent): void {
         role="img"
         :aria-label="ariaLabel"
         :class="cn('inline-flex items-center gap-0.5', props.class)"
+        v-bind="attrs"
     >
         <span
             v-for="i in stars"
@@ -178,7 +184,7 @@ function onKeydown(event: KeyboardEvent): void {
                 props.class,
             )
         "
-        @keydown="onKeydown"
+        v-bind="consumerFirst(attrs, { onKeydown: onKeydown as Listener })"
     >
         <!-- Hidden on purpose, and not as a shortcut. ARIA 1.2 marks `slider` *Children
              Presentational: True*, so a conforming screen reader prunes these buttons and

@@ -382,4 +382,49 @@ describe('Rating', () => {
             expect(readonly.get('[role="img"]').attributes('aria-label')).toBe('Service quality');
         });
     });
+
+    describe("a consumer's attributes and handlers", () => {
+        it('runs a consumer keydown handler before the slider moves, and then the slider', async () => {
+            const log: string[] = [];
+            const wrapper = mount(Rating, {
+                props: {
+                    modelValue: 2,
+                    'onUpdate:modelValue': () => log.push('model'),
+                } as never,
+                attrs: { onKeydown: (event: KeyboardEvent) => log.push(`consumer:${event.key}`) },
+            });
+            await press(wrapper, 'ArrowRight');
+            expect(log).toEqual(['consumer:ArrowRight', 'model']);
+        });
+
+        it('runs every handler of an array before its own', async () => {
+            const log: string[] = [];
+            const wrapper = mount(Rating, {
+                props: { modelValue: 2, 'onUpdate:modelValue': () => log.push('model') } as never,
+                attrs: { onKeydown: [() => log.push('one'), () => log.push('two')] },
+            });
+            await press(wrapper, 'ArrowRight');
+            expect(log).toEqual(['one', 'two', 'model']);
+        });
+
+        it('still moves after the consumer prevented the default', async () => {
+            const wrapper = mount(Rating, {
+                props: { modelValue: 2 },
+                attrs: { onKeydown: (event: KeyboardEvent) => event.preventDefault() },
+            });
+            await press(wrapper, 'ArrowRight');
+            expect(wrapper.emitted('update:modelValue')).toEqual([[3]]);
+        });
+
+        it('puts a consumer id and listener on the slider and on the read-only image', async () => {
+            const clicks: string[] = [];
+            const attrs = { id: 'quality', onClick: () => clicks.push('click') };
+            const editable = mount(Rating, { props: { modelValue: 2 }, attrs });
+            const readonly = mount(Rating, { props: { modelValue: 2, readonly: true }, attrs });
+            expect(slider(editable).attributes('id')).toBe('quality');
+            expect(readonly.get('[role="img"]').attributes('id')).toBe('quality');
+            await readonly.get('[role="img"]').trigger('click');
+            expect(clicks).toEqual(['click']);
+        });
+    });
 });
