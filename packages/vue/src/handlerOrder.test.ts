@@ -690,11 +690,12 @@ const PANEL_CONTENT: Row[] = [
 ];
 
 /**
- * The select's list: the consumer's keydown already sits before the own key handler on the list,
- * with only the engine's focus scope ahead of it, which does nothing there. The row presses
- * ArrowDown on the first option, and the own effect is the highlight moving to the second; the
- * handler reads no `defaultPrevented`. The row also pins that the consumer's handler runs once per
- * key press: the engine registered it on the list twice, until `SelectContent` guarded it.
+ * The two list contents, select's and menu's: the consumer's keydown already sits before the own
+ * key handler on the list, with only the engine's focus scope ahead of it (it acts on Tab alone).
+ * Each row presses ArrowDown on the first option or row, and the own effect is the highlight moving
+ * to the second. The select's handler reads no `defaultPrevented`; the menu's does. The select
+ * row also pins that the consumer's handler runs once per key press: the engine registered it on
+ * the list twice, until `SelectContent` guarded it.
  */
 const second = (selector: string) => () =>
     document.activeElement === document.body.querySelectorAll(selector)[1];
@@ -721,6 +722,25 @@ const LIST_CONTENTS: Row[] = [
         effect: (event) => event.defaultPrevented,
         applied: second('[role="option"]'),
         veto: 'none',
+    },
+    {
+        family: 'menu',
+        part: 'the panel',
+        mount: () =>
+            h(MenuRoot, { defaultOpen: true }, () => [
+                h(MenuTrigger, null, () => 'Open'),
+                h(MenuContent, on('keydown'), () => [
+                    h(MenuItem, null, () => 'One'),
+                    h(MenuItem, null, () => 'Two'),
+                ]),
+            ]),
+        prepare: focusFirst('[role="menuitem"]'),
+        target: (root) => $(root, '[role="menuitem"]'),
+        event: 'keydown',
+        init: { key: 'ArrowDown' },
+        effect: second('[role="menuitem"]'),
+        applied: second('[role="menuitem"]'),
+        veto: 'engine',
     },
 ];
 
@@ -1320,7 +1340,7 @@ const KEEPS_ACTING: Record<string, string> = {
 /** Exception C: engine internals that are not brought under the rule. */
 const ENGINE_INTERNAL: Record<string, string> = {
     dialog: "The content's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters; they stay the engine's and run before a consumer's capture listener of the same name. The content's keydown runs the consumer first (rows above), and so do the four families that draw one.",
-    menu: "The content's capture-phase pointerdown only sets a flag in the dismissable layer.",
+    menu: "The panel's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters, and its keydown starts with the focus scope's, which in a modal menu prevents Tab's default ahead of a consumer's handler (the default the menu's own handler prevents on Tab anyway); both stay the engine's. The menu's own key handler runs after the consumer's (row above).",
     'popover-panel':
         "The panel's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters; they stay the engine's and run before a consumer's capture listener of the same name. The panel's keydown runs the consumer first (rows above).",
     select: "The list's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters and stay the engine's; and the item-aligned list never hands its listeners to a child, so its keydown is consumer-first in effect only, the engine's own order (row above), with the consumer's handler guarded to run once per event.",
@@ -1349,7 +1369,7 @@ const NO_OWN_HANDLER: Record<string, string> = {
  * Temporary. The families the conversion tasks will bring under the rule; each task removes its
  * families from here as it adds their rows above. Empty when the work is done.
  */
-const TO_CHANGE: string[] = ['menu'];
+const TO_CHANGE: string[] = [];
 
 // ---------------------------------------------------------------------------------------------
 // What is already consumer-first.
@@ -1608,6 +1628,7 @@ describe('the families', () => {
             'popover-panel: the panel on Tab, keydown',
             'popover-panel: the panel on Escape, keydown',
             'select: the list, keydown',
+            'menu: the panel, keydown',
         ]);
     });
 
@@ -1664,6 +1685,6 @@ describe('the families', () => {
     });
 
     it('the temporary list of families still to convert is exactly this', () => {
-        expect(TO_CHANGE).toEqual(['menu']);
+        expect(TO_CHANGE).toEqual([]);
     });
 });

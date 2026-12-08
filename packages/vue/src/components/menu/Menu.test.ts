@@ -1510,3 +1510,127 @@ describe("the three rows, drawn by brix with the engine's listeners composed in"
         expect(chosen).toEqual(['Chain']);
     });
 });
+
+/**
+ * The panel's own keydown is the menu's, and a focus scope's before it; the consumer's sits
+ * between them on the same element. The scope does nothing unless it traps, which it does in a
+ * modal menu, and then only on Tab: so the menu's arrows, typeahead and Home/End all run after the
+ * consumer's handler and read its veto, and the one listener ahead of it is the scope's trap. A
+ * sub-panel's scope never traps (the engine draws it with `trap-focus` off), so on a sub-panel
+ * nothing acts ahead of the consumer's handler at all.
+ */
+describe("MenuContent and a consumer's keydown", () => {
+    async function openPanel(onKeydown: (event: KeyboardEvent) => void) {
+        const wrapper = mount(
+            {
+                render: () =>
+                    h(MenuRoot, { defaultOpen: true }, () => [
+                        h(MenuTrigger, null, () => 'open'),
+                        h(MenuContent, { onKeydown }, () => [
+                            h(MenuItem, { 'data-testid': 'brakes' }, () => 'Brakes'),
+                            h(MenuItem, { 'data-testid': 'chain' }, () => 'Chain'),
+                        ]),
+                    ]),
+            },
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await flushPromises();
+        await wait(20);
+    }
+    const keydown = (target: Element, key: string) => {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+        target.dispatchEvent(event);
+        return event;
+    };
+
+    for (const key of ['ArrowDown', 'End', 'c']) {
+        it(`runs before the menu's own move on ${key}, which a veto stops`, async () => {
+            let movedAtConsumer: boolean | undefined;
+            let veto = false;
+            await openPanel((event) => {
+                movedAtConsumer = document.activeElement === at('chain');
+                if (veto) event.preventDefault();
+            });
+            at('brakes')!.focus();
+            keydown(at('brakes')!, key);
+            await wait(20);
+            expect(movedAtConsumer).toBe(false);
+            expect(document.activeElement).toBe(at('chain'));
+
+            reset();
+            veto = true;
+            await openPanel((event) => {
+                movedAtConsumer = document.activeElement === at('chain');
+                if (veto) event.preventDefault();
+            });
+            at('brakes')!.focus();
+            keydown(at('brakes')!, key);
+            await wait(20);
+            expect(movedAtConsumer).toBe(false);
+            expect(document.activeElement).toBe(at('brakes'));
+        });
+    }
+
+    it("skips the menu's own move when the consumer stops the event", async () => {
+        await openPanel((event) => event.stopImmediatePropagation());
+        at('brakes')!.focus();
+        keydown(at('brakes')!, 'ArrowDown');
+        await wait(20);
+        expect(document.activeElement).toBe(at('brakes'));
+    });
+
+    it("runs a consumer's handler once per key press", async () => {
+        const heard: string[] = [];
+        await openPanel((event) => heard.push(event.key));
+        at('brakes')!.focus();
+        keydown(at('brakes')!, 'ArrowDown');
+        keydown(at('chain')!, 'ArrowUp');
+        expect(heard).toEqual(['ArrowDown', 'ArrowUp']);
+    });
+
+    it("leaves the focus scope's Tab trap ahead of it, on a modal menu whose panel holds the focus", async () => {
+        // Exception C: the trap is the engine's focus scope, which prevents Tab's default before
+        // the consumer's handler runs whenever Tab would leave the panel: when the panel itself
+        // holds the focus and has nothing tabbable inside (a menu's rows never are), and when the
+        // focus is on the last tabbable element inside it (a field a consumer put in the panel).
+        // It is the same default the menu's own handler prevents on Tab in a modal menu, so
+        // nothing else a consumer can see differs. This case reads the first of the two.
+        // The panel holds the focus when the menu was opened by the pointer: the engine moves a
+        // keyboard user's focus on to the first row. Its sense of which is module state, so the
+        // case says it is the pointer.
+        let preventedAtConsumer: boolean | undefined;
+        await openPanel((event) => (preventedAtConsumer = event.defaultPrevented));
+        document.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+        panel()!.focus();
+        expect(document.activeElement).toBe(panel());
+        const event = keydown(panel()!, 'Tab');
+        expect(preventedAtConsumer).toBe(true);
+        expect(event.defaultPrevented).toBe(true);
+    });
+
+    it("runs before a sub-panel's own move, once, and a veto stops the move", async () => {
+        for (const veto of [false, true]) {
+            const heard: boolean[] = [];
+            await mountCascade({
+                subContent: {
+                    onKeydown: (event: KeyboardEvent) => {
+                        heard.push(document.activeElement === at('sub-row'));
+                        if (veto) event.preventDefault();
+                    },
+                },
+            });
+            await openByKeyboard();
+            at('sub-trigger')?.focus();
+            await press(at('sub-trigger'), 'ArrowRight');
+            expect(document.activeElement).toBe(at('sub-row'));
+            await press(at('sub-row'), 'ArrowDown');
+            await wait(20);
+            expect(heard, String(veto)).toEqual([true]);
+            expect(document.activeElement, String(veto)).toBe(
+                veto ? at('sub-row') : at('deep-trigger'),
+            );
+            reset();
+        }
+    });
+});
