@@ -212,10 +212,10 @@ installs.
 
 **Measured for these doors.** The original argument of this decision is that a barrel reaching an
 absent optional peer fails a consumer's build. The measurement note above left it standing for the
-editors and the chart on reasoning alone. For the React rich editor it was measured, and it holds: exporting `RichEditor`,
-and then `CommentComposer`, from the React barrel on purpose failed the bare build even with the
-module-graph check taken out, because the family imports the named binding `Editor` from
-`@tiptap/core` and Rollup refuses a named import from the stand-in for an absent optional peer.
-The graph check failed as well and named the modules. No such run was made for the chart or the
-code editor, so for those two the argument is still reasoning; the graph check's pattern names
-their families and libraries all the same.
+editors and the chart on reasoning alone. For the React rich editor it was measured, and it holds:
+exporting `RichEditor`, and then `CommentComposer`, from the React barrel on purpose failed the bare
+build even with the module-graph check taken out, because the family imports the named binding
+`Editor` from `@tiptap/core` and Rollup refuses a named import from the stand-in for an absent
+optional peer. The graph check failed as well and named the modules. No such run was made for the
+chart or the code editor, so for those two the argument is still reasoning; the graph check's
+pattern names their families and libraries all the same.

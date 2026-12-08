@@ -102,8 +102,8 @@
 # four primitive families and the library under them, that it carries each of the three composing
 # families, that it carries the navigation column and the data table, that it carries both
 # cropper families through their two subpath doors and `cropperjs` through them, that it carries
-# the five families behind the chart, editor and comment doors and each of their nine libraries
-# through them, and that the emitted JavaScript holds no `vue`.
+# the four families (five components) behind the chart, editor and comment doors and their nine
+# libraries through them, that no Vue package is installed and no Vue runtime name is emitted.
 #
 # A FIFTH installs `@noix-dev/brix-core` alone, with no framework plugin, asserts that neither
 # `vue` nor `react` nor `radix-ui` is in the install, and imports `mergeUiLabels`, `toast` and `applyThemeName`
@@ -1328,8 +1328,8 @@ grep -qF 'crop-stage' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry ImageCropDialog: @noix-dev/brix-react/image-crop-dialog did not carry the family"
 grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle has no cropper library: cropperjs did not reach the bundle through its door"
-# The four other doors, five families behind them, each imported from its subpath above. A
-# family's witness is held to the one-writer rule (checked just below, on the source tree):
+# The four other doors, four families and five components behind them, each imported from its
+# subpath above. A witness is held to the one-writer rule (checked just below, on the source tree):
 # `give it a role in its color` is the end of the error `components/chart/StackedBarChart.tsx`
 # throws for a series past the palette, `insertAtCursor` the handle method
 # `components/code-editor/CodeEditor.tsx` exposes (a property name, which the minifier keeps),

@@ -78,11 +78,11 @@ export function useEditorView(inputs: EditorInputs): {
         let cancelled = false;
         let built: EditorView | null = null;
 
-        // The library is imported here rather than at module scope, so this module's own graph
-        // holds none of it. `codemirror` bundles `basicSetup` (line numbers, undo history, the
-        // default keymap, bracket matching and a fallback highlight style) and re-exports
-        // `EditorView`; `./syntaxTheme` comes the same way, because it reaches the library for
-        // `HighlightStyle`.
+        // Imported here, so this module names no editor package statically; the door's `index.ts`
+        // does re-export `./syntaxTheme`, so its two packages are in the entry chunk all the same.
+        // `codemirror` bundles `basicSetup` (line numbers, undo history, the default keymap,
+        // bracket matching and a fallback highlight style) and re-exports `EditorView`;
+        // `./syntaxTheme` reaches the library for `HighlightStyle`.
         void Promise.all([
             import('codemirror'),
             import('@codemirror/state'),

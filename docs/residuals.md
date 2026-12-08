@@ -1731,8 +1731,8 @@ it, from the suite:
   and **a role no theme declares throws from the render** (`BarChart.tsx:64-76`, pinned at
   `BarChart.test.tsx:202`). In an application that is not the same failure: without an error
   boundary React 19 unmounts the whole root, where a Vue production build logs the error and
-  carries on (read from the two runtimes, not probed). **Repair:** a README line advising an
-  error boundary around a chart, or none if a missing role should stay that loud.
+  carries on (read from the two runtimes, not probed). The README's `Chart` bullet and the docs
+  page's Notes say so and advise an error boundary around a chart.
 
 **Open items:**
 
@@ -1740,14 +1740,39 @@ it, from the suite:
   The commit that clears the edit's mark records whatever `value` it carries as applied and leaves
   the document alone (`useEditorView.ts:258-260`), so a parent that batches its answer with a
   different value of its own (a reset in the same handler) leaves the editor and the parent apart.
-  **Repair:** compare the value with the text the edit reported, and re-seed when they differ.
-- **Nothing advises stable arrays for a chart, and nothing enforces the copies.** A chart's data
-  is memoised on the arrays it is given, `labels` and `values` in `BarChart.tsx:80-94` and
-  `labels` and `datasets` in `StackedBarChart.tsx:109-123`, so a parent that writes fresh
-  literals on every render redraws the chart on every render, and no doc line says so; the
-  lifetime hook takes copies on trust, from its docblock only (`chart/useChartInstance.ts:16-18`).
-  **Repair:** a sentence in the README and the docs page; a copy inside the hook if a second
-  caller appears.
+  **Repair:** none known. Comparing the value with the text the edit reported and re-seeding when
+  they differ would also re-seed a parent's changed answer to the edit (a trim, an upper-casing),
+  which must not happen (pinned at `CodeEditor.test.tsx:287`): within one commit the two arrive as
+  one value and cannot be told apart. They can only when the parent's own value lands in a later
+  commit.
+- **An uncontrolled `RichEditor` is rebuilt from `defaultValue` when its build effect runs
+  again.** The effect has no dependencies, reads `value`, `defaultValue` and `attributes` from the
+  latest inputs and seeds `value ?? defaultValue ?? ''` (`rich-editor/useEditorInstance.ts:76-81`,
+  the effect closing at `:105`); its cleanup destroys the editor and keeps nothing of the document
+  (`:100-104`). So when React runs the effect again on a live mount, an editor that keeps its own
+  document (or one whose `value` was withdrawn) is rebuilt with `defaultValue`, and the text typed
+  into it is gone: after an `<Activity>` is hidden and shown again, or a Fast Refresh. StrictMode's
+  double run happens at the mount, before anything is typed, so it loses nothing. `CodeEditor`
+  does not have this, because its own text is React state that the next build seeds from. Read
+  from the code; no case pins it, and not probed. **Repair:** keep `built.getHTML()` in a ref in
+  the cleanup and seed from `value ?? kept ?? defaultValue`.
+- **`commentBody.ts` is a framework-free helper held in both packages rather than in core.**
+  `isBlankBody` and the tables it reads name no framework and no class string, and
+  `packages/react/src/components/comments/commentBody.ts` is byte-identical to
+  `packages/vue/src/components/comments/commentBody.ts`. The rule in `CLAUDE.md` ("A
+  framework-free helper both packages need lives in core") puts such a helper in core, as
+  `panelFocus`, `toastClock` and the data table modules are, so that a fix reaches both; here a
+  fix has to be made twice, and nothing compares the two copies (each has its own suite,
+  `commentBody.test.ts` beside it). **Repair:** move it to
+  `packages/core/src/`, export it from core's barrel, and re-export `isBlankBody` unchanged from
+  both comments families.
+- **A chart redraws for fresh arrays, and nothing enforces the copies.** A chart's data is
+  memoised on the arrays it is given, `labels` and `values` in `BarChart.tsx:80-94` and `labels`
+  and `datasets` in `StackedBarChart.tsx:109-123`, so a parent that writes fresh literals on every
+  render redraws the chart on every render. The README's `Chart` bullet and the docs page's Notes
+  advise stable arrays (`useMemo`); nothing in the code prevents the redraw. The lifetime hook
+  takes copies on trust, from its docblock only (`chart/useChartInstance.ts:16-18`).
+  **Repair:** a copy inside the hook if a second caller appears.
 - **The rich editor's page suite patches `Range` for good.** It gives `Range.prototype` the two
   rectangle methods at module scope and never takes them off
   (`apps/playground-react/src/views/RichEditorView.test.tsx:34-37`), where the comments page suite

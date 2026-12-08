@@ -197,10 +197,13 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   series role at its own position, so a sixth needs a role of its own and one without is
   refused. Every colour is a role named as the custom property (`color`, `--primary` by default),
   read from the stylesheet as the chart renders and again whenever the appearance changes through
-  `@noix-dev/brix-core`; a role no theme declares throws from the render, naming it. `ground`
-  (`--card` by default) is what the grid is composited over, `valueSuffix` follows a value in the
-  tooltip and `locale` groups the numbers. The chart is built in an effect and destroyed with it,
-  and with no document only the wrapper is drawn. Attributes and `className` land on the wrapper.
+  `@noix-dev/brix-core`; a role no theme declares throws from the render, naming it, and without an
+  error boundary around the chart React removes the whole tree. `ground` (`--card` by default) is
+  what the grid is composited over, `valueSuffix` follows a value in the tooltip and `locale`
+  groups the numbers. A new `labels`, `values` or `datasets` array redraws the chart even when it
+  holds the same entries, so pass the same arrays from one render to the next (`useMemo`). The
+  chart is built in an effect and destroyed with it, and with no document only the wrapper is
+  drawn. Attributes and `className` land on the wrapper.
 - `CodeEditor`, from `@noix-dev/brix-react/code-editor` (see "Families behind their own path"
   above), with `SYNTAX_ROLES`, the eight syntax role names in order, `syntaxHighlighting`, the
   highlight extension built from them (it takes eight names of your own), and the type
