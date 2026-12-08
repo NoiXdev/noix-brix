@@ -224,7 +224,7 @@
       }
     ],
     "types": ["AutoFillDialogHandle"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { AutoFillDialog, Button } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst open = ref(false);\nconst entries = [\n    { value: 'chain', label: 'New chain' },\n    { value: 'tyre', label: 'Tyre change' },\n];\n</script>\n\n<template>\n    <Button @click=\"open = true\">Add a task</Button>\n    <AutoFillDialog\n        v-model:open=\"open\"\n        title=\"Add a task\"\n        :entries=\"entries\"\n        search-placeholder=\"Search tasks\"\n        cancel-label=\"Cancel\"\n        :confirm-label=\"(count) => `Add ${count} tasks`\"\n        already-label=\"On the job\"\n        empty-label=\"No task found\"\n    />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -540,6 +540,6 @@
       }
     ],
     "types": ["AutoFillDialogHandle"],
-    "example": null
+    "example": "import { AutoFillDialog, Button } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst entries = [\n    { value: 'chain', label: 'New chain' },\n    { value: 'tyre', label: 'Tyre change' },\n];\n\nexport function Example() {\n    const [open, setOpen] = useState(false);\n    return (\n        <>\n            <Button onClick={() => setOpen(true)}>Add a task</Button>\n            <AutoFillDialog\n                open={open}\n                onOpenChange={setOpen}\n                title=\"Add a task\"\n                entries={entries}\n                searchPlaceholder=\"Search tasks\"\n                cancelLabel=\"Cancel\"\n                confirmLabel={(count) => `Add ${count} tasks`}\n                alreadyLabel=\"On the job\"\n                emptyLabel=\"No task found\"\n            />\n        </>\n    );\n}\n"
   }
 }
