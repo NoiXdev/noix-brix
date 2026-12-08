@@ -43,7 +43,7 @@
       }
     ],
     "types": ["BadgeVariants", "Tone"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { Badge } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Badge>In workshop</Badge>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -74,6 +74,6 @@
       }
     ],
     "types": ["BadgeVariants", "Tone"],
-    "example": null
+    "example": "import { Badge } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return <Badge>In workshop</Badge>;\n}\n"
   }
 }
