@@ -90,7 +90,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { RichEditor } from '@noix-dev/brix-vue/rich-editor';\nimport { ref } from 'vue';\n\nconst note = ref('<p>New rear tyre, 28 inch.</p>');\n</script>\n\n<template>\n    <RichEditor v-model=\"note\" :content-attributes=\"{ 'aria-label': 'Job notes' }\" />\n</template>\n"
   },
   "react": null
 }
