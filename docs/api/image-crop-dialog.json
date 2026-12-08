@@ -145,7 +145,7 @@
       }
     ],
     "types": ["ImageCropDialogLabels"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { Button } from '@noix-dev/brix-vue';\nimport { ImageCropDialog } from '@noix-dev/brix-vue/image-crop-dialog';\nimport { ref } from 'vue';\n\nconst open = ref(false);\n</script>\n\n<template>\n    <Button @click=\"open = true\">Crop the bike photo</Button>\n    <ImageCropDialog\n        :open=\"open\"\n        src=\"/photos/city-bike.jpg\"\n        @apply=\"open = false\"\n        @cancel=\"open = false\"\n    />\n</template>\n"
   },
   "react": null
 }
