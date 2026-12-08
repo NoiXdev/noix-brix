@@ -151,7 +151,7 @@
       }
     ],
     "types": ["DateFieldGuard"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { DatePicker } from '@noix-dev/brix-vue/date-picker';\nimport { ref } from 'vue';\n\nconst dropOff = ref('2026-12-10');\n</script>\n\n<template>\n    <DatePicker v-model=\"dropOff\" aria-label=\"Bike drop-off date\" />\n</template>\n"
   },
   "react": null
 }
