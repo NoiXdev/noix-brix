@@ -1,0 +1,960 @@
+/**
+ * The Vue package's one rule for handler order: where a consumer's listener and a part's own (or
+ * the engine's) sit on the SAME element, the consumer's runs first. This suite pins it where it
+ * already holds, names the parts that are exceptions, and fails when a family under
+ * `src/components/` is in none of the lists, so a new family cannot break the rule unnoticed.
+ *
+ * How the order is read. A row dispatches a real DOM event and the consumer's handler asks, at the
+ * moment it runs, whether the part's own effect has already happened (a synchronous, observable
+ * one: an emitted model, `defaultPrevented` set by the part, a spied call). It must not have, and
+ * it must have by the end. A part with no such effect is not given a row. A veto is read after the
+ * render settles: the consumer calls `preventDefault()` and the own action either stops (`engine`,
+ * where the engine reads `defaultPrevented`) or goes on (`none`, a part brix draws).
+ *
+ * jsdom has no real focus and no PointerEvent: the rows use the events the parts' own suites use,
+ * and the sub trigger's effect (it focuses itself before it opens) reads `document.activeElement`.
+ * Every measurement waits on a real timer after the mount, because Vue drops a synthetic event
+ * dispatched in the render's own tick.
+ */
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { createApp, defineComponent, h, type VNode } from 'vue';
+import Checkbox from './components/checkbox/Checkbox.vue';
+import Switch from './components/switch/Switch.vue';
+import Select from './components/select/Select.vue';
+import SelectContent from './components/select/SelectContent.vue';
+import SelectItem from './components/select/SelectItem.vue';
+import SelectTrigger from './components/select/SelectTrigger.vue';
+import SelectValue from './components/select/SelectValue.vue';
+import MenuContent from './components/menu/MenuContent.vue';
+import MenuItem from './components/menu/MenuItem.vue';
+import MenuRoot from './components/menu/MenuRoot.vue';
+import MenuSub from './components/menu/MenuSub.vue';
+import MenuSubContent from './components/menu/MenuSubContent.vue';
+import MenuSubTrigger from './components/menu/MenuSubTrigger.vue';
+import MenuTrigger from './components/menu/MenuTrigger.vue';
+import MorphSelect from './components/morph-select/MorphSelect.vue';
+import Combobox from './components/combobox/Combobox.vue';
+import SearchSelect from './components/search-select/SearchSelect.vue';
+import TimePicker from './components/time-picker/TimePicker.vue';
+import DatePicker from './components/date-picker/DatePicker.vue';
+import DateRangePicker from './components/date-range-picker/DateRangePicker.vue';
+import DateTimePicker from './components/date-time-picker/DateTimePicker.vue';
+import FileUpload from './components/file-upload/FileUpload.vue';
+import AddressField from './components/address-field/AddressField.vue';
+import Pagination from './components/pagination/Pagination.vue';
+import CommentComposer from './components/comments/CommentComposer.vue';
+import ImageUpload from './components/image-upload/ImageUpload.vue';
+import RichEditor from './components/rich-editor/RichEditor.vue';
+import CodeEditor from './components/code-editor/CodeEditor.vue';
+import BarChart from './components/chart/BarChart.vue';
+import ToastHost from './components/toast/ToastHost.vue';
+import { toast } from '@noix-dev/brix-core';
+import Badge from './components/badge/Badge.vue';
+import BuildStamp from './components/build-stamp/BuildStamp.vue';
+import Button from './components/button/Button.vue';
+import Card from './components/card/Card.vue';
+import Box from './components/containers/Box.vue';
+import Section from './components/containers/Section.vue';
+import FilePreview from './components/file-preview/FilePreview.vue';
+import FormField from './components/form-field/FormField.vue';
+import FrameCentred from './components/frames/FrameCentred.vue';
+import FrameSidebar from './components/frames/FrameSidebar.vue';
+import FrameSplit from './components/frames/FrameSplit.vue';
+import StarIcon from './components/icon/StarIcon.vue';
+import Keycap from './components/keycap/Keycap.vue';
+import RecordAvatar from './components/record-avatar/RecordAvatar.vue';
+import IdleTimer from './components/session/IdleTimer.vue';
+import SessionDialogs from './components/session/SessionDialogs.vue';
+import Table from './components/table/Table.vue';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// A real chart cannot paint in jsdom: the canvas is stood in for, as the chart's own suite does.
+vi.mock('vue-chartjs', () => ({
+    Bar: { name: 'BarStub', props: ['data', 'options'], template: '<canvas />' },
+}));
+
+beforeAll(() => {
+    // The chart reads these roles from the document; the code editor measures text with ranges.
+    const roles = {
+        '--card': '#ffffff',
+        '--primary': '#336699',
+        '--border': '#dddddd',
+        '--muted-foreground': '#666666',
+    };
+    for (const [name, value] of Object.entries(roles))
+        document.documentElement.style.setProperty(name, value);
+    const range = Range.prototype as unknown as Record<string, unknown>;
+    range.getClientRects ??= () => [];
+    range.getBoundingClientRect ??= () => new DOMRect();
+});
+
+const here = dirname(fileURLToPath(import.meta.url));
+
+const wait = (ms = 20) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** What the parts under test report, reset for every row. */
+const seen = { emitted: [] as string[] };
+
+const options = [
+    { id: 1, label: 'Alpha' },
+    { id: 2, label: 'Beta' },
+];
+
+type Row = {
+    family: string;
+    part: string;
+    mount: () => VNode;
+    target: (root: Element) => Element;
+    event: string;
+    init?: KeyboardEventInit & MouseEventInit;
+    veto?: 'engine' | 'none';
+    /** Brings the part to the state the event needs (an open list); runs after the mount. */
+    prepare?: (root: Element) => Promise<void> | void;
+    /** Reads, synchronously, whether the part's own handler has already acted. */
+    effect: (event: Event) => boolean;
+    /** Reads, after the render has settled, whether the part's own action took place. */
+    applied?: (root: Element) => boolean;
+};
+
+const probe = {
+    calls: 0,
+    atConsumer: undefined as unknown,
+    prevent: false,
+    effect: undefined as Row['effect'] | undefined,
+};
+
+function consumer(event: Event): void {
+    probe.calls += 1;
+    probe.atConsumer = probe.effect?.(event);
+    if (probe.prevent) event.preventDefault();
+}
+
+const on = (event: string): Record<string, unknown> => ({
+    [`on${event[0]!.toUpperCase()}${event.slice(1)}`]: consumer,
+});
+const onAll = (events: string[]): Record<string, unknown> => Object.assign({}, ...events.map(on));
+
+function fire(
+    target: Element,
+    event: string,
+    init: KeyboardEventInit & MouseEventInit = {},
+): Event {
+    const base = { bubbles: true, cancelable: true, ...init };
+    let made: Event;
+    if (event.startsWith('key')) made = new KeyboardEvent(event, base);
+    else if (event === 'blur' || event === 'focus')
+        made = new FocusEvent(event, { ...base, bubbles: false });
+    else if (event === 'input') made = new InputEvent(event, base);
+    else if (event.startsWith('pointer') || event === 'click' || event.startsWith('mouse'))
+        made = new MouseEvent(event, base);
+    else made = new Event(event, base);
+    target.dispatchEvent(made);
+    return made;
+}
+
+const mounted: VueWrapper[] = [];
+vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => void (inputClicks += 1));
+afterEach(() => {
+    mounted.splice(0).forEach((w) => w.unmount());
+    document.body.innerHTML = '';
+});
+
+async function run(row: Row, prevent: boolean) {
+    seen.emitted = [];
+    inputClicks = 0;
+    probe.calls = 0;
+    probe.atConsumer = undefined;
+    probe.prevent = prevent;
+    probe.effect = row.effect;
+    const wrapper = mount(defineComponent({ render: () => row.mount() }), {
+        attachTo: document.body,
+    });
+    mounted.push(wrapper);
+    await flushPromises();
+    await wait();
+    await row.prepare?.(document.body);
+    await wait();
+    probe.calls = 0;
+    seen.emitted = [];
+    const target = row.target(document.body);
+    const made = fire(target, row.event, row.init);
+    const after = row.effect(made);
+    await flushPromises();
+    await wait();
+    const settled = row.effect(made);
+    const applied = row.applied?.(document.body);
+    wrapper.unmount();
+    mounted.pop();
+    document.body.innerHTML = '';
+    return { atConsumer: probe.atConsumer, after, settled, applied, calls: probe.calls };
+}
+
+const $ = (root: Element, selector: string): Element => {
+    const found = root.querySelector(selector);
+    if (found === null) throw new Error(`nothing matches ${selector}`);
+    return found;
+};
+const typeInto = (root: Element, text: string): Element => {
+    const input = $(root, 'input') as HTMLInputElement;
+    input.value = text;
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+    return input;
+};
+const note = (what: string) => () => void seen.emitted.push(what);
+const emittedAny = () => seen.emitted.length > 0;
+let chosen = false;
+let inputClicks = 0;
+
+const selectOf = (
+    trigger: Record<string, unknown>,
+    item: Record<string, unknown> = {},
+    open = false,
+) =>
+    h(Select, { defaultOpen: open, 'onUpdate:modelValue': note('model') }, () => [
+        h(SelectTrigger, trigger, () => h(SelectValue, { placeholder: 'Pick' })),
+        h(SelectContent, null, () => h(SelectItem, { value: 'low', ...item }, () => 'Low')),
+    ]);
+
+const menuOf = (trigger: Record<string, unknown>, content: () => VNode[] = () => []) =>
+    h(MenuRoot, { modal: false, 'onUpdate:open': note('open') }, () => [
+        h(MenuTrigger, trigger, () => 'Open'),
+        h(MenuContent, null, content),
+    ]);
+
+const ROWS: Row[] = [
+    {
+        family: 'checkbox',
+        part: 'the box',
+        mount: () =>
+            h(Checkbox, {
+                modelValue: false,
+                'onUpdate:modelValue': note('model'),
+                ...on('click'),
+            }),
+        target: (root) => $(root, '[role="checkbox"]'),
+        event: 'click',
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'switch',
+        part: 'the track',
+        mount: () =>
+            h(Switch, { modelValue: false, 'onUpdate:modelValue': note('model'), ...on('click') }),
+        target: (root) => $(root, '[role="switch"]'),
+        event: 'click',
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'select',
+        part: 'the trigger',
+        mount: () => selectOf(on('keydown')),
+        target: (root) => $(root, '[role="combobox"]'),
+        event: 'keydown',
+        init: { key: 'ArrowDown' },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) => $(root, '[role="combobox"]').getAttribute('aria-expanded') === 'true',
+        veto: 'engine',
+    },
+    {
+        family: 'select',
+        part: 'an item',
+        mount: () => selectOf({}, on('click'), true),
+        prepare: (root) => {
+            // The item dispatches `select.select` on itself, synchronously, from the handler
+            // that chooses it: that is the effect a consumer's handler can already see.
+            chosen = false;
+            $(root, '[role="option"]').addEventListener('select.select', () => (chosen = true));
+        },
+        target: (root) => $(root, '[role="option"]'),
+        event: 'click',
+        init: { detail: 0 },
+        effect: () => chosen,
+        applied: emittedAny,
+        veto: 'engine',
+    },
+    {
+        family: 'menu',
+        part: 'a direct trigger',
+        mount: () => menuOf(on('keydown')),
+        target: (root) => $(root, '[aria-haspopup="menu"]'),
+        event: 'keydown',
+        init: { key: 'Enter' },
+        effect: (event) => event.defaultPrevented,
+        applied: emittedAny,
+        veto: 'engine',
+    },
+    {
+        family: 'menu',
+        part: 'the sub trigger',
+        mount: () =>
+            h(MenuRoot, { modal: false, defaultOpen: true }, () => [
+                h(MenuTrigger, null, () => 'Open'),
+                h(MenuContent, null, () => [
+                    h(MenuSub, null, () => [
+                        h(MenuSubTrigger, on('click'), () => 'More'),
+                        h(MenuSubContent, null, () => h(MenuItem, null, () => 'Inner')),
+                    ]),
+                ]),
+            ]),
+        target: (root) => $(root, '[data-slot="menu-sub-trigger"]'),
+        event: 'click',
+        init: { button: 0 },
+        // The handler focuses the row before it opens the sub-panel.
+        effect: (event) => document.activeElement === event.target,
+        applied: (root) =>
+            $(root, '[data-slot="menu-sub-trigger"]').getAttribute('aria-expanded') === 'true',
+        veto: 'engine',
+    },
+    {
+        family: 'morph-select',
+        part: 'the type trigger',
+        mount: () =>
+            h(MorphSelect, {
+                modelValue: null,
+                types: [{ value: 'x', label: 'X', search: async () => [] }],
+                ...on('keydown'),
+            } as never),
+        target: (root) => $(root, '[data-testid="morph-type"]'),
+        event: 'keydown',
+        init: { key: 'ArrowDown' },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) =>
+            $(root, '[data-testid="morph-type"]').getAttribute('aria-expanded') === 'true',
+        veto: 'engine',
+    },
+    {
+        family: 'combobox',
+        part: 'the input',
+        mount: () => h(Combobox, { modelValue: null, options, ...on('keydown') }),
+        target: (root) => $(root, 'input'),
+        event: 'keydown',
+        init: { key: 'ArrowDown' },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) => $(root, 'input').getAttribute('aria-expanded') === 'true',
+        veto: 'none',
+    },
+    {
+        family: 'search-select',
+        part: 'the trigger',
+        mount: () => h(SearchSelect, { modelValue: null, options, ...on('keydown') } as never),
+        target: (root) => $(root, '[data-testid="search-select-trigger"]'),
+        event: 'keydown',
+        init: { key: 'ArrowDown' },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) =>
+            $(root, '[data-testid="search-select-trigger"]').getAttribute('aria-expanded') ===
+            'true',
+        veto: 'none',
+    },
+    {
+        family: 'time-picker',
+        part: 'the input',
+        mount: () =>
+            h(TimePicker, { modelValue: '', 'onUpdate:modelValue': note('model'), ...on('input') }),
+        target: (root) => {
+            const input = $(root, 'input') as HTMLInputElement;
+            input.value = '14:45';
+            return input;
+        },
+        event: 'input',
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'date-picker',
+        part: 'the input',
+        mount: () =>
+            h(DatePicker, { modelValue: '', 'onUpdate:modelValue': note('model'), ...on('blur') }),
+        prepare: (root) => void typeInto(root, '08.12.2026'),
+        target: (root) => $(root, 'input'),
+        event: 'blur',
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'date-range-picker',
+        part: 'the input',
+        mount: () =>
+            h(DateRangePicker, { from: '', to: '', 'onUpdate:from': note('from'), ...on('blur') }),
+        prepare: (root) => void typeInto(root, '01.10.2026 – 31.10.2026'),
+        target: (root) => $(root, 'input'),
+        event: 'blur',
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'date-time-picker',
+        part: 'the input',
+        mount: () =>
+            h(DateTimePicker, {
+                modelValue: '',
+                'onUpdate:modelValue': note('model'),
+                ...on('blur'),
+            } as never),
+        prepare: (root) => void typeInto(root, '05.11.2026 14:07'),
+        target: (root) => $(root, 'input'),
+        event: 'blur',
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'file-upload',
+        part: 'the dropzone',
+        mount: () => h(FileUpload, { ...on('keydown') }),
+        target: (root) => $(root, '[role="button"]'),
+        event: 'keydown',
+        init: { key: 'Enter' },
+        effect: (event) => event.defaultPrevented,
+        applied: () => inputClicks > 0,
+        veto: 'none',
+    },
+];
+
+type AncestorRow = {
+    family: string;
+    part: string;
+    mount: () => VNode;
+    /** The element that acts on the event: it is not the element the consumer's listener lands on. */
+    acting: (root: Element) => Element;
+    event: string;
+    init?: KeyboardEventInit & MouseEventInit;
+};
+
+const ANCESTOR_ROWS: AncestorRow[] = [
+    {
+        family: 'address-field',
+        part: 'the edit button',
+        mount: () => h(AddressField, { modelValue: null, ...on('click') }),
+        acting: (root) => $(root, 'button'),
+        event: 'click',
+    },
+    {
+        family: 'pagination',
+        part: 'the next button',
+        mount: () =>
+            h(Pagination, { currentPage: 2, lastPage: 3, total: 30, perPage: 10, ...on('click') }),
+        acting: (root) => [...root.querySelectorAll('[data-slot="pagination"] button')].at(-1)!,
+        event: 'click',
+    },
+    {
+        family: 'comments',
+        part: 'the composer send button',
+        mount: () => h(CommentComposer, { modelValue: 'Hi', ...on('click') }),
+        acting: (root) => $(root, '[data-slot="comment-composer"] button'),
+        event: 'click',
+    },
+    {
+        family: 'image-upload',
+        part: 'the dropzone',
+        mount: () =>
+            h(ImageUpload, {
+                previewUrl: null,
+                recropUrl: null,
+                hasFile: false,
+                convertPdf: async (file: File) => file,
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[role="button"]'),
+        event: 'click',
+    },
+    {
+        family: 'rich-editor',
+        part: 'a toolbar button',
+        mount: () => h(RichEditor, { modelValue: '<p>Hi</p>', ...on('click') }),
+        acting: (root) => $(root, '[data-slot="rich-editor"] button'),
+        event: 'click',
+    },
+    {
+        family: 'code-editor',
+        part: 'the editing surface',
+        mount: () => h(CodeEditor, { modelValue: 'a', ...on('click') }),
+        acting: (root) => $(root, '.cm-content'),
+        event: 'click',
+    },
+    {
+        family: 'chart',
+        part: 'the canvas',
+        mount: () => h(BarChart, { labels: ['a'], values: [1], ...on('click') }),
+        acting: (root) => $(root, 'canvas'),
+        event: 'click',
+    },
+    {
+        family: 'toast',
+        part: 'a toast inside the viewport',
+        mount: () => {
+            toast.success('Saved');
+            return h(ToastHost, { ...on('click') });
+        },
+        acting: (root) => $(root, '[data-testid="toast-host"] [data-toast-id]'),
+        event: 'click',
+    },
+];
+
+/** The element whose own Vue listener for `event` is the consumer's handler. */
+function hostsOf(root: Element, event: string): Element[] {
+    const key = `on${event[0]!.toUpperCase()}${event.slice(1)}`;
+    return [...root.querySelectorAll('*')].filter((el) => {
+        const symbol = Object.getOwnPropertySymbols(el).find((s) => s.description === '_vei');
+        const invoker = symbol
+            ? (el as unknown as Record<symbol, Record<string, { value: unknown }>>)[symbol]?.[key]
+            : undefined;
+        const value = invoker?.value;
+        return value === consumer || (Array.isArray(value) && value.includes(consumer));
+    });
+}
+
+const hostOf = (root: Element, event: string) => hostsOf(root, event)[0];
+
+const NO_OWN_EVENTS = [
+    'click',
+    'dblclick',
+    'keydown',
+    'keyup',
+    'pointerdown',
+    'pointerup',
+    'pointermove',
+    'mousedown',
+    'contextmenu',
+    'input',
+    'change',
+    'focus',
+    'blur',
+    'error',
+    'load',
+];
+
+/**
+ * Mounts a part with the consumer's listener on every event in `NO_OWN_EVENTS`, and returns where
+ * each listener landed: the elements that hold it and how many listeners each holds for that event.
+ * It uses a plain app, not the test utilities' wrapper, which adds listeners of its own.
+ */
+async function landing(
+    mountOne: () => VNode,
+): Promise<{ event: string; tag: string; listeners: number; alone: boolean }[]> {
+    const container = document.createElement('div');
+    document.body.append(container);
+    const seenOn = new Map<Element, Map<string, number>>();
+    const original = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function (
+        this: EventTarget,
+        type: string,
+        ...rest: never[]
+    ) {
+        if (this instanceof Element) {
+            const counts = seenOn.get(this) ?? new Map<string, number>();
+            counts.set(type, (counts.get(type) ?? 0) + 1);
+            seenOn.set(this, counts);
+        }
+        return (original as (...args: unknown[]) => void).call(this, type, ...rest);
+    } as typeof original;
+    const app = createApp({ render: () => mountOne() });
+    try {
+        app.mount(container);
+        await wait();
+    } finally {
+        EventTarget.prototype.addEventListener = original;
+    }
+    const found = [];
+    for (const event of NO_OWN_EVENTS) {
+        for (const host of hostsOf(document.body, event)) {
+            const key = `on${event[0]!.toUpperCase()}${event.slice(1)}`;
+            const symbol = Object.getOwnPropertySymbols(host).find(
+                (x) => x.description === '_vei',
+            )!;
+            const invoker = (host as unknown as Record<symbol, Record<string, { value: unknown }>>)[
+                symbol
+            ]![key]!;
+            const listeners = seenOn.get(host)?.get(event) ?? 0;
+            found.push({
+                event,
+                tag: host.tagName.toLowerCase(),
+                listeners,
+                alone: invoker.value === consumer && listeners === 1,
+            });
+        }
+    }
+    app.unmount();
+    container.remove();
+    return found;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The four lists. A family's directory under `src/components/` has to be in `ROWS` (a part of it
+// has a row above), in one of these four, or in `TO_CHANGE`. Each list is pinned by name below,
+// so adding a family to one is a visible edit to this file.
+// ---------------------------------------------------------------------------------------------
+
+/** Exception A: the consumer's listener lands on an ancestor of the element that acts. */
+const ANCESTOR: Record<string, string> = {
+    'address-field': 'The edit button acts; a consumer listener lands on the root grid around it.',
+    chart: "The canvas takes the chart library's listeners; a consumer listener lands on the wrapping div.",
+    'code-editor':
+        "The editing surface takes the editor library's listeners; a consumer listener lands on the root.",
+    comments: "The composer's send button acts; a consumer listener lands on the composer's root.",
+    'data-table': "A row click acts on the row; a consumer listener lands on the table's root.",
+    'image-upload':
+        'The dropzone inside acts; a consumer listener lands on the root around the dropzone.',
+    nav: 'Each row acts; a consumer listener lands on the column around the rows.',
+    pagination: 'The page buttons act; a consumer listener lands on the root around them.',
+    'pin-field': 'Each box acts; a consumer listener lands on the group around the boxes.',
+    rating: 'A star acts; a consumer listener on the root is an ancestor of the stars. (Its root keydown is a row to come.)',
+    'rich-editor':
+        'The toolbar buttons and the editing surface act; a consumer listener lands on the root.',
+    'segmented-choice':
+        'Each option acts; a consumer listener lands on the group around the options.',
+    'split-button': 'The two buttons act; a consumer listener lands on the group around them.',
+    tabs: 'A tab acts; a consumer listener lands on the root around the list.',
+    toast: "A toast's own controls act; a consumer listener lands on the viewport around the toasts.",
+    'update-notice':
+        "The notice's buttons act; a consumer listener lands on the notice around them.",
+};
+
+/** Exception B: runs the consumer first, and still acts after the consumer's `preventDefault()`. */
+const KEEPS_ACTING: Record<string, string> = {
+    checkbox:
+        'The engine does not read defaultPrevented on a press; the React twin vetoes, this one toggles.',
+    switch: 'The engine does not read defaultPrevented on a press; the React twin vetoes, this one toggles.',
+};
+
+/** Exception C: engine internals that are not brought under the rule. */
+const ENGINE_INTERNAL: Record<string, string> = {
+    dialog: "The content's capture-phase pointerdown only sets a flag in the dismissable layer.",
+    menu: "The content's capture-phase pointerdown only sets a flag in the dismissable layer.",
+    'popover-panel':
+        "The content's capture-phase pointerdown only sets a flag in the dismissable layer.",
+    select: "The content's capture-phase pointerdown only sets a flag; and the item-aligned content never hands its listeners to a child, so its keydown is consumer-first in effect only.",
+};
+
+/** No own handler on any element a consumer's listener reaches (measured below). */
+const NO_OWN_HANDLER: Record<string, string> = {
+    badge: 'One span with no listener; a consumer listener is its only one.',
+    'build-stamp': 'One paragraph with no listener.',
+    button: 'A bare primitive element: no listener of its own.',
+    card: 'A bare div: no listener of its own, in the card or its parts.',
+    containers: 'Box and Section are bare divs: no listener of their own.',
+    'file-preview': 'A div around an image whose own listener is on the image, not on the root.',
+    'form-field': "A div around the field: no listener of its own; the field is the consumer's.",
+    frames: 'The three frames are bare divs: no listener of their own.',
+    icon: "Thirty svg wrappers that bind the caller's attributes last and own no listener.",
+    keycap: 'A span of kbd elements: no listener of its own.',
+    'record-avatar':
+        'A div with an image or initials: no listener on the element a consumer reaches.',
+    session:
+        'The idle timer is a bare div. The dialogs render a fragment, so a consumer listener lands nowhere (Vue warns) and there is no order to keep.',
+    table: "The table's parts are bare table elements: no listener of their own.",
+};
+
+/**
+ * Temporary. The families the conversion tasks will bring under the rule; each task removes its
+ * families from here as it adds their rows above. Empty when the work is done.
+ */
+const TO_CHANGE: string[] = [
+    'appearance-picker',
+    'autofill',
+    'colour-picker',
+    'confirm-dialog',
+    'data-table',
+    'dialog',
+    'dropdown',
+    'filter-check-menu',
+    'icon-picker',
+    'image-crop-dialog',
+    'input',
+    'label',
+    'menu',
+    'notification-list',
+    'popover-panel',
+    'rating',
+    'result-window',
+    'row-actions',
+    'select',
+    'textarea',
+    'user-menu',
+];
+
+// ---------------------------------------------------------------------------------------------
+// What is already consumer-first.
+// ---------------------------------------------------------------------------------------------
+
+describe("where a consumer's handler already runs first", () => {
+    for (const row of ROWS) {
+        it(`${row.family}: ${row.part}, ${row.event}`, async () => {
+            const plain = await run(row, false);
+            expect(plain.calls).toBe(1);
+            // The own effect had not happened when the consumer's handler ran, and has by the end.
+            expect(plain.atConsumer).toBe(false);
+            expect(plain.after).toBe(true);
+
+            if (row.veto === undefined) return;
+            expect(row.applied).toBeDefined();
+            const vetoed = await run(row, true);
+            expect(vetoed.calls).toBe(1);
+            expect(vetoed.atConsumer).toBe(false);
+            // `engine`: the engine reads defaultPrevented and the own action stops. `none`: it acts.
+            expect(vetoed.applied).toBe(row.veto === 'none');
+        });
+    }
+});
+
+function actingExists(row: AncestorRow): boolean {
+    try {
+        row.acting(document.body);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+describe("where the consumer's listener lands on an ancestor of the part that acts", () => {
+    for (const row of ANCESTOR_ROWS) {
+        it(`${row.family}: ${row.part}, ${row.event}`, async () => {
+            expect(Object.keys(ANCESTOR)).toContain(row.family);
+            probe.calls = 0;
+            probe.effect = undefined;
+            probe.prevent = false;
+            const wrapper = mount(defineComponent({ render: () => row.mount() }), {
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            await flushPromises();
+            // The editors build their surface after the mount, so the part that acts is waited for
+            // on a real timer (a frame poll never fires in a hidden pane).
+            for (let waited = 0; waited < 5000 && !actingExists(row); waited += 25) await wait(25);
+            const host = hostOf(document.body, row.event)!;
+            const acting = row.acting(document.body);
+            expect(host).toBeDefined();
+            // The consumer's element holds no other listener for the event, and the part that acts
+            // is a descendant of it, so the platform's own order applies: the part first, then the
+            // consumer. Nothing the consumer does can veto what the part already did.
+            expect(host).not.toBe(acting);
+            expect(host.contains(acting)).toBe(true);
+            fire(acting, row.event, row.init);
+            expect(probe.calls).toBe(1);
+        });
+    }
+});
+
+describe('where a part keeps acting after a veto', () => {
+    it.each(Object.keys(KEEPS_ACTING))('%s has a row that asserts it', (family) => {
+        expect(ROWS.some((row) => row.family === family && row.veto === 'none')).toBe(true);
+    });
+});
+
+describe('where a part has no own handler', () => {
+    const mounts: Record<string, Record<string, () => VNode>> = {
+        badge: { badge: () => h(Badge, onAll(NO_OWN_EVENTS), () => 'x') },
+        'build-stamp': { stamp: () => h(BuildStamp, onAll(NO_OWN_EVENTS)) },
+        button: { button: () => h(Button, onAll(NO_OWN_EVENTS), () => 'x') },
+        card: { card: () => h(Card, onAll(NO_OWN_EVENTS), () => 'x') },
+        containers: {
+            box: () => h(Box, onAll(NO_OWN_EVENTS), () => 'x'),
+            section: () => h(Section, onAll(NO_OWN_EVENTS), () => 'x'),
+        },
+        'file-preview': {
+            preview: () =>
+                h(FilePreview, { previewUrl: 'x.png', hasFile: true, ...onAll(NO_OWN_EVENTS) }),
+        },
+        'form-field': {
+            field: () =>
+                h(
+                    FormField,
+                    { label: 'L', ...onAll(NO_OWN_EVENTS) },
+                    { default: () => h('input') },
+                ),
+        },
+        frames: {
+            centred: () => h(FrameCentred, onAll(NO_OWN_EVENTS), () => 'x'),
+            sidebar: () => h(FrameSidebar, onAll(NO_OWN_EVENTS), () => 'x'),
+            split: () => h(FrameSplit, onAll(NO_OWN_EVENTS), { form: () => 'x' }),
+        },
+        icon: { star: () => h(StarIcon, onAll(NO_OWN_EVENTS)) },
+        keycap: { keycap: () => h(Keycap, { keys: ['a'], ...onAll(NO_OWN_EVENTS) }) },
+        'record-avatar': {
+            avatar: () => h(RecordAvatar, { initials: 'AB', ...onAll(NO_OWN_EVENTS) }),
+        },
+        session: { idle: () => h(IdleTimer, { remainingMs: 1000, ...onAll(NO_OWN_EVENTS) }) },
+        table: { table: () => h(Table, onAll(NO_OWN_EVENTS), () => 'x') },
+    };
+
+    it('measures every family in the list, and no other', () => {
+        expect(Object.keys(mounts).sort()).toEqual(Object.keys(NO_OWN_HANDLER).sort());
+    });
+
+    for (const [family, parts] of Object.entries(mounts)) {
+        it(`${family}: a consumer's listener stands alone on the element it reaches`, async () => {
+            for (const mountOne of Object.values(parts)) {
+                const found = await landing(mountOne);
+                expect(found.length).toBeGreaterThan(0);
+                expect(found.filter((f) => !f.alone)).toEqual([]);
+            }
+        });
+    }
+
+    it('session: the dialogs render a fragment, so a listener lands on no element', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const found = await landing(() =>
+            h(SessionDialogs, {
+                phase: 'warning',
+                remainingMs: 1000,
+                reason: null,
+                ...onAll(NO_OWN_EVENTS),
+            }),
+        );
+        warn.mockRestore();
+        expect(found).toEqual([]);
+    });
+
+    it('icon: no icon of the family draws a listener', () => {
+        const dir = join(here, 'components/icon');
+        const vues = readdirSync(dir).filter((name) => name.endsWith('.vue'));
+        expect(vues.length).toBeGreaterThan(20);
+        for (const name of vues) {
+            expect(readFileSync(join(dir, name), 'utf8'), name).not.toMatch(/\s@[a-z]|\sv-on/);
+        }
+    });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The catch for a new family, and the lists pinned by name.
+// ---------------------------------------------------------------------------------------------
+
+describe('the families', () => {
+    it('every family under src/components is in a list', () => {
+        const families = readdirSync(join(here, 'components')).filter((name) =>
+            statSync(join(here, 'components', name)).isDirectory(),
+        );
+        expect(families.length).toBeGreaterThan(50);
+        const known = new Set([
+            ...ROWS.map((row) => row.family),
+            ...ANCESTOR_ROWS.map((row) => row.family),
+            ...Object.keys(ANCESTOR),
+            ...Object.keys(KEEPS_ACTING),
+            ...Object.keys(ENGINE_INTERNAL),
+            ...Object.keys(NO_OWN_HANDLER),
+            ...TO_CHANGE,
+        ]);
+        // A new family has to be put in one of the four lists, or given rows, on purpose.
+        expect(families.filter((family) => !known.has(family))).toEqual([]);
+    });
+
+    it('names no family that has no directory', () => {
+        const families = new Set(readdirSync(join(here, 'components')));
+        const named = [
+            ...ROWS.map((row) => row.family),
+            ...Object.keys(ANCESTOR),
+            ...Object.keys(KEEPS_ACTING),
+            ...Object.keys(ENGINE_INTERNAL),
+            ...Object.keys(NO_OWN_HANDLER),
+            ...TO_CHANGE,
+        ];
+        expect(named.filter((family) => !families.has(family))).toEqual([]);
+    });
+
+    it('the list of parts that run the consumer first is exactly this', () => {
+        expect(ROWS.map((row) => `${row.family}: ${row.part}, ${row.event}`)).toEqual([
+            'checkbox: the box, click',
+            'switch: the track, click',
+            'select: the trigger, keydown',
+            'select: an item, click',
+            'menu: a direct trigger, keydown',
+            'menu: the sub trigger, click',
+            'morph-select: the type trigger, keydown',
+            'combobox: the input, keydown',
+            'search-select: the trigger, keydown',
+            'time-picker: the input, input',
+            'date-picker: the input, blur',
+            'date-range-picker: the input, blur',
+            'date-time-picker: the input, blur',
+            'file-upload: the dropzone, keydown',
+        ]);
+    });
+
+    it('the ancestor list is exactly this', () => {
+        expect(Object.keys(ANCESTOR).sort()).toEqual([
+            'address-field',
+            'chart',
+            'code-editor',
+            'comments',
+            'data-table',
+            'image-upload',
+            'nav',
+            'pagination',
+            'pin-field',
+            'rating',
+            'rich-editor',
+            'segmented-choice',
+            'split-button',
+            'tabs',
+            'toast',
+            'update-notice',
+        ]);
+    });
+
+    it('the list of parts that keep acting after a veto is exactly this', () => {
+        expect(Object.keys(KEEPS_ACTING).sort()).toEqual(['checkbox', 'switch']);
+    });
+
+    it('the list of engine internals is exactly this', () => {
+        expect(Object.keys(ENGINE_INTERNAL).sort()).toEqual([
+            'dialog',
+            'menu',
+            'popover-panel',
+            'select',
+        ]);
+    });
+
+    it('the list of parts with no own handler is exactly this', () => {
+        expect(Object.keys(NO_OWN_HANDLER).sort()).toEqual([
+            'badge',
+            'build-stamp',
+            'button',
+            'card',
+            'containers',
+            'file-preview',
+            'form-field',
+            'frames',
+            'icon',
+            'keycap',
+            'record-avatar',
+            'session',
+            'table',
+        ]);
+    });
+
+    it('the temporary list of families still to convert is exactly this', () => {
+        expect(TO_CHANGE).toEqual([
+            'appearance-picker',
+            'autofill',
+            'colour-picker',
+            'confirm-dialog',
+            'data-table',
+            'dialog',
+            'dropdown',
+            'filter-check-menu',
+            'icon-picker',
+            'image-crop-dialog',
+            'input',
+            'label',
+            'menu',
+            'notification-list',
+            'popover-panel',
+            'rating',
+            'result-window',
+            'row-actions',
+            'select',
+            'textarea',
+            'user-menu',
+        ]);
+    });
+});
