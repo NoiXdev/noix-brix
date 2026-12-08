@@ -141,7 +141,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { IconPicker } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst symbol = ref('');\n</script>\n\n<template>\n    <IconPicker v-model=\"symbol\" label=\"Job symbol\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -316,6 +316,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import { IconPicker } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [symbol, setSymbol] = useState('');\n    return <IconPicker value={symbol} onValueChange={setSymbol} label=\"Job symbol\" />;\n}\n"
   }
 }
