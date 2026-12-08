@@ -43,6 +43,8 @@
 #                                        import no library of their own (a ConfirmDialog, a
 #                                        ToastHost, a Pagination), a NavSidebar drawn from `items`
 #                                        and a DataTable
+#   @noix-dev/brix-react/image-crop-dialog   the React cropper dialog and the image field built on it:
+#   @noix-dev/brix-react/image-upload        the doors that carry `cropperjs` (ADR 0014), as the Vue two do
 #   @noix-dev/brix-react/styles.css          its Tailwind source declaration
 # The one entry left: `./package.json`, in all four. Nothing imports it — a resolver reads it
 # — so there is no door here to open.
@@ -92,12 +94,26 @@
 # the Badge source writes, one only the Button source writes and one each only the `FormField` and
 # `Input` sources write, that the bundle carries both of those two, that it carries each of the
 # four primitive families and the library under them, that it carries each of the three composing
-# families, that it carries the navigation column and the data table, and that the emitted
-# JavaScript holds no `vue`.
+# families, that it carries the navigation column and the data table, that it carries both
+# cropper families through their two subpath doors and `cropperjs` through them, and that the
+# emitted JavaScript holds no `vue`.
 #
 # A FIFTH installs `@noix-dev/brix-core` alone, with no framework plugin, asserts that neither
 # `vue` nor `react` nor `radix-ui` is in the install, and imports `mergeUiLabels`, `toast` and `applyThemeName`
 # from the barrel. It is the proof that the core is framework-free (ADR 0020).
+#
+# A SIXTH is the third one's React twin: the fourth application's manifest WITHOUT `cropperjs`, a
+# page that imports `Button` from the React barrel and no subpath door, and the same two proofs,
+# which the summary names separately:
+#   - THE INSTALL: `cropperjs` and every `@cropper/*` package are genuinely not in that application
+#     (asserted, in the install and in the store), and the build passes. That is what a React
+#     consumer who never renders a cropper gets. It is NOT what catches a barrel that reaches the
+#     cropper: measured by exporting `ImageCropDialog` from the React barrel on purpose, the same
+#     build with the graph check taken out still PASSED, and its bundle held no trace of the
+#     family or the library (it was byte for byte the clean one).
+#   - THE MODULE GRAPH: no module of either React cropper family, nor `cropperjs`, nor a
+#     `@cropper/*` package, nor the optional-peer stand-in, is in the graph at all. This is the
+#     check that fails on that regression, and it names the module.
 #
 # Not part of `pnpm test`: it installs and builds a whole application. Run it with
 # `pnpm proof` at the end of every slice.
@@ -854,6 +870,7 @@ cat >"$REACT_APP/package.json" <<JSON
     "@noix-dev/brix-react": "file:$REACT_TGZ",
     "@noix-dev/brix-core": "file:$CORE_TGZ",
     "@noix-dev/brix-tokens": "file:$TOKENS_TGZ",
+    "cropperjs": "^2.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "~5.8.3"
@@ -901,6 +918,9 @@ CSS
 # (its form is a `Dialog`), imported by name the same way. And a `NavSidebar` drawn from `items`
 # (the object door, whose rows reach the flyout part on `radix-ui` when the column is a rail) and a
 # `DataTable` (its column menu hangs on the `PopoverPanel` shell), imported by name the same way.
+# And the package's two subpath doors, the ones that carry `cropperjs` (ADR 0014): an
+# `ImageCropDialog` and an `ImageUpload`, each rendered closed with `src: null` / no file, as the
+# Vue application renders them. `cropperjs` is declared above; section 10's application does not.
 # Plain `.jsx` on purpose: the only `.tsx` in this application is what arrived in the tarball.
 cat >"$REACT_APP/src/main.jsx" <<'JS'
 import {
@@ -934,6 +954,10 @@ import {
     UiLabelsProvider,
     useUiLabels,
 } from '@noix-dev/brix-react';
+// The two cropper families, through their own subpaths: the doors that carry `cropperjs`, which
+// is installed in this application; section 10's application does not declare it.
+import { ImageCropDialog } from '@noix-dev/brix-react/image-crop-dialog';
+import { ImageUpload } from '@noix-dev/brix-react/image-upload';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
@@ -1012,6 +1036,10 @@ createRoot(document.getElementById('app')).render(
             sort={null}
             cells={{ job: ({ row }) => row.job, customer: ({ row }) => row.customer }}
         />
+        {/* Both cropper doors, used so a bundler resolves them. `src: null` keeps the dialog from
+            touching the cropper at run time, and nothing here is run anyway. */}
+        <ImageCropDialog open={false} src={null} onApply={() => {}} onCancel={() => {}} />
+        <ImageUpload previewUrl={null} recropUrl={null} hasFile={false} convertPdf={async (file) => file} />
     </UiLabelsProvider>,
 );
 JS
@@ -1094,13 +1122,14 @@ grep -qF 'appearance-trigger' "${REACT_JS_FILES[@]}" ||
 # written in exactly one shipped file of `packages/react/src` (tests aside: checked just below, on
 # the source tree) and in no file of `radix-ui`, React or the core (verified by grep, and checked
 # by nothing): `data-[state=indeterminate]:border-primary` is the
-# half-ticked box's edge in `components/checkbox/Checkbox.tsx`, `dialog-close` the close button's
+# half-ticked box's edge in `components/checkbox/Checkbox.tsx`, `dialog-footer` the footer row's
 # `data-testid` in `components/dialog/Dialog.tsx`, `data-[size=sm]:h-7` the small trigger's height
 # in `components/select/SelectTrigger.tsx`, and `menu-item` the row's `data-slot` in
 # `components/menu/MenuItem.tsx`. The list's own `data-slot`, `select-content`, would not do: it is
 # a substring of the `--radix-select-content-…` names Radix's select writes, which are in the bundle
-# whether or not the brix family is.
-for witness in 'data-[state=indeterminate]:border-primary' 'dialog-close' 'data-[size=sm]:h-7' \
+# whether or not the brix family is. Nor would the close button's `dialog-close`: the cropper
+# dialog's docblock names it, so two shipped files write it.
+for witness in 'data-[state=indeterminate]:border-primary' 'dialog-footer' 'data-[size=sm]:h-7' \
     'menu-item'; do
     writers="$(grep -rlF -- "$witness" "$REPO/packages/react/src" |
         grep -vE '\.test\.tsx?$|/src/test/' | wc -l | tr -d ' ')"
@@ -1109,7 +1138,7 @@ for witness in 'data-[state=indeterminate]:border-primary' 'dialog-close' 'data-
 done
 grep -qF 'data-[state=indeterminate]:border-primary' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry Checkbox"
-grep -qF 'dialog-close' "${REACT_JS_FILES[@]}" ||
+grep -qF 'dialog-footer' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry Dialog"
 grep -qF 'data-[size=sm]:h-7' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry Select"
@@ -1170,6 +1199,30 @@ grep -qF 'nav-sidebar' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry NavSidebar"
 grep -qF 'data-table-toolbar' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry DataTable"
+# The two cropper doors, each imported from its own subpath above, with a witness held to the same
+# rule (checked just below, on the source tree): `image-upload-recrop` is the recrop button's
+# `data-testid` in `components/image-upload/ImageUpload.tsx`, and `crop-stage` the stage's class in
+# `components/image-crop-dialog/ImageCropDialog.tsx` — the Vue application's two witnesses, which
+# the React twins write unchanged. The library's own witness is held to the opposite rule, as the
+# focus guard below is: `cropper-shade` is an element name in `cropperjs`'s default template and is
+# written in NO file of `packages/react/src`, so it reaches the bundle only through the library.
+# (The Vue application's `cropper-canvas` would not do here: the React dialog names it in a
+# comment, so the rule could not tell the library from the family.)
+for witness in 'image-upload-recrop' 'crop-stage'; do
+    writers="$(grep -rlF -- "$witness" "$REPO/packages/react/src" |
+        grep -vE '\.test\.tsx?$|/src/test/' | wc -l | tr -d ' ')"
+    [ "$writers" = 1 ] ||
+        fail "the witness '$witness' is written in $writers shipped files of packages/react/src, not one"
+done
+if grep -rqF -- 'cropper-shade' "$REPO/packages/react/src"; then
+    fail "the library witness 'cropper-shade' is written in packages/react/src: it no longer proves the library"
+fi
+grep -qF 'image-upload-recrop' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry ImageUpload: @noix-dev/brix-react/image-upload did not carry the family"
+grep -qF 'crop-stage' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle does not carry ImageCropDialog: @noix-dev/brix-react/image-crop-dialog did not carry the family"
+grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
+    fail "the react bundle has no cropper library: cropperjs did not reach the bundle through its door"
 # And the library itself, through those families rather than around them: `data-radix-focus-guard`
 # is written by Radix's focus guards, which its dialog mounts, and in no file of the brix packages.
 grep -qF 'data-radix-focus-guard' "${REACT_JS_FILES[@]}" ||
@@ -1246,6 +1299,94 @@ CORE_JS_FILES=("$CORE_APP"/dist/assets/*.js)
 [ -e "${CORE_JS_FILES[0]}" ] || fail "the core-only build emitted no JavaScript"
 echo "core-only js: $(cat "${CORE_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#CORE_JS_FILES[@]} file(s), totals across chunks, neither vue, react nor radix-ui installed"
 
+# 10. The React package's optional half: nothing in its root barrel may reach either cropper family
+# or `cropperjs`.
+#
+# The React twin of section 7's cropper half (ADR 0014). This application is the consumer who never
+# renders a cropper: the React application's manifest with `cropperjs` deleted, a page that imports
+# `Button` from the barrel and no subpath door. It proves two different things, which the summary
+# names separately, as section 7 does:
+#   - THE INSTALL: `cropperjs` is genuinely absent (asserted, at the top level and in the store),
+#     and the build passes, which is what that consumer gets. It does NOT catch a barrel that reaches
+#     the cropper: such a build still passes (measured, as section 7 measured for the Vue barrel).
+#   - THE MODULE GRAPH: no module of either React cropper family, nor `cropperjs`, nor any
+#     `@cropper/*` package, nor the optional-peer stand-in for an absent `cropperjs`, is in the
+#     graph. This is the check that fails when the barrel exports a cropper family.
+step "building against the React root barrel and checking its module graph for the cropper"
+BARE_REACT_APP="$WORK/bare-react-app"
+mkdir -p "$BARE_REACT_APP/src"
+
+sed -e '/"cropperjs"/d' "$REACT_APP/package.json" |
+    sed 's/"name": "brix-proof-react-app"/"name": "brix-proof-bare-react-app"/' >"$BARE_REACT_APP/package.json"
+grep -q 'cropperjs' "$BARE_REACT_APP/package.json" &&
+    fail "the bare react application's manifest still names cropperjs"
+cp "$REACT_APP/index.html" "$BARE_REACT_APP/index.html"
+cp "$REACT_APP/src/styles.css" "$BARE_REACT_APP/src/styles.css"
+
+cat >"$BARE_REACT_APP/src/main.jsx" <<'JS'
+import { Button } from '@noix-dev/brix-react';
+import { createRoot } from 'react-dom/client';
+import './styles.css';
+
+createRoot(document.getElementById('app')).render(<Button variant="brand">Go</Button>);
+JS
+
+(cd "$BARE_REACT_APP" && pnpm install --ignore-workspace --no-frozen-lockfile) ||
+    fail "the bare react install failed"
+
+# THE INSTALL HALF: an optional peer is installed by nobody, so `cropperjs` is absent here in fact,
+# anywhere in the store, and so is every `@cropper/*` package it would bring.
+if [ -e "$BARE_REACT_APP/node_modules/cropperjs" ] ||
+    compgen -G "$BARE_REACT_APP/node_modules/.pnpm/cropperjs@*" >/dev/null ||
+    [ -e "$BARE_REACT_APP/node_modules/@cropper" ] ||
+    compgen -G "$BARE_REACT_APP/node_modules/.pnpm/@cropper+*" >/dev/null; then
+    fail "the bare react application has cropperjs or a @cropper package installed: the scenario proves nothing"
+fi
+
+# The React application's two plugins and the graph check: the config is the fourth application's,
+# plus the check, which reads the graph and changes nothing about how the package compiles.
+cat >"$BARE_REACT_APP/vite.config.js" <<'JS'
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+// Fails the build when a module of either React cropper family, `cropperjs`, a `@cropper/*`
+// package or the optional-peer stand-in for an absent `cropperjs` is in the graph at all. The
+// expression is section 7's, with `brix-react` in place of `brix-vue`. The library is not
+// installed here, so a barrel module importing it resolves to no file and Vite stands in a
+// virtual module whose id is `__vite-optional-peer-dep:cropperjs:<importer>:false`; the
+// `(^|[\/\0:])` prefix is what matches that shape.
+const noCropperFromBarrel = {
+    name: 'brix-proof-no-cropper-from-react-barrel',
+    buildEnd() {
+        const ids = [...this.getModuleIds()];
+        // A check that saw no module of the package would pass vacuously.
+        if (!ids.some((id) => /[\/]@noix-dev[\/]brix-react[\/]/.test(id))) {
+            throw new Error(
+                'proof is vacuous: no @noix-dev/brix-react module is in the module graph (the install layout may have changed)',
+            );
+        }
+        const croppers = ids.filter((id) =>
+            /[\/]@noix-dev[\/]brix-react[\/].*[\/](image-crop-dialog|image-upload)[\/]|(^|[\/\0:])(cropperjs([\/?:]|$)|@cropper[\/])/.test(id),
+        );
+        if (croppers.length > 0) {
+            throw new Error(
+                'the React root barrel reaches the cropper families or cropperjs (ADR 0014):\n  ' + croppers.join('\n  '),
+            );
+        }
+    },
+};
+
+export default defineConfig({ plugins: [react(), tailwindcss(), noCropperFromBarrel] });
+JS
+
+(cd "$BARE_REACT_APP" && pnpm exec vite build) ||
+    fail "the bare react build failed (see the build output above)"
+
+BARE_REACT_JS_FILES=("$BARE_REACT_APP"/dist/assets/*.js)
+[ -e "${BARE_REACT_JS_FILES[0]}" ] || fail "the bare react build emitted no JavaScript"
+echo "bare react js: $(cat "${BARE_REACT_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#BARE_REACT_JS_FILES[@]} file(s), totals across chunks; no module of @noix-dev/brix-react reaches the cropper"
+
 OK=1
 echo "PROOF PASSED:"
 echo "  1. a throwaway application builds against the three packed packages, its date subpaths and"
@@ -1280,7 +1421,15 @@ echo "     from items and a DataTable (PROVES: the shipped"
 echo "     .tsx compiles in a stranger's toolchain with no further configuration, the package's"
 echo "     @source reaches the emitted CSS, radix-ui arrives through the package's own dependencies"
 echo "     and reaches the bundle through the families that wrap it, and no Vue reaches a React"
-echo "     bundle)."
+echo "     bundle). Both React cropper subpaths are there, with cropperjs installed (PROVES: each"
+echo "     door resolves and compiles, the bundle carries both cropper families, and the library"
+echo "     reaches the bundle through the door)."
 echo "  5. a fifth installs @noix-dev/brix-core alone with no framework plugin, asserts neither vue"
 echo "     nor react nor radix-ui is installed, and builds the barrel (PROVES: the core is"
 echo "     framework-free)."
+echo "  6. a sixth installs the React package WITHOUT cropperjs and imports the React root barrel. By"
+echo "     the INSTALL it PROVES that the barrel builds with neither cropperjs nor any @cropper"
+echo "     package present (what a React consumer who never renders a cropper gets); it would NOT"
+echo "     catch the barrel reaching the cropper. By the MODULE GRAPH it PROVES that neither React"
+echo "     cropper family, nor cropperjs, nor a @cropper package is in the graph, and that is the"
+echo "     half that fails on such a regression."
