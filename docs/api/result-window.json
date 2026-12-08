@@ -98,7 +98,7 @@
       }
     ],
     "types": ["ResultRow", "ResultSection"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { Button, ResultWindow, type ResultSection } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst open = ref(false);\nconst query = ref('');\nconst sections: ResultSection[] = [\n    {\n        key: 'jobs',\n        heading: 'Repair jobs',\n        rows: [{ id: 'w1043', label: 'W-1043 New chain', opens: '/jobs/1043' }],\n    },\n];\n</script>\n\n<template>\n    <Button @click=\"open = true\">Search</Button>\n    <ResultWindow v-model:open=\"open\" v-model:query=\"query\" :sections=\"sections\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -309,6 +309,6 @@
       }
     ],
     "types": ["ResultRow", "ResultSection"],
-    "example": null
+    "example": "import { Button, ResultWindow, type ResultSection } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst sections: ResultSection[] = [\n    {\n        key: 'jobs',\n        heading: 'Repair jobs',\n        rows: [{ id: 'w1043', label: 'W-1043 New chain', opens: '/jobs/1043' }],\n    },\n];\n\nexport function Example() {\n    const [open, setOpen] = useState(false);\n    const [query, setQuery] = useState('');\n    return (\n        <>\n            <Button onClick={() => setOpen(true)}>Search</Button>\n            <ResultWindow\n                open={open}\n                onOpenChange={setOpen}\n                query={query}\n                onQueryChange={setQuery}\n                sections={sections}\n            />\n        </>\n    );\n}\n"
   }
 }
