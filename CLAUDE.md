@@ -1234,19 +1234,28 @@ code:
   `onXChange` and `defaultX`. An event is an `on…` callback. The default slot is `children`; a
   named slot is a prop that takes a node or a render function. Fallthrough attributes are DOM props, and `className`
   lands on the same element the Vue class does. Two rules follow from how React composes
-  props. A consumer's event handler runs first
-  and the component's own runs after it (measured in jsdom with synthetic events, not in a
-  real browser), except where the consumer's lands on an
-  ancestor of the element that acts: a press on one of `Rating`'s stars runs the star's own
-  first and the root's `onClick` after it, in both packages, as the React `Tabs` does below
-  and the Vue `Tabs` was measured to do as well. A Vue
-  fallthrough has no single order. Measured, a consumer's handler runs first on `Checkbox`,
-  `Switch`, `Input` and `SelectTrigger`, and after the component's own on `MenuItem` (a click
-  and Enter), on `Tabs` (a press on a tab and Enter, the consumer's on the root), on a press on
-  one of `Rating`'s stars (the consumer's on the root) and on `Rating`'s keys; a
-  `preventDefault()` in it vetoes the component's own on
-  `SelectTrigger` only, where the engine reads `defaultPrevented`, and not on `Checkbox` or
-  `Switch`, which the React twins, built on the library, veto. In a family the package draws itself there is
+  props, and the Vue package keeps the first (ADR 0025). On one element a consumer's event
+  handler runs first and the component's own after it, in both packages (measured in jsdom with
+  synthetic events, not in a real browser; the Vue orders are pinned in
+  `packages/vue/src/handlerOrder.test.ts`). The Vue package names three exceptions there, each a
+  list pinned by name. Where the consumer's lands on an ancestor of the element that acts
+  (`ANCESTOR`), the DOM's order holds: a press on one of `Rating`'s stars runs the star's own
+  first and the root's `onClick` after it, in both packages, as `Tabs` does below in both.
+  `Checkbox` and `Switch` run the consumer first and still toggle after its `preventDefault()`
+  (`KEEPS_ACTING`), where the React twins, built on the library, veto. And the engine internals
+  of `dialog`, `popover-panel`, `menu`, `select` and `nav` (`ENGINE_INTERNAL`): the contents'
+  capture-phase listeners stay the engine's, the select list's keydown is consumer-first only by
+  the engine's own order (with a consumer's listener guarded to run once per event), in a
+  modal menu the focus scope takes the default of a Tab that would leave the panel ahead of a
+  consumer's keydown on it, and a `NavItem` with `to`, alone or in `NavSidebar`'s slot, hands a
+  consumer's listeners to the application's `RouterLink`, which starts the navigation first, so a
+  `preventDefault()` there stops nothing.
+  A Vue `preventDefault()` vetoes the part's own only where the engine reads `defaultPrevented`.
+  Of the main actions that is a menu trigger's click and Enter, the select trigger and items, the
+  menu panel's keys, the sub trigger's click, and Escape in a dialog or a popover; a menu row
+  also reads it in its hover and focus highlight and in the choice a released press makes, and
+  this is not every listener that reads it. So it does not stop a menu row's choice on a click or
+  Enter, the popover trigger's click or the select list's keys, which the React parts veto. In a family the package draws itself there is
   no veto (`Label`'s double-click guard is the one exception: it stands down when the
   consumer's `onMouseDown` already prevented the default). In the families that wrap
   `radix-ui` (ADR 0023: seven, and `nav`, whose flyout panel is an eighth importer and is
@@ -1414,6 +1423,17 @@ code:
   The exceptions are listed in the script, with their reason and the suite that covers them,
   they must be private — a part exported from `src/index.ts` loses the exception — and the
   list is pinned by name in the script's suite, so adding one is a visible edit.
+- **A part with a listener of its own states its order.** In new work, a listener of the part's
+  own on an element a consumer's listeners reach is bound through
+  `packages/vue/src/lib/consumerFirst.ts`, so a consumer's handler for the same event runs first;
+  an engine part whose listeners the engine sets is drawn `as-child` over `lib/EngineChild.vue`
+  (a content through `splitForContent`), and a native text field a consumer's listeners reach
+  takes its model from `lib/textFieldModel.ts`, not the `v-model` directive. Older families are
+  not all built that way and are not rebuilt for it: private fields no consumer's listener
+  reaches keep the directive (in `ColourPicker`, `IconPicker` and the data table's `ColumnMenu`),
+  and families that already ran the consumer first keep the attribute order that does it. A new
+  family is put in `packages/vue/src/handlerOrder.test.ts`, as rows or in one of its four pinned
+  lists, or that suite fails (ADR 0025).
 - **A hand-written total standing beside a generated one is checked.** `pnpm numbers:check`
   derives the family count and the line total from `facts.generated.json`, and the role count
   and the pair count from `contract.json`, then requires this file and the catalogue spec to

@@ -465,11 +465,6 @@ both component packages, and every runtime export of the core package. What is s
   2026-12-08.** `TOAST_HOST_ATTRIBUTE`, `edgeTakesWidth`, `DIALOG_EDGES`, `textLimitFieldClass`,
   `DIALOG_SIZES` and `DEFAULT_DIALOG_SIZE` keep their export and their entry in the functions
   data. Taking one out of a barrel later is a breaking change.
-- **The Vue handler order is to become one rule, by the owner's decision of 2026-12-08.** Today a
-  consumer's handler runs before the component's own in some Vue families and after it in others
-  (`CLAUDE.md`, "For React contributors", has the measured list, read in jsdom). Making it one
-  rule changes behaviour a consumer may rely on, so it is a project of its own with a spec, and
-  it comes after the usage examples. Nothing is changed until then.
 - **Limits of the reading, parked.** A helper that shared a recorded component's name would be
   skipped. A name exported by both the barrel and a door is listed in each group it lands in, or refused
   when both land in one group, which has one import path. A `class` export
@@ -478,6 +473,66 @@ both component packages, and every runtime export of the core package. What is s
   in some entries.
 - **The docs-gap check was re-read and is right.** `docsGaps` walks the catalogue's syntax tree
   already and counts only the shipped entries of the component groups; nothing was changed.
+
+**The Vue handler order is one rule now** (ADR 0025). On one element a consumer's handler runs
+first and the part's own after it, as in the React package. A part brix draws binds its own
+listener through `lib/consumerFirst.ts`; `Input` and `Textarea` take their model from
+`lib/textFieldModel.ts` instead of the `v-model` directive; an engine part whose listeners the
+engine sets is drawn `as-child` over `lib/EngineChild.vue`. `packages/vue/src/handlerOrder.test.ts`
+pins a row per part and event, and three exception lists by name: `ANCESTOR` (exception A, the
+consumer's listener on an ancestor of the element that acts, sixteen families), `KEEPS_ACTING`
+(exception B, `checkbox` and `switch`, which toggle after a veto) and `ENGINE_INTERNAL` (exception
+C, `dialog`, `popover-panel`, `menu`, `select` and `nav`), with a fourth, `NO_OWN_HANDLER`; a
+family in none of them fails the suite. A Vue veto reaches only where the engine reads
+`defaultPrevented`, so a menu row's choice on a click or Enter, the popover trigger's click and the
+select list's keys run their own after a consumer's `preventDefault()`, where the React parts
+stop. No prop was removed and the API data
+did not move. Parked:
+
+- **Every order is read in jsdom with synthetic events, not in a real browser.** The pinning
+  suite and the family suites run there; no order was measured in a browser.
+- **Exception C holds three parts beyond the two the spec knew.** The spec named the contents'
+  capture-phase `pointerdown` and `SelectContent`. The dismissable layer's capture-phase `focus`
+  and `blur` listeners are the same kind of flag setter and stay the engine's too. And the menu
+  panel keeps the engine's route: its keydown starts with the focus scope's handler, which in a
+  modal menu calls `preventDefault()` on a Tab that would leave the panel (the focus on the panel
+  itself, or on the last tabbable element inside it) before a consumer's handler runs, so the
+  consumer reads `defaultPrevented` as `true`. The menu's own handler would prevent the same
+  default. If that counts, `MenuContent` takes the `EngineChild` mechanism and its `as` and
+  `as-child` move with it. Pinned in `Menu.test.ts`, with a sub-panel, whose scope never traps.
+  And a `NavItem` with `to`, alone or in `NavSidebar`'s slot, hands a consumer's listeners to the
+  application's `RouterLink`, whose own click handler starts the navigation first (measured against vue-router 4.6.5; a consumer's
+  `preventDefault()` there stops nothing, where the React row's `onNavigate` stands down).
+  Bringing it under the rule means drawing the anchor through the router's `custom` slot and
+  restating the active classes it writes. Pinned in `handlerOrder.test.ts` with a stand-in drawn
+  as the router draws its link, since the package does not depend on the router.
+- **Several rows find an engine listener by the engine's build file.** The menu rows' press mark
+  (`MenuItem.js`), the menu triggers' open request (`DropdownMenuRoot.js`) and the contents' Tab
+  loop (`FocusScope.js`) are recognised by the file the call comes from in `reka-ui`'s `dist`. A
+  release that moves one of those files fails the rows loudly; it does not let them pass.
+- **`dismiss` and `placed` are named by hand.** `splitForContent` keeps a consumer's listener for
+  an emit of the content's inner layers on the engine's route. The focus scope's emits are read
+  from its export; the dismissable layer and the popper layer under a popover are not exported, so
+  their one emit each, `dismiss` and `placed`, is written into the code. A rename in the engine
+  fails the content cases that pin them (three for `dismiss`, one for `placed`).
+- **A consumer's `@dismiss` on a `Dialog` runs twice per Escape**, as it did before this change;
+  the popover's runs once. Restored as it was, not fixed. A once-per-event guard like the select
+  list's would close it.
+- **A consumer's `stopImmediatePropagation()` skips the own handler, wherever the helper
+  composes.** On `Input` and `Textarea`, stopping `compositionend` or `change` that way leaves the
+  composition open, so the model ignores input until the next `compositionend` or `change`. On a
+  dialog or popover content, stopping a keydown that way skips the focus scope's Tab loop.
+- **No prop was removed.** Every part drawn over `EngineChild` keeps its public `as` and
+  `as-child`, which `EngineChild` honours through the engine's `Primitive`.
+- **A dialog given both `label` and `as-child` puts its content on the hidden title.** The
+  panel's classes, the dismissable layer and a consumer's listeners land on the visually hidden
+  heading instead of the consumer's child, so a capture listener on that child never runs and a
+  press inside the child closes the dialog. Measured the same before this slice, so it is not a
+  result of it. Closing it means drawing the title inside the child or refusing `as-child` with
+  `label`, which is the owner's to decide.
+- **An intermediate commit of the series may fail `numbers:check` or `facts:check`.** A later
+  fix folded into an earlier commit moved a line total that the next family commit corrects; the
+  head of the series is green. Only a bisect over those two gates notices.
 
 **Usage examples exist for every family, and the gate holds it.** Each family has a minimal
 example in `packages/vue/examples/<family>.vue` and, where it is ported, in
