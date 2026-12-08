@@ -1428,7 +1428,8 @@ code:
   constants. `pnpm api:check` fails in four ways: on a data file that is missing, stale or has no
   family in the source; on a family the docs repository refuses (no summary, no catalogue place);
   on a functions entry with no description or a runtime export of a barrel or a subpath door
-  that neither data set documents; and on a usage example longer than 40 lines. A new family gets its "Docs" link on both playgrounds' family pages by
+  that neither data set documents; and on a usage example: a family with no example in a package it
+  is ported to, or one longer than 40 lines. A new family gets its "Docs" link on both playgrounds' family pages by
   having a JSON file, with nothing to add by hand. The slice that changes the data also runs
   `npm run brix:sync` in `noix-docs` and commits the result there, with a difference note on the
   page where the two packages behave differently; nothing in CI notices docs that are behind
@@ -1437,15 +1438,15 @@ code:
 - **Every family's usage example lives in `packages/vue/examples/<family>.vue` and
   `packages/react/examples/<family>.tsx`**, outside `src` so that it never ships (the tarball
   proof fails on a path with `/examples/`), and `pnpm api` copies its text, exactly as on disk,
-  into the family's `vue.example` and `react.example` (`null` where there is none; a file named
-  after no family fails the run, and `api:check` fails on one over 40 lines). The rules, one
-  sentence each:
-  - Imports are the consumer's: by package name, never a relative path into `src`.
+  into the family's `vue.example` and `react.example` (a file named after no family fails the run,
+  and `api:check` fails on a family with no example in a package it is ported to, and on one over
+  40 lines). The rules, one sentence each:
+  - Imports are the consumer's: by package name, never a relative path into `src`, and no fixture or test helper.
   - An example is minimal, at most 40 lines.
-  - It carries no `class` or `style` attribute.
+  - It carries no `class` or `style` attribute, and no optional prop unless the family is meaningless without it.
   - It is accessible: a control that needs a label has one.
   - Names and data come from the demo world, the bicycle workshop.
-  - Both packages show the same thing.
+  - Both packages show the same thing, except where the two packages differ by design (the navigation rows).
   - A family with functions and components shows both.
 
   Each package's `examples/examples.test.*` mounts every example, so one that no longer renders
@@ -1488,7 +1489,7 @@ pnpm components:check # every component has a test
 pnpm commits:check    # Conventional Commits over what a push would send
 pnpm facts:check      # both playgrounds' generated facts bars, against the source
 pnpm parity:check     # every ported React family against its Vue family: every utility, slots, exports
-pnpm api:check        # docs/api/ (families and reference/functions.json) against the source; every family has a summary and a page; every export is documented; no example over 40 lines
+pnpm api:check        # docs/api/ (families and reference/functions.json) against the source; every family has a summary and a page; every export is documented; every family has an example of at most 40 lines
 pnpm records:check    # the design records: token copies byte-identical, no unkeyed attribute write
 pnpm proof            # packs the four packages and builds strangers' applications from the tarballs, a React one and a framework-free one among them
 pnpm numbers:check    # the counted figures in this file and the spec, against the generated sources

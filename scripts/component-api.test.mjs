@@ -711,13 +711,24 @@ describe('the usage example of a family', () => {
         assert.equal(Object.keys(bell.react).at(-1), 'example');
     });
 
-    it('a family without an example file has null', () => {
-        assert.equal(api['part-list'].vue.example, null);
-        assert.equal(api['part-list'].react.example, null);
+    it('a family without an example file has null, and is a gap in each package it is in', () => {
+        const copy = fixtureCopy();
+        rmSync(exampleFile(copy, 'vue', 'part-list.vue'));
+        rmSync(exampleFile(copy, 'react', 'part-list.tsx'));
+        rmSync(exampleFile(copy, 'vue', 'tyre-gauge.vue'));
+        const missing = componentApi(copy);
+        assert.equal(missing['part-list'].vue.example, null);
+        assert.equal(missing['part-list'].react.example, null);
+        assert.deepEqual(exampleGaps(missing), [
+            'part-list: the vue package has no example',
+            'part-list: the react package has no example',
+            'tyre-gauge: the vue package has no example',
+        ]);
     });
 
     it('a family not ported to React has no react member, example or otherwise', () => {
         assert.equal(api['tyre-gauge'].react, null);
+        assert.deepEqual(exampleGaps(api), []);
     });
 
     it('a changed example makes the data stale', async () => {
@@ -765,7 +776,7 @@ describe('the usage example of a family', () => {
                 vue: { example: lines(MAX_EXAMPLE_LINES + 1) },
                 react: { example: lines(MAX_EXAMPLE_LINES) },
             },
-            'part-list': { family: 'part-list', vue: { example: null }, react: null },
+            'part-list': { family: 'part-list', vue: { example: 'x\n' }, react: null },
         };
         const gaps = exampleGaps(long);
         assert.equal(gaps.length, 1);

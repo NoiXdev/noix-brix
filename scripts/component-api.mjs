@@ -96,8 +96,8 @@ import { withoutComments } from './source-comments.mjs';
 // or `.tsx`, exactly as on disk, or `null` when the family has no such file; the key comes last in
 // its object, and a family not ported has no `react` at all. The directory also holds the suite
 // and its setup, which are not examples. A file named after no family of its package fails the
-// run, naming it. `exampleGaps` lists an example longer than `MAX_EXAMPLE_LINES` lines, and
-// `api:check` fails on one. It does not yet list a family with no example.
+// run, naming it. `exampleGaps` lists a family with no example in a package it is ported to, and an
+// example longer than `MAX_EXAMPLE_LINES` lines; `api:check` fails on either.
 //
 // BLIND SPOTS: a slot whose name is computed is seen only through an `@slot` tag; a `//`
 // comment that is a maintainer's note rather than a description is printed like any other; a
@@ -1501,13 +1501,20 @@ function packageExamples(root, pkg, families) {
     return found;
 }
 
-/** One line per example longer than `MAX_EXAMPLE_LINES` lines, the final newline not counted. */
+/**
+ * One line per family with no example in a package it is ported to, and one per example longer
+ * than `MAX_EXAMPLE_LINES` lines, the final newline not counted.
+ */
 export function exampleGaps(api) {
     const gaps = [];
     for (const [family, data] of Object.entries(api)) {
         for (const pkg of ['vue', 'react']) {
-            const text = data[pkg]?.example;
-            if (typeof text !== 'string') continue;
+            if (!data[pkg]) continue;
+            const text = data[pkg].example;
+            if (typeof text !== 'string') {
+                gaps.push(`${family}: the ${pkg} package has no example`);
+                continue;
+            }
             const count = text.replace(/\n$/, '').split('\n').length;
             if (count > MAX_EXAMPLE_LINES) {
                 gaps.push(
@@ -1843,8 +1850,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         for (const problem of problems) console.error(problem);
         const gaps = docsGaps(api, root);
         for (const gap of gaps) console.error(gap);
-        const longExamples = exampleGaps(api);
-        for (const gap of longExamples) console.error(gap);
+        const exampleProblems = exampleGaps(api);
+        for (const gap of exampleProblems) console.error(gap);
         const undocumented = referenceGaps(reference, root, api);
         for (const gap of undocumented) console.error(gap);
         if (problems.length > 0) {
@@ -1860,16 +1867,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
                 `api:check: ${undocumented.length} exports with no description or documented nowhere.`,
             );
         }
-        if (longExamples.length > 0) {
+        if (exampleProblems.length > 0) {
             console.error(
-                `api:check: ${longExamples.length} examples over ${MAX_EXAMPLE_LINES} lines.`,
+                `api:check: ${exampleProblems.length} examples missing or over ${MAX_EXAMPLE_LINES} lines.`,
             );
         }
         if (
             problems.length > 0 ||
             gaps.length > 0 ||
             undocumented.length > 0 ||
-            longExamples.length > 0
+            exampleProblems.length > 0
         ) {
             process.exit(1);
         }

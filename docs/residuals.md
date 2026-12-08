@@ -479,11 +479,45 @@ both component packages, and every runtime export of the core package. What is s
 - **The docs-gap check was re-read and is right.** `docsGaps` walks the catalogue's syntax tree
   already and counts only the shipped entries of the component groups; nothing was changed.
 
-**Usage examples are the next project.** The reference has tables only: props, events, slots,
-models, exposed members, imports and peers, and now functions. A page has no example, and no
-source carries one to generate it from. The owner decided on 2026-12-07 that examples are the
-next project, with a spec of its own; the shape (an example per family, kept next to its suite so
-a suite can compile it, written in the demo world) is for that spec to settle.
+**Usage examples exist for every family, and the gate holds it.** Each family has a minimal
+example in `packages/vue/examples/<family>.vue` and, where it is ported, in
+`packages/react/examples/<family>.tsx`, outside `src` so that no tarball carries them. `pnpm api`
+copies the text into `docs/api/<family>.json` (`vue.example`, `react.example`), and `pnpm api:check`
+fails on a family with no example in a package it is ported to and on one over 40 lines. Each
+package's `examples/examples.test.*` mounts every example and fails on a console error or warning,
+so an example that stops rendering fails `pnpm test`. `TYPECHECK_ONLY` in both suites is empty and
+pinned by name. The Vue suite's `examples/setup.ts` holds the stand-ins a jsdom mount needs: a
+plain-anchor `RouterLink`, given only to the `toast` mount because `ToastHost` resolves it from the
+application, and for the charts the theme colour roles on the document root, a no-op canvas 2D
+context and a `ResizeObserver`. Parked:
+
+- **The `RouterLink` stand-in and the chart's colour roles are not things jsdom lacks.** An
+  application supplies both, so they go beyond what the spec allowed the setup file to hold. It is
+  a deviation, kept because the examples cannot mount without them.
+- **The mount check counts console errors and warnings during the mount only.** A warning raised
+  by a later update is not caught, and neither is one raised while unmounting, because the count is
+  taken before the unmount.
+- **The Vue examples are type-checked with vue-tsc's defaults, which let an unknown prop and an
+  unknown listener through.** A renamed optional prop or event leaves an example green; only a
+  misspelt required prop fails. Switching on `checkUnknownProps` and `checkUnknownEvents` in an
+  examples-only config was tried with the installed vue-tsc 3.3.14 and cannot be used: the events
+  check does nothing without the props check, the props check also reports the fallthrough
+  `@click` on `Button` and `aria-label` and `id` on components that bind `$attrs` (the first has no
+  option that allows it), and the options apply to every component the examples import, so the
+  package source reports about four hundred errors of its own.
+- **`address-field`'s examples import the `PostalAddress` type from `@noix-dev/brix-core`**,
+  because neither barrel exports it and a React consumer needs it for the state's `null`.
+  Re-exporting it from both barrels would remove that.
+- **Two requirements are shown nowhere.** `ToastHost` warns in an application that registered no
+  `RouterLink`, and `BarChart` throws when the page declares no colour roles and has no label
+  prop. The examples cannot show either. The docs repository's toast page already says the Vue
+  package needs a registered router link; the warning itself and the chart's colour-role
+  requirement are still unsaid there.
+- **Some examples show less than the family does.** `frames` shows `FrameCentred` only.
+  `image-upload`'s example rejects PDFs in its required `convertPdf` and does not revoke its object
+  URLs. `autofill`, `notification-list` and `menu` show no result handler.
+- **The docs site draws the heading "Example" as an `h2` with the look of an `h3`**, so that the
+  heading order holds.
 
 **The sync into the docs repository is a manual step, by decision.** `npm run brix:sync` in
 noix-docs copies the files, and `npm run brix:sync -- --check` says whether the copy is current.
