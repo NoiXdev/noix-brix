@@ -174,7 +174,7 @@
       }
     ],
     "types": ["Notification", "NotificationFilter"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { NotificationList } from '@noix-dev/brix-vue';\n\nconst items = [\n    { id: 'W-1043', readAt: null },\n    { id: 'W-1044', readAt: '2026-12-07T09:00:00Z' },\n];\nconst filters = [{ key: 'all', label: 'All' }];\n</script>\n\n<template>\n    <NotificationList :items=\"items\" :filters=\"filters\" active-filter=\"all\">\n        <template #row=\"{ item }\">Job {{ item.id }} is ready</template>\n    </NotificationList>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -376,6 +376,6 @@
       }
     ],
     "types": ["Notification", "NotificationFilter"],
-    "example": null
+    "example": "import { NotificationList } from '@noix-dev/brix-react';\n\nconst items = [\n    { id: 'W-1043', readAt: null },\n    { id: 'W-1044', readAt: '2026-12-07T09:00:00Z' },\n];\nconst filters = [{ key: 'all', label: 'All' }];\n\nexport function Example() {\n    return (\n        <NotificationList\n            items={items}\n            filters={filters}\n            activeFilter=\"all\"\n            row={({ item }) => <>Job {item.id} is ready</>}\n        />\n    );\n}\n"
   }
 }
