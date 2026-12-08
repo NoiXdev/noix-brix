@@ -177,7 +177,7 @@
       }
     ],
     "types": ["FilterCheckOption"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { FilterCheckMenu, type FilterCheckOption } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst stages = ref<string[]>([]);\nconst options: FilterCheckOption[] = [\n    { key: 'intake', label: 'Taken in', values: ['intake'] },\n    { key: 'ready', label: 'Ready for collection', values: ['ready'] },\n];\n</script>\n\n<template>\n    <FilterCheckMenu v-model=\"stages\" label=\"Stage\" :options=\"options\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -370,6 +370,6 @@
       }
     ],
     "types": ["FilterCheckOption"],
-    "example": null
+    "example": "import { FilterCheckMenu, type FilterCheckOption } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst options: FilterCheckOption[] = [\n    { key: 'intake', label: 'Taken in', values: ['intake'] },\n    { key: 'ready', label: 'Ready for collection', values: ['ready'] },\n];\n\nexport function Example() {\n    const [stages, setStages] = useState<string[]>([]);\n\n    return (\n        <FilterCheckMenu label=\"Stage\" options={options} value={stages} onValueChange={setStages} />\n    );\n}\n"
   }
 }
