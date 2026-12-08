@@ -45,6 +45,12 @@
 #                                        and a DataTable
 #   @noix-dev/brix-react/image-crop-dialog   the React cropper dialog and the image field built on it:
 #   @noix-dev/brix-react/image-upload        the doors that carry `cropperjs` (ADR 0014), as the Vue two do
+#   @noix-dev/brix-react/chart               the two bar charts: the door that carries `chart.js`, and
+#                                        reaches `@noix-dev/brix-tokens` at run time
+#   @noix-dev/brix-react/code-editor         the two editors, one subpath each: the doors that carry
+#   @noix-dev/brix-react/rich-editor         eight editor packages (five CodeMirror, three tiptap)
+#   @noix-dev/brix-react/comment-composer    the comment composer: behind a door because it IMPORTS
+#                                        the rich editor's family, as the Vue door is
 #   @noix-dev/brix-react/styles.css          its Tailwind source declaration
 # The one entry left: `./package.json`, in all four. Nothing imports it — a resolver reads it
 # — so there is no door here to open.
@@ -95,8 +101,9 @@
 # `Input` sources write, that the bundle carries both of those two, that it carries each of the
 # four primitive families and the library under them, that it carries each of the three composing
 # families, that it carries the navigation column and the data table, that it carries both
-# cropper families through their two subpath doors and `cropperjs` through them, and that the
-# emitted JavaScript holds no `vue`.
+# cropper families through their two subpath doors and `cropperjs` through them, that it carries
+# the five families behind the chart, editor and comment doors and each of their nine libraries
+# through them, and that the emitted JavaScript holds no `vue`.
 #
 # A FIFTH installs `@noix-dev/brix-core` alone, with no framework plugin, asserts that neither
 # `vue` nor `react` nor `radix-ui` is in the install, and imports `mergeUiLabels`, `toast` and `applyThemeName`
@@ -114,6 +121,19 @@
 #   - THE MODULE GRAPH: no module of either React cropper family, nor `cropperjs`, nor a
 #     `@cropper/*` package, nor the optional-peer stand-in, is in the graph at all. This is the
 #     check that fails on that regression, and it names the module.
+# The same application holds the React package's four other doors the same two ways: its manifest
+# also drops the nine chart and editor libraries (`chart.js`, `codemirror`, three `@codemirror/*`,
+# `@lezer/highlight` and three `@tiptap/*`), whose scopes are asserted absent, and its graph check
+# also fails on a module of the chart, code-editor or rich-editor family, on the comment
+# composer's two modules, and on any of those libraries or their optional-peer stand-ins.
+# Measured by exporting `RichEditor`, and then `CommentComposer`, from the React barrel on purpose:
+# every check before the bare build stayed green (the React application's witnesses included),
+# the install half passed, and the graph check failed and named the rich editor's four modules
+# (with the composer's two ahead of them, the second time) and the three tiptap stand-ins. Unlike
+# the cropper, the build did NOT pass with the graph check taken out: the family imports a NAMED
+# binding (`Editor`) from `@tiptap/core`, and Rollup refuses a named import from the stand-in, so
+# for tiptap the build fails on its own as well. The graph check is still the one that names what
+# leaked, and the one that holds a library imported by default or only for its side effects.
 #
 # Not part of `pnpm test`: it installs and builds a whole application. Run it with
 # `pnpm proof` at the end of every slice.
@@ -214,6 +234,13 @@ import json, sys
 m = json.load(sys.stdin)
 sys.exit(0 if "@noix-dev/brix-tokens" in m.get("dependencies", {}) else 1)' ||
     fail "the packed @noix-dev/brix-vue does not declare @noix-dev/brix-tokens in dependencies, and its chart door imports it"
+# The React chart door imports the same module, and its install cannot tell either, for the same
+# reason: the React application below names tokens itself.
+tar -xOzf "$REACT_TGZ" package/package.json | python3 -c '
+import json, sys
+m = json.load(sys.stdin)
+sys.exit(0 if "@noix-dev/brix-tokens" in m.get("dependencies", {}) else 1)' ||
+    fail "the packed @noix-dev/brix-react does not declare @noix-dev/brix-tokens in dependencies, and its chart door imports it"
 
 # The suites live in `src` but must not ship.
 for tgz in "$CORE_TGZ" "$TOKENS_TGZ" "$VUE_TGZ" "$REACT_TGZ"; do
@@ -910,6 +937,15 @@ cat >"$REACT_APP/package.json" <<JSON
     "@noix-dev/brix-react": "file:$REACT_TGZ",
     "@noix-dev/brix-core": "file:$CORE_TGZ",
     "@noix-dev/brix-tokens": "file:$TOKENS_TGZ",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@lezer/highlight": "^1.2.5",
+    "@tiptap/core": "^3.35.1",
+    "@tiptap/extension-link": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
+    "chart.js": "^4.6.1",
+    "codemirror": "^6.0.2",
     "cropperjs": "^2.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -961,6 +997,10 @@ CSS
 # And the package's two subpath doors, the ones that carry `cropperjs` (ADR 0014): an
 # `ImageCropDialog` and an `ImageUpload`, each rendered closed with `src: null` / no file, as the
 # Vue application renders them. `cropperjs` is declared above; section 10's application does not.
+# And the package's four other subpath doors, each the Vue door of the same name: the two bar
+# charts (`chart.js`), the two editors (five CodeMirror packages, three tiptap ones) and the comment
+# composer, which carries no library of its own and reaches tiptap through the rich editor's
+# family. The nine libraries are declared above; section 10's application declares none of them.
 # Plain `.jsx` on purpose: the only `.tsx` in this application is what arrived in the tarball.
 cat >"$REACT_APP/src/main.jsx" <<'JS'
 import {
@@ -998,6 +1038,16 @@ import {
 // is installed in this application; section 10's application does not declare it.
 import { ImageCropDialog } from '@noix-dev/brix-react/image-crop-dialog';
 import { ImageUpload } from '@noix-dev/brix-react/image-upload';
+// The two bar charts, through their own subpath: the door that carries `chart.js`, and reaches
+// `@noix-dev/brix-tokens/canvasColor` from inside the packed package at run time.
+import { BarChart, StackedBarChart } from '@noix-dev/brix-react/chart';
+// Both editors, through their own subpaths. The code editor's door also lets out the eight syntax
+// role names, so a `files` list that dropped `syntaxTheme.ts` fails this build.
+import { CodeEditor, SYNTAX_ROLES } from '@noix-dev/brix-react/code-editor';
+import { RichEditor } from '@noix-dev/brix-react/rich-editor';
+// The one door that carries no library of its own: it reaches tiptap only through the rich
+// editor's family, which is exactly why exporting it from the barrel reddens section 10.
+import { CommentComposer } from '@noix-dev/brix-react/comment-composer';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
@@ -1080,6 +1130,20 @@ createRoot(document.getElementById('app')).render(
             touching the cropper at run time, and nothing here is run anyway. */}
         <ImageCropDialog open={false} src={null} onApply={() => {}} onCancel={() => {}} />
         <ImageUpload previewUrl={null} recropUrl={null} hasFile={false} convertPdf={async (file) => file} />
+        {/* The chart, editor and comment doors, used so a bundler resolves them. Nothing here is
+            run, so no colour is read and no editor is constructed. */}
+        <BarChart labels={['Mon', 'Tue']} values={[4, 7]} />
+        <StackedBarChart labels={['Mon']} datasets={[{ label: 'Repairs', values: [3] }]} />
+        <CodeEditor defaultValue="const wheel = 28;" contentAttributes={{ 'aria-label': 'Job script' }} />
+        <RichEditor defaultValue="<p>Rear wheel truing</p>" contentAttributes={{ 'aria-label': 'Job notes' }} />
+        <CommentComposer
+            defaultValue="<p>The rear hub needs new bearings</p>"
+            levels={[
+                { key: 'private', label: 'My team only', reach: 0 },
+                { key: 'shared', label: 'Shared inside', reach: 1 },
+            ]}
+        />
+        <span>{SYNTAX_ROLES.length}</span>
     </UiLabelsProvider>,
 );
 JS
@@ -1264,6 +1328,64 @@ grep -qF 'crop-stage' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle does not carry ImageCropDialog: @noix-dev/brix-react/image-crop-dialog did not carry the family"
 grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
     fail "the react bundle has no cropper library: cropperjs did not reach the bundle through its door"
+# The four other doors, five families behind them, each imported from its subpath above. A
+# family's witness is held to the one-writer rule (checked just below, on the source tree):
+# `give it a role in its color` is the end of the error `components/chart/StackedBarChart.tsx`
+# throws for a series past the palette, `insertAtCursor` the handle method
+# `components/code-editor/CodeEditor.tsx` exposes (a property name, which the minifier keeps),
+# `rich-editor-toolbar` the toolbar's `data-testid` in `components/rich-editor/RichEditor.tsx`
+# and `comment-composer-header` the header's `data-slot` in
+# `components/comments/CommentComposer.tsx`. The bar chart writes no literal of its own that the
+# library does not also carry, so its witness is a bar option with the value only it gives:
+# `maxBarThickness: 28` in the source, which the minifier writes as `maxBarThickness:28`
+# (`maxBarThickness` alone would not do: it is a chart.js option name, in the bundle with the
+# library). The family directories' names would not do: `rich-editor` is written in four shipped
+# files, `code-editor` in two, and `comment-composer` in three.
+REACT_DOOR_FAMILY_WITNESSES=(
+    'maxBarThickness: 28|maxBarThickness:28|BarChart|chart'
+    'give it a role in its color|give it a role in its color|StackedBarChart|chart'
+    'insertAtCursor|insertAtCursor|CodeEditor|code-editor'
+    'rich-editor-toolbar|rich-editor-toolbar|RichEditor|rich-editor'
+    'comment-composer-header|comment-composer-header|CommentComposer|comment-composer'
+)
+for entry in "${REACT_DOOR_FAMILY_WITNESSES[@]}"; do
+    IFS='|' read -r source_form bundle_form family door <<<"$entry"
+    writers="$(grep -rlF -- "$source_form" "$REPO/packages/react/src" |
+        grep -vE '\.test\.tsx?$|/src/test/' | wc -l | tr -d ' ')"
+    [ "$writers" = 1 ] ||
+        fail "the witness '$source_form' is written in $writers shipped files of packages/react/src, not one"
+    grep -qF -- "$bundle_form" "${REACT_JS_FILES[@]}" ||
+        fail "the react bundle does not carry $family: @noix-dev/brix-react/$door did not carry the family"
+done
+# Each of the nine libraries has a witness held to the opposite rule, the cropper library's:
+# written in NO file of `packages/react/src`, suites included, so it reaches the bundle only
+# through the library. Chosen by measuring this bundle, each is a string the library itself writes
+# (an error message, a class name, an extension name, an attribute value), except `codemirror`'s:
+# that package is a list of other packages' extensions and writes no string of its own, so its
+# witness is `cm-tooltip-autocomplete`, written by `@codemirror/autocomplete`, which arrives only as
+# a dependency of `codemirror`. That witness arrives in a chunk of its own, because the code
+# editor imports `codemirror` inside an effect (measured: the other eight are in the entry chunk,
+# the CodeMirror ones through the syntax roles the door lets out), which is why every emitted
+# chunk is read.
+REACT_DOOR_LIBRARY_WITNESSES=(
+    'chart.js|Canvas is already in use'
+    'codemirror|cm-tooltip-autocomplete'
+    '@codemirror/view|Calls to EditorView.update are not allowed'
+    '@codemirror/state|Cyclic dependency between fields and/or facets'
+    '@codemirror/language|Invalid indent unit'
+    '@lezer/highlight|Can not derive from a modified tag'
+    '@tiptap/core|there is no window object available'
+    '@tiptap/starter-kit|starterKit'
+    '@tiptap/extension-link|noopener noreferrer nofollow'
+)
+for entry in "${REACT_DOOR_LIBRARY_WITNESSES[@]}"; do
+    IFS='|' read -r library witness <<<"$entry"
+    if grep -rqF -- "$witness" "$REPO/packages/react/src"; then
+        fail "the library witness '$witness' is written in packages/react/src: it no longer proves $library"
+    fi
+    grep -qF -- "$witness" "${REACT_JS_FILES[@]}" ||
+        fail "the react bundle has no $library: the witness '$witness' did not reach the bundle through its door"
+done
 # And the library itself, through those families rather than around them: `data-radix-focus-guard`
 # is written by Radix's focus guards, which its dialog mounts, and in no file of the brix packages.
 grep -qF 'data-radix-focus-guard' "${REACT_JS_FILES[@]}" ||
@@ -1277,9 +1399,14 @@ for vue_package in vue @vue/shared @vue/runtime-core; do
         fail "the react application has $vue_package installed: the react package or the core pulled in Vue"
     fi
 done
-# A second, weaker line on the bundle, case-insensitive.
-if grep -qi 'vue' "${REACT_JS_FILES[@]}"; then
-    fail "the react bundle contains 'vue': the react package or the core reached a Vue module"
+# A second, weaker line on the bundle, on names only a Vue runtime writes: the property it sets on
+# the element an application mounts on, the flags it marks reactive values with, and the
+# compile-time flags its bundler builds read, which nothing defines in this application. A bare
+# case-insensitive `vue` stopped working when the editor libraries reached this bundle: the
+# minifier named two of the rich editor library's functions `vue` and `Vue` (measured), and a
+# property name survives minification where an identifier does not.
+if grep -qE '__vue_app__|__v_isRef|__v_isReactive|__VUE_' "${REACT_JS_FILES[@]}"; then
+    fail "the react bundle carries a Vue runtime name: the react package or the core reached a Vue module"
 fi
 echo "react css: $(cat "${REACT_CSS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#REACT_CSS_FILES[@]} file(s), js: $(cat "${REACT_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#REACT_JS_FILES[@]} file(s), totals across chunks; shipped .tsx compiled with the react and tailwind plugins alone"
 
@@ -1341,27 +1468,32 @@ CORE_JS_FILES=("$CORE_APP"/dist/assets/*.js)
 [ -e "${CORE_JS_FILES[0]}" ] || fail "the core-only build emitted no JavaScript"
 echo "core-only js: $(cat "${CORE_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#CORE_JS_FILES[@]} file(s), totals across chunks, neither vue, react nor radix-ui installed"
 
-# 10. The React package's optional half: nothing in its root barrel may reach either cropper family
-# or `cropperjs`.
+# 10. The React package's optional half: nothing in its root barrel may reach a family behind a
+# library door, nor any of the libraries those doors carry.
 #
-# The React twin of section 7's cropper half (ADR 0014). This application is the consumer who never
-# renders a cropper: the React application's manifest with `cropperjs` deleted, a page that imports
-# `Button` from the barrel and no subpath door. It proves two different things, which the summary
-# names separately, as section 7 does:
-#   - THE INSTALL: `cropperjs` is genuinely absent (asserted, at the top level and in the store),
-#     and the build passes, which is what that consumer gets. It does NOT catch a barrel that reaches
-#     the cropper: such a build still passes (measured, as section 7 measured for the Vue barrel).
-#   - THE MODULE GRAPH: no module of either React cropper family, nor `cropperjs`, nor any
-#     `@cropper/*` package, nor the optional-peer stand-in for an absent `cropperjs`, is in the
-#     graph. This is the check that fails when the barrel exports a cropper family.
-step "building against the React root barrel and checking its module graph for the cropper"
+# The React twin of section 7's optional half (ADR 0014). This application is the consumer who
+# never renders a cropper, a chart or an editor: the React application's manifest with `cropperjs`
+# and the nine chart and editor libraries deleted, a page that imports `Button` from the barrel and
+# no subpath door. It proves two different things, which the summary names separately, as section
+# 7 does:
+#   - THE INSTALL: none of those libraries is installed (asserted, at the top level and in the
+#     store), and the build passes, which is what that consumer gets. It does NOT catch a barrel
+#     that reaches a door family: such a build still passes (measured, as section 7 measured for
+#     the Vue barrel).
+#   - THE MODULE GRAPH: no module of a React cropper, chart, code-editor or rich-editor family,
+#     nor the comment composer, nor any of those libraries, nor the optional-peer stand-in for an
+#     absent one, is in the graph. This is the check that fails when the barrel exports one of them.
+step "building against the React root barrel and checking its module graph for the door families"
 BARE_REACT_APP="$WORK/bare-react-app"
 mkdir -p "$BARE_REACT_APP/src"
 
-sed -e '/"cropperjs"/d' "$REACT_APP/package.json" |
+sed -e '/"cropperjs"/d' -e '/"chart\.js"/d' -e '/"codemirror"/d' -e '/"@codemirror\//d' \
+    -e '/"@lezer\//d' -e '/"@tiptap\//d' "$REACT_APP/package.json" |
     sed 's/"name": "brix-proof-react-app"/"name": "brix-proof-bare-react-app"/' >"$BARE_REACT_APP/package.json"
 grep -q 'cropperjs' "$BARE_REACT_APP/package.json" &&
     fail "the bare react application's manifest still names cropperjs"
+grep -q 'chart\.js\|codemirror\|@lezer/\|@tiptap/' "$BARE_REACT_APP/package.json" &&
+    fail "the bare react application's manifest still names one of the nine chart and editor libraries"
 cp "$REACT_APP/index.html" "$BARE_REACT_APP/index.html"
 cp "$REACT_APP/src/styles.css" "$BARE_REACT_APP/src/styles.css"
 
@@ -1385,6 +1517,15 @@ if [ -e "$BARE_REACT_APP/node_modules/cropperjs" ] ||
     compgen -G "$BARE_REACT_APP/node_modules/.pnpm/@cropper+*" >/dev/null; then
     fail "the bare react application has cropperjs or a @cropper package installed: the scenario proves nothing"
 fi
+# The nine chart and editor libraries, the same case, and every package of their scopes with them:
+# `@tiptap/pm`, which the tiptap packages declare as a peer, and the CodeMirror packages that
+# `codemirror` depends on would arrive only through them.
+for door_library in chart.js codemirror @codemirror @lezer @tiptap; do
+    if [ -e "$BARE_REACT_APP/node_modules/$door_library" ] ||
+        compgen -G "$BARE_REACT_APP/node_modules/.pnpm/$door_library[@+]*" >/dev/null; then
+        fail "the bare react application has $door_library installed: the scenario proves nothing"
+    fi
+done
 
 # The React application's two plugins and the graph check: the config is the fourth application's,
 # plus the check, which reads the graph and changes nothing about how the package compiles.
@@ -1394,13 +1535,14 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 // Fails the build when a module of either React cropper family, `cropperjs`, a `@cropper/*`
-// package or the optional-peer stand-in for an absent `cropperjs` is in the graph at all. The
+// package or the optional-peer stand-in for an absent `cropperjs` is in the graph at all, and the
+// same for the families behind the chart, editor and comment doors and their nine libraries. The
 // expression is section 7's, with `brix-react` in place of `brix-vue`. The library is not
 // installed here, so a barrel module importing it resolves to no file and Vite stands in a
 // virtual module whose id is `__vite-optional-peer-dep:cropperjs:<importer>:false`; the
 // `(^|[\/\0:])` prefix is what matches that shape.
-const noCropperFromBarrel = {
-    name: 'brix-proof-no-cropper-from-react-barrel',
+const noDoorFamilyFromBarrel = {
+    name: 'brix-proof-no-door-family-from-react-barrel',
     buildEnd() {
         const ids = [...this.getModuleIds()];
         // A check that saw no module of the package would pass vacuously.
@@ -1417,10 +1559,26 @@ const noCropperFromBarrel = {
                 'the React root barrel reaches the cropper families or cropperjs (ADR 0014):\n  ' + croppers.join('\n  '),
             );
         }
+        // The chart, editor and comment doors, with the same shape of check and for the same
+        // reason: none of the nine libraries is installed here, so a barrel module importing one
+        // leaves a virtual optional-peer id, and the family's own modules would be in the graph if
+        // the barrel exported it. The comment composer is matched by its two modules rather than
+        // by its directory, because `CommentMessage` and `CommentThread` share that directory and
+        // belong in the barrel. The code editor imports its library inside an effect, a dynamic
+        // import, and a dynamically imported module is in this graph like any other.
+        const doors = ids.filter((id) =>
+            /[\/]@noix-dev[\/]brix-react[\/].*[\/](chart|code-editor|rich-editor)[\/]|[\/]@noix-dev[\/]brix-react[\/].*[\/]comments[\/](CommentComposer|composer)\.|(^|[\/\0:])(chart\.js([\/?:]|$)|codemirror([\/?:]|$)|@codemirror[\/]|@lezer[\/]|@tiptap[\/])/.test(id),
+        );
+        if (doors.length > 0) {
+            throw new Error(
+                'the React root barrel reaches a chart, editor or comment-composer family, or one of their libraries (ADR 0014):\n  ' +
+                    doors.join('\n  '),
+            );
+        }
     },
 };
 
-export default defineConfig({ plugins: [react(), tailwindcss(), noCropperFromBarrel] });
+export default defineConfig({ plugins: [react(), tailwindcss(), noDoorFamilyFromBarrel] });
 JS
 
 (cd "$BARE_REACT_APP" && pnpm exec vite build) ||
@@ -1428,7 +1586,7 @@ JS
 
 BARE_REACT_JS_FILES=("$BARE_REACT_APP"/dist/assets/*.js)
 [ -e "${BARE_REACT_JS_FILES[0]}" ] || fail "the bare react build emitted no JavaScript"
-echo "bare react js: $(cat "${BARE_REACT_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#BARE_REACT_JS_FILES[@]} file(s), totals across chunks; no module of @noix-dev/brix-react reaches the cropper"
+echo "bare react js: $(cat "${BARE_REACT_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#BARE_REACT_JS_FILES[@]} file(s), totals across chunks; no module of @noix-dev/brix-react reaches a door family or its library"
 
 OK=1
 echo "PROOF PASSED:"
@@ -1466,7 +1624,10 @@ echo "     @source reaches the emitted CSS, radix-ui arrives through the package
 echo "     and reaches the bundle through the families that wrap it, and no Vue reaches a React"
 echo "     bundle). Both React cropper subpaths are there, with cropperjs installed (PROVES: each"
 echo "     door resolves and compiles, the bundle carries both cropper families, and the library"
-echo "     reaches the bundle through the door)."
+echo "     reaches the bundle through the door). So are the chart, code-editor, rich-editor and"
+echo "     comment-composer subpaths, with their nine libraries installed (PROVES: each door"
+echo "     resolves and compiles, the bundle carries its families, and each library reaches the"
+echo "     bundle through a door and not around it)."
 echo "  5. a fifth installs @noix-dev/brix-core alone with no framework plugin, asserts neither vue"
 echo "     nor react nor radix-ui is installed, and builds the barrel (PROVES: the core is"
 echo "     framework-free)."
@@ -1475,4 +1636,6 @@ echo "     the INSTALL it PROVES that the barrel builds with neither cropperjs n
 echo "     package present (what a React consumer who never renders a cropper gets); it would NOT"
 echo "     catch the barrel reaching the cropper. By the MODULE GRAPH it PROVES that neither React"
 echo "     cropper family, nor cropperjs, nor a @cropper package is in the graph, and that is the"
-echo "     half that fails on such a regression."
+echo "     half that fails on such a regression. The same holds for the chart, code-editor and"
+echo "     rich-editor families, the comment composer and their nine libraries, none of which is"
+echo "     installed there."
