@@ -151,7 +151,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { Box, Section, SectionContent, SectionHeader, SectionTitle } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Section>\n        <SectionHeader>\n            <SectionTitle>Today on the bench</SectionTitle>\n        </SectionHeader>\n        <SectionContent>\n            <Box>Three repair jobs are open.</Box>\n        </SectionContent>\n    </Section>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -254,6 +254,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import { Box, Section, SectionContent, SectionHeader, SectionTitle } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <Section>\n            <SectionHeader>\n                <SectionTitle>Today on the bench</SectionTitle>\n            </SectionHeader>\n            <SectionContent>\n                <Box>Three repair jobs are open.</Box>\n            </SectionContent>\n        </Section>\n    );\n}\n"
   }
 }
