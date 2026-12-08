@@ -56,6 +56,11 @@ import AddressField from './components/address-field/AddressField.vue';
 import Pagination from './components/pagination/Pagination.vue';
 import Dropdown from './components/dropdown/Dropdown.vue';
 import UserMenu from './components/user-menu/UserMenu.vue';
+import PopoverPanel from './components/popover-panel/PopoverPanel.vue';
+import ColourPicker from './components/colour-picker/ColourPicker.vue';
+import IconPicker from './components/icon-picker/IconPicker.vue';
+import NotificationList from './components/notification-list/NotificationList.vue';
+import FilterCheckMenu from './components/filter-check-menu/FilterCheckMenu.vue';
 import CommentComposer from './components/comments/CommentComposer.vue';
 import ImageUpload from './components/image-upload/ImageUpload.vue';
 import RichEditor from './components/rich-editor/RichEditor.vue';
@@ -452,6 +457,63 @@ const MENU_TRIGGERS: Row[] = (
     ];
 });
 
+/**
+ * `PopoverPanel`'s trigger, used directly and through the four families that hand it a trigger.
+ * The click handler asks the panel to open, synchronously (the shell's `update:open`); the engine
+ * reads no `defaultPrevented` there, so a consumer's `preventDefault()` does not keep it shut.
+ */
+const panelAsked = () => current!.findComponent(PopoverPanel).emitted('update:open') !== undefined;
+const POPOVER_TRIGGERS: Row[] = (
+    [
+        [
+            'popover-panel',
+            () =>
+                h(PopoverPanel, null, {
+                    trigger: () => h('button', { type: 'button', ...on('click') }, 'Open'),
+                    panel: () => 'Panel',
+                }),
+        ],
+        [
+            'colour-picker',
+            () => h(ColourPicker, { modelValue: '', label: 'Colour', ...on('click') }),
+        ],
+        [
+            'icon-picker',
+            () => h(IconPicker, { modelValue: '', label: 'Symbol', ...on('click') } as never),
+        ],
+        [
+            'notification-list',
+            () =>
+                h(NotificationList, {
+                    items: [],
+                    filters: [{ key: 'all', label: 'All' }],
+                    activeFilter: 'all',
+                    ...on('click'),
+                } as never),
+        ],
+        [
+            'filter-check-menu',
+            () =>
+                h(FilterCheckMenu, {
+                    modelValue: [],
+                    label: 'Status',
+                    options: [{ key: 'open', label: 'Open', values: ['open'] }],
+                    ...on('click'),
+                } as never),
+        ],
+    ] as const
+).map(([family, mount]): Row => ({
+    family,
+    part: 'the trigger',
+    mount,
+    target: (root) => $(root, '[aria-haspopup="dialog"]'),
+    event: 'click',
+    init: { button: 0 },
+    effect: panelAsked,
+    applied: (root) => $(root, '[aria-haspopup="dialog"]').getAttribute('aria-expanded') === 'true',
+    veto: 'none',
+}));
+
 const ROWS: Row[] = [
     {
         family: 'checkbox',
@@ -826,6 +888,7 @@ const ROWS: Row[] = [
     },
     ...MENU_ROWS,
     ...MENU_TRIGGERS,
+    ...POPOVER_TRIGGERS,
 ];
 
 type AncestorRow = {
@@ -1075,14 +1138,10 @@ const NO_OWN_HANDLER: Record<string, string> = {
  */
 const TO_CHANGE: string[] = [
     'autofill',
-    'colour-picker',
     'confirm-dialog',
     'dialog',
-    'filter-check-menu',
-    'icon-picker',
     'image-crop-dialog',
     'menu',
-    'notification-list',
     'popover-panel',
     'result-window',
     'select',
@@ -1330,6 +1389,11 @@ describe('the families', () => {
             'user-menu: the trigger, click',
             'user-menu: the trigger, keydown',
             'user-menu: the trigger, pointerdown',
+            'popover-panel: the trigger, click',
+            'colour-picker: the trigger, click',
+            'icon-picker: the trigger, click',
+            'notification-list: the trigger, click',
+            'filter-check-menu: the trigger, click',
         ]);
     });
 
@@ -1388,14 +1452,10 @@ describe('the families', () => {
     it('the temporary list of families still to convert is exactly this', () => {
         expect(TO_CHANGE).toEqual([
             'autofill',
-            'colour-picker',
             'confirm-dialog',
             'dialog',
-            'filter-check-menu',
-            'icon-picker',
             'image-crop-dialog',
             'menu',
-            'notification-list',
             'popover-panel',
             'result-window',
             'select',

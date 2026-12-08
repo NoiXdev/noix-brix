@@ -4,6 +4,7 @@ import { cloneVNode, Comment, Fragment, h, isVNode } from 'vue';
 import type { FunctionalComponent, HTMLAttributes, VNode } from 'vue';
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { cn } from '../../lib/cn';
+import EngineChild from '../../lib/EngineChild.vue';
 
 /**
  * The panel a picker field hangs its content on. A family renders its field into `trigger` and
@@ -124,12 +125,19 @@ function withoutTriggerState(nodes: VNode[]): VNode[] {
  * children (`<Trigger><slot name="trigger" /></Trigger>`), so that a parent re-rendering with a
  * new `trigger` slot function (one that closes over a scoped-slot value or a `v-for` item)
  * re-renders it too; a functional component with no children is skipped by that update.
+ *
+ * Between the engine's trigger and the slot's element sits `EngineChild`, as-child: it merges the
+ * engine's attributes onto that element as the engine's own as-child did (the element's winning),
+ * and composes the element's listeners, which are the consumer's, with the engine's, so that a
+ * consumer's click handler runs before the engine's toggle (`lib/EngineChild.vue`).
  */
 const Trigger: FunctionalComponent = (_props, { slots }) =>
     h(PopoverAnchor, { asChild: true }, () => [
-        h(PopoverTrigger, { asChild: true, disabled: props.disabled }, () =>
-            withoutTriggerState(slots.default?.() ?? []),
-        ),
+        h(PopoverTrigger, { asChild: true, disabled: props.disabled }, () => [
+            h(EngineChild, { asChild: true, consumer: {} }, () =>
+                withoutTriggerState(slots.default?.() ?? []),
+            ),
+        ]),
     ]);
 
 /** Whether the panel is open, as `v-model:open`. */

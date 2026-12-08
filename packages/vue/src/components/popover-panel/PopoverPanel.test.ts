@@ -345,6 +345,61 @@ describe('PopoverPanel', () => {
         expect(document.activeElement?.id).toBe('inside');
     });
 
+    describe("a consumer's click handler on the trigger", () => {
+        const wait = (ms = 20) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+        const press = () =>
+            trigger().dispatchEvent(
+                new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }),
+            );
+
+        it.each(['element', 'component'] as const)(
+            'runs before the panel is asked to open, on an %s trigger, once',
+            async (kind) => {
+                const seen: boolean[] = [];
+                const { open } = mountShell({}, { onClick: () => seen.push(open.value) }, kind);
+                await flushPromises();
+                await wait();
+                press();
+                expect(seen).toEqual([false]);
+                expect(open.value).toBe(true);
+                await flushPromises();
+                expect(panel()).not.toBeNull();
+            },
+        );
+
+        it('does not keep the panel shut with preventDefault: the engine reads no veto there', async () => {
+            const { open } = mountShell({}, { onClick: (event: Event) => event.preventDefault() });
+            await flushPromises();
+            await wait();
+            press();
+            await flushPromises();
+            expect(open.value).toBe(true);
+            expect(panel()).not.toBeNull();
+        });
+    });
+
+    it('marks a disabled trigger that is not a form control with aria-disabled, as the engine did', async () => {
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h(
+                        PopoverPanel,
+                        { disabled: true },
+                        {
+                            trigger: () => h('div', { id: 'trigger', tabindex: 0 }, 'Choose'),
+                            panel: () => 'Panel',
+                        },
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await flushPromises();
+        const el = document.getElementById('trigger')!;
+        expect(el.getAttribute('aria-disabled')).toBe('true');
+        expect(el.hasAttribute('disabled')).toBe(true);
+    });
+
     it('does not open while disabled', async () => {
         const { open } = mountShell({ disabled: true });
         trigger().click();

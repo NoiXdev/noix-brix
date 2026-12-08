@@ -418,7 +418,7 @@
     "deps": ["reka-ui"],
     "files": 3,
     "fixed": 0,
-    "lines": 588,
+    "lines": 651,
     "roles": 3,
     "source": "brix",
     "tests": 1
