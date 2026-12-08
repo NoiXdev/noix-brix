@@ -109,7 +109,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { FileUpload } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst received = ref('no photo yet');\n</script>\n\n<template>\n    <FileUpload @select=\"received = $event.name\" />\n    <p>Received: {{ received }}</p>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -221,6 +221,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import { FileUpload } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [received, setReceived] = useState('no photo yet');\n    return (\n        <>\n            <FileUpload onSelect={(file) => setReceived(file.name)} />\n            <p>Received: {received}</p>\n        </>\n    );\n}\n"
   }
 }
