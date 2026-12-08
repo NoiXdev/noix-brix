@@ -1,6 +1,6 @@
 {
   "name": "@noix-dev/brix-react",
-  "version": "0.2.0",
+  "version": "1.0.0",
   "description": "Brix components: React components built on the token contract, shipped as source with their Tailwind source declaration",
   "type": "module",
   "license": "MIT",
