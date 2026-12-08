@@ -46,7 +46,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { BuildStamp } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <BuildStamp version=\"1.4.2\" commit=\"a3f9c21\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -86,6 +86,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import { BuildStamp } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return <BuildStamp version=\"1.4.2\" commit=\"a3f9c21\" />;\n}\n"
   }
 }
