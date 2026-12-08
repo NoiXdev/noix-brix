@@ -12,6 +12,7 @@
     "./chart": "./src/components/chart/index.ts",
     "./code-editor": "./src/components/code-editor/index.ts",
     "./comment-composer": "./src/components/comments/composer.ts",
+    "./date-picker": "./src/components/date-picker/index.ts",
     "./image-crop-dialog": "./src/components/image-crop-dialog/index.ts",
     "./image-upload": "./src/components/image-upload/index.ts",
     "./rich-editor": "./src/components/rich-editor/index.ts",
@@ -42,6 +43,7 @@
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
+    "@internationalized/date": "^3.12.4",
     "@lezer/highlight": "^1.2.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -56,7 +58,9 @@
     "cropperjs": "^2.3.1",
     "jsdom": "^27.0.0",
     "react": "^19.3.1",
+    "react-aria": "^3.54.0",
     "react-dom": "^19.3.1",
+    "react-stately": "^3.52.0",
     "typescript": "~5.8.3",
     "vite": "^7.3.7",
     "vitest": "^4.1.12"
@@ -65,6 +69,7 @@
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
+    "@internationalized/date": "^3.12.4",
     "@lezer/highlight": "^1.2.5",
     "@tiptap/core": "^3.35.1",
     "@tiptap/extension-link": "^3.35.1",
@@ -73,7 +78,9 @@
     "codemirror": "^6.0.2",
     "cropperjs": "^2.3.1",
     "react": "^19.0.0",
+    "react-aria": "^3.54.0",
     "react-dom": "^19.0.0",
+    "react-stately": "^3.52.0",
     "typescript": "^5.8.3"
   },
   "peerDependenciesMeta": {
@@ -84,6 +91,9 @@
       "optional": true
     },
     "@codemirror/view": {
+      "optional": true
+    },
+    "@internationalized/date": {
       "optional": true
     },
     "@lezer/highlight": {
@@ -105,6 +115,12 @@
       "optional": true
     },
     "cropperjs": {
+      "optional": true
+    },
+    "react-aria": {
+      "optional": true
+    },
+    "react-stately": {
       "optional": true
     }
   }

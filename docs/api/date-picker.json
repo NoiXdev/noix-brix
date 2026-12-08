@@ -6,7 +6,7 @@
   "summary": "A single date field: type `DD.MM.YYYY` (the dots go in by themselves where they can only go, see `maskDateTyping`; short forms are normalised when the field is left) or pick from the calendar.",
   "playground": {
     "vue": "/date-picker",
-    "react": null
+    "react": "/date-picker"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -153,5 +153,219 @@
     "types": ["DateFieldGuard"],
     "example": "<script setup lang=\"ts\">\nimport { DatePicker } from '@noix-dev/brix-vue/date-picker';\nimport { ref } from 'vue';\n\nconst dropOff = ref('2026-12-10');\n</script>\n\n<template>\n    <DatePicker v-model=\"dropOff\" aria-label=\"Bike drop-off date\" />\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react/date-picker",
+    "peers": ["@internationalized/date", "react-aria", "react-stately"],
+    "components": [
+      {
+        "name": "DatePicker",
+        "importPath": "@noix-dev/brix-react/date-picker",
+        "peers": ["@internationalized/date", "react-aria", "react-stately"],
+        "description": "A single date field: type `DD.MM.YYYY` (the dots go in by themselves where they can only go, see `maskDateTyping`; short forms are normalised when the field is left) or pick from the calendar. A drop-in for `<input type=\"date\">`: the value is the ISO date ('YYYY-MM-DD'), `''` when empty, as `value`, `onValueChange` and `defaultValue`, and `id`, `name`, `data-testid`, `aria-*`, `required` and `ref` land on the inner text input; `className` and `style` on the outer element.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The date as ISO `'YYYY-MM-DD'`, or `''` for none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The committed date as ISO `'YYYY-MM-DD'`, or `''` when the field is cleared.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The date the field starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "min",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The earliest date that can be typed or picked, as ISO; no limit when empty.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The latest date that can be typed or picked, as ISO; no limit when empty.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Greys the field out; it cannot be typed into and the calendar does not open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer element.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "UntilDatePicker",
+        "importPath": "@noix-dev/brix-react/date-picker",
+        "peers": ["@internationalized/date", "react-aria", "react-stately"],
+        "description": "The end of a period that may still be running: a date field with an open-end button attached to its right. Pressed, the period has no end date: the date is emptied and the field shows the `dateToday` label until the button is pressed again. Only the button switches, never the row around it. The button's text is the `dateOpenEnd` label; `openEndLabel` overrides it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The date as ISO `'YYYY-MM-DD'`, or `''` for none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The committed date as ISO `'YYYY-MM-DD'`, or `''` when the field is cleared.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The date the field starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "min",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The earliest date that can be typed or picked, as ISO; no limit when empty.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The latest date that can be typed or picked, as ISO; no limit when empty.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Greys the field out; it cannot be typed into and the calendar does not open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "openEnd",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the period has no end: the field shows the `dateToday` label and the date stays empty.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenEndChange",
+            "type": "(value: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "The open-end button was pressed: the new state of the switch.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpenEnd",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether the period starts open while the field keeps its own switch.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "openEndLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the `dateOpenEnd` label.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["DateFieldGuard"],
+    "example": "import { DatePicker } from '@noix-dev/brix-react/date-picker';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [dropOff, setDropOff] = useState('2026-12-10');\n    return (\n        <DatePicker value={dropOff} onValueChange={setDropOff} aria-label=\"Bike drop-off date\" />\n    );\n}\n"
+  }
 }

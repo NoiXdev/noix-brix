@@ -92,6 +92,20 @@ import { CommentComposer } from '@noix-dev/brix-react/comment-composer';
 
 The message, the thread and their helpers draw no editor and are in the root barrel.
 
+The date fields draw a calendar built on a third-party calendar library, in three packages, so
+they have a path of their own too, and those packages are optional peer dependencies in the same
+way:
+
+```sh
+pnpm add react-aria react-stately @internationalized/date
+```
+
+```tsx
+import { DatePicker, UntilDatePicker } from '@noix-dev/brix-react/date-picker';
+```
+
+An application that never imports the path installs and builds without the library.
+
 ## What is exported today
 
 - `cn`: joins class lists and lets the last utility of a kind win.
@@ -232,6 +246,22 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   built in the effect after the mount), for a command the toolbar does not carry. With no
   document only the box, the toolbar and an empty host are drawn. Attributes and `className`
   land on the box.
+- `DatePicker`, with `UntilDatePicker`, `provideDateFieldGuard` and the type `DateFieldGuard`, from
+  `@noix-dev/brix-react/date-picker` (see "Families behind their own path" above): a date field
+  typed day first, `DD.MM.YYYY` (`3.4.25` reads as 3 April 2025, and the dots are put in while
+  digits are typed), with a calendar button that opens a month grid, and below 640px a bottom
+  sheet. `value`, `defaultValue` and `onValueChange` carry the ISO date, `''` for none; a typed
+  date is committed on blur or Enter, and text that is not a date, or lies outside `min` and
+  `max`, stays as typed with an error under the field, blocks its form natively and is never
+  reported. A parent that stops giving `value` leaves the field as it is. Month and weekday names
+  follow `<html lang>`, and German (`de`) when it is empty. `UntilDatePicker` adds an open-end
+  button (`openEnd`, `defaultOpenEnd` and `onOpenEndChange`, `openEndLabel`): pressed, the date
+  is emptied and the field shows the `dateToday` label. `provideDateFieldGuard()` is a hook that
+  makes a guard for a form: call it at the top of the component that holds the form, as
+  `const dateFields = provideDateFieldGuard();`, and render the fields inside
+  `dateFields.Provider`; the guard and its `Provider` stay the same across renders. `ensureValid()` is `false`, with the first invalid field focused, while any field
+  below it shows an error, and `reset()` puts each field's value back. Attributes and the `ref`
+  land on the input, `className` and `style` on the outer element.
 - `Comments`: `CommentMessage`, `CommentThread`, `isBlankBody`, `levelByKey`, `levelOptions`,
   `levelTone`, `narrowestLevel` and `toneInk`, with the types `CommentNode` and `CommentLevel`,
   and `CommentComposer` from `@noix-dev/brix-react/comment-composer` (see "Families behind their

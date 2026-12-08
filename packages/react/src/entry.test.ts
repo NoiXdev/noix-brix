@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -220,6 +220,7 @@ describe('the image crop dialog door', () => {
             '@codemirror/language',
             '@codemirror/state',
             '@codemirror/view',
+            '@internationalized/date',
             '@lezer/highlight',
             '@tiptap/core',
             '@tiptap/extension-link',
@@ -227,6 +228,8 @@ describe('the image crop dialog door', () => {
             'chart.js',
             'codemirror',
             'cropperjs',
+            'react-aria',
+            'react-stately',
         ]);
     });
 
@@ -258,6 +261,7 @@ describe('the image upload door', () => {
             '@codemirror/language',
             '@codemirror/state',
             '@codemirror/view',
+            '@internationalized/date',
             '@lezer/highlight',
             '@tiptap/core',
             '@tiptap/extension-link',
@@ -265,6 +269,8 @@ describe('the image upload door', () => {
             'chart.js',
             'codemirror',
             'cropperjs',
+            'react-aria',
+            'react-stately',
         ]);
     });
 
@@ -477,6 +483,7 @@ describe('the comment composer door', () => {
             '@codemirror/language',
             '@codemirror/state',
             '@codemirror/view',
+            '@internationalized/date',
             '@lezer/highlight',
             '@tiptap/core',
             '@tiptap/extension-link',
@@ -484,6 +491,8 @@ describe('the comment composer door', () => {
             'chart.js',
             'codemirror',
             'cropperjs',
+            'react-aria',
+            'react-stately',
         ]);
     });
 
@@ -567,12 +576,94 @@ describe('the comment composer door', () => {
         expect(under('components/rich-editor/')).toEqual([]);
         expect(under('components/chart/')).toEqual([]);
         expect(under('components/code-editor/')).toEqual([]);
+        expect(under('components/date-picker/')).toEqual([]);
         const named = (test: (name: string) => boolean) => [...packages].filter(test);
         expect(named((name) => name.startsWith('@tiptap/'))).toEqual([]);
         expect(named((name) => name === 'chart.js')).toEqual([]);
         expect(named((name) => name === 'codemirror')).toEqual([]);
         expect(named((name) => name.startsWith('@codemirror/'))).toEqual([]);
         expect(named((name) => name.startsWith('@lezer/'))).toEqual([]);
+        expect(named((name) => name.startsWith('@internationalized/'))).toEqual([]);
+        expect(named((name) => /^react-(aria|stately)(\/|$)/.test(name))).toEqual([]);
+    });
+});
+
+// The date picker door, restated from the Vue package's own case. Its calendar is built on React
+// Aria's hooks, so it carries three optional peers: `react-aria` and `react-stately`, reached by
+// subpath, and `@internationalized/date`, which both of them name. The Vue family's three are one
+// library there; here the date library is the same and the two hook packages are React's own.
+describe('the date picker door', () => {
+    const read = (relative: string): string =>
+        readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+    const pkg = (): {
+        exports: Record<string, string>;
+        dependencies: Record<string, string>;
+        devDependencies: Record<string, string>;
+        peerDependencies: Record<string, string>;
+        peerDependenciesMeta: Record<string, unknown>;
+    } => JSON.parse(read('../package.json'));
+    const PEERS = {
+        '@internationalized/date': '^3.12.4',
+        'react-aria': '^3.54.0',
+        'react-stately': '^3.52.0',
+    };
+    const LIBRARY = /from '(?:@internationalized\/date|react-aria|react-stately)(?:\/[^']*)?'/;
+
+    it('exports exactly DatePicker, UntilDatePicker and provideDateFieldGuard', async () => {
+        const door = await import('./components/date-picker');
+        expect(Object.keys(door).sort()).toEqual([
+            'DatePicker',
+            'UntilDatePicker',
+            'provideDateFieldGuard',
+        ]);
+    });
+
+    it('names the guard type in the door source', () => {
+        expect(read('./components/date-picker/index.ts')).toMatch(
+            /export type \{ DateFieldGuard \} from '\.\/dateFieldGuard';/,
+        );
+    });
+
+    it('declares the subpath in the package exports', () => {
+        expect(pkg().exports['./date-picker']).toBe('./src/components/date-picker/index.ts');
+    });
+
+    it('declares the three libraries as optional peers, and as dev dependencies for the suites', () => {
+        const manifest = pkg();
+        for (const [name, range] of Object.entries(PEERS)) {
+            expect(manifest.peerDependencies[name], name).toBe(range);
+            expect(manifest.peerDependenciesMeta[name], name).toEqual({ optional: true });
+            expect(manifest.devDependencies[name], name).toBe(range);
+            // And nowhere a consumer would have to install it.
+            expect(manifest.dependencies[name], name).toBeUndefined();
+        }
+    });
+
+    it('names the three libraries in the calendar alone, and the hook packages by subpath', () => {
+        const directory = `${dirname(fileURLToPath(import.meta.url))}/components/date-picker/`;
+        const naming = readdirSync(directory)
+            .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+            .filter((file) => LIBRARY.test(readFileSync(`${directory}${file}`, 'utf8')));
+        expect(naming).toEqual(['CalendarPanel.tsx']);
+
+        const source = read('./components/date-picker/CalendarPanel.tsx');
+        const hooks = [...source.matchAll(/from '(react-(?:aria|stately)[^']*)'/g)].map(
+            (match) => match[1],
+        );
+        expect(hooks.length).toBeGreaterThan(0);
+        for (const specifier of hooks) expect(specifier, specifier).toMatch(/^react-\w+\/\w+$/);
+    });
+
+    it('is not reachable from the root barrel', () => {
+        const pattern =
+            /date-picker|date-range-picker|date-time-picker|react-aria|react-stately|internationalized/i;
+        // The pattern is not so wide that it catches the time picker, which is in the barrel.
+        expect("export { TimePicker } from './components/time-picker';").not.toMatch(pattern);
+        expect(read('./index.ts')).toMatch(/time-picker/);
+        expect(read('./index.ts')).not.toMatch(pattern);
+        expect(Object.keys(barrel)).not.toContain('DatePicker');
+        expect(Object.keys(barrel)).not.toContain('UntilDatePicker');
+        expect(Object.keys(barrel)).not.toContain('provideDateFieldGuard');
     });
 });
 

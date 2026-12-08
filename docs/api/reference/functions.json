@@ -871,6 +871,22 @@
         "types": []
       },
       {
+        "id": "date-picker",
+        "title": "Date picker",
+        "family": "date-picker",
+        "importPath": "@noix-dev/brix-react/date-picker",
+        "entries": [
+          {
+            "name": "provideDateFieldGuard",
+            "kind": "function",
+            "signature": "() => DateFieldGuard",
+            "value": null,
+            "description": "Makes a guard for the date fields of one form, so that the form can call `ensureValid()` before it saves and keep a rejected typed date from being posted."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "dialog",
         "title": "Dialog",
         "family": "dialog",

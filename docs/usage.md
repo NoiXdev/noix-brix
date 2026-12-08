@@ -144,6 +144,20 @@ import { CommentComposer } from '@noix-dev/brix-react/comment-composer';
 It needs the three editor packages above and no library of its own. `CommentMessage`,
 `CommentThread` and the comment helpers draw no editor and come from the root barrel.
 
+The date fields are behind a path of their own as well, because their calendar is built on a
+third-party calendar library:
+
+```tsx
+import { DatePicker, UntilDatePicker } from '@noix-dev/brix-react/date-picker';
+```
+
+`react-aria` (`^3.54.0`), `react-stately` (`^3.52.0`) and `@internationalized/date` (`^3.12.4`)
+are optional peer dependencies of `@noix-dev/brix-react`. If you render a date field, install them
+yourself. Nothing in the root barrel imports the path or the libraries, so an application that
+never imports it installs and builds without them. The defaults the Vue date fields keep are kept
+here too: month and weekday names follow `<html lang>`, German when it is empty, and the typed
+format is `DD.MM.YYYY` whatever the language.
+
 ## Use the stylesheet
 
 Tailwind CSS 4 is a peer dependency: install it in your application as usual.
