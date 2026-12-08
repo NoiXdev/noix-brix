@@ -70,6 +70,19 @@ import { CodeEditor } from '@noix-dev/brix-react/code-editor';
 A language grammar is yours to add (`@codemirror/lang-html`, for example) and goes in through
 `extensions`. An application that never imports the path installs and builds without the library.
 
+The rich editor edits with a third-party editor library, in three packages, so it has a path of
+its own as well, and those packages are optional peer dependencies in the same way:
+
+```sh
+pnpm add @tiptap/core @tiptap/starter-kit @tiptap/extension-link
+```
+
+```tsx
+import { RichEditor } from '@noix-dev/brix-react/rich-editor';
+```
+
+An application that never imports the path installs and builds without the library.
+
 ## What is exported today
 
 - `cn`: joins class lists and lets the last utility of a kind win.
@@ -192,6 +205,20 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   after mount. Every colour is a role the cascade resolves, so a theme or mode change repaints it
   with nothing told. The editor is built in an effect and destroyed with it, and with no document
   only the box is drawn. Attributes and `className` land on the box.
+- `RichEditor`, from `@noix-dev/brix-react/rich-editor` (see "Families behind their own path"
+  above): six actions on a toolbar (bold, italic, underline, both lists and a link) over an
+  editable area. `value`, `defaultValue` and `onValueChange` carry the document as HTML;
+  `onValueChange` reports the editor's own edits only, so a new `value` from outside re-seeds the
+  document without being reported back, and a value equal to the document changes nothing. A
+  parent that stops giving `value` leaves the document as it is. `contentAttributes` (the `id`,
+  `aria-label` and `aria-describedby` of the editable area a field has to name, and a `class`
+  merged into the content styles) is live. The glyphs are node props (`boldIcon`, `italicIcon`,
+  `underlineIcon`, `bulletListIcon`, `orderedListIcon`, `linkIcon`). The link button opens a
+  small dialog for the URL; the link is set when it is confirmed, on the words that were
+  selected. The `ref` reaches the running `editor` (the library's `Editor`, `null` until it is
+  built in the effect after the mount), for a command the toolbar does not carry. With no
+  document only the box, the toolbar and an empty host are drawn. Attributes and `className`
+  land on the box.
 - `Session`: `IdleTimer`, `SessionDialogs`, `createSessionMonitor`, `useSessionMonitor`,
   `formatRemaining`, `formatIdleRemaining`, the constants `SESSION_WARNING_MS`,
   `SESSION_MARGIN_MS`, `SESSION_KEEPALIVE_MS` and `IDLE_TIMER_ORANGE_MS`, and the types

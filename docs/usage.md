@@ -123,6 +123,18 @@ dependencies of `@noix-dev/brix-react`. If you render an editor, install them yo
 language grammar of your own through `extensions`. Nothing in the root barrel imports the path or
 the library, so an application that never imports it installs and builds without them.
 
+The rich editor is behind a path of its own too, for the same reason.
+
+```tsx
+import { RichEditor } from '@noix-dev/brix-react/rich-editor';
+```
+
+`@tiptap/core`, `@tiptap/starter-kit` and `@tiptap/extension-link` (each `^3.35.1`) are optional
+peer dependencies of `@noix-dev/brix-react`. If you render an editor, install them yourself. The
+React editor builds the library's own editor and needs no wrapping package beside it. Nothing in
+the root barrel imports the path or the library, so an application that never imports it installs
+and builds without them.
+
 ## Use the stylesheet
 
 Tailwind CSS 4 is a peer dependency: install it in your application as usual.

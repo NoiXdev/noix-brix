@@ -13,6 +13,7 @@
     "./code-editor": "./src/components/code-editor/index.ts",
     "./image-crop-dialog": "./src/components/image-crop-dialog/index.ts",
     "./image-upload": "./src/components/image-upload/index.ts",
+    "./rich-editor": "./src/components/rich-editor/index.ts",
     "./styles.css": "./src/styles.css",
     "./package.json": "./package.json"
   },
@@ -43,6 +44,9 @@
     "@lezer/highlight": "^1.2.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
+    "@tiptap/core": "^3.35.1",
+    "@tiptap/extension-link": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -61,6 +65,9 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@lezer/highlight": "^1.2.5",
+    "@tiptap/core": "^3.35.1",
+    "@tiptap/extension-link": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
     "chart.js": "^4.6.1",
     "codemirror": "^6.0.2",
     "cropperjs": "^2.3.1",
@@ -79,6 +86,15 @@
       "optional": true
     },
     "@lezer/highlight": {
+      "optional": true
+    },
+    "@tiptap/core": {
+      "optional": true
+    },
+    "@tiptap/extension-link": {
+      "optional": true
+    },
+    "@tiptap/starter-kit": {
       "optional": true
     },
     "chart.js": {

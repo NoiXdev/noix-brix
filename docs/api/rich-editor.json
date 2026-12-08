@@ -6,7 +6,7 @@
   "summary": "A rich text editor: six actions on a toolbar over an editable area, two-way bound to `modelValue` as HTML.",
   "playground": {
     "vue": "/rich-editor",
-    "react": null
+    "react": "/rich-editor"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -92,5 +92,131 @@
     "types": [],
     "example": "<script setup lang=\"ts\">\nimport { RichEditor } from '@noix-dev/brix-vue/rich-editor';\nimport { ref } from 'vue';\n\nconst note = ref('<p>New rear tyre, 28 inch.</p>');\n</script>\n\n<template>\n    <RichEditor v-model=\"note\" :content-attributes=\"{ 'aria-label': 'Job notes' }\" />\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react/rich-editor",
+    "peers": ["@tiptap/core", "@tiptap/extension-link", "@tiptap/starter-kit"],
+    "components": [
+      {
+        "name": "RichEditor",
+        "importPath": "@noix-dev/brix-react/rich-editor",
+        "peers": ["@tiptap/core", "@tiptap/extension-link", "@tiptap/starter-kit"],
+        "description": "A rich text editor: six actions on a toolbar over an editable area, two-way bound to `value` as HTML.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The document as HTML. Give it and the caller owns it; leave it out and the editor keeps its own. A parent that stops giving it leaves the document as it is.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(html: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the document as HTML after every edit. The editor's own edits only: a `value` that arrives from outside re-seeds the document without being reported back.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The starting document while the editor keeps its own. Read once, when it is built.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "contentAttributes",
+            "type": "Record<string, string>",
+            "required": false,
+            "default": null,
+            "description": "Attributes for the editable area itself — the element the library creates, which no markup here can reach. It is how a field names the control: `id`, `aria-label`, `aria-describedby`. Live: a change is applied to the running editor.\n\n`class` is merged into the content styles rather than replacing them, through `cn`, so a consumer can override one utility without losing the rest.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "boldIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The bold button's glyph.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "italicIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The italic button's glyph.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "underlineIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The underline button's glyph.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "bulletListIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The bullet-list button's glyph.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "orderedListIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The numbered-list button's glyph.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "linkIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The link button's glyph.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "ref",
+            "type": "Ref<RichEditorHandle>",
+            "required": false,
+            "default": null,
+            "description": "Reaches the running `editor`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": [
+          {
+            "name": "editor",
+            "type": "Editor | null",
+            "description": "The running editor, for a command this toolbar does not carry: `getHTML()`, `isEmpty`, `commands.clearContent()`, `commands.focus()`. Read at call time: `null` until the editor is built in the effect after the mount, and again once it is destroyed."
+          }
+        ]
+      }
+    ],
+    "types": [],
+    "example": "import { RichEditor } from '@noix-dev/brix-react/rich-editor';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [note, setNote] = useState('<p>New rear tyre, 28 inch.</p>');\n    return (\n        <RichEditor\n            value={note}\n            onValueChange={setNote}\n            contentAttributes={{ 'aria-label': 'Job notes' }}\n        />\n    );\n}\n"
+  }
 }

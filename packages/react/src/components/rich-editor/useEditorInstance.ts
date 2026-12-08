@@ -1,0 +1,127 @@
+import { Editor } from '@tiptap/core';
+import Link from '@tiptap/extension-link';
+import StarterKit from '@tiptap/starter-kit';
+import { type RefObject, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+
+/** What the editor is built from and held to, as of the latest commit. */
+export interface EditorInputs {
+    /** The parent's document, or `undefined` while the editor keeps its own. */
+    value: string | undefined;
+    /** The starting document when no `value` is given. Read once, when the editor is built. */
+    defaultValue: string | undefined;
+    /** The attributes of the editable area, already merged with the content styles. */
+    attributes: Record<string, string>;
+    /** Called with the document as HTML after every edit of the editor's own. */
+    onUpdate: (html: string) => void;
+}
+
+/**
+ * The lifetime of one editor, private to the family: the door exports neither this hook nor
+ * anything it returns. Attach `hostRef` to the element the editable area is to be put in.
+ *
+ * ONE EDITOR PER LIVE MOUNT. The editor is built in an effect and destroyed in that effect's
+ * cleanup, from the library's own class: there is no wrapping library, so nothing else builds
+ * one. The library is imported statically (the module is behind the door already), so the
+ * build is synchronous: StrictMode's double run builds one, destroys it and builds another, and
+ * one is alive after the mount. Nothing constructs an editor where there is no document, because
+ * an effect never runs there.
+ *
+ * `onTransaction` bumps a counter held in state, so the toolbar renders again after every
+ * transaction: the editor is not React state, and whether a mark is active is a reading of its
+ * current state rather than a value. The Vue family's `active` computed reads the same counter.
+ *
+ * AN EXTERNAL VALUE, AND THE EDITOR'S OWN. The Vue family's watch re-seeds the document when
+ * `modelValue` changes to something other than the document's HTML, with `emitUpdate: false`, so
+ * the parent is not told what it just wrote. Here the same comparison runs in a layout effect,
+ * after every commit in which `value` moved from the value last seen: the commit that carries a
+ * parent's verbatim answer to an edit finds the document already equal to it and does nothing,
+ * so the caret stays; one whose answer is CHANGED (a trim, a sanitiser) re-seeds the document,
+ * which is the Vue family's deliberate choice; a value that arrives later is external and
+ * re-seeds it the same way. A commit that leaves `value` where it was does not hold the document
+ * to it again, as the Vue watch fires on a change and at no other time.
+ *
+ * `value` GONE. A parent that stops giving a value (`undefined` after a string) hands the
+ * document to the editor: it stays as it is, nothing is re-seeded, and edits are still reported.
+ * A later string is a value from outside again.
+ *
+ * `attributes` is live, keyed on its serialised form: a parent that rebuilds the literal on
+ * every render (which a field's render function does on every keystroke) would otherwise
+ * reconfigure the running editor on each one.
+ */
+export function useEditorInstance(inputs: EditorInputs): {
+    hostRef: RefObject<HTMLDivElement | null>;
+    editorRef: RefObject<Editor | null>;
+    editor: Editor | null;
+    transactions: number;
+} {
+    const hostRef = useRef<HTMLDivElement>(null);
+    const editorRef = useRef<Editor | null>(null);
+    // State as well as a ref, so the toolbar renders once more when the editor arrives.
+    const [editor, setEditor] = useState<Editor | null>(null);
+    const [transactions, bump] = useReducer((count: number) => count + 1, 0);
+    // The inputs of the latest commit, read by the build and by the update listener.
+    const latestRef = useRef(inputs);
+    // The value last seen, so a commit that does not move it does not re-seed the document.
+    const lastValueRef = useRef<string | undefined>(undefined);
+    // The serialised attributes the running editor carries, so its own build is not repeated.
+    const appliedKeyRef = useRef<string | null>(null);
+
+    useLayoutEffect(() => {
+        latestRef.current = inputs;
+    });
+
+    useEffect(() => {
+        const host = hostRef.current;
+        if (host === null) return;
+        const { value, defaultValue, attributes } = latestRef.current;
+        const built = new Editor({
+            element: host,
+            // Read here rather than at the first render, so a value that arrived in between is
+            // the one seeded.
+            content: value ?? defaultValue ?? '',
+            extensions: [
+                // The kit bundles a link of its own; this one carries the attributes below.
+                StarterKit.configure({ link: false }),
+                Link.configure({
+                    // The editor is for writing, so a click inside it places the caret rather
+                    // than leaving the page.
+                    openOnClick: false,
+                    HTMLAttributes: { rel: 'noreferrer noopener', target: '_blank' },
+                }),
+            ],
+            editorProps: { attributes },
+            onUpdate: ({ editor: changed }) => latestRef.current.onUpdate(changed.getHTML()),
+            onTransaction: () => bump(),
+        });
+        editorRef.current = built;
+        lastValueRef.current = value;
+        appliedKeyRef.current = JSON.stringify(attributes);
+        setEditor(built);
+        return () => {
+            built.destroy();
+            if (editorRef.current === built) editorRef.current = null;
+            setEditor((current) => (current === built ? null : current));
+        };
+    }, []);
+
+    // Every commit: a value that moved, and differs from the document, re-seeds it.
+    useLayoutEffect(() => {
+        const current = editorRef.current;
+        if (current === null) return;
+        const { value } = inputs;
+        if (value === lastValueRef.current) return;
+        lastValueRef.current = value;
+        if (value === undefined || value === current.getHTML()) return;
+        current.commands.setContent(value, { emitUpdate: false });
+    });
+
+    const attributesKey = JSON.stringify(inputs.attributes);
+    useEffect(() => {
+        const current = editorRef.current;
+        if (current === null || appliedKeyRef.current === attributesKey) return;
+        appliedKeyRef.current = attributesKey;
+        current.setOptions({ editorProps: { attributes: latestRef.current.attributes } });
+    }, [attributesKey]);
+
+    return { hostRef, editorRef, editor, transactions };
+}

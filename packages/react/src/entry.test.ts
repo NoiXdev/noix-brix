@@ -212,6 +212,9 @@ describe('the image crop dialog door', () => {
             '@codemirror/state',
             '@codemirror/view',
             '@lezer/highlight',
+            '@tiptap/core',
+            '@tiptap/extension-link',
+            '@tiptap/starter-kit',
             'chart.js',
             'codemirror',
             'cropperjs',
@@ -247,6 +250,9 @@ describe('the image upload door', () => {
             '@codemirror/state',
             '@codemirror/view',
             '@lezer/highlight',
+            '@tiptap/core',
+            '@tiptap/extension-link',
+            '@tiptap/starter-kit',
             'chart.js',
             'codemirror',
             'cropperjs',
@@ -382,6 +388,56 @@ describe('the code editor door', () => {
         expect(Object.keys(barrel)).not.toContain('CodeEditor');
         expect(Object.keys(barrel)).not.toContain('SYNTAX_ROLES');
         expect(Object.keys(barrel)).not.toContain('syntaxHighlighting');
+    });
+});
+
+// The rich editor door, restated from the Vue package's own case. It carries the editor library
+// as three optional peers: `@tiptap/core`, whose `Editor` the React family builds itself (there is
+// no wrapping library, where the Vue family's is `@tiptap/vue-3`), the kit and the link. Nothing
+// but the editor leaves: the link dialog is how the family asks for a URL.
+describe('the rich editor door', () => {
+    const read = (relative: string): string =>
+        readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+    const pkg = (): {
+        exports: Record<string, string>;
+        dependencies: Record<string, string>;
+        devDependencies: Record<string, string>;
+        peerDependencies: Record<string, string>;
+        peerDependenciesMeta: Record<string, unknown>;
+    } => JSON.parse(read('../package.json'));
+    const PEERS = {
+        '@tiptap/core': '^3.35.1',
+        '@tiptap/extension-link': '^3.35.1',
+        '@tiptap/starter-kit': '^3.35.1',
+    };
+
+    it('exports exactly RichEditor', async () => {
+        const door = await import('./components/rich-editor');
+        expect(Object.keys(door)).toEqual(['RichEditor']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        expect(pkg().exports['./rich-editor']).toBe('./src/components/rich-editor/index.ts');
+    });
+
+    it('declares the editor library as optional peers, and as dev dependencies for the suites', () => {
+        const manifest = pkg();
+        for (const [name, range] of Object.entries(PEERS)) {
+            expect(manifest.peerDependencies[name], name).toBe(range);
+            expect(manifest.peerDependenciesMeta[name], name).toEqual({ optional: true });
+            expect(manifest.devDependencies[name], name).toBe(range);
+            // And nowhere a consumer would have to install it.
+            expect(manifest.dependencies[name], name).toBeUndefined();
+        }
+        // The wrapping library of the Vue family is not this package's at all.
+        expect(manifest.peerDependencies['@tiptap/vue-3']).toBeUndefined();
+        expect(manifest.peerDependencies['@tiptap/react']).toBeUndefined();
+    });
+
+    it('is not reachable from the root barrel', () => {
+        expect(read('./index.ts')).not.toMatch(/rich-?editor|tiptap/i);
+        expect(Object.keys(barrel)).not.toContain('RichEditor');
+        expect(Object.keys(barrel)).not.toContain('RichEditorLinkDialog');
     });
 });
 
