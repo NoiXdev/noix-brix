@@ -474,3 +474,270 @@ describe('PopoverPanel', () => {
         }
     });
 });
+
+/**
+ * The panel's six events, each fired through to a consumer's listener given to the shell, which
+ * passes them on to the engine's content. Written before the panel was drawn over an element of
+ * brix's own, to hold that none of them is lost on the way.
+ */
+describe("the panel's events a consumer listens to", () => {
+    const wait = (ms = 20) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+    const after = () => document.getElementById('after') as HTMLButtonElement;
+    const pressOutside = async () =>
+        void after().dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+    const EMITS: [string, (open: { value: boolean }) => Promise<void> | void][] = [
+        ['openAutoFocus', () => {}],
+        ['closeAutoFocus', (open) => void (open.value = false)],
+        [
+            'escapeKeyDown',
+            () =>
+                void panel()?.dispatchEvent(
+                    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+                ),
+        ],
+        ['pointerDownOutside', pressOutside],
+        ['interactOutside', pressOutside],
+        // Non-modal: nothing takes the focus back, so a real move is the honest cause.
+        ['focusOutside', () => after().focus()],
+    ];
+
+    it.each(EMITS)("fires %s to a consumer's listener", async (emit, cause) => {
+        const heard: string[] = [];
+        const key = `on${emit[0]!.toUpperCase()}${emit.slice(1)}`;
+        const { open } = mountShell({ [key]: () => heard.push(emit) });
+        await flushPromises();
+        await wait();
+        trigger().click();
+        await flushPromises();
+        await wait();
+        await cause(open);
+        await flushPromises();
+        await wait();
+        expect(heard).toEqual([emit]);
+    });
+});
+
+/**
+ * The four events of the layers the panel passes its attributes down through: the focus scope's
+ * `mountAutoFocus` and `unmountAutoFocus`, the dismissable layer's `dismiss` and the popper
+ * layer's `placed`. A consumer's listener reached them by fallthrough before the panel was drawn
+ * over brix's element, and lost them after it until `splitForContent` kept them on the engine's
+ * route.
+ */
+describe("the panel's inner layers' events a consumer listens to", () => {
+    const wait = (ms = 20) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+    const EMITS: [string, (open: { value: boolean }) => Promise<void> | void][] = [
+        ['mountAutoFocus', () => {}],
+        ['unmountAutoFocus', (open) => void (open.value = false)],
+        ['placed', () => {}],
+        [
+            'dismiss',
+            () =>
+                void panel()?.dispatchEvent(
+                    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+                ),
+        ],
+    ];
+
+    it.each(EMITS)("fires %s to a consumer's listener", async (emit, cause) => {
+        const heard: string[] = [];
+        const key = `on${emit[0]!.toUpperCase()}${emit.slice(1)}`;
+        const { open } = mountShell({ [key]: () => heard.push(emit) });
+        await flushPromises();
+        await wait();
+        trigger().click();
+        await flushPromises();
+        await wait();
+        await cause(open);
+        await flushPromises();
+        await wait();
+        expect(heard).toEqual([emit]);
+    });
+});
+
+/**
+ * A parent's compiled template hands its slots over marked stable, so a change to the attributes
+ * alone re-renders the panel's shell but not the engine's layers that forward those slots: the
+ * panel only follows it when what it reads from the split is tracked. The listener is bound as a
+ * prop (`:onKeydown`), which a compiled template does not cache.
+ */
+describe('the panel, given stable slots', () => {
+    const wait = (ms = 20) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+    it('follows a change to its attributes alone while open', async () => {
+        const heard: string[] = [];
+        const name = ref('First');
+        const listener = ref<(event: Event) => void>(() => heard.push('first'));
+        const Parent = defineComponent({
+            components: { PopoverPanel },
+            setup: () => ({ name, listener }),
+            template: `
+                <PopoverPanel open :aria-label="name" :onKeydown="listener">
+                    <template #trigger><button type="button" id="trigger">Open</button></template>
+                    <template #panel><button type="button" id="inside">inside</button></template>
+                </PopoverPanel>`,
+        });
+        mounted.push(mount(Parent, { attachTo: document.body }));
+        await flushPromises();
+        await wait();
+        const press = () =>
+            document
+                .getElementById('inside')!
+                .dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
+        expect(panel()!.getAttribute('aria-label')).toBe('First');
+        // The listener alone first, then the attribute alone: each a change of one kind.
+        listener.value = () => heard.push('second');
+        await flushPromises();
+        await wait();
+        press();
+        expect(heard).toEqual(['second']);
+        name.value = 'Second';
+        await flushPromises();
+        await wait();
+        expect(panel()!.getAttribute('aria-label')).toBe('Second');
+    });
+});
+
+/**
+ * A consumer's listeners on the panel, which is drawn `as-child` over brix's own element so that
+ * the consumer's keydown runs before the engine's focus scope on the same element. The order
+ * cases were written before the change and failed on it (the scope ran first).
+ */
+describe("a consumer's listeners on the panel", () => {
+    const wait = (ms = 20) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+    async function openWith(props: Record<string, unknown>) {
+        const shell = mountShell(props);
+        await flushPromises();
+        await wait();
+        trigger().click();
+        await flushPromises();
+        await wait();
+        return shell;
+    }
+    const inside = () => document.getElementById('inside') as HTMLButtonElement;
+    const tab = (from: Element): KeyboardEvent => {
+        const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+        from.dispatchEvent(event);
+        return event;
+    };
+
+    it("runs a consumer's keydown before the focus loop, which still loops after a veto", async () => {
+        const seen: string[] = [];
+        await openWith({
+            onKeydown: (event: KeyboardEvent) => {
+                seen.push(document.activeElement === inside() ? 'last' : 'moved');
+                event.preventDefault();
+            },
+        });
+        inside().focus();
+        tab(inside());
+        expect(seen).toEqual(['last']);
+        expect(document.activeElement?.id).toBe('grid');
+    });
+
+    it('skips the loop when the consumer stops the event immediately', async () => {
+        await openWith({ onKeydown: (event: Event) => event.stopImmediatePropagation() });
+        inside().focus();
+        const made = tab(inside());
+        expect(made.defaultPrevented).toBe(false);
+        expect(document.activeElement).toBe(inside());
+    });
+
+    it("still lets a consumer's preventDefault on Escape keep the panel open", async () => {
+        const { open } = await openWith({ onKeydown: (event: Event) => event.preventDefault() });
+        inside().dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
+        await flushPromises();
+        expect(open.value).toBe(true);
+        expect(panel()).not.toBeNull();
+    });
+
+    // Measured before the change: the engine wins the panel's role, name, state and position; the
+    // consumer wins the rest, its style first and the engine's after it. It stays so.
+    it('lets the same side win each attribute on the panel as before', async () => {
+        await openWith({
+            id: 'mine',
+            role: 'region',
+            'aria-labelledby': 'lab',
+            'data-state': 'mine',
+            'data-side': 'mine',
+            'data-align': 'mine',
+            'data-slot': 'mine',
+            tabindex: '3',
+            'data-dismissable-layer': 'mine',
+            style: 'color: red',
+        });
+        const el = document.querySelector<HTMLElement>('[data-slot="mine"]')!;
+        expect(el.id).toBe('mine');
+        expect(el.getAttribute('role')).toBe('dialog');
+        expect(el.getAttribute('aria-labelledby')).not.toBe('lab');
+        expect(el.getAttribute('data-state')).toBe('open');
+        expect(el.getAttribute('data-side')).toBe('bottom');
+        expect(el.getAttribute('data-align')).toBe('start');
+        expect(el.getAttribute('tabindex')).toBe('3');
+        expect(el.getAttribute('data-dismissable-layer')).toBe('mine');
+        expect(el.getAttribute('style')?.startsWith('color: red; --reka-popover')).toBe(true);
+    });
+});
+
+// A trigger component that declares its click and emits it with no event: the composed handler
+// must still run the engine's toggle after the consumer's.
+describe('a trigger component that emits its own click', () => {
+    const wait = (ms = 20) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+    it.each([[undefined], ['chain'], [{ id: 'chain' }]])(
+        'opens the panel after the consumer heard the emit, with payload %o',
+        async (payload) => {
+            const heard: unknown[][] = [];
+            const open = ref(false);
+            const Host = defineComponent({
+                setup() {
+                    const Emitting = defineComponent({
+                        emits: ['click'],
+                        setup(_props, { emit }) {
+                            return () =>
+                                h(
+                                    'button',
+                                    {
+                                        type: 'button',
+                                        onClick: () =>
+                                            payload === undefined
+                                                ? emit('click')
+                                                : emit('click', payload),
+                                    },
+                                    'Open',
+                                );
+                        },
+                    });
+                    return () =>
+                        h(
+                            PopoverPanel,
+                            {
+                                open: open.value,
+                                'onUpdate:open': (value: boolean) => (open.value = value),
+                            },
+                            {
+                                trigger: () =>
+                                    h(Emitting, {
+                                        onClick: (...args: unknown[]) => heard.push(args),
+                                    }),
+                                panel: () => 'Panel',
+                            },
+                        );
+                },
+            });
+            const wrapper = mount(Host, { attachTo: document.body });
+            mounted.push(wrapper);
+            await flushPromises();
+            await wait();
+            // The engine's trigger id lands on the button over the component's own.
+            document.querySelector<HTMLElement>('[aria-haspopup="dialog"]')!.click();
+            await flushPromises();
+            expect(heard).toEqual([payload === undefined ? [] : [payload]]);
+            if (payload !== null && typeof payload === 'object') {
+                expect(Object.keys(payload)).toEqual(['id']);
+            }
+            expect(open.value).toBe(true);
+        },
+    );
+});

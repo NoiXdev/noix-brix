@@ -639,6 +639,56 @@ DIALOG_CONTENTS.push({
     veto: 'engine',
 });
 
+/**
+ * `PopoverPanel`'s panel, the same shape: its own keydown is the focus scope's, which loops Tab
+ * inside the panel (no trap: the panel is non-modal) and reads no veto; Escape is the engine's
+ * window listener, which does. The panel is opened by its trigger first.
+ */
+const panelOf = (events: Record<string, unknown>) =>
+    h(
+        PopoverPanel,
+        { 'onUpdate:open': note('open'), ...events },
+        {
+            trigger: () => h('button', { type: 'button' }, 'Open'),
+            panel: () => [h('button', 'One'), h('button', 'Two')],
+        },
+    );
+const openPanel = async (root: Element) => {
+    ($(root, '[aria-haspopup="dialog"]') as HTMLElement).click();
+    await flushPromises();
+    await wait();
+    seen.emitted = [];
+};
+const PANEL_CONTENT: Row[] = [
+    {
+        family: 'popover-panel',
+        part: 'the panel on Tab',
+        mount: () => panelOf(on('keydown')),
+        prepare: async (root) => {
+            await openPanel(root);
+            atLastStop(root);
+        },
+        target: () => tabFrom!,
+        event: 'keydown',
+        init: { key: 'Tab' },
+        effect: () => scopeTook,
+        applied: () => scopeTook,
+        veto: 'none',
+    },
+    {
+        family: 'popover-panel',
+        part: 'the panel on Escape',
+        mount: () => panelOf(on('keydown')),
+        prepare: openPanel,
+        target: (root) => $(root, '[data-slot="popover-panel"] button'),
+        event: 'keydown',
+        init: { key: 'Escape' },
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'engine',
+    },
+];
+
 const ROWS: Row[] = [
     {
         family: 'checkbox',
@@ -1015,6 +1065,7 @@ const ROWS: Row[] = [
     ...MENU_TRIGGERS,
     ...POPOVER_TRIGGERS,
     ...DIALOG_CONTENTS,
+    ...PANEL_CONTENT,
 ];
 
 type AncestorRow = {
@@ -1235,7 +1286,7 @@ const ENGINE_INTERNAL: Record<string, string> = {
     dialog: "The content's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters; they stay the engine's and run before a consumer's capture listener of the same name. The content's keydown runs the consumer first (rows above), and so do the four families that draw one.",
     menu: "The content's capture-phase pointerdown only sets a flag in the dismissable layer.",
     'popover-panel':
-        "The content's capture-phase pointerdown only sets a flag in the dismissable layer.",
+        "The panel's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters; they stay the engine's and run before a consumer's capture listener of the same name. The panel's keydown runs the consumer first (rows above).",
     select: "The content's capture-phase pointerdown only sets a flag; and the item-aligned content never hands its listeners to a child, so its keydown is consumer-first in effect only.",
 };
 
@@ -1262,7 +1313,7 @@ const NO_OWN_HANDLER: Record<string, string> = {
  * Temporary. The families the conversion tasks will bring under the rule; each task removes its
  * families from here as it adds their rows above. Empty when the work is done.
  */
-const TO_CHANGE: string[] = ['menu', 'popover-panel', 'select'];
+const TO_CHANGE: string[] = ['menu', 'select'];
 
 // ---------------------------------------------------------------------------------------------
 // What is already consumer-first.
@@ -1518,6 +1569,8 @@ describe('the families', () => {
             'autofill: the content on Tab, keydown',
             'image-crop-dialog: the content on Tab, keydown',
             'dialog: the content on Escape, keydown',
+            'popover-panel: the panel on Tab, keydown',
+            'popover-panel: the panel on Escape, keydown',
         ]);
     });
 
@@ -1574,6 +1627,6 @@ describe('the families', () => {
     });
 
     it('the temporary list of families still to convert is exactly this', () => {
-        expect(TO_CHANGE).toEqual(['menu', 'popover-panel', 'select']);
+        expect(TO_CHANGE).toEqual(['menu', 'select']);
     });
 });

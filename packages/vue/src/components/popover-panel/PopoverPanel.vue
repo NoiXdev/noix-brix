@@ -1,10 +1,19 @@
 <script setup lang="ts">
 import type { PopoverContentProps } from 'reka-ui';
-import { cloneVNode, Comment, Fragment, h, isVNode } from 'vue';
+import {
+    cloneVNode,
+    Comment,
+    Fragment,
+    h,
+    isVNode,
+    onBeforeUpdate,
+    shallowRef,
+    useAttrs,
+} from 'vue';
 import type { FunctionalComponent, HTMLAttributes, VNode } from 'vue';
 import { PopoverAnchor, PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui';
 import { cn } from '../../lib/cn';
-import EngineChild from '../../lib/EngineChild.vue';
+import EngineChild, { splitForContent } from '../../lib/EngineChild.vue';
 
 /**
  * The panel a picker field hangs its content on. A family renders its field into `trigger` and
@@ -140,6 +149,18 @@ const Trigger: FunctionalComponent = (_props, { slots }) =>
         ]),
     ]);
 
+// The panel is drawn `as-child` over `EngineChild` too, so that a consumer's listener on it runs
+// before the engine's own on the same element (the focus scope's Tab loop). Everything else the
+// consumer passes keeps the engine's route and lands as it did (`splitForContent`). The split is
+// taken once per render, before it, and read from there by every place the template needs it.
+// It is held in a ref because the engine's layers render the slot that reads it in their own
+// render, and they do not re-render when only this part's attributes change and the slots it
+// was given are stable (a compiled parent template): reading the ref makes them follow it.
+const attrs = useAttrs();
+const split = shallowRef(splitForContent(PopoverContent, attrs));
+onBeforeUpdate(() => (split.value = splitForContent(PopoverContent, attrs)));
+const content = () => split.value;
+
 /** Whether the panel is open, as `v-model:open`. */
 const open = defineModel<boolean>('open', { default: false });
 
@@ -160,10 +181,17 @@ const PANEL =
                 :side="side"
                 :align="align"
                 :side-offset="sideOffset"
-                v-bind="$attrs"
+                v-bind="content().engine"
+                as-child
                 :class="cn(PANEL, props.class)"
             >
-                <slot name="panel" />
+                <EngineChild
+                    :as="content().as"
+                    :as-child="content().asChild"
+                    :consumer="content().listeners"
+                >
+                    <slot name="panel" />
+                </EngineChild>
             </PopoverContent>
         </PopoverPortal>
     </PopoverRoot>
