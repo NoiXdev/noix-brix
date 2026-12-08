@@ -176,7 +176,7 @@
       }
     ],
     "types": ["TextLimitState"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { Label, Textarea } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Label for=\"notes\">Repair notes</Label>\n    <Textarea id=\"notes\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -368,6 +368,6 @@
       }
     ],
     "types": ["TextLimitState"],
-    "example": null
+    "example": "import { Label, Textarea } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <>\n            <Label htmlFor=\"notes\">Repair notes</Label>\n            <Textarea id=\"notes\" />\n        </>\n    );\n}\n"
   }
 }
