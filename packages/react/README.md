@@ -24,6 +24,22 @@ compile to nothing and the build stays green.
 @import '@noix-dev/brix-react/styles.css';
 ```
 
+### Families behind their own path
+
+The image crop dialog needs a third-party cropper, so it is not in the root barrel. It has a
+path of its own, and the library is an optional peer dependency you install yourself:
+
+```sh
+pnpm add cropperjs
+```
+
+```tsx
+import { ImageCropDialog } from '@noix-dev/brix-react/image-crop-dialog';
+```
+
+Nothing imported from `@noix-dev/brix-react` itself reaches that path or the library, so an
+application that never imports the crop dialog installs and builds without either.
+
 ## What is exported today
 
 - `cn`: joins class lists and lets the last utility of a kind win.
@@ -105,6 +121,15 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   under the text: a fraction from 0 to 1 is a measured bar (clamped), `null` or `NaN` an
   indeterminate one, `undefined` no line, and `progressLabel` ("12 of 38") goes under it. Focus
   starts on Cancel.
+- `ImageCropDialog`, from `@noix-dev/brix-react/image-crop-dialog` (see "Families behind their
+  own path" above), with the types `ImageCropDialogLabels`, `CropRatio`, `CropRect`,
+  `CropResult`, `CropSelection`, `CropVariant` and `Quarter`: crops one image in a dialog.
+  `open` and `src` show it; `aspectRatio` fixes the frame, and `variants` crops several named
+  shapes from the one picture, with `CropSelection`s to start from. Apply calls
+  `onApply(file, crops)` with the encoded `File` (`outputType`, JPEG by default) and, with
+  variants, one `CropResult` per variant; Cancel, Escape and the close button call `onCancel`.
+  Neither closes the dialog: the caller does. `labels` replaces the contract's wording, and
+  eight node props replace the glyphs.
 - `Session`: `IdleTimer`, `SessionDialogs`, `createSessionMonitor`, `useSessionMonitor`,
   `formatRemaining`, `formatIdleRemaining`, the constants `SESSION_WARNING_MS`,
   `SESSION_MARGIN_MS`, `SESSION_KEEPALIVE_MS` and `IDLE_TIMER_ORANGE_MS`, and the types

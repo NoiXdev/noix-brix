@@ -85,6 +85,17 @@ Requires React 19.
   `@noix-dev/brix-core`.
 - `cn` joins class lists and lets the last utility of a kind win.
 
+The crop dialog is behind its own path in this package too, for the same reason:
+
+```tsx
+import { ImageCropDialog } from '@noix-dev/brix-react/image-crop-dialog';
+```
+
+`cropperjs` (`^2.3.1`) is an optional peer dependency of `@noix-dev/brix-react`. If you render
+the crop dialog, install it yourself (`pnpm add cropperjs`). Nothing in the root barrel imports
+that path or the library, so an application that never imports it installs and builds without
+it.
+
 ## Use the stylesheet
 
 Tailwind CSS 4 is a peer dependency: install it in your application as usual.

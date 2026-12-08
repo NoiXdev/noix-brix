@@ -155,6 +155,66 @@ describe('the root barrel', () => {
     });
 });
 
+// The package's first subpath door (ADR 0014), restated from the Vue package's own case. Nothing
+// else in the dependency tree pulls `cropperjs` in, so the optional peer means what it says: a
+// consumer who never renders a cropper installs none, and that holds only while the root barrel
+// never names the family.
+describe('the image crop dialog door', () => {
+    const read = (relative: string): string =>
+        readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+    const pkg = (): {
+        exports: Record<string, string>;
+        dependencies: Record<string, string>;
+        devDependencies: Record<string, string>;
+        peerDependencies: Record<string, string>;
+        peerDependenciesMeta: Record<string, unknown>;
+    } => JSON.parse(read('../package.json'));
+
+    it('exports exactly ImageCropDialog on its subpath', async () => {
+        const door = await import('./components/image-crop-dialog');
+        expect(Object.keys(door)).toEqual(['ImageCropDialog']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        expect(pkg().exports['./image-crop-dialog']).toBe(
+            './src/components/image-crop-dialog/index.ts',
+        );
+    });
+
+    // The crop types live in core and are re-exported here as types only: a value re-exported
+    // from this door would pull `cropperjs` into a consumer that has none.
+    it('names the crop types in the door source, and re-exports no value from core', () => {
+        const source = read('./components/image-crop-dialog/index.ts');
+        for (const name of [
+            'CropRatio',
+            'CropRect',
+            'CropResult',
+            'CropSelection',
+            'CropVariant',
+            'Quarter',
+        ]) {
+            expect(source).toMatch(new RegExp(`^\\s*${name},$`, 'm'));
+        }
+        expect(source).toMatch(/export type \{[^}]*\} from '@noix-dev\/brix-core'/);
+        expect(source).not.toMatch(/^export \{[^}]*\} from '@noix-dev\/brix-core'/m);
+    });
+
+    it('declares the cropper as an optional peer, and as a dev dependency for the suites', () => {
+        const manifest = pkg();
+        expect(manifest.peerDependencies.cropperjs).toBe('^2.3.1');
+        expect(manifest.peerDependenciesMeta.cropperjs).toEqual({ optional: true });
+        expect(manifest.devDependencies.cropperjs).toBe('^2.3.1');
+        // And nowhere a consumer would have to install it.
+        expect(manifest.dependencies.cropperjs).toBeUndefined();
+        // The one optional peer so far: a second is a door somebody has to have decided on.
+        expect(Object.keys(manifest.peerDependenciesMeta)).toEqual(['cropperjs']);
+    });
+
+    it('is not reachable from the root barrel', () => {
+        expect(read('./index.ts')).not.toMatch(/image-?crop-?dialog|cropperjs/i);
+    });
+});
+
 // The README's "Component families" list is prose, and a family that landed without a bullet, or
 // a bullet for one that never did, would read as true. It is machine-comparable by one rule: the
 // first code span of each bullet in that section is the family, in PascalCase (`Badge`, and

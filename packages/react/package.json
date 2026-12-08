@@ -9,6 +9,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./image-crop-dialog": "./src/components/image-crop-dialog/index.ts",
     "./styles.css": "./src/styles.css",
     "./package.json": "./package.json"
   },
@@ -37,6 +38,7 @@
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "cropperjs": "^2.3.1",
     "jsdom": "^27.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -45,8 +47,14 @@
     "vitest": "^4.1.12"
   },
   "peerDependencies": {
+    "cropperjs": "^2.3.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "typescript": "^5.8.3"
+  },
+  "peerDependenciesMeta": {
+    "cropperjs": {
+      "optional": true
+    }
   }
 }

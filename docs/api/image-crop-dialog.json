@@ -6,7 +6,7 @@
   "summary": "A modal that crops, rotates, flips and zooms an image and hands the result back as a File.",
   "playground": {
     "vue": "/image-crop-dialog",
-    "react": null
+    "react": "/image-crop-dialog"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -147,5 +147,233 @@
     "types": ["ImageCropDialogLabels"],
     "example": "<script setup lang=\"ts\">\nimport { Button } from '@noix-dev/brix-vue';\nimport { ImageCropDialog } from '@noix-dev/brix-vue/image-crop-dialog';\nimport { ref } from 'vue';\n\nconst open = ref(false);\n</script>\n\n<template>\n    <Button @click=\"open = true\">Crop the bike photo</Button>\n    <ImageCropDialog\n        :open=\"open\"\n        src=\"/photos/city-bike.jpg\"\n        @apply=\"open = false\"\n        @cancel=\"open = false\"\n    />\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react/image-crop-dialog",
+    "peers": ["cropperjs"],
+    "components": [
+      {
+        "name": "ImageCropDialog",
+        "importPath": "@noix-dev/brix-react/image-crop-dialog",
+        "peers": ["cropperjs"],
+        "description": "A modal that crops, rotates, flips and zooms an image and hands the result back as a File. Controlled: `open` and `src` in, `onApply` (with the cropped file) and `onCancel` out. Pressing Escape, the close button or Cancel all call `onCancel`; it never closes itself. `open` is a plain prop, as in the Vue family, which has no `update:open` either: there is no `onOpenChange` and no `defaultOpen`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "onEscapeKeyDown",
+            "type": "(event: KeyboardEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onPointerDownOutside",
+            "type": "(event: PointerDownOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onFocusOutside",
+            "type": "(event: FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onInteractOutside",
+            "type": "(event: PointerDownOutsideEvent | FocusOutsideEvent) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onOpenAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "onCloseAutoFocus",
+            "type": "(event: Event) => void",
+            "required": false,
+            "default": null,
+            "description": "",
+            "kind": "callback",
+            "source": "radix-ui"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": true,
+            "default": null,
+            "description": "Whether the dialog is open; it is drawn only while `src` is set as well.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "src",
+            "type": "string | null",
+            "required": true,
+            "default": null,
+            "description": "The address of the image to crop, or `null` for none.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "aspectRatio",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "Locks the selection to this width-to-height ratio, such as `1` for a square; free when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "variants",
+            "type": "CropVariant[]",
+            "required": false,
+            "default": null,
+            "description": "The named shapes this image is cropped into. Absent, or an empty array, is the single-crop dialog, unchanged. A variant whose `ratios` list is empty is free, and a duplicate `name` warns in development with the later variant winning.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The heading and the dialog's name; the contract's `cropTitle` when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labels",
+            "type": "Partial<ImageCropDialogLabels>",
+            "required": false,
+            "default": null,
+            "description": "Overrides the button and aria wording member by member; omitted members keep the contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "outputType",
+            "type": "OutputType",
+            "required": false,
+            "default": "'image/jpeg'",
+            "description": "JPEG keeps a full-resolution photo or scan small enough to upload. PNG keeps transparency, for logos.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onApply",
+            "type": "(file: File, crops?: CropResult[]) => void",
+            "required": false,
+            "default": null,
+            "description": "`file` is the first variant's; `crops` is absent for a caller who passes no variants.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onCancel",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "Every way out without applying: Cancel, the close button, Escape and a press outside. The caller closes the dialog.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "closeIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The close button's glyph, in place of the package's cross.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "loadErrorIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph shown when the image fails to load.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "zoomInIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The zoom-in button's glyph.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "zoomOutIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The zoom-out button's glyph.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "rotateLeftIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The rotate-left button's glyph.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "rotateRightIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The rotate-right button's glyph.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "flipIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The flip button's glyph.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "resetIcon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The reset button's glyph.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["ImageCropDialogLabels"],
+    "example": "import { Button } from '@noix-dev/brix-react';\nimport { ImageCropDialog } from '@noix-dev/brix-react/image-crop-dialog';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [open, setOpen] = useState(false);\n    return (\n        <>\n            <Button onClick={() => setOpen(true)}>Crop the bike photo</Button>\n            <ImageCropDialog\n                open={open}\n                src=\"/photos/city-bike.jpg\"\n                onApply={() => setOpen(false)}\n                onCancel={() => setOpen(false)}\n            />\n        </>\n    );\n}\n"
+  }
 }
