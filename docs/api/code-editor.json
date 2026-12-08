@@ -129,7 +129,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The document's text. Give it and the caller owns it; leave it out and the editor keeps its own.",
+            "description": "The document's text. Give it and the caller owns it; leave it out and the editor keeps its own. A parent that stops giving it leaves the document as it is.",
             "kind": "prop",
             "source": "brix"
           },

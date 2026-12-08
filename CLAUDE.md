@@ -1394,9 +1394,10 @@ code:
   Vue `defineExpose` becomes a `ref` filled with `useImperativeHandle`, whose type is not
   exported, because the Vue family exports no name for it: a caller types the ref as
   `ComponentProps<typeof CodeEditor>['ref']`. A Vue `v-model` that is required becomes the fixed
-  translation all the same, so `value` is optional on both editors and the comment composer. The
-  three disagree on what a parent that stops giving it gets, and two of them lose the text: an
-  open defect in `docs/residuals.md`.
+  translation all the same, so `value` is optional on both editors and the comment composer. A
+  parent that stops giving it leaves the text as it is, on all three: the code editor and the
+  composer take `keepOnRelease` from `lib/useControllableState.ts` for it, and the rich editor
+  stops re-seeding (`docs/residuals.md`).
 - **A lowercase Vue module beside a component of the same name is renamed on the React side.**
   The Vue `dropdown/dropdown.ts` and `row-actions/rowActions.ts` sit beside `Dropdown.vue` and
   `RowActions.vue`, which the extension keeps apart. Beside `Dropdown.tsx` they would not be: on a

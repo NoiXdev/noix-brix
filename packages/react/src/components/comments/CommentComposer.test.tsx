@@ -829,6 +829,101 @@ describe('CommentComposer', () => {
         expect(onSubmit.mock.calls).toEqual([[{ body: '<p>bench 4</p>', level: undefined }]]);
     });
 
+    // Added by the port: a composer that keeps its own draft is cleared the React way, by a
+    // remount. A fresh `key` builds a fresh composer from `defaultValue`, with its latch open.
+    it('starts a fresh draft from defaultValue when it is remounted with a new key', () => {
+        const onSubmit = vi.fn();
+        const view = render(
+            <CommentComposer key="first" defaultValue="" onSubmit={onSubmit} busy />,
+        );
+        act(() => {
+            editorIn(view.container).commands.setContent('<p>bench 4</p>', { emitUpdate: true });
+        });
+        fireEvent.click(send(view.container));
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+
+        view.rerender(<CommentComposer key="second" defaultValue="" onSubmit={onSubmit} />);
+
+        expect(area(view.container).textContent).toBe('');
+        fireEvent.click(send(view.container));
+        expect(onSubmit).toHaveBeenCalledTimes(1);
+
+        act(() => {
+            editorIn(view.container).commands.setContent('<p>bench 5</p>', { emitUpdate: true });
+        });
+        fireEvent.click(send(view.container));
+        expect(onSubmit.mock.calls[1]![0]).toEqual({ body: '<p>bench 5</p>', level: undefined });
+    });
+
+    /*
+     * Decided, not inherited: the Vue `modelValue` is required, so the Vue family has no such
+     * case. A parent that stops giving a value hands the draft to the composer as it is, as
+     * `RichEditor` does on its own: nothing is re-seeded and nothing is reported, and the counter,
+     * the blank check and the payload keep reading that draft until the next edit. Each case
+     * fails if the composer falls back to `defaultValue`.
+     */
+    describe('a value that is withdrawn', () => {
+        const counter = (root: ParentNode) =>
+            get(root, '[data-testid="text-limit-counter"]').textContent;
+
+        it('keeps the draft, the counter and the payload as they were', () => {
+            const onValueChange = vi.fn();
+            const { container, onSubmit, rerender } = at({ limit: 100, onValueChange });
+            const html = area(container).innerHTML;
+            const count = counter(container);
+
+            rerender({ value: undefined, limit: 100, onValueChange });
+
+            expect(area(container).innerHTML).toBe(html);
+            expect(counter(container)).toBe(count);
+            expect(onValueChange).not.toHaveBeenCalled();
+            fireEvent.click(send(container));
+            expect(onSubmit.mock.calls).toEqual([[{ body: DRAFT, level: undefined }]]);
+        });
+
+        // The edit is typed onto the end of the kept draft, so it reads what the draft was.
+        it('counts and sends an edit made after it', () => {
+            const { container, onSubmit, rerender } = at({ limit: 100 });
+            rerender({ value: undefined, limit: 100 });
+
+            act(() => {
+                const editor = editorIn(container);
+                editor.commands.insertContentAt(editor.state.doc.content.size - 1, ' again');
+            });
+
+            expect(counter(container)).toContain('35 / 100');
+            fireEvent.click(send(container));
+            expect(onSubmit.mock.calls).toEqual([
+                [{ body: '<p>the chain was slipping again</p>', level: undefined }],
+            ]);
+        });
+
+        // A sent draft must not come back: the composer's own copy followed the cleared value.
+        it('stays empty when the value was cleared before it was withdrawn', () => {
+            const { container, onSubmit, rerender } = at({ defaultValue: DRAFT });
+            rerender({ value: '', defaultValue: DRAFT });
+
+            rerender({ value: undefined, defaultValue: DRAFT });
+
+            expect(area(container).textContent).toBe('');
+            fireEvent.click(send(container));
+            expect(onSubmit).not.toHaveBeenCalled();
+        });
+
+        it('takes a later string as a value from outside, without reporting it', () => {
+            const onValueChange = vi.fn();
+            const { container, rerender } = at({ limit: 100, onValueChange });
+            rerender({ value: undefined, limit: 100, onValueChange });
+            expect(area(container).textContent).toBe('the chain was slipping');
+
+            rerender({ value: '<p>bench 3</p>', limit: 100, onValueChange });
+
+            expect(area(container).textContent).toBe('bench 3');
+            expect(counter(container)).toContain('14 / 100');
+            expect(onValueChange).not.toHaveBeenCalled();
+        });
+    });
+
     // Added by the port: StrictMode leaves one editor in the box and one submit per press.
     it('draws one editor and submits once under StrictMode', () => {
         const onSubmit = vi.fn();

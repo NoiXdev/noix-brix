@@ -21,7 +21,10 @@ interface CodeEditorHandle {
 }
 
 type CodeEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' | 'ref'> & {
-    /** The document's text. Give it and the caller owns it; leave it out and the editor keeps its own. */
+    /**
+     * The document's text. Give it and the caller owns it; leave it out and the editor keeps its
+     * own. A parent that stops giving it leaves the document as it is.
+     */
     value?: string;
     /**
      * The document changed, by an edit or by a new `value` being applied: its whole text. It says
@@ -104,6 +107,7 @@ export function CodeEditor({
         value,
         defaultValue: defaultValue ?? '',
         onChange: onValueChange,
+        keepOnRelease: true,
     });
 
     // Without a document there is no DOM for the library to own, so the host element is not

@@ -24,7 +24,8 @@ type CommentComposerProps = Omit<
 > & {
     /**
      * The body as HTML. Give it and the caller owns it; leave it out and the composer keeps its
-     * own.
+     * own. A parent that stops giving it leaves the draft as it is. A composer that keeps its own
+     * draft is cleared by remounting it with a `key`.
      */
     value?: string;
     /** The body as HTML, on every edit of the editor's own. */
@@ -96,7 +97,8 @@ type CommentComposerProps = Omit<
  * **It neither clears nor refocuses anything after a send**, as the Vue family does not (probed):
  * the draft stays in the editor until the consumer clears it, which it does by setting `value` to
  * `''` — the editor then re-seeds without reporting the empty document back — and the focus stays
- * where the press left it. After a failure the draft is simply still there.
+ * where the press left it. A composer that keeps its own draft (`defaultValue`) is cleared by
+ * remounting it with a `key`. After a failure the draft is simply still there.
  *
  * **Four behaviours belong to this family, not to the consumer's vocabulary.** No silent
  * escalation: an answer cannot reach further than the comment it answers, and a parent level this
@@ -135,6 +137,7 @@ export function CommentComposer({
         value,
         defaultValue: defaultValue ?? '',
         onChange: onValueChange,
+        keepOnRelease: true,
     });
     const [asked, setAsked] = useControllableState<string | undefined>({
         value: level,

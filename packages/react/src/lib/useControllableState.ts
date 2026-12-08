@@ -14,6 +14,12 @@ interface ControllableStateOptions<T> {
      * one leaves the component uncontrolled. Off by default.
      */
     latch?: boolean;
+    /**
+     * Opt in to keeping the last value. While the parent gives a `value`, the hook's own copy
+     * follows it, so a parent that stops giving one hands the state over as it stands, not as it
+     * started. Off by default. Ignored while `latch` holds the state.
+     */
+    keepOnRelease?: boolean;
 }
 
 /**
@@ -28,9 +34,12 @@ export function useControllableState<T>({
     defaultValue,
     onChange,
     latch = false,
+    keepOnRelease = false,
 }: ControllableStateOptions<T>): [T, (next: T) => void] {
-    const [own, setOwn] = useState(defaultValue);
+    const [own, setOwn] = useState(keepOnRelease && value !== undefined ? value : defaultValue);
     const defined = value !== undefined;
+    // State derived from a prop, set during render, as `latched` is below.
+    if (keepOnRelease && defined && !Object.is(own, value)) setOwn(value as T);
     // Set during render, which React allows for state derived from props: it renders again at
     // once, before anything is committed.
     const [latched, setLatched] = useState(false);

@@ -790,7 +790,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The body as HTML. Give it and the caller owns it; leave it out and the composer keeps its own.",
+            "description": "The body as HTML. Give it and the caller owns it; leave it out and the composer keeps its own. A parent that stops giving it leaves the draft as it is. A composer that keeps its own draft is cleared by remounting it with a `key`.",
             "kind": "prop",
             "source": "brix"
           },

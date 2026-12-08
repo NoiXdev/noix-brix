@@ -385,6 +385,92 @@ describe('CodeEditor', () => {
                 expect(onValueChange.mock.calls).toEqual([['xabc'], ['fresh']]);
             });
         });
+
+        /*
+         * Decided, not inherited: the Vue `modelValue` is required, so the Vue family has no such
+         * case. A parent that stops giving a value hands the document to the editor as it is, as
+         * `RichEditor` does: nothing is re-seeded (not to `defaultValue`, not to the empty
+         * string) and nothing is reported, edits are still reported, and a later string is a value
+         * from outside again. Each case fails if the component falls back to `defaultValue`.
+         */
+        describe('a value that is withdrawn', () => {
+            it('leaves the document, the caret and the callback as they are', async () => {
+                const onValueChange = vi.fn();
+                const held: { view?: EditorView } = {};
+                const { container, rerender } = mountEditor({
+                    value: 'abc',
+                    defaultValue: 'zzz',
+                    onValueChange,
+                    extensions: [captureView(held)],
+                });
+                await flush(container);
+                act(() => held.view!.dispatch({ selection: { anchor: 2 } }));
+
+                act(() => rerender({ defaultValue: 'zzz', onValueChange }));
+                await settle();
+
+                expect(documentText(container)).toBe('abc');
+                expect(held.view!.state.selection.main.head).toBe(2);
+                expect(onValueChange).not.toHaveBeenCalled();
+            });
+
+            it('reports an edit after it once, and keeps the edit through a further render', async () => {
+                const onValueChange = vi.fn();
+                const { container, handle, rerender } = mountEditor({
+                    value: 'abc',
+                    defaultValue: 'zzz',
+                    onValueChange,
+                });
+                await flush(container);
+                act(() => rerender({ defaultValue: 'zzz', onValueChange }));
+
+                insertAtCursor(handle, 'x');
+                await settle();
+                act(() => rerender({ defaultValue: 'zzz', onValueChange, className: 'max-w-xl' }));
+                await settle();
+
+                expect(documentText(container)).toBe('xabc');
+                expect(onValueChange.mock.calls).toEqual([['xabc']]);
+            });
+
+            it('takes a later string as a value from outside, and echoes it once', async () => {
+                const onValueChange = vi.fn();
+                const { container, rerender } = mountEditor({
+                    value: 'abc',
+                    defaultValue: 'zzz',
+                    onValueChange,
+                });
+                await flush(container);
+                act(() => rerender({ defaultValue: 'zzz', onValueChange }));
+                await settle();
+
+                act(() => rerender({ value: 'fresh', defaultValue: 'zzz', onValueChange }));
+
+                expect(documentText(container)).toBe('fresh');
+                expect(onValueChange.mock.calls).toEqual([['fresh']]);
+            });
+
+            it('keeps a document that ran ahead of the value the parent held', async () => {
+                const onValueChange = vi.fn();
+                const held: { view?: EditorView } = {};
+                const { container, handle, rerender } = mountEditor({
+                    value: 'abc',
+                    onValueChange,
+                    extensions: [captureView(held)],
+                });
+                await flush(container);
+                act(() => held.view!.dispatch({ selection: { anchor: 3 } }));
+                insertAtCursor(handle, 'd');
+                await settle();
+                expect(documentText(container)).toBe('abcd');
+
+                act(() => rerender({ onValueChange, extensions: [] }));
+                await settle();
+
+                expect(documentText(container)).toBe('abcd');
+                expect(onValueChange.mock.calls).toEqual([['abcd']]);
+            });
+        });
     });
 
     it('replaces the selection with the inserted text and takes focus back', async () => {

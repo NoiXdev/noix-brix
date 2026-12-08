@@ -206,7 +206,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   highlight extension built from them (it takes eight names of your own), and the type
   `SyntaxRoleNames`. `value`, `defaultValue` and `onValueChange` carry the whole text;
   `onValueChange` says the document changed, so a new `value` from outside is applied and echoed
-  back, and a value equal to the document changes nothing. `extensions` (a grammar, a keymap) is
+  back, and a value equal to the document changes nothing. A parent that stops giving `value`
+  leaves the document as it is. `extensions` (a grammar, a keymap) is
   read once, when the editor is built; remount with a `key` to change it. `readonly` and
   `contentAttributes` (the `id`, `aria-label` and `aria-describedby` of the content element a
   field has to name) are live, and `minHeight` (`'320px'`) is the least room the box takes. The
@@ -242,7 +243,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `onLevelChange`, the narrowest by default; an answer (`parentLevel`) cannot reach further than
   its parent. `onSubmit({ body, level })` is called once per press, never for a blank body, and
   not again until the body changes or `busy` falls. It clears nothing itself: set `value` to `''`
-  after a post.
+  after a post, or remount a composer that keeps its own draft with a new `key`. A parent that
+  stops giving `value` leaves the draft as it is.
 - `Session`: `IdleTimer`, `SessionDialogs`, `createSessionMonitor`, `useSessionMonitor`,
   `formatRemaining`, `formatIdleRemaining`, the constants `SESSION_WARNING_MS`,
   `SESSION_MARGIN_MS`, `SESSION_KEEPALIVE_MS` and `IDLE_TIMER_ORANGE_MS`, and the types

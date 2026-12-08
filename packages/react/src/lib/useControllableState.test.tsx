@@ -92,4 +92,65 @@ describe('useControllableState', () => {
             expect(result.current[0]).toBe('z');
         });
     });
+
+    describe('with keepOnRelease', () => {
+        type Props = { value?: string; latch?: boolean };
+        const hook = (initial: Props, onChange?: (next: string) => void) =>
+            renderHook(
+                ({ value, latch }: Props) =>
+                    useControllableState({
+                        value,
+                        defaultValue: 'z',
+                        onChange,
+                        latch,
+                        keepOnRelease: true,
+                    }),
+                { initialProps: initial },
+            );
+
+        it('hands over the last value given, not the default', () => {
+            const { result, rerender } = hook({ value: 'a' });
+            rerender({ value: 'b' });
+            rerender({ value: undefined });
+            expect(result.current[0]).toBe('b');
+        });
+
+        it('hands over the first value when it is released on the second render', () => {
+            const { result, rerender } = hook({ value: 'a' });
+            rerender({ value: undefined });
+            expect(result.current[0]).toBe('a');
+        });
+
+        it('keeps a change made after the release, and reports it once', () => {
+            const onChange = vi.fn();
+            const { result, rerender } = hook({ value: 'a' }, onChange);
+            rerender({ value: undefined });
+
+            act(() => result.current[1]('c'));
+
+            expect(result.current[0]).toBe('c');
+            expect(onChange.mock.calls).toEqual([['c']]);
+        });
+
+        it('starts from the default when no value is ever given', () => {
+            const { result } = hook({ value: undefined });
+            expect(result.current[0]).toBe('z');
+        });
+
+        it('lets latch win: a latched hook shows the withdrawn value as undefined', () => {
+            const { result, rerender } = hook({ value: 'a', latch: true });
+            rerender({ value: undefined, latch: true });
+            expect(result.current[0]).toBeUndefined();
+        });
+    });
+
+    it('hands the state back at its default on a release, without keepOnRelease', () => {
+        const { result, rerender } = renderHook(
+            ({ value }: { value?: string }) => useControllableState({ value, defaultValue: 'z' }),
+            { initialProps: { value: 'a' } as { value?: string } },
+        );
+        rerender({ value: 'b' });
+        rerender({ value: undefined });
+        expect(result.current[0]).toBe('z');
+    });
 });

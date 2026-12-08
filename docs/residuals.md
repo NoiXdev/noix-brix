@@ -751,7 +751,7 @@ else records the list, on purpose.
   consumer who passes `as="span"` gets a ref and an event typed for an element it is not.
   **Repair:** a polymorphic prop type keyed on `as`, or drop `as` for a wrapper that names the tag.
 - **`useControllableState` turns uncontrolled when `value` becomes `undefined`, unless the
-  family opts in.** `packages/react/src/lib/useControllableState.ts:38`: without the `latch`
+  family opts in.** `packages/react/src/lib/useControllableState.ts:47`: without the `latch`
   option, `controlled` is `value !== undefined`, so a parent that passes `undefined` for one render
   (an unloaded record, say) switches the control to its own state, which is whatever it last kept
   of its own (its default, or a choice made while it was uncontrolled) and not what the parent
@@ -759,8 +759,10 @@ else records the list, on purpose.
   defined value they stay the caller's, and a later `undefined` clears the choice (pinned in
   `Select.test.tsx`, `Menu.test.tsx` and `MorphSelect.test.tsx`, where it reads as `null`). The
   popover slice's value fields pass it too: `ColourPicker`, `TimePicker`, `IconPicker`,
-  `FilterCheckMenu` and `AddressField`, each pinned in its suite. Every other family that holds a
-  value through the hook does not.
+  `FilterCheckMenu` and `AddressField`, each pinned in its suite. `CodeEditor` and
+  `CommentComposer`'s body pass `keepOnRelease: true` instead: the hook's own copy follows the
+  parent's value, so a later `undefined` hands over the text last given (pinned in both suites).
+  Every other family that holds a value through the hook passes neither.
   **Repair:** per family, a decision whether `undefined` is a value of its own there; where it is,
   the family opts in.
 - **The icon path data is pinned by nothing.** `packages/react/src/components/icon/*Icon.tsx`
@@ -832,7 +834,7 @@ else records the list, on purpose.
   so a string or a number fails with a property error. **Repair:** guard `children` with
   `isValidElement`.
 - **`useControllableState` writes its latest-value ref in an effect, and fires on a same-value
-  request.** `packages/react/src/lib/useControllableState.ts:42-50`. A child effect in the same
+  request.** `packages/react/src/lib/useControllableState.ts:50-59`. A child effect in the same
   commit can read the previous callback, and `onChange` runs even when `next` equals the current
   value. **Repair:** `useLayoutEffect` for the first; a decision for the second.
 - **The label provider keys its memo on `JSON.stringify` with a lint suppression.**
@@ -1671,9 +1673,22 @@ it, from the suite:
 - **`value` is optional on both editors and on the composer, where the Vue `modelValue` is
   required.** That is the fixed prop translation: give `value` and the parent owns the text, leave
   it out and the component keeps its own from `defaultValue`
-  (`packages/react/src/components/code-editor/CodeEditor.tsx:103-107`,
-  `rich-editor/useEditorInstance.ts:81`, `comments/CommentComposer.tsx:134-138`; pinned at
+  (`packages/react/src/components/code-editor/CodeEditor.tsx:106-111`,
+  `rich-editor/useEditorInstance.ts:81`, `comments/CommentComposer.tsx:136-141`; pinned at
   `CodeEditor.test.tsx:261`, `RichEditor.test.tsx:277` and `CommentComposer.test.tsx:804`).
+- **A parent that stops giving `value` leaves the text as it is, on both editors and the composer.**
+  The Vue `modelValue` is required (`string`) on all three, so the case does not arise under its
+  types; given `undefined` anyway, the Vue code editor empties its document (`value ?? ''`,
+  `packages/vue/src/components/code-editor/CodeEditor.vue:290-291`; read from the code, not probed).
+  Here the rich editor stops re-seeding (`rich-editor/useEditorInstance.ts:111-114`, pinned at
+  `RichEditor.test.tsx:462`), and the code editor and the composer pass `keepOnRelease` to
+  `lib/useControllableState.ts`, whose own copy follows the parent's value while it is given
+  (`useControllableState.ts:39-42`; `CodeEditor.tsx:106-111`, `CommentComposer.tsx:136-141`). At the
+  withdrawing commit the value is the one last given, so nothing is re-seeded or reported; an edit
+  after it is the component's own and is reported once, and a later string is a value from outside
+  again (pinned at `CodeEditor.test.tsx:397`, `:417`, `:436` and `:453`, and at
+  `CommentComposer.test.tsx:869`, `:885`, `:902` and `:913`). The option is off for every other
+  caller of the hook, whose suite pins the default.
 - **The two editors tell their own edit from an outside value differently, each as its Vue twin
   does.** The code editor reports an outside value it applies, and a parent's changed answer to
   an edit (a trim) does not re-seed the document (`useEditorView.ts:198-203` and `:252-264`,
@@ -1691,7 +1706,7 @@ it, from the suite:
   the Vue door does.
 - **The comments family keeps its own state where the Vue family is controlled only.** The
   thread's filter (`comments/CommentThread.tsx:105-109`, pinned at `CommentThread.test.tsx:336`)
-  and the composer's draft and level (`CommentComposer.tsx:134-146`, pinned at
+  and the composer's draft and level (`CommentComposer.tsx:136-149`, pinned at
   `CommentComposer.test.tsx:804` and `:298`) are held when the parent gives none, from
   `defaultFilterLevel`, `defaultValue` and `defaultLevel`.
 - **`CommentMessage`'s body slot is the node prop `bodySlot`**, because `body` is already the HTML
@@ -1706,10 +1721,10 @@ it, from the suite:
   a case, and the same sentence in the README.
 - **The composer's re-entry latch is a ref, and it compares the body.** It closes when
   `onSubmit` goes out and opens when the draft changes to a body other than the one sent or `busy`
-  falls (`CommentComposer.tsx:226-251`, pinned at `CommentComposer.test.tsx:97`, `:113`, `:125`
+  falls (`CommentComposer.tsx:229-254`, pinned at `CommentComposer.test.tsx:97`, `:113`, `:125`
   and `:140`). The comparison is React's alone: an effect still pending from a parent's late
   write-back would otherwise open the latch for a second press (pinned at `:160`). The docblock's
-  claim that the Vue `watch` has no such window (`CommentComposer.tsx:223-224`) is not probed. As
+  claim that the Vue `watch` has no such window (`CommentComposer.tsx:226-227`) is not probed. As
   in Vue (probed), the composer clears nothing and moves no focus after a send (pinned at `:740`).
 - **The chart draws the canvas `vue-chartjs` draws**, an image role with no name and an empty
   fallback paragraph (probed; `chart/BarChart.tsx:128-134`, pinned at `BarChart.test.tsx:248`),
@@ -1720,28 +1735,6 @@ it, from the suite:
   error boundary around a chart, or none if a missing role should stay that loud.
 
 **Open items:**
-
-- **A withdrawn `value` is handled three ways by three editors of one package, and two of them
-  lose the text.** This is a defect, not a deliberate difference: the Vue twins require
-  `modelValue` and have no such case. What a parent that gives `value={undefined}` after a string
-  gets:
-  - `RichEditor` keeps the document as it is, stops re-seeding it and still reports edits
-    (`rich-editor/useEditorInstance.ts:111-114`, pinned at `RichEditor.test.tsx:462`).
-  - `CodeEditor` falls back to its own state, which stays at `defaultValue` or `''` while the
-    editor is controlled, because the setter writes its own state only while uncontrolled
-    (`lib/useControllableState.ts:38-39` and `:47-49`, `code-editor/CodeEditor.tsx:103-107`). The
-    commit re-seeds the document from that text and the update listener reports it through
-    `onValueChange` (`code-editor/useEditorView.ts:198-203` and `:252-264`). Read from the code;
-    no case pins it.
-  - `CommentComposer` falls back the same way to `defaultValue` or `''`
-    (`comments/CommentComposer.tsx:134-138`) and hands that to its `RichEditor` as `value`
-    (`:281-283`). The rich editor takes a value that moved and differs from the document as an
-    outside value and replaces the document with `emitUpdate: false`
-    (`useEditorInstance.ts:112-115`), so the draft is replaced and `onValueChange` hears nothing.
-    Read from the code; no case pins it.
-
-  **Repair:** one rule for all three, the owner's call; the rich editor's is the one that loses
-  nothing, and a case per component pins it.
 
 - **A `CodeEditor` outside value that lands in the same commit as an edit's answer is skipped.**
   The commit that clears the edit's mark records whatever `value` it carries as applied and leaves
