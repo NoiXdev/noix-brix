@@ -61,7 +61,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { Input, Label } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Label for=\"frame\">Frame number</Label>\n    <Input id=\"frame\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -92,6 +92,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import { Input, Label } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <>\n            <Label htmlFor=\"frame\">Frame number</Label>\n            <Input id=\"frame\" />\n        </>\n    );\n}\n"
   }
 }
