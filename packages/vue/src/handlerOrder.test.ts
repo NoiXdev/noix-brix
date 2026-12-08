@@ -689,6 +689,41 @@ const PANEL_CONTENT: Row[] = [
     },
 ];
 
+/**
+ * The select's list: the consumer's keydown already sits before the own key handler on the list,
+ * with only the engine's focus scope ahead of it, which does nothing there. The row presses
+ * ArrowDown on the first option, and the own effect is the highlight moving to the second; the
+ * handler reads no `defaultPrevented`. The row also pins that the consumer's handler runs once per
+ * key press: the engine registered it on the list twice, until `SelectContent` guarded it.
+ */
+const second = (selector: string) => () =>
+    document.activeElement === document.body.querySelectorAll(selector)[1];
+const focusFirst = (selector: string) => (root: Element) =>
+    ($(root, selector) as HTMLElement).focus();
+const LIST_CONTENTS: Row[] = [
+    {
+        family: 'select',
+        part: 'the list',
+        mount: () =>
+            h(Select, { defaultOpen: true }, () => [
+                h(SelectTrigger, null, () => h(SelectValue, { placeholder: 'Pick' })),
+                h(SelectContent, on('keydown'), () => [
+                    h(SelectItem, { value: 'low' }, () => 'Low'),
+                    h(SelectItem, { value: 'high' }, () => 'High'),
+                ]),
+            ]),
+        prepare: focusFirst('[role="option"]'),
+        target: (root) => $(root, '[role="option"]'),
+        event: 'keydown',
+        init: { key: 'ArrowDown' },
+        // The list's handler prevents an arrow's default, synchronously, as it moves; the move
+        // itself is on a timer.
+        effect: (event) => event.defaultPrevented,
+        applied: second('[role="option"]'),
+        veto: 'none',
+    },
+];
+
 const ROWS: Row[] = [
     {
         family: 'checkbox',
@@ -1066,6 +1101,7 @@ const ROWS: Row[] = [
     ...POPOVER_TRIGGERS,
     ...DIALOG_CONTENTS,
     ...PANEL_CONTENT,
+    ...LIST_CONTENTS,
 ];
 
 type AncestorRow = {
@@ -1287,7 +1323,7 @@ const ENGINE_INTERNAL: Record<string, string> = {
     menu: "The content's capture-phase pointerdown only sets a flag in the dismissable layer.",
     'popover-panel':
         "The panel's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters; they stay the engine's and run before a consumer's capture listener of the same name. The panel's keydown runs the consumer first (rows above).",
-    select: "The content's capture-phase pointerdown only sets a flag; and the item-aligned content never hands its listeners to a child, so its keydown is consumer-first in effect only.",
+    select: "The list's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters and stay the engine's; and the item-aligned list never hands its listeners to a child, so its keydown is consumer-first in effect only, the engine's own order (row above), with the consumer's handler guarded to run once per event.",
 };
 
 /** No own handler on any element a consumer's listener reaches (measured below). */
@@ -1313,7 +1349,7 @@ const NO_OWN_HANDLER: Record<string, string> = {
  * Temporary. The families the conversion tasks will bring under the rule; each task removes its
  * families from here as it adds their rows above. Empty when the work is done.
  */
-const TO_CHANGE: string[] = ['menu', 'select'];
+const TO_CHANGE: string[] = ['menu'];
 
 // ---------------------------------------------------------------------------------------------
 // What is already consumer-first.
@@ -1571,6 +1607,7 @@ describe('the families', () => {
             'dialog: the content on Escape, keydown',
             'popover-panel: the panel on Tab, keydown',
             'popover-panel: the panel on Escape, keydown',
+            'select: the list, keydown',
         ]);
     });
 
@@ -1627,6 +1664,6 @@ describe('the families', () => {
     });
 
     it('the temporary list of families still to convert is exactly this', () => {
-        expect(TO_CHANGE).toEqual(['menu', 'select']);
+        expect(TO_CHANGE).toEqual(['menu']);
     });
 });

@@ -1,5 +1,6 @@
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { h } from 'vue';
 import Select from './Select.vue';
 import SelectContent from './SelectContent.vue';
 import SelectGroup from './SelectGroup.vue';
@@ -162,5 +163,109 @@ describe('Select', () => {
         expect(option.querySelector('[data-testid="mine"]')).not.toBeNull();
         expect(option.querySelectorAll('svg')).toHaveLength(1);
         wrapper.unmount();
+    });
+});
+
+/** Vue drops a synthetic event dispatched in the render's own tick: wait on a real timer. */
+const wait = (ms = 20) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** An open list holding two options, with the given attributes on `SelectContent`. */
+async function openList(content: Record<string, unknown>) {
+    const wrapper = mount(
+        {
+            render: () =>
+                h(Select, { defaultOpen: true }, () => [
+                    h(SelectTrigger, null, () => h(SelectValue, { placeholder: 'Pick' })),
+                    h(SelectContent, content, () => [
+                        h(SelectItem, { value: 'front' }, () => 'Front wheel'),
+                        h(SelectItem, { value: 'rear' }, () => 'Rear wheel'),
+                    ]),
+                ]),
+        },
+        { attachTo: document.body },
+    );
+    await flushPromises();
+    await wait();
+    const list = document.body.querySelector('[role="listbox"]')!;
+    const options = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')];
+    return { wrapper, list, options };
+}
+
+const key = (target: Element, name: string) => {
+    const event = new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true });
+    target.dispatchEvent(event);
+    return event;
+};
+
+describe("SelectContent and a consumer's listeners", () => {
+    // The engine registered a consumer's keydown and contextmenu on the list twice, so each ran
+    // twice per event. Both positions draw the list through the same engine part.
+    for (const position of ['item-aligned', 'popper'] as const) {
+        it(`runs a consumer's keydown once per key press (${position})`, async () => {
+            const heard: string[] = [];
+            const { wrapper, options } = await openList({
+                position,
+                onKeydown: (event: KeyboardEvent) => heard.push(event.key),
+            });
+            key(options[0]!, 'ArrowDown');
+            key(options[0]!, 'r');
+            wrapper.unmount();
+            expect(heard).toEqual(['ArrowDown', 'r']);
+        });
+
+        it(`runs a consumer's contextmenu once per press (${position})`, async () => {
+            let heard = 0;
+            const { wrapper, list } = await openList({ position, onContextmenu: () => heard++ });
+            list.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+            wrapper.unmount();
+            expect(heard).toBe(1);
+        });
+    }
+
+    it('runs each of several consumer handlers once, in order', async () => {
+        const heard: string[] = [];
+        const { wrapper, options } = await openList({
+            onKeydown: [() => heard.push('first'), () => heard.push('second')],
+        });
+        key(options[0]!, 'ArrowDown');
+        wrapper.unmount();
+        expect(heard).toEqual(['first', 'second']);
+    });
+
+    it('runs a handler the consumer gave twice in one array twice', async () => {
+        let heard = 0;
+        const twice = () => heard++;
+        const { wrapper, options } = await openList({ onKeydown: [twice, twice] });
+        key(options[0]!, 'ArrowDown');
+        wrapper.unmount();
+        expect(heard).toBe(2);
+    });
+
+    it('runs one handler given for the capture and the bubble phase once in each', async () => {
+        const phases: number[] = [];
+        const both = (event: Event) => phases.push(event.eventPhase);
+        const { wrapper, options } = await openList({ onKeydown: both, onKeydownCapture: both });
+        key(options[0]!, 'ArrowDown');
+        wrapper.unmount();
+        expect(phases).toEqual([Event.CAPTURING_PHASE, Event.BUBBLING_PHASE]);
+    });
+
+    it("runs a consumer's keydown before the list's own, which a veto does not stop", async () => {
+        let preventedAtConsumer: boolean | undefined;
+        const { wrapper, options } = await openList({
+            onKeydown: (event: KeyboardEvent) => {
+                preventedAtConsumer = event.defaultPrevented;
+                event.preventDefault();
+            },
+        });
+        options[0]!.focus();
+        key(options[0]!, 'ArrowDown');
+        await wait();
+        const active = document.activeElement;
+        wrapper.unmount();
+        // The list's own handler prevents an arrow's default as it moves; it had not yet when the
+        // consumer's ran, and it reads no `defaultPrevented`, so the highlight still moves.
+        expect(preventedAtConsumer).toBe(false);
+        expect(active).toBe(options[1]);
     });
 });

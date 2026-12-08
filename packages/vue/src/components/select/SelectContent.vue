@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { SelectContentEmits, SelectContentProps } from 'reka-ui';
 import type { HTMLAttributes } from 'vue';
+import { useAttrs } from 'vue';
 import { reactiveOmit } from '@vueuse/core';
 import { SelectContent, SelectPortal, SelectViewport, useForwardPropsEmits } from 'reka-ui';
 import { cn } from '../../lib/cn';
@@ -38,6 +39,48 @@ defineSlots<{
 const delegatedProps = reactiveOmit(props, 'class');
 
 const forwarded = useForwardPropsEmits(delegatedProps, emits);
+
+// The engine registers a consumer's listener for an event its own list also handles (keydown,
+// contextmenu) on the list twice, through two of its layers, so each ran twice per event. Every
+// listener the consumer passes is therefore guarded to run once per event object: the second
+// registration finds the event already seen and does nothing. The order and everything else stay
+// the engine's. One guard per key, position in the consumer's array and handler, kept across
+// renders, so a handler given for the capture and the bubble phase of one event still runs in
+// each, and one given twice in an array runs twice.
+const attrs = useAttrs();
+const guards = new Map<string, WeakMap<object, unknown>>();
+
+function oncePerEvent(slot: string, handler: unknown): unknown {
+    if (typeof handler !== 'function') return handler;
+    let byHandler = guards.get(slot);
+    if (!byHandler) guards.set(slot, (byHandler = new WeakMap()));
+    let guarded = byHandler.get(handler);
+    if (!guarded) {
+        const seen = new WeakSet<object>();
+        guarded = (...args: unknown[]): unknown => {
+            const event = args[0];
+            if (typeof event === 'object' && event !== null) {
+                if (seen.has(event)) return undefined;
+                seen.add(event);
+            }
+            return (handler as (...rest: unknown[]) => unknown)(...args);
+        };
+        byHandler.set(handler, guarded);
+    }
+    return guarded;
+}
+
+const guardedAttrs = () => {
+    const result: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(attrs)) {
+        result[key] = !/^on[A-Z]/.test(key)
+            ? value
+            : Array.isArray(value)
+              ? value.map((handler, at) => oncePerEvent(`${key}#${at}`, handler))
+              : oncePerEvent(`${key}#0`, value);
+    }
+    return result;
+};
 </script>
 
 <template>
@@ -45,7 +88,7 @@ const forwarded = useForwardPropsEmits(delegatedProps, emits);
         <SelectContent
             data-slot="select-content"
             :data-align-trigger="position === 'item-aligned'"
-            v-bind="{ ...$attrs, ...forwarded }"
+            v-bind="{ ...guardedAttrs(), ...forwarded }"
             :class="
                 cn(
                     'bg-popover text-popover-foreground data-open:animate-in data-closed:animate-out data-closed:fade-out-0 data-open:fade-in-0 data-closed:zoom-out-95 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 ring-foreground/10 min-w-36 rounded-lg shadow-md ring-1 duration-100 data-[side=inline-start]:slide-in-from-right-2 data-[side=inline-end]:slide-in-from-left-2 relative z-50 max-h-(--reka-select-content-available-height) origin-(--reka-select-content-transform-origin) overflow-x-hidden overflow-y-auto data-[align-trigger=true]:animate-none',
