@@ -66,7 +66,7 @@
       }
     ],
     "types": ["RowAction"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { RowActions } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst status = ref('In workshop');\nconst actions = [\n    { label: 'Mark as ready', handler: () => (status.value = 'Ready') },\n    { label: 'Order a part', handler: () => (status.value = 'Waiting for a part') },\n];\n</script>\n\n<template>\n    <RowActions :actions=\"actions\">Job 1042: {{ status }}</RowActions>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -133,6 +133,6 @@
       }
     ],
     "types": ["RowAction"],
-    "example": null
+    "example": "import { RowActions } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [status, setStatus] = useState('In workshop');\n    const actions = [\n        { label: 'Mark as ready', handler: () => setStatus('Ready') },\n        { label: 'Order a part', handler: () => setStatus('Waiting for a part') },\n    ];\n    return <RowActions actions={actions}>Job 1042: {status}</RowActions>;\n}\n"
   }
 }
