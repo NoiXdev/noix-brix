@@ -73,7 +73,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { FilePreview } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <FilePreview :preview-url=\"null\" has-file />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -140,6 +140,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import { FilePreview } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return <FilePreview previewUrl={null} hasFile />;\n}\n"
   }
 }
