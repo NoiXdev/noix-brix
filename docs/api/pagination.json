@@ -120,7 +120,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { Pagination } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst page = ref(1);\n</script>\n\n<template>\n    <Pagination\n        :current-page=\"page\"\n        :last-page=\"3\"\n        :total=\"42\"\n        :per-page=\"20\"\n        @update:page=\"page = $event\"\n    />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -250,6 +250,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import { Pagination } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [page, setPage] = useState(1);\n\n    return (\n        <Pagination\n            currentPage={page}\n            lastPage={3}\n            total={42}\n            perPage={20}\n            onPageChange={setPage}\n        />\n    );\n}\n"
   }
 }
