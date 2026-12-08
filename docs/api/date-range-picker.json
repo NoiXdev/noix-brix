@@ -74,7 +74,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { DateRangePicker } from '@noix-dev/brix-vue/date-range-picker';\nimport { ref } from 'vue';\n\nconst from = ref('2026-12-10');\nconst to = ref('2026-12-14');\n</script>\n\n<template>\n    <DateRangePicker v-model:from=\"from\" v-model:to=\"to\" aria-label=\"Workshop booking period\" />\n</template>\n"
   },
   "react": null
 }
