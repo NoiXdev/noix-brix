@@ -91,6 +91,7 @@ import RecordAvatar from './components/record-avatar/RecordAvatar.vue';
 import IdleTimer from './components/session/IdleTimer.vue';
 import SessionDialogs from './components/session/SessionDialogs.vue';
 import Table from './components/table/Table.vue';
+import NavItem from './components/nav/NavItem.vue';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -691,7 +692,9 @@ const PANEL_CONTENT: Row[] = [
 
 /**
  * The two list contents, select's and menu's: the consumer's keydown already sits before the own
- * key handler on the list, with only the engine's focus scope ahead of it (it acts on Tab alone).
+ * key handler on the list, with only the engine's focus scope ahead of it. In the select the scope
+ * neither traps nor loops, so it acts on nothing (Tab is prevented by the list's own handler,
+ * after the consumer's); in a modal menu it traps, and acts on Tab alone.
  * Each row presses ArrowDown on the first option or row, and the own effect is the highlight moving
  * to the second. The select's handler reads no `defaultPrevented`; the menu's does. The select
  * row also pins that the consumer's handler runs once per key press: the engine registered it on
@@ -1301,8 +1304,8 @@ async function landing(
 
 // ---------------------------------------------------------------------------------------------
 // The four lists. A family's directory under `src/components/` has to be in `ROWS` (a part of it
-// has a row above), in one of these four, or in `TO_CHANGE`. Each list is pinned by name below,
-// so adding a family to one is a visible edit to this file.
+// has a row above) or in one of these four. Each list is pinned by name below, so adding a
+// family to one is a visible edit to this file.
 // ---------------------------------------------------------------------------------------------
 
 /** Exception A: the consumer's listener lands on an ancestor of the element that acts. */
@@ -1340,7 +1343,8 @@ const KEEPS_ACTING: Record<string, string> = {
 /** Exception C: engine internals that are not brought under the rule. */
 const ENGINE_INTERNAL: Record<string, string> = {
     dialog: "The content's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters; they stay the engine's and run before a consumer's capture listener of the same name. The content's keydown runs the consumer first (rows above), and so do the four families that draw one.",
-    menu: "The panel's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters, and its keydown starts with the focus scope's, which in a modal menu prevents Tab's default ahead of a consumer's handler (the default the menu's own handler prevents on Tab anyway); both stay the engine's. The menu's own key handler runs after the consumer's (row above).",
+    menu: "The panel's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters, and its keydown starts with the focus scope's, which in a modal menu prevents Tab's default ahead of a consumer's handler whenever Tab would leave the panel (the panel itself holding the focus, or the last tabbable element inside it), the default the menu's own handler prevents on Tab anyway; both stay the engine's. The menu's own key handler runs after the consumer's (row above), and a sub-panel's scope never traps.",
+    nav: "A NavItem with `to`, alone or in NavSidebar's slot, in an application that registers a RouterLink: the consumer's listeners fall through to the RouterLink, which draws the anchor with its own click handler ahead of them. Measured against vue-router 4.6.5: the router starts the navigation first and calls preventDefault(), then the consumer's click handler runs, and its preventDefault() vetoes nothing. Bringing it under the rule would mean drawing the anchor through the router's custom slot and restating the active classes the router writes; not done. With no router the row is a plain anchor with no listener of its own; a listener given to NavSidebar itself lands on the column (ancestor list).",
     'popover-panel':
         "The panel's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters; they stay the engine's and run before a consumer's capture listener of the same name. The panel's keydown runs the consumer first (rows above).",
     select: "The list's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters and stay the engine's; and the item-aligned list never hands its listeners to a child, so its keydown is consumer-first in effect only, the engine's own order (row above), with the consumer's handler guarded to run once per event.",
@@ -1364,12 +1368,6 @@ const NO_OWN_HANDLER: Record<string, string> = {
         'The idle timer is a bare div. The dialogs are two Dialog parts in a fragment root, so a consumer listener lands on no element (Vue warns): there is no same-element order to keep.',
     table: "The table's parts are bare table elements: no listener of their own.",
 };
-
-/**
- * Temporary. The families the conversion tasks will bring under the rule; each task removes its
- * families from here as it adds their rows above. Empty when the work is done.
- */
-const TO_CHANGE: string[] = [];
 
 // ---------------------------------------------------------------------------------------------
 // What is already consumer-first.
@@ -1448,6 +1446,67 @@ describe("where the consumer's listener lands on an ancestor of the part that ac
 describe('where a part keeps acting after a veto', () => {
     it.each(Object.keys(KEEPS_ACTING))('%s has a row that asserts it', (family) => {
         expect(ROWS.some((row) => row.family === family && row.veto === 'none')).toBe(true);
+    });
+});
+
+describe('where an engine internal is not brought under the rule', () => {
+    // vue-router's RouterLink, as 4.6.5 draws it: an anchor whose own click handler navigates
+    // unless the event was already prevented, then prevents it; the attributes it is given fall
+    // through after its own props, so a consumer's click handler lands behind its own.
+    const RouterLinkStandIn = defineComponent({
+        name: 'RouterLink',
+        props: { to: { type: String, required: true } },
+        setup(props, { slots }) {
+            return () =>
+                h(
+                    'a',
+                    {
+                        href: props.to,
+                        onClick: (event: MouseEvent) => {
+                            if (event.defaultPrevented) return;
+                            event.preventDefault();
+                            routerLog.push('router');
+                        },
+                    },
+                    slots.default?.(),
+                );
+        },
+    });
+    const routerLog: string[] = [];
+
+    it("nav: a lone row's RouterLink navigates before the consumer's click handler, which cannot veto it", async () => {
+        expect(Object.keys(ENGINE_INTERNAL)).toContain('nav');
+        for (const prevent of [false, true]) {
+            routerLog.length = 0;
+            const wrapper = mount(
+                defineComponent({
+                    render: () =>
+                        h(
+                            NavItem,
+                            {
+                                to: '/bench',
+                                onClick: (event: Event) => {
+                                    routerLog.push(`consumer, prevented ${event.defaultPrevented}`);
+                                    if (prevent) event.preventDefault();
+                                },
+                            },
+                            () => 'Bench',
+                        ),
+                }),
+                {
+                    global: { components: { RouterLink: RouterLinkStandIn } },
+                    attachTo: document.body,
+                },
+            );
+            await new Promise((resolve) => setTimeout(resolve, 10));
+            wrapper
+                .get('a')
+                .element.dispatchEvent(
+                    new MouseEvent('click', { bubbles: true, cancelable: true }),
+                );
+            expect(routerLog).toEqual(['router', 'consumer, prevented true']);
+            wrapper.unmount();
+        }
     });
 });
 
@@ -1548,7 +1607,6 @@ describe('the families', () => {
             ...Object.keys(KEEPS_ACTING),
             ...Object.keys(ENGINE_INTERNAL),
             ...Object.keys(NO_OWN_HANDLER),
-            ...TO_CHANGE,
         ]);
         // A new family has to be put in one of the four lists, or given rows, on purpose.
         expect(families.filter((family) => !known.has(family))).toEqual([]);
@@ -1566,7 +1624,6 @@ describe('the families', () => {
             ...Object.keys(KEEPS_ACTING),
             ...Object.keys(ENGINE_INTERNAL),
             ...Object.keys(NO_OWN_HANDLER),
-            ...TO_CHANGE,
         ];
         expect(named.filter((family) => !families.has(family))).toEqual([]);
     });
@@ -1661,6 +1718,7 @@ describe('the families', () => {
         expect(Object.keys(ENGINE_INTERNAL).sort()).toEqual([
             'dialog',
             'menu',
+            'nav',
             'popover-panel',
             'select',
         ]);
@@ -1682,9 +1740,5 @@ describe('the families', () => {
             'session',
             'table',
         ]);
-    });
-
-    it('the temporary list of families still to convert is exactly this', () => {
-        expect(TO_CHANGE).toEqual([]);
     });
 });
