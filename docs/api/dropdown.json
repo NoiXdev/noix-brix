@@ -95,7 +95,7 @@
       }
     ],
     "types": ["DropdownItem"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { Dropdown, type DropdownItem } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst status = ref('In workshop');\nconst items: DropdownItem[] = [\n    { kind: 'action', label: 'Mark as ready', handler: () => (status.value = 'Ready') },\n    { kind: 'action', label: 'Order a part', handler: () => (status.value = 'Waiting for a part') },\n];\n</script>\n\n<template>\n    <Dropdown label=\"Job actions\" :items=\"items\" />\n    <p>{{ status }}</p>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -198,6 +198,6 @@
       }
     ],
     "types": ["DropdownItem"],
-    "example": null
+    "example": "import { Dropdown, type DropdownItem } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [status, setStatus] = useState('In workshop');\n    const items: DropdownItem[] = [\n        { kind: 'action', label: 'Mark as ready', handler: () => setStatus('Ready') },\n        { kind: 'action', label: 'Order a part', handler: () => setStatus('Waiting for a part') },\n    ];\n    return (\n        <>\n            <Dropdown label=\"Job actions\" items={items} />\n            <p>{status}</p>\n        </>\n    );\n}\n"
   }
 }
