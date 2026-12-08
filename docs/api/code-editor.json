@@ -98,7 +98,7 @@
       }
     ],
     "types": ["SyntaxRoleNames"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { CodeEditor } from '@noix-dev/brix-vue/code-editor';\nimport { ref } from 'vue';\n\nconst code = ref('const wheel = 28;');\n</script>\n\n<template>\n    <CodeEditor v-model=\"code\" :content-attributes=\"{ 'aria-label': 'Job script' }\" />\n</template>\n"
   },
   "react": null
 }
