@@ -1,13 +1,16 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Component } from 'vue';
-import { installStandIns } from './setup';
+import { appGlobal, installStandIns } from './setup';
 
 /**
  * Every usage example is mounted here, exactly as written. Families whose library cannot mount
  * in jsdom are listed with the reason and are type-checked only. The list is pinned by name.
  */
 export const TYPECHECK_ONLY: Record<string, string> = {};
+
+// Examples whose family resolves the application's `RouterLink`; every other one mounts bare.
+const NEEDS_ROUTER_LINK = new Set(['toast']);
 
 const files = import.meta.glob<{ default: Component }>('./*.vue', { eager: true });
 const families = Object.keys(files).map((path) => path.replace(/^\.\//, '').replace(/\.vue$/, ''));
@@ -45,6 +48,7 @@ describe('usage examples', () => {
                 const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
                 const wrapper = mount(files[`./${family}.vue`]!.default, {
                     attachTo: document.body,
+                    global: NEEDS_ROUTER_LINK.has(family) ? appGlobal : {},
                 });
                 const errors = error.mock.calls.length;
                 const warnings = warn.mock.calls.length;

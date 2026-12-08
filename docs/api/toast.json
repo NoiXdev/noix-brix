@@ -76,7 +76,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { toast } from '@noix-dev/brix-core';\nimport { Button, ToastHost } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Button @click=\"toast.success('Job W-1043 is ready')\">Mark as ready</Button>\n    <ToastHost />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -161,6 +161,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import { toast } from '@noix-dev/brix-core';\nimport { Button, ToastHost } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <>\n            <Button onClick={() => toast.success('Job W-1043 is ready')}>Mark as ready</Button>\n            <ToastHost />\n        </>\n    );\n}\n"
   }
 }
