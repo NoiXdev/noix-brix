@@ -109,7 +109,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { FrameCentred } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <FrameCentred>\n        <template #bar>Cycle Workshop</template>\n        <p>Three repair jobs are open.</p>\n        <template #footer>Open Monday to Saturday</template>\n    </FrameCentred>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -247,6 +247,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import { FrameCentred } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <FrameCentred bar=\"Cycle Workshop\" footer=\"Open Monday to Saturday\">\n            <p>Three repair jobs are open.</p>\n        </FrameCentred>\n    );\n}\n"
   }
 }
