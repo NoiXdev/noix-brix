@@ -140,7 +140,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { BarChart } from '@noix-dev/brix-vue/chart';\n</script>\n\n<template>\n    <BarChart :labels=\"['Mon', 'Tue', 'Wed']\" :values=\"[4, 7, 5]\" />\n</template>\n"
   },
   "react": null
 }
