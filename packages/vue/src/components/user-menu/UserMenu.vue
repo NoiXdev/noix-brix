@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue';
+import { computed, useAttrs, useId } from 'vue';
+import EngineChild from '../../lib/EngineChild.vue';
 import {
     MenuContent,
     MenuItem,
@@ -104,6 +105,17 @@ function hintClass(disabled: boolean | undefined): string {
     return disabled === true ? 'text-[11px]' : menuItemHintClass;
 }
 
+// The engine's trigger is drawn as-child over `EngineChild`, which draws the button and runs a
+// consumer's handler before the engine's on it (`lib/EngineChild.vue`). The consumer's attributes
+// win every name but the three the family owns (`TRIGGER_OWNS`), as they did on the button, and
+// the consumer's class still comes first in the class list.
+const TRIGGER_OWNS = ['data-slot', 'aria-label', 'type'];
+const attrs = useAttrs();
+/** What the consumer passed, but its class, which the template writes ahead of the family's. */
+function consumerAttrs(): Record<string, unknown> {
+    return Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class'));
+}
+
 const initials = computed(() =>
     props.name
         .split(/\s+/)
@@ -117,11 +129,17 @@ const initials = computed(() =>
 <template>
     <MenuRoot :modal="false" @update:open="(open: boolean) => emit('update:open', open)">
         <MenuTrigger as-child>
-            <button
-                v-bind="{ ...$attrs, type: 'button' }"
+            <EngineChild
+                as="button"
+                :consumer="consumerAttrs()"
+                :own-wins="TRIGGER_OWNS"
+                type="button"
                 data-slot="user-menu-trigger"
                 :aria-label="name"
-                class="focus-visible:ring-ring focus-visible:ring-offset-background rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
+                :class="[
+                    attrs.class,
+                    'focus-visible:ring-ring focus-visible:ring-offset-background rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+                ]"
             >
                 <RecordAvatar
                     shape="round"
@@ -129,7 +147,7 @@ const initials = computed(() =>
                     :initials="initials"
                     class="size-8 text-xs"
                 />
-            </button>
+            </EngineChild>
         </MenuTrigger>
         <MenuContent>
             <div data-slot="user-menu-identity" class="flex items-center gap-3 px-2.5 py-2">

@@ -114,6 +114,81 @@ describe('UserMenu', () => {
         });
     });
 
+    describe("a consumer's handler on the trigger", () => {
+        const wait = (ms = 20) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+        async function mountWith(attrs: Record<string, unknown>) {
+            const wrapper = mount(UserMenu, {
+                props: { name: 'Noelia Hermann', items, leave },
+                attrs,
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            await flushPromises();
+            await wait();
+            return wrapper.get('button').element;
+        }
+
+        it.each([
+            [
+                'click',
+                () => new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }),
+            ],
+            [
+                'keydown',
+                () =>
+                    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+            ],
+        ])(
+            'runs before the menu opens on %s, and its preventDefault keeps it shut',
+            async (name, make) => {
+                const key = `on${name[0]!.toUpperCase()}${name.slice(1)}`;
+                const seen: boolean[] = [];
+                const plain = await mountWith({ [key]: () => seen.push(panel() === null) });
+                plain.dispatchEvent(make());
+                await settle();
+                expect(seen).toEqual([true]);
+                expect(panel()).not.toBeNull();
+                mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+                document.body.innerHTML = '';
+
+                const vetoed = await mountWith({ [key]: (event: Event) => event.preventDefault() });
+                vetoed.dispatchEvent(make());
+                await settle();
+                expect(panel()).toBeNull();
+            },
+        );
+
+        it('lets the consumer win every attribute but the three the family owns, as before', async () => {
+            const names = [
+                'id',
+                'role',
+                'aria-haspopup',
+                'aria-expanded',
+                'aria-controls',
+                'data-state',
+                'data-disabled',
+                'aria-disabled',
+                'tabindex',
+            ];
+            const button = await mountWith({
+                ...Object.fromEntries(names.map((name) => [name, `mine-${name}`])),
+                'data-slot': 'mine',
+                'aria-label': 'Mine',
+                type: 'submit',
+                class: 'ml-2',
+            });
+            for (const name of names) expect(button.getAttribute(name)).toBe(`mine-${name}`);
+            expect(button.getAttribute('data-slot')).toBe('user-menu-trigger');
+            expect(button.getAttribute('aria-label')).toBe('Noelia Hermann');
+            expect(button.getAttribute('type')).toBe('button');
+            // The consumer's class comes first in the list, as it did.
+            expect(button.getAttribute('class')).toBe(
+                'ml-2 focus-visible:ring-ring focus-visible:ring-offset-background rounded-full outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+            );
+        });
+    });
+
     describe('the identity', () => {
         it('shows the name and the quiet line under it', async () => {
             const wrapper = mountMenu();

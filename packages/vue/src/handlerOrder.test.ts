@@ -55,6 +55,7 @@ import LimitedTextarea from './components/textarea/LimitedTextarea.vue';
 import AddressField from './components/address-field/AddressField.vue';
 import Pagination from './components/pagination/Pagination.vue';
 import Dropdown from './components/dropdown/Dropdown.vue';
+import UserMenu from './components/user-menu/UserMenu.vue';
 import CommentComposer from './components/comments/CommentComposer.vue';
 import ImageUpload from './components/image-upload/ImageUpload.vue';
 import RichEditor from './components/rich-editor/RichEditor.vue';
@@ -397,6 +398,16 @@ const MENU_TRIGGERS: Row[] = (
                 h(Dropdown, {
                     items: [{ kind: 'separator' }],
                     label: 'Actions',
+                    'onUpdate:open': note('open'),
+                    ...events,
+                }),
+        ],
+        [
+            'user-menu',
+            (events: Record<string, unknown>) =>
+                h(UserMenu, {
+                    name: 'Ada Lovelace',
+                    items: [],
                     'onUpdate:open': note('open'),
                     ...events,
                 }),
@@ -1075,7 +1086,6 @@ const TO_CHANGE: string[] = [
     'popover-panel',
     'result-window',
     'select',
-    'user-menu',
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -1317,6 +1327,9 @@ describe('the families', () => {
             'dropdown: the trigger, click',
             'dropdown: the trigger, keydown',
             'dropdown: the trigger, pointerdown',
+            'user-menu: the trigger, click',
+            'user-menu: the trigger, keydown',
+            'user-menu: the trigger, pointerdown',
         ]);
     });
 
@@ -1386,7 +1399,6 @@ describe('the families', () => {
             'popover-panel',
             'result-window',
             'select',
-            'user-menu',
         ]);
     });
 });
