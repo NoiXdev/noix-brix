@@ -1,0 +1,427 @@
+import type { CropResult, CropVariant } from '@noix-dev/brix-core';
+import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import { Button } from '../button';
+import { FilePreview } from '../file-preview';
+import { FileUpload } from '../file-upload';
+import { ImageCropDialog, type ImageCropDialogLabels } from '../image-crop-dialog';
+
+/** Every string of the upload chain; an omitted member keeps the labels contract's wording. */
+export interface ImageUploadLabels {
+    /** Helper line under the dropzone label. */
+    hint: string;
+    recrop: string;
+    remove: string;
+    converting: string;
+    /** Fallback when `convertPdf` rejects with something that is not an `Error`. */
+    convertError: string;
+    /** Dropzone headline. */
+    fileLabel: string;
+    /** Placeholder shown while the thumbnail is still being generated. */
+    previewLabel: string;
+    cropTitle: string;
+    cropClose: string;
+    zoomIn: string;
+    zoomOut: string;
+    rotateLeft: string;
+    rotateRight: string;
+    flip: string;
+    cropReset: string;
+    cropCancel: string;
+    cropProcessing: string;
+    cropApply: string;
+    /** Shown instead of the crop stage when the source image cannot be loaded. */
+    cropLoadError: string;
+    cropLoadErrorHint: string;
+    /**
+     * The crop variants, for an upload that was given `variants`: the strip's heading and the
+     * marker on a shape nobody has framed, the ratio row's heading and its chip for a shape that
+     * allows exactly one, and the footer's count, its sentence naming the shapes that are not set,
+     * and its apply button for a set of more than one. They carry through to the dialog like every
+     * other string here — a consumer who reaches the crop through this component can override all
+     * of it, or none of it, in one place.
+     */
+    cropVariants: string;
+    cropVariantAuto: string;
+    cropAspectRatio: string;
+    cropRatioOnly: string;
+    cropRatioFree: string;
+    cropVariantsStatus: string;
+    cropVariantsPending: string;
+    cropApplyAll: string;
+}
+
+type ImageUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect' | 'onError'> & {
+    /** The stored picture's thumbnail address, or `null` while there is none yet. */
+    previewUrl: string | null;
+    /**
+     * The address of the stored original that "adjust crop" opens the dialog on; `null`
+     * disables that action.
+     */
+    recropUrl: string | null;
+    /**
+     * Whether a file is stored: the thumbnail and its actions are drawn in place of the
+     * dropzone.
+     */
+    hasFile: boolean;
+    /**
+     * Locks the crop to this width-to-height ratio, such as `1` for a square; free when not
+     * given.
+     */
+    aspectRatio?: number;
+    /**
+     * The file types the picker offers, as for `<input type="file" accept>`; images and PDF by
+     * default.
+     */
+    accept?: string;
+    /** Blocks picking, adjusting and removing. */
+    disabled?: boolean;
+    /** The caller is saving: every action is blocked until it falls back to false. */
+    busy?: boolean;
+    /** Circular avatar-style preview and dropzone. The crop itself is unaffected: `aspectRatio` still drives it. */
+    round?: boolean;
+    /** Dropzone headline. When set it wins over `labels.fileLabel`. */
+    label?: string;
+    /** Dropzone helper line; `''` hides it. When set it wins over `labels.hint`. */
+    hint?: string;
+    /** Overrides the contract's wording member by member. */
+    labels?: Partial<ImageUploadLabels>;
+    /** The cropped file's format: JPEG for photos and scans, PNG where transparency matters (logos). */
+    outputType?: 'image/jpeg' | 'image/png';
+    /** Turns a picked PDF into an image; the consumer owns the rendering. */
+    convertPdf: (file: File) => Promise<File>;
+    /**
+     * Named crop shapes cut from the one photograph, handed to the dialog as given. `onSelect` and
+     * `onRecrop` then carry the dialog's `crops` beside `cropped`, which is the first variant's file.
+     */
+    variants?: CropVariant[];
+    /**
+     * A new picture was picked and cropped: the cropped file, the original (a PDF converted to an
+     * image) and, with `variants`, every named crop.
+     */
+    onSelect?: (payload: { cropped: File; original: File; crops?: CropResult[] }) => void;
+    /**
+     * The stored picture was cropped again: the cropped file and, with `variants`, every named
+     * crop.
+     */
+    onRecrop?: (payload: { cropped: File; crops?: CropResult[] }) => void;
+    /** The remove button was pressed. */
+    onRemove?: () => void;
+    /** Converting a PDF failed: the message to show. */
+    onError?: (message: string) => void;
+};
+
+// Only applied when `round` is true. `cn` merges it over FileUpload's rectangular dropzone
+// classes (rounded-xl becomes rounded-full, px/py become p, gap-3 becomes gap-1).
+const roundDropzoneClass =
+    'h-20 w-20 shrink-0 flex-col items-center justify-center gap-1 overflow-hidden rounded-full p-2 text-center';
+
+/**
+ * Pick an image or a PDF, crop it, and hand both the crop and the original on: a dropzone
+ * while there is no file, and a thumbnail with "adjust crop" and "remove" once there is one.
+ * Controlled: it keeps no file of its own, so `hasFile`, `previewUrl` and `recropUrl` say what
+ * is stored, and `onSelect`, `onRecrop`, `onRemove` and `onError` say what the user did.
+ *
+ * **THE DOOR.** It statically imports the crop dialog, which carries `cropperjs`, an optional
+ * peer, so it is behind a subpath too (ADR 0014, amended): import it from
+ * `@noix-dev/brix-react/image-upload`, and install `cropperjs` (`^2.3.1`) beside it.
+ *
+ * FLOW. A picked image opens the dialog on an object URL this component creates and revokes.
+ * A PDF goes through `convertPdf` first (the consumer owns the rendering) and the converted
+ * image is what is cropped and handed on as `original`. A re-crop opens the dialog on
+ * `recropUrl`, which belongs to the caller and is never revoked, and calls `onRecrop` with the
+ * cropped file only. `disabled`, `busy` and a running conversion block every action.
+ *
+ * LATE ANSWERS. A conversion that settles after the component unmounted, or after a newer pick
+ * started, reports nothing, sets no state and creates no object URL. The Vue family emits nothing
+ * then either, but it still creates the object URL after an unmount and never revokes it (probed).
+ * The dialog's own session lives in refs beside the drawn state, so a second `onApply` arriving
+ * before React re-renders finds the session closed and reports nothing, as the Vue family does.
+ *
+ * ROUND. `round` is about the picture, not about the crop: it makes the dropzone and the
+ * preview circular and leaves `aspectRatio` and the file the dialog produces exactly as they
+ * were. An avatar is cropped to whatever ratio the caller says and merely shown round.
+ *
+ * CROP VARIANTS. `variants` is forwarded to the dialog as it was given, and nothing here reads
+ * it: one picked picture, one dialog, one file per named shape (`ImageCropDialog` holds the
+ * geometry, the strip and the wording). What comes back out is `crops` on `onSelect` and on
+ * `onRecrop`, beside the file this component has always handed on — and that file is the FIRST
+ * variant's, because the first variant is the primary one. A consumer who reads `cropped` alone
+ * therefore keeps working against a set, and stores the primary shape's crop where it used to
+ * store the single one: the same slot, cut to the first variant's rectangle rather than to
+ * `aspectRatio`, which `variants` supersedes. The key is **absent** from the payload, rather than
+ * present and undefined, whenever the dialog sent no list: a dialog with no variants, and a
+ * variants dialog whose picture never loaded, both call `onApply` with one argument, so `variants`
+ * being set decides nothing about the payload and `'crops' in payload` is the question to ask.
+ *
+ * WORDING. Everything comes from the labels contract (`uploadDropzone`, `uploadHint`,
+ * `uploadRecrop`, `uploadRemove`, `uploadConverting`, `uploadConvertError`,
+ * `uploadPreviewPending`, and the dialog's own `crop*` strings). `labels` overrides member by
+ * member and whatever it omits keeps the contract's wording; `label` and `hint` are the two
+ * dropzone lines, and an explicit `hint` of `''` hides the helper line.
+ *
+ * ICONS. This component renders no glyph of its own, so it has no icon prop (ADR 0013): the
+ * dropzone's two and the crop dialog's eight belong to `FileUpload` and `ImageCropDialog`, which
+ * each carry their own node prop with the drawn glyph as its default. A consumer who needs one of
+ * them replaced asks for it here, and adding a prop later is additive where removing one is not.
+ *
+ * COLOUR. Every colour is a role, and nothing here is a swatch. The two actions are `Button`
+ * in its outline variant, which owns their ground, edge, ink, hover and focus ring, and the
+ * converting line is `--muted-foreground`, the ink every caption uses.
+ *
+ * Attributes (`data-testid`, `id`, `aria-describedby`) and `className` land on the root, as the
+ * Vue fallthrough does, and `className` is merged over `space-y-2`. A consumer's `onClick` on the
+ * root is an ancestor of the dropzone and of the two buttons, so the DOM's order holds: the
+ * control that acts runs its own handler first (ADR 0025).
+ */
+export function ImageUpload({
+    previewUrl,
+    recropUrl,
+    hasFile,
+    aspectRatio,
+    accept = 'image/jpeg,image/png,application/pdf',
+    disabled,
+    busy,
+    round = false,
+    label,
+    hint,
+    labels,
+    outputType = 'image/jpeg',
+    convertPdf,
+    variants,
+    onSelect,
+    onRecrop,
+    onRemove,
+    onError,
+    className,
+    ...rest
+}: ImageUploadProps) {
+    const contract = useUiLabels();
+    const text = {
+        recrop: labels?.recrop ?? contract.uploadRecrop,
+        remove: labels?.remove ?? contract.uploadRemove,
+        converting: labels?.converting ?? contract.uploadConverting,
+        convertError: labels?.convertError ?? contract.uploadConvertError,
+        previewLabel: labels?.previewLabel ?? contract.uploadPreviewPending,
+    };
+
+    // `undefined` members must be dropped, not passed: the dialog spreads its `labels` over the
+    // contract, and a spread `undefined` would blank the string instead of leaving it alone.
+    const cropDialogLabels = useMemo(() => {
+        const given = labels ?? {};
+        const mapped: Partial<ImageCropDialogLabels> = {
+            close: given.cropClose,
+            zoomIn: given.zoomIn,
+            zoomOut: given.zoomOut,
+            rotateLeft: given.rotateLeft,
+            rotateRight: given.rotateRight,
+            flip: given.flip,
+            reset: given.cropReset,
+            cancel: given.cropCancel,
+            processing: given.cropProcessing,
+            apply: given.cropApply,
+            loadError: given.cropLoadError,
+            loadErrorHint: given.cropLoadErrorHint,
+            variants: given.cropVariants,
+            auto: given.cropVariantAuto,
+            aspectRatio: given.cropAspectRatio,
+            ratioOnly: given.cropRatioOnly,
+            ratioFree: given.cropRatioFree,
+            variantsStatus: given.cropVariantsStatus,
+            variantsPending: given.cropVariantsPending,
+            applyAll: given.cropApplyAll,
+        };
+        return Object.fromEntries(
+            Object.entries(mapped).filter(([, value]) => value !== undefined),
+        ) as Partial<ImageCropDialogLabels>;
+    }, [labels]);
+
+    // What the dialog is drawn with.
+    const [dialog, setDialog] = useState<{ open: boolean; src: string | null }>({
+        open: false,
+        src: null,
+    });
+    const [convertingPdf, setConvertingPdf] = useState(false);
+
+    // The session itself, read by handlers that may run twice before a re-render, as the Vue
+    // family's refs are read: a second `onApply` must find the session already closed.
+    const isRecrop = useRef(false);
+    const pendingOriginal = useRef<File | null>(null);
+    const converting = useRef(false);
+    // The object URL we created for a fresh pick, kept apart from the dialog's `src` because a
+    // re-crop points it at the caller-owned `recropUrl`, which we must never revoke.
+    const createdObjectUrl = useRef<string | null>(null);
+    // Which pick is the current one, and whether the component is still on the page: a
+    // conversion that settles for an older pick, or after an unmount, reports nothing.
+    const run = useRef(0);
+    const mounted = useRef(false);
+
+    function revokeCreatedUrl(): void {
+        if (createdObjectUrl.current) {
+            URL.revokeObjectURL(createdObjectUrl.current);
+            createdObjectUrl.current = null;
+        }
+    }
+
+    useEffect(() => {
+        mounted.current = true;
+        return () => {
+            mounted.current = false;
+            revokeCreatedUrl();
+        };
+    }, []);
+
+    const isBlocked = disabled === true || busy === true || convertingPdf;
+
+    function blockedNow(): boolean {
+        return disabled === true || busy === true || converting.current;
+    }
+
+    function setConverting(on: boolean): void {
+        converting.current = on;
+        setConvertingPdf(on);
+    }
+
+    function closeDialog(): void {
+        setDialog({ open: false, src: null });
+        pendingOriginal.current = null;
+        isRecrop.current = false;
+        revokeCreatedUrl();
+    }
+
+    async function handleFileSelected(file: File): Promise<void> {
+        if (blockedNow()) {
+            return;
+        }
+        revokeCreatedUrl();
+        const mine = ++run.current;
+        const current = (): boolean => mounted.current && run.current === mine;
+
+        let original = file;
+        if (file.type === 'application/pdf') {
+            setConverting(true);
+            try {
+                original = await convertPdf(file);
+            } catch (error) {
+                if (current()) {
+                    onError?.(error instanceof Error ? error.message : text.convertError);
+                }
+                return;
+            } finally {
+                if (current()) {
+                    setConverting(false);
+                }
+            }
+            if (!current()) {
+                return;
+            }
+        }
+
+        pendingOriginal.current = original;
+        isRecrop.current = false;
+        const url = URL.createObjectURL(original);
+        createdObjectUrl.current = url;
+        setDialog({ open: true, src: url });
+    }
+
+    function openRecrop(): void {
+        if (blockedNow() || !recropUrl) {
+            return;
+        }
+        revokeCreatedUrl();
+        pendingOriginal.current = null;
+        isRecrop.current = true;
+        setDialog({ open: true, src: recropUrl });
+    }
+
+    // `crops` is present in the payload only when the dialog sent it: a variants dialog whose
+    // picture never loaded sends one argument, like a dialog with none, so the prop decides nothing.
+    function handleApply(cropped: File, crops?: CropResult[]): void {
+        const carried = crops === undefined ? {} : { crops };
+        if (isRecrop.current) {
+            onRecrop?.({ cropped, ...carried });
+        } else if (pendingOriginal.current) {
+            onSelect?.({ cropped, original: pendingOriginal.current, ...carried });
+        }
+        closeDialog();
+    }
+
+    function handleRemove(): void {
+        if (blockedNow()) {
+            return;
+        }
+        onRemove?.();
+    }
+
+    return (
+        <div {...rest} className={cn('space-y-2', className)}>
+            {!hasFile ? (
+                <FileUpload
+                    accept={accept}
+                    label={label ?? labels?.fileLabel}
+                    hint={hint ?? labels?.hint}
+                    disabled={disabled}
+                    loading={busy || convertingPdf}
+                    className={round ? roundDropzoneClass : undefined}
+                    onSelect={(file) => void handleFileSelected(file)}
+                />
+            ) : (
+                // Wraps rather than overflowing: this sits in narrow columns, where the preview and
+                // the buttons side by side do not fit. Below the wrap point the button column takes
+                // the full width; wide containers keep the side-by-side row.
+                <div className="flex flex-wrap items-start gap-3">
+                    <FilePreview
+                        previewUrl={previewUrl}
+                        hasFile={hasFile}
+                        round={round}
+                        label={text.previewLabel}
+                    />
+                    <div className="flex min-w-0 flex-1 basis-32 flex-col gap-2">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            data-testid="image-upload-recrop"
+                            disabled={isBlocked || !recropUrl}
+                            className="w-full"
+                            onClick={openRecrop}
+                        >
+                            {text.recrop}
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            data-testid="image-upload-remove"
+                            disabled={isBlocked}
+                            className="w-full"
+                            onClick={handleRemove}
+                        >
+                            {text.remove}
+                        </Button>
+                    </div>
+                </div>
+            )}
+
+            {convertingPdf && (
+                <p
+                    data-testid="image-upload-pdf-converting"
+                    className="text-muted-foreground text-xs"
+                >
+                    {text.converting}
+                </p>
+            )}
+
+            <ImageCropDialog
+                open={dialog.open}
+                src={dialog.src}
+                aspectRatio={aspectRatio}
+                title={labels?.cropTitle}
+                labels={cropDialogLabels}
+                outputType={outputType}
+                variants={variants}
+                onApply={handleApply}
+                onCancel={closeDialog}
+            />
+        </div>
+    );
+}

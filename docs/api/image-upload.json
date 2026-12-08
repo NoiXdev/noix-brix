@@ -6,7 +6,7 @@
   "summary": "Pick an image or a PDF, crop it, and hand both the crop and the original on: a dropzone while there is no file, and a thumbnail with \"adjust crop\" and \"remove\" once there is one.",
   "playground": {
     "vue": "/image-upload",
-    "react": null
+    "react": "/image-upload"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -181,5 +181,188 @@
     "types": ["ImageUploadLabels"],
     "example": "<script setup lang=\"ts\">\nimport { ImageUpload } from '@noix-dev/brix-vue/image-upload';\nimport { ref } from 'vue';\n\nconst preview = ref<string | null>(null);\nconst original = ref<string | null>(null);\n\nfunction keep(cropped: File, source?: File) {\n    preview.value = URL.createObjectURL(cropped);\n    if (source) original.value = URL.createObjectURL(source);\n}\n\nfunction clear() {\n    preview.value = original.value = null;\n}\n\nconst convertPdf = () => Promise.reject(new Error('Scan the page as an image instead'));\n</script>\n\n<template>\n    <ImageUpload\n        :has-file=\"preview !== null\"\n        :preview-url=\"preview\"\n        :recrop-url=\"original\"\n        :convert-pdf=\"convertPdf\"\n        @select=\"keep($event.cropped, $event.original)\"\n        @recrop=\"keep($event.cropped)\"\n        @remove=\"clear\"\n    />\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react/image-upload",
+    "peers": ["cropperjs"],
+    "components": [
+      {
+        "name": "ImageUpload",
+        "importPath": "@noix-dev/brix-react/image-upload",
+        "peers": ["cropperjs"],
+        "description": "Pick an image or a PDF, crop it, and hand both the crop and the original on: a dropzone while there is no file, and a thumbnail with \"adjust crop\" and \"remove\" once there is one. Controlled: it keeps no file of its own, so `hasFile`, `previewUrl` and `recropUrl` say what is stored, and `onSelect`, `onRecrop`, `onRemove` and `onError` say what the user did.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "previewUrl",
+            "type": "string | null",
+            "required": true,
+            "default": null,
+            "description": "The stored picture's thumbnail address, or `null` while there is none yet.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "recropUrl",
+            "type": "string | null",
+            "required": true,
+            "default": null,
+            "description": "The address of the stored original that \"adjust crop\" opens the dialog on; `null` disables that action.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hasFile",
+            "type": "boolean",
+            "required": true,
+            "default": null,
+            "description": "Whether a file is stored: the thumbnail and its actions are drawn in place of the dropzone.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "aspectRatio",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "Locks the crop to this width-to-height ratio, such as `1` for a square; free when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "accept",
+            "type": "string",
+            "required": false,
+            "default": "'image/jpeg,image/png,application/pdf'",
+            "description": "The file types the picker offers, as for `<input type=\"file\" accept>`; images and PDF by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Blocks picking, adjusting and removing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "busy",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "The caller is saving: every action is blocked until it falls back to false.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "round",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Circular avatar-style preview and dropzone. The crop itself is unaffected: `aspectRatio` still drives it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Dropzone headline. When set it wins over `labels.fileLabel`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hint",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Dropzone helper line; `''` hides it. When set it wins over `labels.hint`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labels",
+            "type": "Partial<ImageUploadLabels>",
+            "required": false,
+            "default": null,
+            "description": "Overrides the contract's wording member by member.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "outputType",
+            "type": "'image/jpeg' | 'image/png'",
+            "required": false,
+            "default": "'image/jpeg'",
+            "description": "The cropped file's format: JPEG for photos and scans, PNG where transparency matters (logos).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "convertPdf",
+            "type": "(file: File) => Promise<File>",
+            "required": true,
+            "default": null,
+            "description": "Turns a picked PDF into an image; the consumer owns the rendering.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "variants",
+            "type": "CropVariant[]",
+            "required": false,
+            "default": null,
+            "description": "Named crop shapes cut from the one photograph, handed to the dialog as given. `onSelect` and `onRecrop` then carry the dialog's `crops` beside `cropped`, which is the first variant's file.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onSelect",
+            "type": "(payload: { cropped: File; original: File; crops?: CropResult[] }) => void",
+            "required": false,
+            "default": null,
+            "description": "A new picture was picked and cropped: the cropped file, the original (a PDF converted to an image) and, with `variants`, every named crop.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRecrop",
+            "type": "(payload: { cropped: File; crops?: CropResult[] }) => void",
+            "required": false,
+            "default": null,
+            "description": "The stored picture was cropped again: the cropped file and, with `variants`, every named crop.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRemove",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The remove button was pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onError",
+            "type": "(message: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Converting a PDF failed: the message to show.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["ImageUploadLabels"],
+    "example": "import { ImageUpload } from '@noix-dev/brix-react/image-upload';\nimport { useState } from 'react';\n\nconst convertPdf = () => Promise.reject(new Error('Scan the page as an image instead'));\n\nexport function Example() {\n    const [preview, setPreview] = useState<string | null>(null);\n    const [original, setOriginal] = useState<string | null>(null);\n\n    function keep(cropped: File, source?: File) {\n        setPreview(URL.createObjectURL(cropped));\n        if (source) setOriginal(URL.createObjectURL(source));\n    }\n\n    function clear() {\n        setPreview(null);\n        setOriginal(null);\n    }\n\n    return (\n        <ImageUpload\n            hasFile={preview !== null}\n            previewUrl={preview}\n            recropUrl={original}\n            convertPdf={convertPdf}\n            onSelect={(event) => keep(event.cropped, event.original)}\n            onRecrop={(event) => keep(event.cropped)}\n            onRemove={clear}\n        />\n    );\n}\n"
+  }
 }

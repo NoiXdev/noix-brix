@@ -23,6 +23,7 @@ import { FrameSidebarView } from './views/FrameSidebarView';
 import { FramesView } from './views/FramesView';
 import { IconPickerView } from './views/IconPickerView';
 import { ImageCropDialogView } from './views/ImageCropDialogView';
+import { ImageUploadView } from './views/ImageUploadView';
 import { InputView } from './views/InputView';
 import { KeycapView } from './views/KeycapView';
 import { LabelView } from './views/LabelView';
@@ -99,6 +100,7 @@ export const routes: FamilyRoute[] = [
     { path: '/frames', family: 'frames', view: FramesView },
     { path: '/icon-picker', family: 'icon-picker', view: IconPickerView },
     { path: '/image-crop-dialog', family: 'image-crop-dialog', view: ImageCropDialogView },
+    { path: '/image-upload', family: 'image-upload', view: ImageUploadView },
     { path: '/input', family: 'input', view: InputView },
     { path: '/keycap', family: 'keycap', view: KeycapView },
     { path: '/label', family: 'label', view: LabelView },

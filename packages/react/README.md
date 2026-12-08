@@ -26,8 +26,9 @@ compile to nothing and the build stays green.
 
 ### Families behind their own path
 
-The image crop dialog needs a third-party cropper, so it is not in the root barrel. It has a
-path of its own, and the library is an optional peer dependency you install yourself:
+The image crop dialog needs a third-party cropper, and the image upload is built on the crop
+dialog, so neither is in the root barrel. Each has a path of its own, and the library is an
+optional peer dependency you install yourself:
 
 ```sh
 pnpm add cropperjs
@@ -35,10 +36,12 @@ pnpm add cropperjs
 
 ```tsx
 import { ImageCropDialog } from '@noix-dev/brix-react/image-crop-dialog';
+import { ImageUpload } from '@noix-dev/brix-react/image-upload';
 ```
 
-Nothing imported from `@noix-dev/brix-react` itself reaches that path or the library, so an
-application that never imports the crop dialog installs and builds without either.
+Nothing imported from `@noix-dev/brix-react` itself reaches those paths or the library, so an
+application that never imports either installs and builds without them. `FileUpload`, the plain
+dropzone, needs no library and is in the root barrel.
 
 ## What is exported today
 
@@ -130,6 +133,14 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   variants, one `CropResult` per variant; Cancel, Escape and the close button call `onCancel`.
   Neither closes the dialog: the caller does. `labels` replaces the contract's wording, and
   eight node props replace the glyphs.
+- `ImageUpload`, from `@noix-dev/brix-react/image-upload` (see "Families behind their own
+  path" above), with the type `ImageUploadLabels`: pick an image or a PDF, crop it, and hand both
+  the crop and the original on. It is controlled: `hasFile`, `previewUrl` and `recropUrl` say
+  what is stored. A picked file calls `onSelect({ cropped, original, crops })`, a re-crop of the
+  stored picture `onRecrop({ cropped, crops })`, and the remove button `onRemove`; `crops` is
+  there only with `variants`. `convertPdf` turns a PDF into an image first, and its failure
+  calls `onError(message)`. `round` draws the dropzone and the thumbnail circular without
+  touching the crop, and `labels` replaces the wording of the whole chain.
 - `Session`: `IdleTimer`, `SessionDialogs`, `createSessionMonitor`, `useSessionMonitor`,
   `formatRemaining`, `formatIdleRemaining`, the constants `SESSION_WARNING_MS`,
   `SESSION_MARGIN_MS`, `SESSION_KEEPALIVE_MS` and `IDLE_TIMER_ORANGE_MS`, and the types

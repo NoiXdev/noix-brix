@@ -215,6 +215,46 @@ describe('the image crop dialog door', () => {
     });
 });
 
+// The second door, restated from the Vue package's own case (ADR 0014, amended 2026-11-27). The
+// upload carries no library of its own, but it statically imports the crop dialog, so a consumer
+// who reached it through the barrel would pull `cropperjs` into their build anyway.
+describe('the image upload door', () => {
+    const read = (relative: string): string =>
+        readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+
+    it('exports exactly ImageUpload on its subpath', async () => {
+        const door = await import('./components/image-upload');
+        expect(Object.keys(door)).toEqual(['ImageUpload']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const manifest = JSON.parse(read('../package.json')) as {
+            exports: Record<string, string>;
+            peerDependenciesMeta: Record<string, unknown>;
+        };
+        expect(manifest.exports['./image-upload']).toBe('./src/components/image-upload/index.ts');
+        // It brings no peer of its own: the cropper it reaches is the crop dialog's.
+        expect(Object.keys(manifest.peerDependenciesMeta)).toEqual(['cropperjs']);
+    });
+
+    it('names its type in the door source', () => {
+        expect(read('./components/image-upload/index.ts')).toMatch(
+            /^export type \{ ImageUploadLabels \} from '\.\/ImageUpload';$/m,
+        );
+    });
+
+    it('imports the crop dialog by relative path, which is why it is behind a door', () => {
+        const source = read('./components/image-upload/ImageUpload.tsx');
+        expect(source).toMatch(/from '\.\.\/image-crop-dialog'/);
+        // The library is the crop dialog's to import, never this family's.
+        expect(source).not.toMatch(/cropperjs'/);
+    });
+
+    it('is not reachable from the root barrel', () => {
+        expect(read('./index.ts')).not.toMatch(/image-?upload|image-?crop-?dialog|cropperjs/i);
+    });
+});
+
 // The README's "Component families" list is prose, and a family that landed without a bullet, or
 // a bullet for one that never did, would read as true. It is machine-comparable by one rule: the
 // first code span of each bullet in that section is the family, in PascalCase (`Badge`, and
