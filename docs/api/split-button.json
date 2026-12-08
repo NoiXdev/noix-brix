@@ -86,7 +86,7 @@
       }
     ],
     "types": ["SplitButtonItem"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { SplitButton } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst chosen = ref('nothing yet');\n</script>\n\n<template>\n    <SplitButton\n        testid=\"job-action\"\n        :primary=\"{ value: 'ready', label: 'Mark as ready' }\"\n        :items=\"[{ value: 'part', label: 'Order a part' }]\"\n        @select=\"chosen = $event\"\n    />\n    <p>Chosen: {{ chosen }}</p>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -171,6 +171,6 @@
       }
     ],
     "types": ["SplitButtonItem"],
-    "example": null
+    "example": "import { SplitButton } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [chosen, setChosen] = useState('nothing yet');\n    return (\n        <>\n            <SplitButton\n                testid=\"job-action\"\n                primary={{ value: 'ready', label: 'Mark as ready' }}\n                items={[{ value: 'part', label: 'Order a part' }]}\n                onSelect={setChosen}\n            />\n            <p>Chosen: {chosen}</p>\n        </>\n    );\n}\n"
   }
 }
