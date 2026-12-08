@@ -845,4 +845,43 @@ describe('RowActions', () => {
             }
         });
     });
+
+    describe("a consumer's attributes and handlers", () => {
+        const rightClick = () =>
+            new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5 });
+
+        it("runs a consumer's contextmenu handler before the row's own, on one element", async () => {
+            const seen: boolean[] = [];
+            const wrapper = mountRow(actions, {
+                onContextmenu: (event: Event) => seen.push(event.defaultPrevented),
+            });
+
+            const event = rightClick();
+            wrapper.element.dispatchEvent(event);
+            await flushPromises();
+
+            expect(seen).toEqual([false]);
+            expect(event.defaultPrevented).toBe(true);
+            expect(menuOf()).not.toBeNull();
+        });
+
+        it('still opens the menu after the consumer prevented the default', async () => {
+            const wrapper = mountRow(actions, {
+                onContextmenu: (event: Event) => event.preventDefault(),
+            });
+
+            wrapper.element.dispatchEvent(rightClick());
+            await flushPromises();
+
+            expect(menuOf()).not.toBeNull();
+        });
+
+        it('puts a consumer id and class on the row', () => {
+            const wrapper = mountRow(actions, { id: 'job-1', class: 'extra' });
+
+            expect(wrapper.attributes('id')).toBe('job-1');
+            expect(wrapper.classes()).toContain('extra');
+            expect(wrapper.attributes('data-slot')).toBe('row-actions');
+        });
+    });
 });

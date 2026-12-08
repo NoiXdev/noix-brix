@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import { useUiLabels } from '../../labels';
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, useAttrs, useId, watch, withModifiers } from 'vue';
+import { consumerFirst, type Listener } from '../../lib/consumerFirst';
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger, menuItemHintClass } from '../menu';
 import { claimRowMenu, type RowAction } from './rowActions';
+
+// The attributes are bound by hand: the row's own contextmenu handler goes behind a consumer's.
+defineOptions({ inheritAttrs: false });
 
 /**
  * One row of a listing, with its actions. Every listing row exposes them twice and from the
@@ -121,6 +125,13 @@ function openAtPointer(event: MouseEvent): void {
     open.value = true;
 }
 
+const attrs = useAttrs();
+// `.prevent` is the browser's own menu being kept away, and it is this part's, not a veto.
+const ownContextmenu: Listener = withModifiers(
+    (event: Event) => openAtPointer(event as MouseEvent),
+    ['prevent'],
+);
+
 // Reka's own toggles (the kebab, Escape, an outside press, a chosen row) come through here,
 // and none of them has a cursor.
 function onUpdateOpen(next: boolean): void {
@@ -223,7 +234,7 @@ function hintId(index: number): string {
     <div
         data-slot="row-actions"
         class="border-border relative flex items-center gap-3 border-b py-2.5 last:border-b-0"
-        @contextmenu.prevent="openAtPointer"
+        v-bind="consumerFirst(attrs, { onContextmenu: ownContextmenu })"
     >
         <slot />
         <MenuRoot :open="open" @update:open="onUpdateOpen">

@@ -24,6 +24,7 @@ import Switch from './components/switch/Switch.vue';
 import Label from './components/label/Label.vue';
 import Rating from './components/rating/Rating.vue';
 import DataTable from './components/data-table/DataTable.vue';
+import RowActions from './components/row-actions/RowActions.vue';
 import Select from './components/select/Select.vue';
 import SelectContent from './components/select/SelectContent.vue';
 import SelectItem from './components/select/SelectItem.vue';
@@ -603,6 +604,20 @@ const ROWS: Row[] = [
         applied: emittedAny,
         veto: 'none',
     },
+    {
+        family: 'row-actions',
+        part: 'the root',
+        mount: () =>
+            h(RowActions, {
+                actions: [{ label: 'Edit', handler: () => undefined }],
+                ...on('contextmenu'),
+            }),
+        target: (root) => $(root, '[data-slot="row-actions"]'),
+        event: 'contextmenu',
+        effect: (event) => event.defaultPrevented,
+        applied: () => document.querySelector('[data-slot="menu-content"]') !== null,
+        veto: 'none',
+    },
 ];
 
 type AncestorRow = {
@@ -864,7 +879,6 @@ const TO_CHANGE: string[] = [
     'notification-list',
     'popover-panel',
     'result-window',
-    'row-actions',
     'select',
     'user-menu',
 ];
@@ -1094,6 +1108,7 @@ describe('the families', () => {
             'label: the label, mousedown',
             'rating: the slider, keydown',
             'data-table: the root, keydown',
+            'row-actions: the root, contextmenu',
         ]);
     });
 
@@ -1164,7 +1179,6 @@ describe('the families', () => {
             'notification-list',
             'popover-panel',
             'result-window',
-            'row-actions',
             'select',
             'user-menu',
         ]);
