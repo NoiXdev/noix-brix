@@ -589,3 +589,40 @@ describe('classTokens, fix round 5: a type is not a class', () => {
         assert.deepEqual(tokensOf(file), ['b', 'd1', 'd2', 'e', 'k', 'px-3']);
     });
 });
+
+describe('classTokens, a class property in a .vue script', () => {
+    it('reads the property, through a constant, beside the template', () => {
+        const file = vue(
+            [
+                '<script setup lang="ts">',
+                "const BOX = 'ring-2 px-3';",
+                "const attrs = { class: cn(BOX, 'mt-1') };",
+                '</script>',
+                '<template><i class="p-1" /></template>',
+            ].join('\n'),
+        );
+        assert.deepEqual(tokensOf(file), ['mt-1', 'p-1', 'px-3', 'ring-2']);
+    });
+
+    it('adds nothing for an undefined default or an attrs.class read', () => {
+        const file = vue(
+            [
+                '<script setup lang="ts">',
+                'const props = withDefaults(defineProps<{ class?: string }>(), { class: undefined });',
+                "const own = attrs.class ? 'ring-2' : 'p-9';",
+                '</script>',
+                '<template><i class="p-1" /></template>',
+            ].join('\n'),
+        );
+        assert.deepEqual(tokensOf(file), ['p-1']);
+    });
+});
+
+describe('classTokens, what a .vue script property match also reads', () => {
+    it('reads a class: inside a string literal and a type member, as a .ts does', () => {
+        const text = "const msg = \"{ class: 'ring-2 p-9' }\";\ntype T = { class: 'mt-4 z-50' };\n";
+        const file = vue(`<script setup lang="ts">\n${text}</script>\n<template><i /></template>`);
+        assert.deepEqual(tokensOf(file), ['mt-4', 'p-9', 'ring-2', 'z-50']);
+        assert.deepEqual(tokensOf(ts(text)), ['mt-4', 'p-9', 'ring-2', 'z-50']);
+    });
+});

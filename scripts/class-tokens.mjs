@@ -576,7 +576,8 @@ function cvaRanges(text) {
 
 /**
  * The class positions of one file: the template of a `.vue`, the whole text of a script. A
- * position is the `class` / `className` attribute or property, and any attribute that carries
+ * position is the `class` / `className` attribute or property (in a `.vue` script, the
+ * property only), and any attribute that carries
  * a class on for a part (`container-class`, `containerClass`, `inputClassName`). A constant
  * that merely ends in `Class` is a declaration, not a position, and is read where it is used.
  */
@@ -596,25 +597,27 @@ function roots(file) {
         )) {
             found.push({ tokens: tokenize(value, 0).tokens });
         }
-        return found;
     }
+    // A `.vue` file's script is read for object properties only: its `class=` attributes and
+    // `className={…}` forms are template syntax, and `attrs.class` is no key position.
+    const code = file.path.endsWith('.vue') ? file.script : file.text;
     const name = String.raw`(?<![\w$])(?<!(?:const|let|var)\s+)[A-Za-z]*(?:[Cc]lass|ClassName|className)`;
-    for (const [, , value] of file.text.matchAll(
-        new RegExp(String.raw`${name}\s*=\s*(["'])([^"'\n]*)\1`, 'g'),
-    )) {
-        found.push({ literal: value });
-    }
-    for (const match of file.text.matchAll(new RegExp(String.raw`${name}\s*=\s*\{`, 'g'))) {
-        found.push({ tokens: tokenize(file.text, match.index + match[0].length).tokens });
+    if (!file.path.endsWith('.vue')) {
+        for (const [, , value] of code.matchAll(
+            new RegExp(String.raw`${name}\s*=\s*(["'])([^"'\n]*)\1`, 'g'),
+        )) {
+            found.push({ literal: value });
+        }
+        for (const match of code.matchAll(new RegExp(String.raw`${name}\s*=\s*\{`, 'g'))) {
+            found.push({ tokens: tokenize(code, match.index + match[0].length).tokens });
+        }
     }
     // An object property, in key position only: `on ? openClass : shutClass` is no property.
     // Inside a `cva(…)` call the `class:` of a compound entry is read by the call itself.
-    const inCva = cvaRanges(file.text);
-    for (const match of file.text.matchAll(
-        new RegExp(String.raw`(?<=[{,]\s*)${name}\s*:\s*`, 'g'),
-    )) {
+    const inCva = cvaRanges(code);
+    for (const match of code.matchAll(new RegExp(String.raw`(?<=[{,]\s*)${name}\s*:\s*`, 'g'))) {
         if (inCva.some(([from, to]) => match.index > from && match.index < to)) continue;
-        found.push({ tokens: tokenize(file.text, match.index + match[0].length, ',;').tokens });
+        found.push({ tokens: tokenize(code, match.index + match[0].length, ',;').tokens });
     }
     return found;
 }
