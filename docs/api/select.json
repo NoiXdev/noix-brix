@@ -864,7 +864,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Select default-value=\"28\">\n        <SelectTrigger aria-label=\"Wheel size\">\n            <SelectValue />\n        </SelectTrigger>\n        <SelectContent>\n            <SelectItem value=\"26\">26 inch</SelectItem>\n            <SelectItem value=\"28\">28 inch</SelectItem>\n            <SelectItem value=\"29\">29 inch</SelectItem>\n        </SelectContent>\n    </Select>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -1448,6 +1448,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import {\n    Select,\n    SelectContent,\n    SelectItem,\n    SelectTrigger,\n    SelectValue,\n} from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <Select defaultValue=\"28\">\n            <SelectTrigger aria-label=\"Wheel size\">\n                <SelectValue />\n            </SelectTrigger>\n            <SelectContent>\n                <SelectItem value=\"26\">26 inch</SelectItem>\n                <SelectItem value=\"28\">28 inch</SelectItem>\n                <SelectItem value=\"29\">29 inch</SelectItem>\n            </SelectContent>\n        </Select>\n    );\n}\n"
   }
 }
