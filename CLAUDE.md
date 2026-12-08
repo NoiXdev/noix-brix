@@ -1422,8 +1422,8 @@ code:
   figure, and a claim that **matches nothing** fails exactly as loudly as a wrong number. When
   a sentence legitimately moves, move its pattern with it — never delete the entry, which
   would leave a number reading as guarded while nothing guards it.
-- **A change to a component's public API or its doc comments regenerates the API data in the same
-  commit.** `pnpm api` writes `docs/api/<family>.json` and
+- **A change to a component's public API, to what core exports, or to the doc comments of either
+  regenerates the API data in the same commit.** `pnpm api` writes `docs/api/<family>.json` and
   `docs/api/reference/functions.json`, the reference for the exported functions, hooks and
   constants. `pnpm api:check` fails in three ways: on a data file that is missing, stale or has no
   family in the source; on a family the docs repository refuses (no summary, no catalogue place);

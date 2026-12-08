@@ -461,10 +461,15 @@ both component packages, and every runtime export of the core package. What is s
   listed under that package as well. Core's `./appearance` door opens a module the barrel already
   re-exports whole, so its names are listed once, under the barrel. A barrel line of any other
   form, or a door onto any other module, stops `pnpm api` with an error instead of being read.
-- **Six exported names may not belong in the public API, and the owner decides.**
-  `TOAST_HOST_ATTRIBUTE`, `edgeTakesWidth`, `DIALOG_EDGES`, `textLimitFieldClass`, `DIALOG_SIZES`
-  and `DEFAULT_DIALOG_SIZE` are documented in the functions data as they stand. **Repair:** for
-  each, either keep it and its entry, or take it out of the barrel and regenerate.
+- **Six exported names that read like internals stay public, by the owner's decision of
+  2026-12-08.** `TOAST_HOST_ATTRIBUTE`, `edgeTakesWidth`, `DIALOG_EDGES`, `textLimitFieldClass`,
+  `DIALOG_SIZES` and `DEFAULT_DIALOG_SIZE` keep their export and their entry in the functions
+  data. Taking one out of a barrel later is a breaking change.
+- **The Vue handler order is to become one rule, by the owner's decision of 2026-12-08.** Today a
+  consumer's handler runs before the component's own in some Vue families and after it in others
+  (`CLAUDE.md`, "For React contributors", has the measured list, read in jsdom). Making it one
+  rule changes behaviour a consumer may rely on, so it is a project of its own with a spec, and
+  it comes after the usage examples. Nothing is changed until then.
 - **Limits of the reading, parked.** A helper that shared a recorded component's name would be
   skipped. A name exported by both the barrel and a door is listed in each group it lands in, or refused
   when both land in one group, which has one import path. A `class` export
