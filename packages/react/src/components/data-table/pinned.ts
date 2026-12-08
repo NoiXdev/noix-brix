@@ -7,8 +7,8 @@
 // not scroll sideways nothing is pinned and nothing is harmed. The cell must be a `th` or `td`
 // that is a DIRECT child of its `tr`, because the hover wash selects `tr:hover > cell`; it
 // leans on `TableRow`'s own hover (`hover:bg-muted/50`) and nothing else, so no `group` class
-// is needed on the row. `DataTable` applies them only when it is `flush`; a hand-built table applies them whenever it
-// wants a pinned cell.
+// is needed on the row. `DataTable` applies them only when it is `flush`; a hand-built table
+// applies them whenever it wants a pinned cell.
 //
 // They are meant to be used together per cell, never alone: a head cell takes `PINNED_CELL`
 // and `PINNED_CELL_WASH`; a body cell takes `PINNED_CELL` and `PINNED_CELL_HOVER_WASH`, and
@@ -53,8 +53,9 @@ export const PINNED_CELL_HOVER_WASH =
  * The class a pinned body cell adds in a table whose rows can be chosen, so that it takes a chosen
  * row's wash instead of staying card-coloured beside it.
  *
- * It is the same mix again, and it selects `tr[data-state=selected] > cell`, which is the state `DataTable` writes on a chosen row and
- * answers with `bg-muted/50`: the half wash rather than `TableRow`'s full `bg-muted`, because
+ * It is the same mix again, and it selects `tr[data-state=selected] > cell`, which is the state
+ * `DataTable` writes on a chosen row and answers with `bg-muted/50`: the half wash rather than
+ * `TableRow`'s full `bg-muted`, because
  * `--muted-foreground` on full `--muted` reads 4.34 in kingfisher light, under 4.5.
  */
 export const PINNED_CELL_SELECTED_WASH =

@@ -10,7 +10,8 @@ import DatePicker from './DatePicker.vue';
  * The end of a period that may still be running: a date field with an open-end button
  * attached to its right. Pressed, the period has no end date: the date is emptied and the
  * field shows the `dateToday` label until the button is pressed again. Only the button
- * switches, never the row around it. The button's text is the `dateOpenEnd` label; `openEndLabel` overrides it.
+ * switches, never the row around it. The button's text is the `dateOpenEnd` label;
+ * `openEndLabel` overrides it.
  *
  * Models: `v-model` is the ISO date ('' when empty), `v-model:open-end` the switch. Like
  * `DatePicker`, id / name / data-testid / aria-* land on the inner text input; the button
