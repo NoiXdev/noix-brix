@@ -104,7 +104,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { Rating } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst satisfaction = ref<number | null>(4);\n</script>\n\n<template>\n    <Rating v-model=\"satisfaction\" label=\"Customer satisfaction\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -216,6 +216,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import { Rating } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [satisfaction, setSatisfaction] = useState<number | null>(4);\n\n    return (\n        <Rating\n            value={satisfaction}\n            onValueChange={setSatisfaction}\n            label=\"Customer satisfaction\"\n        />\n    );\n}\n"
   }
 }
