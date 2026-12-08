@@ -114,7 +114,7 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { createSessionMonitor, IdleTimer, SessionDialogs } from '@noix-dev/brix-vue';\nimport { onBeforeUnmount, onMounted } from 'vue';\n\n// The three requests are the application's own; each one here stands in for a call to the server.\nconst session = createSessionMonitor({\n    storageKey: 'workshop.session',\n    keepAlive: async () => 30,\n    logout: async () => {},\n    signInAgain: () => {},\n});\n\nonMounted(() => session.start(30));\nonBeforeUnmount(session.stop);\n</script>\n\n<template>\n    <IdleTimer :remaining-ms=\"session.remainingMs.value\" />\n    <SessionDialogs\n        :phase=\"session.phase.value\"\n        :remaining-ms=\"session.remainingMs.value\"\n        :reason=\"session.reason.value\"\n        @stay=\"session.stayLoggedIn()\"\n        @logout=\"session.logoutNow()\"\n        @sign-in=\"session.signInAgain()\"\n    />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -230,6 +230,6 @@
       }
     ],
     "types": [],
-    "example": null
+    "example": "import {\n    createSessionMonitor,\n    IdleTimer,\n    SessionDialogs,\n    useSessionMonitor,\n} from '@noix-dev/brix-react';\nimport { useEffect } from 'react';\n\n// The three requests are the application's own; each one here stands in for a call to the server.\nconst session = createSessionMonitor({\n    storageKey: 'workshop.session',\n    keepAlive: async () => 30,\n    logout: async () => {},\n    signInAgain: () => {},\n});\n\nexport function Example() {\n    const { phase, reason, remainingMs } = useSessionMonitor(session);\n    useEffect(() => {\n        session.start(30);\n        return () => session.stop();\n    }, []);\n    return (\n        <>\n            <IdleTimer remainingMs={remainingMs} />\n            <SessionDialogs\n                phase={phase}\n                remainingMs={remainingMs}\n                reason={reason}\n                onStay={() => session.stayLoggedIn()}\n                onLogout={() => session.logoutNow()}\n                onSignIn={() => session.signInAgain()}\n            />\n        </>\n    );\n}\n"
   }
 }
