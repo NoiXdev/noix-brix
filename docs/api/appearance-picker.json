@@ -64,7 +64,7 @@
       }
     ],
     "types": ["AppearanceAlign", "AppearanceLayout"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { AppearancePicker } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <AppearancePicker :themes=\"['kingfisher', 'graphite']\" storage-prefix=\"workshop\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -122,6 +122,6 @@
       }
     ],
     "types": ["AppearanceAlign", "AppearanceLayout"],
-    "example": null
+    "example": "import { AppearancePicker } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return <AppearancePicker themes={['kingfisher', 'graphite']} storagePrefix=\"workshop\" />;\n}\n"
   }
 }
