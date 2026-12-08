@@ -21,6 +21,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { createApp, defineComponent, h, type Component, type VNode } from 'vue';
 import Checkbox from './components/checkbox/Checkbox.vue';
 import Switch from './components/switch/Switch.vue';
+import Label from './components/label/Label.vue';
 import Select from './components/select/Select.vue';
 import SelectContent from './components/select/SelectContent.vue';
 import SelectItem from './components/select/SelectItem.vue';
@@ -113,7 +114,8 @@ type Row = {
     target: (root: Element) => Element;
     event: string;
     init?: KeyboardEventInit & MouseEventInit;
-    veto?: 'engine' | 'none';
+    /** `guard`: a part brix draws that stands down on a veto (`Label`'s double-click guard). */
+    veto?: 'engine' | 'none' | 'guard';
     /** Brings the part to the state the event needs (an open list); runs after the mount. */
     prepare?: (root: Element) => Promise<void> | void;
     /** Reads, synchronously, whether the part's own handler has already acted. */
@@ -165,7 +167,15 @@ const clickSpy = vi
     .spyOn(HTMLInputElement.prototype, 'click')
     .mockImplementation(() => void (inputClicks += 1));
 afterAll(() => clickSpy.mockRestore());
+/** Counts the calls to `preventDefault`, for the part whose own action is one. */
+let preventSpy: ReturnType<typeof vi.spyOn> | undefined;
+const watchPrevent = () => {
+    preventSpy?.mockRestore();
+    preventSpy = vi.spyOn(Event.prototype, 'preventDefault');
+};
 afterEach(() => {
+    preventSpy?.mockRestore();
+    preventSpy = undefined;
     toast.clear();
     mounted.splice(0).forEach((w) => w.unmount());
     document.body.innerHTML = '';
@@ -540,6 +550,20 @@ const ROWS: Row[] = [
         applied: () => seen.emitted.includes('model'),
         veto: 'none',
     },
+    {
+        family: 'label',
+        part: 'the label',
+        mount: () => h(Label, on('mousedown'), () => 'Name'),
+        // A second press of a double click: the own handler keeps the text from being selected.
+        prepare: watchPrevent,
+        target: (root) => $(root, 'label'),
+        event: 'mousedown',
+        init: { detail: 2 },
+        effect: (event) => event.defaultPrevented,
+        // The consumer's own `preventDefault()` is one call; a second one is the guard acting.
+        applied: () => (preventSpy?.mock.calls.length ?? 0) > (probe.prevent ? 1 : 0),
+        veto: 'guard',
+    },
 ];
 
 type AncestorRow = {
@@ -791,7 +815,6 @@ const TO_CHANGE: string[] = [
     'filter-check-menu',
     'icon-picker',
     'image-crop-dialog',
-    'label',
     'menu',
     'notification-list',
     'popover-panel',
@@ -823,7 +846,8 @@ describe("where a consumer's handler already runs first", () => {
             const vetoed = await run(row, true);
             expect(vetoed.calls).toBe(1);
             expect(vetoed.atConsumer).toBe(false);
-            // `engine`: the engine reads defaultPrevented and the own action stops. `none`: it acts.
+            // `engine`: the engine reads defaultPrevented and the own action stops. `guard`: the
+            // part's own guard stands down. `none`: it acts.
             expect(vetoed.applied).toBe(row.veto === 'none');
         });
     }
@@ -1023,6 +1047,7 @@ describe('the families', () => {
             'textarea: the textarea, change',
             'textarea: the limited textarea, input',
             'textarea: the limited textarea, change',
+            'label: the label, mousedown',
         ]);
     });
 
@@ -1090,7 +1115,6 @@ describe('the families', () => {
             'filter-check-menu',
             'icon-picker',
             'image-crop-dialog',
-            'label',
             'menu',
             'notification-list',
             'popover-panel',
