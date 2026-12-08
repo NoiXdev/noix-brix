@@ -162,7 +162,7 @@
       }
     ],
     "types": ["SearchSelectOption"],
-    "example": null
+    "example": "<script setup lang=\"ts\">\nimport { Label, SearchSelect } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst part = ref<string | number | null>(null);\nconst parts = [\n    { value: 'chain', label: 'Chain' },\n    { value: 'tube', label: 'Inner tube' },\n    { value: 'brake-pad', label: 'Brake pad' },\n];\n</script>\n\n<template>\n    <Label for=\"part\">Part</Label>\n    <SearchSelect id=\"part\" v-model=\"part\" :options=\"parts\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -337,6 +337,6 @@
       }
     ],
     "types": ["SearchSelectOption"],
-    "example": null
+    "example": "import { Label, SearchSelect } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst parts = [\n    { value: 'chain', label: 'Chain' },\n    { value: 'tube', label: 'Inner tube' },\n    { value: 'brake-pad', label: 'Brake pad' },\n];\n\nexport function Example() {\n    const [part, setPart] = useState<string | number | null>(null);\n\n    return (\n        <>\n            <Label htmlFor=\"part\">Part</Label>\n            <SearchSelect id=\"part\" value={part} onValueChange={setPart} options={parts} />\n        </>\n    );\n}\n"
   }
 }
