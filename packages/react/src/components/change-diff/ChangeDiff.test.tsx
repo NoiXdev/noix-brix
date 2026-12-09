@@ -338,6 +338,31 @@ describe('ChangeDiff', () => {
         expect(root()!.textContent).not.toMatch(/Mill Lane 4|object|bell/);
     });
 
+    it('prints zero and NaN, and never stringifies a cyclic value', () => {
+        const cyclic: Record<string, unknown> = {};
+        cyclic.self = cyclic;
+        mountDiff({
+            changes: [
+                { field: 'Spokes', before: 0, after: 3 },
+                { field: 'Pads', before: null, after: 0 },
+                { field: 'Pressure', before: Number.NaN, after: 4.5 },
+                { field: 'Same', before: Number.NaN, after: Number.NaN },
+                { field: 'Owner', before: cyclic, after: 'Lena' },
+                { field: 'Parts', list: { kept: [cyclic, 'Bell'], added: ['Light'] } },
+            ] as unknown as ChangeEntry[],
+        });
+        expect(text(row('Spokes').querySelector('del')!)).toBe('0');
+        expect(text(row('Spokes').querySelector('ins')!)).toBe('3');
+        expect(text(row('Pads').querySelector('ins')!)).toBe('0');
+        expect(row('Pads').querySelector('[data-slot="change-diff-empty"]')).not.toBeNull();
+        expect(text(row('Pressure').querySelector('del')!)).toBe('NaN');
+        expect(rows().map((el) => el.querySelector('dt')!.textContent)).not.toContain('Same');
+        expect(row('Owner').querySelector('[data-slot="change-diff-empty"]')).not.toBeNull();
+        expect(text(row('Parts'))).toContain('Bell');
+        expect(text(row('Parts'))).toContain('Light');
+        expect(root()!.textContent).not.toMatch(/object|self/);
+    });
+
     it('draws the rest line alone at a limit of zero', () => {
         mountDiff({ limit: 0 });
         expect(root()).not.toBeNull();
