@@ -23,9 +23,9 @@
           {
             "name": "label",
             "type": "string",
-            "required": true,
+            "required": false,
             "default": null,
-            "description": "The label's text; it names the control.",
+            "description": "The label's text; it names the control. Without it no label is drawn.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,43 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "A validation message under the control, announced with it as an alert.",
+            "description": "A validation message under the control, announced with it as an alert. It replaces the hint.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hint",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A line under the control, announced with it; not drawn while an error shows.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws an asterisk after the label and hands `required` to the control.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labelHidden",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Keeps the label for assistive technology only.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Hands `disabled` to the control; the field itself draws nothing differently.",
             "kind": "prop",
             "source": "brix"
           },
@@ -62,8 +98,8 @@
         "slots": [
           {
             "name": "default",
-            "props": "{ id: string; describedBy: string | undefined }",
-            "description": "The control. It must bind `:id=\"id\"` and `:aria-describedby=\"describedBy\"`."
+            "props": "FormFieldSlotProps",
+            "description": "The control. It binds `v-bind=\"attrs\"`, or at least `:id=\"id\"` and `:aria-describedby=\"describedBy\"`."
           },
           {
             "name": "note",
@@ -74,8 +110,8 @@
         "exposed": []
       }
     ],
-    "types": ["FormFieldLabelVariant"],
-    "example": "<script setup lang=\"ts\">\nimport { FormField, Input } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <FormField v-slot=\"{ id, describedBy }\" label=\"Customer name\">\n        <Input :id=\"id\" :aria-describedby=\"describedBy\" />\n    </FormField>\n</template>\n"
+    "types": ["FormFieldLabelVariant", "FormFieldSlotProps"],
+    "example": "<script setup lang=\"ts\">\nimport { FormField, Input } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Frame size\" required hint=\"As printed on the frame\">\n        <Input v-bind=\"attrs\" />\n    </FormField>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -92,9 +128,9 @@
           {
             "name": "label",
             "type": "string",
-            "required": true,
+            "required": false,
             "default": null,
-            "description": "The label's text; it names the control.",
+            "description": "The label's text; it names the control. Without it no label is drawn.",
             "kind": "prop",
             "source": "brix"
           },
@@ -112,7 +148,43 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "A validation message under the control, announced with it as an alert.",
+            "description": "A validation message under the control, announced with it as an alert. It replaces the hint.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hint",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A line under the control, announced with it; not drawn while an error shows.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws an asterisk after the label and hands `required` to the control.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "labelHidden",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Keeps the label for assistive technology only.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Hands `disabled` to the control; the field itself draws nothing differently.",
             "kind": "prop",
             "source": "brix"
           },
@@ -136,10 +208,10 @@
           },
           {
             "name": "children",
-            "type": "(field: { id: string; describedBy: string | undefined }) => ReactNode",
+            "type": "(field: FormFieldSlotProps) => ReactNode",
             "required": true,
             "default": null,
-            "description": "The control. It must set `id` and `aria-describedby={describedBy}`.",
+            "description": "The control. It spreads `{...field.attrs}`, or at least sets `id` and `aria-describedby`.",
             "kind": "render",
             "source": "brix"
           }
@@ -150,7 +222,7 @@
         "exposed": []
       }
     ],
-    "types": ["FormFieldLabelVariant"],
-    "example": "import { FormField, Input } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <FormField label=\"Customer name\">\n            {({ id, describedBy }) => <Input id={id} aria-describedby={describedBy} />}\n        </FormField>\n    );\n}\n"
+    "types": ["FormFieldLabelVariant", "FormFieldSlotProps"],
+    "example": "import { FormField, Input } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <FormField label=\"Frame size\" required hint=\"As printed on the frame\">\n            {(field) => <Input {...field.attrs} />}\n        </FormField>\n    );\n}\n"
   }
 }

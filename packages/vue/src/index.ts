@@ -88,7 +88,11 @@ export { Dropdown, type DropdownItem } from './components/dropdown';
 export { FilePreview } from './components/file-preview';
 export { FileUpload } from './components/file-upload';
 export { FilterCheckMenu, type FilterCheckOption } from './components/filter-check-menu';
-export { FormField, type FormFieldLabelVariant } from './components/form-field';
+export {
+    FormField,
+    type FormFieldLabelVariant,
+    type FormFieldSlotProps,
+} from './components/form-field';
 export { FrameCentred, FrameSidebar, FrameSplit } from './components/frames';
 export { IconPicker } from './components/icon-picker';
 export { Input } from './components/input';

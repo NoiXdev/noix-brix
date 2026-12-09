@@ -1,7 +1,12 @@
 import { useState } from 'react';
-import { Button, FormField, Input, Label } from '@noix-dev/brix-react';
+import { Button, FormField, Input, Label, RadioGroup } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
+
+const handoverOptions = [
+    { value: 'pickup', label: 'Collect from the workshop' },
+    { value: 'delivery', label: 'Deliver to the customer' },
+];
 
 const emailProblem = (value: string): string | undefined =>
     /^\S+@\S+\.\S+$/.test(value) ? undefined : 'That is not an e-mail address.';
@@ -12,9 +17,14 @@ export function FormFieldView() {
     const [stateEmail, setStateEmail] = useState('not-an-address');
     const [formTag, setFormTag] = useState('');
     const [formEmail, setFormEmail] = useState('not-an-address');
+    const [frameSize, setFrameSize] = useState('');
+    const [invalidFrame, setInvalidFrame] = useState('');
+    const [search, setSearch] = useState('');
+    const [handover, setHandover] = useState<string | undefined>(undefined);
 
     const stateEmailProblem = emailProblem(stateEmail);
     const formEmailProblem = emailProblem(formEmail);
+    const invalidFrameProblem = invalidFrame.trim() ? undefined : 'Enter a frame size.';
 
     return (
         <FamilyPage
@@ -45,47 +55,162 @@ export function FormFieldView() {
                 </DemoBlock>
             }
             states={
-                <DemoBlock
-                    title="A hint and an error"
-                    note="The hint is the `note` prop. The error is the `error` prop, in the destructive
+                <>
+                    <DemoBlock
+                        title="A hint and an error"
+                        note="The hint is the `note` prop. The error is the `error` prop, in the destructive
                       colour and announced as an alert. `describedBy` names both, note first,
                       so a hint is read on focus too — which is why the red edge is bound on the
                       error and not on `describedBy`. Edit the e-mail to a valid address and the
                       error goes away."
-                >
-                    <div className="grid max-w-md gap-4">
-                        <FormField
-                            label="Tag number"
-                            note={
-                                <p className="text-muted-foreground text-xs">
-                                    The number written on the tag that hangs off the handlebar.
-                                </p>
-                            }
-                        >
-                            {({ id, describedBy }) => (
-                                <Input
-                                    id={id}
-                                    value={hintTag}
-                                    onValueChange={setHintTag}
-                                    aria-describedby={describedBy}
-                                    placeholder="W-1054"
-                                />
-                            )}
-                        </FormField>
-                        <FormField label="Customer e-mail" error={stateEmailProblem}>
-                            {({ id, describedBy }) => (
-                                <Input
-                                    id={id}
-                                    value={stateEmail}
-                                    onValueChange={setStateEmail}
-                                    type="email"
-                                    aria-describedby={describedBy}
-                                    aria-invalid={stateEmailProblem ? 'true' : undefined}
-                                />
-                            )}
-                        </FormField>
-                    </div>
-                </DemoBlock>
+                    >
+                        <div className="grid max-w-md gap-4">
+                            <FormField
+                                label="Tag number"
+                                note={
+                                    <p className="text-muted-foreground text-xs">
+                                        The number written on the tag that hangs off the handlebar.
+                                    </p>
+                                }
+                            >
+                                {({ id, describedBy }) => (
+                                    <Input
+                                        id={id}
+                                        value={hintTag}
+                                        onValueChange={setHintTag}
+                                        aria-describedby={describedBy}
+                                        placeholder="W-1054"
+                                    />
+                                )}
+                            </FormField>
+                            <FormField label="Customer e-mail" error={stateEmailProblem}>
+                                {({ id, describedBy }) => (
+                                    <Input
+                                        id={id}
+                                        value={stateEmail}
+                                        onValueChange={setStateEmail}
+                                        type="email"
+                                        aria-describedby={describedBy}
+                                        aria-invalid={stateEmailProblem ? 'true' : undefined}
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Required and hint"
+                        note="`required` draws the asterisk after the label, hidden from a screen reader,
+                      and puts `aria-required` in `attrs`, never the native `required`. `hint` is
+                      the line under the control, named by `describedBy`. The control spreads
+                      `{...field.attrs}` and nothing else."
+                    >
+                        <div className="grid max-w-md gap-4">
+                            <FormField
+                                label="Frame size"
+                                required
+                                hint="As printed on the frame, in centimetres."
+                            >
+                                {(field) => (
+                                    <Input
+                                        {...field.attrs}
+                                        value={frameSize}
+                                        onValueChange={setFrameSize}
+                                        placeholder="54"
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Invalid"
+                        note="While an error shows, `attrs` carries `aria-invalid`, which draws the red
+                      edge, and the error replaces the hint: the hint is neither drawn nor named.
+                      Type a size and the hint comes back."
+                    >
+                        <div className="grid max-w-md gap-4">
+                            <FormField
+                                label="Frame size"
+                                required
+                                hint="As printed on the frame, in centimetres."
+                                error={invalidFrameProblem}
+                            >
+                                {(field) => (
+                                    <Input
+                                        {...field.attrs}
+                                        value={invalidFrame}
+                                        onValueChange={setInvalidFrame}
+                                        placeholder="54"
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Named without a visible label"
+                        note="`labelHidden` keeps the label for a screen reader only (`sr-only`), still
+                      pointing at the control. Without `label` at all no label is drawn, and the
+                      control names itself with its own `aria-label`."
+                    >
+                        <div className="grid max-w-md gap-4">
+                            <FormField label="Search the parts shelf" labelHidden>
+                                {(field) => (
+                                    <Input
+                                        {...field.attrs}
+                                        value={search}
+                                        onValueChange={setSearch}
+                                        placeholder="Search the parts shelf"
+                                    />
+                                )}
+                            </FormField>
+                            <FormField>
+                                {(field) => (
+                                    <Input
+                                        {...field.attrs}
+                                        aria-label="Search the jobs"
+                                        placeholder="Search the jobs"
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Disabled"
+                        note="`disabled` only reaches the control through `attrs`; the control fades
+                      itself and the label is drawn as it is."
+                    >
+                        <div className="grid max-w-md gap-4">
+                            <FormField label="Tag number" disabled>
+                                {(field) => <Input {...field.attrs} defaultValue="W-1054" />}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Around a radio group"
+                        note="A group is no labelable element, so `htmlFor` reaches nothing there.
+                      `attrs` carries `aria-labelledby`, so the field's label names the group, and
+                      the group takes the hint and the error from the same object; it writes
+                      `aria-required` from its own `required`, so that is given as well."
+                    >
+                        <div className="grid max-w-md gap-4">
+                            <FormField
+                                label="Handover"
+                                required
+                                hint="How the bike goes back to the customer."
+                            >
+                                {(field) => (
+                                    <RadioGroup
+                                        {...field.attrs}
+                                        required={field.required}
+                                        value={handover}
+                                        onValueChange={setHandover}
+                                        groupLabel="Handover"
+                                        options={handoverOptions}
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                </>
             }
             form={
                 <DemoBlock

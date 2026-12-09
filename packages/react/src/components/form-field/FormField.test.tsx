@@ -1,7 +1,8 @@
 import { cleanup, render } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { FormField } from './FormField';
+import { ChoiceCards, RadioGroup } from '../radio-group';
+import { FormField, type FormFieldSlotProps } from './FormField';
 
 afterEach(cleanup);
 
@@ -389,5 +390,185 @@ describe('FormField', () => {
             expect(root(container).getAttribute('labelvariant')).toBeNull();
             expect(root(container).getAttribute('label-variant')).toBeNull();
         });
+    });
+    describe('required, invalid, hint, a hidden label and disabled', () => {
+        type Captured = { current?: FormFieldSlotProps };
+        const capture = (into: Captured) =>
+            function Control(field: FormFieldSlotProps) {
+                into.current = field;
+                return <input {...field.attrs} />;
+            };
+        const input = (container: HTMLElement) =>
+            container.querySelector('input') as HTMLInputElement;
+
+        it("keeps today's slot props without the new props", () => {
+            const into: Captured = {};
+            render(
+                <FormField id="f" label="Frame size">
+                    {capture(into)}
+                </FormField>,
+            );
+            expect(into.current).toMatchObject({
+                id: 'f',
+                describedBy: undefined,
+                required: false,
+                invalid: false,
+                disabled: false,
+            });
+        });
+
+        it("keeps today's label and error without the new props", () => {
+            const { container } = render(
+                <FormField id="f" label="Frame size" error="Enter a frame size">
+                    {({ id }) => <input id={id} />}
+                </FormField>,
+            );
+            expect(label(container).textContent).toBe('Frame size');
+            expect(container.querySelector('[data-slot="form-field-required"]')).toBeNull();
+            expect(container.querySelector('[data-slot="form-field-hint"]')).toBeNull();
+            expect(label(container).classList.contains('sr-only')).toBe(false);
+        });
+
+        it('leaves attrs keys out when they do not apply', () => {
+            const into: Captured = {};
+            render(<FormField id="f">{capture(into)}</FormField>);
+            expect(Object.keys(into.current!.attrs)).toEqual(['id']);
+        });
+
+        it('binds whole through attrs', () => {
+            const into: Captured = {};
+            const { container } = render(
+                <FormField id="f" label="Frame size" required error="Enter a frame size">
+                    {capture(into)}
+                </FormField>,
+            );
+            const control = input(container);
+            expect(control.id).toBe('f');
+            expect(control.getAttribute('aria-required')).toBe('true');
+            expect(control.hasAttribute('required')).toBe(false);
+            expect(control.getAttribute('aria-invalid')).toBe('true');
+            expect(control.getAttribute('aria-describedby')).toBe('f-error');
+            expect(control.getAttribute('aria-labelledby')).toBe('f-label');
+            expect(label(container).id).toBe('f-label');
+            expect(into.current).toMatchObject({ required: true, invalid: true });
+        });
+
+        it('replaces the hint with the error', () => {
+            const { container } = render(
+                <FormField
+                    id="f"
+                    label="Frame size"
+                    hint="As printed on the frame"
+                    error="Enter a frame size"
+                    note={<small>Measured seat tube</small>}
+                >
+                    {capture({})}
+                </FormField>,
+            );
+            expect(container.textContent).not.toContain('As printed on the frame');
+            expect(input(container).getAttribute('aria-describedby')).toBe('f-note f-error');
+        });
+
+        it('names the hint, the note and the error in that order without the error', () => {
+            const { container } = render(
+                <FormField
+                    id="f"
+                    label="Frame size"
+                    hint="As printed on the frame"
+                    note={<small>Measured seat tube</small>}
+                >
+                    {capture({})}
+                </FormField>,
+            );
+            expect(input(container).getAttribute('aria-describedby')).toBe('f-hint f-note');
+            const hint = container.querySelector('[data-slot="form-field-hint"]')!;
+            expect(hint.id).toBe('f-hint');
+            expect([...hint.classList]).toEqual(['text-muted-foreground', 'text-xs']);
+            const order = [...root(container).children].map((el) => el.tagName);
+            expect(order).toEqual(['LABEL', 'INPUT', 'P', 'DIV']);
+        });
+
+        it('draws the asterisk hidden from assistive technology', () => {
+            const { container } = render(
+                <FormField id="f" label="Frame size" required>
+                    {capture({})}
+                </FormField>,
+            );
+            const star = container.querySelector('[data-slot="form-field-required"]')!;
+            expect(star.textContent).toBe('*');
+            expect(star.getAttribute('aria-hidden')).toBe('true');
+            expect([...star.classList]).toEqual(['text-destructive']);
+            const named = [...label(container).childNodes]
+                .filter((n) => !(n instanceof HTMLElement && n.getAttribute('aria-hidden')))
+                .map((n) => n.textContent)
+                .join('');
+            expect(named).toBe('Frame size');
+        });
+
+        it('draws no label without one', () => {
+            const into: Captured = {};
+            const { container } = render(<FormField id="f">{capture(into)}</FormField>);
+            expect(container.querySelector('label')).toBeNull();
+            expect(into.current!.attrs['aria-labelledby']).toBeUndefined();
+        });
+
+        it('keeps a hidden label for the control', () => {
+            const { container } = render(
+                <FormField id="f" label="Frame size" labelHidden>
+                    {capture({})}
+                </FormField>,
+            );
+            expect(label(container).classList.contains('sr-only')).toBe(true);
+            expect(label(container).htmlFor).toBe('f');
+            expect(label(container).textContent).toBe('Frame size');
+        });
+
+        it('hands disabled to the control', () => {
+            const into: Captured = {};
+            const { container } = render(
+                <FormField id="f" label="Frame size" disabled>
+                    {capture(into)}
+                </FormField>,
+            );
+            expect(into.current!.disabled).toBe(true);
+            expect(into.current!.attrs.disabled).toBe(true);
+            expect(input(container).disabled).toBe(true);
+            expect(label(container).classList.contains('opacity-50')).toBe(false);
+        });
+    });
+
+    describe('around a group', () => {
+        const options = [
+            { value: 'pickup', label: 'Collect from the workshop' },
+            { value: 'delivery', label: 'Deliver to the customer' },
+        ];
+
+        for (const [name, Group] of [
+            ['RadioGroup', RadioGroup],
+            ['ChoiceCards', ChoiceCards],
+        ] as const) {
+            it(`names a ${name} by the field's label through attrs`, () => {
+                const { container } = render(
+                    <FormField id="handover" label="Handover" required error="Choose one">
+                        {(field) => (
+                            <Group
+                                {...field.attrs}
+                                required={field.required}
+                                groupLabel="Handover"
+                                options={options}
+                            />
+                        )}
+                    </FormField>,
+                );
+                const radiogroup = container.querySelector('[role="radiogroup"]')!;
+                const labelledBy = radiogroup.getAttribute('aria-labelledby')!;
+                expect(document.getElementById(labelledBy)?.tagName).toBe('LABEL');
+                expect(document.getElementById(labelledBy)?.textContent).toBe('Handover*');
+                expect(radiogroup.id).toBe('handover');
+                expect(radiogroup.getAttribute('aria-describedby')).toBe('handover-error');
+                expect(radiogroup.getAttribute('aria-invalid')).toBe('true');
+                expect(radiogroup.getAttribute('aria-required')).toBe('true');
+            });
+        }
     });
 });

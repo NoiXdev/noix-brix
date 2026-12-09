@@ -8,13 +8,52 @@ import { Label } from '../label';
  */
 export type FormFieldLabelVariant = 'default' | 'caps';
 
+/**
+ * What a `FormField` hands its control: the argument of the `children` function in React, the
+ * default slot's props in Vue.
+ */
+export interface FormFieldSlotProps {
+    /** The id the label points at. */
+    id: string;
+    /** The ids of the hint, the note and the error, in that order; `undefined` with none. */
+    describedBy: string | undefined;
+    /** The field's `required`. Bind it as the native `required` only to ask for the browser's own validation. */
+    required: boolean;
+    /** `true` while an error shows. */
+    invalid: boolean;
+    /** The field's `disabled`. */
+    disabled: boolean;
+    /**
+     * The attributes a control binds whole (`v-bind="attrs"`, `{...field.attrs}`). Every key but
+     * `id` is left out while it does not apply. `aria-labelledby` names the field's label and is
+     * there while a label is drawn, so a group (`RadioGroup`, `ChoiceCards`), which no `<label
+     * for>` can name, is named by it too.
+     */
+    attrs: {
+        id: string;
+        'aria-labelledby'?: string;
+        'aria-describedby'?: string;
+        'aria-invalid'?: 'true';
+        'aria-required'?: 'true';
+        disabled?: true;
+    };
+}
+
 export type FormFieldProps = Omit<ComponentProps<'div'>, 'id' | 'children'> & {
-    /** The label's text; it names the control. */
-    label: string;
+    /** The label's text; it names the control. Without it no label is drawn. */
+    label?: string;
     /** The id handed to the control; generated when not given. It is not put on anything itself. */
     id?: string;
-    /** A validation message under the control, announced with it as an alert. */
+    /** A validation message under the control, announced with it as an alert. It replaces the hint. */
     error?: string;
+    /** A line under the control, announced with it; not drawn while an error shows. */
+    hint?: string;
+    /** Draws an asterisk after the label and hands `required` to the control. */
+    required?: boolean;
+    /** Keeps the label for assistive technology only. */
+    labelHidden?: boolean;
+    /** Hands `disabled` to the control; the field itself draws nothing differently. */
+    disabled?: boolean;
     /**
      * `caps` is `uppercase` through CSS only, so the DOM text and the accessible name stay as
      * written.
@@ -27,8 +66,8 @@ export type FormFieldProps = Omit<ComponentProps<'div'>, 'id' | 'children'> & {
      * named by `describedBy`; `0` is content.
      */
     note?: ReactNode;
-    /** The control. It must set `id` and `aria-describedby={describedBy}`. */
-    children: (field: { id: string; describedBy: string | undefined }) => ReactNode;
+    /** The control. It spreads `{...field.attrs}`, or at least sets `id` and `aria-describedby`. */
+    children: (field: FormFieldSlotProps) => ReactNode;
 };
 
 const CAPS_LABEL = 'text-[10.5px] font-extrabold tracking-[0.1em] text-muted-foreground uppercase';
@@ -38,17 +77,37 @@ const CAPS_LABEL = 'text-[10.5px] font-extrabold tracking-[0.1em] text-muted-for
  * `data-slot="label"`: the page-density rules in the token package address the pair by those
  * hooks, so they are part of the contract.
  *
- * The control is the render function in `children`, which receives `{ id, describedBy }`. THE
- * CONTROL MUST SET BOTH: `id={id}` is what the label points at, and without it the label points
- * at nothing; `aria-describedby={describedBy}` ties the control to its description, which
- * `role="alert"` only announces once. `describedBy` names the `note` while a note is rendered
- * and the error while an error shows — note first, which is reading order — and is `undefined`
- * when there is neither. A visible hint that is never announced is a hint only sighted users
- * get, which is why the note is in there and not just the error.
+ * The control is the render function in `children`, which receives `{ id, describedBy,
+ * required, invalid, disabled, attrs }`. The shortest wiring is `{...field.attrs}`: it carries
+ * the `id`, the `aria-describedby`, `aria-invalid` while an error shows, `aria-required` while
+ * the field is required, `disabled` while it is disabled and `aria-labelledby` while a label is
+ * drawn, and leaves every key but `id` out while it does not apply. `attrs` never carries the
+ * native `required`, which starts the browser's own validation: a form that wants it sets the
+ * `required` argument itself.
+ *
+ * A control that is wired by hand MUST SET BOTH `id={id}`, which is what the label points at,
+ * and `aria-describedby={describedBy}`, which ties the control to its description, which
+ * `role="alert"` only announces once. `describedBy` names the hint, the note and the error, in
+ * that order, which is reading order, while each is drawn, and is `undefined` when there is none.
+ * While an error shows the hint is neither drawn nor named: the error replaces it. The note is
+ * drawn and named whether or not an error shows.
+ *
+ * A group (`RadioGroup`, `ChoiceCards`) is no labelable element, so the label's `htmlFor`
+ * reaches nothing there: `attrs` names the label by `aria-labelledby`, which is how its text
+ * names the group (the group's own `groupLabel` stays the fallback). The React group writes its
+ * `aria-required` from its own `required` prop after the spread, so give it `required` as well.
+ *
+ * `required` draws an asterisk after the label, hidden from assistive technology; `disabled`
+ * only reaches the control, which fades itself, and the label is drawn as it is. Without
+ * `label` no label is drawn and the control must be named another way, by its own `aria-label`;
+ * with `labelHidden` the label stays in the document for assistive technology (`sr-only`), still
+ * pointing at the control.
+ *
+ * `TimePicker`, `ColourPicker`, `IconPicker` and `PinField` draw their own label, hint and
+ * error and are not put in a `FormField`. Every other control in the catalogue expects one.
  *
  * The `id` prop only fixes the value the control receives (for an external `<label htmlFor>` or
- * a test hook); it does not put the id on anything. Without it one comes from `useId`. A hint
- * goes in `note`; a validation message goes in `error`.
+ * a test hook); it does not put the id on anything. Without it one comes from `useId`.
  *
  * Every other DOM prop lands on the root, ahead of `data-slot`, which a consumer cannot replace.
  * `className` is merged with the root's own classes and wins a conflict.
@@ -57,6 +116,10 @@ export function FormField({
     label,
     id,
     error,
+    hint,
+    required = false,
+    labelHidden = false,
+    disabled = false,
     labelVariant,
     note,
     children,
@@ -65,19 +128,58 @@ export function FormField({
 }: FormFieldProps) {
     const generatedId = useId();
     const fieldId = id ?? generatedId;
+    const labelId = `${fieldId}-label`;
+    const hintId = `${fieldId}-hint`;
     const errorId = `${fieldId}-error`;
     const noteId = `${fieldId}-note`;
+    const invalid = Boolean(error);
+    const showsHint = Boolean(hint) && !invalid;
     const hasNote = note !== null && note !== undefined && typeof note !== 'boolean' && note !== '';
     const describedBy =
-        [hasNote ? noteId : undefined, error ? errorId : undefined].filter(Boolean).join(' ') ||
-        undefined;
+        [
+            showsHint ? hintId : undefined,
+            hasNote ? noteId : undefined,
+            invalid ? errorId : undefined,
+        ]
+            .filter(Boolean)
+            .join(' ') || undefined;
+    const attrs: FormFieldSlotProps['attrs'] = { id: fieldId };
+    if (label) attrs['aria-labelledby'] = labelId;
+    if (describedBy) attrs['aria-describedby'] = describedBy;
+    if (invalid) attrs['aria-invalid'] = 'true';
+    if (required) attrs['aria-required'] = 'true';
+    if (disabled) attrs.disabled = true;
 
     return (
         <div {...rest} data-slot="form-field" className={cn('grid gap-1.5', className)}>
-            <Label htmlFor={fieldId} className={cn(labelVariant === 'caps' && CAPS_LABEL)}>
-                {label}
-            </Label>
-            {children({ id: fieldId, describedBy })}
+            {label ? (
+                <Label
+                    id={labelId}
+                    htmlFor={fieldId}
+                    className={cn(labelVariant === 'caps' && CAPS_LABEL, labelHidden && 'sr-only')}
+                >
+                    {label}
+                    {required ? (
+                        <span
+                            data-slot="form-field-required"
+                            aria-hidden="true"
+                            className="text-destructive"
+                        >
+                            *
+                        </span>
+                    ) : null}
+                </Label>
+            ) : null}
+            {children({ id: fieldId, describedBy, required, invalid, disabled, attrs })}
+            {showsHint ? (
+                <p
+                    id={hintId}
+                    data-slot="form-field-hint"
+                    className="text-muted-foreground text-xs"
+                >
+                    {hint}
+                </p>
+            ) : null}
             {/* The wrapper exists to carry the id `describedBy` names; the note stays whatever
                 the caller wrote. */}
             {hasNote ? <div id={noteId}>{note}</div> : null}

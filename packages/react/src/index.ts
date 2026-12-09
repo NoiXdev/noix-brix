@@ -26,7 +26,7 @@ export { Button, buttonVariants } from './components/button';
 export { Callout } from './components/callout';
 export type { ButtonVariants } from './components/button';
 export { FormField } from './components/form-field';
-export type { FormFieldLabelVariant } from './components/form-field';
+export type { FormFieldLabelVariant, FormFieldSlotProps } from './components/form-field';
 export { Input } from './components/input';
 export { Label } from './components/label';
 export {

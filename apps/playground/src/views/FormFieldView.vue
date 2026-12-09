@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, FormField, Input, Label } from '@noix-dev/brix-vue';
+import { Button, FormField, Input, Label, RadioGroup } from '@noix-dev/brix-vue';
 import { computed, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -9,11 +9,22 @@ const hintTag = ref('');
 const stateEmail = ref('not-an-address');
 const formTag = ref('');
 const formEmail = ref('not-an-address');
+const frameSize = ref('');
+const invalidFrame = ref('');
+const search = ref('');
+const handover = ref<string | undefined>(undefined);
+const handoverOptions = [
+    { value: 'pickup', label: 'Collect from the workshop' },
+    { value: 'delivery', label: 'Deliver to the customer' },
+];
 
 const emailProblem = (value: string) =>
     /^\S+@\S+\.\S+$/.test(value) ? undefined : 'That is not an e-mail address.';
 const stateEmailProblem = computed(() => emailProblem(stateEmail.value));
 const formEmailProblem = computed(() => emailProblem(formEmail.value));
+const invalidFrameProblem = computed(() =>
+    invalidFrame.value.trim() ? undefined : 'Enter a frame size.',
+);
 </script>
 
 <template>
@@ -78,6 +89,98 @@ const formEmailProblem = computed(() => emailProblem(formEmail.value));
                             type="email"
                             :aria-describedby="describedBy"
                             :aria-invalid="stateEmailProblem ? 'true' : undefined"
+                        />
+                    </FormField>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Required and hint"
+                note='`required` draws the asterisk after the label, hidden from a screen reader,
+                      and puts `aria-required` in `attrs`, never the native `required`. `hint` is
+                      the line under the control, named by `describedBy`. The control binds
+                      `v-bind="attrs"` and nothing else.'
+            >
+                <div class="grid max-w-md gap-4">
+                    <FormField
+                        v-slot="{ attrs }"
+                        label="Frame size"
+                        required
+                        hint="As printed on the frame, in centimetres."
+                    >
+                        <Input v-bind="attrs" v-model="frameSize" placeholder="54" />
+                    </FormField>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Invalid"
+                note="While an error shows, `attrs` carries `aria-invalid`, which draws the red
+                      edge, and the error replaces the hint: the hint is neither drawn nor named.
+                      Type a size and the hint comes back."
+            >
+                <div class="grid max-w-md gap-4">
+                    <FormField
+                        v-slot="{ attrs }"
+                        label="Frame size"
+                        required
+                        hint="As printed on the frame, in centimetres."
+                        :error="invalidFrameProblem"
+                    >
+                        <Input v-bind="attrs" v-model="invalidFrame" placeholder="54" />
+                    </FormField>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Named without a visible label"
+                note="`label-hidden` keeps the label for a screen reader only (`sr-only`), still
+                      pointing at the control. Without `label` at all no label is drawn, and the
+                      control names itself with its own `aria-label`."
+            >
+                <div class="grid max-w-md gap-4">
+                    <FormField v-slot="{ attrs }" label="Search the parts shelf" label-hidden>
+                        <Input
+                            v-bind="attrs"
+                            v-model="search"
+                            placeholder="Search the parts shelf"
+                        />
+                    </FormField>
+                    <FormField v-slot="{ attrs }">
+                        <Input
+                            v-bind="attrs"
+                            aria-label="Search the jobs"
+                            placeholder="Search the jobs"
+                        />
+                    </FormField>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Disabled"
+                note="`disabled` only reaches the control through `attrs`; the control fades
+                      itself and the label is drawn as it is."
+            >
+                <div class="grid max-w-md gap-4">
+                    <FormField v-slot="{ attrs }" label="Tag number" disabled>
+                        <Input v-bind="attrs" model-value="W-1054" />
+                    </FormField>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Around a radio group"
+                note="A group is no labelable element, so `for` reaches nothing there. `attrs`
+                      carries `aria-labelledby`, so the field's label names the group, and the
+                      group takes the hint, `aria-required` and the error from the same object."
+            >
+                <div class="grid max-w-md gap-4">
+                    <FormField
+                        v-slot="{ attrs }"
+                        label="Handover"
+                        required
+                        hint="How the bike goes back to the customer."
+                    >
+                        <RadioGroup
+                            v-bind="attrs"
+                            v-model="handover"
+                            group-label="Handover"
+                            :options="handoverOptions"
                         />
                     </FormField>
                 </div>

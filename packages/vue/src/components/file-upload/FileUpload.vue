@@ -111,7 +111,8 @@ const hintClass = computed(() =>
 
 /**
  * Invalid is one state with two sources: this component's own refusal, and a host that marks the
- * field (a `FormField` hands its control `aria-invalid`, which lands here through `$attrs`).
+ * field: a `FormField` hands its control `aria-invalid` through `attrs`, which lands here
+ * through `$attrs` when the control binds it (`v-bind="attrs"`).
  * The attribute is what draws the edge and the halo, so it is what the component's own refusal
  * has to set too; when nothing has been refused the host's value passes through untouched.
  */

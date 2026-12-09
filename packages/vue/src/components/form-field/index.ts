@@ -1,2 +1,2 @@
 export { default as FormField } from './FormField.vue';
-export type { FormFieldLabelVariant } from './types';
+export type { FormFieldLabelVariant, FormFieldSlotProps } from './types';

@@ -2,6 +2,8 @@ import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { h } from 'vue';
 import FormField from './FormField.vue';
+import type { FormFieldSlotProps } from './types';
+import { ChoiceCards, RadioGroup } from '../radio-group';
 
 describe('FormField', () => {
     it('renders the label linked to the field id and the slot content', () => {
@@ -233,5 +235,170 @@ describe('FormField', () => {
             expect(wrapper.attributes('labelvariant')).toBeUndefined();
             expect(wrapper.attributes('label-variant')).toBeUndefined();
         });
+    });
+    describe('required, invalid, hint, a hidden label and disabled', () => {
+        type Captured = { current?: FormFieldSlotProps };
+        const capture = (into: Captured) => (props: FormFieldSlotProps) => {
+            into.current = props;
+            return h('input', props.attrs);
+        };
+        const frame = { id: 'f', label: 'Frame size' };
+
+        it("keeps today's slot props without the new props", () => {
+            const into: Captured = {};
+            mount(FormField, { props: frame, slots: { default: capture(into) } });
+            expect(into.current).toMatchObject({
+                id: 'f',
+                describedBy: undefined,
+                required: false,
+                invalid: false,
+                disabled: false,
+            });
+        });
+
+        it("keeps today's label and error without the new props", () => {
+            const page = mount(FormField, {
+                props: { ...frame, error: 'Enter a frame size' },
+                slots: { default: '<input id="f" />' },
+            });
+            expect(page.get('label').text()).toBe('Frame size');
+            expect(page.find('[data-slot="form-field-required"]').exists()).toBe(false);
+            expect(page.find('[data-slot="form-field-hint"]').exists()).toBe(false);
+            expect(page.get('label').classes()).not.toContain('sr-only');
+        });
+
+        it('leaves attrs keys out when they do not apply', () => {
+            const into: Captured = {};
+            mount(FormField, { props: { id: 'f' }, slots: { default: capture(into) } });
+            expect(Object.keys(into.current!.attrs)).toEqual(['id']);
+        });
+
+        it('binds whole through attrs', () => {
+            const into: Captured = {};
+            const page = mount(FormField, {
+                props: { ...frame, required: true, error: 'Enter a frame size' },
+                slots: { default: capture(into) },
+            });
+            const input = page.get('input').element;
+            expect(input.id).toBe('f');
+            expect(input.getAttribute('aria-required')).toBe('true');
+            expect(input.hasAttribute('required')).toBe(false);
+            expect(input.getAttribute('aria-invalid')).toBe('true');
+            expect(input.getAttribute('aria-describedby')).toBe('f-error');
+            expect(input.getAttribute('aria-labelledby')).toBe('f-label');
+            expect(page.get('label').attributes('id')).toBe('f-label');
+            expect(into.current).toMatchObject({ required: true, invalid: true });
+        });
+
+        it('replaces the hint with the error', () => {
+            const page = mount(FormField, {
+                props: { ...frame, hint: 'As printed on the frame', error: 'Enter a frame size' },
+                slots: { default: capture({}), note: '<small>Measured seat tube</small>' },
+            });
+            expect(page.text()).not.toContain('As printed on the frame');
+            expect(page.get('input').attributes('aria-describedby')).toBe('f-note f-error');
+        });
+
+        it('names the hint, the note and the error in that order without the error', () => {
+            const page = mount(FormField, {
+                props: { ...frame, hint: 'As printed on the frame' },
+                slots: { default: capture({}), note: '<small>Measured seat tube</small>' },
+            });
+            expect(page.get('input').attributes('aria-describedby')).toBe('f-hint f-note');
+            const hint = page.get('[data-slot="form-field-hint"]');
+            expect(hint.attributes('id')).toBe('f-hint');
+            expect(hint.classes()).toEqual(['text-muted-foreground', 'text-xs']);
+            const order = [...page.element.children].map((el) => el.tagName);
+            expect(order).toEqual(['LABEL', 'INPUT', 'P', 'DIV']);
+        });
+
+        it('draws the asterisk hidden from assistive technology', () => {
+            const page = mount(FormField, {
+                props: { ...frame, required: true },
+                slots: { default: capture({}) },
+                attachTo: document.body,
+            });
+            const star = page.get('[data-slot="form-field-required"]');
+            expect(star.text()).toBe('*');
+            expect(star.attributes('aria-hidden')).toBe('true');
+            expect(star.classes()).toEqual(['text-destructive']);
+            // The name is the label's text without the hidden asterisk.
+            const label = page.get('label').element;
+            const named = [...label.childNodes]
+                .filter((n) => !(n instanceof HTMLElement && n.getAttribute('aria-hidden')))
+                .map((n) => n.textContent)
+                .join('');
+            expect(named).toBe('Frame size');
+            page.unmount();
+        });
+
+        it('draws no label without one', () => {
+            const into: Captured = {};
+            const page = mount(FormField, {
+                props: { id: 'f' },
+                slots: { default: capture(into) },
+            });
+            expect(page.find('label').exists()).toBe(false);
+            expect(into.current!.attrs['aria-labelledby']).toBeUndefined();
+        });
+
+        it('keeps a hidden label for the control', () => {
+            const page = mount(FormField, {
+                props: { ...frame, labelHidden: true },
+                slots: { default: capture({}) },
+            });
+            const label = page.get('label');
+            expect(label.classes()).toContain('sr-only');
+            expect(label.attributes('for')).toBe('f');
+            expect(label.text()).toBe('Frame size');
+        });
+
+        it('hands disabled to the control', () => {
+            const into: Captured = {};
+            const page = mount(FormField, {
+                props: { ...frame, disabled: true },
+                slots: { default: capture(into) },
+            });
+            expect(into.current!.disabled).toBe(true);
+            expect(into.current!.attrs.disabled).toBe(true);
+            expect(page.get('input').element.disabled).toBe(true);
+            expect(page.get('label').classes()).not.toContain('opacity-50');
+        });
+    });
+    describe('around a group', () => {
+        const options = [
+            { value: 'pickup', label: 'Collect from the workshop' },
+            { value: 'delivery', label: 'Deliver to the customer' },
+        ];
+
+        for (const [name, group] of [
+            ['RadioGroup', RadioGroup],
+            ['ChoiceCards', ChoiceCards],
+        ] as const) {
+            it(`names a ${name} by the field's label through attrs`, () => {
+                const page = mount(FormField, {
+                    props: {
+                        id: 'handover',
+                        label: 'Handover',
+                        required: true,
+                        error: 'Choose one',
+                    },
+                    slots: {
+                        default: ({ attrs }: FormFieldSlotProps) =>
+                            h(group, { ...attrs, groupLabel: 'Handover', options }),
+                    },
+                    attachTo: document.body,
+                });
+                const radiogroup = page.get('[role="radiogroup"]');
+                const labelledBy = radiogroup.attributes('aria-labelledby')!;
+                expect(document.getElementById(labelledBy)?.tagName).toBe('LABEL');
+                expect(document.getElementById(labelledBy)?.textContent).toBe('Handover*');
+                expect(radiogroup.attributes('id')).toBe('handover');
+                expect(radiogroup.attributes('aria-describedby')).toBe('handover-error');
+                expect(radiogroup.attributes('aria-invalid')).toBe('true');
+                expect(radiogroup.attributes('aria-required')).toBe('true');
+                page.unmount();
+            });
+        }
     });
 });
