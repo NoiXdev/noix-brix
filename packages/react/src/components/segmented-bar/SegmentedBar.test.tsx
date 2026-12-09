@@ -27,7 +27,7 @@ const spoken = (el: Element): string | null | undefined =>
     el.querySelector('.sr-only')?.textContent;
 
 describe('SegmentedBar', () => {
-    it('draws parts in order with their values as weights', () => {
+    it('draws parts in order, each growing by its share of the total', () => {
         const parts = all(draw(), 'segmented-bar-part');
         expect(parts.map((part) => part.dataset.segment)).toEqual([
             'diagnosis',
@@ -36,7 +36,30 @@ describe('SegmentedBar', () => {
             'test-ride',
             'clean-up',
         ]);
-        expect(parts.map((part) => part.style.flexGrow)).toEqual(['25', '40', '110', '15', '20']);
+        const grows = parts.map((part) => Number(part.style.flexGrow));
+        [25, 40, 110, 15, 20].forEach((value, at) => expect(grows[at]).toBeCloseTo(value / 210));
+    });
+
+    it('fills the track whatever the values add up to', () => {
+        const grows = (values: number[]) => {
+            const root = draw({
+                segments: values.map((value, at) => ({ id: `p${at}`, label: `P${at}`, value })),
+            });
+            const shares = all(root, 'segmented-bar-part').map((part) =>
+                Number(part.style.flexGrow),
+            );
+            cleanup();
+            return shares;
+        };
+        for (const values of [
+            [0.2, 0.3],
+            [0.004, 0.006],
+            [2_000_000, 3_000_000],
+        ]) {
+            const shares = grows(values);
+            expect(shares[0]).toBeCloseTo(0.4);
+            expect(shares[1]).toBeCloseTo(0.6);
+        }
     });
 
     it('keeps a 4px minimum and rounds only the outer ends', () => {
@@ -95,6 +118,18 @@ describe('SegmentedBar', () => {
             '.size-2\\.5',
         );
         expect(square!.style.backgroundColor).toBe('var(--warning)');
+    });
+
+    it('takes no value for a role, only a custom property name', () => {
+        const root = draw({
+            segments: [
+                { id: 'a', label: 'Diagnosis', value: 10 },
+                { id: 'b', label: 'Strip-down', value: 5, role: 'red; background: url(x)' },
+            ],
+        });
+        const part = all(root, 'segmented-bar-part')[1]!;
+        expect(part.getAttribute('style') ?? '').not.toContain('url');
+        expect(classes(part)).toContain('bg-(--series-2)');
     });
 
     it('reads the legend as the content', () => {

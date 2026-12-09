@@ -18,7 +18,7 @@ const partsOf = (wrapper: ReturnType<typeof draw>) =>
     wrapper.findAll('[data-slot="segmented-bar-part"]');
 
 describe('SegmentedBar', () => {
-    it('draws parts in order with their values as weights', () => {
+    it('draws parts in order, each growing by its share of the total', () => {
         const parts = partsOf(draw());
         expect(parts.map((part) => part.attributes('data-segment'))).toEqual([
             'diagnosis',
@@ -27,13 +27,26 @@ describe('SegmentedBar', () => {
             'test-ride',
             'clean-up',
         ]);
-        expect(parts.map((part) => (part.element as HTMLElement).style.flexGrow)).toEqual([
-            '25',
-            '40',
-            '110',
-            '15',
-            '20',
-        ]);
+        const grows = parts.map((part) => Number((part.element as HTMLElement).style.flexGrow));
+        [25, 40, 110, 15, 20].forEach((value, at) => expect(grows[at]).toBeCloseTo(value / 210));
+    });
+
+    it('fills the track whatever the values add up to', () => {
+        const grows = (values: number[]) =>
+            partsOf(
+                draw({
+                    segments: values.map((value, at) => ({ id: `p${at}`, label: `P${at}`, value })),
+                }),
+            ).map((part) => Number((part.element as HTMLElement).style.flexGrow));
+        for (const values of [
+            [0.2, 0.3],
+            [0.004, 0.006],
+            [2_000_000, 3_000_000],
+        ]) {
+            const shares = grows(values);
+            expect(shares[0]).toBeCloseTo(0.4);
+            expect(shares[1]).toBeCloseTo(0.6);
+        }
     });
 
     it('keeps a 4px minimum and rounds only the outer ends', () => {
@@ -89,6 +102,18 @@ describe('SegmentedBar', () => {
         expect(part.classes().some((name) => name.startsWith('bg-'))).toBe(false);
         const square = wrapper.findAll('[data-slot="segmented-bar-item"]')[1]!.find('.size-2\\.5');
         expect((square.element as HTMLElement).style.backgroundColor).toBe('var(--warning)');
+    });
+
+    it('takes no value for a role, only a custom property name', () => {
+        const wrapper = draw({
+            segments: [
+                { id: 'a', label: 'Diagnosis', value: 10 },
+                { id: 'b', label: 'Strip-down', value: 5, role: 'red; background: url(x)' },
+            ],
+        });
+        const part = partsOf(wrapper)[1]!;
+        expect((part.element as HTMLElement).getAttribute('style')).not.toContain('url');
+        expect(part.classes()).toContain('bg-(--series-2)');
     });
 
     it('reads the legend as the content', () => {

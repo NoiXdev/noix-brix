@@ -25,9 +25,11 @@ import {
  * One horizontal bar split into ordered parts, drawn in HTML, with a legend that holds the values:
  * a breakdown of time, or a share of a whole.
  *
- * Each part grows by its value, is never narrower than 4px and is rounded only at the bar's two
- * outer ends; 2px gaps show the ground between parts. A part at 0 (a negative value is read as 0)
- * is not drawn and is listed in the legend with its 0. The shares add up to exactly 100 %: they are
+ * Each part grows by its share of the total, so the parts fill the track whatever their values add
+ * up to (fractions of one, or millions); it is never narrower than 4px and is rounded only at the
+ * bar's two outer ends; 2px gaps show the ground between parts. A negative value, or one that is not
+ * a finite number, counts as 0: a part at 0 is not drawn and is listed in the legend with its 0, and
+ * with every part at 0 the track is drawn empty. The shares add up to exactly 100 %: they are
  * tenths of a percent by the largest remainder (`segmentShares` in core), printed with at most one
  * decimal.
  *
@@ -35,7 +37,8 @@ import {
  * cycles past five. `palette="steps"` takes `--primary` at 100, 80, 65, 50 and 35 % over the card,
  * for an order that matters more than telling the parts apart: the three lightest steps are under
  * 3:1 against the card in some or all themes, and only the gaps keep neighbours apart, so the
- * legend carries every value. A segment's `role` overrides either.
+ * legend carries every value. A segment's `role` overrides either; it has to be a custom property's
+ * name (`--warning`), and anything else is ignored for the palette's colour.
  *
  * With the legend, the bar is hidden from assistive technology and the legend is the content, each
  * item read as its label, value and share. Without it the bar is an image named by its parts,
@@ -80,12 +83,19 @@ const props = withDefaults(
 
 const labels = useUiLabels();
 
+const ROLE = /^--[\w-]+$/;
+
 const parts = computed(() => {
     const fills = props.palette === 'steps' ? SEGMENTED_BAR_STEPS : SEGMENTED_BAR_SERIES;
     const shares = segmentShares(props.segments.map((segment) => segment.value));
     const number = new Intl.NumberFormat(props.locale);
+    const counted = props.segments.map((segment) =>
+        Number.isFinite(segment.value) && segment.value > 0 ? segment.value : 0,
+    );
+    const total = counted.reduce((sum, value) => sum + value, 0);
     return props.segments.map((segment, index) => {
-        const value = Number.isFinite(segment.value) && segment.value > 0 ? segment.value : 0;
+        const value = counted[index]!;
+        const role = segment.role !== undefined && ROLE.test(segment.role) ? segment.role : null;
         const written = props.format ? props.format(value) : number.format(value);
         const valueText = props.unit ? `${written}\u00a0${props.unit}` : written;
         const shareText = formatShare(shares[index]!, props.locale);
@@ -94,8 +104,9 @@ const parts = computed(() => {
             value,
             valueText,
             shareText,
-            fill: segment.role ? undefined : fills[index % fills.length],
-            style: segment.role ? { backgroundColor: `var(${segment.role})` } : undefined,
+            grow: total > 0 ? value / total : 0,
+            fill: role ? undefined : fills[index % fills.length],
+            style: role ? { backgroundColor: `var(${role})` } : undefined,
             spoken: formatLabel(labels.value.segmentedBarPart, {
                 label: segment.label,
                 value: valueText,
@@ -135,7 +146,7 @@ const hasHead = computed(() => Boolean(props.label) || Boolean(props.total));
                 data-slot="segmented-bar-part"
                 :data-segment="part.segment.id"
                 :class="cn(SEGMENTED_BAR_PART, part.fill)"
-                :style="{ flexGrow: part.value, ...part.style }"
+                :style="{ flexGrow: part.grow, ...part.style }"
             />
         </div>
         <ul v-if="props.legend" data-slot="segmented-bar-legend" :class="SEGMENTED_BAR_LEGEND">

@@ -40,13 +40,17 @@ export type SegmentedBarProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
     locale?: string;
 };
 
+const ROLE = /^--[\w-]+$/;
+
 /**
  * One horizontal bar split into ordered parts, drawn in HTML, with a legend that holds the values:
  * a breakdown of time, or a share of a whole.
  *
- * Each part grows by its value, is never narrower than 4px and is rounded only at the bar's two
- * outer ends; 2px gaps show the ground between parts. A part at 0 (a negative value is read as 0)
- * is not drawn and is listed in the legend with its 0. The shares add up to exactly 100 %: they are
+ * Each part grows by its share of the total, so the parts fill the track whatever their values add
+ * up to (fractions of one, or millions); it is never narrower than 4px and is rounded only at the
+ * bar's two outer ends; 2px gaps show the ground between parts. A negative value, or one that is not
+ * a finite number, counts as 0: a part at 0 is not drawn and is listed in the legend with its 0, and
+ * with every part at 0 the track is drawn empty. The shares add up to exactly 100 %: they are
  * tenths of a percent by the largest remainder (`segmentShares` in core), printed with at most one
  * decimal.
  *
@@ -54,7 +58,8 @@ export type SegmentedBarProps = Omit<ComponentPropsWithRef<'div'>, 'children'> &
  * cycles past five. `palette="steps"` takes `--primary` at 100, 80, 65, 50 and 35 % over the card,
  * for an order that matters more than telling the parts apart: the three lightest steps are under
  * 3:1 against the card in some or all themes, and only the gaps keep neighbours apart, so the
- * legend carries every value. A segment's `role` overrides either.
+ * legend carries every value. A segment's `role` overrides either; it has to be a custom property's
+ * name (`--warning`), and anything else is ignored for the palette's colour.
  *
  * With the legend, the bar is hidden from assistive technology and the legend is the content, each
  * item read as its label, value and share. Without it the bar is an image named by its parts,
@@ -78,8 +83,13 @@ export function SegmentedBar({
     const fills = palette === 'steps' ? SEGMENTED_BAR_STEPS : SEGMENTED_BAR_SERIES;
     const shares = segmentShares(segments.map((segment) => segment.value));
     const number = new Intl.NumberFormat(locale);
+    const counted = segments.map((segment) =>
+        Number.isFinite(segment.value) && segment.value > 0 ? segment.value : 0,
+    );
+    const sum = counted.reduce((all, value) => all + value, 0);
     const parts = segments.map((segment, index) => {
-        const value = Number.isFinite(segment.value) && segment.value > 0 ? segment.value : 0;
+        const value = counted[index]!;
+        const role = segment.role !== undefined && ROLE.test(segment.role) ? segment.role : null;
         const written = format ? format(value) : number.format(value);
         const valueText = unit ? `${written}\u00a0${unit}` : written;
         const shareText = formatShare(shares[index]!, locale);
@@ -88,8 +98,9 @@ export function SegmentedBar({
             value,
             valueText,
             shareText,
-            fill: segment.role ? undefined : fills[index % fills.length],
-            style: segment.role ? { backgroundColor: `var(${segment.role})` } : undefined,
+            grow: sum > 0 ? value / sum : 0,
+            fill: role ? undefined : fills[index % fills.length],
+            style: role ? { backgroundColor: `var(${role})` } : undefined,
             spoken: formatLabel(labels.segmentedBarPart, {
                 label: segment.label,
                 value: valueText,
@@ -126,7 +137,7 @@ export function SegmentedBar({
                             data-slot="segmented-bar-part"
                             data-segment={part.segment.id}
                             className={cn(SEGMENTED_BAR_PART, part.fill)}
-                            style={{ flexGrow: part.value, ...part.style }}
+                            style={{ flexGrow: part.grow, ...part.style }}
                         />
                     ))}
             </div>

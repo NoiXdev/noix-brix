@@ -49,6 +49,7 @@ export function SegmentedBarView() {
                         <Card className="max-w-xl p-4">
                             <SegmentedBar
                                 segments={repairPhases}
+                                locale="en"
                                 label="Labour on job #1042"
                                 total="3 h 30 min"
                                 unit="min"
@@ -66,6 +67,7 @@ export function SegmentedBarView() {
                         <Card className="max-w-xl p-4">
                             <SegmentedBar
                                 segments={repairPhases}
+                                locale="en"
                                 label="Labour on job #1042"
                                 total="3 h 30 min"
                                 unit="min"
@@ -82,6 +84,7 @@ export function SegmentedBarView() {
                         <Card className="max-w-xl p-4">
                             <SegmentedBar
                                 segments={shelfGroups}
+                                locale="en"
                                 label="Shelf value by group"
                                 total="4,812.00"
                                 unit="%"
@@ -111,6 +114,7 @@ export function SegmentedBarView() {
                                             <SegmentedBar
                                                 className="w-36"
                                                 segments={row.phases}
+                                                locale="en"
                                                 label={`Labour on job ${row.job}`}
                                                 unit="min"
                                                 legend={false}
@@ -135,6 +139,7 @@ export function SegmentedBarView() {
                     <Card className="max-w-xl p-4">
                         <SegmentedBar
                             segments={bookedIn}
+                            locale="en"
                             label="Labour on job #1045"
                             total="0 min"
                             unit="min"
@@ -166,6 +171,7 @@ export function SegmentedBarView() {
                         <Card className="p-4">
                             <SegmentedBar
                                 segments={repairPhases}
+                                locale="en"
                                 label="Labour on job #1042"
                                 unit="min"
                                 palette={palette}

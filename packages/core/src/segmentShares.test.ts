@@ -27,6 +27,11 @@ describe('segmentShares', () => {
         expect(segmentShares([])).toEqual([]);
     });
 
+    it('gives a drawn part at least a tenth, taken from the largest', () => {
+        expect(segmentShares([9999, 1])).toEqual([999, 1]);
+        expect(segmentShares([100000, 1, 1])).toEqual([998, 1, 1]);
+    });
+
     it('reads a value that is not a finite number as 0', () => {
         expect(segmentShares([Number.NaN, 1, Number.POSITIVE_INFINITY])).toEqual([0, 1000, 0]);
     });

@@ -5,7 +5,11 @@
  * read as 0. The shares add up to exactly 1 000 by the largest remainder: every share is floored to a
  * tenth, and the tenths still missing go one each to the parts with the largest remainders, a tie to
  * the earlier part. So the shares printed with one decimal add up to 100 %, where rounding each on
- * its own can print 99 or 101. When nothing is left to share (no part above 0), every share is 0.
+ * its own can print 99 or 101. A part above 0 never reads 0: one whose share rounds to nothing gets
+ * a tenth, taken from the largest share (the earlier on a tie), so a part that is drawn is never
+ * "0%" and the largest is never "100%" beside it. Equal parts can still read unequal, a tenth apart
+ * (`[1, 1, 1]` is 33.4, 33.3 and 33.3). When nothing is left to share (no part above 0), every
+ * share is 0.
  */
 export function segmentShares(values: readonly number[]): number[] {
     const weights = values.map((value) => (Number.isFinite(value) && value > 0 ? value : 0));
@@ -23,6 +27,13 @@ export function segmentShares(values: readonly number[]): number[] {
         shares[part.index]! += 1;
         missing -= 1;
     }
+    weights.forEach((weight, index) => {
+        if (weight <= 0 || shares[index]! > 0) return;
+        const largest = shares.reduce((best, share, at) => (share > shares[best]! ? at : best), 0);
+        if (shares[largest]! <= 1) return;
+        shares[largest]! -= 1;
+        shares[index] = 1;
+    });
     return shares;
 }
 
