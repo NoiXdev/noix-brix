@@ -29,7 +29,9 @@ const PREFIX = "[data-brix-control-size='touch'] ";
 /** Selector (without the prefix) to the declarations every rule naming it gives it, merged. */
 const declared = new Map<string, Map<string, string>>();
 for (const [, prelude, body] of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
-    for (const selector of splitTopLevel(prelude!.trim())) {
+    for (const raw of splitTopLevel(prelude!.trim())) {
+        // The formatter breaks a long `:is()` over lines; its inner edges are read without the space.
+        const selector = raw.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')');
         expect(selector.startsWith(PREFIX), selector).toBe(true);
         const key = selector.slice(PREFIX.length);
         const into = declared.get(key) ?? new Map<string, string>();
@@ -107,7 +109,7 @@ const UNDER: Record<string, { declares: Record<string, string>; why: string }> =
         why: "32 x 32, the approved remove button, inside the chip's 48px",
     },
     [`${DATES} > div > button`]: {
-        declares: { 'min-width': '3rem', height: '100%' },
+        declares: { 'min-width': '3rem', height: 'auto', 'align-self': 'stretch' },
         why: "48 x 46: 48px wide and the box's height less its 1px edges",
     },
     // The selector is the trigger AND the clear button beside it; the clear button has no slot,
@@ -147,8 +149,19 @@ const INSIDE = new Set([
     "[data-slot='radio-dot']",
 ]);
 
+const FIELD = "[data-brix-page-shape] [data-slot='form-section'] [data-slot='form-field']";
+
 /** Type, glyphs, edges and the inner inputs: nothing here is a box a press is aimed at. */
 const NOT_A_TARGET = new Set([
+    // The twins that keep the touch type beside a page density (control-size-css.test.ts).
+    `${FIELD} [data-slot='input'][data-slot]`,
+    `${FIELD} [data-slot='select-trigger'][data-slot]`,
+    `${FIELD} [data-slot='search-select'][data-slot] > button`,
+    `${FIELD} ${DATES}[data-slot] > div`,
+    `${FIELD} [data-slot='label'][data-slot]`,
+    `${FIELD} > [role='group'] > [data-slot='input'][data-slot]`,
+    `${FIELD} [data-slot='input'][data-pin-box][data-slot]`,
+    "[data-brix-page-shape] [data-slot='tabs-list'][data-variant] [data-slot='tabs-trigger'][data-slot]",
     "[data-slot='split-button'] > [data-slot='button']:not(:last-child)",
     "input[data-slot='input']",
     "[data-slot='input'] > input",
@@ -200,7 +213,7 @@ describe('touch hit targets', () => {
         for (const selector of [...Object.keys(TARGETS), ...Object.keys(UNDER)]) {
             const box = declared.get(selector)!;
             expect(box.has('width'), `${selector} width`).toBe(false);
-            if (box.get('height') !== '100%')
+            if (box.get('height') !== 'auto')
                 expect(box.has('height'), `${selector} height`).toBe(false);
         }
     });

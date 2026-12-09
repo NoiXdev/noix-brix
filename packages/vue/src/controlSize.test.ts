@@ -159,7 +159,7 @@ describe('the touch size reaches', () => {
         const buttons = box.querySelectorAll(':scope > button');
         expect(buttons).toHaveLength(2);
         for (const button of buttons)
-            expect(declared(button)).toEqual(new Set(['min-width', 'height']));
+            expect(declared(button)).toEqual(new Set(['min-width', 'height', 'align-self']));
     });
 
     it("a time picker's box, whose input takes the box's type", () => {

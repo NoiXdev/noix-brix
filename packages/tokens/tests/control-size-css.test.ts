@@ -24,7 +24,10 @@ const index = normalise(readFileSync(resolve(import.meta.dirname, '../src/index.
 /** Every rule as its selectors (split on top-level commas) and its declarations. */
 const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, prelude, body]) => ({
     prelude: prelude!.trim(),
-    selectors: splitTopLevel(prelude!.trim()),
+    // The formatter breaks a long `:is()` over lines; its inner edges are read without the space.
+    selectors: splitTopLevel(prelude!.trim()).map((s) =>
+        s.replace(/\(\s+/g, '(').replace(/\s+\)/g, ')'),
+    ),
     declarations: body!
         .split(';')
         .map((declaration) => declaration.trim())
@@ -104,5 +107,169 @@ describe('control size CSS', () => {
         expect(coloured).toEqual([
             "[data-brix-control-size='touch'] [data-slot='chip'][data-kind='toggle'][aria-pressed='false'] { border-color: var(--muted-foreground) }",
         ]);
+    });
+});
+
+/**
+ * Touch wins the size (ADR 0027). Under the touch size no control's height, type or hit area is
+ * reduced by a page density; density keeps only what it does to the spacing between things.
+ * Heights need no rule of their own: every touch target is a `min-height`, which outranks any
+ * `height` a density rule sets, whatever the cascade. Type does need one, because both files set
+ * `font-size` on the same parts, so each part below has a touch twin inside a page shape whose
+ * specificity is strictly above every density rule that sets the same property on it. Media
+ * blocks do not count for specificity, and the touch file has none, so the twin holds at every
+ * width, below 768px included, where density's type rule does not apply at all.
+ */
+describe('control size CSS beside a page density', () => {
+    const density = normalise(
+        readFileSync(resolve(import.meta.dirname, '../src/density.css'), 'utf8'),
+    ).replace(/@media[^{]*\{/g, '');
+    const densityRules = [...density.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, p, body]) => ({
+        selectors: splitTopLevel(p!.trim()),
+        properties: body!
+            .split(';')
+            .map((d) => d.split(':')[0]!.trim())
+            .filter((d) => d.length > 0),
+    }));
+
+    /** CSS specificity as [ids, classes/attributes/pseudo-classes, types], for these shapes. */
+    function specificity(selector: string): [number, number, number] {
+        const score: [number, number, number] = [0, 0, 0];
+        for (let i = 0; i < selector.length; i++) {
+            const char = selector[i]!;
+            if (char === '[') {
+                score[1]++;
+                i = selector.indexOf(']', i);
+            } else if (char === '#') {
+                score[0]++;
+                while (i + 1 < selector.length && /[\w-]/.test(selector[i + 1]!)) i++;
+            } else if (char === '.') {
+                score[1]++;
+                while (i + 1 < selector.length && /[\w-]/.test(selector[i + 1]!)) i++;
+            } else if (char === ':') {
+                const name = /^:+([\w-]+)/.exec(selector.slice(i))!;
+                i += name[0].length - 1;
+                if (selector[i + 1] === '(') {
+                    let depth = 0;
+                    let end = i + 1;
+                    for (; end < selector.length; end++) {
+                        if (selector[end] === '(') depth++;
+                        if (selector[end] === ')' && --depth === 0) break;
+                    }
+                    const inner = selector.slice(i + 2, end);
+                    i = end;
+                    if (name[1] === 'where') continue;
+                    if (['is', 'not', 'has'].includes(name[1]!)) {
+                        const best = splitTopLevel(inner)
+                            .map((s) => specificity(s.replace(/^[>+~]\s*/, '')))
+                            .sort((a, b) => b[0] - a[0] || b[1] - a[1] || b[2] - a[2])[0]!;
+                        for (const k of [0, 1, 2] as const) score[k] += best[k];
+                        continue;
+                    }
+                }
+                score[name[0].startsWith('::') ? 2 : 1]++;
+            } else if (/[a-z*]/i.test(char) && (i === 0 || /[\s>+~(]/.test(selector[i - 1]!))) {
+                const word = /^[\w-]+|^\*/.exec(selector.slice(i))![0];
+                if (word !== '*') score[2]++;
+                i += word.length - 1;
+            }
+        }
+        return score;
+    }
+    const above = (a: number[], b: number[]) => a[0]! - b[0]! || a[1]! - b[1]! || a[2]! - b[2]!;
+
+    it('counts specificity the way the cascade does', () => {
+        expect(specificity("[a='x'] [b] > div")).toEqual([0, 2, 1]);
+        expect(specificity(':is([a], [b] [c]) > input:not(.x)')).toEqual([0, 3, 1]);
+        expect(specificity('[a]:has(> :is([b], [c]))')).toEqual([0, 2, 0]);
+    });
+
+    const SHAPE = "[data-brix-control-size='touch'] [data-brix-page-shape]";
+    const FIELD = `${SHAPE} [data-slot='form-section'] [data-slot='form-field']`;
+    const DATES =
+        ":is([data-slot='date-picker'], [data-slot='date-time-picker'], [data-slot='date-range-picker'])";
+    /** The part, the density selectors that set its type (by their end), and its touch twin. */
+    const CASES: { part: string; density: RegExp; twin: string; property: string }[] = [
+        {
+            part: 'a field',
+            density: /\[data-slot='form-field'\] \[data-slot='input'\]$/,
+            twin: `${FIELD} [data-slot='input'][data-slot]`,
+            property: 'font-size',
+        },
+        {
+            part: "a select's trigger",
+            density: /\[data-slot='form-field'\] \[data-slot='select-trigger'\]$/,
+            twin: `${FIELD} [data-slot='select-trigger'][data-slot]`,
+            property: 'font-size',
+        },
+        {
+            part: "a search select's trigger",
+            density: /\[data-slot='search-select'\] > button$/,
+            twin: `${FIELD} [data-slot='search-select'][data-slot] > button`,
+            property: 'font-size',
+        },
+        {
+            part: "a date field's box",
+            density: /\[data-slot='date-range-picker'\] ?\) > div$/,
+            twin: `${FIELD} ${DATES}[data-slot] > div`,
+            property: 'font-size',
+        },
+        {
+            part: "a field's label",
+            density: /\[data-slot='form-field'\] \[data-slot='label'\]$/,
+            twin: `${FIELD} [data-slot='label'][data-slot]`,
+            property: 'font-size',
+        },
+        {
+            part: "a PinField's interactive box (density's field rule reaches it)",
+            density: /\[data-slot='form-field'\] \[data-slot='input'\]$/,
+            twin: `${FIELD} > [role='group'] > [data-slot='input'][data-slot]`,
+            property: 'font-size',
+        },
+        {
+            part: "a PinField's readout box",
+            density: /\[data-slot='form-field'\] \[data-slot='input'\]$/,
+            twin: `${FIELD} [data-slot='input'][data-pin-box][data-slot]`,
+            property: 'font-size',
+        },
+        {
+            part: 'a tab, in both looks (dense sets its type)',
+            density:
+                /\[data-slot='tabs-list'\]\[data-variant='(underline|pill)'\] \[data-slot='tabs-trigger'\]$/,
+            twin: `${SHAPE} [data-slot='tabs-list'][data-variant] [data-slot='tabs-trigger'][data-slot]`,
+            property: 'font-size',
+        },
+    ];
+
+    for (const { part, density: tail, twin, property } of CASES) {
+        it(`keeps the touch ${property} of ${part} at compact and dense`, () => {
+            const rivals = densityRules.flatMap((rule) =>
+                rule.properties.includes(property)
+                    ? rule.selectors.filter((s) => tail.test(s))
+                    : [],
+            );
+            const twinRule = rules.find((rule) => rule.selectors.includes(twin));
+            expect(twinRule, twin).toBeDefined();
+            expect(twinRule!.declarations.map((d) => d.property)).toContain(property);
+            for (const rival of rivals.length > 0 ? rivals : ['(none)']) {
+                if (rival === '(none)') continue;
+                expect(above(specificity(twin), specificity(rival)), rival).toBeGreaterThan(0);
+            }
+            // Both settings set the type on these parts, or the case is no longer the case.
+            if (!part.startsWith('a tab')) {
+                expect(rivals.some((s) => s.startsWith("[data-brix-page-density='compact']"))).toBe(
+                    true,
+                );
+            }
+            expect(rivals.some((s) => s.startsWith("[data-brix-page-density='dense']"))).toBe(true);
+        });
+    }
+
+    it('lets no density height shrink a target, because every target is a minimum', () => {
+        // A `height` under a `min-height` loses in layout whatever the cascade, so density can
+        // shrink a touch target only through a `min-height` of its own, which it never sets.
+        // That every touch target is a minimum is control-size-targets.test.ts's to hold.
+        expect(densityRules.some((rule) => rule.properties.includes('height'))).toBe(true);
+        expect(densityRules.filter((rule) => rule.properties.includes('min-height'))).toEqual([]);
     });
 });

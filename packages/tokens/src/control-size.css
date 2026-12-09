@@ -17,9 +17,9 @@
    Unlayered on purpose, as `density.css` is: every part carries Tailwind utilities
    (`h-8`, `text-sm`, `px-2.5` …), the utilities layer outranks every layer a rule
    here could sit in, and only an unlayered rule beats them, without `!important`.
-   No `!important` is used. Density's form rules carry more attribute selectors, so
-   inside a `[data-brix-page-shape]` form section a page density set beside this
-   one wins: that is the user's explicit choice of a denser page.
+   No `!important` is used. Every target's size is a minimum, so a larger control
+   stays larger. Beside a page density, touch wins the size: density keeps only the
+   spacing between things (the last block below, and ADR 0027).
 
    Every rule addresses a part by its `data-slot`, or by one structural step from a
    slot where `density.css` takes the same step (`> button`, `> div`). A part with
@@ -67,7 +67,8 @@
     border-radius: 0.75rem;
 }
 /* The three date fields draw their box as the slot's one `<div>` child, with the input and two
-   icon buttons inside; the buttons fill the box's height and take a 48px width. */
+   icon buttons inside; the buttons take a 48px width and stretch to the box's height, so they
+   follow the box's used height rather than a percentage of a `height` a density rule set. */
 [data-brix-control-size='touch']
     :is([data-slot='date-picker'], [data-slot='date-time-picker'], [data-slot='date-range-picker'])
     > div {
@@ -87,7 +88,8 @@
     > div
     > button {
     min-width: 3rem;
-    height: 100%;
+    height: auto;
+    align-self: stretch;
 }
 /* A PinField box: 64 x 48 with the digit at 28px. Both modes' boxes carry the input slot; the
    interactive boxes are the `<input>`s of the field's group, the others carry `data-pin-box`. */
@@ -251,5 +253,70 @@
 [data-brix-control-size='touch'] [data-slot='tabs-trigger'] {
     min-height: 3rem;
     padding-inline: 1rem;
+    font-size: 1rem;
+}
+
+/* ---- Beside a page density: touch wins the size ------------------------------
+   Under the touch size no control's height, type or hit area is reduced by either density
+   axis; density keeps what it does to the spacing between things (section padding, gaps, the
+   dense label column, a table cell's padding where the row still reaches 48px). Heights need
+   nothing here: every target above is a `min-height`, which outranks a density `height` in
+   layout whatever the cascade. Type does: inside a page shape density sets `font-size` on the
+   same parts with more attribute selectors than the rules above, so each part has a twin here.
+   The repeated `[data-slot]` on each twin lifts it exactly one step above density's matching
+   rule; it matches nothing the rule without it would not. The PinField twins carry one step
+   more than the field's twin, so a box keeps its 28px digit. No media block: the twins hold at
+   every width, where density's type rule applies only from 768px. Pinned by
+   `tests/control-size-css.test.ts` against density.css's own selectors. */
+[data-brix-control-size='touch']
+    [data-brix-page-shape]
+    [data-slot='form-section']
+    [data-slot='form-field']
+    [data-slot='input'][data-slot],
+[data-brix-control-size='touch']
+    [data-brix-page-shape]
+    [data-slot='form-section']
+    [data-slot='form-field']
+    [data-slot='select-trigger'][data-slot],
+[data-brix-control-size='touch']
+    [data-brix-page-shape]
+    [data-slot='form-section']
+    [data-slot='form-field']
+    [data-slot='search-select'][data-slot]
+    > button,
+[data-brix-control-size='touch']
+    [data-brix-page-shape]
+    [data-slot='form-section']
+    [data-slot='form-field']
+    :is(
+        [data-slot='date-picker'],
+        [data-slot='date-time-picker'],
+        [data-slot='date-range-picker']
+    )[data-slot]
+    > div,
+[data-brix-control-size='touch']
+    [data-brix-page-shape]
+    [data-slot='form-section']
+    [data-slot='form-field']
+    [data-slot='label'][data-slot] {
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch']
+    [data-brix-page-shape]
+    [data-slot='form-section']
+    [data-slot='form-field']
+    > [role='group']
+    > [data-slot='input'][data-slot],
+[data-brix-control-size='touch']
+    [data-brix-page-shape]
+    [data-slot='form-section']
+    [data-slot='form-field']
+    [data-slot='input'][data-pin-box][data-slot] {
+    font-size: 1.75rem;
+}
+[data-brix-control-size='touch']
+    [data-brix-page-shape]
+    [data-slot='tabs-list'][data-variant]
+    [data-slot='tabs-trigger'][data-slot] {
     font-size: 1rem;
 }

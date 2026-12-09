@@ -35,7 +35,11 @@ A third appearance axis, `data-brix-control-size`, with two values: `normal` and
   is not a size), `initControlSize` and the boot script leave the attribute as they find it. A
   kiosk is likely to write `data-brix-control-size="touch"` into its own markup, and an
   `initAppearance` that deleted it on every load would undo the one setting the device needs.
-  A stored `normal` still deletes it.
+  A stored `normal` still deletes it, and that is kept on purpose: a stored `normal` is a
+  choice someone made on that device (`applyControlSize('normal')`, or the playgrounds'
+  `?touch=off`), and honouring it is what "the user chose normal" means. The cost is that one such
+  choice removes a kiosk's hand-written attribute on every later load of that browser profile,
+  until the key is cleared; core's README says so beside the function.
 - **The rules live in `packages/tokens/src/control-size.css`**, imported by the tokens entry as
   `density.css` is, and select parts by their `data-slot` (and, where density does the same, a
   structural step from a slot: `> button`, `> div`). The families' own class strings are not
@@ -59,11 +63,25 @@ reached parts and asserts the selectors land on the control and on nothing besid
 renamed or a wrapper added fails there rather than silently dropping the size.
 
 Two cascade facts follow from being unlayered. A consumer's own utility on a reached part (say
-`h-10` on a `Button`) does not win under the touch size, as it does not win under a density; only
-the consumer's own unlayered rule or an inline style does. And where a page also sets a page
-density, density's form rules carry more attribute selectors, so they are more specific and the
-denser size wins inside a `[data-brix-page-shape]` form section. A user's explicit choice of a
-denser page outranks the device's default there; outside such a section the touch size holds.
+`h-10` on a `Button`) does not win under the touch size, as it does not win under a density; the
+consumer's own unlayered rule, an inline style and an important utility (`h-14!`) do. Every
+target's size is a minimum (`min-height`, and `min-width` where it is square), never a fixed size,
+so a larger control stays larger in any case: `Button size="xl"` keeps its 52px, a consumer's
+`h-14` gives 56px, and nothing goes under 48.
+
+And where a page also sets a density, **touch wins the size**. Under the touch size no control's
+height, type or hit area is reduced by either density axis; density keeps only what it does to the
+spacing between things: a form section's padding and gaps, the dense label column, a table cell's
+padding where the row still reaches 48px. Heights follow from the minimums: a density `height`
+under a touch `min-height` loses in layout whatever the cascade. Type needs rules of its own,
+because inside a `[data-brix-page-shape]` form section density sets `font-size` on the same parts
+with more attribute selectors; each of those parts has a twin in `control-size.css`, one
+specificity step above density's matching rule, with no media block, so it holds below 768px as
+well. `tokens/tests/control-size-css.test.ts` measures each twin against density.css's own
+selectors at compact and dense. The device's need outranks the user's density there: a 26px field
+at a kiosk is not a denser form, it is a control nobody can hit. That is a ruling the owner can
+reverse; reversing it means restating, at density's specificity, every property the touch file
+sets on those parts.
 
 ## If this turns out wrong
 
