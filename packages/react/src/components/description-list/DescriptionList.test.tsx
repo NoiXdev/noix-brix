@@ -335,6 +335,35 @@ describe('DescriptionList', () => {
         expect(list().textContent).not.toContain('Mill Lane');
     });
 
+    it('prints 0 and NaN, copies 0, and draws a cyclic object as empty without throwing', async () => {
+        const writeText = vi.fn(() => Promise.resolve());
+        vi.stubGlobal('navigator', { clipboard: { writeText }, platform: 'Win32' });
+        const cyclic: Record<string, unknown> = {};
+        cyclic.self = cyclic;
+        renderList({
+            items: [
+                { label: 'Spokes missing', value: 0, copy: true },
+                { label: 'Pressure', value: Number.NaN },
+                { label: 'Owner', value: cyclic },
+            ] as unknown as DescriptionItem[],
+        });
+        const item = (label: string) =>
+            [...document.querySelectorAll('[data-slot="description-item"]')].find(
+                (el) => el.querySelector('dt')?.textContent === label,
+            )!;
+        const valueOf = (label: string) =>
+            item(label).querySelector('[data-slot="description-value"]');
+        expect(valueOf('Spokes missing')?.textContent).toBe('0');
+        expect(valueOf('Pressure')?.textContent).toBe('NaN');
+        expect(item('Owner').querySelector('[data-slot="description-empty"]')).not.toBeNull();
+        expect(list().textContent).not.toMatch(/object|self/);
+        const copy = item('Spokes missing').querySelector<HTMLElement>('[data-slot="copy-button"]');
+        expect(copy).not.toBeNull();
+        copy!.click();
+        await settle();
+        expect(writeText).toHaveBeenLastCalledWith('0');
+    });
+
     it('copies a printed number, and says only that a failed copy did not work', async () => {
         const writeText = vi.fn(() => Promise.resolve());
         vi.stubGlobal('navigator', { clipboard: { writeText }, platform: 'Win32' });
