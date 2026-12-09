@@ -2378,8 +2378,6 @@ Listed only so this file is not read as the whole picture.
   5.79 8.21, every one over 4.5 (taken by adding the entry for one run and removing it again, so the
   pair count stays as it is). Its other inks on the page (`--muted-foreground`, `--foreground`,
   `--destructive`) are entries already.
-- **The skeleton is a restatement.** Until the `Skeleton` family is on the branch the three blocks
-  are plain spans with its shape; they are not the family and do not follow a change to it.
 - **The Vue link and button forms are read from the markup in a real router and a real browser
   only through the playground, not seen.** The suites mount a stand-in `RouterLink`; the registered
   one starts the navigation before a consumer's `click` handler (see `handlerOrder.test.ts`), and

@@ -214,7 +214,15 @@ describe('StatTile', () => {
         const status = root.querySelector('[role="status"]')!;
         expect(busy.contains(status)).toBe(false);
         expect(status.parentElement).toBe(root);
-        expect(busy.querySelectorAll(slot('skeleton'))).toHaveLength(3);
+        // The three blocks are the skeleton family's, cut to the tile's shape (the mockup's 10px bars
+        // and the value's 26px block), and say nothing.
+        const blocks = [...busy.querySelectorAll('[data-slot="skeleton"]')];
+        expect(blocks.map((block) => block.getAttribute('class'))).toEqual([
+            'block bg-muted motion-safe:animate-pulse h-2.5 rounded-[5px] w-[55%]',
+            'block bg-muted motion-safe:animate-pulse rounded-[5px] mt-1.5 h-[26px] w-[35%]',
+            'block bg-muted motion-safe:animate-pulse h-2.5 rounded-[5px] mt-1.5 w-[70%]',
+        ]);
+        expect(blocks.every((block) => block.getAttribute('aria-hidden') === 'true')).toBe(true);
         // Born empty: the mount's own patch leaves the line without its text.
         expect(status.textContent).toBe('');
         await nextTick();

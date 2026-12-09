@@ -2334,10 +2334,11 @@ error ink (`--destructive` on a card, from the stepper) and the skeleton's `--mu
   asks for a no-data case; the mockup shows only the dash.
 - **The neutral state tone stands for "unknown" or stale.** The mockup shows warning and danger
   states only.
-- **The skeleton is restated as three plain blocks** with the shape stream A's `Skeleton` ships
-  (`h-2.5 rounded-[5px] bg-muted motion-safe:animate-pulse`, widths 55%, 35% at 26px and 70%),
-  because that family is not on this branch. The three spans are to be swapped for it at the merge:
-  an item for the controller.
+- **The skeleton is three `Skeleton` blocks, not lines.** The loading tile draws the skeleton
+  family's `shape="block"` cut to the mockup's 10px bars (`h-2.5 rounded-[5px]`, widths 55% and 70%)
+  and the value's block at 26px (35%). The `line` shape is not used because it wraps its bar in a
+  line box (`h-[1lh]`), which would make the loading tile taller than the mockup draws it. The
+  tile keeps its own status line and busy block, so `SkeletonGroup` is not used either.
 - **The retry needs a listener.** The "Try again" button is drawn only on a static tile that has a
   `retry` listener (`onRetry` in React), so there is never a button that does nothing. An
   interactive tile in error draws no second control, as the mockup's decision 6 says.

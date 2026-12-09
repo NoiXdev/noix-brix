@@ -8,6 +8,7 @@ import { useListened } from '../../lib/listened';
 import { useLinkDoor } from '../../lib/routerLink';
 import { useUiLabels } from '../../labels';
 import { Badge } from '../badge';
+import { Skeleton } from '../empty-state';
 import { ArrowDownRightIcon, ArrowUpRightIcon, CircleAlertIcon, MinusIcon } from '../icon';
 import type { StatTileState, StatTileTrend } from './types';
 
@@ -206,9 +207,9 @@ const PAIR = 'grid gap-1';
 const TREND = 'inline-flex';
 const STATE = 'inline-flex shrink-0';
 const TREND_ICON = 'size-[11px]';
-// The shape stream A's `Skeleton` ships, restated until that family is on this branch: swap these
-// three spans for it then.
-const SKELETON = 'block h-2.5 rounded-[5px] bg-muted motion-safe:animate-pulse';
+// The three loading blocks are `Skeleton` blocks cut to the tile's own shape: a 10px bar with a
+// 5px radius (the line's bar, without the line box around it), and the value's block at 26px.
+const SKELETON = 'h-2.5 rounded-[5px]';
 const ERROR = 'flex items-center gap-1.5 text-xs text-destructive';
 const RETRY =
     'justify-self-start rounded-[3px] text-xs font-semibold text-primary-on-wash underline underline-offset-[3px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
@@ -233,21 +234,9 @@ const TREND_ICONS = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: Minu
         <template v-if="props.loading">
             <span role="status" class="sr-only">{{ announced }}</span>
             <span aria-busy="true" :class="PAIR">
-                <span
-                    data-slot="stat-tile-skeleton"
-                    aria-hidden="true"
-                    :class="cn(SKELETON, 'w-[55%]')"
-                />
-                <span
-                    data-slot="stat-tile-skeleton"
-                    aria-hidden="true"
-                    :class="cn(SKELETON, 'mt-1.5 h-[26px] w-[35%]')"
-                />
-                <span
-                    data-slot="stat-tile-skeleton"
-                    aria-hidden="true"
-                    :class="cn(SKELETON, 'mt-1.5 w-[70%]')"
-                />
+                <Skeleton shape="block" :class="cn(SKELETON, 'w-[55%]')" />
+                <Skeleton shape="block" :class="cn(SKELETON, 'mt-1.5 h-[26px] w-[35%]')" />
+                <Skeleton shape="block" :class="cn(SKELETON, 'mt-1.5 w-[70%]')" />
             </span>
         </template>
         <template v-else>
