@@ -134,8 +134,8 @@ export function FrameSidebar({
     const [barHeight, setBarHeight] = useState<number>();
 
     // The consumer's handle on the region is composed with the frame's own on the element, so it
-    // follows the region as it appears and goes, is set when a child's layout effect runs, and a
-    // callback ref is called once per element rather than again on every render.
+    // follows the region as it appears and goes, and a stable callback ref is called once per
+    // element rather than again on every render.
     const regionRef = useComposedRef(content as Ref<HTMLElement>, contentRef as Ref<HTMLElement>);
 
     // Only a change of the key resets the region, not the first render or a render with the

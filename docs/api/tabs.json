@@ -150,7 +150,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The tab the bar starts on while it keeps its own value. Defaults to the first item.",
+            "description": "The tab the bar starts on while it keeps its own value. Defaults to the first item; a bar of links without it marks no link current.",
             "kind": "prop",
             "source": "brix"
           },

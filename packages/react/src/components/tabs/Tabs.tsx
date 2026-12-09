@@ -16,7 +16,10 @@ export type TabsProps = Omit<
     items: TabItem[];
     /** The active tab. Give it and the caller owns it; leave it out and the bar keeps its own. */
     value?: string;
-    /** The tab the bar starts on while it keeps its own value. Defaults to the first item. */
+    /**
+     * The tab the bar starts on while it keeps its own value. Defaults to the first item; a bar
+     * of links without it marks no link current.
+     */
     defaultValue?: string;
     /** Called with the `value` of the tab a person chose, and how the change came. */
     onValueChange?: (value: string, change: TabsChange) => void;
