@@ -307,6 +307,81 @@ describe('ChangeDiff', () => {
         expect(toggle()).not.toBeNull();
     });
 
+    it('prints every kind of value, and draws anything that is not text as empty', () => {
+        mountDiff({
+            changes: [
+                { field: 'Spokes', before: 32, after: 36 },
+                { field: 'Serial', before: 10n, after: 11n },
+                { field: 'Paid', before: false, after: true },
+                { field: 'Address', before: { street: 'Mill Lane 4' }, after: 'Mill Lane 6' },
+                { field: 'Booked', before: new Date(0), after: new Date(1) },
+                { field: 'Hook', before: () => 'a', after: Symbol('b') },
+                { field: 'Same', before: 5, after: '5' },
+                { field: 'Parts', list: { kept: [42, { part: 'bell' }], added: ['Bell'] } },
+            ] as unknown as ChangeEntry[],
+        });
+        expect(rows().map((el) => el.querySelector('dt')!.textContent)).toEqual([
+            'Spokes',
+            'Serial',
+            'Paid',
+            'Address',
+            'Parts',
+        ]);
+        expect(text(row('Spokes').querySelector('del')!)).toBe('32');
+        expect(text(row('Spokes').querySelector('ins')!)).toBe('36');
+        expect(text(row('Serial').querySelector('ins')!)).toBe('11');
+        expect(text(row('Paid').querySelector('del')!)).toBe('false');
+        expect(text(row('Paid').querySelector('ins')!)).toBe('true');
+        expect(row('Address').querySelector('del')).toBeNull();
+        expect(row('Address').querySelector('[data-slot="change-diff-empty"]')).not.toBeNull();
+        expect(text(row('Parts'))).toContain('42');
+        expect(root()!.textContent).not.toMatch(/Mill Lane 4|object|bell/);
+    });
+
+    it('draws the rest line alone at a limit of zero', () => {
+        mountDiff({ limit: 0 });
+        expect(root()).not.toBeNull();
+        expect(rows()).toHaveLength(0);
+        expect(document.querySelector('[data-slot="change-diff-list"]')).toBeNull();
+        expect(document.querySelector('[data-slot="change-diff-rest"]')!.textContent).toBe(
+            'and 5 more',
+        );
+    });
+
+    it('describes each Show more by its field', async () => {
+        heights.scroll = 120;
+        heights.client = 40;
+        mountDiff({ changes: [{ field: 'Work done', before: 'a', after: 'b' }] });
+        await flushPromises();
+        const id = toggle()!.getAttribute('aria-describedby')!;
+        expect(document.getElementById(id)!.textContent).toBe('Work done');
+        expect(document.getElementById(id)!.tagName).toBe('DT');
+    });
+
+    it('puts the cut back when the text changes or the row leaves and returns', async () => {
+        heights.scroll = 120;
+        heights.client = 40;
+        const wrapper = mountDiff({ changes: [{ field: 'Work done', before: 'a', after: 'b' }] });
+        await flushPromises();
+        toggle()!.click();
+        await flushPromises();
+        expect(toggle()!.getAttribute('aria-expanded')).toBe('true');
+        await wrapper.setProps({ changes: [{ field: 'Work done', before: 'a', after: 'c' }] });
+        await flushPromises();
+        expect(toggle()!.getAttribute('aria-expanded')).toBe('false');
+        const values = () =>
+            row('Work done').querySelector<HTMLElement>('[data-slot="change-diff-values"]')!;
+        expect(values().className).toContain('line-clamp-2');
+        toggle()!.click();
+        await flushPromises();
+        await wrapper.setProps({ changes: [{ field: 'Status', before: 'x', after: 'y' }] });
+        await flushPromises();
+        await wrapper.setProps({ changes: [{ field: 'Work done', before: 'a', after: 'c' }] });
+        await flushPromises();
+        expect(toggle()!.getAttribute('aria-expanded')).toBe('false');
+        expect(values().className).toContain('line-clamp-2');
+    });
+
     it('counts the rest after the limit', () => {
         mountDiff({ limit: 3 });
         expect(rows()).toHaveLength(3);

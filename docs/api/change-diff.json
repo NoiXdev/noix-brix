@@ -25,7 +25,7 @@
             "type": "ChangeEntry[]",
             "required": true,
             "default": null,
-            "description": "The changed fields, in order.",
+            "description": "The changed fields, in order. A side is drawn as text when it is a string, a number, a bigint or a boolean; `null`, `undefined`, `''` and any other kind are drawn as empty and never throw.",
             "kind": "prop",
             "source": "brix"
           },
@@ -43,7 +43,7 @@
             "type": "number",
             "required": false,
             "default": "undefined",
-            "description": "How many drawn entries to show; the rest becomes \"and N more\". All when unset.",
+            "description": "How many drawn entries to show; the rest becomes \"and N more\", alone at 0. All when unset.",
             "kind": "prop",
             "source": "brix"
           }
@@ -85,7 +85,7 @@
             "type": "ChangeEntry[]",
             "required": true,
             "default": null,
-            "description": "The changed fields, in order.",
+            "description": "The changed fields, in order. A side is drawn as text when it is a string, a number, a bigint or a boolean; `null`, `undefined`, `''` and any other kind are drawn as empty and never throw.",
             "kind": "prop",
             "source": "brix"
           },
@@ -103,7 +103,7 @@
             "type": "number",
             "required": false,
             "default": null,
-            "description": "How many drawn entries to show; the rest becomes \"and N more\". All when unset.",
+            "description": "How many drawn entries to show; the rest becomes \"and N more\", alone at 0. All when unset.",
             "kind": "prop",
             "source": "brix"
           },

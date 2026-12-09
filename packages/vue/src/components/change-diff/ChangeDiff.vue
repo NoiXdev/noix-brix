@@ -7,6 +7,7 @@ import {
     onMounted,
     onUpdated,
     reactive,
+    useId,
     useSlots,
 } from 'vue';
 import type { FunctionalComponent, HTMLAttributes, VNode } from 'vue';
@@ -35,7 +36,7 @@ import {
     CHANGE_SR_ONLY,
     CHANGE_TOGGLE,
 } from './changeClasses';
-import { entryKey, isEmptyValue, isUnchanged } from './changeEntry';
+import { entryKey, entryText, isUnchanged, listTexts, valueText } from './changeEntry';
 import type { ChangeEntry, ChangeList } from './changeEntry';
 
 /**
@@ -45,23 +46,29 @@ import type { ChangeEntry, ChangeList } from './changeEntry';
  * It is a real description list: the field is the `dt`, the change is the `dd`, the old value a
  * `del` and the new one an `ins`. Nothing is told by colour alone: the old value is struck
  * through, an arrow separates the two, and hidden words from the label contract make it a
- * sentence for a screen reader ("Status: from Waiting for part to Ready"). A side with no value
- * (`null`, `undefined` or an empty string) is the word "empty" in italics, not a dash.
+ * sentence for a screen reader ("Status: from Waiting for part to Ready"). A string is drawn as it
+ * is and a number, bigint or boolean through `String()`. A side with no value (`null`,
+ * `undefined` or an empty string) is the word "empty" in italics, not a dash, and so is a side of
+ * any other kind (an object, a `Date`, a function, a symbol): it is never drawn and never throws.
+ * Two sides are compared as they are drawn, so `5` and `'5'` are no change.
  *
  * An entry that did not change is not drawn: both sides empty, two equal strings, or a `list`
  * with nothing removed and nothing added. An entry with a `before` or `after` slot value is always
  * drawn. When nothing is left to draw the component renders no element at all. `limit` counts the
- * entries that are drawn, and the rest is a line, "and 2 more".
+ * entries that are drawn, and the rest is a line, "and 2 more"; at a limit of 0 the line is all
+ * that is drawn. The slots are called for every entry, those beyond `limit` included, because an
+ * entry with a slot value is always drawn and so counts toward it.
  *
  * A `list` is for a list-valued field and wins over `before` and `after`: kept items are plain,
  * removed ones are struck through with a minus and added ones are bold with a plus, each with a
- * hidden "removed" or "added" before it, separated by dots. It has no arrow, and the slots do not
- * apply to it.
+ * hidden "removed" or "added" before it, separated by dots. An item is drawn as a side is, and an
+ * item that would be empty is left out. It has no arrow, and the slots do not apply to it.
  *
  * `layout="rows"` is the default: the field on the left (stacked above under 22rem of the
  * component's own width), the values on the right. A value that is cut to two lines, measured
  * after mount and whenever the value's size changes, gets a "Show more" button of its own that lifts
- * the cut; one that fits has none. `layout="inline"` is for a table cell: the field and its values
+ * the cut, described by its field; one that fits has none. A row whose text changes, or that
+ * leaves and comes back, is cut again. `layout="inline"` is for a table cell: the field and its values
  * on one line, never cut.
  *
  * `class` and any other attribute land on the root. The family listens for nothing on the root;
@@ -73,11 +80,14 @@ import type { ChangeEntry, ChangeList } from './changeEntry';
  */
 const props = withDefaults(
     defineProps<{
-        /** The changed fields, in order. */
+        /**
+         * The changed fields, in order. A side is drawn as text when it is a string, a number, a bigint
+         * or a boolean; `null`, `undefined`, `''` and any other kind are drawn as empty and never throw.
+         */
         changes: ChangeEntry[];
         /** `rows` puts each field left of its values; `inline` runs them on one line. */
         layout?: 'rows' | 'inline';
-        /** How many drawn entries to show; the rest becomes "and N more". All when unset. */
+        /** How many drawn entries to show; the rest becomes "and N more", alone at 0. All when unset. */
         limit?: number;
         /** Merged over the root's own classes, through `tailwind-merge`. */
         class?: HTMLAttributes['class'];
@@ -95,6 +105,11 @@ interface DrawnRow {
     list: ChangeList | null;
     before: VNode[] | null;
     after: VNode[] | null;
+    /** The text each side is drawn as, `null` when it is drawn as empty. */
+    beforeText: string | null;
+    afterText: string | null;
+    /** The row's drawn text, to tell that it changed under the same key. */
+    text: string;
     /** Only a string row of the rows form is cut to two lines. */
     clampable: boolean;
 }
@@ -120,6 +135,9 @@ function build(): { rows: DrawnRow[]; rest: number } {
                 list: entry.list,
                 before: null,
                 after: null,
+                beforeText: null,
+                afterText: null,
+                text: '',
                 clampable: false,
             });
             return;
@@ -127,7 +145,17 @@ function build(): { rows: DrawnRow[]; rest: number } {
         const before = custom('before', entry, index);
         const after = custom('after', entry, index);
         if (!before && !after && isUnchanged(entry)) return;
-        drawn.push({ key, entry, list: null, before, after, clampable: !inline.value });
+        drawn.push({
+            key,
+            entry,
+            list: null,
+            before,
+            after,
+            beforeText: valueText(entry.before),
+            afterText: valueText(entry.after),
+            text: entryText(entry),
+            clampable: !inline.value,
+        });
     });
     const limit =
         props.limit === undefined || !Number.isFinite(props.limit)
@@ -155,9 +183,9 @@ const restText = (count: number): string => formatLabel(labels.value.changeRest,
 /** The items of a list change in the order they are drawn, each with how it is drawn. */
 function listItems(list: ChangeList): { text: string; kind: 'kept' | 'removed' | 'added' }[] {
     return [
-        ...(list.kept ?? []).map((text) => ({ text, kind: 'kept' as const })),
-        ...(list.removed ?? []).map((text) => ({ text, kind: 'removed' as const })),
-        ...(list.added ?? []).map((text) => ({ text, kind: 'added' as const })),
+        ...listTexts(list.kept).map((text) => ({ text, kind: 'kept' as const })),
+        ...listTexts(list.removed).map((text) => ({ text, kind: 'removed' as const })),
+        ...listTexts(list.added).map((text) => ({ text, kind: 'added' as const })),
     ];
 }
 
@@ -168,6 +196,9 @@ function listItems(list: ChangeList): { text: string; kind: 'kept' | 'removed' |
 const cut = reactive(new Set<string>());
 const expanded = reactive(new Set<string>());
 const elements = new Map<string, HTMLElement>();
+/** The text each tracked row was drawn with, so a row whose text changed is cut again. */
+const texts = new Map<string, string>();
+const uid = useId();
 const watched = new Set<Element>();
 let observer: ResizeObserver | undefined;
 
@@ -179,14 +210,24 @@ function measure(key: string, el: HTMLElement): void {
 function measureAll(): void {
     elements.forEach((el, key) => measure(key, el));
 }
-function track(key: string, el: unknown, clampable: boolean): void {
+function track(key: string, el: unknown, clampable: boolean, text: string): void {
     if (!clampable || !(el instanceof HTMLElement)) {
-        // Not unobserved here: a render calls the old ref with null and the new one with the same
-        // element straight after. `release` runs once the render is done.
+        // The row left, or is not cut (Vue calls a function ref with null only when its element
+        // unmounts): it forgets its cut and its lifted state, so a row that comes back is cut
+        // again. It is not unobserved here: `release` runs once the render is done and stops
+        // watching every element no key holds any more.
         elements.delete(key);
+        texts.delete(key);
         cut.delete(key);
+        expanded.delete(key);
         return;
     }
+    if (texts.has(key) && texts.get(key) !== text) {
+        // New text under the same key: measured afresh, with the cut put back.
+        cut.delete(key);
+        expanded.delete(key);
+    }
+    texts.set(key, text);
     elements.set(key, el);
     if (typeof ResizeObserver !== 'undefined' && !watched.has(el)) {
         observer ??= new ResizeObserver(measureAll);
@@ -217,21 +258,31 @@ onBeforeUnmount(() => observer?.disconnect());
 
 <template>
     <div
-        v-if="view().rows.length"
+        v-if="view().rows.length || view().rest"
         data-slot="change-diff"
         :class="cn(inline ? CHANGE_ROOT_INLINE : CHANGE_ROOT_ROWS, props.class)"
     >
-        <dl data-slot="change-diff-list" :class="inline ? CHANGE_LIST_INLINE : CHANGE_LIST_ROWS">
+        <dl
+            v-if="view().rows.length"
+            data-slot="change-diff-list"
+            :class="inline ? CHANGE_LIST_INLINE : CHANGE_LIST_ROWS"
+        >
             <div
-                v-for="row in view().rows"
+                v-for="(row, place) in view().rows"
                 :key="row.key"
                 data-slot="change-diff-row"
                 :class="inline ? CHANGE_ROW_INLINE : CHANGE_ROW_ROWS"
             >
-                <dt data-slot="change-diff-field" :class="CHANGE_FIELD">{{ row.entry.field }}</dt>
+                <dt
+                    :id="`${uid}-field-${place}`"
+                    data-slot="change-diff-field"
+                    :class="CHANGE_FIELD"
+                >
+                    {{ row.entry.field }}
+                </dt>
                 <dd data-slot="change-diff-change" :class="CHANGE_CHANGE">
                     <span
-                        :ref="(el) => track(row.key, el, row.clampable)"
+                        :ref="(el) => track(row.key, el, row.clampable, row.text)"
                         data-slot="change-diff-values"
                         :class="row.clampable && !expanded.has(row.key) ? CHANGE_CLAMP : undefined"
                     >
@@ -265,11 +316,11 @@ onBeforeUnmount(() => observer?.disconnect());
                         <template v-else>
                             <span :class="CHANGE_SR_ONLY">{{ fromWord() }}</span>
                             <del
-                                v-if="row.before || !isEmptyValue(row.entry.before)"
+                                v-if="row.before || row.beforeText !== null"
                                 data-slot="change-diff-before"
                                 :class="CHANGE_BEFORE"
                                 ><Nodes v-if="row.before" :nodes="row.before" /><template v-else>{{
-                                    row.entry.before
+                                    row.beforeText
                                 }}</template></del
                             >
                             <span v-else data-slot="change-diff-empty" :class="CHANGE_EMPTY">{{
@@ -278,11 +329,11 @@ onBeforeUnmount(() => observer?.disconnect());
                             <ArrowRightIcon data-slot="change-diff-arrow" :class="CHANGE_ARROW" />
                             <span :class="CHANGE_SR_ONLY">{{ toWord() }}</span>
                             <ins
-                                v-if="row.after || !isEmptyValue(row.entry.after)"
+                                v-if="row.after || row.afterText !== null"
                                 data-slot="change-diff-after"
                                 :class="CHANGE_AFTER"
                                 ><Nodes v-if="row.after" :nodes="row.after" /><template v-else>{{
-                                    row.entry.after
+                                    row.afterText
                                 }}</template></ins
                             >
                             <span v-else data-slot="change-diff-empty" :class="CHANGE_EMPTY">{{
@@ -296,6 +347,7 @@ onBeforeUnmount(() => observer?.disconnect());
                         data-slot="change-diff-toggle"
                         :class="CHANGE_TOGGLE"
                         :aria-expanded="expanded.has(row.key)"
+                        :aria-describedby="`${uid}-field-${place}`"
                         @click="toggle(row.key)"
                     >
                         {{ expanded.has(row.key) ? labels.changeShowLess : labels.changeShowMore }}
