@@ -22,19 +22,19 @@
         "props": [
           {
             "name": "modelValue",
-            "type": "number | null",
+            "type": "T | null",
             "required": true,
             "default": null,
-            "description": "The chosen option's id, or `null` for none.",
+            "description": "The chosen option's id, or `null` for none. `T` is the id type, a number or a string, taken from the ids in `options`.",
             "kind": "prop",
             "source": "brix"
           },
           {
             "name": "options",
-            "type": "Option[]",
+            "type": "readonly Option[]",
             "required": true,
             "default": null,
-            "description": "The options to show for the current search, each an `id` and a `label`; the caller supplies them.",
+            "description": "The options to show for the current search, each an `id` (a number or a string) and a `label`; the caller supplies them.",
             "kind": "prop",
             "source": "brix"
           },
@@ -88,7 +88,7 @@
         "events": [
           {
             "name": "update:modelValue",
-            "payload": "id: number | null",
+            "payload": "id: T | null",
             "description": "The chosen option's id, or `null` when the field is cleared.",
             "source": "brix"
           },
@@ -144,16 +144,16 @@
           },
           {
             "name": "value",
-            "type": "number | null",
+            "type": "T | null",
             "required": false,
             "default": null,
-            "description": "The chosen option's id, or `null` for none. `null` is a controlled, empty field.",
+            "description": "The chosen option's id, or `null` for none. `null` is a controlled, empty field. `T` is the id type, a number or a string, taken from the ids in `options`.",
             "kind": "prop",
             "source": "brix"
           },
           {
             "name": "defaultValue",
-            "type": "number | null",
+            "type": "T | null",
             "required": false,
             "default": null,
             "description": "The option the field starts on while it keeps its own.",
@@ -162,7 +162,7 @@
           },
           {
             "name": "onValueChange",
-            "type": "(id: number | null) => void",
+            "type": "(id: T | null) => void",
             "required": false,
             "default": null,
             "description": "The chosen option's id, or `null` when the field is cleared.",
@@ -180,10 +180,10 @@
           },
           {
             "name": "options",
-            "type": "Option[]",
+            "type": "readonly Option<T>[]",
             "required": true,
             "default": null,
-            "description": "The options to show for the current search, each an `id` and a `label`; the caller supplies them.",
+            "description": "The options to show for the current search, each an `id` (a number or a string) and a `label`; the caller supplies them.",
             "kind": "prop",
             "source": "brix"
           },

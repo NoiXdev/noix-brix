@@ -2783,3 +2783,10 @@ No record file and no mockup: every part added is a shape a shipped family alrea
   reading of the shape, not one a shipped family draws.
 - **Not drawn**: a colour or icon mark before an option's label (M1) and an "unavailable" marker
   beside a kept value (M2). A caller puts such a marker in `selectedLabel`'s text.
+
+## Combobox and MorphSelect: string ids (2026-12-10)
+
+Nothing is drawn differently. The one change a reader of the DOM sees: an option row's `id` is
+built from its place in the list (`<list id>-option-<index>`), no longer from the option's id,
+because a string id may hold whitespace and `aria-activedescendant` names one IDREF. The id is
+internal and not documented; `data-testid="combobox-option-<id>"` keeps its form.

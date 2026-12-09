@@ -5,6 +5,14 @@ import { FamilyPage } from '../components/FamilyPage';
 import { pointerHighlight } from '../lib/pointerHighlight';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
 
+// Customers keyed by string ids, as a store that hands out its own keys would.
+const customers = [
+    { id: 'cus_7f3a', label: 'Ines Carvalho' },
+    { id: 'cus_9b21', label: 'Tomas Weber' },
+    { id: 'cus_c04d', label: 'Priya Nair' },
+    { id: 'cus_e15f', label: 'Marta Okafor' },
+];
+
 const mechanics = [
     { id: 1, label: 'Ines Carvalho' },
     { id: 2, label: 'Tomas Weber' },
@@ -91,6 +99,16 @@ export function ComboboxView() {
         [term],
     );
 
+    const [customerTerm, setCustomerTerm] = useState('');
+    const foundCustomers = useMemo(
+        () =>
+            customers.filter((c) =>
+                c.label.toLowerCase().includes(customerTerm.trim().toLowerCase()),
+            ),
+        [customerTerm],
+    );
+    const [customerId, setCustomerId] = useState<string | null>('cus_9b21');
+
     const [empty, setEmpty] = useState<number | null>(null);
     const [chosen, setChosen] = useState<number | null>(3);
     const [focus, setFocus] = useState<number | null>(null);
@@ -114,34 +132,54 @@ export function ComboboxView() {
               highlighted entry, and Escape closes. The list is the caller's; the field only
               reports what was typed."
             variants={
-                <DemoBlock
-                    title="Empty, and with a value chosen"
-                    note="Typing narrows the list (the page filters it locally and the field reports the
+                <>
+                    <DemoBlock
+                        title="Empty, and with a value chosen"
+                        note="Typing narrows the list (the page filters it locally and the field reports the
                       term after a quarter of a second). A short caption can sit inside the field.
                       With a value set the field shows its label and a clear button; click or focus
                       it to search again, no need to clear first."
-                >
-                    <div className="grid max-w-md gap-3">
-                        <Combobox
-                            value={empty}
-                            onValueChange={setEmpty}
-                            options={found}
-                            label="Mechanic"
-                            placeholder="Search the bench…"
-                            onSearch={setTerm}
-                        />
-                        {/* This one carries the page's open state, so the contrast instrument can
+                    >
+                        <div className="grid max-w-md gap-3">
+                            <Combobox
+                                value={empty}
+                                onValueChange={setEmpty}
+                                options={found}
+                                label="Mechanic"
+                                placeholder="Search the bench…"
+                                onSearch={setTerm}
+                            />
+                            {/* This one carries the page's open state, so the contrast instrument can
                             put its list on the page and read it. */}
-                        <Combobox
-                            id={MEASURED}
-                            value={chosen}
-                            onValueChange={setChosen}
-                            options={found}
-                            label="Mechanic"
-                            onSearch={setTerm}
-                        />
-                    </div>
-                </DemoBlock>
+                            <Combobox
+                                id={MEASURED}
+                                value={chosen}
+                                onValueChange={setChosen}
+                                options={found}
+                                label="Mechanic"
+                                onSearch={setTerm}
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="String ids"
+                        note="The ids may be strings. The field reports the id it was given, here a key such
+                      as cus_9b21, and compares ids exactly, so 1 and '1' are two values."
+                    >
+                        <div className="grid max-w-md gap-3">
+                            <Combobox
+                                value={customerId}
+                                onValueChange={setCustomerId}
+                                options={foundCustomers}
+                                label="Customer"
+                                onSearch={setCustomerTerm}
+                            />
+                            <p className="text-sm text-muted-foreground">
+                                Chosen id: {customerId ?? 'none'}
+                            </p>
+                        </div>
+                    </DemoBlock>
+                </>
             }
             states={
                 <DemoBlock

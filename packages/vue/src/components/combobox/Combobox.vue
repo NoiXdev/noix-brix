@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends string | number = number">
 import { useUiLabels } from '../../labels';
 import { onClickOutside, useDebounceFn } from '@vueuse/core';
 import { computed, nextTick, ref, useAttrs, useId, watch } from 'vue';
@@ -16,25 +16,31 @@ import { XIcon } from '../icon';
  * field is always an `<input role="combobox">`, also while a value is chosen, so a keyboard
  * can reach it and change the value without clearing it first.
  *
+ * The ids are numbers or strings, and the type follows what `options` holds: a caller who passes
+ * numbers gets numbers back. Ids compare with `===`, so `1` and `'1'` are two values.
+ *
  * `id` and `aria-describedby` land on the input — which is what a `FormField` hands its
  * control — and `class` on the outer box.
  */
 defineOptions({ inheritAttrs: false });
 
 interface Option {
-    id: number;
+    id: T;
     label: string;
 }
 
 const props = withDefaults(
     defineProps<{
-        /** The chosen option's id, or `null` for none. */
-        modelValue: number | null;
         /**
-         * The options to show for the current search, each an `id` and a `label`; the caller
-         * supplies them.
+         * The chosen option's id, or `null` for none. `T` is the id type, a number or a string,
+         * taken from the ids in `options`.
          */
-        options: Option[];
+        modelValue: T | null;
+        /**
+         * The options to show for the current search, each an `id` (a number or a string) and a
+         * `label`; the caller supplies them.
+         */
+        options: readonly Option[];
         // The component does not check for a `FormField`: it sets `aria-label` from this prop
         // whenever it is given, and `aria-label` out-ranks a `<label for>`.
 
@@ -57,7 +63,7 @@ const props = withDefaults(
 );
 const emit = defineEmits<{
     /** The chosen option's id, or `null` when the field is cleared. */
-    (e: 'update:modelValue', id: number | null): void;
+    (e: 'update:modelValue', id: T | null): void;
     /** The text typed, debounced by a quarter of a second. */
     (e: 'search', term: string): void;
 }>();
@@ -103,12 +109,16 @@ const shownPlaceholder = computed(() =>
 );
 const showsList = computed(() => open.value && !props.disabled);
 
-function optionId(option: Option): string {
-    return `${listId}-option-${option.id}`;
+/**
+ * The row's DOM id is built from its place in the list, not from its id: a string id may hold
+ * whitespace, which an IDREF such as `aria-activedescendant` cannot.
+ */
+function optionId(index: number): string {
+    return `${listId}-option-${index}`;
 }
 const activeDescendant = computed(() => {
     const option = props.options[activeIndex.value];
-    return showsList.value && option !== undefined ? optionId(option) : undefined;
+    return showsList.value && option !== undefined ? optionId(activeIndex.value) : undefined;
 });
 
 const emitSearch = useDebounceFn((value: string) => emit('search', value), 250);
@@ -154,7 +164,8 @@ function move(to: number): void {
     activeIndex.value = Math.min(Math.max(to, 0), last);
     void nextTick(() => {
         const option = props.options[activeIndex.value];
-        const el = option === undefined ? null : document.getElementById(optionId(option));
+        const el =
+            option === undefined ? null : document.getElementById(optionId(activeIndex.value));
         el?.scrollIntoView?.({ block: 'nearest' });
     });
 }
@@ -318,7 +329,7 @@ watch(
             <template v-else>
                 <li
                     v-for="(option, index) in props.options"
-                    :id="optionId(option)"
+                    :id="optionId(index)"
                     :key="option.id"
                     role="option"
                     :aria-selected="option.id === props.modelValue"

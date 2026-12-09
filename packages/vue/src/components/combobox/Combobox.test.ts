@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { provideUiLabels } from '../../labels';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 import Combobox from './Combobox.vue';
 
@@ -493,6 +493,91 @@ describe('Combobox', () => {
             await wrapper.get('[data-testid="combobox-input"]').trigger('focus');
 
             expect(wrapper.text()).toContain('No matches');
+        });
+    });
+
+    describe('string ids', () => {
+        const people = [
+            { id: 'cus_7f3a', label: 'Ines Kowalski' },
+            { id: 'cus 9b21', label: 'Tomas Rivera' },
+            { id: 'cus_c04d', label: 'Priya Nair' },
+        ];
+
+        it("keeps today's output without the new props", async () => {
+            const wrapper = mountInDocument({ modelValue: 2 });
+            const input = wrapper.get('[data-testid="combobox-input"]');
+            expect((input.element as HTMLInputElement).value).toBe('Tomas Rivera');
+            await input.trigger('keydown', { key: 'ArrowDown' });
+            const rows = wrapper.findAll('[role="option"]');
+            expect(rows.map((r) => r.attributes('data-testid'))).toEqual([
+                'combobox-option-1',
+                'combobox-option-2',
+                'combobox-option-3',
+            ]);
+            expect(rows.map((r) => r.attributes('aria-selected'))).toEqual([
+                'false',
+                'true',
+                'false',
+            ]);
+            expect(rows[1]!.classes()).toEqual(
+                expect.arrayContaining(['font-semibold', 'bg-accent', 'text-accent-foreground']),
+            );
+            await input.trigger('keydown', { key: 'ArrowDown' });
+            await input.trigger('keydown', { key: 'Enter' });
+            expect(wrapper.emitted('update:modelValue')).toEqual([[3]]);
+        });
+
+        it('takes string ids', async () => {
+            const wrapper = mountInDocument({ options: people, modelValue: 'cus_7f3a' });
+            const input = wrapper.get('[data-testid="combobox-input"]');
+            expect((input.element as HTMLInputElement).value).toBe('Ines Kowalski');
+            await input.trigger('keydown', { key: 'ArrowDown' });
+            await input.trigger('keydown', { key: 'ArrowDown' });
+            const active = input.attributes('aria-activedescendant')!;
+            // An IDREF may not hold whitespace, so the row's id is built from its place in the
+            // list, never from an id with a space in it; it still names exactly one element.
+            expect(active).not.toMatch(/\s/);
+            expect(document.getElementById(active)?.textContent?.trim()).toBe('Tomas Rivera');
+            expect(wrapper.get('[data-testid="combobox-option-cus 9b21"]').attributes('id')).toBe(
+                active,
+            );
+            await input.trigger('keydown', { key: 'Enter' });
+            expect(wrapper.emitted('update:modelValue')).toEqual([['cus 9b21']]);
+        });
+
+        it("tells 1 and '1' apart", () => {
+            const wrapper = mountInDocument({
+                options: [
+                    { id: 1, label: 'Bench 1' },
+                    { id: '1', label: 'Locker 1' },
+                ],
+                modelValue: '1',
+            });
+            expect(
+                (wrapper.get('[data-testid="combobox-input"]').element as HTMLInputElement).value,
+            ).toBe('Locker 1');
+        });
+
+        it('types its emit by the ids it is given', () => {
+            // Checked by `pnpm typecheck`. To the type checker the component is a generic
+            // function, and calling it infers the id type from `options`; the calls never run.
+            const typeOnly = (): void => {
+                Combobox({
+                    modelValue: null,
+                    options,
+                    'onUpdate:modelValue': (id) => {
+                        expectTypeOf(id).toEqualTypeOf<number | null>();
+                    },
+                });
+                Combobox({
+                    modelValue: null,
+                    options: people,
+                    'onUpdate:modelValue': (id) => {
+                        expectTypeOf(id).toEqualTypeOf<string | null>();
+                    },
+                });
+            };
+            expect(typeof typeOnly).toBe('function');
         });
     });
 });

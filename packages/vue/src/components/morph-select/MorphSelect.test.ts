@@ -1,7 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
 import { provideUiLabels } from '../../labels';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
+import type { ComponentPublicInstance } from 'vue';
 import Combobox from '../combobox/Combobox.vue';
 import MorphSelect from './MorphSelect.vue';
 
@@ -11,6 +13,20 @@ const types = [
 ];
 
 const mounted: ReturnType<typeof mount>[] = [];
+
+/**
+ * The entry combobox, typed by the props these cases read. `Combobox` is generic over its id
+ * type, and a generic component's own type gives `findComponent` no props it can name.
+ */
+function entry(wrapper: ReturnType<typeof mount>) {
+    return wrapper.findComponent(Combobox) as unknown as VueWrapper<
+        ComponentPublicInstance<{
+            options: readonly { id: number | string; label: string }[];
+            loading: boolean;
+            placeholder: string | undefined;
+        }>
+    >;
+}
 
 function mountInDocument(props: Record<string, unknown>) {
     const wrapper = mount(MorphSelect, { props: props as never, attachTo: document.body });
@@ -101,8 +117,7 @@ describe('MorphSelect', () => {
             return { promise, resolve };
         }
         type Answer = { id: number; label: string }[];
-        const entries = (wrapper: ReturnType<typeof mount>) =>
-            wrapper.findComponent(Combobox).props('options');
+        const entries = (wrapper: ReturnType<typeof mount>) => entry(wrapper).props('options');
 
         it('is dropped when the type changed while it was pending', async () => {
             const first = deferred<Answer>();
@@ -123,7 +138,7 @@ describe('MorphSelect', () => {
             expect(search).toHaveBeenNthCalledWith(1, 'customer', '');
             expect(search).toHaveBeenNthCalledWith(2, 'job', '');
             expect(entries(wrapper)).toEqual([{ id: 9, label: 'Job 4821: brake service' }]);
-            expect(wrapper.findComponent(Combobox).props('loading')).toBe(false);
+            expect(entry(wrapper).props('loading')).toBe(false);
         });
 
         it('leaves the field loading while the latest request is still pending', async () => {
@@ -141,11 +156,11 @@ describe('MorphSelect', () => {
             await settle();
 
             expect(entries(wrapper)).toEqual([]);
-            expect(wrapper.findComponent(Combobox).props('loading')).toBe(true);
+            expect(entry(wrapper).props('loading')).toBe(true);
             second.resolve([{ id: 9, label: 'Job 4821: brake service' }]);
             await settle();
             expect(entries(wrapper)).toEqual([{ id: 9, label: 'Job 4821: brake service' }]);
-            expect(wrapper.findComponent(Combobox).props('loading')).toBe(false);
+            expect(entry(wrapper).props('loading')).toBe(false);
         });
 
         it('does not reopen a list the person has closed', async () => {
@@ -187,7 +202,7 @@ describe('MorphSelect', () => {
     it('defaults the entity Combobox placeholder to "Find an entry…"', async () => {
         const search = vi.fn().mockResolvedValue([]);
         const wrapper = mount(MorphSelect, { props: { modelValue: null, types, search } });
-        expect(wrapper.findComponent(Combobox).props('placeholder')).toBe('Find an entry…');
+        expect(entry(wrapper).props('placeholder')).toBe('Find an entry…');
     });
 
     it('lets a caller override the entity Combobox placeholder', async () => {
@@ -195,7 +210,7 @@ describe('MorphSelect', () => {
         const wrapper = mount(MorphSelect, {
             props: { modelValue: null, types, search, entityPlaceholder: 'Pick a customer…' },
         });
-        expect(wrapper.findComponent(Combobox).props('placeholder')).toBe('Pick a customer…');
+        expect(entry(wrapper).props('placeholder')).toBe('Pick a customer…');
     });
 
     it('emits {type,id} when an entity is chosen', async () => {

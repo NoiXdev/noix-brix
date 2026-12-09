@@ -14,7 +14,20 @@ describe('the combobox page', () => {
         expect(text).toContain('Empty, and with a value chosen');
         expect(text).toContain('Focus, loading, no matches and disabled');
         expect(text).toContain('Among its neighbours, with an error');
-        expect(container.querySelectorAll('[role="combobox"]').length).toBe(8);
+        expect(text).toContain('String ids');
+        expect(container.querySelectorAll('[role="combobox"]').length).toBe(9);
+    });
+
+    it('reports the string id of the customer chosen', () => {
+        const { container } = render(<ComboboxView />);
+        const field = [...container.querySelectorAll<HTMLInputElement>('[role="combobox"]')].find(
+            (el) => el.value === 'Tomas Weber',
+        )!;
+        expect(container.textContent).toContain('Chosen id: cus_9b21');
+        fireEvent.keyDown(field, { key: 'ArrowDown' });
+        fireEvent.keyDown(field, { key: 'ArrowDown' });
+        fireEvent.keyDown(field, { key: 'Enter' });
+        expect(container.textContent).toContain('Chosen id: cus_c04d');
     });
 
     it('filters its list by what is typed, after the debounce', async () => {

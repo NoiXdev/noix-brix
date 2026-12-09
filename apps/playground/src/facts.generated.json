@@ -176,7 +176,7 @@
     "deps": ["@vueuse/core"],
     "files": 3,
     "fixed": 0,
-    "lines": 844,
+    "lines": 940,
     "roles": 19,
     "source": "brix",
     "tests": 1
@@ -456,7 +456,7 @@
     "deps": [],
     "files": 3,
     "fixed": 0,
-    "lines": 628,
+    "lines": 643,
     "roles": 0,
     "source": "brix",
     "tests": 1

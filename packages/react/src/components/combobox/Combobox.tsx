@@ -14,28 +14,31 @@ import { useControllableState } from '../../lib/useControllableState';
 import { useDebouncedCallback } from '../../lib/useDebouncedCallback';
 import { XIcon } from '../icon';
 
-interface Option {
-    id: number;
+interface Option<T extends string | number> {
+    id: T;
     label: string;
 }
 
-export type ComboboxProps = Omit<
+export type ComboboxProps<T extends string | number = number> = Omit<
     ComponentPropsWithRef<'input'>,
     'value' | 'defaultValue' | 'children' | 'size'
 > & {
-    /** The chosen option's id, or `null` for none. `null` is a controlled, empty field. */
-    value?: number | null;
+    /**
+     * The chosen option's id, or `null` for none. `null` is a controlled, empty field. `T` is the
+     * id type, a number or a string, taken from the ids in `options`.
+     */
+    value?: T | null;
     /** The option the field starts on while it keeps its own. */
-    defaultValue?: number | null;
+    defaultValue?: T | null;
     /** The chosen option's id, or `null` when the field is cleared. */
-    onValueChange?: (id: number | null) => void;
+    onValueChange?: (id: T | null) => void;
     /** The text typed, debounced by a quarter of a second. */
     onSearch?: (term: string) => void;
     /**
-     * The options to show for the current search, each an `id` and a `label`; the caller supplies
-     * them.
+     * The options to show for the current search, each an `id` (a number or a string) and a
+     * `label`; the caller supplies them.
      */
-    options: Option[];
+    options: readonly Option<T>[];
     // The component does not check for a `FormField`: it sets `aria-label` from this prop whenever
     // it is given, and `aria-label` out-ranks a `<label for>`.
 
@@ -71,12 +74,15 @@ export type ComboboxProps = Omit<
  * field is always an `<input role="combobox">`, also while a value is chosen, so a keyboard
  * can reach it and change the value without clearing it first.
  *
+ * The ids are numbers or strings, and the type follows what `options` holds: a caller who passes
+ * numbers gets numbers back. Ids compare with `===`, so `1` and `'1'` are two values.
+ *
  * `id` and `aria-describedby` land on the input — which is what a `FormField` hands its
  * control — and `className` and `style` on the outer box. Every other DOM prop lands on the
  * input too, and a handler a consumer passes (`onFocus`, `onClick`, `onChange`, `onKeyDown`)
  * runs beside this component's own. `aria-invalid` is the one that goes to two places, see below.
  */
-export function Combobox({
+export function Combobox<T extends string | number = number>({
     value,
     defaultValue,
     onValueChange,
@@ -96,9 +102,9 @@ export function Combobox({
     onChange,
     onKeyDown,
     ...rest
-}: ComboboxProps) {
+}: ComboboxProps<T>) {
     const labels = useUiLabels();
-    const [model, setModel] = useControllableState<number | null>({
+    const [model, setModel] = useControllableState<T | null>({
         value,
         defaultValue: defaultValue ?? null,
         onChange: onValueChange,
@@ -147,10 +153,12 @@ export function Combobox({
         open && selectedLabel !== '' ? selectedLabel : (placeholder ?? labels.search);
     const showsList = open && !disabled;
 
-    const optionId = (option: Option): string => `${listId}-option-${option.id}`;
+    // The row's DOM id is built from its place in the list, not from its id: a string id may
+    // hold whitespace, which an IDREF such as `aria-activedescendant` cannot.
+    const optionId = (index: number): string => `${listId}-option-${index}`;
     const activeOption = options[activeIndex];
     const activeDescendant =
-        showsList && activeOption !== undefined ? optionId(activeOption) : undefined;
+        showsList && activeOption !== undefined ? optionId(activeIndex) : undefined;
 
     const emitSearch = useDebouncedCallback((typed: string) => onSearch?.(typed), 250);
 
@@ -185,7 +193,7 @@ export function Combobox({
         setOpen(false);
         setActiveIndex(-1);
     }
-    function pick(option: Option): void {
+    function pick(option: Option<T>): void {
         setModel(option.id);
         close();
         setTerm('');
@@ -356,7 +364,7 @@ export function Combobox({
                         options.map((option, index) => (
                             <li
                                 key={option.id}
-                                id={optionId(option)}
+                                id={optionId(index)}
                                 role="option"
                                 aria-selected={option.id === model}
                                 data-active={index === activeIndex ? '' : undefined}

@@ -1,8 +1,9 @@
 import { createRef, useState, type ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { Combobox } from './Combobox';
+import type { ComboboxProps } from './Combobox';
 
 // What draws nothing, and so falls back to the default glyph, as a Vue slot that renders
 // nothing does.
@@ -33,7 +34,7 @@ const option = (id: number): HTMLElement => screen.getByTestId(`combobox-option-
 const bordered = (): HTMLElement => input().parentElement!;
 
 /** A parent that takes every choice, the way a form does. */
-function Host(props: Partial<React.ComponentProps<typeof Combobox>>) {
+function Host(props: Partial<ComboboxProps>) {
     const [value, setValue] = useState<number | null>(null);
     return <Combobox value={value} onValueChange={setValue} options={options} {...props} />;
 }
@@ -504,12 +505,12 @@ describe('Combobox', () => {
             expect(option(1).getAttribute('aria-selected')).toBe('false');
         });
 
-        it('gives every row an id of its own, built from the list id', () => {
+        it("gives every row an id of its own, built from the list id and the row's place", () => {
             render(<Combobox value={null} options={options} />);
             key('ArrowDown');
 
             const listId = screen.getByRole('listbox').id;
-            expect(option(2).id).toBe(`${listId}-option-2`);
+            expect(option(2).id).toBe(`${listId}-option-1`);
         });
 
         it('takes the id and the description a form field hands it', () => {
@@ -797,6 +798,89 @@ describe('Combobox', () => {
             render(<Combobox value={1} options={options} loading />);
             expect(screen.getByLabelText('Clear selection').tagName).toBe('BUTTON');
             expect(input().placeholder).toBe('Search…');
+        });
+    });
+
+    describe('string ids', () => {
+        const people = [
+            { id: 'cus_7f3a', label: 'Ines Kowalski' },
+            { id: 'cus 9b21', label: 'Tomas Rivera' },
+            { id: 'cus_c04d', label: 'Priya Nair' },
+        ];
+
+        it("keeps today's output without the new props", () => {
+            const onValueChange = vi.fn();
+            render(<Combobox value={2} options={options} onValueChange={onValueChange} />);
+            expect(input().value).toBe('Tomas Rivera');
+            key('ArrowDown');
+            const rows = screen.getAllByRole('option');
+            expect(rows.map((r) => r.getAttribute('data-testid'))).toEqual([
+                'combobox-option-1',
+                'combobox-option-2',
+                'combobox-option-3',
+            ]);
+            expect(rows.map((r) => r.getAttribute('aria-selected'))).toEqual([
+                'false',
+                'true',
+                'false',
+            ]);
+            expect(rows[1]!.classList).toContain('font-semibold');
+            expect(rows[1]!.classList).toContain('bg-accent');
+            key('ArrowDown');
+            key('Enter');
+            expect(onValueChange.mock.calls).toEqual([[3]]);
+        });
+
+        it('takes string ids', () => {
+            const onValueChange = vi.fn();
+            render(<Combobox value="cus_7f3a" options={people} onValueChange={onValueChange} />);
+            expect(input().value).toBe('Ines Kowalski');
+            key('ArrowDown');
+            key('ArrowDown');
+            const active = input().getAttribute('aria-activedescendant')!;
+            // An IDREF may not hold whitespace, so the row's id is built from its place in the
+            // list, never from an id with a space in it; it still names exactly one element.
+            expect(active).not.toMatch(/\s/);
+            expect(document.getElementById(active)?.textContent).toBe('Tomas Rivera');
+            expect(screen.getByTestId('combobox-option-cus 9b21').id).toBe(active);
+            key('Enter');
+            expect(onValueChange.mock.calls).toEqual([['cus 9b21']]);
+        });
+
+        it("tells 1 and '1' apart", () => {
+            render(
+                <Combobox<string | number>
+                    value="1"
+                    options={[
+                        { id: 1, label: 'Bench 1' },
+                        { id: '1', label: 'Locker 1' },
+                    ]}
+                />,
+            );
+            expect(input().value).toBe('Locker 1');
+        });
+
+        it('types its callback by the ids it is given', () => {
+            // Checked by `pnpm typecheck`; at run time this only renders.
+            render(
+                <>
+                    <Combobox
+                        value={null}
+                        options={options}
+                        onValueChange={(id) => {
+                            expectTypeOf(id).toEqualTypeOf<number | null>();
+                        }}
+                    />
+                    <Combobox
+                        value={null}
+                        options={people}
+                        onValueChange={(id) => {
+                            expectTypeOf(id).toEqualTypeOf<string | null>();
+                        }}
+                    />
+                </>,
+            );
+            expect(screen.getAllByRole('combobox')).toHaveLength(2);
         });
     });
 });

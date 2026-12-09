@@ -23,6 +23,21 @@ const found = computed(() =>
     mechanics.filter((m) => m.label.toLowerCase().includes(term.value.trim().toLowerCase())),
 );
 
+// Customers keyed by string ids, as a store that hands out its own keys would.
+const customers = [
+    { id: 'cus_7f3a', label: 'Ines Carvalho' },
+    { id: 'cus_9b21', label: 'Tomas Weber' },
+    { id: 'cus_c04d', label: 'Priya Nair' },
+    { id: 'cus_e15f', label: 'Marta Okafor' },
+];
+const customerTerm = ref('');
+const foundCustomers = computed(() =>
+    customers.filter((c) =>
+        c.label.toLowerCase().includes(customerTerm.value.trim().toLowerCase()),
+    ),
+);
+const customerId = ref<string | null>('cus_9b21');
+
 const empty = ref<number | null>(null);
 const chosen = ref<number | null>(3);
 const focus = ref<number | null>(null);
@@ -136,6 +151,23 @@ const openStates: OpenState[] = [
                         label="Mechanic"
                         @search="term = $event"
                     />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="String ids"
+                note="The ids may be strings. The field reports the id it was given, here a key such
+                      as cus_9b21, and compares ids exactly, so 1 and '1' are two values."
+            >
+                <div class="grid max-w-md gap-3">
+                    <Combobox
+                        v-model="customerId"
+                        :options="foundCustomers"
+                        label="Customer"
+                        @search="customerTerm = $event"
+                    />
+                    <p class="text-sm text-muted-foreground">
+                        Chosen id: {{ customerId ?? 'none' }}
+                    </p>
                 </div>
             </DemoBlock>
         </template>
