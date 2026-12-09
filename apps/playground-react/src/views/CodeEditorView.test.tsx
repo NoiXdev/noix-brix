@@ -1,18 +1,28 @@
-import { cleanup, render, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, render, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CodeEditorView } from './CodeEditorView';
 
 /**
  * The editors are the real ones, built with the real library a few ticks after the mount. What
- * is pinned here is the page's intent: the five editors in the Vue page's order, the eight kinds
+ * is pinned here is the page's intent: the nine editors in the Vue page's order, the eight kinds
  * of mark in the first, and the field's id and description on the content element the library
  * creates, which is the control the label has to name.
  */
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+});
+
+// jsdom lays nothing out, so a `Range` has no rectangles at all; the editor asks a range for them
+// when it scrolls the caret into view.
+if (typeof Range.prototype.getClientRects !== 'function') {
+    Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+    Range.prototype.getBoundingClientRect = () => new DOMRect();
+}
 
 async function editors(container: HTMLElement): Promise<HTMLElement[]> {
-    await waitFor(() => expect(container.querySelectorAll('.cm-content')).toHaveLength(5));
+    await waitFor(() => expect(container.querySelectorAll('.cm-content')).toHaveLength(9));
     return [...container.querySelectorAll<HTMLElement>('.cm-content')];
 }
 
@@ -23,15 +33,20 @@ describe('the code editor page', () => {
         const at = [
             'Every kind of mark',
             'No grammar at all',
+            'Switch the grammar',
+            'Go to a line',
+            'Problems from the server',
             'Read-only',
             'A shorter box',
+            'Limits and states',
+            'When the editor cannot load',
             'Beside the fields it ships with',
             'Usage',
         ].map((title) => text.indexOf(title));
 
         expect(at.every((index) => index >= 0)).toBe(true);
         expect([...at].sort((a, b) => a - b)).toEqual(at);
-        expect(container.querySelectorAll('[data-slot="code-editor"]')).toHaveLength(5);
+        expect(container.querySelectorAll('[data-slot="code-editor"]')).toHaveLength(9);
     });
 
     it('draws a mark of every syntax role in the first editor', async () => {
@@ -62,7 +77,11 @@ describe('the code editor page', () => {
         expect(all.map((content) => content.getAttribute('contenteditable'))).toEqual([
             'true',
             'true',
+            'true',
+            'true',
+            'true',
             'false',
+            'true',
             'true',
             'true',
         ]);
@@ -71,7 +90,7 @@ describe('the code editor page', () => {
     it('hands the field its id and its note on the content element', async () => {
         const { container } = render(<CodeEditorView />);
         const all = await editors(container);
-        const content = all[4]!;
+        const content = all[8]!;
         const label = [...container.querySelectorAll('label')].find(
             (element) => element.textContent === 'Job sheet template',
         )!;
@@ -81,5 +100,47 @@ describe('the code editor page', () => {
         expect(
             document.getElementById(content.getAttribute('aria-describedby')!)?.textContent,
         ).toContain('handlebar');
+    });
+
+    function buttonNamed(container: HTMLElement, name: string): HTMLButtonElement {
+        return [...container.querySelectorAll<HTMLButtonElement>('button')].find(
+            (button) => button.textContent?.trim() === name,
+        )!;
+    }
+
+    it('moves the caret to a section of the outline', async () => {
+        const { container } = render(<CodeEditorView />);
+        const all = await editors(container);
+
+        act(() => buttonNamed(container, 'Parts').click());
+
+        expect(all[3]!.contains(document.activeElement)).toBe(true);
+        expect(document.getSelection()?.anchorNode?.textContent).toContain('Parts');
+    });
+
+    it('selects the misspelt key the stand-in server reports', async () => {
+        const { container } = render(<CodeEditorView />);
+        await editors(container);
+        vi.useFakeTimers();
+
+        act(() => buttonNamed(container, 'Check with the server').click());
+        await act(() => vi.advanceTimersByTimeAsync(600));
+
+        expect(
+            [...container.querySelectorAll('[role="status"]')]
+                .map((element) => element.textContent)
+                .join(' '),
+        ).toContain('Line 3: {bench_nmae}');
+    });
+
+    it('marks the empty note invalid, with its placeholder', async () => {
+        const { container } = render(<CodeEditorView />);
+        const all = await editors(container);
+        const box = container.querySelectorAll<HTMLElement>('[data-slot="code-editor"]')[7]!;
+
+        expect(box.getAttribute('aria-invalid')).toBe('true');
+        expect(box.style.maxHeight).toBe('200px');
+        expect(box.querySelector('.cm-placeholder')?.textContent).toContain('collect the bike');
+        expect(all[7]!.getAttribute('aria-invalid')).toBe('true');
     });
 });

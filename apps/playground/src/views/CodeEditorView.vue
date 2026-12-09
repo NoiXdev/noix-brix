@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { html } from '@codemirror/lang-html';
-import { FormField, Input, Label } from '@noix-dev/brix-vue';
+import { Button, FormField, Input, Label } from '@noix-dev/brix-vue';
 import { CodeEditor } from '@noix-dev/brix-vue/code-editor';
-import { ref } from 'vue';
+import { computed, onBeforeUnmount, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 
@@ -62,6 +62,88 @@ const formTemplate = ref(
 const templateName = ref('Job sheet · workshop');
 
 /**
+ * The grammar in the live `language` slot: one value built once, so switching back hands the
+ * editor the same grammar rather than a new one. The playground carries one grammar, so the
+ * other choice is none at all, which is what a plain-text field is.
+ */
+const HTML_GRAMMAR = html();
+const grammar = ref<'html' | 'plain'>('html');
+const language = computed(() => (grammar.value === 'html' ? HTML_GRAMMAR : undefined));
+const switchable = ref(
+    ['<section class="job-sheet">', '    <h2>Chain and cassette</h2>', '</section>'].join('\n'),
+);
+
+/** The handle a page holds for `revealLine` and `view`: what the component exposes. */
+type EditorHandle = InstanceType<typeof CodeEditor>;
+
+const outlined = ref(
+    [
+        'Intake',
+        '  Customer: Robin',
+        '  Bike: steel tourer, 2014',
+        '  Complaint: chain skips under load',
+        '',
+        'Work done',
+        '  Chain measured at 0.75 % wear',
+        '  Cassette checked, two cogs hooked',
+        '  Gears indexed',
+        '',
+        'Parts',
+        '  Chain, 10-speed',
+        '  Cassette, 11-32',
+    ].join('\n'),
+);
+const outline = [
+    { title: 'Intake', line: 1 },
+    { title: 'Work done', line: 6 },
+    { title: 'Parts', line: 11 },
+];
+const outlineEditor = ref<EditorHandle | null>(null);
+
+/**
+ * A timer stands in for a server that checks the template and answers with a problem. The page
+ * reaches the editor through `view`, the handle's escape hatch: it selects the misspelt key and
+ * scrolls it into view. A consumer with a lint package of its own would push the same answer in
+ * as a diagnostic through `view.dispatch`; this page installs none.
+ */
+const reminder = ref(
+    [
+        'Hello {customer_name},',
+        '',
+        'your bike is ready to collect from bench {bench_nmae}.',
+        'The workshop is open until six.',
+    ].join('\n'),
+);
+const checkedEditor = ref<EditorHandle | null>(null);
+const problem = ref('');
+let checking: ReturnType<typeof setTimeout> | undefined;
+function checkWithServer(): void {
+    problem.value = 'Checking…';
+    clearTimeout(checking);
+    checking = setTimeout(() => {
+        const view = checkedEditor.value?.view;
+        if (!view) return;
+        const key = '{bench_nmae}';
+        const from = view.state.doc.toString().indexOf(key);
+        if (from < 0) {
+            problem.value = 'No problems.';
+            return;
+        }
+        const line = view.state.doc.lineAt(from).number;
+        view.dispatch({
+            selection: { anchor: from, head: from + key.length },
+            scrollIntoView: true,
+        });
+        problem.value = `Line ${line}: ${key} is not a key the workshop knows. Did you mean {bench_name}?`;
+    }, 600);
+}
+onBeforeUnmount(() => clearTimeout(checking));
+
+const customerNote = ref('');
+const noteLimit = 200;
+const noteMissing = computed(() => customerNote.value.trim() === '');
+
+/**
  * What a field's slot hands a control, handed instead to the library's own content element —
  * which is the control here, and the one element `id` and `aria-describedby` belong on.
  * `contentAttributes` is the way in, and `FormField`'s contract is that BOTH are bound.
@@ -119,6 +201,79 @@ function fieldAttributes(id: string, describedBy: string | undefined): Record<st
             >
                 <CodeEditor v-model="plainNote" min-height="140px" />
             </DemoBlock>
+
+            <DemoBlock
+                title="Switch the grammar"
+                note="`language` is the live slot for a grammar: a new value reconfigures the
+                      running editor and keeps the document, the selection and the undo history.
+                      Hold the grammar in a constant, because a new value is a change. This page
+                      carries one grammar, so the other choice is plain text."
+            >
+                <div class="grid max-w-2xl gap-3">
+                    <div class="flex gap-2" role="group" aria-label="Grammar">
+                        <Button
+                            size="sm"
+                            :variant="grammar === 'html' ? 'default' : 'outline'"
+                            :aria-pressed="grammar === 'html'"
+                            @click="grammar = 'html'"
+                            >HTML</Button
+                        >
+                        <Button
+                            size="sm"
+                            :variant="grammar === 'plain' ? 'default' : 'outline'"
+                            :aria-pressed="grammar === 'plain'"
+                            @click="grammar = 'plain'"
+                            >Plain text</Button
+                        >
+                    </div>
+                    <CodeEditor v-model="switchable" :language="language" min-height="120px" />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Go to a line"
+                note="`revealLine(line)` puts the caret at the start of a line, scrolls it to the
+                      centre and focuses the editor. A line past either end is clamped to the
+                      first or the last. The outline beside it is the page's own."
+            >
+                <div class="grid max-w-2xl gap-3 sm:grid-cols-[10rem_1fr]">
+                    <nav aria-label="Job sheet outline" class="flex flex-col items-start gap-1">
+                        <Button
+                            v-for="section in outline"
+                            :key="section.title"
+                            size="sm"
+                            variant="ghost"
+                            @click="outlineEditor?.revealLine(section.line)"
+                            >{{ section.title }}</Button
+                        >
+                    </nav>
+                    <CodeEditor
+                        ref="outlineEditor"
+                        v-model="outlined"
+                        min-height="120px"
+                        max-height="180px"
+                    />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Problems from the server"
+                note="`view` is the running editor, the escape hatch for what the family does not
+                      wrap. Here a timer stands in for a server: it answers with a problem, and the
+                      page selects the misspelt key through `view.dispatch`. Live diagnostics from
+                      a lint package of the consumer's own go in the same way; the family installs
+                      none, and this page draws no gutter for them."
+            >
+                <div class="grid max-w-2xl gap-3">
+                    <CodeEditor ref="checkedEditor" v-model="reminder" min-height="120px" />
+                    <div class="flex items-center gap-3">
+                        <Button size="sm" variant="outline" @click="checkWithServer"
+                            >Check with the server</Button
+                        >
+                        <p role="status" class="text-muted-foreground text-sm">{{ problem }}</p>
+                    </div>
+                </div>
+            </DemoBlock>
         </template>
 
         <template #states>
@@ -143,6 +298,60 @@ function fieldAttributes(id: string, describedBy: string | undefined): Record<st
                       one-line field."
             >
                 <CodeEditor v-model="plainNote" min-height="80px" />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Limits and states"
+                note="`placeholder` is drawn in the gutter's ink while the document is empty.
+                      `max-length` refuses an edit that would make the document longer, while a
+                      deletion always passes. `invalid` draws the control-state recipe's invalid
+                      edge and puts `aria-invalid` on the content element; bind it to the field's
+                      error. `max-height` lets the box grow with the text and then scroll."
+            >
+                <div class="grid max-w-2xl gap-3">
+                    <FormField
+                        label="Note for the customer"
+                        :error="noteMissing ? 'Write a note for the customer.' : undefined"
+                    >
+                        <template #default="{ id, describedBy }">
+                            <CodeEditor
+                                v-model="customerNote"
+                                placeholder="What should the customer know when they collect the bike?"
+                                :max-length="noteLimit"
+                                :invalid="noteMissing"
+                                min-height="80px"
+                                max-height="200px"
+                                :content-attributes="{
+                                    id,
+                                    'aria-label': 'Note for the customer',
+                                    ...(describedBy === undefined
+                                        ? {}
+                                        : { 'aria-describedby': describedBy }),
+                                }"
+                            />
+                        </template>
+                        <template #note>
+                            <p class="text-muted-foreground text-xs">
+                                {{ customerNote.length }} of {{ noteLimit }} characters
+                            </p>
+                        </template>
+                    </FormField>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="When the editor cannot load"
+                note="With `text-fallback`, a library that does not arrive (offline, a stale
+                      deploy, a missing peer) leaves a plain text area in the box, in the text
+                      field's look, holding the same value: it reports edits and honours
+                      `readonly`, `max-length`, `placeholder`, `invalid` and
+                      `content-attributes`. `load-error` still fires. A page cannot make a real
+                      import fail, so this block shows the call and not the area; the package's
+                      suite draws it."
+            >
+                <pre
+                    class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
+                ><code>&lt;CodeEditor v-model="template" text-fallback @load-error="report" /&gt;</code></pre>
             </DemoBlock>
         </template>
 

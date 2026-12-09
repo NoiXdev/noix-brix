@@ -1,6 +1,14 @@
 import type { Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import { type RefObject, useEffect, useLayoutEffect, useReducer, useRef } from 'react';
+import {
+    type RefObject,
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useReducer,
+    useRef,
+    useState,
+} from 'react';
 
 /** What the editor is built from, as of the latest commit. */
 export interface EditorInputs {
@@ -10,6 +18,16 @@ export interface EditorInputs {
     contentAttributes: Record<string, string> | undefined;
     /** Read once, when the view is built. */
     extensions: readonly Extension[];
+    /** The grammar, in a compartment of its own: live, by identity. */
+    language: Extension | undefined;
+    /** Shown in the gutter's ink while the document is empty. Live. */
+    placeholder: string | undefined;
+    /** The most characters an edit may leave; anything but an integer of 0 or more is none. Live. */
+    maxLength: number | undefined;
+    /** Read once: focus the view when it is built. */
+    autoFocus: boolean;
+    /** Read when a load fails: say so through `fallback` rather than leave the box empty. */
+    textFallback: boolean;
     /** Called with the whole text whenever the document changed. */
     onDocChange: (text: string) => void;
     /** Called with the thrown value when the library could not be loaded. */
@@ -19,6 +37,18 @@ export interface EditorInputs {
 interface Appliers {
     readonly: (readonly: boolean) => void;
     contentAttributes: (attributes: Record<string, string>) => void;
+    language: (language: Extension | undefined) => void;
+    placeholder: (text: string | undefined) => void;
+    maxLength: (limit: number | undefined) => void;
+    /** Replaces the whole document with a value from outside, which the length limit lets by. */
+    reseed: (text: string) => void;
+    /** Puts the caret at a position, scrolls it to the centre and focuses the view. */
+    reveal: (position: number) => void;
+}
+
+/** A usable limit: an integer of 0 or more. Anything else is no limit. */
+export function limitOf(limit: number | undefined): number | null {
+    return typeof limit === 'number' && Number.isInteger(limit) && limit >= 0 ? limit : null;
 }
 
 /**
@@ -35,8 +65,11 @@ interface Appliers {
  * WHAT IS READ ONCE AND WHAT IS LIVE, as in the Vue family. The view is built from the inputs of
  * the latest commit when the import settles, so a change that arrived while it was loading is
  * already in it. `extensions` is read there and never again: a later change does not reconfigure
- * the view, and a consumer remounts with a `key` to change the language. `readonly` and
- * `contentAttributes` swap through compartments; `value` re-seeds the document.
+ * the view, and a consumer remounts with a `key` to change it. `readonly`, `contentAttributes`,
+ * `language`, `placeholder` and `maxLength` swap through compartments; `value` re-seeds the
+ * document, marked as external so the length limit lets it through. `autoFocus` is read at the
+ * build. A load that fails with `textFallback` on sets `fallback`, and the family draws a text
+ * area in the host's place.
  *
  * AN EXTERNAL VALUE, AND THE EDITOR'S OWN. The Vue family re-seeds the document from a new
  * `modelValue` unless the change came from the editor's own update listener, which it marks with
@@ -54,6 +87,10 @@ interface Appliers {
 export function useEditorView(inputs: EditorInputs): {
     hostRef: RefObject<HTMLDivElement | null>;
     viewRef: RefObject<EditorView | null>;
+    /** True once a failed load asked for the text fallback. */
+    fallback: boolean;
+    /** Moves the caret to `position` in the running view; nothing before it exists. */
+    reveal: (position: number) => void;
 } {
     const hostRef = useRef<HTMLDivElement>(null);
     const viewRef = useRef<EditorView | null>(null);
@@ -69,6 +106,7 @@ export function useEditorView(inputs: EditorInputs): {
     // parent does not answer: without one, the mark would outlive the edit and the next external
     // value would be taken for an answer.
     const [, bump] = useReducer((count: number) => count + 1, 0);
+    const [fallback, setFallback] = useState(false);
 
     useLayoutEffect(() => {
         latestRef.current = inputs;
@@ -88,18 +126,29 @@ export function useEditorView(inputs: EditorInputs): {
         void Promise.all([
             import('codemirror'),
             import('@codemirror/state'),
+            import('@codemirror/view'),
             import('./syntaxTheme'),
         ]).then(
             ([
                 { EditorView: View, basicSetup },
-                { Compartment, EditorState },
+                { Annotation, Compartment, EditorState },
+                { placeholder: placeholderOf },
                 { syntaxHighlighting },
             ]) => {
                 // The run was cleaned up while the chunk was loading: building now would leave a
                 // detached editor, its listeners and its injected sheet alive, with nothing left
                 // to destroy it.
                 if (cancelled || hostRef.current !== host) return;
-                const { value, readonly, contentAttributes, extensions } = latestRef.current;
+                const {
+                    value,
+                    readonly,
+                    contentAttributes,
+                    extensions,
+                    language: grammar,
+                    placeholder,
+                    maxLength,
+                    autoFocus,
+                } = latestRef.current;
 
                 // A compartment is a slot in the configuration that can be swapped without
                 // rebuilding the view, which is what makes `readonly` live. `readOnly` is the
@@ -115,6 +164,34 @@ export function useEditorView(inputs: EditorInputs): {
                 // own. The facet combines, so an extension that sets its own is not displaced.
                 // A copy goes in: the object is the consumer's.
                 const attributes = new Compartment();
+
+                // The grammar, the placeholder and the length limit, one compartment each, so
+                // every one of them is live without rebuilding the view: a reconfigure keeps the
+                // document, the selection and the undo history.
+                const language = new Compartment();
+                const placeholderSlot = new Compartment();
+                const placeholderFor = (text: string | undefined): Extension =>
+                    text === undefined || text === '' ? [] : placeholderOf(text);
+
+                // The re-seed from a new `value` carries this, and the limit lets it through: the
+                // parent owns the value, as a native text area takes a longer `value` than its
+                // `maxlength`.
+                const external = Annotation.define<boolean>();
+                const lengthLimit = new Compartment();
+                const limitFor = (limit: number | undefined): Extension => {
+                    const max = limitOf(limit);
+                    if (max === null) return [];
+                    // A transaction that grows the document past the limit is dropped whole; one
+                    // that shortens it, or keeps its length, always passes.
+                    return EditorState.transactionFilter.of((transaction) =>
+                        transaction.docChanged &&
+                        transaction.annotation(external) !== true &&
+                        transaction.newDoc.length > max &&
+                        transaction.newDoc.length > transaction.startState.doc.length
+                            ? []
+                            : transaction,
+                    );
+                };
 
                 /*
                  * The chrome — the gutter, the active line, the selection and the caret — is not
@@ -158,9 +235,11 @@ export function useEditorView(inputs: EditorInputs): {
                     {
                         '&': {
                             height: '100%',
-                            // The box carries the prop; the editor inherits it down the one
-                            // element between.
+                            // The box carries the props; the editor inherits them down the one
+                            // element between, so a capped box scrolls inside rather than
+                            // growing past its cap.
                             minHeight: 'inherit',
+                            maxHeight: 'inherit',
                             backgroundColor: 'var(--code-surface)',
                             color: 'var(--code-foreground)',
                             fontSize: '13px',
@@ -179,6 +258,11 @@ export function useEditorView(inputs: EditorInputs): {
                         '.cm-gutters': {
                             backgroundColor: 'transparent',
                             border: 'none',
+                            color: 'color-mix(in oklab, var(--code-foreground) 55%, transparent)',
+                        },
+                        // The placeholder is read as text on the surface, so it takes the gutter's
+                        // ink: the same share, held at 4.5:1 by the same `--code-foreground` entry.
+                        '.cm-placeholder': {
                             color: 'color-mix(in oklab, var(--code-foreground) 55%, transparent)',
                         },
                         '.cm-activeLine': { backgroundColor: 'transparent' },
@@ -217,6 +301,9 @@ export function useEditorView(inputs: EditorInputs): {
                         updateListener,
                         editability.of(editableFor(readonly)),
                         attributes.of(View.contentAttributes.of({ ...contentAttributes })),
+                        language.of(grammar ?? []),
+                        placeholderSlot.of(placeholderFor(placeholder)),
+                        lengthLimit.of(limitFor(maxLength)),
                         ...extensions,
                     ],
                 });
@@ -234,14 +321,41 @@ export function useEditorView(inputs: EditorInputs): {
                             effects: attributes.reconfigure(View.contentAttributes.of({ ...next })),
                         });
                     },
+                    language: (next) => {
+                        view.dispatch({ effects: language.reconfigure(next ?? []) });
+                    },
+                    placeholder: (next) => {
+                        view.dispatch({
+                            effects: placeholderSlot.reconfigure(placeholderFor(next)),
+                        });
+                    },
+                    maxLength: (next) => {
+                        view.dispatch({ effects: lengthLimit.reconfigure(limitFor(next)) });
+                    },
+                    reseed: (text) => {
+                        view.dispatch({
+                            changes: { from: 0, to: view.state.doc.length, insert: text },
+                            annotations: external.of(true),
+                        });
+                    },
+                    reveal: (position) => {
+                        view.dispatch({
+                            selection: { anchor: position },
+                            effects: View.scrollIntoView(position, { y: 'center' }),
+                        });
+                        view.focus();
+                    },
                 };
+                if (autoFocus) view.focus();
             },
             (error: unknown) => {
                 // The library did not arrive: reported through the latest callback, or logged
                 // when there is none. A cleaned-up run has no one to tell, which is also what
                 // keeps StrictMode's first run from reporting a second time.
                 if (cancelled) return;
-                const { onLoadError } = latestRef.current;
+                const { onLoadError, textFallback } = latestRef.current;
+                // Asked for before the report, so the text area is drawn in the same batch.
+                if (textFallback) setFallback(true);
                 if (!onLoadError) {
                     console.error(error);
                     return;
@@ -280,7 +394,7 @@ export function useEditorView(inputs: EditorInputs): {
         if (pending) return;
         const current = view.state.doc.toString();
         if (current === value) return;
-        view.dispatch({ changes: { from: 0, to: current.length, insert: value } });
+        appliersRef.current?.reseed(value);
     });
 
     const { readonly } = inputs;
@@ -296,5 +410,22 @@ export function useEditorView(inputs: EditorInputs): {
         appliersRef.current?.contentAttributes(latestRef.current.contentAttributes ?? {});
     }, [attributesKey]);
 
-    return { hostRef, viewRef };
+    // By identity, as the Vue family's watch: a grammar written inline is a new one on every
+    // render.
+    const { language, placeholder, maxLength } = inputs;
+    useEffect(() => {
+        appliersRef.current?.language(language);
+    }, [language]);
+    useEffect(() => {
+        appliersRef.current?.placeholder(placeholder);
+    }, [placeholder]);
+    useEffect(() => {
+        appliersRef.current?.maxLength(maxLength);
+    }, [maxLength]);
+
+    const reveal = useCallback((position: number) => {
+        appliersRef.current?.reveal(position);
+    }, []);
+
+    return { hostRef, viewRef, fallback, reveal };
 }

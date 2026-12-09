@@ -347,6 +347,23 @@ here).
    entry holds them to 2.16 and 2.92 and says why, and the pairing is listed with the others
    in `CLAUDE.md` that nothing measures.
 
+**The code editor's stage 3 opt-ins draw two things the approved page does not show.**
+
+- **The placeholder takes the gutter's ink**, 55% of `--code-foreground` over `--code-surface`, so
+  the `--code-foreground` indicator that holds the line numbers at 4.5:1 holds it too (its `site`
+  names both). It is drawn only while the document is empty.
+- **The text fallback is the shipped text field's look, not the code surface.** With
+  `textFallback` and a library that did not arrive, the box draws a `textarea` with no fill:
+  `--foreground` on the page or card behind it, `--muted-foreground` for its placeholder, monospace
+  at the editor's 13px and 1.6 line height, inside the box's own `--muted-foreground` edge, focus
+  ring and invalid edge. This is a deviation: the approved editor is always on `--code-surface`. It
+  is taken because the fallback is a field and not an editor (no gutter, no highlighting), and
+  every pairing it draws is already a gated entry: `--foreground` on the page and on a card, and
+  `--muted-foreground` on both.
+
+The box's invalid edge, with `invalid`, is the control-state recipe's at full strength, as `Input`
+draws it. `height` and `maxHeight` change the box's size only.
+
 The rich editor shows three toolbars — the source's letters and emoji, letters with a drawn
 link icon, and all six drawn. The third was chosen. Beside them: the content styles the
 source never had, the link dialog that replaces the browser's prompt, and the mandatory

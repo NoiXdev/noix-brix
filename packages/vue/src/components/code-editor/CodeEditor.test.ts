@@ -1,12 +1,11 @@
-import type { Extension } from '@codemirror/state';
 import { html } from '@codemirror/lang-html';
-import { EditorView, ViewPlugin } from '@codemirror/view';
+import { EditorView } from '@codemirror/view';
 import { mount } from '@vue/test-utils';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSSRApp, h } from 'vue';
+import { createSSRApp, defineComponent, h, ref } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import CodeEditor from './CodeEditor.vue';
 
@@ -126,16 +125,20 @@ function insertAtCursor(wrapper: ReturnType<typeof mount>, text: string): void {
     (wrapper.vm as unknown as { insertAtCursor: (value: string) => void }).insertAtCursor(text);
 }
 
-/**
- * The view, reached the way the library means an extension to reach it. The suite needs it to
- * put a selection in place, which no prop of this component does — and a plugin through the
- * `extensions` prop is the public road to it, not a back door into private state.
- */
-function captureView(into: { view?: EditorView }): Extension {
-    return ViewPlugin.define((view) => {
-        into.view = view;
-        return {};
-    });
+/** The handle the component exposes: what a parent reaches through a template ref. */
+interface Handle {
+    view: EditorView | null;
+    focus: () => void;
+    revealLine: (line: number) => void;
+    insertAtCursor: (text: string) => void;
+}
+function handle(wrapper: ReturnType<typeof mount>): Handle {
+    return wrapper.vm as unknown as Handle;
+}
+
+/** The line the selection head sits on, 1-based. */
+function headLine(view: EditorView): number {
+    return view.state.doc.lineAt(view.state.selection.main.head).number;
 }
 
 afterEach(() => {
@@ -386,11 +389,10 @@ describe('CodeEditor', () => {
     });
 
     it('replaces the selection with the inserted text and takes focus back', async () => {
-        const held: { view?: EditorView } = {};
-        const wrapper = mountEditor({ modelValue: 'abcdef', extensions: [captureView(held)] });
+        const wrapper = mountEditor({ modelValue: 'abcdef' });
         await flush(wrapper);
 
-        held.view!.dispatch({ selection: { anchor: 1, head: 4 } });
+        handle(wrapper).view!.dispatch({ selection: { anchor: 1, head: 4 } });
         insertAtCursor(wrapper, 'X');
 
         expect(documentText(wrapper)).toBe('aXef');
@@ -667,6 +669,280 @@ describe('CodeEditor', () => {
 
             expect(log).not.toHaveBeenCalled();
             expect(unhandled).toEqual([]);
+        });
+
+        describe('with textFallback', () => {
+            function fallbackArea(wrapper: ReturnType<typeof mount>): HTMLTextAreaElement | null {
+                return wrapper.element.querySelector('textarea[data-slot="code-editor-fallback"]');
+            }
+
+            it('draws a text fallback when the library fails', async () => {
+                failTheImport();
+                const onLoadError = vi.fn();
+                const wrapper = mountEditor({
+                    modelValue: '<p>1</p>',
+                    textFallback: true,
+                    onLoadError,
+                });
+                await settle();
+                await settle();
+
+                expect(onLoadError).toHaveBeenCalledTimes(1);
+                expect(fallbackArea(wrapper)?.value).toBe('<p>1</p>');
+                expect(wrapper.element.getAttribute('data-fallback')).toBe('true');
+            });
+
+            it('keeps the box empty without the fallback', async () => {
+                failTheImport();
+                const wrapper = mountEditor({ modelValue: 'a', onLoadError: () => {} });
+                await settle();
+                await settle();
+
+                expect(fallbackArea(wrapper)).toBeNull();
+                expect(wrapper.element.hasAttribute('data-fallback')).toBe(false);
+            });
+
+            it('reports edits in the fallback', async () => {
+                failTheImport();
+                const wrapper = mountEditor({
+                    modelValue: 'a',
+                    textFallback: true,
+                    onLoadError: () => {},
+                });
+                await settle();
+                await settle();
+
+                const area = fallbackArea(wrapper)!;
+                area.value = 'ab';
+                area.dispatchEvent(new Event('input'));
+
+                expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['ab']);
+            });
+
+            it('keeps the fallback read-only and named', async () => {
+                failTheImport();
+                const wrapper = mountEditor({
+                    modelValue: 'a',
+                    textFallback: true,
+                    readonly: true,
+                    contentAttributes: { id: 'job-sheet', 'aria-label': 'Job sheet template' },
+                    onLoadError: () => {},
+                });
+                await settle();
+                await settle();
+
+                const area = fallbackArea(wrapper)!;
+                expect(area.hasAttribute('readonly')).toBe(true);
+                expect(area.id).toBe('job-sheet');
+                expect(area.getAttribute('aria-label')).toBe('Job sheet template');
+            });
+
+            it('acts on the fallback through the handle', async () => {
+                failTheImport();
+                const wrapper = mountEditor({
+                    modelValue: 'ab',
+                    textFallback: true,
+                    onLoadError: () => {},
+                });
+                await settle();
+                await settle();
+
+                const area = fallbackArea(wrapper)!;
+                area.setSelectionRange(1, 1);
+                handle(wrapper).insertAtCursor('x');
+
+                expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual(['axb']);
+                expect(handle(wrapper).view).toBeNull();
+                expect(document.activeElement).toBe(area);
+            });
+        });
+    });
+
+    describe('the handle', () => {
+        // Through a parent's template ref, which sees what `defineExpose` hands it and nothing
+        // else: the test utilities' `vm` also reaches the component's private setup state.
+        function mountWithRef(props: InstanceType<typeof CodeEditor>['$props']) {
+            const held = ref<Handle | null>(null);
+            const wrapper = mount(
+                defineComponent({ render: () => h(CodeEditor, { ...props, ref: held }) }),
+                { attachTo: document.body },
+            );
+            mounted.push(wrapper);
+            return { wrapper, held };
+        }
+
+        it('exposes the running view', async () => {
+            const { wrapper, held } = mountWithRef({ modelValue: 'a' });
+            await flush(wrapper);
+
+            expect(held.value?.view).toBeInstanceOf(EditorView);
+            expect(held.value!.view!.state.doc.toString()).toBe('a');
+
+            const exposed = held.value!;
+            wrapper.unmount();
+            expect(exposed.view).toBeNull();
+        });
+
+        it('dispatches through the exposed view', async () => {
+            const onUpdate = vi.fn();
+            const { wrapper, held } = mountWithRef({
+                modelValue: 'a',
+                'onUpdate:modelValue': onUpdate,
+            });
+            await flush(wrapper);
+
+            held.value!.view!.dispatch({ changes: { from: 1, insert: 'b' } });
+
+            expect(onUpdate).toHaveBeenCalledWith('ab');
+        });
+
+        it('focuses the editor', async () => {
+            const wrapper = mountEditor({ modelValue: 'a' });
+            await flush(wrapper);
+
+            handle(wrapper).focus();
+
+            expect(contentElement(wrapper).contains(document.activeElement)).toBe(true);
+        });
+
+        it('reveals a line', async () => {
+            const wrapper = mountEditor({ modelValue: 'one\ntwo\nthree\nfour' });
+            await flush(wrapper);
+
+            handle(wrapper).revealLine(3);
+
+            const view = handle(wrapper).view!;
+            expect(view.state.selection.main.head).toBe(view.state.doc.line(3).from);
+            expect(contentElement(wrapper).contains(document.activeElement)).toBe(true);
+        });
+
+        it('clamps a line out of range', async () => {
+            const wrapper = mountEditor({ modelValue: 'one\ntwo\nthree' });
+            await flush(wrapper);
+            const view = handle(wrapper).view!;
+
+            handle(wrapper).revealLine(99);
+            expect(headLine(view)).toBe(3);
+            expect(view.state.selection.main.head).toBe(view.state.doc.line(3).from);
+
+            handle(wrapper).revealLine(0);
+            expect(view.state.selection.main.head).toBe(0);
+        });
+
+        it('ignores a line that is not a number', async () => {
+            const wrapper = mountEditor({ modelValue: 'one\ntwo' });
+            await flush(wrapper);
+            const view = handle(wrapper).view!;
+            view.dispatch({ selection: { anchor: 5 } });
+
+            handle(wrapper).revealLine(Number.NaN);
+
+            expect(view.state.selection.main.head).toBe(5);
+        });
+    });
+
+    describe('limits and states', () => {
+        it('changes nothing when no new prop is given', async () => {
+            const wrapper = mountEditor({ modelValue: 'a' });
+            await flush(wrapper);
+
+            const box = wrapper.element as HTMLElement;
+            expect(box.hasAttribute('aria-invalid')).toBe(false);
+            expect(box.hasAttribute('data-fallback')).toBe(false);
+            expect(box.style.minHeight).toBe('320px');
+            expect(box.style.height).toBe('');
+            expect(box.style.maxHeight).toBe('');
+            expect(box.querySelector('.cm-placeholder')).toBeNull();
+            expect(contentElement(wrapper).hasAttribute('aria-invalid')).toBe(false);
+            expect(box.firstElementChild!.getAttribute('class')).toBe('[min-height:inherit]');
+            expect(document.activeElement).toBe(document.body);
+        });
+
+        it('shows a placeholder on an empty document', async () => {
+            const wrapper = mountEditor({ modelValue: '', placeholder: 'Write the job sheet' });
+            await flush(wrapper);
+
+            expect(wrapper.element.querySelector('.cm-placeholder')?.textContent).toBe(
+                'Write the job sheet',
+            );
+
+            await wrapper.setProps({ placeholder: 'Something else' });
+            expect(wrapper.element.querySelector('.cm-placeholder')?.textContent).toBe(
+                'Something else',
+            );
+        });
+
+        it('focuses on build with autofocus', async () => {
+            const wrapper = mountEditor({ modelValue: 'a', autofocus: true });
+            await flush(wrapper);
+
+            expect(contentElement(wrapper).contains(document.activeElement)).toBe(true);
+        });
+
+        it('refuses an edit past maxLength', async () => {
+            const wrapper = mountEditor({ modelValue: 'abc', maxLength: 4 });
+            await flush(wrapper);
+            const view = handle(wrapper).view!;
+
+            view.dispatch({ changes: { from: 3, insert: 'de' } });
+            expect(view.state.doc.toString()).toBe('abc');
+
+            view.dispatch({ changes: { from: 3, insert: 'd' } });
+            expect(view.state.doc.toString()).toBe('abcd');
+
+            view.dispatch({ changes: { from: 0, to: 1 } });
+            expect(view.state.doc.toString()).toBe('bcd');
+        });
+
+        it('applies a longer value from outside', async () => {
+            const wrapper = mountEditor({ modelValue: 'abc', maxLength: 4 });
+            await flush(wrapper);
+
+            await wrapper.setProps({ modelValue: 'a much longer value' });
+
+            expect(handle(wrapper).view!.state.doc.toString()).toBe('a much longer value');
+        });
+
+        it('marks the box and the content invalid', async () => {
+            const wrapper = mountEditor({ modelValue: 'a', invalid: true });
+            await flush(wrapper);
+
+            expect(wrapper.element.getAttribute('aria-invalid')).toBe('true');
+            expect(wrapper.element.className).toContain('aria-invalid:border-destructive');
+            expect(contentElement(wrapper).getAttribute('aria-invalid')).toBe('true');
+
+            await wrapper.setProps({ invalid: false });
+            expect(wrapper.element.hasAttribute('aria-invalid')).toBe(false);
+            expect(contentElement(wrapper).hasAttribute('aria-invalid')).toBe(false);
+        });
+
+        it('fixes the height and caps the growth', async () => {
+            const wrapper = mountEditor({ modelValue: 'a', height: '200px' });
+            await flush(wrapper);
+            const box = wrapper.element as HTMLElement;
+            expect(box.style.height).toBe('200px');
+
+            await wrapper.setProps({ height: undefined, maxHeight: '480px' });
+            expect(box.style.height).toBe('');
+            expect(box.style.maxHeight).toBe('480px');
+            expect(box.firstElementChild!.getAttribute('class')).toContain('[max-height:inherit]');
+        });
+
+        it('swaps the language without losing the document', async () => {
+            const wrapper = mountEditor({ modelValue: '<p>1</p>', language: html() });
+            await flush(wrapper);
+            const view = handle(wrapper).view!;
+            view.dispatch({ changes: { from: 8, insert: '!' }, selection: { anchor: 9 } });
+            await parsed(wrapper, 'p');
+
+            await wrapper.setProps({ language: undefined });
+
+            expect(view.state.doc.toString()).toBe('<p>1</p>!');
+            expect(view.state.selection.main.head).toBe(9);
+            contentElement(wrapper).dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }),
+            );
+            expect(view.state.doc.toString()).toBe('<p>1</p>');
         });
     });
 

@@ -782,7 +782,7 @@
       "over": "--code-surface",
       "against": "--code-surface",
       "min": 4.5,
-      "site": "code-editor/CodeEditor.vue — the gutter's line numbers, 55% of the ink over the code surface. These are TEXT, so this entry's floor is 4.5 rather than the 3 of the others: it is here because it is the one shape that expresses an ink at a share over a ground, which a pair (a text colour over a washed ground) cannot"
+      "site": "code-editor/CodeEditor.vue — the gutter's line numbers, and the placeholder of an empty document in the same ink, 55% of it over the code surface. These are TEXT, so this entry's floor is 4.5 rather than the 3 of the others: it is here because it is the one shape that expresses an ink at a share over a ground, which a pair (a text colour over a washed ground) cannot"
     },
     {
       "ink": "--code-selection",

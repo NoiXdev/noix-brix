@@ -1,7 +1,7 @@
 import type { Extension } from '@codemirror/state';
 import { html } from '@codemirror/lang-html';
 import { EditorView, ViewPlugin } from '@codemirror/view';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,7 +42,15 @@ vi.mock('codemirror', async (importOriginal) => {
 
 type Props = ComponentProps<typeof CodeEditor>;
 interface Handle {
-    insertAtCursor: (text: string) => void;
+    readonly view: EditorView | null;
+    readonly focus: () => void;
+    readonly revealLine: (line: number) => void;
+    readonly insertAtCursor: (text: string) => void;
+}
+
+/** The line the selection head sits on, 1-based. */
+function headLine(view: EditorView): number {
+    return view.state.doc.lineAt(view.state.selection.main.head).number;
 }
 
 function mountEditor(props: Props): {
@@ -528,14 +536,10 @@ describe('CodeEditor', () => {
     });
 
     it('replaces the selection with the inserted text and takes focus back', async () => {
-        const held: { view?: EditorView } = {};
-        const { container, handle } = mountEditor({
-            value: 'abcdef',
-            extensions: [captureView(held)],
-        });
+        const { container, handle } = mountEditor({ value: 'abcdef' });
         await flush(container);
 
-        act(() => held.view!.dispatch({ selection: { anchor: 1, head: 4 } }));
+        act(() => handle.current!.view!.dispatch({ selection: { anchor: 1, head: 4 } }));
         insertAtCursor(handle, 'X');
 
         expect(documentText(container)).toBe('aXef');
@@ -639,7 +643,7 @@ describe('CodeEditor', () => {
             expect(box.getAttribute('data-slot')).toBe('code-editor');
             expect(box.style.minHeight).toBe('320px');
             expect(box.className).toBe(
-                'border-muted-foreground focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background overflow-hidden rounded-lg border outline-none focus-within:ring-2 focus-within:ring-offset-2',
+                'border-muted-foreground focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background overflow-hidden rounded-lg border outline-none focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
             );
             expect(box.children).toHaveLength(1);
             expect(box.firstElementChild?.className).toBe('[min-height:inherit]');
@@ -899,6 +903,280 @@ describe('CodeEditor', () => {
             expect(onLoadError).not.toHaveBeenCalled();
             expect(log).not.toHaveBeenCalled();
             expect(unhandled).toEqual([]);
+        });
+
+        describe('with textFallback', () => {
+            function fallbackArea(container: HTMLElement): HTMLTextAreaElement | null {
+                return container.querySelector('textarea[data-slot="code-editor-fallback"]');
+            }
+
+            it('draws a text fallback when the library fails', async () => {
+                failTheImport();
+                const onLoadError = vi.fn();
+                const { container } = mountEditor({
+                    value: '<p>1</p>',
+                    textFallback: true,
+                    onLoadError,
+                });
+                await settle();
+                await settle();
+
+                expect(onLoadError).toHaveBeenCalledTimes(1);
+                expect(fallbackArea(container)?.value).toBe('<p>1</p>');
+                expect(container.firstElementChild!.getAttribute('data-fallback')).toBe('true');
+            });
+
+            it('keeps the box empty without the fallback', async () => {
+                failTheImport();
+                const { container } = mountEditor({ value: 'a', onLoadError: () => {} });
+                await settle();
+                await settle();
+
+                expect(fallbackArea(container)).toBeNull();
+                expect(container.firstElementChild!.hasAttribute('data-fallback')).toBe(false);
+            });
+
+            it('reports edits in the fallback', async () => {
+                failTheImport();
+                const onValueChange = vi.fn();
+                const { container } = mountEditor({
+                    defaultValue: 'a',
+                    textFallback: true,
+                    onValueChange,
+                    onLoadError: () => {},
+                });
+                await settle();
+                await settle();
+
+                act(() => {
+                    fireEvent.change(fallbackArea(container)!, { target: { value: 'ab' } });
+                });
+
+                expect(onValueChange).toHaveBeenLastCalledWith('ab');
+                expect(fallbackArea(container)!.value).toBe('ab');
+            });
+
+            it('keeps the fallback read-only and named', async () => {
+                failTheImport();
+                const { container } = mountEditor({
+                    value: 'a',
+                    textFallback: true,
+                    readonly: true,
+                    contentAttributes: { id: 'job-sheet', 'aria-label': 'Job sheet template' },
+                    onLoadError: () => {},
+                });
+                await settle();
+                await settle();
+
+                const area = fallbackArea(container)!;
+                expect(area.hasAttribute('readonly')).toBe(true);
+                expect(area.id).toBe('job-sheet');
+                expect(area.getAttribute('aria-label')).toBe('Job sheet template');
+            });
+
+            it('acts on the fallback through the handle', async () => {
+                failTheImport();
+                const onValueChange = vi.fn();
+                const { container, handle } = mountEditor({
+                    defaultValue: 'ab',
+                    textFallback: true,
+                    onValueChange,
+                    onLoadError: () => {},
+                });
+                await settle();
+                await settle();
+
+                const area = fallbackArea(container)!;
+                area.setSelectionRange(1, 1);
+                insertAtCursor(handle, 'x');
+
+                expect(onValueChange).toHaveBeenLastCalledWith('axb');
+                expect(handle.current!.view).toBeNull();
+                expect(document.activeElement).toBe(area);
+            });
+        });
+    });
+
+    describe('the handle', () => {
+        it('exposes the running view', async () => {
+            const { container, handle, unmount } = mountEditor({ value: 'a' });
+            await flush(container);
+
+            expect(handle.current?.view).toBeInstanceOf(EditorView);
+            expect(handle.current!.view!.state.doc.toString()).toBe('a');
+
+            const exposed = handle.current!;
+            unmount();
+            expect(exposed.view).toBeNull();
+        });
+
+        it('dispatches through the exposed view', async () => {
+            const onValueChange = vi.fn();
+            const { container, handle } = mountEditor({ value: 'a', onValueChange });
+            await flush(container);
+
+            act(() => handle.current!.view!.dispatch({ changes: { from: 1, insert: 'b' } }));
+
+            expect(onValueChange).toHaveBeenCalledWith('ab');
+        });
+
+        it('focuses the editor', async () => {
+            const { container, handle } = mountEditor({ value: 'a' });
+            await flush(container);
+
+            act(() => handle.current!.focus());
+
+            expect(contentElement(container).contains(document.activeElement)).toBe(true);
+        });
+
+        it('reveals a line', async () => {
+            const { container, handle } = mountEditor({ value: 'one\ntwo\nthree\nfour' });
+            await flush(container);
+
+            act(() => handle.current!.revealLine(3));
+
+            const view = handle.current!.view!;
+            expect(view.state.selection.main.head).toBe(view.state.doc.line(3).from);
+            expect(contentElement(container).contains(document.activeElement)).toBe(true);
+        });
+
+        it('clamps a line out of range', async () => {
+            const { container, handle } = mountEditor({ value: 'one\ntwo\nthree' });
+            await flush(container);
+            const view = handle.current!.view!;
+
+            act(() => handle.current!.revealLine(99));
+            expect(headLine(view)).toBe(3);
+            expect(view.state.selection.main.head).toBe(view.state.doc.line(3).from);
+
+            act(() => handle.current!.revealLine(0));
+            expect(view.state.selection.main.head).toBe(0);
+        });
+
+        it('ignores a line that is not a number', async () => {
+            const { container, handle } = mountEditor({ value: 'one\ntwo' });
+            await flush(container);
+            const view = handle.current!.view!;
+            act(() => view.dispatch({ selection: { anchor: 5 } }));
+
+            act(() => handle.current!.revealLine(Number.NaN));
+
+            expect(view.state.selection.main.head).toBe(5);
+        });
+    });
+
+    describe('limits and states', () => {
+        it('changes nothing when no new prop is given', async () => {
+            const { container } = mountEditor({ value: 'a' });
+            await flush(container);
+
+            const box = container.firstElementChild as HTMLElement;
+            expect(box.hasAttribute('aria-invalid')).toBe(false);
+            expect(box.hasAttribute('data-fallback')).toBe(false);
+            expect(box.style.minHeight).toBe('320px');
+            expect(box.style.height).toBe('');
+            expect(box.style.maxHeight).toBe('');
+            expect(box.querySelector('.cm-placeholder')).toBeNull();
+            expect(contentElement(container).hasAttribute('aria-invalid')).toBe(false);
+            expect(box.firstElementChild!.getAttribute('class')).toBe('[min-height:inherit]');
+            expect(document.activeElement).toBe(document.body);
+        });
+
+        it('shows a placeholder on an empty document', async () => {
+            const { container, rerender } = mountEditor({
+                value: '',
+                placeholder: 'Write the job sheet',
+            });
+            await flush(container);
+
+            expect(container.querySelector('.cm-placeholder')?.textContent).toBe(
+                'Write the job sheet',
+            );
+
+            rerender({ value: '', placeholder: 'Something else' });
+            expect(container.querySelector('.cm-placeholder')?.textContent).toBe('Something else');
+        });
+
+        it('focuses on build with autoFocus', async () => {
+            const { container } = mountEditor({ value: 'a', autoFocus: true });
+            await flush(container);
+
+            expect(contentElement(container).contains(document.activeElement)).toBe(true);
+        });
+
+        it('refuses an edit past maxLength', async () => {
+            const { container, handle } = mountEditor({ defaultValue: 'abc', maxLength: 4 });
+            await flush(container);
+            const view = handle.current!.view!;
+
+            act(() => view.dispatch({ changes: { from: 3, insert: 'de' } }));
+            expect(view.state.doc.toString()).toBe('abc');
+
+            act(() => view.dispatch({ changes: { from: 3, insert: 'd' } }));
+            expect(view.state.doc.toString()).toBe('abcd');
+
+            act(() => view.dispatch({ changes: { from: 0, to: 1 } }));
+            expect(view.state.doc.toString()).toBe('bcd');
+        });
+
+        it('applies a longer value from outside', async () => {
+            const { container, handle, rerender } = mountEditor({ value: 'abc', maxLength: 4 });
+            await flush(container);
+
+            rerender({ value: 'a much longer value', maxLength: 4 });
+
+            expect(handle.current!.view!.state.doc.toString()).toBe('a much longer value');
+        });
+
+        it('marks the box and the content invalid', async () => {
+            const { container, rerender } = mountEditor({ value: 'a', invalid: true });
+            await flush(container);
+            const box = container.firstElementChild as HTMLElement;
+
+            expect(box.getAttribute('aria-invalid')).toBe('true');
+            expect(box.className).toContain('aria-invalid:border-destructive');
+            expect(contentElement(container).getAttribute('aria-invalid')).toBe('true');
+
+            rerender({ value: 'a', invalid: false });
+            expect(box.hasAttribute('aria-invalid')).toBe(false);
+            expect(contentElement(container).hasAttribute('aria-invalid')).toBe(false);
+        });
+
+        it('fixes the height and caps the growth', async () => {
+            const { container, rerender } = mountEditor({ value: 'a', height: '200px' });
+            await flush(container);
+            const box = container.firstElementChild as HTMLElement;
+            expect(box.style.height).toBe('200px');
+
+            rerender({ value: 'a', maxHeight: '480px' });
+            expect(box.style.height).toBe('');
+            expect(box.style.maxHeight).toBe('480px');
+            expect(box.firstElementChild!.getAttribute('class')).toContain('[max-height:inherit]');
+        });
+
+        it('swaps the language without losing the document', async () => {
+            const grammar = html();
+            const { container, handle, rerender } = mountEditor({
+                defaultValue: '<p>1</p>',
+                language: grammar,
+            });
+            await flush(container);
+            const view = handle.current!.view!;
+            act(() =>
+                view.dispatch({ changes: { from: 8, insert: '!' }, selection: { anchor: 9 } }),
+            );
+            await parsed(container, 'p');
+
+            rerender({ defaultValue: '<p>1</p>' });
+
+            expect(view.state.doc.toString()).toBe('<p>1</p>!');
+            expect(view.state.selection.main.head).toBe(9);
+            act(() => {
+                contentElement(container).dispatchEvent(
+                    new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }),
+                );
+            });
+            expect(view.state.doc.toString()).toBe('<p>1</p>');
         });
     });
 

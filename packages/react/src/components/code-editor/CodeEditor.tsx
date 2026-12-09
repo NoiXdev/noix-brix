@@ -1,8 +1,9 @@
 import type { Extension } from '@codemirror/state';
-import { type ComponentProps, type Ref, useImperativeHandle } from 'react';
+import type { EditorView } from '@codemirror/view';
+import { type ComponentProps, type Ref, useEffect, useImperativeHandle, useRef } from 'react';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
-import { useEditorView } from './useEditorView';
+import { limitOf, useEditorView } from './useEditorView';
 
 /**
  * What the caller reaches through `ref`: the Vue family's `defineExpose({ insertAtCursor })`. Not
@@ -11,13 +12,28 @@ import { useEditorView } from './useEditorView';
  */
 interface CodeEditorHandle {
     /**
+     * The running `EditorView`, or `null` before it is built, after it is destroyed and while the
+     * text fallback is drawn. The escape hatch for what this family does not wrap: push live
+     * diagnostics from your own lint package through `view.dispatch`.
+     */
+    readonly view: EditorView | null;
+    /** Focuses the editor's content element, or the text fallback. Nothing before either exists. */
+    readonly focus: () => void;
+    /**
+     * Puts the caret at the start of `line` (1-based), scrolls it to the centre and focuses the
+     * editor. A line past either end is clamped to the first or the last; a fraction is floored;
+     * a value that is not finite does nothing. On the text fallback it sets the caret there and
+     * focuses it. Nothing before the view exists.
+     */
+    readonly revealLine: (line: number) => void;
+    /**
      * Insert `text` over the current selection and refocus — the one reason to hold a reference.
      *
      * It does nothing before the view exists, which is until the library's chunk has loaded a
      * tick or two after mount, and nothing after the component is unmounted. A caller that needs
      * to know the text landed should read `value` back rather than assume the call took.
      */
-    insertAtCursor: (text: string) => void;
+    readonly insertAtCursor: (text: string) => void;
 }
 
 type CodeEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' | 'ref'> & {
@@ -34,12 +50,57 @@ type CodeEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' |
     /** The document's starting text while the editor keeps its own. */
     defaultValue?: string;
     /**
-     * The consumer's own extensions — a language grammar, a keymap, a lint source. Read once, when
-     * the editor is built: a later change does not reconfigure it. Remount with a `key` to change it.
+     * The consumer's own extensions — a keymap, a lint source, a grammar that never changes. Read
+     * once, when the editor is built: a later change does not reconfigure it. Remount with a `key`
+     * to change it. Pass Tab indentation through here (`keymap.of([indentWithTab])` from
+     * `@codemirror/commands`) if the editor should take Tab; by default Tab moves focus.
      */
     extensions?: Extension[];
+    /**
+     * The language grammar, in a slot of its own that is live: a new value reconfigures the
+     * running editor and keeps the document, the selection and the undo history. A change of
+     * identity is a change, so hold it in a constant or a `useMemo` rather than writing it
+     * inline. Placed after brix's own chrome and before `extensions`.
+     */
+    language?: Extension;
     /** The least room the box takes, so a short document still reads as an editor. */
     minHeight?: string;
+    /**
+     * Fixes the box's height; the editor scrolls inside it. Live. Beside `minHeight`, which still
+     * applies.
+     */
+    height?: string;
+    /**
+     * Lets the box grow with the document from `minHeight` up to this, and then scroll. Live.
+     * Below `minHeight` the minimum wins, as CSS decides.
+     */
+    maxHeight?: string;
+    /** Shown in the gutter's ink while the document is empty. Live. */
+    placeholder?: string;
+    /**
+     * Focuses the editor when it is built (and the text fallback when it is drawn). Read once: it
+     * never takes focus later.
+     */
+    autoFocus?: boolean;
+    /**
+     * The most characters the document may hold. An edit that would make it longer is refused
+     * whole; an edit that shortens it or keeps its length always passes. A `value` from outside is
+     * applied whatever its length, as a native text area takes a longer `value`. Not an integer of
+     * 0 or more: no limit; `0` refuses every insertion. Live.
+     */
+    maxLength?: number;
+    /**
+     * Draws the invalid edge on the box and sets `aria-invalid="true"` on the content element,
+     * over whatever `contentAttributes` says. An `aria-invalid` given only through
+     * `contentAttributes` reaches the content and draws no edge. Live.
+     */
+    invalid?: boolean;
+    /**
+     * When the library cannot be loaded, draws a plain text area in the box instead of leaving it
+     * empty. It holds the same value, reports edits, and honours `readonly`, `maxLength`,
+     * `placeholder`, `invalid` and `contentAttributes`. Read when a load fails.
+     */
+    textFallback?: boolean;
     /** Shows the document without letting it be edited. */
     readonly?: boolean;
     /**
@@ -53,13 +114,14 @@ type CodeEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' |
     contentAttributes?: Record<string, string>;
     /**
      * The editor library could not be loaded, so no editor will appear: called once with the
-     * value the dynamic import rejected with. Nothing is retried and the box stays empty. With no
+     * value the dynamic import rejected with. Nothing is retried and the box stays empty, unless
+     * `textFallback` draws a text area in its place. With no
      * callback the value goes to `console.error`, so a failed load is never silent. Not called
      * after the component is gone. The latest callback is the one called; changing it does not
      * rebuild the editor.
      */
     onLoadError?: (error: unknown) => void;
-    /** Reaches `insertAtCursor`. */
+    /** Reaches `view`, `focus`, `revealLine` and `insertAtCursor`. */
     ref?: Ref<CodeEditorHandle>;
 };
 
@@ -72,9 +134,9 @@ type CodeEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' |
  * `codemirror`, `@codemirror/state`, `@codemirror/view`, `@codemirror/language` and
  * `@lezer/highlight` beside it. A consumer who never renders an editor installs none of them.
  *
- * **GRAMMARS ARE THE CONSUMER'S.** `extensions` is where a language goes
- * (`@codemirror/lang-html`, `@codemirror/lang-javascript`, anything else). Left out, the editor
- * still edits; it simply highlights nothing, because nothing has parsed the text.
+ * **GRAMMARS ARE THE CONSUMER'S.** `language` (live) or `extensions` (read once) is where a
+ * language goes (`@codemirror/lang-html`, `@codemirror/lang-javascript`, anything else). Left out,
+ * the editor still edits; it simply highlights nothing, because nothing has parsed the text.
  *
  * **COLOUR.** Every colour here is a role, and none of them is read, resolved or subscribed to.
  * The library generates a stylesheet from the highlight style and from the theme, so a
@@ -86,10 +148,19 @@ type CodeEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' |
  * the client adds the host; a consumer who minds wraps this in a client-only boundary. Server
  * rendering is not otherwise supported.
  *
- * **What is live and what is read once.** `value`, `minHeight`, `readonly` and
- * `contentAttributes` are live; `extensions` is read when the editor is built. The editor is
- * built in an effect, a few microtasks after the mount because the library is imported then,
- * and destroyed in that effect's cleanup.
+ * **What is live and what is read once.** `value`, `minHeight`, `height`, `maxHeight`,
+ * `readonly`, `contentAttributes`, `language`, `placeholder`, `maxLength` and `invalid` are live;
+ * `extensions` and `autoFocus` are read when the editor is built. The editor is built in an
+ * effect, a few microtasks after the mount because the library is imported then, and destroyed in
+ * that effect's cleanup.
+ *
+ * **THE HANDLE.** `view` is the running `EditorView`, the documented escape hatch for what this
+ * family does not wrap: live diagnostics from the consumer's own lint package go in through
+ * `view.dispatch`. `focus()` and `revealLine(line)` move the caret; `insertAtCursor(text)` writes.
+ *
+ * **WHEN THE LIBRARY DOES NOT ARRIVE.** `onLoadError` is still called; with `textFallback` the box
+ * then draws a plain text area holding the same value, in the shipped text field's look, so the
+ * text can still be read and edited. Tab in it is the browser's.
  *
  * **`onValueChange` says the document changed, not that a person typed.** An external value
  * re-seeds the document and is echoed straight back out; a value equal to the document changes
@@ -103,7 +174,15 @@ export function CodeEditor({
     onValueChange,
     defaultValue,
     extensions = [],
+    language,
     minHeight = '320px',
+    height,
+    maxHeight,
+    placeholder,
+    autoFocus = false,
+    maxLength,
+    invalid = false,
+    textFallback = false,
     readonly = false,
     contentAttributes,
     onLoadError,
@@ -123,19 +202,83 @@ export function CodeEditor({
     // rendered and nothing constructs a view.
     const hasDocument = typeof document !== 'undefined';
 
-    const { hostRef, viewRef } = useEditorView({
+    // What the content element carries: the consumer's attributes, and `aria-invalid` over them
+    // while `invalid` is set.
+    const attributes: Record<string, string> = {
+        ...contentAttributes,
+        ...(invalid ? { 'aria-invalid': 'true' } : {}),
+    };
+
+    const { hostRef, viewRef, fallback, reveal } = useEditorView({
         value: current,
         readonly,
-        contentAttributes,
+        contentAttributes: attributes,
         extensions,
+        language,
+        placeholder,
+        maxLength,
+        autoFocus,
+        textFallback,
         onDocChange: setCurrent,
         onLoadError,
     });
 
+    const areaRef = useRef<HTMLTextAreaElement>(null);
+    // `autoFocus` reaches the text fallback when it is drawn, and never later.
+    const autoFocusRef = useRef(autoFocus);
+    useEffect(() => {
+        if (fallback && autoFocusRef.current) areaRef.current?.focus();
+    }, [fallback]);
+
     useImperativeHandle(
         ref,
         () => ({
+            get view(): EditorView | null {
+                return viewRef.current;
+            },
+            focus(): void {
+                if (fallback) {
+                    areaRef.current?.focus();
+                    return;
+                }
+                viewRef.current?.focus();
+            },
+            revealLine(line: number): void {
+                if (!Number.isFinite(line)) return;
+                const wanted = Math.floor(line);
+                const area = areaRef.current;
+                if (fallback && area) {
+                    const lines = area.value.split('\n');
+                    const index = Math.min(Math.max(wanted, 1), lines.length) - 1;
+                    const position = lines
+                        .slice(0, index)
+                        .reduce((sum, text) => sum + text.length + 1, 0);
+                    area.focus();
+                    area.setSelectionRange(position, position);
+                    return;
+                }
+                const view = viewRef.current;
+                if (view === null) return;
+                const { doc } = view.state;
+                reveal(doc.line(Math.min(Math.max(wanted, 1), doc.lines)).from);
+            },
             insertAtCursor(text: string): void {
+                const area = areaRef.current;
+                if (fallback && area) {
+                    // On the fallback: the text area's selection is replaced and the new value
+                    // reported, as an edit there would be.
+                    const { selectionStart, selectionEnd, value: before } = area;
+                    const next =
+                        before.slice(0, selectionStart) + text + before.slice(selectionEnd);
+                    area.value = next;
+                    area.setSelectionRange(
+                        selectionStart + text.length,
+                        selectionStart + text.length,
+                    );
+                    area.focus();
+                    setCurrent(next);
+                    return;
+                }
                 const view = viewRef.current;
                 if (view === null) return;
                 const { from, to } = view.state.selection.main;
@@ -146,14 +289,19 @@ export function CodeEditor({
                 view.focus();
             },
         }),
-        [viewRef],
+        [viewRef, fallback, reveal, setCurrent],
     );
+
+    // The text area's own attributes: the consumer's, with `class` merged into the field's look.
+    const { class: consumerClass, ...areaAttributes } = attributes;
 
     return (
         <div
             {...rest}
             data-slot="code-editor"
-            style={{ minHeight, ...style }}
+            data-fallback={fallback ? 'true' : undefined}
+            aria-invalid={invalid ? 'true' : undefined}
+            style={{ minHeight, height, maxHeight, ...style }}
             className={cn(
                 // The box, and the focus recipe for the whole family: the editor itself draws no
                 // outline, so the ring here is the only focus cue. `focus-within`, because what
@@ -162,13 +310,43 @@ export function CodeEditor({
                 // active text field, rather than the approved mockup's `--input`: that edge is a
                 // contrast ratio of at most 1.82 over the ground it is drawn on, under the 3:1
                 // an indicator needs, where this one is at least 4.73. `docs/design/README.md`
-                // records the deviation and carries every figure, in one place.
-                'border-muted-foreground focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background overflow-hidden rounded-lg border outline-none focus-within:ring-2 focus-within:ring-offset-2',
+                // records the deviation and carries every figure, in one place. The invalid edge is
+                // the control-state recipe's, at full strength, as `Input` draws it.
+                'border-muted-foreground focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background overflow-hidden rounded-lg border outline-none focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
                 className,
             )}
         >
-            {/* The guard: with no document nothing builds an editor, and the box renders alone. */}
-            {hasDocument ? <div ref={hostRef} className="[min-height:inherit]" /> : null}
+            {fallback ? (
+                // The fallback a failed load draws, in the shipped text field's look: the box's
+                // own edge, focus ring and invalid edge, `--foreground` on the page and no fill.
+                <textarea
+                    {...areaAttributes}
+                    ref={areaRef}
+                    data-slot="code-editor-fallback"
+                    className={cn(
+                        'block w-full resize-none bg-transparent px-3 py-2 font-mono text-[13px] leading-[1.6] text-foreground outline-none placeholder:text-muted-foreground [min-height:inherit] [height:inherit] [max-height:inherit]',
+                        consumerClass,
+                    )}
+                    value={current}
+                    readOnly={readonly}
+                    maxLength={limitOf(maxLength) ?? undefined}
+                    placeholder={placeholder}
+                    spellCheck={false}
+                    onChange={(event) => setCurrent(event.target.value)}
+                />
+            ) : hasDocument ? (
+                // The guard: with no document nothing builds an editor, and the box renders alone.
+                // With a height or a cap, the host passes them on too, so the editor scrolls
+                // inside.
+                <div
+                    ref={hostRef}
+                    className={cn(
+                        '[min-height:inherit]',
+                        (height !== undefined || maxHeight !== undefined) &&
+                            '[height:inherit] [max-height:inherit]',
+                    )}
+                />
+            ) : null}
         </div>
     );
 }

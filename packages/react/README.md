@@ -316,9 +316,12 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   leaves the document as it is. `extensions` (a grammar, a keymap) is
   read once, when the editor is built; remount with a `key` to change it. `readonly` and
   `contentAttributes` (the `id`, `aria-label` and `aria-describedby` of the content element a
-  field has to name) are live, and `minHeight` (`'320px'`) is the least room the box takes. The
-  `ref` reaches `insertAtCursor(text)`, which does nothing until the editor is built a few ticks
-  after mount. Every colour is a role the cascade resolves, so a theme or mode change repaints it
+  field has to name) are live, and `minHeight` (`'320px'`) is the least room the box takes. Also
+  live: `language` (a grammar, swapped without losing the document), `height`, `maxHeight`,
+  `placeholder`, `maxLength` and `invalid`; `autoFocus` is read once, and `textFallback` draws a
+  plain text area when the library cannot be loaded. The `ref` reaches `view` (the running
+  `EditorView`), `focus()`, `revealLine(line)` and `insertAtCursor(text)`, which do nothing until
+  the editor is built a few ticks after mount. Every colour is a role the cascade resolves, so a theme or mode change repaints it
   with nothing told. The editor is built in an effect and destroyed with it, and with no document
   only the box is drawn. Attributes and `className` land on the box.
 - `RichEditor`, from `@noix-dev/brix-react/rich-editor` (see "Families behind their own path"

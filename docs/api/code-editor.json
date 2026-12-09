@@ -46,7 +46,16 @@
             "type": "Extension[]",
             "required": false,
             "default": "() => []",
-            "description": "The consumer's own extensions — a language grammar, a keymap, a lint source.",
+            "description": "The consumer's own extensions — a keymap, a lint source, a grammar that never changes. Read once, when the view is built: a later change does not reconfigure it. Pass Tab indentation through here (`keymap.of([indentWithTab])` from `@codemirror/commands`) if the editor should take Tab; by default Tab moves focus.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "language",
+            "type": "Extension",
+            "required": false,
+            "default": "undefined",
+            "description": "The language grammar, in a slot of its own that is live: a new value reconfigures the running view and keeps the document, the selection and the undo history. A change of identity is a change, so hold it in a constant or a `computed` rather than writing it inline. Placed after brix's own chrome and before `extensions`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -56,6 +65,69 @@
             "required": false,
             "default": "'320px'",
             "description": "The least room the box takes, so a short document still reads as an editor.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "height",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Fixes the box's height; the editor scrolls inside it. Live. Beside `minHeight`, which still applies.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxHeight",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Lets the box grow with the document from `minHeight` up to this, and then scroll. Live. Below `minHeight` the minimum wins, as CSS decides.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Shown in the gutter's ink while the document is empty. Live.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "autofocus",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Focuses the editor when it is built (and the text fallback when it is drawn). Read once: it never takes focus later.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxLength",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The most characters the document may hold. An edit that would make it longer is refused whole; an edit that shortens it or keeps its length always passes. A `modelValue` from outside is applied whatever its length, as a native text area takes a longer `value`. Not an integer of 0 or more: no limit; `0` refuses every insertion. Live.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "invalid",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the invalid edge on the box and sets `aria-invalid=\"true\"` on the content element, over whatever `contentAttributes` says. An `aria-invalid` given only through `contentAttributes` reaches the content and draws no edge. Live.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "textFallback",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "When the library cannot be loaded, draws a plain text area in the box instead of leaving it empty. It holds the same value, reports edits, and honours `readonly`, `maxLength`, `placeholder`, `invalid` and `contentAttributes`. Read when a load fails.",
             "kind": "prop",
             "source": "brix"
           },
@@ -89,7 +161,7 @@
           {
             "name": "loadError",
             "payload": "error: unknown",
-            "description": "The editor library could not be loaded, so no editor will appear: the value the dynamic import rejected with, untouched. Nothing is retried and the host stays empty. With no listener the value goes to `console.error` instead, so a failed load is never silent. It is not sent after the component is gone.",
+            "description": "The editor library could not be loaded, so no editor will appear: the value the dynamic import rejected with, untouched. Nothing is retried and the host stays empty, unless `textFallback` draws a text area in its place. With no listener the value goes to `console.error` instead, so a failed load is never silent. It is not sent after the component is gone.",
             "source": "brix"
           }
         ],
@@ -99,6 +171,21 @@
             "name": "insertAtCursor",
             "type": "(text: string) => void",
             "description": "Insert `text` over the current selection and refocus — the one reason to hold a reference.\n\nIt does nothing before the view exists, which is until the library's chunk has loaded a tick or two after mount, and nothing after the component is unmounted. A caller that needs to know the text landed should read `modelValue` back rather than assume the call took."
+          },
+          {
+            "name": "focus",
+            "type": "() => void",
+            "description": "Focuses the editor's content element, or the text fallback. Nothing before either exists."
+          },
+          {
+            "name": "revealLine",
+            "type": "(line: number) => void",
+            "description": "Puts the caret at the start of `line` (1-based), scrolls it to the centre and focuses the editor. A line past either end is clamped to the first or the last; a fraction is floored; a value that is not finite does nothing. On the text fallback it sets the caret there and focuses it. Nothing before the view exists."
+          },
+          {
+            "name": "view",
+            "type": "EditorView | null",
+            "description": "The running `EditorView`, or `null` before it is built, after it is destroyed and while\nthe text fallback is drawn. The escape hatch for what this family does not wrap: push live\ndiagnostics from your own lint package through `view.dispatch`."
           }
         ]
       }
@@ -131,6 +218,15 @@
         "domTarget": null,
         "props": [
           {
+            "name": "autoFocus",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Focuses the editor when it is built (and the text fallback when it is drawn). Read once: it never takes focus later.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "value",
             "type": "string",
             "required": false,
@@ -162,7 +258,16 @@
             "type": "Extension[]",
             "required": false,
             "default": "[]",
-            "description": "The consumer's own extensions — a language grammar, a keymap, a lint source. Read once, when the editor is built: a later change does not reconfigure it. Remount with a `key` to change it.",
+            "description": "The consumer's own extensions — a keymap, a lint source, a grammar that never changes. Read once, when the editor is built: a later change does not reconfigure it. Remount with a `key` to change it. Pass Tab indentation through here (`keymap.of([indentWithTab])` from `@codemirror/commands`) if the editor should take Tab; by default Tab moves focus.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "language",
+            "type": "Extension",
+            "required": false,
+            "default": null,
+            "description": "The language grammar, in a slot of its own that is live: a new value reconfigures the running editor and keeps the document, the selection and the undo history. A change of identity is a change, so hold it in a constant or a `useMemo` rather than writing it inline. Placed after brix's own chrome and before `extensions`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -172,6 +277,60 @@
             "required": false,
             "default": "'320px'",
             "description": "The least room the box takes, so a short document still reads as an editor.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "height",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Fixes the box's height; the editor scrolls inside it. Live. Beside `minHeight`, which still applies.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxHeight",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Lets the box grow with the document from `minHeight` up to this, and then scroll. Live. Below `minHeight` the minimum wins, as CSS decides.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Shown in the gutter's ink while the document is empty. Live.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxLength",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The most characters the document may hold. An edit that would make it longer is refused whole; an edit that shortens it or keeps its length always passes. A `value` from outside is applied whatever its length, as a native text area takes a longer `value`. Not an integer of 0 or more: no limit; `0` refuses every insertion. Live.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "invalid",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the invalid edge on the box and sets `aria-invalid=\"true\"` on the content element, over whatever `contentAttributes` says. An `aria-invalid` given only through `contentAttributes` reaches the content and draws no edge. Live.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "textFallback",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "When the library cannot be loaded, draws a plain text area in the box instead of leaving it empty. It holds the same value, reports edits, and honours `readonly`, `maxLength`, `placeholder`, `invalid` and `contentAttributes`. Read when a load fails.",
             "kind": "prop",
             "source": "brix"
           },
@@ -198,7 +357,7 @@
             "type": "(error: unknown) => void",
             "required": false,
             "default": null,
-            "description": "The editor library could not be loaded, so no editor will appear: called once with the value the dynamic import rejected with. Nothing is retried and the box stays empty. With no callback the value goes to `console.error`, so a failed load is never silent. Not called after the component is gone. The latest callback is the one called; changing it does not rebuild the editor.",
+            "description": "The editor library could not be loaded, so no editor will appear: called once with the value the dynamic import rejected with. Nothing is retried and the box stays empty, unless `textFallback` draws a text area in its place. With no callback the value goes to `console.error`, so a failed load is never silent. Not called after the component is gone. The latest callback is the one called; changing it does not rebuild the editor.",
             "kind": "callback",
             "source": "brix"
           },
@@ -207,7 +366,7 @@
             "type": "Ref<CodeEditorHandle>",
             "required": false,
             "default": null,
-            "description": "Reaches `insertAtCursor`.",
+            "description": "Reaches `view`, `focus`, `revealLine` and `insertAtCursor`.",
             "kind": "prop",
             "source": "brix"
           }
@@ -216,6 +375,21 @@
         "events": [],
         "slots": [],
         "exposed": [
+          {
+            "name": "view",
+            "type": "EditorView | null",
+            "description": "The running `EditorView`, or `null` before it is built, after it is destroyed and while the text fallback is drawn. The escape hatch for what this family does not wrap: push live diagnostics from your own lint package through `view.dispatch`."
+          },
+          {
+            "name": "focus",
+            "type": "() => void",
+            "description": "Focuses the editor's content element, or the text fallback. Nothing before either exists."
+          },
+          {
+            "name": "revealLine",
+            "type": "(line: number) => void",
+            "description": "Puts the caret at the start of `line` (1-based), scrolls it to the centre and focuses the editor. A line past either end is clamped to the first or the last; a fraction is floored; a value that is not finite does nothing. On the text fallback it sets the caret there and focuses it. Nothing before the view exists."
+          },
           {
             "name": "insertAtCursor",
             "type": "(text: string) => void",
