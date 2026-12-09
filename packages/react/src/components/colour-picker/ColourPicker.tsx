@@ -163,9 +163,10 @@ const DOT = 'size-4 flex-none rounded-full border border-foreground/15';
  * THE STORED SPELLING. `hexCase` decides how a picked colour is written: `upper` (`#RRGGBB`, the
  * default and today's output), `lower` (`#rrggbb`), or `preserve`, where a swatch emits its value
  * exactly as the palette spells it (`abc` stays `abc`, and is announced so when it has no label)
- * and a typed hex emits as typed, with the hash added and three digits expanded. Under `preserve` the field shows a stored value exactly as stored. Values are still
- * compared in their normal form, so picking the swatch a differently spelled stored value already
- * names emits nothing: a stored value is never rewritten by reading it, only by a pick.
+ * and a typed hex emits as typed, with the hash added and three digits expanded. Under
+ * `preserve` the field shows a stored value exactly as stored. Values are still compared in their
+ * normal form, so picking the swatch a differently spelled stored value already names emits
+ * nothing: a stored value is never rewritten by reading it, only by a pick.
  *
  * Attributes (`id`, `name`, `data-testid`, `aria-*`, handlers, the ref) land on the trigger;
  * `className` and `style` on the outer element. The trigger's own `type`, `aria-label`,
