@@ -672,6 +672,24 @@ export interface UiLabels {
     editorCodeBlock: string;
     /** The button that takes every mark and block format off the selection. */
     editorClearFormatting: string;
+    /** What a multi-select calls its chosen values, the start of the chip list's name. */
+    multiSelectListLabel: string;
+    /** The hidden name of a multi-select's chip list; `{label}` is `listLabel`, `{count}` how many are chosen. */
+    multiSelectListName: string;
+    /** The toggle chip past `maxVisible`; `{count}` is how many chips are folded away. */
+    multiSelectMore: string;
+    /** The name of that toggle chip while the chips are folded. */
+    multiSelectShowMore: string;
+    /** The text and the name of that toggle chip while every chip is shown. */
+    multiSelectShowFewer: string;
+    /** Why a multi-select's picker is shut at `max`; `{max}` is the limit. */
+    multiSelectMaxReason: string;
+    /** The query input's placeholder while the picker is shut at the limit or by `pickerDisabled`. */
+    multiSelectLimitReached: string;
+    /** What a multi-select announces when a value is chosen; `{label}` is its label, `{count}` how many are chosen. */
+    multiSelectAdded: string;
+    /** What a multi-select announces when a value is removed. */
+    multiSelectRemoved: string;
 }
 
 /**
@@ -1031,6 +1049,15 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     editorBlockquote: 'Quote',
     editorCodeBlock: 'Code block',
     editorClearFormatting: 'Remove formatting',
+    multiSelectListLabel: 'Chosen',
+    multiSelectListName: '{label}: {count}',
+    multiSelectMore: '+{count} more',
+    multiSelectShowMore: 'Show {count} more chosen',
+    multiSelectShowFewer: 'Show fewer',
+    multiSelectMaxReason: 'Up to {max}. Remove one to choose another.',
+    multiSelectLimitReached: 'Limit reached',
+    multiSelectAdded: '{label} added. {count} chosen.',
+    multiSelectRemoved: '{label} removed. {count} chosen.',
 });
 
 /** Fills `{name}` placeholders in a label template; an unknown placeholder stays as written. */

@@ -1003,7 +1003,7 @@
       "ink": "--primary",
       "against": "--popover",
       "min": 3,
-      "site": "toast/ToastHost.vue — the task toast's 4px start edge, read against the --popover panel it borders. The bars, the task's and the confirm dialog's, always lie on a --muted track and are read against it in the --primary against --muted entry"
+      "site": "toast/ToastHost.vue — the task toast's 4px start edge, read against the --popover panel it borders. The bars, the task's and the confirm dialog's, always lie on a --muted track and are read against it in the --primary against --muted entry; multi-select/MultiSelect.vue — the ticked option box on a resting row of the list's --popover panel"
     },
     {
       "ink": "--success",
@@ -1069,7 +1069,7 @@
       "ink": "--warning",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card"
     },
     {
       "ink": "--destructive",
@@ -1135,7 +1135,7 @@
       "ink": "--muted-foreground",
       "against": "--popover",
       "min": 3,
-      "site": "dialog/ — a field's resting edge on a dialog or a sheet panel, read against --popover"
+      "site": "dialog/ — a field's resting edge on a dialog or a sheet panel, read against --popover; multi-select/MultiSelect.vue — the empty option box on a resting row, read against the list's --popover panel; 4.74 at worst, kingfisher light"
     },
     {
       "ink": "--border",
@@ -1191,6 +1191,24 @@
       "against": "--code-surface",
       "min": 3,
       "site": "log-viewer/LogViewer.vue — a search hit's 2px underline, read against the code surface; 9.39 at worst, graphite"
+    },
+    {
+      "ink": "--muted-foreground",
+      "against": "--accent",
+      "min": 3,
+      "site": "multi-select/MultiSelect.vue — the empty option box on the highlighted row, read against its --accent fill; 4.35 at worst, kingfisher light"
+    },
+    {
+      "ink": "--primary",
+      "against": "--accent",
+      "min": 3,
+      "site": "multi-select/MultiSelect.vue — the ticked option box on the highlighted row, read against its --accent fill; 5.11 at worst, noix light"
+    },
+    {
+      "ink": "--warning",
+      "against": "--background",
+      "min": 3,
+      "site": "tag-input/TagInput.vue — the 2px ring on the recipe's gap that marks the chip a duplicate repeats, read against the page; 5.02 at worst, every theme in light"
     }
   ]
 }

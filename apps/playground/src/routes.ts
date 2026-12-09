@@ -163,6 +163,12 @@ export const routes = [
         component: () => import('./views/SearchSelectView.vue'),
     },
     {
+        path: '/multi-select',
+        name: 'multi-select',
+        meta: { nav: 'Multi select' },
+        component: () => import('./views/MultiSelectView.vue'),
+    },
+    {
         path: '/morph-select',
         name: 'morph-select',
         meta: { nav: 'Morph select' },

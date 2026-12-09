@@ -104,7 +104,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **four** kinds of entry — **61**
-`pairs`, ink on a ground at 4.5:1, **52** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **55** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -405,7 +405,7 @@ word, carries the difference. The gutter on the washes has no spelling (an indic
 a bare role) and is in `docs/residuals.md`.
 
 **Three pairs and one indicator arrived with the log viewer**, the fifty-ninth to the
-sixty-first and last of `pairs` and the fifty-second and last of `indicators`, over `--code-surface` again. A search
+sixty-first and last of `pairs` and the fifty-second of `indicators`, over `--code-surface` again. A search
 hit keeps the code ink on a 20% wash of `--syntax-attribute` (9.05 at worst, graphite) and the
 current hit on a 30% wash (7.02, graphite); a tone ink is never drawn on a hit, because
 `--syntax-comment` would read 3.19 there. The Jump to latest pill is `--code-surface` as ink on a
@@ -414,6 +414,20 @@ against the surface, enforced at 3:1 (9.39, graphite). A heading reuses the diff
 the line numbers and times the code editor's gutter entry, and the pill's outset ring the
 code-surface ring; the four tone inks are the syntax entries. Figures are the gate's own, in all
 three themes and both dark preludes.
+
+**Three indicators arrived with the multi select**, all enforced at 3:1, and two of them are new
+entries, the fifty-third and fifty-fourth of `indicators`: the empty option box of a row,
+`--muted-foreground` against the `--accent` fill of the highlighted row (4.35, kingfisher light),
+and the ticked box, `--primary` against that fill (5.11, noix light). The third, the empty box
+against the list's `--popover` panel (4.74 at worst, kingfisher light), is the dialog's field-edge
+entry, the forty-sixth, whose site names both families. The ticked box on a resting row is the
+toast's `--primary` against `--popover` entry, whose site names both families too. Figures are the gate's own, indicator path, in all three themes and
+both dark preludes.
+
+**One indicator arrived with the tag input**, the fifty-fifth and last of `indicators`: the 2px
+`--warning` ring that marks the chip a duplicate repeats, against the page, enforced at 3:1 and
+reading 5.02 at worst (every theme in light). Against a card it is the sparkline's `--warning`
+entry, whose site names both families.
 
 #### Six pairings this system draws that nothing measures
 
@@ -827,7 +841,7 @@ figure, so each of these carries every ground it is drawn on:
 
 - `--muted-foreground`, the resting edge of every field (`Input`, `Textarea`, `SelectTrigger`,
   `Combobox`, `Checkbox`, `SegmentedChoice`, `SearchSelect`, `FilePreview`, and the field boxes
-  of `TimePicker`, `ColourPicker` and `IconPicker`): **4.73–8.32**
+  of `TimePicker`, `ColourPicker`, `IconPicker`, `MultiSelect` and the tag input): **4.73–8.32**
   against the page, **4.73–7.61** against a card.
 - `--primary` as a checked or active edge (`Checkbox`'s checked box, the active pill in `Tabs`,
   the chosen option in `SegmentedChoice`): **5.79–13.38** against the page, **5.79–12.11**
@@ -1161,7 +1175,11 @@ dialog's body lost **4px on both sides** — the whole ring, gap included. After
 asks for and no more. Their residuals are in the same record.
 
 Where focus lands on an inner element, the same recipe behind `focus-within:` is the same
-recipe (`Combobox`).
+recipe (`Combobox`). `MultiSelect` and the tag input spell it `has-[input:focus-visible]:`
+instead, because their box also holds the chips' remove buttons and a focused remove button must
+show only its own ring; that variant is a class deeper than `aria-invalid:`, so both restate the
+invalid edge under it (and the ring's colour under the dark halo), which
+`components/fieldBoxCascade.test.*` resolves in both rule orders.
 
 **The known deviation.** The gap is `--background` even when the control sits on a card, so a
 control inside a card shows a page-coloured seam. A component cannot know its host's surface
@@ -1193,7 +1211,9 @@ the same token in five of six theme/mode pairs (**1.00**) and 1.77 in noix light
 three branches name `focus-visible:ring-primary-foreground`, a gated 4.5 pair. The second kind
 is a highlighted row inside a listbox, `ring-2 ring-inset ring-ring`.
 Five declarations of that second kind, across the rows of five families: `SelectItem`, the option row of
-`Combobox`, the option row and the quick-create row of `SearchSelect`, and `menu/menuClasses.ts`,
+`Combobox`, the option row and the quick-create row of `SearchSelect` (both declared in
+`search-select/optionRowClasses.ts`, and drawn by `MultiSelect` and the tag input's suggestions
+too), and `menu/menuClasses.ts`,
 whose one declaration is drawn by both the split button's menu and row actions (the overlay
 slice added that last one, and the recount with it). An outset ring inside
 a scrolling list clips at the list's edge, and the ring is a second cue there rather than the
@@ -1385,7 +1405,8 @@ third has a second axis that moves **between lists**, and that axis has no end t
   two interchangeably and a list that wraps under one of them is a list that loses its place.
   Arriving from no highlight at all is not an end: ArrowUp with nothing highlighted goes to
   the last row in both. `ResultWindow` clamps as well, in both packages; it always highlights a
-  row while it shows rows, so it has no arrival from nothing.
+  row while it shows rows, so it has no arrival from nothing. `MultiSelect` and the tag input's
+  suggestion list clamp too, with the same arrival, in both packages.
 
 - **A radio-group-shaped control wraps**, which is what the ARIA radio group pattern asks
   for. `SegmentedChoice`, `RadioGroup` and `ChoiceCards` wrap, in both packages. The two radio
@@ -1656,7 +1677,7 @@ code:
   `defaultVariants`), a ternary or `&&`, and the constants and functions of the same family
   directory that it names, read where they are used. A word in a comment, a `data-testid`, an aria
   string or a message is never a token. **The check has limits, and a green run says nothing about
-  them:** per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by dropdown, split-button, row-actions, user-menu and keycap in both packages, and `buttonVariants(...)` from `../button`, used by filter-check-menu, the data table's `ColumnMenu` and the log viewer's copy all and download, in both packages, and by the React split button's arrow; and `menuLabelClass` from `../menu`, used by dropdown and the data table's sort head in both packages); the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition; a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; the keys of an object a function returns are not read (`return { 'ring-2': on }`, where its values are); a second declarator in one `const` is not a symbol (`const A = 'p-1', B = 'ring-2'` never reads `B`); and, loud, a default in the parameter list of an arrow function that a class position calls is read as a class on the side that writes it (`({ x = 'ring-2' }) => 'p-1'` reads `ring-2` too, where a `function` declaration's does not); a property, a call result and `classList.add(...)` are unseen, and of a concatenation the literal halves are read but the joined class is not (`'p-' + n` yields `p-`); a `.vue` `<script>` is read for an object property in key position (`class:`, `className:`, `…Class:`) and for no attribute form, though the matcher is textual: a `class:` inside a string literal or a type member in the script is read too, as in a `.ts`; so `rich-editor/RichEditor.vue`'s `CONTENT_CLASS` (43 words, handed on as `{ class: cn(CONTENT_CLASS, …) }`) is counted, while a `class=` or `className=` written in a script, and `attrs.class`, are unseen; and a literal class attribute in a `.tsx` that holds a quote inside an arbitrary value (`className="[&_[data-slot='x']]:m-2 p-1"`, `content-['*']`) reads as nothing, the whole attribute, where the same string inside `cn(…)` is read. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. A string hoisted into a same-directory constant on one side only passes when the
+  them:** per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by dropdown, split-button, row-actions, user-menu and keycap in both packages, and `buttonVariants(...)` from `../button`, used by filter-check-menu, the data table's `ColumnMenu` and the log viewer's copy all and download, in both packages, and by the React split button's arrow; and `menuLabelClass` from `../menu`, used by dropdown and the data table's sort head in both packages; and the `OPTION_*` row strings from `../search-select/optionRowClasses`, used by multi-select and tag-input in both packages, where the strings are compared in `search-select` but their use in the two families is not, so an `OPTION_ROW_ACTIVE` dropped from one side passes); the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition; a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; the keys of an object a function returns are not read (`return { 'ring-2': on }`, where its values are); a second declarator in one `const` is not a symbol (`const A = 'p-1', B = 'ring-2'` never reads `B`); and, loud, a default in the parameter list of an arrow function that a class position calls is read as a class on the side that writes it (`({ x = 'ring-2' }) => 'p-1'` reads `ring-2` too, where a `function` declaration's does not); a property, a call result and `classList.add(...)` are unseen, and of a concatenation the literal halves are read but the joined class is not (`'p-' + n` yields `p-`); a `.vue` `<script>` is read for an object property in key position (`class:`, `className:`, `…Class:`) and for no attribute form, though the matcher is textual: a `class:` inside a string literal or a type member in the script is read too, as in a `.ts`; so `rich-editor/RichEditor.vue`'s `CONTENT_CLASS` (43 words, handed on as `{ class: cn(CONTENT_CLASS, …) }`) is counted, while a `class=` or `className=` written in a script, and `attrs.class`, are unseen; and a literal class attribute in a `.tsx` that holds a quote inside an arbitrary value (`className="[&_[data-slot='x']]:m-2 p-1"`, `content-['*']`) reads as nothing, the whole attribute, where the same string inside `cn(…)` is read. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. A string hoisted into a same-directory constant on one side only passes when the
   render is equal, which is the point; a `cva` compound entry's `class` is read, its selectors are not.
 - **A family behind a Vue door is ported behind the same door.** Its React door is an `exports`
   entry under the Vue name, its optional peer is declared as the Vue package declares it, it stays

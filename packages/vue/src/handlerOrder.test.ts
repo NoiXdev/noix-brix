@@ -58,6 +58,7 @@ import MenuTrigger from './components/menu/MenuTrigger.vue';
 import MorphSelect from './components/morph-select/MorphSelect.vue';
 import Combobox from './components/combobox/Combobox.vue';
 import SearchSelect from './components/search-select/SearchSelect.vue';
+import MultiSelect from './components/multi-select/MultiSelect.vue';
 import TimePicker from './components/time-picker/TimePicker.vue';
 import DatePicker from './components/date-picker/DatePicker.vue';
 import DateRangePicker from './components/date-range-picker/DateRangePicker.vue';
@@ -1039,6 +1040,23 @@ const ROWS: Row[] = [
         applied: (root) =>
             $(root, '[data-testid="search-select-trigger"]').getAttribute('aria-expanded') ===
             'true',
+        veto: 'none',
+    },
+    {
+        family: 'multi-select',
+        part: 'the input',
+        mount: () =>
+            h(MultiSelect, {
+                modelValue: [],
+                options: [{ value: 'a', label: 'Alpha' }],
+                ...on('keydown'),
+            } as never),
+        target: (root) => $(root, '[data-slot="multi-select-input"]'),
+        event: 'keydown',
+        init: { key: 'ArrowDown' },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) =>
+            $(root, '[data-slot="multi-select-input"]').getAttribute('aria-expanded') === 'true',
         veto: 'none',
     },
     {
@@ -2144,6 +2162,7 @@ describe('the families', () => {
             'morph-select: the type trigger, keydown',
             'combobox: the input, keydown',
             'search-select: the trigger, keydown',
+            'multi-select: the input, keydown',
             'time-picker: the input, input',
             'date-picker: the input, blur',
             'date-range-picker: the input, blur',

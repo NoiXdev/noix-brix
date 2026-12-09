@@ -284,4 +284,19 @@ describe('formatLabel', () => {
             }),
         ).toBe('“a.png” is too large (9 MB) – the maximum is 5 MB.');
     });
+    it('ships the multi-select wording, every count and label a placeholder', () => {
+        expect(
+            formatLabel(DEFAULT_UI_LABELS.multiSelectListName, { label: 'Chosen', count: 3 }),
+        ).toBe('Chosen: 3');
+        expect(formatLabel(DEFAULT_UI_LABELS.multiSelectMore, { count: 2 })).toBe('+2 more');
+        expect(formatLabel(DEFAULT_UI_LABELS.multiSelectMaxReason, { max: 3 })).toBe(
+            'Up to 3. Remove one to choose another.',
+        );
+        expect(
+            formatLabel(DEFAULT_UI_LABELS.multiSelectAdded, { label: 'Hannah Voss', count: 3 }),
+        ).toBe('Hannah Voss added. 3 chosen.');
+        expect(
+            formatLabel(DEFAULT_UI_LABELS.multiSelectRemoved, { label: 'Hannah Voss', count: 2 }),
+        ).toBe('Hannah Voss removed. 2 chosen.');
+    });
 });

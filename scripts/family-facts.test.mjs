@@ -88,6 +88,7 @@ describe('familyFacts, over the real tree', () => {
             'log-viewer',
             'menu',
             'morph-select',
+            'multi-select',
             'nav',
             'notification-list',
             'pagination',

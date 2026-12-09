@@ -3471,3 +3471,72 @@ rather than a small change, and the first family that wires the engine is its de
   `parseJsonPath` reads as the wildcard, so the mask covers its siblings too (towards hiding).
 - **The JSON viewer pages were not looked at in a browser, and the `?dev` instrument was not run on
   them.** The colours are entries already; the figures are the contract gate's.
+
+## MultiSelect: what the first cut leaves open
+
+- **The pages were not looked at in a browser and the `?dev` instrument was not run on them.** The
+  three new indicators are the contract gate's figures; the page declares one open state (the list
+  open, a described row highlighted by pointer) and it was driven in jsdom only.
+- **No screen reader was tried.** The chips are a `display: contents` list named by a hidden line;
+  some engines drop a list's role with `display: contents`. The announcements (added, removed, the
+  limit) go to a polite live region inside the root and were read from the DOM, not heard.
+- **The fold is by count only** (`maxVisible`); the fold by measured width (OD12) is not built.
+- **The positioning code is a third copy** of `SearchSelect`'s, per package (a fourth with the tag
+  input), about 40 lines with the measured shift under a transformed ancestor. It holds no class
+  string, so the parity reason for keeping row strings out of `lib/` does not bind it. **Repair:**
+  a shared position hook in each package's `lib/`.
+- **The option box on a row under the pointer is read against nothing.** `hover:bg-muted` outranks
+  `bg-accent`, so there the box sits on `--muted`. By the gate's maths, in house order: the empty
+  box 4.34 5.83 5.13 6.21 5.09 6.56, the ticked box 8.56 10.22 8.84 5.58 5.32 6.47 (the review's
+  figures, not re-derived here); all clear 3:1. **Repair:** the ticked box joins the `--primary`
+  against `--muted` entry's site, and the empty box joins the `--muted-foreground` against
+  `--muted` entry's, which the command palette's icon tile brought to `main` before this family
+  was merged.
+- **Many options cost a render of every row per highlight move.** The ticked check is a `Set` now;
+  in jsdom, 2 000 grouped options with 300 chosen opened in 1 822 ms against `SearchSelect`'s
+  246 ms on the same options (the review's probe, before the `Set`). Not measured in a browser.
+- **`name` and native `required` land on the query input** (the docblock says so): `name` posts
+  the query, never the chosen values, and `required` checks the query. Whether the field draws a
+  hidden input per value, and what native `required` should mean for it, is the owner's.
+- **The fold toggle's changing name and the `display: contents` chip list** are the runner's
+  rulings and were not tried with a screen reader.
+- **The `--muted-foreground` against `--popover` indicator was already `main`'s** (the dialog's
+  field edge) when this family was merged, so the merge added this family's site to that entry
+  rather than a second entry; the stage 3 spec lists it for the sortable list too, which adds a site
+  to the same entry, not an entry.
+- **The React `SearchSelect`, `MultiSelect` and `TagInput` hold a window listener while the list is
+  open** (`lib/useEscapeGuard.ts`, capture phase): an Escape aimed inside the root is cancelled and
+  closes the list, so the `Dialog` around it stays; propagation is not stopped (a document listener
+  still hears the key, cancelled), an Escape outside the root and every other key pass untouched,
+  and with the list shut nothing listens. The cost: a consumer's `onKeyDown` sees it cancelled.
+
+## TagInput: what the first cut leaves open
+
+- **The pages were not looked at in a browser and the `?dev` instrument was not run on them.**
+  The new indicator's figures are the gate's; the page's one open state (the suggestions open, a
+  row highlighted by pointer) was driven in jsdom only.
+- **No screen reader was tried**, on the announcements, the status line or the locked chip's
+  reason, and the paste path was tested with a synthetic clipboard only.
+- **The duplicate's ring is drawn on the chip through a class**, so a later change to the chip's
+  own ring would meet it; nothing but the suite pins the two together.
+- **The panel's positioning is a fourth copy** of `SearchSelect`'s, per package.
+- **An input method's composition** is held in both packages by `isComposing`, `keyCode` 229 and
+  the task of the `compositionend`, and pinned with synthetic composition events only; no real
+  input method was tried, in any browser.
+- **`name` posts the uncommitted text, never the tags**: every attribute lands on the input. The
+  docblock says so; whether the field draws a hidden input per tag is the owner's.
+- **The duplicate check folds case with `toLowerCase()` only**: `ß` and `SS`, a Turkish dotted
+  `İ` and `i`, and a precomposed `é` against `e` with a combining accent are different tags.
+  `normalise` is where a caller folds further; whether the family compares NFC forms is the
+  owner's.
+- **The foot line under a highlighted suggestion** still says Enter adds the text as typed, while
+  Enter picks the suggestion, as the page draws it; it is outside the listbox and tied to nothing,
+  so a screen reader never hears it. Leave, reword or hide it then: the owner's.
+- **The duplicate's ring is not drawn under reduced motion**, as specified; the status line is then
+  the only cue for which chip is meant. The owner may want the ring regardless.
+- **A paste ignores the caret and the selection**: it is appended to the text, never spliced in.
+- **"1 tags added, 1 refused"**: the paste count has one form, and the contract has no plural.
+- **A chip is keyed by its tag**, so a value the caller hands in with a repeat draws duplicate keys.
+- **Text after a refused part is dropped on the input path** (a separator inserted mid-text).
+- **The arrows between the chips' buttons follow DOM order**, so in a right-to-left page ArrowLeft
+  moves to the right.

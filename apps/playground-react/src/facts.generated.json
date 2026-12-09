@@ -501,6 +501,18 @@
     "source": "brix",
     "tests": 1
   },
+  "multi-select": {
+    "composes": {
+      "icon": { "deps": [], "files": 58, "fixed": 0, "lines": 1877, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core"],
+    "files": 5,
+    "fixed": 0,
+    "lines": 1314,
+    "roles": 17,
+    "source": "brix",
+    "tests": 1
+  },
   "nav": {
     "composes": {},
     "deps": ["@noix-dev/brix-core", "radix-ui"],

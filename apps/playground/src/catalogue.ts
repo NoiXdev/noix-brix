@@ -43,6 +43,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Select', 'select'),
             shipped('Combobox', 'combobox'),
             shipped('Search select', 'search-select'),
+            shipped('Multi select', 'multi-select'),
             shipped('Morph select', 'morph-select'),
             shipped('Checkbox', 'checkbox'),
             shipped('Switch', 'switch'),

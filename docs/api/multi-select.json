@@ -1,0 +1,416 @@
+{
+  "schema": 1,
+  "family": "multi-select",
+  "title": "Multi select",
+  "group": "Controls",
+  "summary": "`SearchSelect` for several values: the value is an array of string ids in the order they were chosen, and the chips in the box show that order.",
+  "playground": {
+    "vue": "/multi-select",
+    "react": "/multi-select"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "MultiSelect",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "`SearchSelect` for several values: the value is an array of string ids in the order they were chosen, and the chips in the box show that order. A chosen option stays in the list, ticked, so it can be unticked there; the option rows, the panel, the groups, the descriptions and hints, loading, the empty line and the create row are `SearchSelect`'s.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string[]",
+            "required": true,
+            "default": null,
+            "description": "The chosen ids, in the order they were chosen.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "options",
+            "type": "readonly MultiSelectOption[]",
+            "required": true,
+            "default": null,
+            "description": "The options to choose from, each a `value` and a `label`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The query input's id, so a `<label for>` can name it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "listLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "What the chips are called in the chip list's name; the label contract's \"Chosen\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The most values that can be chosen. At the limit the picker shuts by itself.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pickerDisabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shuts the picker, not the chips: the list does not open and the chips stay removable.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pickerDisabledReason",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Why the picker is shut, drawn under the box. At `max` the label contract says it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Fades the field and takes every part of it out of use.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readonly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the chips without remove buttons and never opens the list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "missingLabel",
+            "type": "(id: string) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "The label of a chip whose value no option holds. Without it the chip shows the id.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxVisible",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "How many chips are drawn before a \"+N more\" chip folds the rest away.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The query input's placeholder; the label contract's `search` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Overrides the label contract's `noMatches` for the empty list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows a loading line in place of the list while the caller fetches options.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "serverFilter",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Stops filtering locally: typing emits a debounced `search` and `options` is the answer.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "searchOnOpen",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With `serverFilter`, opening the list emits `search` with `''` at once.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "creatable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Offers a quick-create row for a typed term that matches no option exactly.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string[]",
+            "description": "The chosen ids, in the order they were chosen.",
+            "source": "brix"
+          },
+          {
+            "name": "search",
+            "payload": "term: string",
+            "description": "The text typed, debounced by a quarter of a second. Only emitted with `serverFilter`.",
+            "source": "brix"
+          },
+          {
+            "name": "create",
+            "payload": "term: string",
+            "description": "The term typed in the quick-create row's offer, trimmed, when that row is chosen.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["MultiSelectOption"],
+    "example": "<script setup lang=\"ts\">\nimport { FormField, MultiSelect } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst chosen = ref<string[]>(['mara', 'pavel']);\nconst mechanics = [\n    { value: 'mara', label: 'Mara Linden' },\n    { value: 'tomas', label: 'Tomás Oyelaran' },\n    { value: 'pavel', label: 'Pavel Idris' },\n];\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Mechanics on the job\">\n        <MultiSelect v-bind=\"attrs\" v-model=\"chosen\" :options=\"mechanics\" />\n    </FormField>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "MultiSelect",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "`SearchSelect` for several values: the value is an array of string ids in the order they were chosen, and the chips in the box show that order. A chosen option stays in the list, ticked, so it can be unticked there; the option rows, the panel, the groups, the descriptions and hints, loading, the empty line and the create row are `SearchSelect`'s.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Fades the field and takes every part of it out of use.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The most values that can be chosen. At the limit the picker shuts by itself.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "value",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The chosen ids, in the order they were chosen.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The ids the field starts with while it keeps its own value.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "The chosen ids, in the order they were chosen.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onSearch",
+            "type": "(term: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The text typed, debounced by a quarter of a second. Only reported with `serverFilter`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onCreate",
+            "type": "(term: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The term typed in the quick-create row's offer, trimmed, when that row is chosen.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "options",
+            "type": "readonly MultiSelectOption[]",
+            "required": true,
+            "default": null,
+            "description": "The options to choose from, each a `value` and a `label`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "listLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What the chips are called in the chip list's name; the label contract's \"Chosen\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pickerDisabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shuts the picker, not the chips: the list does not open and the chips stay removable.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "pickerDisabledReason",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Why the picker is shut, drawn under the box. At `max` the label contract says it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "readonly",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the chips without remove buttons and never opens the list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "missingLabel",
+            "type": "(id: string) => string",
+            "required": false,
+            "default": null,
+            "description": "The label of a chip whose value no option holds. Without it the chip shows the id.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxVisible",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "How many chips are drawn before a \"+N more\" chip folds the rest away.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The query input's placeholder; the label contract's `search` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Overrides the label contract's `noMatches` for the empty list.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shows a loading line in place of the list while the caller fetches options.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "serverFilter",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Stops filtering locally: typing calls a debounced `onSearch` and `options` is the answer.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "searchOnOpen",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "With `serverFilter`, opening the list calls `onSearch` with `''` at once.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "creatable",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Offers a quick-create row for a typed term that matches no option exactly.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Lands on the root, around the box and the reason line.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["MultiSelectOption"],
+    "example": "import { FormField, MultiSelect } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst mechanics = [\n    { value: 'mara', label: 'Mara Linden' },\n    { value: 'tomas', label: 'Tomás Oyelaran' },\n    { value: 'pavel', label: 'Pavel Idris' },\n];\n\nexport function Example() {\n    const [chosen, setChosen] = useState<string[]>(['mara', 'pavel']);\n\n    return (\n        <FormField label=\"Mechanics on the job\">\n            {({ attrs }) => (\n                <MultiSelect\n                    {...attrs}\n                    value={chosen}\n                    onValueChange={setChosen}\n                    options={mechanics}\n                />\n            )}\n        </FormField>\n    );\n}\n"
+  }
+}

@@ -140,6 +140,7 @@ export {
     type RowMenuAction,
 } from './components/row-actions';
 export { SearchSelect, type SearchSelectOption } from './components/search-select';
+export { MultiSelect, type MultiSelectOption } from './components/multi-select';
 export { SegmentedChoice, type SegmentedOption } from './components/segmented-choice';
 export { RadioGroup, ChoiceCards, type RadioOption } from './components/radio-group';
 export {

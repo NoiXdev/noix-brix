@@ -572,6 +572,12 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   whatever you answer with. With `creatable`, a term that matches nothing offers a quick-create row
   and `onCreate` receives it. The arrows stop at the ends of the list, and `chevronIcon`,
   `searchIcon` and `clearIcon` draw your own glyphs.
+- `MultiSelect`: the search select for several values. `value` is an array of string ids in the
+  order they were chosen, with `defaultValue` and `onValueChange`, and the chips in the box show
+  that order. The input after the chips is the combobox a `FormField` wires; a chosen option stays
+  in the list, ticked. `max` shuts the picker by itself, `pickerDisabled` shuts it with
+  `pickerDisabledReason`, and the chips stay removable. `maxVisible` folds the rest behind a
+  "+N more" chip, and `missingLabel` labels a value no option holds.
 - `ColourPicker`: a colour field. A round swatch and the hex beside it open a panel of fifty
   swatches, a row for typing a hex of your own and an entry for no colour. `value` is `#RRGGBB` or
   `''` for none, with `defaultValue` and `onValueChange`; a colour the palette does not hold is

@@ -3270,3 +3270,114 @@ family in their sites; the syntax roles are gated against the surface already.
 - **Not shown in the mockup and drawn here:** a cycle as "circular reference" in `--syntax-comment`
   italic, a top-level primitive on one line, and the values `JSON.stringify` would change (a
   `Date`, `NaN`, `undefined`, a `bigint`).
+
+## MultiSelect (`stage-3b-inputs.html`, "MultiSelect")
+
+Shipped in both packages as the family `multi-select` (`MultiSelect`, type `MultiSelectOption`), in
+the barrel, with no library. The page's alternatives A are built: the chips sit inside the box and
+the query input follows the last one, and each option row draws a 16px box before its label,
+ticked `--primary` with a `--primary-foreground` tick. The rest of the row, the panel, the groups,
+the second lines, loading, the empty line and the create row are `SearchSelect`'s, from the strings
+the two families share (`search-select/optionRowClasses.ts`).
+
+**Contract.** Three enforced `indicators` at 3:1, site `multi-select/MultiSelect.vue`: the empty
+box against the list's `--popover` (4.74 at worst, kingfisher light) and against the highlighted
+row's `--accent` (4.35, kingfisher light), and the ticked box against `--accent` (5.11, noix
+light). The ticked box on a resting row is the existing `--primary` against `--popover` entry,
+whose site now names the family. Figures are the gate's own.
+
+**Where it departs from the mockup and from the brief.**
+
+- **The chip list is `display: contents`**, so the chips and the input share the box's one flex
+  wrap, as the page draws them. Some older engines drop the list's role with it.
+- **The chip list and its hidden name are drawn only while something is chosen**, so an empty
+  field reads no "Chosen: 0" list.
+- **Reaching `max` closes the list**, and the addition's announcement carries the reason after the
+  count, which is the "announced once" of the brief. Unticking at the limit is done on the chips.
+- **A press on the box opens the list; focus alone does not.** ArrowDown on a closed list opens it
+  on the first enabled row and ArrowUp on the last; Home, End and Enter act only while it is open.
+- **Closing clears the query**, as `SearchSelect` does; a tick keeps the query and the list open.
+- **ArrowLeft and ArrowRight move between the box's buttons** (each chip's remove button and the
+  fold toggle), stopping at the first, and ArrowRight from the last goes to the input.
+- **The fold toggle's label changes with its state** ("+N more", then "Show fewer"), as the brief
+  words it, although a toggle's name is usually constant.
+- **The list is named by the input's `aria-labelledby`** when a `FormField` gives one, else by
+  the input's `aria-label`.
+- **The reason line's gap is the root's** (`grid gap-1.5`).
+
+**After the whole-branch review (2026-12-10).** Three things now follow the page that did not:
+
+- **A focused invalid box keeps its destructive border**, with the focus ring in place of the
+  halo, as `.fb.inv.fv` draws it. The focus edge is `:has(input:focus-visible)`, a class deeper
+  than `aria-invalid:`, so it won in both modes; the invalid edge is restated under it, and the
+  focus ring's colour under the dark halo's `dark:`. A compiled cascade suite
+  (`components/fieldBoxCascade.test.*`) resolves both in both rule orders.
+- **A ticked row's second line stays muted**, as `.op .de` draws it: the multi select takes the
+  description and hint strings without the single select's chosen-row `--foreground`, because a
+  ticked row has no `--muted` fill. The ink is `--muted-foreground` on `--popover`, the enforced
+  pair the resting row already reads (4.73 at worst, kingfisher light).
+- **A read-only or disabled box draws no chevron, and a read-only one no placeholder**, as the
+  page's two boxes do. "Limit reached" is the placeholder at `max` only; a picker the caller shut
+  keeps the caller's placeholder.
+
+And three keyboard rulings: Backspace in an empty query while chips are folded unfolds them first
+and says so ("All N chosen are shown. Backspace again removes X.", label key
+`multiSelectUnfolded`), and only the next press removes; a held Backspace or Enter acts once per
+press (`repeat` is ignored); ArrowLeft out of the input closes the list, and Escape on a chip
+closes one left open. The fold toggle of a disabled field is left usable, because it only shows
+what is chosen, so it fades once with the field instead of twice.
+
+## TagInput (`stage-3b-inputs.html`, "TagInput")
+
+Shipped in both packages as the family `tag-input` (`TagInput`), in the barrel, with no library. It
+is the multi select's box with a free-text input in place of a query, and the shipped chip's
+removable and locked kinds. The box, chip list and input strings are restated from the multi
+select (`tagInputClasses.ts`), not imported; the suggestion panel is `SearchSelect`'s, from the
+shared strings, with the page's foot line under the rows.
+
+**Contract.** One enforced `indicator` at 3:1: the duplicate's 2px `--warning` ring against the
+page, 5.02 at worst (every theme in light). Against a card it is the sparkline's `--warning`
+entry, whose site now names the family. The foot line is the `--muted-foreground` on `--popover`
+pair.
+
+**Where it departs from the mockup and from the brief.**
+
+- **The page's "Press Enter or a comma to add a tag." line is the caller's `FormField` hint**, not
+  the family's: the family draws no hint of its own, so a caller with other separators words it.
+- **A refusal reaches the error line through the caller**: `refusal-change` / `onRefusalChange`
+  carries the message and the caller hands it to `FormField`'s `error` (OD14).
+- **A paste counts duplicates and parts past `max` as refused**, like parts `validate` refuses;
+  the first refused part of any kind stays in the input, and only a `validate` refusal is
+  reported as one. A duplicate kept that way draws the status line.
+- **Text that arrives holding a separator without its key** (a phone keyboard, an input method)
+  is split as a paste is, and what follows the last separator stays as typed.
+- **A suggestion that is already a tag is not offered**, and the panel is not drawn while no
+  suggestion matches, so the foot line appears only over rows.
+- **Enter is the field's only with text to commit or a suggestion chosen** (this reverses the first
+  cut, where Enter was always the field's, after the whole-branch review of 2026-12-10). An Enter
+  on empty text, one with Ctrl or Meta, and any Enter while the field is read only, disabled or at
+  `max` are left alone, so a surrounding form submits; read only and at `max` behave alike.
+- **The duplicate's status line is the reason line's shape** (`text-xs text-muted-foreground`)
+  under the box, with the root's `gap-1.5`.
+
+**After the whole-branch review (2026-12-10).** A focused box with a refusal keeps its destructive
+border, as the page's invalid box draws it: the box takes the multi select's restated invalid edge
+and the same compiled cascade suite. And these rulings:
+
+- **An input method owns its keys.** While it composes (`isComposing`, or `keyCode` 229, which is
+  all Safari reports) nothing is split and no key adds or removes a tag, and the keydown in the
+  task of a `compositionend` is ignored too, because Safari sends the confirming Enter there. The
+  composed text is split once, when the composition ends, in both packages.
+- **A held key acts once**: a held Backspace removes one tag and a held Enter adds one. A
+  separator pressed with Ctrl or Meta is a shortcut and is not taken; one typed with AltGr is.
+- **Focus after a removal** goes to the remove button of the tag now at that place among the
+  removable tags (a locked tag has no button), else the previous one, else the input.
+- **One part is one tag**: a single part from a paste, or from text that arrived with a separator
+  (a phone's comma), is committed and announced as the keys commit it; the count is for two parts
+  or more.
+- **One paste adds at most 200 tags**; the parts after those are not read, and the announcement
+  says how many ("… 19799 more not read: one paste adds at most 200.", label key
+  `tagInputPasteDropped`). The duplicate check is a set, so a 20 000-line paste is read in well
+  under the two seconds its case allows.
+- **The duplicate's mark holds the tag, not its place**, so a value that changes within the 1.2 s
+  does not move the ring to another chip.

@@ -82,6 +82,7 @@ describe('the root barrel', () => {
             'MenuSubTrigger',
             'MenuTrigger',
             'MorphSelect',
+            'MultiSelect',
             'NavGroup',
             'NavItem',
             'NavSection',

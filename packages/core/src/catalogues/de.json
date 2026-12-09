@@ -348,5 +348,14 @@
   "copyMasked": "Verborgener Wert",
   "copyOnceTitle": "Kopiere diesen Wert jetzt.",
   "copyOnceText": "Er wird nur einmal angezeigt und kann nicht erneut angezeigt werden.",
-  "codeSnippet": "Codeausschnitt"
+  "codeSnippet": "Codeausschnitt",
+  "multiSelectListLabel": "Ausgewählt",
+  "multiSelectListName": "{label}: {count}",
+  "multiSelectMore": "+{count} weitere",
+  "multiSelectShowMore": "{count} weitere ausgewählte zeigen",
+  "multiSelectShowFewer": "Weniger zeigen",
+  "multiSelectMaxReason": "Höchstens {max}. Entfernen Sie einen, um einen anderen zu wählen.",
+  "multiSelectLimitReached": "Grenze erreicht",
+  "multiSelectAdded": "{label} hinzugefügt. {count} ausgewählt.",
+  "multiSelectRemoved": "{label} entfernt. {count} ausgewählt."
 }

@@ -26,6 +26,7 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
         'The readout line is only its two placeholders and a colon in both languages.',
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
+    multiSelectListName: "The chip list's name is the list label and a count, in either language.",
 };
 
 const placeholders = (text: string): string[] => (text.match(/\{\w+\}/g) ?? []).sort();

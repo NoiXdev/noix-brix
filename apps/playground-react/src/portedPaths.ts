@@ -78,6 +78,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/rich-editor', family: 'rich-editor' },
     { path: '/row-actions', family: 'row-actions' },
     { path: '/search-select', family: 'search-select' },
+    { path: '/multi-select', family: 'multi-select' },
     { path: '/segmented-choice', family: 'segmented-choice' },
     { path: '/radio-group', family: 'radio-group' },
     { path: '/select', family: 'select' },

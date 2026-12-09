@@ -166,6 +166,8 @@ export { Combobox } from './components/combobox';
 export { CodeSnippet, CopyButton, CopyField } from './components/copy';
 export { SearchSelect } from './components/search-select';
 export type { SearchSelectOption } from './components/search-select';
+export { MultiSelect } from './components/multi-select';
+export type { MultiSelectOption } from './components/multi-select';
 export { BuildStamp } from './components/build-stamp';
 export { RecordAvatar } from './components/record-avatar';
 export { FilePreview } from './components/file-preview';
