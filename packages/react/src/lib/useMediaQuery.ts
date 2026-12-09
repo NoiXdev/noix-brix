@@ -8,9 +8,9 @@ function matcher(): ((query: string) => MediaQueryList) | undefined {
 }
 
 /**
- * Whether the document matches `query` right now, kept current as it changes. `false` on the
- * server and where `window.matchMedia` does not exist, so a component that asks renders its wide
- * layout there.
+ * Whether the document matches `query` right now, kept current as it changes. `fallback`
+ * (default `false`) on the server and where `window.matchMedia` does not exist, so a component
+ * that asks without one renders its wide layout there.
  *
  * The package's own small replacement for the Vue family's `useMediaQuery` from `@vueuse/core`
  * (the spec has the React package write its own small hooks). It subscribes to the query's
@@ -18,7 +18,7 @@ function matcher(): ((query: string) => MediaQueryList) | undefined {
  * reads `matches` afresh on every render, so a value that changed while nothing listened is
  * still the one shown. Private to the package.
  */
-export function useMediaQuery(query: string): boolean {
+export function useMediaQuery(query: string, fallback = false): boolean {
     const subscribe = useCallback(
         (onChange: () => void) => {
             const match = matcher();
@@ -29,7 +29,7 @@ export function useMediaQuery(query: string): boolean {
         },
         [query],
     );
-    const read = () => matcher()?.(query).matches ?? false;
+    const read = () => matcher()?.(query).matches ?? fallback;
 
-    return useSyncExternalStore(subscribe, read, () => false);
+    return useSyncExternalStore(subscribe, read, () => fallback);
 }

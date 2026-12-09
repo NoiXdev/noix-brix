@@ -1,4 +1,5 @@
 export * from './appearance';
+export * from './breakpoints';
 export * from './buildStamp';
 export * from './clipboard';
 export * from './colourPalette';

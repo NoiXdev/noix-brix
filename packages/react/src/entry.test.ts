@@ -179,6 +179,7 @@ describe('the root barrel', () => {
             'textLimitState',
             'toneClasses',
             'toneInk',
+            'useBreakpoint',
             'useSessionMonitor',
             'useToasts',
             'useUiLabels',

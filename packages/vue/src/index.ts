@@ -225,5 +225,6 @@ export {
     type SessionPhase,
 } from './lib/sessionMonitor';
 export { cn } from './lib/cn';
+export { useBreakpoint } from './lib/useBreakpoint';
 export { provideUiLabels, useUiLabels } from './labels';
 export { useToasts } from './toasts';

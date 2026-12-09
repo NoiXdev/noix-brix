@@ -32,8 +32,9 @@ import {
 //
 // ITS GROUP is the family whose `index.ts` the barrel or the door takes it from, else the module
 // (`./labels`, `./toasts`, `./lib/updateCheck`, `./lib/sessionMonitor` or `./sessionMonitor`,
-// `./lib/cn`). A name re-exported from another workspace package (`@noix-dev/brix-core`) is read
-// at its definition there, through the checker, and listed under the door it is exported from.
+// `./lib/cn`, `./lib/useBreakpoint`). A name re-exported from another workspace package
+// (`@noix-dev/brix-core`) is read at its definition there, through the checker, and listed
+// under the door it is exported from.
 // An export from any other module has no group: it is reported, not dropped.
 //
 // ITS KIND: `hook` for a function named `use…`, `component` for one that returns what React
@@ -72,6 +73,7 @@ const MODULES = [
         paths: ['lib/sessionMonitor', 'sessionMonitor'],
     },
     { id: 'class-names', title: 'Class names', paths: ['lib/cn'] },
+    { id: 'breakpoint', title: 'Breakpoint', paths: ['lib/useBreakpoint'] },
 ];
 
 /** Core: its barrel, its manifest and the tsconfig its program is compiled with. */

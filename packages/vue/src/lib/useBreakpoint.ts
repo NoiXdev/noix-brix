@@ -1,0 +1,80 @@
+import { breakpointQuery, type BreakpointName } from '@noix-dev/brix-core';
+import {
+    getCurrentInstance,
+    onMounted,
+    onScopeDispose,
+    readonly,
+    ref,
+    toValue,
+    watch,
+    type MaybeRefOrGetter,
+    type Ref,
+} from 'vue';
+
+/** `window.matchMedia`, or `undefined` on the server and where it does not exist (jsdom). */
+function matcher(): ((query: string) => MediaQueryList) | undefined {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia.bind(window)
+        : undefined;
+}
+
+/**
+ * Whether the viewport matches a breakpoint or a media query, kept current as it changes.
+ * `useBreakpoint('md')` is "at least a tablet" (`(min-width: 768px)`, mobile first like a Tailwind
+ * `md:` variant), so a phone is `!useBreakpoint('md').value`. The names are core's `BREAKPOINTS`;
+ * a string that starts with `(` is a media query of its own, and anything else throws.
+ *
+ * On the server, and wherever `window.matchMedia` does not exist (jsdom included), the value is
+ * `options.initial ?? false`. Without `initial`, the client reads the query synchronously in
+ * setup, so the first render already has the real answer. With `initial`, the first client render
+ * uses `initial` as well and the real value arrives on mount, which keeps the markup of a
+ * server-rendered page identical to what the server sent until hydration is done. It follows the
+ * query's `change` event, stops listening when the calling scope is disposed, and asks again when
+ * a ref or getter `target` changes.
+ *
+ * For a structure that differs between a phone and a wider screen, swap it with `v-if` on this
+ * value rather than drawing two copies and hiding one with CSS (`md:hidden` beside `hidden
+ * md:block`). Both hidden copies stay in the document: every text in them exists twice, assistive
+ * technology may reach the wrong one, and a text-based test locator becomes ambiguous.
+ */
+export function useBreakpoint(
+    target: MaybeRefOrGetter<BreakpointName | string>,
+    options: { initial?: boolean } = {},
+): Readonly<Ref<boolean>> {
+    const deferred = options.initial !== undefined;
+    const fallback = options.initial ?? false;
+    const matches = ref(fallback);
+    let list: MediaQueryList | undefined;
+    let mounted = !deferred || getCurrentInstance() === null;
+
+    const update = () => {
+        if (mounted && list !== undefined) matches.value = list.matches;
+    };
+    const stop = () => {
+        list?.removeEventListener('change', update);
+        list = undefined;
+    };
+
+    watch(
+        () => breakpointQuery(toValue(target)),
+        (query) => {
+            stop();
+            const match = matcher();
+            if (match === undefined) return;
+            list = match(query);
+            list.addEventListener('change', update);
+            update();
+        },
+        { immediate: true },
+    );
+
+    if (!mounted) {
+        onMounted(() => {
+            mounted = true;
+            update();
+        });
+    }
+    onScopeDispose(stop);
+
+    return readonly(matches);
+}

@@ -68,6 +68,12 @@ describe('package exports', () => {
         expect(typeof barrel.formatTimerElapsed).toBe('function');
     });
 
+    it('offers the breakpoint table from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(barrel.BREAKPOINTS.md).toBe(768);
+        expect(typeof barrel.breakpointQuery).toBe('function');
+    });
+
     it('imports no framework anywhere in the shipped source', () => {
         const offenders: string[] = [];
         const walk = (dir: string): void => {

@@ -148,6 +148,22 @@
         "types": []
       },
       {
+        "id": "breakpoint",
+        "title": "Breakpoint",
+        "family": null,
+        "importPath": "@noix-dev/brix-vue",
+        "entries": [
+          {
+            "name": "useBreakpoint",
+            "kind": "hook",
+            "signature": "(target: MaybeRefOrGetter<BreakpointName | string>, options?: { initial?: boolean; }) => Readonly<Ref<boolean>>",
+            "value": null,
+            "description": "Whether the viewport matches a breakpoint or a media query, kept current as it changes. `useBreakpoint('md')` is \"at least a tablet\" (`(min-width: 768px)`, mobile first like a Tailwind `md:` variant), so a phone is `!useBreakpoint('md').value`. The names are core's `BREAKPOINTS`; a string that starts with `(` is a media query of its own, and anything else throws."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "badge",
         "title": "Badge",
         "family": "badge",
@@ -668,6 +684,22 @@
         "types": []
       },
       {
+        "id": "breakpoint",
+        "title": "Breakpoint",
+        "family": null,
+        "importPath": "@noix-dev/brix-react",
+        "entries": [
+          {
+            "name": "useBreakpoint",
+            "kind": "hook",
+            "signature": "(target: BreakpointName | string, options?: { initial?: boolean; }) => boolean",
+            "value": null,
+            "description": "Whether the viewport matches a breakpoint or a media query, kept current as it changes. `useBreakpoint('md')` is \"at least a tablet\" (`(min-width: 768px)`, mobile first like a Tailwind `md:` variant), so a phone is `!useBreakpoint('md')`. The names are core's `BREAKPOINTS`; a string that starts with `(` is a media query of its own, and anything else throws."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "badge",
         "title": "Badge",
         "family": "badge",
@@ -1143,6 +1175,29 @@
           }
         ],
         "types": ["PageDensity", "TableDensity", "ThemePreference"]
+      },
+      {
+        "id": "breakpoints",
+        "title": "Breakpoints",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "breakpointQuery",
+            "kind": "function",
+            "signature": "(target: BreakpointName | string) => string",
+            "value": null,
+            "description": "The media query for a breakpoint name or a query of its own. A name gives `(min-width: <px>px)`, mobile first like a Tailwind `md:` variant, so `breakpointQuery('md')` matches a tablet and wider. A string that starts with `(` is a media query and is returned as given. Anything else throws a `TypeError` naming the accepted names, because a misspelt name would otherwise query nothing and answer `false` for ever. Touches neither `window` nor `document`."
+          },
+          {
+            "name": "BREAKPOINTS",
+            "kind": "constant",
+            "signature": "Readonly<{ sm: 640; md: 768; lg: 1024; xl: 1280; '2xl': 1536 }>",
+            "value": null,
+            "description": "The viewport widths, in CSS pixels, at which a layout may change: Tailwind's default breakpoints, the ones a `md:` variant in this package's class strings means. Held once here so that every family that asks \"is this narrow\" asks the same question. Frozen."
+          }
+        ],
+        "types": ["BreakpointName"]
       },
       {
         "id": "build-stamp",
