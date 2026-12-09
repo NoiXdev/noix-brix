@@ -363,7 +363,9 @@ export function Combobox<T extends string | number = number>({
                     ) : (
                         options.map((option, index) => (
                             <li
-                                key={option.id}
+                                // The type is part of the key: `1` and `'1'` are two options,
+                                // and a bare id would give React one key for both.
+                                key={`${typeof option.id}:${option.id}`}
                                 id={optionId(index)}
                                 role="option"
                                 aria-selected={option.id === model}

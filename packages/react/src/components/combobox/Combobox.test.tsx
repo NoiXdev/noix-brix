@@ -860,6 +860,30 @@ describe('Combobox', () => {
             expect(input().value).toBe('Locker 1');
         });
 
+        it("keys the rows of 1 and '1' apart in the open list", () => {
+            const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+            try {
+                render(
+                    <Combobox<string | number>
+                        value={null}
+                        options={[
+                            { id: 1, label: 'Bench 1' },
+                            { id: '1', label: 'Locker 1' },
+                        ]}
+                    />,
+                );
+                fireEvent.focus(input());
+                key('ArrowDown');
+                expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual([
+                    'Bench 1',
+                    'Locker 1',
+                ]);
+                expect(errors.mock.calls.flat().join(' ')).not.toMatch(/same key/);
+            } finally {
+                errors.mockRestore();
+            }
+        });
+
         it('types its callback by the ids it is given', () => {
             // Checked by `pnpm typecheck`; at run time this only renders.
             render(
