@@ -51,6 +51,7 @@ function onChange(value: boolean): void {
 <template>
     <SwitchRoot
         :id="id"
+        data-slot="switch"
         :model-value="model.current.value ?? false"
         :disabled="disabled"
         :class="
@@ -68,6 +69,7 @@ function onChange(value: boolean): void {
         @update:model-value="onChange"
     >
         <SwitchThumb
+            data-slot="switch-thumb"
             :class="
                 cn(
                     'pointer-events-none block rounded-full bg-background shadow transition-transform',

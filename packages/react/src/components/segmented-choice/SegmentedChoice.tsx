@@ -120,6 +120,7 @@ export function SegmentedChoice({
     return (
         <div
             {...rest}
+            data-slot="segmented-choice"
             role="radiogroup"
             aria-label={groupLabel}
             className={cn(
@@ -137,6 +138,7 @@ export function SegmentedChoice({
                     ref={(node) => {
                         buttons.current[index] = node;
                     }}
+                    data-slot="segmented-choice-option"
                     type="button"
                     role="radio"
                     aria-checked={current === option.value}

@@ -35,6 +35,7 @@ defineSlots<{
 <template>
     <CheckboxRoot
         :id="id"
+        data-slot="checkbox"
         :model-value="modelValue"
         :disabled="disabled"
         :class="
@@ -49,7 +50,7 @@ defineSlots<{
         "
         @update:model-value="(v) => emits('update:modelValue', v === true)"
     >
-        <CheckboxIndicator class="text-primary-foreground">
+        <CheckboxIndicator data-slot="checkbox-indicator" class="text-primary-foreground">
             <slot v-if="modelValue === 'indeterminate'" name="indeterminate">
                 <svg
                     class="h-3.5 w-3.5"

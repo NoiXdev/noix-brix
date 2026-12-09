@@ -59,6 +59,7 @@ export function Switch({
     return (
         <SwitchPrimitive.Root
             {...rest}
+            data-slot="switch"
             checked={model}
             onCheckedChange={setModel}
             className={cn(
@@ -73,6 +74,7 @@ export function Switch({
             )}
         >
             <SwitchPrimitive.Thumb
+                data-slot="switch-thumb"
                 className={cn(
                     'pointer-events-none block rounded-full bg-background shadow transition-transform',
                     'translate-x-0.5 data-[state=checked]:bg-primary-foreground',

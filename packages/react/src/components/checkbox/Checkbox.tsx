@@ -52,6 +52,7 @@ export function Checkbox({
     return (
         <CheckboxPrimitive.Root
             {...rest}
+            data-slot="checkbox"
             checked={model}
             // Whatever the library reports, the caller gets a plain boolean: a press on a
             // half-ticked box is `true`.
@@ -65,7 +66,10 @@ export function Checkbox({
                 className,
             )}
         >
-            <CheckboxPrimitive.Indicator className="text-primary-foreground">
+            <CheckboxPrimitive.Indicator
+                data-slot="checkbox-indicator"
+                className="text-primary-foreground"
+            >
                 {model === 'indeterminate'
                     ? (indeterminate ?? (
                           <svg

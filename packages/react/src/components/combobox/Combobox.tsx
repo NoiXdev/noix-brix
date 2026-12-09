@@ -284,8 +284,15 @@ export function Combobox<T extends string | number = number>({
     useClickOutside(rootRef, close, open);
 
     return (
-        <div ref={rootRef} style={style} className={cn('relative', className)} onBlur={handleBlur}>
+        <div
+            ref={rootRef}
+            data-slot="combobox"
+            style={style}
+            className={cn('relative', className)}
+            onBlur={handleBlur}
+        >
             <div
+                data-slot="combobox-field"
                 aria-invalid={ariaInvalid}
                 className={cn(
                     'border-muted-foreground bg-background focus-within:ring-ring focus-within:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:ring-3',
@@ -335,6 +342,7 @@ export function Combobox<T extends string | number = number>({
                 />
                 {model !== null && !disabled ? (
                     <button
+                        data-slot="combobox-clear"
                         type="button"
                         aria-label={labels.clearSelection}
                         className="text-muted-foreground hover:text-foreground"
@@ -367,6 +375,7 @@ export function Combobox<T extends string | number = number>({
                                 // and a bare id would give React one key for both.
                                 key={`${typeof option.id}:${option.id}`}
                                 id={optionId(index)}
+                                data-slot="combobox-option"
                                 role="option"
                                 aria-selected={option.id === model}
                                 data-active={index === activeIndex ? '' : undefined}

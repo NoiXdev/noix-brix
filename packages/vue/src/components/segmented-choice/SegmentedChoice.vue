@@ -102,6 +102,7 @@ function onKeydown(event: KeyboardEvent, index: number): void {
 
 <template>
     <div
+        data-slot="segmented-choice"
         role="radiogroup"
         :aria-label="props.groupLabel"
         :class="
@@ -119,6 +120,7 @@ function onKeydown(event: KeyboardEvent, index: number): void {
             v-for="(option, index) in props.options"
             :key="option.value"
             ref="buttons"
+            data-slot="segmented-choice-option"
             type="button"
             role="radio"
             :aria-checked="props.modelValue === option.value"

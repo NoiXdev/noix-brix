@@ -256,8 +256,9 @@ watch(
 </script>
 
 <template>
-    <div ref="root" v-bind="rootAttrs" class="relative" @focusout="onFocusout">
+    <div ref="root" v-bind="rootAttrs" data-slot="combobox" class="relative" @focusout="onFocusout">
         <div
+            data-slot="combobox-field"
             :aria-invalid="ariaInvalid"
             class="border-muted-foreground bg-background focus-within:ring-ring focus-within:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 flex items-center gap-2 rounded-md border px-2.5 py-2 text-sm focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:ring-3"
             :class="{ 'cursor-not-allowed opacity-50': props.disabled }"
@@ -299,6 +300,7 @@ watch(
             />
             <button
                 v-if="props.modelValue !== null && !props.disabled"
+                data-slot="combobox-clear"
                 type="button"
                 :aria-label="labels.clearSelection"
                 class="text-muted-foreground hover:text-foreground"
@@ -331,6 +333,7 @@ watch(
                     v-for="(option, index) in props.options"
                     :id="optionId(index)"
                     :key="option.id"
+                    data-slot="combobox-option"
                     role="option"
                     :aria-selected="option.id === props.modelValue"
                     :data-active="index === activeIndex ? '' : undefined"
