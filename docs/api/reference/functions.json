@@ -165,7 +165,7 @@
             "kind": "hook",
             "signature": "(target: MaybeRefOrGetter<BreakpointName | string>, options?: { initial?: boolean; }) => Readonly<Ref<boolean>>",
             "value": null,
-            "description": "Whether the viewport matches a breakpoint or a media query, kept current as it changes. `useBreakpoint('md')` is \"at least a tablet\" (`(min-width: 768px)`, mobile first like a Tailwind `md:` variant), so a phone is `!useBreakpoint('md').value`. The names are core's `BREAKPOINTS`; a string that starts with `(` is a media query of its own, and anything else throws."
+            "description": "Whether the viewport matches a breakpoint or a media query, kept current as it changes. `useBreakpoint('md')` is \"at least a tablet\" (`(min-width: 768px)`, mobile first like a Tailwind `md:` variant), so a phone is `!useBreakpoint('md').value`. The names are core's `BREAKPOINTS`; a string that starts with `(` is a media query of its own, and anything else throws, from the call itself, in every build. A ref or getter `target` that turns invalid later can only throw inside Vue's watcher, so that throw goes to the application's error handler (a production build logs it) and the value stays what it was."
           }
         ],
         "types": []

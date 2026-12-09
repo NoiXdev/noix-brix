@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, nextTick, ref, type Ref } from 'vue';
+import { createApp, defineComponent, h, nextTick, ref, type Ref } from 'vue';
 import { useBreakpoint } from './useBreakpoint';
 
 afterEach(() => {
@@ -129,5 +129,49 @@ describe('useBreakpoint', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
         expect(() => probe('tablet')).toThrow(/sm, md, lg, xl, 2xl/);
         warn.mockRestore();
+    });
+
+    // Fails if: the first name is checked only inside the watcher. Vue hands a throwing watcher
+    // getter to its error handler, which a production build logs instead of rethrowing, so the
+    // misspelt name would answer false for ever. Setup is where the caller's own throw belongs.
+    it('throws a misspelt name from setup, not from a watcher', () => {
+        stubMatchMedia(true);
+        const seen: string[] = [];
+        const Probe = defineComponent({
+            setup() {
+                useBreakpoint('tablet');
+                return () => h('span');
+            },
+        });
+        const app = createApp(Probe);
+        app.config.errorHandler = (_error, _instance, info) => {
+            seen.push(info);
+        };
+        app.mount(document.createElement('div'));
+        expect(seen).toEqual(['setup function']);
+    });
+
+    // A ref target that turns invalid later can only throw inside the watcher: Vue's error
+    // handler gets it, and the value stays what it was.
+    it('hands a later invalid target to the error handler', async () => {
+        stubMatchMedia(true);
+        const target = ref('md');
+        const seen: string[] = [];
+        let value!: Readonly<Ref<boolean>>;
+        const Probe = defineComponent({
+            setup() {
+                value = useBreakpoint(target);
+                return () => h('span');
+            },
+        });
+        const app = createApp(Probe);
+        app.config.errorHandler = (_error, _instance, info) => {
+            seen.push(info);
+        };
+        app.mount(document.createElement('div'));
+        target.value = 'tablet';
+        await nextTick();
+        expect(seen).toEqual(['watcher getter']);
+        expect(value.value).toBe(true);
     });
 });

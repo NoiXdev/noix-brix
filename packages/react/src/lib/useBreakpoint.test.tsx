@@ -1,4 +1,7 @@
 import { act, cleanup, render } from '@testing-library/react';
+import { StrictMode } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useBreakpoint } from './useBreakpoint';
 
@@ -101,5 +104,42 @@ describe('useBreakpoint', () => {
         const error = vi.spyOn(console, 'error').mockImplementation(() => {});
         expect(() => render(<Probe target="tablet" />)).toThrow(/sm, md, lg, xl, 2xl/);
         error.mockRestore();
+    });
+
+    // StrictMode mounts, unmounts and mounts again: exactly one listener may be left.
+    it('keeps one listener under StrictMode', () => {
+        const media = stubMatchMedia(false);
+        const { container, unmount } = render(
+            <StrictMode>
+                <Probe target="md" />
+            </StrictMode>,
+        );
+        expect(media.listening('(min-width: 768px)')).toBe(1);
+        act(() => media.flip(true));
+        expect(shown(container)).toBe('true');
+        unmount();
+        expect(media.listening('(min-width: 768px)')).toBe(0);
+    });
+
+    // A hydrating client renders the server's `initial` first, so the markup matches, and then
+    // takes the real value.
+    it('hydrates with initial, then takes the real value', async () => {
+        const server = renderToString(<Probe target="md" initial={false} />);
+        const media = stubMatchMedia(true);
+        const host = document.createElement('div');
+        host.innerHTML = server;
+        document.body.append(host);
+        expect(shown(host)).toBe('false');
+        const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+        let root!: ReturnType<typeof hydrateRoot>;
+        await act(async () => {
+            root = hydrateRoot(host, <Probe target="md" initial={false} />);
+        });
+        expect(shown(host)).toBe('true');
+        expect(media.listening('(min-width: 768px)')).toBe(1);
+        expect(errors).not.toHaveBeenCalled();
+        errors.mockRestore();
+        act(() => root.unmount());
+        host.remove();
     });
 });

@@ -22,7 +22,10 @@ function matcher(): ((query: string) => MediaQueryList) | undefined {
  * Whether the viewport matches a breakpoint or a media query, kept current as it changes.
  * `useBreakpoint('md')` is "at least a tablet" (`(min-width: 768px)`, mobile first like a Tailwind
  * `md:` variant), so a phone is `!useBreakpoint('md').value`. The names are core's `BREAKPOINTS`;
- * a string that starts with `(` is a media query of its own, and anything else throws.
+ * a string that starts with `(` is a media query of its own, and anything else throws, from the
+ * call itself, in every build. A ref or getter `target` that turns invalid later can only throw
+ * inside Vue's watcher, so that throw goes to the application's error handler (a production build
+ * logs it) and the value stays what it was.
  *
  * On the server, and wherever `window.matchMedia` does not exist (jsdom included), the value is
  * `options.initial ?? false`. Without `initial`, the client reads the query synchronously in
@@ -54,6 +57,11 @@ export function useBreakpoint(
         list?.removeEventListener('change', update);
         list = undefined;
     };
+
+    // The first target is checked here, in the caller's own setup, so a misspelt name throws to
+    // the caller in every build. Inside the watcher a throw would go to Vue's error handler,
+    // which a production build only logs, and the name would answer false for ever.
+    breakpointQuery(toValue(target));
 
     watch(
         () => breakpointQuery(toValue(target)),
