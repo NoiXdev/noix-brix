@@ -23,7 +23,7 @@ import {
     DESCRIPTION_STACKED_TERM,
     DESCRIPTION_VALUE,
 } from './descriptionClasses';
-import type { DescriptionItem } from './descriptionItem';
+import { valueText, type DescriptionItem } from './descriptionItem';
 
 /**
  * Label and value facts as a real description list: a `dl` whose pairs are `div`s of a `dt` and a
@@ -34,18 +34,21 @@ import type { DescriptionItem } from './descriptionItem';
  * between rows, ignores page density, and falls back to stacked under 22rem of container width (a
  * container query cannot take a runtime value, so that width is fixed).
  *
- * An empty value (`null`, `undefined` or an empty string) prints a dash that assistive technology
- * reads as "Not set". A long value is cut with an ellipsis on one line. Only while it is actually
- * cut, measured after mount and whenever the value's size changes, the value is a tab stop and the
- * trigger of a tooltip that holds the whole text, on focus and on hover. While the value is cut the
- * tooltip names it rather than describing it (`as="label"`): the value already reads as its own
- * text, and a description would have a screen reader say it twice. A value that fits has no
- * tooltip and draws no hidden copy of its text. A value that fits is
- * neither focusable nor a tooltip trigger. A value given through the `value` slot is drawn as
+ * A string is drawn as it is, a number, bigint or boolean through `String()`. An empty value
+ * (`null`, `undefined` or an empty string) prints a dash that assistive technology reads as "Not
+ * set", and so does any other kind (an object, a `Date`, a function, a symbol): it is never
+ * drawn and never throws. A long value is cut with an ellipsis on one line. Only while it is
+ * actually cut, measured after mount and whenever the value's size changes, the value is a tab
+ * stop and the trigger of a tooltip that holds the whole text, on focus and on hover. While the
+ * value is cut the tooltip names it rather than describing it (`as="label"`): the value already
+ * reads as its own text, and a description would have a screen reader say it twice. A value that
+ * fits is neither focusable nor a tooltip trigger, and draws no hidden copy of its text. A value given through the `value` slot is drawn as
  * given: it is not measured and has no tooltip; a slot that renders nothing falls back to the text.
  *
- * `copy` draws a copy button after a non-empty string value (also beside a slot value), named
- * from the label ("Copy frame number"); `copyValue` is what it copies instead of the value.
+ * `copy` draws a copy button after a value that is drawn as text (also beside a slot value),
+ * named from the label ("Copy frame number"); `copyValue` is what it copies instead of the drawn
+ * text. A failed copy says only that copying did not work: the button selects nothing, so it names
+ * no keys.
  *
  * Nothing in the family listens for a consumer's events: `class` and any other attribute land on
  * the root.
@@ -54,7 +57,10 @@ import type { DescriptionItem } from './descriptionItem';
  */
 const props = withDefaults(
     defineProps<{
-        /** The facts, in order. */
+        /**
+         * The facts, in order. A value is drawn as text when it is a string, a number, a bigint or a
+         * boolean; `null`, `undefined`, `''` and any other kind draw the empty mark and never throw.
+         */
         items: DescriptionItem[];
         /** `stacked` puts a label above its value; `columns` puts it left of it. */
         layout?: 'stacked' | 'columns';
@@ -69,7 +75,6 @@ const props = withDefaults(
 const slots = useSlots();
 const labels = useUiLabels();
 
-const isEmpty = (item: DescriptionItem): boolean => item.value == null || item.value === '';
 const keyOf = (item: DescriptionItem, index: number): string =>
     item.key ?? `${index}-${item.label}`;
 
@@ -99,7 +104,7 @@ const rows = () =>
         item,
         key: keyOf(item, index),
         nodes: custom(item, index),
-        copyText: typeof item.value === 'string' && item.value !== '' && item.copy,
+        text: valueText(item.value),
     }));
 
 // Which values are cut. The elements are found by ref callbacks and watched by one observer, so
@@ -119,8 +124,9 @@ function measureAll(): void {
 }
 function track(key: string, el: unknown): void {
     if (!(el instanceof HTMLElement)) {
-        // Not unobserved here: a render calls the old ref with null and the new one with the same
-        // element straight after. `release` runs once the render is done.
+        // The element left (Vue calls a function ref with null only when its element unmounts).
+        // It is not unobserved here: `release` runs once the render is done and stops watching
+        // every element no key holds any more.
         elements.delete(key);
         cut.delete(key);
         return;
@@ -176,7 +182,7 @@ onBeforeUnmount(() => observer?.disconnect());
                 <dd data-slot="description-details" :class="DESCRIPTION_DETAILS">
                     <Nodes v-if="row.nodes" :nodes="row.nodes" />
                     <span
-                        v-else-if="isEmpty(row.item)"
+                        v-else-if="row.text === null"
                         data-slot="description-empty"
                         :class="DESCRIPTION_EMPTY"
                         ><span aria-hidden="true">—</span
@@ -195,15 +201,15 @@ onBeforeUnmount(() => observer?.disconnect());
                                 data-slot="description-value"
                                 :tabindex="cut.has(row.key) ? 0 : undefined"
                                 :class="DESCRIPTION_VALUE"
-                                >{{ row.item.value }}</span
+                                >{{ row.text }}</span
                             >
                         </template>
-                        <template #content>{{ row.item.value }}</template>
+                        <template #content>{{ row.text }}</template>
                     </Tooltip>
                     <CopyButton
-                        v-if="row.copyText"
+                        v-if="row.item.copy && row.text !== null"
                         size="xs"
-                        :value="row.item.copyValue ?? row.item.value ?? undefined"
+                        :value="row.item.copyValue ?? row.text"
                         :label="formatLabel(labels.descriptionCopy, { label: row.item.label })"
                         :class="DESCRIPTION_COPY"
                     />

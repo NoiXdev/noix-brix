@@ -25,7 +25,7 @@
             "type": "DescriptionItem[]",
             "required": true,
             "default": null,
-            "description": "The facts, in order.",
+            "description": "The facts, in order. A value is drawn as text when it is a string, a number, a bigint or a boolean; `null`, `undefined`, `''` and any other kind draw the empty mark and never throw.",
             "kind": "prop",
             "source": "brix"
           },
@@ -80,7 +80,7 @@
             "type": "DescriptionItem[]",
             "required": true,
             "default": null,
-            "description": "The facts, in order.",
+            "description": "The facts, in order. A value is drawn as text when it is a string, a number, a bigint or a boolean; `null`, `undefined`, `''` and any other kind draw the empty mark and never throw.",
             "kind": "prop",
             "source": "brix"
           },

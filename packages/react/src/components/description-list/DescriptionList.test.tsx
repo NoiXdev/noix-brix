@@ -300,6 +300,56 @@ describe('DescriptionList', () => {
         expect(writeText).toHaveBeenLastCalledWith('WKS-54');
     });
 
+    it('prints a number, a bigint and a boolean, and draws anything else as empty', () => {
+        const kinds: [string, unknown, string | null][] = [
+            ['text', 'Ready', 'Ready'],
+            ['number', 42, '42'],
+            ['zero', 0, '0'],
+            ['bigint', 10n, '10'],
+            ['true', true, 'true'],
+            ['false', false, 'false'],
+            ['null', null, null],
+            ['undefined', undefined, null],
+            ['empty string', '', null],
+            ['object', { street: 'Mill Lane 4' }, null],
+            ['date', new Date(0), null],
+            ['function', () => 'Ready', null],
+            ['symbol', Symbol('part'), null],
+        ];
+        renderList({
+            items: kinds.map(([label, value]) => ({ label, value }) as DescriptionItem),
+        });
+        const details = [...document.querySelectorAll('[data-slot="description-details"]')];
+        kinds.forEach(([label, , drawn], index) => {
+            const dd = details[index]!;
+            if (drawn === null) {
+                expect(dd.querySelector('[data-slot="description-empty"]'), label).not.toBeNull();
+                expect(dd.querySelector('[data-slot="description-value"]'), label).toBeNull();
+            } else {
+                expect(
+                    dd.querySelector('[data-slot="description-value"]')?.textContent,
+                    label,
+                ).toBe(drawn);
+            }
+        });
+        expect(list().textContent).not.toContain('Mill Lane');
+    });
+
+    it('copies a printed number, and says only that a failed copy did not work', async () => {
+        const writeText = vi.fn(() => Promise.resolve());
+        vi.stubGlobal('navigator', { clipboard: { writeText }, platform: 'Win32' });
+        renderList({ items: [{ label: 'Spokes', value: 32, copy: true }] });
+        fireEvent.click(document.querySelector<HTMLElement>('[data-slot="copy-button"]')!);
+        await settle();
+        expect(writeText).toHaveBeenLastCalledWith('32');
+        vi.stubGlobal('navigator', { platform: 'Win32' });
+        await settle(2100);
+        fireEvent.click(document.querySelector<HTMLElement>('[data-slot="copy-button"]')!);
+        await settle();
+        const status = document.querySelector('[data-slot="copy-status"]')!.textContent;
+        expect(status).toBe('Copying did not work.');
+    });
+
     it('draws no copy button for an empty value or without the flag', () => {
         renderList({
             items: [

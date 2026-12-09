@@ -22,10 +22,13 @@ import {
     DESCRIPTION_STACKED_TERM,
     DESCRIPTION_VALUE,
 } from './descriptionClasses';
-import type { DescriptionItem } from './descriptionItem';
+import { valueText, type DescriptionItem } from './descriptionItem';
 
 export type DescriptionListProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
-    /** The facts, in order. */
+    /**
+     * The facts, in order. A value is drawn as text when it is a string, a number, a bigint or a
+     * boolean; `null`, `undefined`, `''` and any other kind draw the empty mark and never throw.
+     */
     items: DescriptionItem[];
     /** `stacked` puts a label above its value; `columns` puts it left of it. */
     layout?: 'stacked' | 'columns';
@@ -34,8 +37,6 @@ export type DescriptionListProps = Omit<ComponentPropsWithRef<'div'>, 'children'
     /** Replaces the drawn value of one item. One that renders nothing falls back to the text. */
     value?: (item: DescriptionItem, index: number) => ReactNode;
 };
-
-const isEmpty = (item: DescriptionItem): boolean => item.value == null || item.value === '';
 
 /**
  * The cut value, a tab stop and a tooltip trigger only while the text is wider than its box. It
@@ -85,18 +86,21 @@ function Value({ text }: { text: string }) {
  * between rows, ignores page density, and falls back to stacked under 22rem of container width (a
  * container query cannot take a runtime value, so that width is fixed).
  *
- * An empty value (`null`, `undefined` or an empty string) prints a dash that assistive technology
- * reads as "Not set". A long value is cut with an ellipsis on one line. Only while it is actually
- * cut, measured after mount and whenever the value's size changes, the value is a tab stop and the
- * trigger of a tooltip that holds the whole text, on focus and on hover. While the value is cut the
- * tooltip names it rather than describing it (`as="label"`): the value already reads as its own
- * text, and a description would have a screen reader say it twice. A value that fits has no
- * tooltip and draws no hidden copy of its text. A value that fits is
- * neither focusable nor a tooltip trigger. A value given through the `value` render prop is drawn
+ * A string is drawn as it is, a number, bigint or boolean through `String()`. An empty value
+ * (`null`, `undefined` or an empty string) prints a dash that assistive technology reads as "Not
+ * set", and so does any other kind (an object, a `Date`, a function, a symbol): it is never
+ * drawn and never throws. A long value is cut with an ellipsis on one line. Only while it is
+ * actually cut, measured after mount and whenever the value's size changes, the value is a tab
+ * stop and the trigger of a tooltip that holds the whole text, on focus and on hover. While the
+ * value is cut the tooltip names it rather than describing it (`as="label"`): the value already
+ * reads as its own text, and a description would have a screen reader say it twice. A value that
+ * fits is neither focusable nor a tooltip trigger, and draws no hidden copy of its text. A value given through the `value` render prop is drawn
  * as given: it is not measured and has no tooltip; one that renders nothing falls back to the text.
  *
- * `copy` draws a copy button after a non-empty string value (also beside a render-prop value),
- * named from the label ("Copy frame number"); `copyValue` is what it copies instead of the value.
+ * `copy` draws a copy button after a value that is drawn as text (also beside a render-prop
+ * value), named from the label ("Copy frame number"); `copyValue` is what it copies instead of the
+ * drawn text. A failed copy says only that copying did not work: the button selects nothing, so it
+ * names no keys.
  *
  * Nothing in the family listens for a consumer's events: `className` and any other attribute
  * land on the root.
@@ -128,6 +132,7 @@ export function DescriptionList({
             >
                 {items.map((item, index) => {
                     const custom = renderValue?.(item, index);
+                    const text = valueText(item.value);
                     return (
                         <div
                             key={item.key ?? `${index}-${item.label}`}
@@ -147,7 +152,7 @@ export function DescriptionList({
                             <dd data-slot="description-details" className={DESCRIPTION_DETAILS}>
                                 {hasContent(custom) ? (
                                     custom
-                                ) : isEmpty(item) ? (
+                                ) : text === null ? (
                                     <span
                                         data-slot="description-empty"
                                         className={DESCRIPTION_EMPTY}
@@ -158,14 +163,12 @@ export function DescriptionList({
                                         </span>
                                     </span>
                                 ) : (
-                                    <Value text={item.value!} />
+                                    <Value text={text} />
                                 )}
-                                {item.copy &&
-                                typeof item.value === 'string' &&
-                                item.value !== '' ? (
+                                {item.copy && text !== null ? (
                                     <CopyButton
                                         size="xs"
-                                        value={item.copyValue ?? item.value}
+                                        value={item.copyValue ?? text}
                                         label={formatLabel(labels.descriptionCopy, {
                                             label: item.label,
                                         })}
