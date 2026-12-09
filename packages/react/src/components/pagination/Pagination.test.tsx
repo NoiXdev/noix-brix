@@ -496,6 +496,24 @@ describe('Pagination', () => {
             ]).toEqual([]);
         });
 
+        // Fails if: a per-page that is no size at all (0, negative, NaN, a fraction) is printed as
+        // it is, where it has always read as the default size with that size ticked.
+        it.each([0, -10, Number.NaN, 12.5])(
+            'reads a per-page of %s as the default size',
+            async (n) => {
+                await mountSwitch({ perPage: n });
+                expect(trigger().textContent).toBe('25 per page');
+                await openSwitch();
+                expect(
+                    [
+                        ...document.body.querySelectorAll(
+                            '[role="menuitemradio"][aria-checked="true"]',
+                        ),
+                    ].map((el) => el.textContent?.trim()),
+                ).toEqual(['25 per page']);
+            },
+        );
+
         // Fails if: from a size outside the list, the default size can no longer be picked.
         it('reports the default size picked from an unknown per-page', async () => {
             const { onPerPageChange } = await mountSwitch({ perPage: 35 });

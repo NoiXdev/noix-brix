@@ -239,9 +239,11 @@ export function Pagination<S extends number = PageSize>({
 
     /**
      * The size the switch names: the real `perPage`, offered or not. A size outside the list ticks
-     * no row, so every listed size, the default one included, can be picked from it.
+     * no row, so every listed size, the default one included, can be picked from it. A `perPage`
+     * that is no size at all (0, negative, `NaN`, a fraction: a list whose meta has not arrived)
+     * reads as the default size, as every such value always has.
      */
-    const shownSize = perPage;
+    const shownSize = Number.isInteger(perPage) && perPage > 0 ? perPage : asPageSize(perPage);
 
     /** Always what the list is really using (the props), never the last thing picked. */
     const selected = showAll ? 'all' : String(shownSize);
