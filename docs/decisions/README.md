@@ -35,6 +35,7 @@ The repository's own files are the long version. These say _why_.
 | [0024](0024-react-portals-stop-events.md)           | The React shells stop React's dispatch of an event at their portal                   |
 | [0025](0025-vue-handlers-run-consumer-first.md)     | A Vue consumer's handler runs before the part's own, on one element                  |
 | [0026](0026-react-calendar-is-react-aria.md)        | The React calendar is built on React Aria's hooks, three optional peers              |
+| [0027](0027-touch-size-is-a-root-axis.md)           | The touch size is a third axis on the document root, not a prop                      |
 | [0028](0028-pointer-drag-engine-in-core.md)         | Pointer drag is an engine of our own in core, reporting state and drawing nothing    |
 
 Adding one: next number, same four sections, a row here. Superseding one: leave the file,
