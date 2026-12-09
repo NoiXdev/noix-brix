@@ -1664,9 +1664,10 @@ code:
   context needs a provider in the tree. The
   hooks lint rule does not see a name without `use`, so it neither flags a conditional call nor
   lets the function call `useState` without the one `eslint-disable` it carries; call it
-  unconditionally. `lib/useMediaQuery.ts` stands for `@vueuse/core`'s `useMediaQuery`, which the
-  Vue date families use for their small-screen sheet: private, over `useSyncExternalStore`, and
-  `false` on the server and wherever `window.matchMedia` does not exist, jsdom included.
+  unconditionally. `lib/useMediaQuery.ts` is the private hook under `useBreakpoint`, which the date
+  families of both packages ask for their small-screen sheet ("narrower than" a name of core's
+  `BREAKPOINTS`): over `useSyncExternalStore`, and `false` on the server and wherever
+  `window.matchMedia` does not exist, jsdom included, so the popover is drawn there.
 - **A lowercase Vue module beside a component of the same name is renamed on the React side.**
   The Vue `dropdown/dropdown.ts` and `row-actions/rowActions.ts` sit beside `Dropdown.vue` and
   `RowActions.vue`, which the extension keeps apart. Beside `Dropdown.tsx` they would not be: on a

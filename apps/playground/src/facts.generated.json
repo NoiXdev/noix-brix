@@ -249,20 +249,20 @@
   },
   "date-range-picker": {
     "composes": {},
-    "deps": ["@noix-dev/brix-core", "@vueuse/core"],
+    "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 1303,
+    "lines": 1340,
     "roles": 5,
     "source": "brix",
     "tests": 1
   },
   "date-time-picker": {
     "composes": {},
-    "deps": ["@noix-dev/brix-core", "@vueuse/core"],
+    "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 1493,
+    "lines": 1530,
     "roles": 8,
     "source": "brix",
     "tests": 1

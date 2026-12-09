@@ -6,6 +6,14 @@ import { installDomShims } from '../../test/dom';
 import { Dialog } from '../dialog';
 import { provideDateFieldGuard, type DateFieldGuard } from '../date-picker';
 import { DateTimePicker, type DateTimePickerProps } from './DateTimePicker';
+import { useBreakpoint } from '../../lib/useBreakpoint';
+
+// A transparent spy: every suite below runs the real composable, and the breakpoint case reads
+// which query the picker handed it.
+vi.mock('../../lib/useBreakpoint', async (actual) => {
+    const real = await actual<typeof import('../../lib/useBreakpoint')>();
+    return { useBreakpoint: vi.fn(real.useBreakpoint) };
+});
 
 // The suite reads local wall-clock time, so the zone is pinned: the spring-forward case needs
 // one that has a gap.
@@ -1113,5 +1121,30 @@ describe('DateTimePicker zones, models, limits and defaults', () => {
 
         type(input(container), '13/05/2026 10:00');
         expect(errorText(container)?.textContent?.trim()).toBe('Enter a valid date (MM/DD/YYYY).');
+    });
+});
+
+describe('DateTimePicker and the shared breakpoint', () => {
+    // Fails if: the narrow screen is asked of a media query of the family's own rather than
+    // through useBreakpoint, built from core's BREAKPOINTS.sm.
+    it('asks the shared breakpoint', async () => {
+        stubMatchMedia(true);
+        const { container } = renderPicker({ value: '2026-11-05T13:30:00.000Z' });
+        await open(container);
+
+        expect(vi.mocked(useBreakpoint)).toHaveBeenCalledWith('(max-width: 639px)');
+        expect(document.body.querySelector('[data-testid="date-field-sheet"]')).not.toBeNull();
+    });
+
+    // Fails if: the default moves, which a bare `!useBreakpoint('sm')` does: it answers false
+    // without matchMedia (on the server, in jsdom), and the picker would open its sheet there.
+    it("keeps today's popover where matchMedia is absent", async () => {
+        vi.unstubAllGlobals();
+        expect(typeof window.matchMedia).toBe('undefined');
+        const { container } = renderPicker({ value: '2026-11-05T13:30:00.000Z' });
+        await open(container);
+
+        expect(document.body.querySelector('[data-testid="date-field-sheet"]')).toBeNull();
+        expect(document.body.querySelector('[data-date="2026-11-05"]')).not.toBeNull();
     });
 });

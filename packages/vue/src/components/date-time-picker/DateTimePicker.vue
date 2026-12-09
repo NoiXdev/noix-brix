@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useMediaQuery } from '@vueuse/core';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import {
+    BREAKPOINTS,
     dateInvalidFor,
     dateTimePlaceholderFor,
     formatIsoDate,
@@ -16,6 +16,7 @@ import {
     type WallDateTime,
     type WeekStart,
 } from '@noix-dev/brix-core';
+import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useUiLabels } from '../../labels';
 import CalendarPanel, { resolveWeekStart } from '../date-picker/CalendarPanel.vue';
 import DateField from '../date-picker/DateField.vue';
@@ -327,7 +328,10 @@ function mask(value: string): string {
 
 // --- The calendar and the time list: a popover, or a bottom sheet on a phone. ---
 
-const narrow = useMediaQuery('(max-width: 639px)');
+// The shared table's `sm`, asked as "narrower than sm" rather than `!useBreakpoint('sm')`:
+// without matchMedia (on the server, in jsdom) the answer is false either way, and here that
+// must mean the popover, as it always has.
+const narrow = useBreakpoint(`(max-width: ${BREAKPOINTS.sm - 1}px)`);
 
 watch(open, () => {
     pendingTime.value = null;
