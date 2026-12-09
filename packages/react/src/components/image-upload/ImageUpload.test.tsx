@@ -1263,4 +1263,73 @@ describe('ImageUpload', () => {
             };
         }
     });
+
+    describe('without a PDF converter', () => {
+        const accepted = (): string | null =>
+            document.querySelector('input[type="file"]')!.getAttribute('accept');
+
+        async function drop(file: File): Promise<void> {
+            fireEvent.drop(document.querySelector<HTMLElement>('[role="button"]')!, {
+                dataTransfer: { files: [file] },
+            });
+            await flush();
+        }
+
+        it('offers images only without a PDF converter', () => {
+            mountStubbed({ convertPdf: undefined });
+            expect(accepted()).toBe('image/jpeg,image/png');
+        });
+
+        it('offers PDF with a converter, as before', () => {
+            mountStubbed({ convertPdf: vi.fn() });
+            expect(accepted()).toBe('image/jpeg,image/png,application/pdf');
+        });
+
+        it('keeps an explicit accept', () => {
+            const { setProps } = mountStubbed({ convertPdf: undefined, accept: 'image/webp' });
+            expect(accepted()).toBe('image/webp');
+            setProps({ convertPdf: vi.fn(), accept: 'image/png' });
+            expect(accepted()).toBe('image/png');
+        });
+
+        it('refuses a dropped PDF without a converter', async () => {
+            const onError = vi.fn();
+            const onSelect = vi.fn();
+            mountStubbed({ convertPdf: undefined, onError, onSelect });
+            await drop(makeFile('invoice.pdf', 'application/pdf'));
+
+            expect(onError.mock.calls).toEqual([['PDF files cannot be used here.']]);
+            expect(dialog().open).toBe(false);
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+            expect(onSelect).not.toHaveBeenCalled();
+        });
+
+        it('refuses a picked PDF the same way, and still opens on an image', async () => {
+            const onError = vi.fn();
+            mountStubbed({ convertPdf: undefined, onError });
+            await pick(makeFile('invoice.pdf', 'application/pdf'));
+            expect(onError.mock.calls).toEqual([[DEFAULT_UI_LABELS.uploadPdfUnsupported]]);
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+
+            await pick(makeFile('photo.png', 'image/png'));
+            expect(dialog().open).toBe(true);
+        });
+
+        it('takes its own words for it', async () => {
+            const onError = vi.fn();
+            mountStubbed({
+                convertPdf: undefined,
+                onError,
+                labels: { pdfUnsupported: 'Only photos, please.' },
+            });
+            await drop(makeFile('invoice.pdf', 'application/pdf'));
+
+            expect(onError.mock.calls).toEqual([['Only photos, please.']]);
+        });
+
+        it('passes a w:h ratio to the dialog', () => {
+            mountStubbed({ aspectRatio: '1:1' });
+            expect(dialog().aspectRatio).toBe('1:1');
+        });
+    });
 });

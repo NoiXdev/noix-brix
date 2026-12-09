@@ -63,6 +63,7 @@
   "uploadRemove": "Remove",
   "uploadConverting": "Converting PDF…",
   "uploadConvertError": "PDF conversion failed.",
+  "uploadPdfUnsupported": "PDF files cannot be used here.",
   "uploadDropzone": "Choose a file or drag it here",
   "uploadPreviewPending": "Creating preview…",
   "uploadUploading": "Uploading…",

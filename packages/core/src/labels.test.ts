@@ -104,6 +104,7 @@ describe('ui labels', () => {
             uploadRemove: 'Remove',
             uploadConverting: 'Converting PDF…',
             uploadConvertError: 'PDF conversion failed.',
+            uploadPdfUnsupported: 'PDF files cannot be used here.',
             uploadDropzone: 'Choose a file or drag it here',
             uploadPreviewPending: 'Creating preview…',
             uploadUploading: 'Uploading…',
@@ -111,6 +112,7 @@ describe('ui labels', () => {
         const de = (await import('./catalogues/de.json')).default as Record<string, string>;
         expect(de.uploadDropzone).toBe('Datei wählen oder hierher ziehen');
         expect(de.uploadUploading).toBe('Wird hochgeladen…');
+        expect(de.uploadPdfUnsupported).toBe('PDF-Dateien können hier nicht verwendet werden.');
         expect(de.uploadRemove).toBe('Entfernen');
     });
 

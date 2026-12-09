@@ -49,10 +49,10 @@
           },
           {
             "name": "aspectRatio",
-            "type": "number",
+            "type": "number | AspectRatioText",
             "required": false,
             "default": null,
-            "description": "Locks the crop to this width-to-height ratio, such as `1` for a square; free when not given.",
+            "description": "Locks the crop to this width-to-height ratio, such as `1` or `'1:1'` for a square; free when not given. Handed to the dialog as given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -60,8 +60,8 @@
             "name": "accept",
             "type": "string",
             "required": false,
-            "default": "'image/jpeg,image/png,application/pdf'",
-            "description": "The file types the picker offers, as for `<input type=\"file\" accept>`; images and PDF by default.",
+            "default": "undefined",
+            "description": "The file types the picker offers, as for `<input type=\"file\" accept>`; images and PDF by default with `convertPdf`, images only without it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -131,9 +131,9 @@
           {
             "name": "convertPdf",
             "type": "(file: File) => Promise<File>",
-            "required": true,
+            "required": false,
             "default": null,
-            "description": "Turns a picked PDF into an image; the consumer owns the rendering.",
+            "description": "Turns a picked PDF into an image; the consumer owns the rendering. Without it a PDF is refused with `error`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -152,7 +152,7 @@
           {
             "name": "error",
             "payload": "message: string",
-            "description": "Converting a PDF failed: the message to show.",
+            "description": "Converting a PDF failed, or a PDF arrived with no converter: the message to show.",
             "source": "brix"
           },
           {
@@ -222,10 +222,10 @@
           },
           {
             "name": "aspectRatio",
-            "type": "number",
+            "type": "number | AspectRatioText",
             "required": false,
             "default": null,
-            "description": "Locks the crop to this width-to-height ratio, such as `1` for a square; free when not given.",
+            "description": "Locks the crop to this width-to-height ratio, such as `1` or `'1:1'` for a square; free when not given. Handed to the dialog as given.",
             "kind": "prop",
             "source": "brix"
           },
@@ -233,8 +233,8 @@
             "name": "accept",
             "type": "string",
             "required": false,
-            "default": "'image/jpeg,image/png,application/pdf'",
-            "description": "The file types the picker offers, as for `<input type=\"file\" accept>`; images and PDF by default.",
+            "default": null,
+            "description": "The file types the picker offers, as for `<input type=\"file\" accept>`; images and PDF by default with `convertPdf`, images only without it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -304,9 +304,9 @@
           {
             "name": "convertPdf",
             "type": "(file: File) => Promise<File>",
-            "required": true,
+            "required": false,
             "default": null,
-            "description": "Turns a picked PDF into an image; the consumer owns the rendering.",
+            "description": "Turns a picked PDF into an image; the consumer owns the rendering. Without it a PDF is refused with `onError`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -351,7 +351,7 @@
             "type": "(message: string) => void",
             "required": false,
             "default": null,
-            "description": "Converting a PDF failed: the message to show.",
+            "description": "Converting a PDF failed, or a PDF arrived with no converter: the message to show.",
             "kind": "callback",
             "source": "brix"
           }

@@ -1791,6 +1791,10 @@ Smaller things the slice knowingly deferred:
   nothing while the picture is not scalable, and the mirror is a scale, so `movePicture` sets it
   for the length of one move and puts it back. Read from the library's code (`$scale`, `$zoom` and
   the action handler), proved on a double; not seen in a browser.
+- **An image upload without a converter still says "PDF" in its default hint.** The contract's
+  `uploadHint` names JPG, PNG and PDF, and the upload does not swap it when `convertPdf` is left
+  out; a caller who offers images only passes `hint` (or `labels.hint`). A second hint key would
+  be a contract change this stage did not make.
 - **The uploading announcement was not tried in a screen reader.** The status region is rendered
   from the start and filled when `uploading` turns on, which is the pattern that is announced
   reliably; that it is, and once, is reasoned rather than heard.

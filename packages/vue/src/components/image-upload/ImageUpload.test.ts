@@ -881,4 +881,71 @@ describe('ImageUpload', () => {
             expect(wrapper.html()).not.toMatch(FIXED);
         });
     });
+
+    describe('without a PDF converter', () => {
+        const accepted = (wrapper: VueWrapper): string | undefined =>
+            wrapper.get('input[type="file"]').attributes('accept');
+
+        async function drop(wrapper: VueWrapper, file: File): Promise<void> {
+            await wrapper
+                .get('[role="button"]')
+                .trigger('drop', { dataTransfer: { files: [file] } });
+            await flushPromises();
+        }
+
+        it('offers images only without a PDF converter', () => {
+            expect(accepted(mountStubbed({ convertPdf: undefined }))).toBe('image/jpeg,image/png');
+        });
+
+        it('offers PDF with a converter, as before', () => {
+            expect(accepted(mountStubbed({ convertPdf: vi.fn() }))).toBe(
+                'image/jpeg,image/png,application/pdf',
+            );
+        });
+
+        it('keeps an explicit accept', () => {
+            expect(accepted(mountStubbed({ convertPdf: undefined, accept: 'image/webp' }))).toBe(
+                'image/webp',
+            );
+            expect(accepted(mountStubbed({ convertPdf: vi.fn(), accept: 'image/png' }))).toBe(
+                'image/png',
+            );
+        });
+
+        it('refuses a dropped PDF without a converter', async () => {
+            const wrapper = mountStubbed({ convertPdf: undefined });
+            await drop(wrapper, makeFile('invoice.pdf', 'application/pdf'));
+
+            expect(wrapper.emitted('error')).toEqual([['PDF files cannot be used here.']]);
+            expect(findDialog(wrapper).props('open')).toBe(false);
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+            expect(wrapper.emitted('select')).toBeUndefined();
+        });
+
+        it('refuses a picked PDF the same way, and still opens on an image', async () => {
+            const wrapper = mountStubbed({ convertPdf: undefined });
+            await pick(wrapper, makeFile('invoice.pdf', 'application/pdf'));
+            expect(wrapper.emitted('error')).toEqual([[DEFAULT_UI_LABELS.uploadPdfUnsupported]]);
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+
+            await pick(wrapper, makeFile('photo.png', 'image/png'));
+            expect(findDialog(wrapper).props('open')).toBe(true);
+        });
+
+        it('takes its own words for it', async () => {
+            const wrapper = mountStubbed({
+                convertPdf: undefined,
+                labels: { pdfUnsupported: 'Only photos, please.' },
+            });
+            await drop(wrapper, makeFile('invoice.pdf', 'application/pdf'));
+
+            expect(wrapper.emitted('error')).toEqual([['Only photos, please.']]);
+        });
+
+        it('passes a w:h ratio to the dialog', () => {
+            expect(findDialog(mountStubbed({ aspectRatio: '1:1' })).props('aspectRatio')).toBe(
+                '1:1',
+            );
+        });
+    });
 });

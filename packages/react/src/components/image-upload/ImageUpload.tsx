@@ -1,4 +1,4 @@
-import type { CropResult, CropVariant } from '@noix-dev/brix-core';
+import type { AspectRatioText, CropResult, CropVariant } from '@noix-dev/brix-core';
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
@@ -16,6 +16,8 @@ export interface ImageUploadLabels {
     converting: string;
     /** Fallback when `convertPdf` rejects with something that is not an `Error`. */
     convertError: string;
+    /** What `onError` carries for a PDF when no `convertPdf` was given. */
+    pdfUnsupported: string;
     /** Dropzone headline. */
     fileLabel: string;
     /** Placeholder shown while the thumbnail is still being generated. */
@@ -66,13 +68,13 @@ type ImageUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect' | 'o
      */
     hasFile: boolean;
     /**
-     * Locks the crop to this width-to-height ratio, such as `1` for a square; free when not
-     * given.
+     * Locks the crop to this width-to-height ratio, such as `1` or `'1:1'` for a square; free
+     * when not given. Handed to the dialog as given.
      */
-    aspectRatio?: number;
+    aspectRatio?: number | AspectRatioText;
     /**
      * The file types the picker offers, as for `<input type="file" accept>`; images and PDF by
-     * default.
+     * default with `convertPdf`, images only without it.
      */
     accept?: string;
     /** Blocks picking, adjusting and removing. */
@@ -89,8 +91,11 @@ type ImageUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect' | 'o
     labels?: Partial<ImageUploadLabels>;
     /** The cropped file's format: JPEG for photos and scans, PNG where transparency matters (logos). */
     outputType?: 'image/jpeg' | 'image/png';
-    /** Turns a picked PDF into an image; the consumer owns the rendering. */
-    convertPdf: (file: File) => Promise<File>;
+    /**
+     * Turns a picked PDF into an image; the consumer owns the rendering. Without it a PDF is
+     * refused with `onError`.
+     */
+    convertPdf?: (file: File) => Promise<File>;
     /**
      * Named crop shapes cut from the one photograph, handed to the dialog as given. `onSelect` and
      * `onRecrop` then carry the dialog's `crops` beside `cropped`, which is the first variant's file.
@@ -108,7 +113,7 @@ type ImageUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect' | 'o
     onRecrop?: (payload: { cropped: File; crops?: CropResult[] }) => void;
     /** The remove button was pressed. */
     onRemove?: () => void;
-    /** Converting a PDF failed: the message to show. */
+    /** Converting a PDF failed, or a PDF arrived with no converter: the message to show. */
     onError?: (message: string) => void;
 };
 
@@ -129,7 +134,10 @@ const roundDropzoneClass =
  *
  * FLOW. A picked image opens the dialog on an object URL this component creates and revokes.
  * A PDF goes through `convertPdf` first (the consumer owns the rendering) and the converted
- * image is what is cropped and handed on as `original`. A re-crop opens the dialog on
+ * image is what is cropped and handed on as `original`. Without `convertPdf` the picker offers
+ * images only (`accept` defaults to JPEG and PNG, and an explicit `accept` always wins), and a
+ * PDF that arrives anyway, dropped or picked past the filter, opens no dialog and creates no
+ * object URL: it calls `onError` with `uploadPdfUnsupported`. A re-crop opens the dialog on
  * `recropUrl`, which belongs to the caller and is never revoked, and calls `onRecrop` with the
  * cropped file only. `disabled`, `busy` and a running conversion block every action.
  *
@@ -156,7 +164,7 @@ const roundDropzoneClass =
  * being set decides nothing about the payload and `'crops' in payload` is the question to ask.
  *
  * WORDING. Everything comes from the labels contract (`uploadDropzone`, `uploadHint`,
- * `uploadRecrop`, `uploadRemove`, `uploadConverting`, `uploadConvertError`,
+ * `uploadRecrop`, `uploadRemove`, `uploadConverting`, `uploadConvertError`, `uploadPdfUnsupported`,
  * `uploadPreviewPending`, and the dialog's own `crop*` strings). `labels` overrides member by
  * member and whatever it omits keeps the contract's wording; `label` and `hint` are the two
  * dropzone lines, and an explicit `hint` of `''` hides the helper line.
@@ -180,7 +188,7 @@ export function ImageUpload({
     recropUrl,
     hasFile,
     aspectRatio,
-    accept = 'image/jpeg,image/png,application/pdf',
+    accept,
     disabled,
     busy,
     round = false,
@@ -203,6 +211,7 @@ export function ImageUpload({
         remove: labels?.remove ?? contract.uploadRemove,
         converting: labels?.converting ?? contract.uploadConverting,
         convertError: labels?.convertError ?? contract.uploadConvertError,
+        pdfUnsupported: labels?.pdfUnsupported ?? contract.uploadPdfUnsupported,
         previewLabel: labels?.previewLabel ?? contract.uploadPreviewPending,
     };
 
@@ -300,6 +309,10 @@ export function ImageUpload({
 
         let original = file;
         if (file.type === 'application/pdf') {
+            if (!convertPdf) {
+                onError?.(text.pdfUnsupported);
+                return;
+            }
             setConverting(true);
             try {
                 original = await convertPdf(file);
@@ -358,7 +371,13 @@ export function ImageUpload({
         <div {...rest} className={cn('space-y-2', className)}>
             {!hasFile ? (
                 <FileUpload
-                    accept={accept}
+                    accept={
+                        // The caller's `accept`, else images, and PDF only with a converter.
+                        accept ??
+                        (convertPdf
+                            ? 'image/jpeg,image/png,application/pdf'
+                            : 'image/jpeg,image/png')
+                    }
                     label={label ?? labels?.fileLabel}
                     hint={hint ?? labels?.hint}
                     disabled={disabled}

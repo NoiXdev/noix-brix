@@ -330,6 +330,8 @@ export interface UiLabels {
     uploadConverting: string;
     /** What a failed PDF conversion says when the error it reports carries no message of its own. */
     uploadConvertError: string;
+    /** What an image upload with no PDF converter says when a PDF is picked or dropped. */
+    uploadPdfUnsupported: string;
     /** The dropzone headline. */
     uploadDropzone: string;
     /** Shown in place of the thumbnail while it is still being generated. */
@@ -736,6 +738,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     uploadRemove: 'Remove',
     uploadConverting: 'Converting PDF…',
     uploadConvertError: 'PDF conversion failed.',
+    uploadPdfUnsupported: 'PDF files cannot be used here.',
     uploadDropzone: 'Choose a file or drag it here',
     uploadPreviewPending: 'Creating preview…',
     uploadUploading: 'Uploading…',

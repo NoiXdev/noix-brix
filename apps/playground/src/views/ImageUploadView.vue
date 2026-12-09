@@ -59,9 +59,10 @@ interface Kept {
     preview: string;
     recrop: string;
 }
-const store = reactive<Record<'kept' | 'avatar' | 'shapes' | 'field', Kept | null>>({
+const store = reactive<Record<'kept' | 'avatar' | 'customer' | 'shapes' | 'field', Kept | null>>({
     kept: null,
     avatar: null,
+    customer: null,
     shapes: null,
     field: null,
 });
@@ -278,6 +279,28 @@ const openStates: OpenState[] = [
                     @select="keep('avatar', $event)"
                     @recrop="recropped('avatar', $event)"
                     @remove="removed('avatar')"
+                />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Images only"
+                note="With no `convert-pdf` the picker offers JPEG and PNG alone, and a PDF dropped
+                      on it anyway opens nothing: `error` says it cannot be used here, and the line
+                      below shows it. `aspect-ratio` is written as '1:1' text here."
+            >
+                <ImageUpload
+                    data-testid="image-upload-images-only"
+                    :has-file="store.customer !== null"
+                    :preview-url="store.customer?.preview ?? null"
+                    :recrop-url="store.customer?.recrop ?? null"
+                    round
+                    aspect-ratio="1:1"
+                    label="Customer avatar"
+                    hint=""
+                    @select="keep('customer', $event)"
+                    @recrop="recropped('customer', $event)"
+                    @remove="removed('customer')"
+                    @error="event = `error: ${$event}`"
                 />
             </DemoBlock>
 

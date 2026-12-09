@@ -54,7 +54,7 @@ interface Kept {
     preview: string;
     recrop: string;
 }
-type Slot = 'kept' | 'avatar' | 'shapes' | 'field';
+type Slot = 'kept' | 'avatar' | 'customer' | 'shapes' | 'field';
 type Store = Record<Slot, Kept | null>;
 
 /**
@@ -158,6 +158,7 @@ export function ImageUploadView() {
     const [store, setStore] = useState<Store>({
         kept: null,
         avatar: null,
+        customer: null,
         shapes: null,
         field: null,
     });
@@ -274,6 +275,24 @@ export function ImageUploadView() {
                             aspectRatio={1}
                             label="Photo"
                             hint=""
+                        />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Images only"
+                        note="With no `convertPdf` the picker offers JPEG and PNG alone, and a PDF dropped
+                          on it anyway opens nothing: `onError` says it cannot be used here, and the line
+                          below shows it. `aspectRatio` is written as '1:1' text here."
+                    >
+                        <ImageUpload
+                            {...bound('customer')}
+                            convertPdf={undefined}
+                            data-testid="image-upload-images-only"
+                            round
+                            aspectRatio="1:1"
+                            label="Customer avatar"
+                            hint=""
+                            onError={(message) => setEvent(`error: ${message}`)}
                         />
                     </DemoBlock>
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { type CropResult, type CropVariant } from '@noix-dev/brix-core';
+import { type AspectRatioText, type CropResult, type CropVariant } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { Button } from '../button';
@@ -19,7 +19,10 @@ import { ImageCropDialog, type ImageCropDialogLabels } from '../image-crop-dialo
  *
  * FLOW. A picked image opens the dialog on an object URL this component creates and revokes.
  * A PDF goes through `convertPdf` first (the consumer owns the rendering) and the converted
- * image is what is cropped and handed on as `original`. A re-crop opens the dialog on
+ * image is what is cropped and handed on as `original`. Without `convertPdf` the picker offers
+ * images only (`accept` defaults to JPEG and PNG, and an explicit `accept` always wins), and a
+ * PDF that arrives anyway, dropped or picked past the filter, opens no dialog and creates no
+ * object URL: it emits `error` with `uploadPdfUnsupported`. A re-crop opens the dialog on
  * `recropUrl`, which belongs to the caller and is never revoked, and emits `recrop` with the
  * cropped file only. `disabled`, `busy` and a running conversion block every action.
  *
@@ -40,7 +43,7 @@ import { ImageCropDialog, type ImageCropDialogLabels } from '../image-crop-dialo
  * decides nothing about the payload and `'crops' in payload` is the question to ask.
  *
  * WORDING. Everything comes from the labels contract (`uploadDropzone`, `uploadHint`,
- * `uploadRecrop`, `uploadRemove`, `uploadConverting`, `uploadConvertError`,
+ * `uploadRecrop`, `uploadRemove`, `uploadConverting`, `uploadConvertError`, `uploadPdfUnsupported`,
  * `uploadPreviewPending`, and the dialog's own `crop*` strings). `labels` overrides member by
  * member and whatever it omits keeps the contract's wording; `label` and `hint` are the two
  * dropzone lines, and an explicit `hint` of `''` hides the helper line.
@@ -67,6 +70,8 @@ export interface ImageUploadLabels {
     converting: string;
     /** Fallback when `convertPdf` rejects with something that is not an `Error`. */
     convertError: string;
+    /** What `error` carries for a PDF when no `convertPdf` was given. */
+    pdfUnsupported: string;
     /** Dropzone headline. */
     fileLabel: string;
     /** Placeholder shown while the thumbnail is still being generated. */
@@ -118,13 +123,13 @@ const props = withDefaults(
          */
         hasFile: boolean;
         /**
-         * Locks the crop to this width-to-height ratio, such as `1` for a square; free when not
-         * given.
+         * Locks the crop to this width-to-height ratio, such as `1` or `'1:1'` for a square; free
+         * when not given. Handed to the dialog as given.
          */
-        aspectRatio?: number;
+        aspectRatio?: number | AspectRatioText;
         /**
          * The file types the picker offers, as for `<input type="file" accept>`; images and PDF by
-         * default.
+         * default with `convertPdf`, images only without it.
          */
         accept?: string;
         /** Blocks picking, adjusting and removing. */
@@ -141,8 +146,11 @@ const props = withDefaults(
         labels?: Partial<ImageUploadLabels>;
         /** The cropped file's format: JPEG for photos and scans, PNG where transparency matters (logos). */
         outputType?: 'image/jpeg' | 'image/png';
-        /** Turns a picked PDF into an image; the consumer owns the rendering. */
-        convertPdf: (file: File) => Promise<File>;
+        /**
+         * Turns a picked PDF into an image; the consumer owns the rendering. Without it a PDF is
+         * refused with `error`.
+         */
+        convertPdf?: (file: File) => Promise<File>;
         /**
          * Named crop shapes cut from the one photograph, handed to the dialog as given. `select` and
          * `recrop` then carry the dialog's `crops` beside `cropped`, which is the first variant's file.
@@ -150,7 +158,7 @@ const props = withDefaults(
         variants?: CropVariant[];
     }>(),
     {
-        accept: 'image/jpeg,image/png,application/pdf',
+        accept: undefined,
         round: false,
         outputType: 'image/jpeg',
     },
@@ -162,6 +170,7 @@ const text = computed(() => ({
     remove: props.labels?.remove ?? contract.value.uploadRemove,
     converting: props.labels?.converting ?? contract.value.uploadConverting,
     convertError: props.labels?.convertError ?? contract.value.uploadConvertError,
+    pdfUnsupported: props.labels?.pdfUnsupported ?? contract.value.uploadPdfUnsupported,
     previewLabel: props.labels?.previewLabel ?? contract.value.uploadPreviewPending,
 }));
 
@@ -214,7 +223,7 @@ const emit = defineEmits<{
     (e: 'recrop', payload: { cropped: File; crops?: CropResult[] }): void;
     /** The remove button was pressed. */
     (e: 'remove'): void;
-    /** Converting a PDF failed: the message to show. */
+    /** Converting a PDF failed, or a PDF arrived with no converter: the message to show. */
     (e: 'error', message: string): void;
 }>();
 
@@ -226,6 +235,13 @@ const convertingPdf = ref(false);
 // The object URL we created for a fresh pick, kept apart from `dialogSrc` because a re-crop
 // points `dialogSrc` at the caller-owned `recropUrl`, which we must never revoke.
 const createdObjectUrl = ref<string | null>(null);
+
+/** What the picker offers: the caller's `accept`, else images, and PDF only with a converter. */
+const acceptInForce = computed(
+    () =>
+        props.accept ??
+        (props.convertPdf ? 'image/jpeg,image/png,application/pdf' : 'image/jpeg,image/png'),
+);
 
 const isBlocked = computed(
     () => props.disabled === true || props.busy === true || convertingPdf.value,
@@ -254,6 +270,10 @@ async function handleFileSelected(file: File): Promise<void> {
 
     let original = file;
     if (file.type === 'application/pdf') {
+        if (!props.convertPdf) {
+            emit('error', text.value.pdfUnsupported);
+            return;
+        }
         convertingPdf.value = true;
         try {
             original = await props.convertPdf(file);
@@ -310,7 +330,7 @@ onBeforeUnmount(revokeCreatedUrl);
     <div class="space-y-2">
         <FileUpload
             v-if="!hasFile"
-            :accept="accept"
+            :accept="acceptInForce"
             :label="label ?? labels?.fileLabel"
             :hint="hint ?? labels?.hint"
             :disabled="disabled"

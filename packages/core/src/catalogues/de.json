@@ -63,6 +63,7 @@
   "uploadRemove": "Entfernen",
   "uploadConverting": "PDF wird konvertiert…",
   "uploadConvertError": "PDF-Konvertierung fehlgeschlagen.",
+  "uploadPdfUnsupported": "PDF-Dateien können hier nicht verwendet werden.",
   "uploadDropzone": "Datei wählen oder hierher ziehen",
   "uploadPreviewPending": "Vorschau wird erstellt…",
   "uploadUploading": "Wird hochgeladen…",

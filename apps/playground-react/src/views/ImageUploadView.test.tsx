@@ -1,4 +1,4 @@
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../../../packages/react/src/test/dom';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
@@ -76,6 +76,7 @@ describe('the image upload page', () => {
         const order = [
             'Pick, crop, keep',
             'Round, for an avatar',
+            'Images only',
             'Named shapes, in one pick',
             'A stored picture, and a conversion under way',
             'Disabled and busy',
@@ -95,6 +96,22 @@ describe('the image upload page', () => {
             'a PDF being converted',
             'the stored picture re-cropped',
         ]);
+    });
+
+    it('offers images only for the customer avatar, and says a dropped PDF cannot be used', async () => {
+        render(<ImageUploadView />);
+        const upload = at('image-upload-images-only')!;
+        expect(upload.querySelector('input[type="file"]')!.getAttribute('accept')).toBe(
+            'image/jpeg,image/png',
+        );
+        fireEvent.drop(upload.querySelector<HTMLElement>('[role="button"]')!, {
+            dataTransfer: { files: [new File(['x'], 'invoice.pdf', { type: 'application/pdf' })] },
+        });
+        await settle();
+        expect(document.body.textContent).toContain(
+            'Last event: error: PDF files cannot be used here.',
+        );
+        expect(at('crop-stage')).toBeNull();
     });
 
     it('opens the crop dialog on a dropped photo through its state, and closes it on Cancel', async () => {
