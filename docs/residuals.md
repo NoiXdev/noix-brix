@@ -2708,9 +2708,11 @@ Object]`. A caller formats such a value first.
 - **The keyboard arithmetic exists twice per package.** `radioKeys.ts` restates `SegmentedChoice`'s
   `enabledFrom` rather than sharing it, because the spec rules out a library importer and the two
   families' option types differ. A fix to one is a fix to the other by hand, in both packages.
-- **A group with neither `groupLabel` nor an `aria-labelledby` has no name.** `groupLabel` is
-  optional so that a group bound to a `FormField`'s `attrs` is named by the field's label alone;
-  nothing warns when a group is given neither.
+- **A group with no name warns in development, once per mount.** `groupLabel` is optional so that
+  a group bound to a `FormField`'s `attrs` is named by the field's label alone; with no
+  `groupLabel`, `aria-label` or `aria-labelledby`, `RadioGroup` and `ChoiceCards` log a
+  `console.warn` in a non-production build, as `Tabs` and `Dialog` do. A production build is
+  silent.
 - **Space is chosen on keydown and its keyup is cancelled.** A native button would also click on
   the keyup; both packages stop that, which jsdom does not model, so the single choice per press is
   not exercised against a real browser's click.
@@ -2922,7 +2924,9 @@ Object]`. A caller formats such a value first.
   `min()`: an empty value, `null`, or a keyword such as `height="auto"` or `maxHeight="none"` is
   left out, because one of them made the declaration invalid and the box lost its 320px minimum.
   The keyword test is textual (a bare word is no length), so a value such as `var(--x)` that
-  resolves to a keyword still breaks the `min()`.
+  resolves to a keyword still breaks the `min()`. A lone `minHeight="auto"` is dropped too: the
+  default 320px minimum applies where it used to be written as `auto` (the initial value, drawn
+  the same, but without the 320px).
 - **`height="100%"` in a parent of indefinite height ends content-tall.** The percentage is a
   length, so the minimum becomes `min(320px, 100%)`, and in a parent with no definite height both
   the `100%` height and the `100%` inside the `min()` resolve to nothing: the box loses its

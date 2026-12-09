@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import type { ComponentPropsWithRef, KeyboardEvent } from 'react';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
@@ -41,7 +41,7 @@ export type RadioGroupProps = Omit<
     orientation?: 'vertical' | 'horizontal';
     /** Greys every option out; none can be chosen. */
     disabled?: boolean;
-    /** Sets `aria-required` on the group. */
+    /** Sets `aria-required` on the group; an explicit `aria-required` attribute wins over it. */
     required?: boolean;
     /**
      * When given, a hidden input of this name carries the value for a native form, while an option
@@ -59,12 +59,13 @@ export type RadioGroupProps = Omit<
  *
  * A radiogroup named by `groupLabel`, the way `SegmentedChoice` is, or by the `aria-labelledby` it
  * is given: a `FormField`'s label points at no labelable element, so bind the field's `attrs`
- * (which name the group by the label) or pass the label text here as well. Keyboard, as a
- * native radio group: one tab stop (the chosen option, or the first enabled one while nothing is chosen), the
- * arrows move to the next or previous enabled option and choose it, wrapping at the ends, Home and
- * End jump to the first and last, Space chooses and Enter does nothing. A disabled option stays in
- * the tree, is skipped by the keys, and its `reason` is read with it. Give `name` and a hidden
- * input carries the value into a native form.
+ * (which name the group by the label) or pass the label text here as well. A group with no name
+ * at all warns in development. Keyboard, as a native radio group: one tab stop (the chosen option,
+ * or the first enabled one while nothing is chosen), the arrows move to the next or previous
+ * enabled option and choose it, wrapping at the ends, Home and End jump to the first and last,
+ * Space chooses and Enter does nothing. A disabled option stays in the tree, is skipped by the
+ * keys, and its `reason` is read with it. Give `name` and a hidden input carries the value into a
+ * native form.
  */
 export function RadioGroup({
     value,
@@ -80,6 +81,18 @@ export function RadioGroup({
     'aria-required': ariaRequired,
     ...rest
 }: RadioGroupProps) {
+    // A group with no `groupLabel`, `aria-label` or `aria-labelledby` has no name. Said once per
+    // mount in development, as `Tabs` and `Dialog` say a missing name.
+    const named = !!(groupLabel || rest['aria-label'] || rest['aria-labelledby']);
+    useEffect(() => {
+        if (named || process.env.NODE_ENV === 'production') return;
+        console.warn(
+            'Warning: `RadioGroup` has no accessible name.\n\n' +
+                'Give it a `groupLabel` prop, or an `aria-label` or `aria-labelledby` attribute.',
+        );
+        // Once per mount, as the Vue family's `onMounted`.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     const [current, setCurrent] = useControllableState<string | undefined>({
         value,
         defaultValue,
@@ -135,7 +148,7 @@ export function RadioGroup({
             role="radiogroup"
             aria-label={groupLabel}
             aria-orientation={orientation}
-            aria-required={required ? 'true' : ariaRequired}
+            aria-required={ariaRequired ?? (required ? 'true' : undefined)}
             aria-disabled={disabled ? 'true' : undefined}
             className={cn(
                 orientation === 'horizontal' ? RADIO_GROUP_HORIZONTAL : RADIO_GROUP_VERTICAL,

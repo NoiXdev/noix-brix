@@ -312,6 +312,33 @@ describe('RadioGroup', () => {
         ).toBe('true');
     });
 
+    // Fails if: `required` overrides an explicit `aria-required`; both packages give the attribute's.
+    it('gives an explicit aria-required over required', () => {
+        expect(
+            make({ required: true }, { 'aria-required': 'false' })
+                .get('[role="radiogroup"]')
+                .attributes('aria-required'),
+        ).toBe('false');
+    });
+
+    // Fails if: a group with no name stays silent in development, as Tabs and Dialog do not.
+    it('warns once in development when it has no name', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const wrapper = mount(RadioGroup, { props: { options: OPTIONS } });
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]![0])).toContain('`RadioGroup`');
+        wrapper.unmount();
+        for (const attrs of [
+            { 'aria-label': 'Contact by' },
+            { 'aria-labelledby': 'contact-label' },
+        ]) {
+            mount(RadioGroup, { props: { options: OPTIONS }, attrs }).unmount();
+        }
+        mount(RadioGroup, { props: { options: OPTIONS, groupLabel: 'Contact by' } }).unmount();
+        expect(warn).toHaveBeenCalledTimes(1);
+        warn.mockRestore();
+    });
+
     // Fails if: `groupLabel` is required again (Vue warns of a missing required prop).
     it('is named by an aria-labelledby without groupLabel', () => {
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

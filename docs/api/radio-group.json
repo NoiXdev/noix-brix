@@ -70,7 +70,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Sets `aria-required` on the group.",
+            "description": "Sets `aria-required` on the group; an explicit `aria-required` attribute wins over it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -153,7 +153,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Sets `aria-required` on the group.",
+            "description": "Sets `aria-required` on the group; an explicit `aria-required` attribute wins over it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -278,7 +278,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Sets `aria-required` on the group.",
+            "description": "Sets `aria-required` on the group; an explicit `aria-required` attribute wins over it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -363,7 +363,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Sets `aria-required` on the group.",
+            "description": "Sets `aria-required` on the group; an explicit `aria-required` attribute wins over it.",
             "kind": "prop",
             "source": "brix"
           },

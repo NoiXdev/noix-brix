@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId } from 'vue';
+import { computed, nextTick, onMounted, ref, useAttrs, useId } from 'vue';
 import { cn } from '../../lib/cn';
 import { latchedModel } from '../../lib/latchedModel';
 import type { RadioOption } from './radioOption';
@@ -24,12 +24,13 @@ import {
  *
  * A radiogroup named by `groupLabel`, the way `SegmentedChoice` is, or by the `aria-labelledby` it
  * is given: a `FormField`'s label points at no labelable element, so bind the field's `attrs`
- * (which name the group by the label) or pass the label text here as well. Keyboard, as a
- * native radio group: one tab stop (the chosen option, or the first enabled one while nothing is chosen), the
- * arrows move to the next or previous enabled option and choose it, wrapping at the ends, Home and
- * End jump to the first and last, Space chooses and Enter does nothing. A disabled option stays in
- * the tree, is skipped by the keys, and its `reason` is read with it. Give `name` and a hidden
- * input carries the value into a native form.
+ * (which name the group by the label) or pass the label text here as well. A group with no name
+ * at all warns in development. Keyboard, as a native radio group: one tab stop (the chosen option,
+ * or the first enabled one while nothing is chosen), the arrows move to the next or previous
+ * enabled option and choose it, wrapping at the ends, Home and End jump to the first and last,
+ * Space chooses and Enter does nothing. A disabled option stays in the tree, is skipped by the
+ * keys, and its `reason` is read with it. Give `name` and a hidden input carries the value into a
+ * native form.
  */
 const props = withDefaults(
     defineProps<{
@@ -49,7 +50,7 @@ const props = withDefaults(
         orientation?: 'vertical' | 'horizontal';
         /** Greys every option out; none can be chosen. */
         disabled?: boolean;
-        /** Sets `aria-required` on the group. */
+        /** Sets `aria-required` on the group; an explicit `aria-required` attribute wins over it. */
         required?: boolean;
         /**
          * When given, a hidden input of this name carries the value for a native form, while an
@@ -72,6 +73,18 @@ const props = withDefaults(
         class: undefined,
     },
 );
+
+// A group with no `groupLabel`, `aria-label` or `aria-labelledby` has no name. Said once per mount
+// in development, as `Tabs` and `Dialog` say a missing name.
+const attrs = useAttrs();
+onMounted(() => {
+    if (process.env.NODE_ENV === 'production') return;
+    if (props.groupLabel || attrs['aria-label'] || attrs['aria-labelledby']) return;
+    console.warn(
+        'Warning: `RadioGroup` has no accessible name.\n\n' +
+            'Give it a `groupLabel` prop, or an `aria-label` or `aria-labelledby` attribute.',
+    );
+});
 
 const emit = defineEmits<{
     /** Called with the value of the option a person chose. */

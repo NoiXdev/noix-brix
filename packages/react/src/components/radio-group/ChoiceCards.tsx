@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import type { ComponentPropsWithRef, KeyboardEvent, ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
@@ -42,7 +42,7 @@ export type ChoiceCardsProps = Omit<
     groupLabel?: string;
     /** Greys every card out; none can be chosen. */
     disabled?: boolean;
-    /** Sets `aria-required` on the group. */
+    /** Sets `aria-required` on the group; an explicit `aria-required` attribute wins over it. */
     required?: boolean;
     /**
      * When given, a hidden input of this name carries the value for a native form, while an option
@@ -79,6 +79,18 @@ export function ChoiceCards({
     'aria-required': ariaRequired,
     ...rest
 }: ChoiceCardsProps) {
+    // A group with no `groupLabel`, `aria-label` or `aria-labelledby` has no name. Said once per
+    // mount in development, as `Tabs` and `Dialog` say a missing name.
+    const named = !!(groupLabel || rest['aria-label'] || rest['aria-labelledby']);
+    useEffect(() => {
+        if (named || process.env.NODE_ENV === 'production') return;
+        console.warn(
+            'Warning: `ChoiceCards` has no accessible name.\n\n' +
+                'Give it a `groupLabel` prop, or an `aria-label` or `aria-labelledby` attribute.',
+        );
+        // Once per mount, as the Vue family's `onMounted`.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
     const [current, setCurrent] = useControllableState<string | undefined>({
         value,
         defaultValue,
@@ -133,7 +145,7 @@ export function ChoiceCards({
             data-slot="choice-cards"
             role="radiogroup"
             aria-label={groupLabel}
-            aria-required={required ? 'true' : ariaRequired}
+            aria-required={ariaRequired ?? (required ? 'true' : undefined)}
             aria-disabled={disabled ? 'true' : undefined}
             className={cn(CARD_GROUP, className)}
         >

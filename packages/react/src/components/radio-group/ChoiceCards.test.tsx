@@ -274,12 +274,30 @@ describe('ChoiceCards', () => {
             group(make({ 'aria-required': 'true' }).container).getAttribute('aria-required'),
         ).toBe('true');
         cleanup();
-        // `required` still says it on its own, and wins over a contrary attribute.
+        // An explicit attribute is the caller's word, and `required` does not overrule it.
         expect(
             group(make({ required: true, 'aria-required': 'false' }).container).getAttribute(
                 'aria-required',
             ),
-        ).toBe('true');
+        ).toBe('false');
+        cleanup();
+        expect(group(make({ required: true }).container).getAttribute('aria-required')).toBe(
+            'true',
+        );
+    });
+
+    // Fails if: a group with no name stays silent in development, as Tabs and Dialog do not.
+    it('warns once in development when it has no name', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        render(<ChoiceCards options={OPTIONS} />);
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]![0])).toContain('`ChoiceCards`');
+        cleanup();
+        render(<ChoiceCards options={OPTIONS} aria-label="Contact by" />);
+        render(<ChoiceCards options={OPTIONS} aria-labelledby="contact-label" />);
+        render(<ChoiceCards options={OPTIONS} groupLabel="Contact by" />);
+        expect(warn).toHaveBeenCalledTimes(1);
+        warn.mockRestore();
     });
 
     // Fails (typecheck) if: `groupLabel` is required again.

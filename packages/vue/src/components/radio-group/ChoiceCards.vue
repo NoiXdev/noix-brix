@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, useSlots } from 'vue';
+import { computed, nextTick, onMounted, ref, useAttrs, useId, useSlots } from 'vue';
 import { cn } from '../../lib/cn';
 import { latchedModel } from '../../lib/latchedModel';
 import { Badge } from '../badge';
@@ -48,7 +48,7 @@ const props = withDefaults(
         groupLabel?: string;
         /** Greys every card out; none can be chosen. */
         disabled?: boolean;
-        /** Sets `aria-required` on the group. */
+        /** Sets `aria-required` on the group; an explicit `aria-required` attribute wins over it. */
         required?: boolean;
         /**
          * When given, a hidden input of this name carries the value for a native form, while an
@@ -70,6 +70,18 @@ const props = withDefaults(
         class: undefined,
     },
 );
+
+// A group with no `groupLabel`, `aria-label` or `aria-labelledby` has no name. Said once per mount
+// in development, as `Tabs` and `Dialog` say a missing name.
+const attrs = useAttrs();
+onMounted(() => {
+    if (process.env.NODE_ENV === 'production') return;
+    if (props.groupLabel || attrs['aria-label'] || attrs['aria-labelledby']) return;
+    console.warn(
+        'Warning: `ChoiceCards` has no accessible name.\n\n' +
+            'Give it a `groupLabel` prop, or an `aria-label` or `aria-labelledby` attribute.',
+    );
+});
 
 const emit = defineEmits<{
     /** Called with the value of the option a person chose. */
