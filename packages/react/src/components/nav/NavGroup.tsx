@@ -1,5 +1,6 @@
 import { use, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentProps, KeyboardEvent, ReactNode } from 'react';
+import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
 import { NavFlyout } from './NavFlyout';
 import { NAV_CHAIN, NAV_FLYOUT_CLOSE_DELAY, NAV_FLYOUT_OPEN_DELAY } from './navChain';
@@ -259,21 +260,15 @@ export function NavGroup({
                                 · {holds!.label}
                             </span>
                         ) : null}
-                        <svg
+                        <CaretGlyph
+                            direction="down"
                             data-slot="nav-group-chevron"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
                             strokeWidth="2.5"
-                            strokeLinecap="round"
-                            aria-hidden="true"
                             className={cn(
                                 navChevronClass,
                                 (flyout || !isOpen) && navChevronShutClass,
                             )}
-                        >
-                            <path d="m6 9 6 6 6-6" />
-                        </svg>
+                        />
                     </>
                 ) : (
                     <span className="sr-only">{label}</span>

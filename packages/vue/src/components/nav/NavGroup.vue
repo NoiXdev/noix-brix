@@ -10,6 +10,7 @@ import {
     useId,
     watch,
 } from 'vue';
+import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { cn } from '../../lib/cn';
 import NavFlyout from './NavFlyout.vue';
 import { NAV_CHAIN, NAV_FLYOUT_CLOSE_DELAY, NAV_FLYOUT_OPEN_DELAY } from './navChain';
@@ -279,18 +280,12 @@ function onKeydown(event: KeyboardEvent): void {
                 <span v-if="holdsCurrent" data-slot="nav-group-holds" :class="navHoldsClass"
                     >· {{ holds!.label }}</span
                 >
-                <svg
+                <CaretGlyph
+                    direction="down"
                     data-slot="nav-group-chevron"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
                     stroke-width="2.5"
-                    stroke-linecap="round"
-                    aria-hidden="true"
                     :class="cn(navChevronClass, (flyout || !isOpen) && navChevronShutClass)"
-                >
-                    <path d="m6 9 6 6 6-6" />
-                </svg>
+                />
             </template>
             <span v-else class="sr-only">{{ label }}</span>
         </button>

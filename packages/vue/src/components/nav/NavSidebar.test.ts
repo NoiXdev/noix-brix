@@ -481,7 +481,7 @@ describe('NavSidebar', () => {
     // chevron svg carries two geometry attributes it matches. They name no colour; they are pinned
     // here by value so a third hit, or a changed one, is still red.
     const SVG_GEOMETRY: Record<string, string[]> = {
-        'NavGroup.vue': ['stroke-width="2.5"', 'stroke-linecap="round"'],
+        'NavGroup.vue': ['stroke-width="2.5"'],
     };
     it('carries no colour utility in its own source', () => {
         const dir = dirname(fileURLToPath(import.meta.url));

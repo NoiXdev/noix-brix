@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import CaretGlyph from '../../lib/CaretGlyph.vue';
 import { cn } from '../../lib/cn';
-import { ChevronRightIcon } from '../icon';
 
 /**
  * The caret that folds a group or opens a row's panel: a chevron pointing right when closed,
@@ -41,7 +41,15 @@ defineSlots<{
             data-testid="expand-caret-glyph"
             :class="cn('inline-flex transition-transform', expanded && 'rotate-90')"
         >
-            <slot name="icon"><ChevronRightIcon class="size-3.5" /></slot>
+            <slot name="icon"
+                ><CaretGlyph
+                    direction="right"
+                    v-bind="{ xmlns: 'http://www.w3.org/2000/svg' }"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                    focusable="false"
+                    class="size-3.5"
+            /></slot>
         </span>
     </button>
 </template>

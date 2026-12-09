@@ -1,7 +1,7 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
+import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
-import { ChevronRightIcon } from '../icon';
 
 export type ExpandCaretProps = Omit<ComponentPropsWithRef<'button'>, 'children'> & {
     /** Whether the group or panel the caret controls is open; the chevron turns down when it is. */
@@ -45,7 +45,17 @@ export function ExpandCaret({ expanded, icon, className, ...rest }: ExpandCaretP
                 data-testid="expand-caret-glyph"
                 className={cn('inline-flex transition-transform', expanded && 'rotate-90')}
             >
-                {nodeOr(icon, <ChevronRightIcon className="size-3.5" />)}
+                {nodeOr(
+                    icon,
+                    <CaretGlyph
+                        direction="right"
+                        xmlns="http://www.w3.org/2000/svg"
+                        strokeWidth="2"
+                        strokeLinejoin="round"
+                        focusable="false"
+                        className="size-3.5"
+                    />,
+                )}
             </span>
         </button>
     );
