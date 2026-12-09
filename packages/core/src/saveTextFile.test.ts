@@ -27,6 +27,28 @@ describe('saveTextFile', () => {
         expect(document.body.contains(clicked[0]!)).toBe(false);
     });
 
+    it('revokes the object URL only after a real delay', () => {
+        vi.useFakeTimers();
+        try {
+            const revoked = vi.fn();
+            vi.stubGlobal(
+                'URL',
+                Object.assign(URL, {
+                    createObjectURL: () => 'blob:log-2',
+                    revokeObjectURL: revoked,
+                }),
+            );
+            vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+            saveTextFile('log.txt', 'x');
+            vi.advanceTimersByTime(1000);
+            expect(revoked).not.toHaveBeenCalled();
+            vi.advanceTimersByTime(40_000);
+            expect(revoked).toHaveBeenCalledWith('blob:log-2');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('answers false with no document', () => {
         vi.stubGlobal('document', undefined);
         expect(saveTextFile('log.txt', 'x')).toBe(false);

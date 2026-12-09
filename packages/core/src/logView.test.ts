@@ -71,6 +71,17 @@ describe('logSearch', () => {
         expect(logSearch(['a.b axb'], '.')).toEqual([{ line: 0, start: 1, end: 2 }]);
     });
 
+    it('stops at the hit limit', () => {
+        const texts = Array.from({ length: 10 }, () => 'a a a');
+        const hits = logSearch(texts, 'a', 7);
+        expect(hits).toHaveLength(7);
+        expect(hits.at(-1)).toEqual({ line: 2, start: 0, end: 1 });
+    });
+
+    it('searches without case a line that holds İ, whatever the runtime locale', () => {
+        expect(logSearch(['İstanbul chain'], 'CHAIN')).toEqual([{ line: 0, start: 9, end: 14 }]);
+    });
+
     it('finds every hit in a line without overlap, and nothing for an empty query', () => {
         expect(logSearch(['aaaa'], 'aa')).toEqual([
             { line: 0, start: 0, end: 2 },
@@ -112,6 +123,11 @@ describe('the line helpers', () => {
             formatLogTime(Date.UTC(2026, 3, 2, 14, 5, 9), { locale: 'en-GB', timeZone: 'UTC' }),
         ).toBe('14:05:09');
         expect(formatLogTime('soon')).toBe('soon');
+    });
+
+    it('falls back to the runtime zone for a zone it does not know', () => {
+        const time = Date.UTC(2026, 3, 2, 8, 0, 1);
+        expect(formatLogTime(time, { timeZone: 'Workshop/Nowhere' })).toBe(formatLogTime(time, {}));
     });
 
     it('joins the plain text of every line', () => {

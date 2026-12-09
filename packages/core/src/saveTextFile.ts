@@ -1,7 +1,11 @@
+/** How long an object URL outlives its click. */
+const REVOKE_AFTER_MS = 40_000;
+
 /**
  * Saves `text` as a file named `name` through a `Blob` and a temporary anchor, and answers whether
  * a download was started: `false` where there is no document (server rendering, a worker) or no
- * `URL.createObjectURL`. The object URL is revoked on the next task.
+ * `URL.createObjectURL`. The object URL is revoked after 40 seconds: a browser that fetches the
+ * file after the click (and some do, for a large blob) cancels a download whose URL is gone.
  */
 export function saveTextFile(name: string, text: string): boolean {
     if (typeof document === 'undefined' || typeof URL === 'undefined') return false;
@@ -15,6 +19,6 @@ export function saveTextFile(name: string, text: string): boolean {
     document.body.append(anchor);
     anchor.click();
     anchor.remove();
-    setTimeout(() => URL.revokeObjectURL?.(url), 0);
+    setTimeout(() => URL.revokeObjectURL?.(url), REVOKE_AFTER_MS);
     return true;
 }

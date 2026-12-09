@@ -61,31 +61,46 @@ export function logRowOffset(heights: readonly number[], index: number): number 
 }
 
 /**
+ * Lower case that keeps every offset: the whole text at once where that keeps its length (nearly
+ * always), else unit by unit, a unit whose lower case is longer (`İ`) kept as it is. Not the
+ * runtime's locale: a search reads the same on every machine.
+ */
+function fold(text: string): string {
+    const lower = text.toLowerCase();
+    if (lower.length === text.length) return lower;
+    let out = '';
+    for (const unit of text.split('')) {
+        const folded = unit.toLowerCase();
+        out += folded.length === 1 ? folded : unit;
+    }
+    return out;
+}
+
+/**
  * Every place `query` occurs in `texts`, case-insensitively and as plain text (no pattern
  * syntax), in reading order: the line's index and the hit's start and end in that line. An empty
- * query hits nothing; hits in one line do not overlap.
+ * query hits nothing; hits in one line do not overlap. The fold is locale-free, so a line that
+ * holds `İ` is still searched without case. At most `limit` hits are returned, the first ones:
+ * a list that holds exactly `limit` may have been cut there.
  */
 export function logSearch(
     texts: readonly string[],
     query: string,
+    limit = Infinity,
 ): { line: number; start: number; end: number }[] {
     const hits: { line: number; start: number; end: number }[] = [];
     if (query === '') return hits;
-    const needle = query.toLocaleLowerCase();
-    texts.forEach((text, line) => {
-        const haystack = text.toLocaleLowerCase();
-        // Lower-casing can change a string's length; search the original then.
-        const same = haystack.length === text.length;
-        const source = same ? haystack : text;
-        const target = same ? needle : query;
+    const target = fold(query);
+    for (let line = 0; line < texts.length && hits.length < limit; line++) {
+        const source = fold(texts[line]!);
         let from = 0;
-        for (;;) {
+        while (hits.length < limit) {
             const start = source.indexOf(target, from);
             if (start < 0) break;
             hits.push({ line, start, end: start + target.length });
             from = start + target.length;
         }
-    });
+    }
     return hits;
 }
 
@@ -176,8 +191,9 @@ export function logLineTime(line: LogLine): LogTime | undefined {
 const timeFormats = new Map<string, Intl.DateTimeFormat>();
 
 /**
- * A time as `HH:mm:ss` in 24 hours, in `locale` and `timeZone` (the runtime's when not given). A
- * string `Date` cannot read is printed as it was given.
+ * A time as `HH:mm:ss` in 24 hours, in `locale` and `timeZone` (the runtime's when not given, and
+ * when the runtime does not know the one given). A string `Date` cannot read is printed as it was
+ * given.
  */
 export function formatLogTime(
     value: LogTime,
@@ -188,19 +204,30 @@ export function formatLogTime(
     const key = `${options.locale ?? ''}|${options.timeZone ?? ''}`;
     let format = timeFormats.get(key);
     if (!format) {
-        format = new Intl.DateTimeFormat(options.locale, {
-            hour: '2-digit',
-            minute: '2-digit',
-            second: '2-digit',
-            hourCycle: 'h23',
-            timeZone: options.timeZone,
-        });
+        const make = (timeZone: string | undefined) =>
+            new Intl.DateTimeFormat(options.locale, {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hourCycle: 'h23',
+                timeZone,
+            });
+        try {
+            format = make(options.timeZone);
+        } catch (error) {
+            // An unknown zone is a prop's mistake, not a reason to draw nothing.
+            if (!(error instanceof RangeError) || options.timeZone === undefined) throw error;
+            format = make(undefined);
+        }
         timeFormats.set(key, format);
     }
     return format.format(date);
 }
 
-/** Every line's plain text joined with `\n`, ANSI codes removed: what copy all and download write. */
+/**
+ * Every line's plain text joined with `\n`, ANSI codes and stray controls removed (`stripAnsi`):
+ * what copy all and download write. Neither line numbers nor times are written.
+ */
 export function logPlainText(lines: readonly LogLine[]): string {
     return lines.map((line) => stripAnsi(logLineText(line))).join('\n');
 }

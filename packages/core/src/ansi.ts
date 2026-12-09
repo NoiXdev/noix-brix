@@ -34,16 +34,25 @@ const COLOURS: Record<number, SyntaxRole | null> = {
     7: null,
 };
 
-// Every escape sequence: a CSI (ESC [ … final byte), an OSC (ESC ] … BEL or ESC \), or a
-// two-character escape.
+// Every escape sequence and every control character a line should not carry: a CSI (ESC [ …
+// final byte, or cut off at the end of the text), the 8-bit CSI, an OSC (ESC ] … BEL or ESC \, or
+// cut off), an escape with its intermediate and final bytes (ESC ( B, ESC 7, ESC =), a lone ESC,
+// the C0 controls but tab, line feed and carriage return, DEL, the C1 controls and the
+// bidirectional overrides and isolates.
 const ESCAPE = new RegExp(
     [
-        '\\u001b\\[[0-?]*[ -/]*[@-~]',
-        '\\u001b\\][^\\u0007\\u001b]*(?:\\u0007|\\u001b\\\\)',
-        '\\u001b[@-Z\\\\-_]',
+        '\\u001b\\[[0-?]*[ -/]*(?:[@-~]|$)',
+        '\\u009b[0-?]*[ -/]*(?:[@-~]|$)',
+        '\\u001b\\][^\\u0007\\u001b]*(?:\\u0007|\\u001b\\\\|$)',
+        '\\u001b[ -/]*[0-~]',
+        '\\u001b',
+        '[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]',
     ].join('|'),
     'g',
 );
+
+// A colour, weight or underline sequence (SGR), in its 7-bit or its 8-bit form.
+const SGR = new RegExp(['^(?:\\u001b\\[|\\u009b)', '[0-?]*m$'].join(''));
 
 /**
  * Reads the SGR codes of a line into segments: 31/91 `--syntax-invalid`, 32/92 `--syntax-string`,
@@ -51,8 +60,10 @@ const ESCAPE = new RegExp(
  * `--syntax-meta`, 90 `--syntax-comment`, and 30, 37, 97 and 39 the code ink; 1 bold, 4 underline;
  * 0 resets all, 22 bold, 24 underline. Every background (40-47, 100-107, 49), inverse (7) and
  * 256-colour or true-colour code (38;5, 38;2, 48;…) is dropped, because no ground under them is
- * measured; any other escape sequence is removed from the text. Empty segments are not returned,
- * and a segment carries only the keys that are set.
+ * measured; any other escape sequence (also one cut off at the end of the text, and the 8-bit CSI)
+ * is removed from the text, with the control characters but tab, line feed and carriage return and
+ * the bidirectional overrides. A colour ends with its line: state is not carried to the next one.
+ * Empty segments are not returned, and a segment carries only the keys that are set.
  */
 export function parseAnsi(text: string): AnsiSegment[] {
     const segments: AnsiSegment[] = [];
@@ -80,9 +91,9 @@ export function parseAnsi(text: string): AnsiSegment[] {
         push(text.slice(last, match.index));
         last = match.index + match[0].length;
         const sequence = match[0];
-        if (!sequence.startsWith('\u001b[') || !sequence.endsWith('m')) continue;
+        if (!SGR.test(sequence)) continue;
         const codes = sequence
-            .slice(2, -1)
+            .slice(sequence.startsWith('\u009b') ? 1 : 2, -1)
             .split(';')
             .map((code) => (code === '' ? 0 : Number(code)));
         for (let i = 0; i < codes.length; i++) {
@@ -109,7 +120,26 @@ export function parseAnsi(text: string): AnsiSegment[] {
     return segments;
 }
 
-/** The text with every escape sequence removed: what a reader copies or downloads. */
+/**
+ * The text with every escape sequence and stray control character removed, as `parseAnsi` removes
+ * them: what a reader copies or downloads. Tab, line feed and carriage return stay.
+ */
 export function stripAnsi(text: string): string {
     return text.replace(ESCAPE, '');
+}
+
+// Line feed and carriage return, which `stripAnsi` keeps, and every control `ESCAPE` removes.
+const DISPLAY = new RegExp(
+    ['[\\u0000-\\u0008\\u000a-\\u001f', '\\u007f-\\u009f\\u202a-\\u202e\\u2066-\\u2069]'].join(''),
+    'g',
+);
+
+/**
+ * A line's text as it is drawn in one row: a line feed becomes `↵`, a carriage return and every
+ * other control character but tab are removed (an escape's own bytes stay visible as text), and
+ * the bidirectional overrides and isolates are removed. Each character is mapped on its own, so
+ * the text of a line's segments, mapped one by one, is the line's mapped text.
+ */
+export function logDisplayText(text: string): string {
+    return text.replace(DISPLAY, (char) => (char === '\n' ? '\u21b5' : ''));
 }

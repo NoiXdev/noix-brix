@@ -88,7 +88,7 @@ describe('LogViewer', () => {
         expect(heading.classes()).toContain('bg-(color:--code-foreground)/8');
         expect(heading.classes()).toContain('font-bold');
         expect(heading.text()).toContain('Stock count import');
-        expect(heading.get('[data-slot="log-viewer-time"]').text()).toBe('08:00:00');
+        expect(heading.get('[data-slot="log-viewer-time"]').text()).toBe('· 08:00:00');
     });
 
     it('draws numbers and times, and hides them', () => {
@@ -110,7 +110,7 @@ describe('LogViewer', () => {
     it('decodes ANSI only when asked', () => {
         const lines = ['\u001b[1;31mfail\u001b[0m ok'];
         const plain = render({ lines });
-        expect(plain.get('[data-slot="log-viewer-line"]').text()).toContain('\u001b[1;31mfail');
+        expect(plain.get('[data-slot="log-viewer-line"]').text()).toContain('[1;31mfail');
         const decoded = render({ lines, ansi: true });
         const line = decoded.get('[data-slot="log-viewer-line"]');
         expect(line.text()).toContain('fail ok');
@@ -169,10 +169,138 @@ describe('LogViewer', () => {
         geometry(scroller, () => 400);
         scroller.scrollTop = 300;
         scroller.dispatchEvent(new Event('scroll'));
-        await new Promise((resolve) => setTimeout(resolve, 5));
         scroller.scrollTop = 100;
         scroller.dispatchEvent(new Event('scroll'));
         expect(wrapper.emitted('update:follow')).toEqual([[false]]);
+    });
+
+    describe('following, read from the position', () => {
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it("pauses on a reader's scroll that comes right after the family's own", async () => {
+            vi.useFakeTimers();
+            const wrapper = render();
+            const scroller = log(wrapper).element as HTMLElement;
+            let height = 400;
+            geometry(scroller, () => height);
+            height = 420;
+            await wrapper.setProps({ lines: [...importLines, 'More'] });
+            await nextTick();
+            expect(scroller.scrollTop).toBe(320);
+            // No timer has run: the family's own scroll event is not in yet.
+            scroller.scrollTop = 100;
+            scroller.dispatchEvent(new Event('scroll'));
+            expect(wrapper.emitted('update:follow')).toEqual([[false]]);
+        });
+
+        it('pauses at an append when the reader moved and its scroll event is not in', async () => {
+            vi.useFakeTimers();
+            const wrapper = render();
+            const scroller = log(wrapper).element as HTMLElement;
+            geometry(scroller, () => 400);
+            scroller.dispatchEvent(new Event('scroll'));
+            scroller.scrollTop = 100;
+            await wrapper.setProps({ lines: [...importLines, 'More'] });
+            await nextTick();
+            expect(wrapper.emitted('update:follow')).toEqual([[false]]);
+            expect(scroller.scrollTop).toBe(100);
+        });
+
+        it("keeps following through the family's own scroll event after growth", async () => {
+            vi.useFakeTimers();
+            const wrapper = render();
+            const scroller = log(wrapper).element as HTMLElement;
+            let height = 400;
+            geometry(scroller, () => height);
+            height = 420;
+            await wrapper.setProps({ lines: [...importLines, 'More'] });
+            await nextTick();
+            vi.advanceTimersByTime(50);
+            scroller.dispatchEvent(new Event('scroll'));
+            expect(wrapper.emitted('update:follow')).toBeUndefined();
+        });
+
+        it('follows once a log mounted without layout gets one, then a scroll pauses it', async () => {
+            let resized: () => void = () => {};
+            vi.stubGlobal(
+                'ResizeObserver',
+                class {
+                    constructor(callback: () => void) {
+                        resized = callback;
+                    }
+                    observe() {}
+                    disconnect() {}
+                },
+            );
+            const wrapper = render();
+            const scroller = log(wrapper).element as HTMLElement;
+            let client = 0;
+            Object.defineProperty(scroller, 'scrollHeight', { configurable: true, get: () => 400 });
+            Object.defineProperty(scroller, 'clientHeight', {
+                configurable: true,
+                get: () => client,
+            });
+            client = 100;
+            resized();
+            expect(scroller.scrollTop).toBe(300);
+            scroller.scrollTop = 120;
+            scroller.dispatchEvent(new Event('scroll'));
+            expect(wrapper.emitted('update:follow')).toEqual([[false]]);
+        });
+
+        it('counts the new lines from the ones it was mounted with, when paused', async () => {
+            const wrapper = render({ follow: false });
+            const scroller = log(wrapper).element as HTMLElement;
+            geometry(scroller, () => 400);
+            scroller.scrollTop = 50;
+            scroller.dispatchEvent(new Event('scroll'));
+            await wrapper.setProps({ lines: [...importLines, 'a', 'b'] });
+            await flushPromises();
+            expect(wrapper.get('[data-slot="log-viewer-jump"]').text()).toContain('2 new');
+        });
+    });
+
+    it('draws a line feed inside a line as a mark and drops stray controls', () => {
+        const line = render({ lines: ['one\ntwo\u0007'] }).get('[data-slot="log-viewer-line"]');
+        expect(line.text()).toContain('one\u21b5two');
+        expect(line.text()).not.toContain('\u0007');
+    });
+
+    it('keeps a current hit when a new array starts the view over', async () => {
+        const wrapper = render({ lines: ['chain a'] });
+        await wrapper.get('[data-slot="log-viewer-search"] input').setValue('chain');
+        await wrapper.setProps({ lines: ['chain b', 'chain c'] });
+        await flushPromises();
+        expect(wrapper.find('[data-slot="log-viewer-hit"][data-current]').exists()).toBe(true);
+    });
+
+    it('ticks, re-announces a repeated copy and clears its word', async () => {
+        vi.useFakeTimers();
+        try {
+            vi.stubGlobal('navigator', {
+                ...navigator,
+                clipboard: { writeText: () => Promise.resolve() },
+            });
+            const wrapper = render();
+            const button = wrapper.get('[data-slot="log-viewer-copy"]');
+            const status = () => wrapper.get('[data-slot="log-viewer-status"]').element.textContent;
+            const glyph = button.element.innerHTML;
+            await button.trigger('click');
+            await vi.advanceTimersByTimeAsync(0);
+            expect(status()).toBe('Copied');
+            expect(button.element.innerHTML).not.toBe(glyph);
+            await button.trigger('click');
+            await vi.advanceTimersByTimeAsync(0);
+            expect(status()).not.toBe('Copied');
+            expect(status()!.replace('\u200B', '')).toBe('Copied');
+            await vi.advanceTimersByTimeAsync(2000);
+            expect(status()).toBe('');
+            expect(button.element.innerHTML).toBe(glyph);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('does not move a paused view on append', async () => {
@@ -303,6 +431,41 @@ describe('LogViewer', () => {
         const hit = wrapper.get('[data-slot="log-viewer-hit"][data-current]');
         expect(hit.element.closest('[data-slot="log-viewer-line"]')!.textContent).toContain('2900');
         expect(wrapper.findAll('[data-slot="log-viewer-line"]').length).toBeLessThan(200);
+    });
+
+    it('keeps a paused windowed view and its rows on append', async () => {
+        const lines = Array.from({ length: 3000 }, (_, i) => `Row ${i + 1} of the stock count`);
+        const wrapper = render({ lines, follow: false });
+        const scroller = log(wrapper).element as HTMLElement;
+        geometry(scroller, () => 3000 * 20 + 16, 400);
+        scroller.scrollTop = 20_000;
+        scroller.dispatchEvent(new Event('scroll'));
+        await nextTick();
+        const before = wrapper.findAll('[data-slot="log-viewer-line"]').map((row) => row.text());
+        await wrapper.setProps({ lines: [...lines, 'Row 3001', 'Row 3002'] });
+        await flushPromises();
+        expect(scroller.scrollTop).toBe(20_000);
+        expect(wrapper.findAll('[data-slot="log-viewer-line"]').map((row) => row.text())).toEqual(
+            before,
+        );
+        expect(wrapper.get('[data-slot="log-viewer-jump"]').text()).toContain('2 new');
+    });
+
+    it('walks from the last hit to the first', async () => {
+        const wrapper = render({ lines: ['chain a', 'chain b'] });
+        const input = wrapper.get('[data-slot="log-viewer-search"] input');
+        await input.setValue('chain');
+        press(input.element, 'Enter');
+        press(input.element, 'Enter');
+        await nextTick();
+        expect(wrapper.get('[data-slot="log-viewer-count"]').text()).toBe('1 of 2');
+    });
+
+    it('says a search cut at its limit is cut', async () => {
+        const lines = Array.from({ length: 2600 }, () => 'a a a a');
+        const wrapper = render({ lines, follow: false });
+        await wrapper.get('[data-slot="log-viewer-search"] input').setValue('a');
+        expect(wrapper.get('[data-slot="log-viewer-count"]').text()).toBe('1 of 10000+');
     });
 
     it('keeps the toolbar in the tab order before the log', () => {

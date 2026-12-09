@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseAnsi, stripAnsi } from './ansi';
+import { logDisplayText, parseAnsi, stripAnsi } from './ansi';
 
 const esc = (codes: string) => `\u001b[${codes}m`;
 
@@ -63,6 +63,25 @@ describe('parseAnsi', () => {
 });
 
 describe('stripAnsi', () => {
+    it('removes a cut-off, an 8-bit and a two-byte escape, and stray controls', () => {
+        expect(stripAnsi('red \u001b[31')).toBe('red ');
+        expect(stripAnsi('\u001b(Bascii\u001b7 saved\u001b= keypad')).toBe('ascii saved keypad');
+        expect(stripAnsi('bell\u0007 back\b del\u007f')).toBe('bell back del');
+        expect(stripAnsi('a\u202eb\u2066c')).toBe('abc');
+        expect(stripAnsi('tab\tkept')).toBe('tab\tkept');
+        expect(stripAnsi('cut \u001b]8;;https://x')).toBe('cut ');
+        expect(stripAnsi('lone \u001b')).toBe('lone ');
+        expect(parseAnsi('\u009b31mred\u009b0m')).toEqual([
+            { text: 'red', role: '--syntax-invalid' },
+        ]);
+    });
+
+    it('draws a line feed as a mark and drops the other controls', () => {
+        expect(logDisplayText('one\ntwo\r\nthree')).toBe('one\u21b5two\u21b5three');
+        expect(logDisplayText('raw \u001b[31m')).toBe('raw [31m');
+        expect(logDisplayText('tab\tkept')).toBe('tab\tkept');
+    });
+
     it('leaves plain text', () => {
         expect(stripAnsi(`${esc('1;31')}Shelf B4${esc('0')} is locked`)).toBe('Shelf B4 is locked');
         expect(stripAnsi('Read 412 rows')).toBe('Read 412 rows');

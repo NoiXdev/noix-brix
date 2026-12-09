@@ -8,3 +8,5 @@ export const LOG_PADDING = 8;
 /** Above this many lines only the rows in view and the overscan are mounted. */
 export const LOG_WINDOW_FROM = 2000;
 export const LOG_OVERSCAN = 50;
+/** The most hits a search keeps: past it the count reads "of 10000+". */
+export const LOG_HIT_LIMIT = 10_000;

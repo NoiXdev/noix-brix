@@ -2,6 +2,7 @@ import {
     formatLabel,
     formatLogTime,
     isLogHeading,
+    logDisplayText,
     logLineText,
     logLineTime,
     logPieces,
@@ -24,12 +25,16 @@ import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { Button, buttonVariants } from '../button';
 import { Chip } from '../chip';
+import { COPIED_MS } from '../copy/useCopy';
 import {
     ArrowDownToLineIcon,
+    CheckIcon,
     ChevronDownIcon,
     ChevronUpIcon,
     CopyIcon,
     DownloadIcon,
+    PauseIcon,
+    PlayIcon,
     SearchIcon,
 } from '../icon';
 import { Input } from '../input';
@@ -60,6 +65,7 @@ import {
 import {
     LOG_HEADING_HEIGHT,
     LOG_LINE_HEIGHT,
+    LOG_HIT_LIMIT,
     LOG_OVERSCAN,
     LOG_PADDING,
     LOG_WINDOW_FROM,
@@ -100,6 +106,32 @@ export type LogViewerProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
 
 const BOTH: ('copy' | 'download')[] = ['copy', 'download'];
 const NO_HITS: [number, number][] = [];
+const NO_SEARCH: ReturnType<typeof logSearch> = [];
+
+// The last search per lines array, for the lines, the length and the query it ran on: the field's
+// handler and the render ask for the same result, and a log with no query builds no texts at all.
+const searches = new WeakMap<
+    readonly LogLine[],
+    { length: number; ansi: boolean; query: string; hits: ReturnType<typeof logSearch> }
+>();
+function searchOf(
+    lines: readonly LogLine[],
+    ansi: boolean,
+    query: string,
+): ReturnType<typeof logSearch> {
+    if (query === '') return NO_SEARCH;
+    const last = searches.get(lines);
+    if (last && last.length === lines.length && last.ansi === ansi && last.query === query) {
+        return last.hits;
+    }
+    const texts = lines.map((entry) => {
+        const text = logLineText(entry);
+        return logDisplayText(ansi ? stripAnsi(text) : text);
+    });
+    const hits = logSearch(texts, query, LOG_HIT_LIMIT);
+    searches.set(lines, { length: lines.length, ansi, query, hits });
+    return hits;
+}
 
 function toneOf(line: LogLine): LogTone | undefined {
     return typeof line === 'string' || isLogHeading(line) ? undefined : line.tone;
@@ -136,7 +168,9 @@ const LogRow = memo(function LogRow({
     const time = logLineTime(entry);
     const printed = time === undefined ? '' : formatLogTime(time, { locale, timeZone });
     const text = logLineText(entry);
-    const segments: AnsiSegment[] = ansi ? parseAnsi(text) : [{ text }];
+    const segments: AnsiSegment[] = ansi
+        ? parseAnsi(text).map((segment) => ({ ...segment, text: logDisplayText(segment.text) }))
+        : [{ text: logDisplayText(text) }];
     const body = render
         ? render({ line: entry, index })
         : logPieces(segments, hits, current).map((piece, i) =>
@@ -176,6 +210,7 @@ const LogRow = memo(function LogRow({
                     <span>{body}</span>
                     {showTimes && printed ? (
                         <span data-slot="log-viewer-time" className={LOG_HEADING_TIME}>
+                            <span aria-hidden="true">· </span>
                             {printed}
                         </span>
                     ) : null}
@@ -222,8 +257,19 @@ const LogRow = memo(function LogRow({
  *
  * Following: while `follow` is true the view keeps to the tail. Scrolling away from it, PageUp,
  * ArrowUp or Home in the log, or walking the search asks for `false`; End, Follow and the Jump to
- * latest pill ask for `true`. Other props land on the root, so a consumer's handlers sit around
- * the toolbar's controls and the log's own scroll and key handlers.
+ * latest pill ask for `true`. Whether the reader scrolled away is read from the position, at each
+ * scroll event and at each append: the view is away when it is more than 4px from the tail and not
+ * where the family last put it, so the order of an append and a scroll event does not matter. A
+ * log mounted without layout (a hidden panel) follows once it has one. Mounted paused, it counts
+ * "N new" from the lines it was given. Other props land on the root, so a consumer's handlers sit
+ * around the toolbar's controls and the log's own scroll and key handlers.
+ *
+ * Text: ANSI codes are decoded only with `ansi`; any other escape sequence and every control
+ * character but tab is removed, a line feed inside a line is drawn as `↵`, and a colour ends with
+ * its line. Copy all and download write the plain text, without line numbers or times. `live`
+ * set to `polite` announces every row the window mounts while the reader scrolls a log of more
+ * than 2 000 lines, and every hit the search marks. Exercised in the suites with up to 3 000 lines
+ * and in the playground with 20 000; the array is the caller's and is never trimmed.
  */
 export function LogViewer({
     lines,
@@ -251,20 +297,26 @@ export function LogViewer({
         onChange: onFollowChange,
     });
     const scroller = useRef<HTMLDivElement | null>(null);
-    const selfScroll = useRef(false);
+    // Where the family last put the view: a position that differs from it is the reader's doing.
+    const placed = useRef(0);
+    const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const [copied, setCopied] = useState(false);
     const [query, setQuery] = useState('');
     const [current, setCurrent] = useState(-1);
     const [status, setStatus] = useState('');
     const [geometry, setGeometry] = useState({ scrollTop: 0, viewport: 0, atTail: true });
     const [pausedAt, setPausedAt] = useState(lines.length);
     const [revealed, setRevealed] = useState(0);
+    // The length a pause found at an append counts its new lines from.
+    const [pauseFrom, setPauseFrom] = useState<number | undefined>(undefined);
 
     // State derived from props, set during render: a pause counts the lines that follow it, and a
     // shorter array, or one whose previous last entry changed, starts over.
     const [seenFollow, setSeenFollow] = useState(follow);
     if (seenFollow !== follow) {
         setSeenFollow(follow);
-        if (!follow) setPausedAt(lines.length);
+        if (!follow) setPausedAt(pauseFrom ?? lines.length);
+        setPauseFrom(undefined);
     }
     const [seen, setSeen] = useState({ array: lines, length: lines.length, last: lines.at(-1) });
     if (seen.array !== lines || seen.length !== lines.length) {
@@ -272,18 +324,13 @@ export function LogViewer({
             lines.length < seen.length || (seen.length > 0 && lines[seen.length - 1] !== seen.last);
         setSeen({ array: lines, length: lines.length, last: lines.at(-1) });
         if (reset) {
-            setCurrent(-1);
+            // A query that still hits the new lines keeps a current hit, so the count is true.
+            setCurrent(query !== '' && search && searchOf(lines, ansi, query).length > 0 ? 0 : -1);
             setPausedAt(lines.length);
         }
     }
 
-    const texts = useMemo(
-        () => lines.map((entry) => (ansi ? stripAnsi(logLineText(entry)) : logLineText(entry))),
-        // The array is append-only and may grow in place, so its length is part of its identity.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [lines, lines.length, ansi],
-    );
-    const hits = useMemo(() => (search ? logSearch(texts, query) : []), [texts, query, search]);
+    const hits = search ? searchOf(lines, ansi, query) : NO_SEARCH;
     const hitsByLine = useMemo(() => {
         const map = new Map<number, [number, number][]>();
         for (const hit of hits) {
@@ -314,7 +361,11 @@ export function LogViewer({
     const countOf = (index: number, total: number) =>
         total === 0
             ? labels.logViewerNoMatches
-            : formatLabel(labels.logViewerMatches, { current: Math.max(0, index) + 1, total });
+            : formatLabel(labels.logViewerMatches, {
+                  current: Math.max(0, index) + 1,
+                  // A list cut at the limit says so.
+                  total: total >= LOG_HIT_LIMIT ? `${LOG_HIT_LIMIT}+` : total,
+              });
     const countText = query === '' ? '' : countOf(current, hits.length);
     const newCount = Math.max(0, lines.length - pausedAt);
     const showJump = !follow && !geometry.atTail;
@@ -329,15 +380,25 @@ export function LogViewer({
         });
     };
 
+    // Puts the view at `top` and measures at once, so the window follows without waiting for the
+    // scroll event (which does not come when the position does not change).
     const place = (top: number) => {
         const el = scroller.current;
         if (!el) return;
-        selfScroll.current = true;
         el.scrollTop = top;
-        // A scroll event the assignment fires arrives on a later task.
-        setTimeout(() => {
-            selfScroll.current = false;
-        }, 0);
+        placed.current = el.scrollTop;
+        measure();
+    };
+
+    // Whether the reader has scrolled away from the tail: more than 4px from it, and not where the
+    // family last put the view. A log with no layout has no position to read.
+    const readerLeft = () => {
+        const el = scroller.current;
+        if (!el || el.clientHeight === 0) return false;
+        return (
+            Math.abs(el.scrollTop - placed.current) > 1 &&
+            el.scrollHeight - el.clientHeight - el.scrollTop > 4
+        );
     };
 
     const toTail = () => {
@@ -361,8 +422,13 @@ export function LogViewer({
         const over =
             lines.length < before.length ||
             (before.length > 0 && lines[before.length - 1] !== before.last);
+        const grew = lines.length !== before.length && !over;
         drawn.current = { length: lines.length, last: lines.at(-1) };
-        if (follow) toTail();
+        if (follow && grew && readerLeft()) {
+            // The reader scrolled away before this append and its scroll event is not here yet.
+            setPauseFrom(before.length);
+            askFollow(false);
+        } else if (follow) toTail();
         else if (over) place(0);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [lines, lines.length, follow]);
@@ -389,17 +455,15 @@ export function LogViewer({
             '[data-slot="log-viewer-hit"][data-current]',
         );
         if (mark && typeof mark.scrollIntoView === 'function') {
-            selfScroll.current = true;
             mark.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-            setTimeout(() => {
-                selfScroll.current = false;
-            }, 0);
+            placed.current = scroller.current?.scrollTop ?? 0;
+            measure();
         }
     }, [revealed]);
 
     const onQuery = (value: string) => {
         setQuery(value);
-        const found = search ? logSearch(texts, value) : [];
+        const found = search ? searchOf(lines, ansi, value) : NO_SEARCH;
         const next = found.length > 0 ? 0 : -1;
         setCurrent(next);
         setStatus(value === '' ? '' : countOf(next, found.length));
@@ -438,13 +502,8 @@ export function LogViewer({
     };
 
     const onScroll = () => {
-        const el = scroller.current;
-        if (!el) return;
-        const wasAtTail = geometry.atTail;
-        const atTail = el.scrollHeight - el.clientHeight - el.scrollTop <= 4;
         measure();
-        if (selfScroll.current) return;
-        if (follow && !atTail && wasAtTail) askFollow(false);
+        if (follow && readerLeft()) askFollow(false);
     };
 
     const onLogKey = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -462,25 +521,51 @@ export function LogViewer({
         scroller.current?.focus();
     };
 
+    // A message equal to the last one changes nothing in the document and so is not announced
+    // again: it takes or loses a zero-width mark, as the copy family's does.
+    const say = (text: string) => setStatus((now) => (now === text ? text + '\u200B' : text));
+
     const copyAll = async () => {
         const done = await writeToClipboard(logPlainText(lines));
-        setStatus(done ? labels.copied : labels.copyFailed);
+        const message = done ? labels.copied : labels.copyFailed;
+        setCopied(done);
+        say(message);
+        clearTimeout(copyTimer.current);
+        // The copy's word and its tick last as long as the copy family's do.
+        copyTimer.current = setTimeout(() => {
+            setCopied(false);
+            setStatus((now) => (now.replace('\u200B', '') === message ? '' : now));
+        }, COPIED_MS);
     };
+    useEffect(() => () => clearTimeout(copyTimer.current), []);
 
     const download = () => {
         saveTextFile(downloadName, logPlainText(lines));
     };
 
+    // After a measure: a reader who left pauses following, and a view that fell behind (a log that
+    // had no layout when it was mounted) catches up. Read through a ref by the observer.
+    const settle = () => {
+        const el = scroller.current;
+        if (!el) return;
+        measure();
+        if (!follow) return;
+        if (readerLeft()) askFollow(false);
+        else if (el.clientHeight > 0 && el.scrollHeight - el.clientHeight - el.scrollTop > 4) {
+            toTail();
+        }
+    };
+    const settleRef = useRef(settle);
+    useLayoutEffect(() => {
+        settleRef.current = settle;
+    });
+
     useEffect(() => {
         const el = scroller.current;
-        if (!el || typeof ResizeObserver === 'undefined') return;
-        const observer = new ResizeObserver(() => {
-            setGeometry({
-                scrollTop: el.scrollTop,
-                viewport: el.clientHeight,
-                atTail: el.scrollHeight - el.clientHeight - el.scrollTop <= 4,
-            });
-        });
+        if (!el) return;
+        placed.current = el.scrollTop;
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(() => settleRef.current());
         observer.observe(el);
         return () => observer.disconnect();
     }, []);
@@ -552,6 +637,7 @@ export function LogViewer({
                         label={labels.logViewerFollow}
                         pressed={follow}
                         onPressedChange={askFollow}
+                        icon={follow ? <PlayIcon /> : <PauseIcon />}
                     />
                 </span>
                 {actions.includes('copy') ? (
@@ -562,7 +648,7 @@ export function LogViewer({
                         className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
                         onClick={() => void copyAll()}
                     >
-                        <CopyIcon />
+                        {copied ? <CheckIcon /> : <CopyIcon />}
                     </button>
                 ) : null}
                 {actions.includes('download') ? (
