@@ -124,6 +124,7 @@ export { RecordAvatar } from './components/record-avatar';
 export { RowActions, type RowAction } from './components/row-actions';
 export { SearchSelect, type SearchSelectOption } from './components/search-select';
 export { SegmentedChoice, type SegmentedOption } from './components/segmented-choice';
+export { RadioGroup, ChoiceCards, type RadioOption } from './components/radio-group';
 export {
     Select,
     SelectContent,

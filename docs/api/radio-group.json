@@ -1,0 +1,398 @@
+{
+  "schema": 1,
+  "family": "radio-group",
+  "title": "Radio group",
+  "group": "Controls",
+  "summary": "One of a few options as a list, each a filled circle with a label and, where it helps, a line of description under it.",
+  "playground": {
+    "vue": "/radio-group",
+    "react": "/radio-group"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "RadioGroup",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "One of a few options as a list, each a filled circle with a label and, where it helps, a line of description under it. Use it where seeing the alternatives is part of the choice and each one needs a sentence; `SegmentedChoice` is the compact row for short labels, `ChoiceCards` the larger target.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The value of the chosen option, as `v-model`. With none given the group keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "options",
+            "type": "RadioOption[]",
+            "required": true,
+            "default": null,
+            "description": "The options: each a `value` and a `label`, optionally a description, a reason and `disabled`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Names the group for a screen reader.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "orientation",
+            "type": "'vertical' | 'horizontal'",
+            "required": false,
+            "default": "'vertical'",
+            "description": "`vertical` stacks the options, `horizontal` lays them in a row that wraps.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Greys every option out; none can be chosen.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Sets `aria-required` on the group.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "When given, a hidden input of this name carries the value for a native form.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The group's `id`, for a `FormField`'s label and message.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string",
+            "description": "Called with the value of the option a person chose.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "ChoiceCards",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "One of a few options as cards, for a choice that needs a title, a sentence and perhaps a glyph each. The whole card is the hit area. A chosen card has a 2px `--primary` edge and the filled radio, and no wash: the edge and the radio carry the state, and the ground stays the card.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The value of the chosen option, as `v-model`. With none given the group keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "options",
+            "type": "RadioOption[]",
+            "required": true,
+            "default": null,
+            "description": "The options: each a `value` and a `label`, optionally a description, badge, reason and `disabled`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Names the group for a screen reader.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Greys every card out; none can be chosen.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Sets `aria-required` on the group.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "When given, a hidden input of this name carries the value for a native form.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The group's `id`, for a `FormField`'s label and message.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string",
+            "description": "Called with the value of the option a person chose.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "icon",
+            "props": "{ option: RadioOption; }",
+            "description": "A glyph in the card's tile, given the `option`. No tile is drawn without it."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["RadioOption"],
+    "example": "<script setup lang=\"ts\">\nimport { ChoiceCards, RadioGroup, type RadioOption } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst contact = ref('sms');\nconst contactOptions: RadioOption[] = [\n    { value: 'sms', label: 'Text message' },\n    { value: 'phone', label: 'Phone call' },\n    {\n        value: 'email',\n        label: 'Email',\n        disabled: true,\n        reason: 'No email address on file for this customer.',\n    },\n];\nconst kind = ref('repair');\nconst kindOptions: RadioOption[] = [\n    { value: 'repair', label: 'Repair', badge: 'Most common' },\n    { value: 'service', label: 'Service' },\n    { value: 'build', label: 'Custom build' },\n];\n</script>\n\n<template>\n    <RadioGroup\n        v-model=\"contact\"\n        group-label=\"How should we tell the customer?\"\n        :options=\"contactOptions\"\n    />\n    <ChoiceCards v-model=\"kind\" group-label=\"What kind of job is this?\" :options=\"kindOptions\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "RadioGroup",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "One of a few options as a list, each a filled circle with a label and, where it helps, a line of description under it. Use it where seeing the alternatives is part of the choice and each one needs a sentence; `SegmentedChoice` is the compact row for short labels, `ChoiceCards` the larger target.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The value of the chosen option. Give it and the caller owns it; leave it out and the group keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The value the group starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the value of the option a person chose.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "options",
+            "type": "RadioOption[]",
+            "required": true,
+            "default": null,
+            "description": "The options: each a `value` and a `label`, optionally a description, a reason and `disabled`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Names the group for a screen reader.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "orientation",
+            "type": "'vertical' | 'horizontal'",
+            "required": false,
+            "default": "'vertical'",
+            "description": "`vertical` stacks the options, `horizontal` lays them in a row that wraps.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Greys every option out; none can be chosen.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Sets `aria-required` on the group.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "When given, a hidden input of this name carries the value for a native form.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "ChoiceCards",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "One of a few options as cards, for a choice that needs a title, a sentence and perhaps a glyph each. The whole card is the hit area. A chosen card has a 2px `--primary` edge and the filled radio, and no wash: the edge and the radio carry the state, and the ground stays the card.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The value of the chosen option. Give it and the caller owns it; leave it out and the group keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The value the group starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the value of the option a person chose.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "options",
+            "type": "RadioOption[]",
+            "required": true,
+            "default": null,
+            "description": "The options: each a `value` and a `label`, optionally a description, badge, reason and `disabled`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupLabel",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Names the group for a screen reader.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Greys every card out; none can be chosen.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Sets `aria-required` on the group.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "When given, a hidden input of this name carries the value for a native form.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "icon",
+            "type": "(option: RadioOption) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A glyph in the card's tile, given the option. No tile is drawn without it.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["RadioOption"],
+    "example": "import { useState } from 'react';\nimport { ChoiceCards, RadioGroup, type RadioOption } from '@noix-dev/brix-react';\n\nconst contactOptions: RadioOption[] = [\n    { value: 'sms', label: 'Text message' },\n    { value: 'phone', label: 'Phone call' },\n    {\n        value: 'email',\n        label: 'Email',\n        disabled: true,\n        reason: 'No email address on file for this customer.',\n    },\n];\nconst kindOptions: RadioOption[] = [\n    { value: 'repair', label: 'Repair', badge: 'Most common' },\n    { value: 'service', label: 'Service' },\n    { value: 'build', label: 'Custom build' },\n];\n\nexport function Example() {\n    const [contact, setContact] = useState('sms');\n\n    return (\n        <>\n            <RadioGroup\n                value={contact}\n                onValueChange={setContact}\n                groupLabel=\"How should we tell the customer?\"\n                options={contactOptions}\n            />\n            <ChoiceCards\n                defaultValue=\"repair\"\n                groupLabel=\"What kind of job is this?\"\n                options={kindOptions}\n            />\n        </>\n    );\n}\n"
+  }
+}

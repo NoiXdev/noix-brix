@@ -1,0 +1,195 @@
+import { useId, useRef } from 'react';
+import type { ComponentPropsWithRef, KeyboardEvent } from 'react';
+import { cn } from '../../lib/cn';
+import { useControllableState } from '../../lib/useControllableState';
+import type { RadioOption } from './radioOption';
+import { isOff, keyTarget, tabStopValue } from './radioKeys';
+import {
+    RADIO_DESCRIPTION,
+    RADIO_DOT,
+    RADIO_GROUP_HORIZONTAL,
+    RADIO_GROUP_VERTICAL,
+    RADIO_INDICATOR,
+    RADIO_INDICATOR_FOCUS,
+    RADIO_INVALID,
+    RADIO_LABEL,
+    RADIO_OPTION,
+} from './radioClasses';
+
+export type RadioGroupProps = Omit<
+    ComponentPropsWithRef<'div'>,
+    'defaultValue' | 'onChange' | 'children' | 'role'
+> & {
+    /** The value of the chosen option. Give it and the caller owns it; leave it out and the group keeps its own. */
+    value?: string;
+    /** The value the group starts on while it keeps its own. */
+    defaultValue?: string;
+    /** Called with the value of the option a person chose. */
+    onValueChange?: (value: string) => void;
+    /** The options: each a `value` and a `label`, optionally a description, a reason and `disabled`. */
+    options: RadioOption[];
+    /** Names the group for a screen reader. */
+    groupLabel: string;
+    /** `vertical` stacks the options, `horizontal` lays them in a row that wraps. */
+    orientation?: 'vertical' | 'horizontal';
+    /** Greys every option out; none can be chosen. */
+    disabled?: boolean;
+    /** Sets `aria-required` on the group. */
+    required?: boolean;
+    /** When given, a hidden input of this name carries the value for a native form. */
+    name?: string;
+};
+
+/**
+ * One of a few options as a list, each a filled circle with a label and, where it helps, a line of
+ * description under it. Use it where seeing the alternatives is part of the choice and each one
+ * needs a sentence; `SegmentedChoice` is the compact row for short labels, `ChoiceCards` the
+ * larger target.
+ *
+ * A radiogroup named by `groupLabel`, the way `SegmentedChoice` is: a `FormField`'s label points at
+ * no labelable element, so pass the field's label text here as well. Keyboard, as a native radio
+ * group: one tab stop (the chosen option, or the first enabled one while nothing is chosen), the
+ * arrows move to the next or previous enabled option and choose it, wrapping at the ends, Home and
+ * End jump to the first and last, Space chooses and Enter does nothing. A disabled option stays in
+ * the tree, is skipped by the keys, and its `reason` is read with it. Give `name` and a hidden
+ * input carries the value into a native form.
+ */
+export function RadioGroup({
+    value,
+    defaultValue,
+    onValueChange,
+    options,
+    groupLabel,
+    orientation = 'vertical',
+    disabled = false,
+    required = false,
+    name,
+    className,
+    ...rest
+}: RadioGroupProps) {
+    const [current, setCurrent] = useControllableState<string | undefined>({
+        value,
+        defaultValue,
+        onChange: onValueChange as ((next: string | undefined) => void) | undefined,
+    });
+    const uid = useId();
+    const buttons = useRef<Array<HTMLButtonElement | null>>([]);
+    const tabStop = tabStopValue(options, current, disabled);
+
+    const choose = (option: RadioOption): void => {
+        if (isOff(option, disabled) || option.value === current) {
+            return;
+        }
+        setCurrent(option.value);
+    };
+
+    const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
+        if (event.key === ' ') {
+            event.preventDefault();
+            const option = options[index];
+            if (option !== undefined) choose(option);
+            return;
+        }
+        if (event.key === 'Enter') {
+            // A button would turn Enter into a click; a radio does not.
+            event.preventDefault();
+            return;
+        }
+        const target = keyTarget(event.key, options, disabled, index);
+        if (target === null) {
+            return;
+        }
+        event.preventDefault();
+        const option = options[target];
+        if (option === undefined) {
+            return;
+        }
+        choose(option);
+        // The caller owns the value and may not take it, so focus follows the key, not the prop.
+        buttons.current[target]?.focus();
+    };
+
+    return (
+        <div
+            {...rest}
+            data-slot="radio-group"
+            role="radiogroup"
+            aria-label={groupLabel}
+            aria-orientation={orientation}
+            aria-required={required ? 'true' : undefined}
+            aria-disabled={disabled ? 'true' : undefined}
+            className={cn(
+                orientation === 'horizontal' ? RADIO_GROUP_HORIZONTAL : RADIO_GROUP_VERTICAL,
+                className,
+            )}
+        >
+            {options.map((option, index) => (
+                <button
+                    key={option.value}
+                    ref={(node) => {
+                        buttons.current[index] = node;
+                    }}
+                    type="button"
+                    role="radio"
+                    data-slot="radio-option"
+                    aria-checked={current === option.value}
+                    aria-disabled={isOff(option, disabled) ? 'true' : undefined}
+                    aria-labelledby={`${uid}-${index}-label`}
+                    aria-describedby={
+                        [
+                            option.description ? `${uid}-${index}-description` : undefined,
+                            option.reason ? `${uid}-${index}-reason` : undefined,
+                        ]
+                            .filter(Boolean)
+                            .join(' ') || undefined
+                    }
+                    tabIndex={option.value === tabStop ? 0 : -1}
+                    className={RADIO_OPTION}
+                    onClick={() => choose(option)}
+                    onKeyDown={(event) => onKeyDown(event, index)}
+                    onKeyUp={(event) => {
+                        // Space already chose on keydown; the click a button makes on its keyup is
+                        // not another choice.
+                        if (event.key === ' ') event.preventDefault();
+                    }}
+                >
+                    <span
+                        data-slot="radio-indicator"
+                        aria-hidden="true"
+                        className={cn(RADIO_INDICATOR, RADIO_INDICATOR_FOCUS, RADIO_INVALID)}
+                    >
+                        <span data-slot="radio-dot" className={RADIO_DOT} />
+                    </span>
+                    <span
+                        id={`${uid}-${index}-label`}
+                        data-slot="radio-label"
+                        className={RADIO_LABEL}
+                    >
+                        {option.label}
+                    </span>
+                    {option.description ? (
+                        <span
+                            id={`${uid}-${index}-description`}
+                            data-slot="radio-description"
+                            className={RADIO_DESCRIPTION}
+                        >
+                            {option.description}
+                        </span>
+                    ) : null}
+                    {option.reason ? (
+                        <span
+                            id={`${uid}-${index}-reason`}
+                            data-slot="radio-reason"
+                            className={RADIO_DESCRIPTION}
+                        >
+                            {option.reason}
+                        </span>
+                    ) : null}
+                </button>
+            ))}
+            {name ? (
+                <input type="hidden" data-slot="radio-input" name={name} value={current ?? ''} />
+            ) : null}
+        </div>
+    );
+}

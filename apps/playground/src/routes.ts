@@ -175,6 +175,12 @@ export const routes = [
         component: () => import('./views/SegmentedChoiceView.vue'),
     },
     {
+        path: '/radio-group',
+        name: 'radio-group',
+        meta: { nav: 'Radio group' },
+        component: () => import('./views/RadioGroupView.vue'),
+    },
+    {
         path: '/rating',
         name: 'rating',
         meta: { nav: 'Rating' },

@@ -1,0 +1,186 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, useId, useSlots } from 'vue';
+import { cn } from '../../lib/cn';
+import { Badge } from '../badge';
+import type { RadioOption } from './radioOption';
+import { isOff, keyTarget, tabStopValue } from './radioKeys';
+import {
+    CARD,
+    CARD_DESCRIPTION,
+    CARD_GROUP,
+    CARD_ICON,
+    CARD_REASON,
+    CARD_TEXT_PLAIN,
+    CARD_TITLE,
+    CARD_TITLE_PLAIN,
+    RADIO_DOT,
+    RADIO_INDICATOR,
+    RADIO_INVALID,
+} from './radioClasses';
+
+/**
+ * One of a few options as cards, for a choice that needs a title, a sentence and perhaps a glyph
+ * each. The whole card is the hit area. A chosen card has a 2px `--primary` edge and the filled
+ * radio, and no wash: the edge and the radio carry the state, and the ground stays the card.
+ *
+ * It takes the same `options` as `RadioGroup` and behaves the same way: a radiogroup named by
+ * `groupLabel`, one tab stop, arrows that move and choose and wrap, Home and End, Space to choose,
+ * Enter does nothing, disabled cards skipped with their `reason` read with them, and a hidden
+ * input when `name` is given. `badge` draws an info badge after the title.
+ *
+ * @slot icon - - A glyph in the card's tile, given the `option`. No tile is drawn without it.
+ */
+const props = withDefaults(
+    defineProps<{
+        /** The value of the chosen option, as `v-model`. With none given the group keeps its own. */
+        modelValue?: string;
+        /** The options: each a `value` and a `label`, optionally a description, badge, reason and `disabled`. */
+        options: RadioOption[];
+        /** Names the group for a screen reader. */
+        groupLabel: string;
+        /** Greys every card out; none can be chosen. */
+        disabled?: boolean;
+        /** Sets `aria-required` on the group. */
+        required?: boolean;
+        /** When given, a hidden input of this name carries the value for a native form. */
+        name?: string;
+        /** The group's `id`, for a `FormField`'s label and message. */
+        id?: string;
+        class?: string;
+    }>(),
+    {
+        modelValue: undefined,
+        disabled: false,
+        required: false,
+        name: undefined,
+        id: undefined,
+        class: undefined,
+    },
+);
+
+const emit = defineEmits<{
+    /** Called with the value of the option a person chose. */
+    (e: 'update:modelValue', value: string): void;
+}>();
+
+const slots = useSlots();
+const own = ref<string | undefined>(undefined);
+const current = computed(() => props.modelValue ?? own.value);
+const tabStop = computed(() => tabStopValue(props.options, current.value, props.disabled));
+const uid = useId();
+const root = ref<HTMLElement | null>(null);
+
+function choose(option: RadioOption): void {
+    if (isOff(option, props.disabled) || option.value === current.value) {
+        return;
+    }
+    own.value = option.value;
+    emit('update:modelValue', option.value);
+}
+
+function onKeydown(event: KeyboardEvent, index: number): void {
+    if (event.key === ' ') {
+        event.preventDefault();
+        const option = props.options[index];
+        if (option !== undefined) choose(option);
+        return;
+    }
+    if (event.key === 'Enter') {
+        // A button would turn Enter into a click; a radio does not.
+        event.preventDefault();
+        return;
+    }
+    const target = keyTarget(event.key, props.options, props.disabled, index);
+    if (target === null) {
+        return;
+    }
+    event.preventDefault();
+    const option = props.options[target];
+    if (option === undefined) {
+        return;
+    }
+    choose(option);
+    // The caller owns the value and may not take it, so focus follows the key, not the prop.
+    void nextTick(() =>
+        root.value?.querySelectorAll<HTMLElement>('[data-slot="choice-card"]')[target]?.focus(),
+    );
+}
+
+function onKeyup(event: KeyboardEvent): void {
+    // Space already chose on keydown; the click a button makes on its keyup is not another choice.
+    if (event.key === ' ') event.preventDefault();
+}
+</script>
+
+<template>
+    <div
+        :id="props.id"
+        ref="root"
+        data-slot="choice-cards"
+        role="radiogroup"
+        :aria-label="props.groupLabel"
+        :aria-required="props.required ? 'true' : undefined"
+        :aria-disabled="props.disabled ? 'true' : undefined"
+        :class="cn(CARD_GROUP, props.class)"
+    >
+        <button
+            v-for="(option, index) in props.options"
+            :key="option.value"
+            type="button"
+            role="radio"
+            data-slot="choice-card"
+            :aria-checked="current === option.value"
+            :aria-disabled="isOff(option, props.disabled) ? 'true' : undefined"
+            :aria-labelledby="`${uid}-${index}-label`"
+            :aria-describedby="
+                [
+                    option.description ? `${uid}-${index}-description` : undefined,
+                    option.reason ? `${uid}-${index}-reason` : undefined,
+                ]
+                    .filter(Boolean)
+                    .join(' ') || undefined
+            "
+            :tabindex="option.value === tabStop ? 0 : -1"
+            :class="cn(CARD, RADIO_INVALID)"
+            @click="choose(option)"
+            @keydown="onKeydown($event, index)"
+            @keyup="onKeyup"
+        >
+            <span v-if="slots.icon" data-slot="choice-card-icon" :class="CARD_ICON"
+                ><slot name="icon" :option="option"
+            /></span>
+            <span
+                data-slot="choice-card-title"
+                :class="cn(CARD_TITLE, slots.icon ? undefined : CARD_TITLE_PLAIN)"
+                ><span :id="`${uid}-${index}-label`" data-slot="radio-label">{{
+                    option.label
+                }}</span
+                ><Badge v-if="option.badge" tone="info">{{ option.badge }}</Badge></span
+            >
+            <span data-slot="radio-indicator" aria-hidden="true" :class="RADIO_INDICATOR">
+                <span data-slot="radio-dot" :class="RADIO_DOT" />
+            </span>
+            <span
+                v-if="option.description"
+                :id="`${uid}-${index}-description`"
+                data-slot="radio-description"
+                :class="cn(CARD_DESCRIPTION, slots.icon ? undefined : CARD_TEXT_PLAIN)"
+                >{{ option.description }}</span
+            >
+            <span
+                v-if="option.reason"
+                :id="`${uid}-${index}-reason`"
+                data-slot="radio-reason"
+                :class="cn(CARD_REASON, slots.icon ? undefined : CARD_TEXT_PLAIN)"
+                >{{ option.reason }}</span
+            >
+        </button>
+        <input
+            v-if="props.name"
+            type="hidden"
+            data-slot="radio-input"
+            :name="props.name"
+            :value="current ?? ''"
+        />
+    </div>
+</template>

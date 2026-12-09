@@ -39,6 +39,8 @@ export {
 } from './components/textarea';
 export type { TextLimitState } from './components/textarea';
 export { SegmentedChoice } from './components/segmented-choice';
+export { RadioGroup, ChoiceCards } from './components/radio-group';
+export type { RadioOption } from './components/radio-group';
 export type { SegmentedOption } from './components/segmented-choice';
 export { Rating } from './components/rating';
 export { RelativeTime } from './components/relative-time';
