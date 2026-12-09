@@ -390,8 +390,9 @@ Eight small faults in `scripts/tarball-proof.sh`, none of which makes a passing 
   "the react bundle has no react-stately", which is the wrong cause, as above.
 - **`DatePicker`'s family witness is the shared field's.** `date-field-sheet` (`:1416`) is the
   sheet's `data-testid` in `components/date-picker/DateField.tsx`, which all three date families
-  draw, because `DatePicker.tsx` writes no string of its own; with the range or the date-and-time
-  picker rendered, the witness is in the bundle whether or not `DatePicker` is. A door that lost
+  draw. `DatePicker.tsx`'s own name for itself, its `data-slot` `date-picker`, would not do: it is
+  written in nine shipped files (`:1408-1409`). With the range or the date-and-time picker
+  rendered, the witness is in the bundle whether or not `DatePicker` is. A door that lost
   `DatePicker` would still fail, at the application's import.
 - **Nothing proves the React bundle's Vue line can fire.** It now reads names only a Vue runtime
   writes (`:1485-1493`), and the script never runs the same expression over the Vue application's
@@ -1828,43 +1829,75 @@ from the suite:
   to a `use…` function was flagged), and the one `eslint-disable` on `:64` is what lets the function
   call `useState`. The README asks for an unconditional call. **Repair:** none while parity holds
   the export names; a `use…` alias would be a name the Vue package does not have.
-- **Three keyboard differences come from the hooks and are kept** (ADR 0026), each pinned by a case
+- **Four keyboard differences come from the hooks and are kept** (ADR 0026), each pinned by a case
   named `DIFFERENCE`: an arrow that would cross `min` or `max` lands on the bound, where the Vue
-  panel stays put (`CalendarPanel.test.tsx:524`); a stored value outside the bounds opens on the
-  nearest allowed month, where the Vue panel shows the stored month (`:535`), and the paging buttons
+  panel stays put (`CalendarPanel.test.tsx:536`); a stored value outside the bounds opens on the
+  nearest allowed month, where the Vue panel shows the stored month (`:547`), and the paging buttons
   and the selects cannot show a month wholly outside the bounds either (read from the state, which
   keeps its focused date inside them; no case of its own); ArrowLeft and ArrowRight follow the
   direction of the document language, where the Vue panel is left-to-right unless configured
-  (`:262`). **Repair:** intercepting the arrows in the panel's capture handler, which would take
-  over the part of the keyboard the library is taken for.
-- **The library announces on its own, in its own wording.** After the family's month buttons or
-  selects change the month, `react-aria` announces the month or months on show assertively, two
-  months joined by its own word for "to" ("Dezember 2026 bis Januar 2027"), and it holds no label
-  key for that (probed). Its source also announces a selected date politely in its own wording; that
-  one did not fire in the probe and is read from the source only. The Vue panel announces neither
-  (probed). There is no option to turn either off. The panel's docblock states both
-  (`packages/react/src/components/date-picker/CalendarPanel.tsx:166-170`), and says more than was
-  measured: "read politely when it changes while the panel is open" is the source's, not a reading,
-  and "for the life of the page" was seen only past the roughly seven seconds after which the
-  library clears its messages. **Repair:** none in the hooks; the docblock's two phrases softened to
-  what was measured.
+  (`:274`); and in the two-month view (the range picker's, from 768px wide), a key that takes focus
+  out of the months on show moves the view by two months, where the Vue panel moves it by one
+  (`:561`). The fourth was probed in both packages: ArrowLeft on 1 November and PageUp on 10
+  November show September and October in React, October and November in Vue; ArrowRight on 31
+  December shows January and February in React, December and January in Vue; focus lands on the
+  same day in both. It is the state's own correction, which aligns the new range to the focused
+  day's far end. **Repair:** intercepting the arrows and page keys in the panel's capture handler,
+  which would take over the part of the keyboard the library is taken for.
+- **The library announces on its own, in its own wording.** Probed in jsdom, both in the panel's
+  language (German under an empty `<html lang>`, whatever the label catalogue says), and neither
+  with a label key. The month or months on show are announced assertively whenever they change
+  while focus is outside the grid: after the family's month buttons or selects, and after a typed
+  commit or a parent's value moves the view to another month ("Februar 2027"; two months joined by
+  the library's word for "to", "Dezember 2026 bis Januar 2027"). The selected date is announced
+  politely whenever the panel's selection changes while it is open: on every day pick in
+  `DateTimePicker`, whose panel stays open for a time ("Ausgewähltes Datum: Dienstag, 10. November
+  2026"; "Selected Date: Tuesday, November 10, 2026" under `en`); on a day pick in `DatePicker`,
+  seen in jsdom although that pick closes the panel; and on a typed commit or a parent's value with
+  the panel open, which also announces the month when the view moves (a typed `05.02.2027` with the
+  panel on November announced "Februar 2027" and "Ausgewähltes Datum: Freitag, 5. Februar 2027"
+  while the user was in the field). The range picker's state holds no selection, and its picks
+  announced nothing. The Vue panel announces neither (probed). There is no option to turn either
+  off. The panel's docblock states both as probed
+  (`packages/react/src/components/date-picker/CalendarPanel.tsx:185-192`). **Repair:** none in the
+  hooks; a label key for the selected date would take the wording only if the family wrote the
+  announcement itself.
 - **The announcer element stays in `document.body`.** `div[data-live-announcer]`, holding an
   assertive and a polite `role="log"`, is added on the first announcement and is still there after
   the last calendar unmounts (probed; the messages were cleared, the element was not). The Vue panel
   leaves the body as it found it. **Repair:** none offered by the library.
+- **Importing a date door patches `HTMLElement.prototype.focus`.** `react-aria`'s focus-visible
+  tracking sets itself up when its module loads (`react-aria` 3.54.0,
+  `dist/private/interactions/useFocusVisible.mjs`, reached through `useCalendarCell`): it wraps
+  `focus` on the prototype and adds capture-phase `keydown`, `keyup`, `click`, `invalid` and pointer
+  listeners to the document and `focus` and `blur` listeners to the window, and takes them down only
+  on `beforeunload`. So it is there from the door's import, whether or not a calendar renders
+  (probed: `HTMLElement.prototype.focus` is the original before the import and the library's wrapper
+  after it). The wrapper calls the original, and nothing was seen to break. The barrel does not load
+  it. **Repair:** none offered by the library.
+- **An `<html lang>` that `Intl` refuses gives German names, where the Vue calendar stays closed.**
+  The panel tests the document language once (`Intl.getCanonicalLocales`) and falls back to `'de'`
+  when it is empty or refused, such as the underscore form `en_US`
+  (`packages/react/src/components/date-picker/CalendarPanel.tsx:113`), pinned at
+  `CalendarPanel.test.tsx:211` and, with the rest of the page still mounted, at
+  `DatePicker.test.tsx:442`. Without it the panel's first formatter threw while it rendered, and the
+  error unmounted the whole application (probed). The Vue panel throws at the same place with that
+  attribute: the calendar stays closed with an unhandled error and the rest of the page stays
+  (probed). **Repair:** the same test in the Vue panel, if the owner wants the fallback in both.
 - **The roles are the library's.** The calendar is an `application` and each month a `grid` named by
   the hook ("Calendar, November 2026"), where reka names its root and draws each month as an
   unnamed `application` table (probed in both, the React side before the family wrote the root's
-  name; the family now names the root in reka's wording, `CalendarPanel.tsx:342`). What a user
+  name; the family now names the root in reka's wording, `CalendarPanel.tsx:364`). What a user
   hears as a day's or the calendar's name is the family's.
 - **A time waiting for a day is dropped when the parent sets another value, and when the guard's
   `reset()` runs.** `DateTimePicker`'s render-time re-seed and its `seed()` both clear the waiting
-  time (`packages/react/src/components/date-time-picker/DateTimePicker.tsx:153` and `:140`); the Vue
+  time (`packages/react/src/components/date-time-picker/DateTimePicker.tsx:154` and `:141`); the Vue
   `seed()` leaves it (probed for a parent's value: Vue keeps 14:15 pressed and the next day click
   commits it and closes, where React marks the new value's time and stays open, pinned at
-  `DateTimePicker.test.tsx:712`). The `reset()` half is read from the code; no case pins it, and it
-  was not probed in Vue. **Repair:** keep the waiting time in both, or drop it in the Vue family
-  too; either is the owner's call.
+  `DateTimePicker.test.tsx:713`). The `reset()` half is pinned at `DateTimePicker.test.tsx:740`
+  (the waiting 14:15 is no longer pressed, and the next day takes 09:00 and stays open); the Vue
+  half of it is read from the Vue `seed()`, not probed. **Repair:** keep the waiting time in both,
+  or drop it in the Vue family too; either is the owner's call.
 
 **Open items:**
 
@@ -1879,7 +1912,7 @@ from the suite:
   ever does.
 - **Under a language whose default calendar is not the Gregorian one, the names follow that
   calendar.** The month select, the two-month titles, the calendar's name and a day's name are
-  formatted without a `calendar` option (`CalendarPanel.tsx:109-123`), so a runtime that resolves
+  formatted without a `calendar` option (`CalendarPanel.tsx:128-142`), so a runtime that resolves
   the document language to another calendar names Gregorian dates by that calendar's months, while
   the grid is Gregorian by ruling. Which runtimes do that for `ar-SA` was not checked; the Node the
   suites run on resolves it to `gregory`, so the suite's `ar-SA` case cannot see it. The Vue panel's

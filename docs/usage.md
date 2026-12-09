@@ -160,7 +160,8 @@ never imports them installs and builds without them. The defaults the Vue date f
 here too: month and weekday names follow `<html lang>`, German when it is empty, the typed format
 is `DD.MM.YYYY` (`DD.MM.YYYY HH:MM` with a time) whatever the language, the time list is 24-hour,
 and the range field reads typing back only with `from` / `ab` and `until` / `bis`, whatever its
-labels say.
+labels say. One is React's alone: an `<html lang>` the browser refuses, such as `en_US`, also gives
+German names, where the Vue calendar does not open.
 
 ## Use the stylesheet
 

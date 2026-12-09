@@ -256,7 +256,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   date is committed on blur or Enter, and text that is not a date, or lies outside `min` and
   `max`, stays as typed with an error under the field, blocks its form natively and is never
   reported. A parent that stops giving `value` leaves the field as it is. Month and weekday names
-  follow `<html lang>`, and German (`de`) when it is empty. `UntilDatePicker` adds an open-end
+  follow `<html lang>`, and German (`de`) when it is empty or a tag the browser refuses, such as
+  `en_US`. `UntilDatePicker` adds an open-end
   button (`openEnd`, `defaultOpenEnd` and `onOpenEndChange`, `openEndLabel`): pressed, the date
   is emptied and the field shows the `dateToday` label. `provideDateFieldGuard()` is a hook that
   makes a guard for a form: call it at the top of the component that holds the form, as

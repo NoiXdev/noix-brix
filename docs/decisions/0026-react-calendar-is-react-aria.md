@@ -40,7 +40,12 @@ behind the Vue package's three doors under their Vue names (ADR 0014's amendment
 the two hook packages by subpath only (`react-aria/useCalendar`, `react-aria/I18nProvider`,
 `react-stately/useCalendarState`) and the date library by its root; `CalendarDate` appears in no
 other file. Dates stay `'YYYY-MM-DD'` strings at every edge of the panel.
-`packages/react/src/entry.test.ts` holds both rules.
+`packages/react/src/entry.test.ts` holds the import rule for the three date directories: in
+`components/date-picker/` only `CalendarPanel.tsx` names one of the libraries, and it names the
+hook packages by subpath only; the range and the date-and-time directories name none. It also keeps
+the doors out of the barrel's source, and `pnpm proof` checks that the barrel's module graph
+reaches none of the libraries. Nothing holds the `CalendarDate` rule or the strings at the edges:
+both are read from the code.
 
 **The hooks replace exactly what `reka-ui` supplies, and nothing else.** As shipped:
 
@@ -93,14 +98,19 @@ Six rulings settled where the hooks left a choice, as shipped:
   does not turn a month step into a year step. One capture-phase handler on the panel root acts on a
   day only, so the hook never sees those keys; plain PageUp and PageDown are the hook's, which
   already match.
-- **Three keyboard differences are kept**, each pinned by a case named `DIFFERENCE` in
+- **Four keyboard differences are kept**, each pinned by a case named `DIFFERENCE` in
   `CalendarPanel.test.tsx`: an arrow that would cross `min` or `max` lands on the bound, where the
   Vue panel stays put; a stored value outside the bounds opens on the nearest allowed month, where
   the Vue panel shows the stored month, and paging and the selects cannot show a month wholly
   outside the bounds either (read from the state, which keeps its focused date inside them);
   ArrowLeft and ArrowRight follow the direction of the document language, where the Vue panel is
-  left-to-right unless configured. The three come from the state and the hook, and undoing them
-  would mean intercepting the arrows, which is the part of the keyboard the library is taken for.
+  left-to-right unless configured; and in the two-month view, which only the range picker opens
+  (from 768px wide), a key that takes focus out of the months on show moves the view by two months,
+  where the Vue panel moves it by one (probed in both: ArrowLeft on 1 November shows September and
+  October in React, October and November in Vue; focus lands on 31 October in both). The fourth is
+  the state's own correction, which aligns the new range to the focused day's far end. The four
+  come from the state and the hook, and undoing them would mean intercepting the arrows and page
+  keys, which is the part of the keyboard the library is taken for.
 
 ## Consequence
 
@@ -115,12 +125,27 @@ names alone come to 17.1 kB. A React consumer who renders no date field installs
 (`pnpm proof`'s bare React application asserts the three absent, with the whole `@internationalized`
 scope).
 
-**What it costs a reader.** The hooks announce on their own, with no option to turn it off (probed
-in jsdom): after the family's month buttons or selects change the month, the month or months on
-show are announced assertively in the library's wording ("Dezember 2026 bis Januar 2027"), through
-a live region React Aria adds to `document.body` and leaves there after the last calendar is gone.
-The hook's source also announces a selected date politely; that one was not seen to fire in the
-probe. The Vue panel announces neither. `docs/residuals.md` keeps both under the slice's section.
+**What it costs a reader.** The hooks announce on their own, in the library's wording and the
+panel's language, with no option to turn it off (probed in jsdom). The month or months on show are
+announced assertively whenever they change while focus is outside the grid: after the family's
+month buttons or selects, and after a typed commit or a parent's value moves the view to another
+month ("Februar 2027"; two months as "Dezember 2026 bis Januar 2027"). The selected date is
+announced politely whenever the panel's selection changes while it is open ("Ausgewähltes Datum:
+Dienstag, 10. November 2026"): on every day pick in `DateTimePicker`, whose panel stays open for a
+time; on a day pick in `DatePicker`, seen in jsdom although that pick closes the panel; and on a
+typed commit or a parent's value with the panel open, which also announces the month when the view
+moves to another one. The range picker's state holds no selection, so it never announces one. Both
+go through a live region React Aria adds to `document.body` and leaves there after the last
+calendar is gone. The Vue panel announces neither. `docs/residuals.md` keeps both under the slice's
+section.
+
+**What it leaves on the page.** Importing a date door patches `HTMLElement.prototype.focus` and
+adds capture-phase listeners to the document and the window, whether or not a calendar ever renders
+(probed: after the import `focus` is the library's wrapper). It is `react-aria`'s focus-visible
+tracking, which `useCalendarCell` imports and which sets itself up when its module loads
+(`react-aria` 3.54.0, `dist/private/interactions/useFocusVisible.mjs`), and it is taken down only
+on `beforeunload`. The wrapper calls the original; nothing was seen to break. The barrel never
+loads it.
 
 **What it costs the accessibility tree.** The roles are React Aria's: the calendar is an
 `application` named by the family and each month a `grid` named by the hook, where reka names the
@@ -129,10 +154,13 @@ hears, the days' included, are the family's.
 
 **What replacing the library would touch.** One source file: `CalendarPanel.tsx`, whose props, test
 ids, data marks and focus handle are the family's own and do not change with the engine. Beside it,
-the three peers in `packages/react/package.json`, the date door cases in
-`packages/react/src/entry.test.ts`, the three library witnesses and the graph pattern in
-`scripts/tarball-proof.sh`, and the cases in `CalendarPanel.test.tsx` that name a ruling or a
-difference above.
+among others: the three peers in `packages/react/package.json`; the date door cases in
+`packages/react/src/entry.test.ts`; in `scripts/tarball-proof.sh`, the React application's
+manifest lines, the one-copy assertion, the bare application's manifest edits and absence loop, the
+three library witnesses and the graph pattern; the install lines in `packages/react/README.md` and
+`docs/usage.md`; the three door families' docblocks, which name the peers; the door tables of the
+user documentation; and the cases in `CalendarPanel.test.tsx` that name a ruling or a difference
+above.
 
 ## If this turns out wrong
 
@@ -143,6 +171,7 @@ the hooks. What would be lost is what the library is taken for, the grid's rovin
 keyboard, which would then be this repository's code and suites. The peers are public: a consumer
 has installed the three packages, so dropping or replacing one changes their install line, and
 that is a breaking change of the doors as much as an import path is (ADR 0014). If the wording of
-the live announcements is judged unacceptable before then, the only lever is focus (the hook
-announces the month only while focus is outside the grid, read in its source), which the family
-deliberately leaves where the user put it.
+the live announcements is judged unacceptable before then, the only lever for the month is focus
+(the hook announces it only while focus is outside the grid, read in its source and probed), which
+the family deliberately leaves where the user put it. The selected date's follows the selection the
+state holds; the range picker's state holds none, which is why that picker never makes it.
