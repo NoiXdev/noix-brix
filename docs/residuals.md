@@ -2173,6 +2173,10 @@ Listed only so this file is not read as the whole picture.
 - **The skeleton against the page.** The contract records `--muted` against `--card` only. Against
   `--background` it reads 1.09 to 1.31 (1.09 in every light mode, 1.26 to 1.31 in dark), the same
   faint tint by design; a skeleton on the page is not held to a figure.
+- **The loading line was moved out of the busy region and not tried in a screen reader.** The
+  status line is a sibling of the `aria-busy` element that holds the skeletons, because a line
+  inside a busy subtree may never be spoken. That it is spoken once, politely, when the group
+  mounts is reasoned from the ARIA model and from jsdom, not heard in any screen reader.
 - **The end of loading is not announced.** The group announces its label once, politely, when it
   mounts; the caller replaces the group with what arrived and nothing says so. Not tried in a
   screen reader.

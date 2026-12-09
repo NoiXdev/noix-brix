@@ -1,4 +1,5 @@
 import { act, cleanup, render } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { Skeleton } from './Skeleton';
@@ -76,6 +77,22 @@ describe('Skeleton', () => {
         expect([...root(sized).classList]).not.toContain('h-16');
     });
 
+    it('clamps the number of lines to a sane range', () => {
+        const drawn = (n: number) => {
+            const { container } = render(<Skeleton lines={n} />);
+            const count = lines(container).length;
+            cleanup();
+            return count;
+        };
+        expect(drawn(Number.NaN)).toBe(1);
+        expect(drawn(Infinity)).toBe(1);
+        expect(drawn(-Infinity)).toBe(1);
+        expect(drawn(-3)).toBe(1);
+        expect(drawn(0)).toBe(1);
+        expect(drawn(2.9)).toBe(2);
+        expect(drawn(1e9)).toBe(20);
+    });
+
     it('takes a width', () => {
         for (const shape of ['line', 'block', 'circle'] as const) {
             const { container } = render(<Skeleton shape={shape} width="70%" />);
@@ -117,7 +134,7 @@ describe('SkeletonGroup', () => {
             </SkeletonGroup>,
         );
         const group = container.querySelector('[data-slot="skeleton-group"]')!;
-        expect(group.getAttribute('aria-busy')).toBe('true');
+        expect(group).not.toBeNull();
         const statuses = container.querySelectorAll('[role="status"]');
         expect(statuses).toHaveLength(1);
         const status = statuses[0]!;
@@ -130,28 +147,118 @@ describe('SkeletonGroup', () => {
         expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(3);
     });
 
+    it('keeps the status line outside the busy region', () => {
+        const { container } = render(
+            <SkeletonGroup>
+                <Skeleton />
+            </SkeletonGroup>,
+        );
+        const group = container.querySelector('[data-slot="skeleton-group"]')!;
+        const busy = container.querySelector('[data-slot="skeleton-group-busy"]')!;
+        expect(busy.getAttribute('aria-busy')).toBe('true');
+        expect(group.getAttribute('aria-busy')).toBeNull();
+        expect(busy.querySelector('[role="status"]')).toBeNull();
+        expect(
+            container.querySelector('[role="status"]')!.closest('[aria-busy="true"]'),
+        ).toBeNull();
+        expect(busy.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(1);
+        expect([...group.children].map((el) => el.getAttribute('data-slot'))).toEqual([
+            'skeleton-group-status',
+            'skeleton-group-busy',
+        ]);
+    });
+
+    it('puts the layout on the busy element and the rest on the root', () => {
+        const { container } = render(
+            <SkeletonGroup className="grid gap-2" style={{ width: 10 }} data-testid="mine" id="g">
+                <Skeleton />
+            </SkeletonGroup>,
+        );
+        const group = container.querySelector('[data-slot="skeleton-group"]')!;
+        const busy = container.querySelector('[data-slot="skeleton-group-busy"]')!;
+        expect(busy.className).toBe('grid gap-2');
+        expect(busy.getAttribute('style')).toContain('width: 10px');
+        expect(group.getAttribute('class')).toBeNull();
+        expect(group.getAttribute('data-testid')).toBe('mine');
+        expect(group.getAttribute('id')).toBe('g');
+    });
+
+    it('cannot be told not to be busy, nor made busy at the root', () => {
+        const { container } = render(<SkeletonGroup aria-busy={false} />);
+        expect(
+            container.querySelector('[data-slot="skeleton-group-busy"]')!.getAttribute('aria-busy'),
+        ).toBe('true');
+        expect(
+            container.querySelector('[data-slot="skeleton-group"]')!.getAttribute('aria-busy'),
+        ).toBeNull();
+    });
+
     it('names the announcement from the label contract', async () => {
         const { container } = render(
             <UiLabelsProvider labels={{ skeletonLoading: 'Wird geladen…' }}>
-                <SkeletonGroup className="a" />
-                <SkeletonGroup className="b" label="Loading jobs" />
+                <SkeletonGroup />
+                <SkeletonGroup label="Loading jobs" />
+                <SkeletonGroup label="  " />
             </UiLabelsProvider>,
         );
         await tick();
-        expect(container.querySelector('.a [role="status"]')!.textContent).toBe('Wird geladen…');
-        expect(container.querySelector('.b [role="status"]')!.textContent).toBe('Loading jobs');
+        const texts = [...container.querySelectorAll('[role="status"]')].map(
+            (el) => el.textContent,
+        );
+        expect(texts).toEqual(['Wird geladen…', 'Loading jobs', 'Wird geladen…']);
     });
 
-    it('takes no classes of its own', () => {
-        const { container } = render(<SkeletonGroup className="grid gap-2" />);
-        expect(container.querySelector('[data-slot="skeleton-group"]')!.className).toBe(
-            'grid gap-2',
-        );
+    it('draws no look of its own', () => {
+        const { container } = render(<SkeletonGroup />);
+        expect(
+            container.querySelector('[data-slot="skeleton-group"]')!.getAttribute('class'),
+        ).toBeNull();
+        expect(
+            container.querySelector('[data-slot="skeleton-group-busy"]')!.getAttribute('class'),
+        ).toBeNull();
     });
 
     it('stops its timer when it goes away before the tick', () => {
         const { unmount } = render(<SkeletonGroup />);
+        expect(vi.getTimerCount()).toBe(1);
         unmount();
-        expect(() => vi.runAllTimers()).not.toThrow();
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('does not write the line again when it renders again', async () => {
+        const { container, rerender } = render(
+            <SkeletonGroup>
+                <span>One</span>
+            </SkeletonGroup>,
+        );
+        await tick();
+        const line = container.querySelector('[role="status"]')!;
+        expect(line.textContent).toBe('Loading…');
+        const watcher = new MutationObserver(() => {});
+        watcher.observe(line, { childList: true, characterData: true, subtree: true });
+        rerender(
+            <SkeletonGroup>
+                <span>Two</span>
+            </SkeletonGroup>,
+        );
+        await tick();
+        expect(watcher.takeRecords()).toHaveLength(0);
+        expect(line.textContent).toBe('Loading…');
+        watcher.disconnect();
+    });
+
+    it('announces once under StrictMode, which runs its effect twice', async () => {
+        const { container } = render(
+            <StrictMode>
+                <SkeletonGroup label="Loading jobs">
+                    <Skeleton />
+                </SkeletonGroup>
+            </StrictMode>,
+        );
+        expect(container.querySelector('[role="status"]')!.textContent).toBe('');
+        await tick();
+        expect(container.querySelectorAll('[role="status"]')).toHaveLength(1);
+        expect(container.querySelector('[role="status"]')!.textContent).toBe('Loading jobs');
+        expect(vi.getTimerCount()).toBe(0);
     });
 });

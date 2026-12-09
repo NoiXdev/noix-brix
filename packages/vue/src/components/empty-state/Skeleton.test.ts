@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { provideUiLabels } from '../../labels';
 import Skeleton from './Skeleton.vue';
@@ -66,6 +66,18 @@ describe('Skeleton', () => {
         expect(sized.classes()).not.toContain('h-16');
     });
 
+    it('clamps the number of lines to a sane range', () => {
+        const drawn = (lines: number) =>
+            mount(Skeleton, { props: { lines } }).findAll('[data-slot="skeleton-line"]').length;
+        expect(drawn(Number.NaN)).toBe(1);
+        expect(drawn(Infinity)).toBe(1);
+        expect(drawn(-Infinity)).toBe(1);
+        expect(drawn(-3)).toBe(1);
+        expect(drawn(0)).toBe(1);
+        expect(drawn(2.9)).toBe(2);
+        expect(drawn(1e9)).toBe(20);
+    });
+
     it('takes a width', () => {
         for (const shape of ['line', 'block', 'circle'] as const) {
             const wrapper = mount(Skeleton, { props: { shape, width: '70%' } });
@@ -97,25 +109,60 @@ describe('Skeleton', () => {
 });
 
 describe('SkeletonGroup', () => {
+    const status = (w: ReturnType<typeof mount>) => w.find('[role="status"]');
+
     it('announces once, politely', async () => {
         const wrapper = mount(SkeletonGroup, {
             slots: { default: () => [h(Skeleton, { lines: 2 }), h(Skeleton), h(Skeleton)] },
         });
         expect(wrapper.attributes('data-slot')).toBe('skeleton-group');
-        expect(wrapper.attributes('aria-busy')).toBe('true');
         const statuses = wrapper.findAll('[role="status"]');
         expect(statuses).toHaveLength(1);
-        const status = statuses[0]!;
-        expect(status.attributes('data-slot')).toBe('skeleton-group-status');
-        expect(status.classes()).toContain('sr-only');
+        const line = statuses[0]!;
+        expect(line.attributes('data-slot')).toBe('skeleton-group-status');
+        expect(line.classes()).toContain('sr-only');
         // the region exists empty first
-        expect(status.text()).toBe('');
+        expect(line.text()).toBe('');
         vi.runAllTimers();
         await wrapper.vm.$nextTick();
-        expect(status.text()).toBe('Loading…');
+        expect(line.text()).toBe('Loading…');
         expect(wrapper.findAll('[data-slot="skeleton"]')).toHaveLength(3);
-        // the skeletons stay hidden, the one status is the announcement
-        expect(wrapper.findAll('[aria-hidden="true"]').length).toBeGreaterThanOrEqual(3);
+    });
+
+    it('keeps the status line outside the busy region', () => {
+        const wrapper = mount(SkeletonGroup, { slots: { default: () => h(Skeleton) } });
+        const busy = wrapper.find('[data-slot="skeleton-group-busy"]');
+        expect(busy.attributes('aria-busy')).toBe('true');
+        // the root is not busy, and the line is neither inside the busy element nor under one
+        expect(wrapper.attributes('aria-busy')).toBeUndefined();
+        expect(busy.find('[role="status"]').exists()).toBe(false);
+        expect(status(wrapper).element.closest('[aria-busy="true"]')).toBeNull();
+        expect(busy.findAll('[data-slot="skeleton"]')).toHaveLength(1);
+        expect([...wrapper.element.children].map((el) => el.getAttribute('data-slot'))).toEqual([
+            'skeleton-group-status',
+            'skeleton-group-busy',
+        ]);
+    });
+
+    it('puts the layout on the busy element and the rest on the root', () => {
+        const wrapper = mount(SkeletonGroup, {
+            attrs: { class: 'grid gap-2', style: 'width: 10px', 'data-testid': 'mine', id: 'g' },
+            slots: { default: () => h(Skeleton) },
+        });
+        const busy = wrapper.find('[data-slot="skeleton-group-busy"]');
+        expect(busy.classes()).toEqual(['grid', 'gap-2']);
+        expect(busy.attributes('style')).toContain('width: 10px');
+        expect(wrapper.classes()).toEqual([]);
+        expect(wrapper.attributes('data-testid')).toBe('mine');
+        expect(wrapper.attributes('id')).toBe('g');
+    });
+
+    it('cannot be told not to be busy, nor made busy at the root', () => {
+        const wrapper = mount(SkeletonGroup, { attrs: { 'aria-busy': 'false' } });
+        expect(wrapper.find('[data-slot="skeleton-group-busy"]').attributes('aria-busy')).toBe(
+            'true',
+        );
+        expect(wrapper.attributes('aria-busy')).toBeUndefined();
     });
 
     it('names the announcement from the label contract', async () => {
@@ -124,25 +171,51 @@ describe('SkeletonGroup', () => {
                 provideUiLabels({ skeletonLoading: 'Wird geladen…' });
                 return () => [
                     h(SkeletonGroup, { class: 'a' }),
-                    h(SkeletonGroup, { label: 'Loading jobs', class: 'b' }),
+                    h(SkeletonGroup, { label: 'Loading jobs', 'data-n': 'b' }),
+                    h(SkeletonGroup, { label: '  ', 'data-n': 'c' }),
                 ];
             },
         });
         const wrapper = mount(Host);
         vi.runAllTimers();
         await wrapper.vm.$nextTick();
-        expect(wrapper.find('.a [role="status"]').text()).toBe('Wird geladen…');
-        expect(wrapper.find('.b [role="status"]').text()).toBe('Loading jobs');
+        const texts = wrapper.findAll('[role="status"]').map((el) => el.text());
+        expect(texts).toEqual(['Wird geladen…', 'Loading jobs', 'Wird geladen…']);
     });
 
-    it('takes no classes of its own', () => {
-        const wrapper = mount(SkeletonGroup, { attrs: { class: 'grid gap-2' } });
-        expect(wrapper.classes()).toEqual(['grid', 'gap-2']);
+    it('draws no look of its own', () => {
+        const wrapper = mount(SkeletonGroup);
+        expect(wrapper.classes()).toEqual([]);
+        expect(wrapper.find('[data-slot="skeleton-group-busy"]').classes()).toEqual([]);
     });
 
     it('stops its timer when it goes away before the tick', () => {
         const wrapper = mount(SkeletonGroup);
+        expect(vi.getTimerCount()).toBe(1);
         wrapper.unmount();
-        expect(() => vi.runAllTimers()).not.toThrow();
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('does not write the line again when it renders again', async () => {
+        const words = ref('One');
+        const Host = defineComponent({
+            render: () =>
+                h(SkeletonGroup, null, { default: () => h('span', { 'data-w': words.value }) }),
+        });
+        const wrapper = mount(Host, { attachTo: document.body });
+        vi.runAllTimers();
+        await nextTick();
+        const line = status(wrapper).element;
+        expect(line.textContent).toBe('Loading…');
+        const watcher = new MutationObserver(() => {});
+        watcher.observe(line, { childList: true, characterData: true, subtree: true });
+        words.value = 'Two';
+        await nextTick();
+        vi.runAllTimers();
+        await nextTick();
+        expect(watcher.takeRecords()).toHaveLength(0);
+        expect(line.textContent).toBe('Loading…');
+        watcher.disconnect();
+        wrapper.unmount();
     });
 });

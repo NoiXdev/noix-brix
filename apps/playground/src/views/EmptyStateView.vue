@@ -147,7 +147,7 @@ const rows = [
         <template #form>
             <DemoBlock
                 title="As a whole page area"
-                note="At page size the title is an `h1`, the tile and the type are larger, there are
+                note="At page size the title is an `h1` (these demos pass `titleAs` because the page already has one), the tile and the type are larger, there are
                       72px of room above and below, and the built-in button is solid. A back link
                       is the caller's, in `actions`. Focus is not moved to the title: the page
                       does that."
@@ -156,6 +156,7 @@ const rows = [
                     <Card class="py-0">
                         <EmptyState
                             size="page"
+                            title-as="h2"
                             variant="no-access"
                             title="You cannot open this job"
                             description="It belongs to another branch. Ask whoever runs that branch to share it with you."
@@ -168,6 +169,7 @@ const rows = [
                     <Card class="py-0">
                         <EmptyState
                             size="page"
+                            title-as="h2"
                             variant="error"
                             title="This page could not be loaded"
                             description="Something went wrong on our side. Your work is not lost."
@@ -181,6 +183,7 @@ const rows = [
                     <Card class="py-0">
                         <EmptyState
                             size="page"
+                            title-as="h2"
                             variant="not-found"
                             title="This job does not exist"
                             description="It may have been moved or deleted."

@@ -41,8 +41,10 @@ describe('the empty state page', () => {
     it('announces the loading group once, through a status line that is already mounted', async () => {
         const { container } = render(<EmptyStateView />);
         const group = container.querySelector('[data-slot="skeleton-group"]')!;
-        expect(group.getAttribute('aria-busy')).toBe('true');
-        expect(group.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(3);
+        const busy = group.querySelector('[data-slot="skeleton-group-busy"]')!;
+        expect(busy.getAttribute('aria-busy')).toBe('true');
+        expect(busy.querySelectorAll('[data-slot="skeleton"]').length).toBeGreaterThan(3);
+        expect(busy.querySelector('[role="status"]')).toBeNull();
         await act(async () => {
             await new Promise((resolve) => setTimeout(resolve, 20));
         });
@@ -55,5 +57,10 @@ describe('the empty state page', () => {
         const row = container.querySelectorAll('tbody tr')[0]!;
         expect(row.querySelector('[data-slot="skeleton"]')).not.toBeNull();
         expect(row.textContent).toContain('#1042');
+    });
+
+    it('draws no more than one h1, so a page of demos is not three pages', () => {
+        const { container } = render(<EmptyStateView />);
+        expect(container.querySelectorAll('h1').length).toBeLessThanOrEqual(1);
     });
 });

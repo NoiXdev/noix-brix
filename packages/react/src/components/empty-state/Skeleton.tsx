@@ -10,6 +10,12 @@ export type SkeletonProps = Omit<ComponentProps<'span'>, 'children'> & {
     width?: string;
 };
 
+/** The most lines one skeleton draws: a finite, sane count whatever the caller passes. */
+const MAX_LINES = 20;
+function clampLines(lines: number): number {
+    return Number.isFinite(lines) ? Math.min(MAX_LINES, Math.max(1, Math.floor(lines))) : 1;
+}
+
 const PULSE = 'bg-muted motion-safe:animate-pulse';
 const SHAPES = {
     block: 'h-16 rounded-lg',
@@ -25,7 +31,7 @@ const SHAPES = {
  *
  * A `line` is one line box tall (`h-[1lh]`) around a 10px bar, so a skeleton in a table cell takes
  * exactly the height its text will and the row does not shift when the text arrives. `lines`
- * draws several, each after the first at full width and the last at 60%. `width` is a CSS length
+ * draws several (at most 20; a count that is not a finite number is 1), each after the first at full width and the last at 60%. `width` is a CSS length
  * on the root. Any other size is the caller's `className`, which replaces what it collides with.
  *
  * It is `aria-hidden` always and says nothing. One announcement for a set of them is
@@ -39,7 +45,7 @@ export function Skeleton({
     style,
     ...rest
 }: SkeletonProps) {
-    const count = Math.max(1, Math.floor(lines) || 1);
+    const count = clampLines(lines);
     return (
         <span
             {...rest}

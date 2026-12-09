@@ -11,7 +11,7 @@ import { type ClassValue, cn } from '../../lib/cn';
  *
  * A `line` is one line box tall (`h-[1lh]`) around a 10px bar, so a skeleton in a table cell takes
  * exactly the height its text will and the row does not shift when the text arrives. `lines`
- * draws several, each after the first at full width and the last at 60%. `width` is a CSS length
+ * draws several (at most 20; a count that is not a finite number is 1), each after the first at full width and the last at 60%. `width` is a CSS length
  * on the root. Any other size is the caller's `class`, which replaces what it collides with.
  *
  * It is `aria-hidden` always and says nothing. One announcement for a set of them is
@@ -32,13 +32,19 @@ const props = withDefaults(
     { shape: 'line', lines: 1, width: undefined },
 );
 
+/** The most lines one skeleton draws: a finite, sane count whatever the caller passes. */
+const MAX_LINES = 20;
+function clampLines(lines: number): number {
+    return Number.isFinite(lines) ? Math.min(MAX_LINES, Math.max(1, Math.floor(lines))) : 1;
+}
+
 const PULSE = 'bg-muted motion-safe:animate-pulse';
 const SHAPES = {
     block: 'h-16 rounded-lg',
     circle: 'size-8 rounded-full',
 } as const;
 
-const count = computed(() => Math.max(1, Math.floor(props.lines) || 1));
+const count = computed(() => clampLines(props.lines));
 const style = computed(() => [attrs.style, props.width ? { width: props.width } : undefined]);
 const rootClass = computed(() =>
     cn('block', props.shape !== 'line' && [PULSE, SHAPES[props.shape]], attrs.class as ClassValue),

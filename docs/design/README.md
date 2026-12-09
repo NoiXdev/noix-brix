@@ -2088,9 +2088,15 @@ were there.
   component's own vnode props, so a listener that arrives or goes after the first render shows at
   the next render and not before: Vue leaves a declared emit out of what it compares to decide
   that a render is due.
-- **The announcement is a hidden status line inside an `aria-busy` group**, not the mockup's
+- **The announcement is a hidden status line beside an `aria-busy` element**, not the mockup's
   `aria-label` on the status region: a region's label is not reliably announced. The line is
-  empty at mount and written one tick later.
+  empty at mount and written one tick later. It is a sibling of the busy element and not inside
+  it, because assistive technology may withhold changes inside a busy subtree. So `SkeletonGroup`
+  is a root holding two children: the status line (`skeleton-group-status`) and the busy element
+  (`skeleton-group-busy`, `aria-busy="true"`) that holds the skeletons. The caller's `class` and
+  `style` land on the busy element, so a grid of skeleton rows lays out as the mockup shows; every
+  other attribute lands on the root, and a caller cannot change `aria-busy`. The first version
+  put the line inside the busy element.
 - **A skeleton line is one line box tall** (`h-[1lh]`) around the 10px bar, so a skeleton in a
   table cell takes the height its text will; the mockup draws the bare bar.
 - **The shapes `block` and `circle` come from the issue**; no mockup draws them. The nearest shape

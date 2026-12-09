@@ -46,8 +46,10 @@ describe('the empty state page', () => {
     it('announces the loading group once, through a status line that is already mounted', async () => {
         const page = await mounted();
         const group = page.find('[data-slot="skeleton-group"]');
-        expect(group.attributes('aria-busy')).toBe('true');
-        expect(group.findAll('[data-slot="skeleton"]').length).toBeGreaterThan(3);
+        const busy = group.find('[data-slot="skeleton-group-busy"]');
+        expect(busy.attributes('aria-busy')).toBe('true');
+        expect(busy.findAll('[data-slot="skeleton"]').length).toBeGreaterThan(3);
+        expect(busy.find('[role="status"]').exists()).toBe(false);
         await new Promise((resolve) => setTimeout(resolve, 20));
         expect(page.findAll('[data-slot="skeleton-group-status"]')).toHaveLength(1);
         expect(group.find('[role="status"]').text()).toBe('Loading jobs');
@@ -58,5 +60,10 @@ describe('the empty state page', () => {
         const row = page.findAll('tbody tr')[0]!;
         expect(row.find('[data-slot="skeleton"]').exists()).toBe(true);
         expect(row.text()).toContain('#1042');
+    });
+
+    it('draws no more than one h1, so a page of demos is not three pages', async () => {
+        const page = await mounted();
+        expect(page.findAll('h1').length).toBeLessThanOrEqual(1);
     });
 });
