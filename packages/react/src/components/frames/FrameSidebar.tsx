@@ -1,6 +1,7 @@
-import { useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps, CSSProperties, ReactNode, Ref } from 'react';
 import { cn } from '../../lib/cn';
+import { useComposedRef } from '../../lib/Slot';
 import { hasContent } from '../../lib/slotContent';
 
 export type FrameSidebarProps = Omit<ComponentProps<'div'>, 'children'> & {
@@ -98,8 +99,13 @@ export type FrameSidebarProps = Omit<ComponentProps<'div'>, 'children'> & {
  * the layer `FrameCentred`'s bar takes (`sticky top-0 z-30`), and the navigation region sticks
  * under it at the height the bar leaves. The frame measures the bar with a `ResizeObserver` and
  * writes its height to `--brix-frame-bar-height` on the root; with no observer the height reads
- * 0px. The footer follows the content in the document flow. `scrollKey` does nothing in this
- * mode: the window is the router's to scroll.
+ * 0px. The footer follows the content in the document flow; beside a navigation column it starts
+ * below the fold even under short content, because the column is a viewport tall less the bar.
+ * `scrollKey` does nothing in this mode: the window is the router's to scroll. The sticky bar can
+ * cover what the browser scrolls into view, a focused control or a fragment's target, and the
+ * frame cannot reach the document's scroll padding: set `scroll-padding-top` on the document to
+ * the bar's height (the frame writes it to `--brix-frame-bar-height` on its own root, which the
+ * document cannot read).
  *
  * `contentWidth` boxes the content inside the region: `page` at 1024px, `boxed` at 1152px, centred,
  * so the scrollbar stays at the region's edge. `full`, the default, draws no extra element, so
@@ -127,12 +133,10 @@ export function FrameSidebar({
     const [barElement, setBarElement] = useState<HTMLDivElement | null>(null);
     const [barHeight, setBarHeight] = useState<number>();
 
-    // The consumer's handle on the region, kept beside the frame's own. Without a dependency list
-    // it is set again after every render, so it follows the region as it appears and goes.
-    useImperativeHandle<HTMLDivElement | null, HTMLDivElement | null>(
-        contentRef,
-        () => content.current,
-    );
+    // The consumer's handle on the region is composed with the frame's own on the element, so it
+    // follows the region as it appears and goes, is set when a child's layout effect runs, and a
+    // callback ref is called once per element rather than again on every render.
+    const regionRef = useComposedRef(content as Ref<HTMLElement>, contentRef as Ref<HTMLElement>);
 
     // Only a change of the key resets the region, not the first render or a render with the
     // same key; in document mode the window is the router's to scroll.
@@ -192,7 +196,7 @@ export function FrameSidebar({
                 ) : null}
                 {hasContent(children) ? (
                     <div
-                        ref={content}
+                        ref={regionRef}
                         data-slot="frame-content"
                         className={
                             documentScroll

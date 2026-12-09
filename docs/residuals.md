@@ -2593,5 +2593,16 @@ Object]`. A caller formats such a value first.
   exemption. A typo in one of the three places it is written would fall back to 0px silently.
 - **Moving between `full` and a box remounts the content.** `full` draws no box, so the region's
   children change parents and lose their state; between `page` and `boxed` they stay mounted.
+- **The sticky bar can cover a focused control or a fragment's target in document mode.** The
+  window scrolls, so the browser brings a focused element or an anchor's target to the top edge,
+  under the bar (WCAG 2.4.11); the frame writes the bar's height on its own root, where the
+  document's `scroll-padding-top` cannot read it. The docblock tells the consumer to set it.
+  `FrameCentred`'s sticky bar has the same exposure. **Repair:** none in the frame without
+  writing to the document; a consumer sets the padding.
+- **With a navigation column the footer is always below the fold in document mode.** The column
+  is `h-[calc(100svh-bar)]` in the body row, so bar and body are at least one viewport and the
+  page scrolls even over three lines of content. Whether that is the wanted layout is a look
+  question for the owner, after a browser has drawn it. `svh` also leaves a strip under the column
+  where a phone's address bar retracts.
 - **Document mode is measured in jsdom only.** The sticky bar, the sticky column at the measured
   height and the footer in the flow are class assertions; no browser has drawn them.

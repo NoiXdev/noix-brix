@@ -392,6 +392,15 @@ describe('FrameSidebar', () => {
             expect(contentRef.current).toBe(el(container, CONTENT));
         });
 
+        it('calls a callback contentRef once, not again on every render', () => {
+            const contentRef = vi.fn();
+            const { container, rerender } = render(frame({ contentRef, bar: 'Bar one' }));
+            rerender(frame({ contentRef, bar: 'Bar two' }));
+            rerender(frame({ contentRef, bar: 'Bar three' }));
+            expect(contentRef).toHaveBeenCalledTimes(1);
+            expect(contentRef).toHaveBeenLastCalledWith(el(container, CONTENT));
+        });
+
         it.each([
             ['page', 'max-w-[1024px]'],
             ['boxed', 'max-w-[1152px]'],
