@@ -189,12 +189,12 @@ const ROW_LINK =
     'rounded-[5px] no-underline underline-offset-[3px] hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 // The cut text of a truncated cell, on its span or on its row link.
 const CELL_TEXT = 'block truncate';
-// A cut cell's span is a tab stop, so it draws the recipe's ring: inset, as the table's other
-// focus sites do (`ROW_FOCUS_RING`, the sort head), because the table's box scrolls sideways and
-// clips the inline axis, where an outset ring and its gap would be cut at the first and last
-// column. The corner is the description list's cut value's.
+// A cut cell's span is a tab stop, so it draws the recipe's ring, outset with its gap, as the cut
+// row link beside it does (`ROW_LINK`). Nothing clips it: the span's own `truncate` clips its text,
+// not its ring, the cell clips nothing, and the table's box leaves room as for the link. The
+// corner is the description list's cut value's.
 const CUT_TEXT_FOCUS =
-    'rounded-[3px] outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+    'rounded-[3px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 // The footer's look is the shipped `TableFooter`'s, its weight the body's.
 const FOOTER = 'font-normal';
 

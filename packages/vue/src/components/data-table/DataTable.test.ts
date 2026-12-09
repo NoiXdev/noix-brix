@@ -2167,8 +2167,9 @@ describe('DataTable stage 3', () => {
         };
 
         // Fails if: a cut cell, which is a tab stop, draws only the browser's outline instead of
-        // the recipe's ring, inset because the table's box clips the inline axis.
-        it("draws the recipe's inset focus ring on a cut cell", async () => {
+        // the recipe's ring, outset as the cut link in the same cell draws it: the cell's padding
+        // and the table box's block padding leave the ring and its gap room.
+        it("draws the recipe's outset focus ring on a cut cell", async () => {
             cutBrake();
             const wrapper = mountJobs({
                 columns: [{ key: 'title', label: 'Work', truncate: true }],
@@ -2179,11 +2180,13 @@ describe('DataTable stage 3', () => {
             for (const name of [
                 'outline-none',
                 'focus-visible:ring-2',
-                'focus-visible:ring-inset',
                 'focus-visible:ring-ring',
+                'focus-visible:ring-offset-2',
+                'focus-visible:ring-offset-background',
             ]) {
                 expect(span.classList.contains(name)).toBe(true);
             }
+            expect(span.getAttribute('class')).not.toContain('ring-inset');
             vi.restoreAllMocks();
         });
 
