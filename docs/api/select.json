@@ -454,6 +454,89 @@
         "exposed": []
       },
       {
+        "name": "SelectField",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A select from an `options` array, in one tag: it composes `Select`, `SelectTrigger`, `SelectValue`, `SelectContent` and one `SelectItem` per option. Its trigger is full width, which is the only thing it draws differently from that composition.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The chosen option's value. Left out, the field keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "options",
+            "type": "readonly SelectFieldOption[]",
+            "required": true,
+            "default": null,
+            "description": "The options, drawn in this order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The trigger's text while nothing is chosen. Defaults to the label contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shuts the whole field.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The form field name of the hidden native select.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Marks the hidden native select required.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'sm' | 'default'",
+            "required": false,
+            "default": "'default'",
+            "description": "The trigger's height: `default`, or `sm` for a toolbar.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string",
+            "description": "The value of the option a person chose.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      },
+      {
         "name": "SelectGroup",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
@@ -863,7 +946,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["SelectFieldOption"],
     "example": "<script setup lang=\"ts\">\nimport { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Select default-value=\"28\">\n        <SelectTrigger aria-label=\"Wheel size\">\n            <SelectValue />\n        </SelectTrigger>\n        <SelectContent>\n            <SelectItem value=\"26\">26 inch</SelectItem>\n            <SelectItem value=\"28\">28 inch</SelectItem>\n            <SelectItem value=\"29\">29 inch</SelectItem>\n        </SelectContent>\n    </Select>\n</template>\n"
   },
   "react": {
@@ -1186,6 +1269,109 @@
         "exposed": []
       },
       {
+        "name": "SelectField",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A select from an `options` array, in one tag: it composes `Select`, `SelectTrigger`, `SelectValue`, `SelectContent` and one `SelectItem` per option. Its trigger is full width, which is the only thing it draws differently from that composition.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "size",
+            "type": "'sm' | 'default'",
+            "required": false,
+            "default": "'default'",
+            "description": "The height: `default` is the compact field of a dense screen, `sm` is for a toolbar.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "icon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The arrow at the trigger's end. Defaults to the package's own chevron.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The chosen option's value. Give it and the caller owns it; leave it out and the field keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The value the field starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the value of the option a person chose.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "options",
+            "type": "readonly SelectFieldOption[]",
+            "required": true,
+            "default": null,
+            "description": "The options, drawn in this order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The trigger's text while nothing is chosen. Defaults to the label contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Shuts the whole field.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The form field name of the hidden native select.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "required",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Marks the hidden native select required.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
         "name": "SelectGroup",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
@@ -1447,7 +1633,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["SelectFieldOption"],
     "example": "import {\n    Select,\n    SelectContent,\n    SelectItem,\n    SelectTrigger,\n    SelectValue,\n} from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <Select defaultValue=\"28\">\n            <SelectTrigger aria-label=\"Wheel size\">\n                <SelectValue />\n            </SelectTrigger>\n            <SelectContent>\n                <SelectItem value=\"26\">26 inch</SelectItem>\n                <SelectItem value=\"28\">28 inch</SelectItem>\n                <SelectItem value=\"29\">29 inch</SelectItem>\n            </SelectContent>\n        </Select>\n    );\n}\n"
   }
 }

@@ -55,6 +55,11 @@ describe('label catalogues', () => {
         }
     });
 
+    it("words a select's resting text in both languages", () => {
+        expect((en as Record<string, string>).selectPlaceholder).toBe('Select…');
+        expect((de as Record<string, string>).selectPlaceholder).toBe('Auswählen…');
+    });
+
     it('has no empty string in either catalogue', () => {
         for (const catalogue of [german, english]) {
             for (const [key, value] of Object.entries(catalogue)) {

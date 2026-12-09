@@ -490,7 +490,13 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `onOpenChange` the list, and `name`, `required` and `disabled` reach a hidden native select in
   a form. `children` may be a function of `{ value, open }`. The trigger takes `size` and `icon`,
   an item `indicatorIcon`, and the list `position`, `scrollUpIcon` and `scrollDownIcon`. An item
-  whose value is `''` is the cleared one and shows the placeholder again.
+  whose value is `''` is the cleared one and shows the placeholder again. `SelectField` (with the
+  type `SelectFieldOption`) is the same select in one tag, from an `options` array of
+  `{ value, label, disabled? }`, at full width: `value`, `defaultValue`, `onValueChange`,
+  `placeholder` (the label contract's `selectPlaceholder` by default), `disabled`, `name`,
+  `required` and `size`, and every other prop, `className` included, lands on the trigger. In a
+  test, open it with a pointer press or focus and Enter and press the option by its role and
+  name; `selectOption()` does not apply.
 - `Menu`: the parts of a dropdown menu, each yours to place: `MenuRoot`, `MenuTrigger`,
   `MenuContent`, `MenuItem`, `MenuGroup`, `MenuLabel`, `MenuSeparator`, `MenuCheckboxItem`,
   `MenuRadioGroup`, `MenuRadioItem`, `MenuSub`, `MenuSubTrigger`, `MenuSubContent`, and the

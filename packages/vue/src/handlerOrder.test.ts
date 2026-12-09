@@ -36,6 +36,7 @@ import RowActions from './components/row-actions/RowActions.vue';
 import AppearancePicker from './components/appearance-picker/AppearancePicker.vue';
 import Select from './components/select/Select.vue';
 import SelectContent from './components/select/SelectContent.vue';
+import SelectField from './components/select/SelectField.vue';
 import SelectItem from './components/select/SelectItem.vue';
 import SelectTrigger from './components/select/SelectTrigger.vue';
 import SelectValue from './components/select/SelectValue.vue';
@@ -905,6 +906,20 @@ const ROWS: Row[] = [
         init: { detail: 0 },
         effect: () => chosen,
         applied: emittedAny,
+        veto: 'engine',
+    },
+    {
+        // The one-tag field hands every attribute to its `SelectTrigger`, so a consumer's keydown
+        // runs where the trigger row above says, in the engine's order.
+        family: 'select',
+        part: 'the field trigger',
+        mount: () =>
+            h(SelectField, { options: [{ value: 'low', label: 'Low' }], ...on('keydown') }),
+        target: (root) => $(root, '[role="combobox"]'),
+        event: 'keydown',
+        init: { key: 'ArrowDown' },
+        effect: (event) => event.defaultPrevented,
+        applied: (root) => $(root, '[role="combobox"]').getAttribute('aria-expanded') === 'true',
         veto: 'engine',
     },
     {
@@ -1945,6 +1960,7 @@ describe('the families', () => {
             'switch: the track, click',
             'select: the trigger, keydown',
             'select: an item, click',
+            'select: the field trigger, keydown',
             'menu: a direct trigger, keydown',
             'menu: the sub trigger, click',
             'morph-select: the type trigger, keydown',

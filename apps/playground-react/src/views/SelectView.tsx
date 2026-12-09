@@ -7,6 +7,7 @@ import {
     Label,
     Select,
     SelectContent,
+    SelectField,
     SelectGroup,
     SelectItem,
     SelectLabel,
@@ -20,6 +21,12 @@ import { pointerHighlight } from '../lib/pointerHighlight';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
 
 const mechanics = ['Ines Carvalho', 'Tomas Weber', 'Priya Nair', 'Jonas Lindqvist'];
+const frameSizes = [
+    { value: 's', label: 'Small' },
+    { value: 'm', label: 'Medium' },
+    { value: 'l', label: 'Large' },
+    { value: 'xl', label: 'XL', disabled: true },
+];
 const parts = Array.from({ length: 30 }, (_, i) => `Spoke ${i + 1}`);
 
 /**
@@ -116,6 +123,8 @@ export function SelectView() {
     const [mechanic, setMechanic] = useState('');
     const [long, setLong] = useState('');
     const [size, setSize] = useState('default');
+    const [frame, setFrame] = useState('');
+    const [frameChecked, setFrameChecked] = useState('');
     const [chosenBike, setChosenBike] = useState('');
     const [ownScroll, setOwnScroll] = useState('');
     const [keep, setKeep] = useState(true);
@@ -224,6 +233,44 @@ export function SelectView() {
                                     <SelectItem value="other">Other</SelectItem>
                                 </SelectContent>
                             </Select>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="One tag"
+                        note="`SelectField` draws the same select from an options array, at full width. XL is
+                      out of stock and cannot be chosen. The second field is invalid."
+                    >
+                        <div className="grid max-w-xs gap-4">
+                            <FormField
+                                label="Frame size"
+                                note={
+                                    <span className="text-muted-foreground text-xs">
+                                        Measured from the seat tube.
+                                    </span>
+                                }
+                            >
+                                {({ id, describedBy }) => (
+                                    <SelectField
+                                        id={id}
+                                        value={frame}
+                                        onValueChange={setFrame}
+                                        aria-describedby={describedBy}
+                                        options={frameSizes}
+                                    />
+                                )}
+                            </FormField>
+                            <FormField label="Frame size, checked" error="Choose a frame size.">
+                                {({ id, describedBy }) => (
+                                    <SelectField
+                                        id={id}
+                                        value={frameChecked}
+                                        onValueChange={setFrameChecked}
+                                        aria-describedby={describedBy}
+                                        aria-invalid="true"
+                                        options={frameSizes}
+                                    />
+                                )}
+                            </FormField>
                         </div>
                     </DemoBlock>
                 </>

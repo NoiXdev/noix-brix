@@ -623,12 +623,12 @@
       "icon": { "deps": [], "files": 58, "fixed": 0, "lines": 1910, "roles": 0, "tests": 1 }
     },
     "deps": ["@vueuse/core", "reka-ui"],
-    "files": 14,
+    "files": 17,
     "fixed": 0,
-    "lines": 826,
+    "lines": 1159,
     "roles": 21,
     "source": "brix",
-    "tests": 2
+    "tests": 3
   },
   "session": {
     "composes": {

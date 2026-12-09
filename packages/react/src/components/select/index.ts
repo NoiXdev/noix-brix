@@ -1,5 +1,6 @@
 export { Select } from './Select';
 export { SelectContent } from './SelectContent';
+export { SelectField } from './SelectField';
 export { SelectGroup } from './SelectGroup';
 export { SelectItem } from './SelectItem';
 export { SelectItemText } from './SelectItemText';
@@ -9,3 +10,4 @@ export { SelectScrollUpButton } from './SelectScrollUpButton';
 export { SelectSeparator } from './SelectSeparator';
 export { SelectTrigger } from './SelectTrigger';
 export { SelectValue } from './SelectValue';
+export type { SelectFieldOption } from './types';

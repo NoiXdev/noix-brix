@@ -123,6 +123,7 @@ export type { NavNode } from './components/nav';
 export {
     Select,
     SelectContent,
+    SelectField,
     SelectGroup,
     SelectItem,
     SelectItemText,
@@ -132,6 +133,7 @@ export {
     SelectSeparator,
     SelectTrigger,
     SelectValue,
+    type SelectFieldOption,
 } from './components/select';
 export {
     MenuCheckboxItem,

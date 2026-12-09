@@ -629,12 +629,12 @@
       "icon": { "deps": [], "files": 58, "fixed": 0, "lines": 1877, "roles": 0, "tests": 1 }
     },
     "deps": ["radix-ui"],
-    "files": 14,
+    "files": 17,
     "fixed": 0,
-    "lines": 2009,
+    "lines": 2325,
     "roles": 21,
     "source": "brix",
-    "tests": 2
+    "tests": 3
   },
   "session": {
     "composes": {

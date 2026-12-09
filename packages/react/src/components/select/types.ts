@@ -1,0 +1,13 @@
+/** One option of a `SelectField`. */
+export interface SelectFieldOption {
+    /**
+     * What the field's value becomes when this option is chosen. A string, because the React
+     * engine takes nothing else; `''` is the engines' "nothing chosen" and such an option is not
+     * drawn.
+     */
+    value: string;
+    /** The option's text, which is also what the trigger shows while it is chosen. */
+    label: string;
+    /** Drawn, but cannot be chosen. */
+    disabled?: boolean;
+}

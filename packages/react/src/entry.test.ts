@@ -109,6 +109,7 @@ describe('the root barrel', () => {
             'SegmentedChoice',
             'Select',
             'SelectContent',
+            'SelectField',
             'SelectGroup',
             'SelectItem',
             'SelectItemText',

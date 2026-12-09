@@ -125,6 +125,7 @@
   "entryLabel": "Entry",
   "entryPlaceholder": "Find an entry…",
   "typePlaceholder": "Choose a type…",
+  "selectPlaceholder": "Select…",
   "timePickerHour": "Hour",
   "timePickerMinute": "Minute",
   "timePickerChoose": "Choose a time",

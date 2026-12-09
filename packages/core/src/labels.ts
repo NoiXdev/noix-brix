@@ -445,6 +445,8 @@ export interface UiLabels {
     entryPlaceholder: string;
     /** The resting text of a morph select's type half, the control in front of the entry. */
     typePlaceholder: string;
+    /** The resting text of a select drawn from an options array, while nothing is chosen. */
+    selectPlaceholder: string;
     /** The time picker's hour column heading, which is also the column's accessible name. */
     timePickerHour: string;
     /** The time picker's minute column heading, which is also the column's accessible name. */
@@ -805,6 +807,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     entryLabel: 'Entry',
     entryPlaceholder: 'Find an entry…',
     typePlaceholder: 'Choose a type…',
+    selectPlaceholder: 'Select…',
     timePickerHour: 'Hour',
     timePickerMinute: 'Minute',
     timePickerChoose: 'Choose a time',

@@ -35,13 +35,14 @@ describe('the select page', () => {
         const text = container.textContent ?? '';
         expect(text).toContain('A plain list, and one with groups');
         expect(text).toContain('Two heights');
+        expect(text).toContain('One tag');
         expect(text).toContain('Focus, open, disabled and invalid');
         expect(text).toContain('A long list scrolls');
         expect(text).toContain('Your own scroll arrows');
         expect(text).toContain('Your own arrow and tick');
         expect(text).toContain('A select among its neighbours');
         expect(text).toContain('Usage');
-        expect(container.querySelectorAll('[data-slot="select-trigger"]')).toHaveLength(11);
+        expect(container.querySelectorAll('[data-slot="select-trigger"]')).toHaveLength(13);
     });
 
     it('hands the form field id to the select, so the label names it', () => {
@@ -50,6 +51,22 @@ describe('the select page', () => {
             (l) => l.textContent === 'Assigned mechanic',
         )!;
         expect(document.getElementById(label.htmlFor)?.getAttribute('role')).toBe('combobox');
+    });
+
+    it('draws the one-tag fields at full width, named by their form fields', () => {
+        const { container } = render(<SelectView />);
+        for (const name of ['Frame size', 'Frame size, checked']) {
+            const label = Array.from(container.querySelectorAll('label')).find(
+                (l) => l.textContent === name,
+            )!;
+            const trigger = document.getElementById(label.htmlFor)!;
+            expect(trigger.getAttribute('role')).toBe('combobox');
+            expect(trigger.className.split(/\s+/)).toContain('w-full');
+        }
+        const checked = Array.from(container.querySelectorAll('label')).find(
+            (l) => l.textContent === 'Frame size, checked',
+        )!;
+        expect(document.getElementById(checked.htmlFor)?.getAttribute('aria-invalid')).toBe('true');
     });
 
     it('declares the two open states', () => {

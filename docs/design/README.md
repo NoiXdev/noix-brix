@@ -2790,3 +2790,10 @@ Nothing is drawn differently. The one change a reader of the DOM sees: an option
 built from its place in the list (`<list id>-option-<index>`), no longer from the option's id,
 because a string id may hold whitespace and `aria-activedescendant` names one IDREF. The id is
 internal and not documented; `data-testid="combobox-option-<id>"` keeps its form.
+
+## SelectField: a select from an options array (2026-12-10)
+
+A part composed from approved parts: `Select`, `SelectTrigger`, `SelectValue`, `SelectContent` and
+`SelectItem`, drawn as they are. Full width (`w-full` on the trigger, merged over its `w-fit`) is
+the only change, and a consumer's class still wins. `SelectTrigger` keeps `w-fit`, so no shipped
+composition changes. The placeholder is the label contract's new `selectPlaceholder`.

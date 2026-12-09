@@ -6,6 +6,7 @@ import {
     Label,
     Select,
     SelectContent,
+    SelectField,
     SelectGroup,
     SelectItem,
     SelectLabel,
@@ -26,6 +27,15 @@ const size = ref('default');
 const chosenBike = ref('');
 const ownScroll = ref('');
 const keep = ref(true);
+const frame = ref('');
+const frameChecked = ref('');
+
+const frameSizes = [
+    { value: 's', label: 'Small' },
+    { value: 'm', label: 'Medium' },
+    { value: 'l', label: 'Large' },
+    { value: 'xl', label: 'XL', disabled: true },
+];
 
 const mechanics = ['Ines Carvalho', 'Tomas Weber', 'Priya Nair', 'Jonas Lindqvist'];
 const parts = Array.from({ length: 30 }, (_, i) => `Spoke ${i + 1}`);
@@ -187,6 +197,40 @@ const openStates: OpenState[] = [
                             <SelectItem value="other">Other</SelectItem>
                         </SelectContent>
                     </Select>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="One tag"
+                note="`SelectField` draws the same select from an options array, at full width. XL is
+                      out of stock and cannot be chosen. The second field is invalid."
+            >
+                <div class="grid max-w-xs gap-4">
+                    <FormField label="Frame size">
+                        <template #default="{ id, describedBy }">
+                            <SelectField
+                                :id="id"
+                                v-model="frame"
+                                :aria-describedby="describedBy"
+                                :options="frameSizes"
+                            />
+                        </template>
+                        <template #note>
+                            <span class="text-muted-foreground text-xs"
+                                >Measured from the seat tube.</span
+                            >
+                        </template>
+                    </FormField>
+                    <FormField label="Frame size, checked" error="Choose a frame size.">
+                        <template #default="{ id, describedBy }">
+                            <SelectField
+                                :id="id"
+                                v-model="frameChecked"
+                                :aria-describedby="describedBy"
+                                aria-invalid="true"
+                                :options="frameSizes"
+                            />
+                        </template>
+                    </FormField>
                 </div>
             </DemoBlock>
         </template>

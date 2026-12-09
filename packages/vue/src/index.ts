@@ -134,6 +134,7 @@ export { RadioGroup, ChoiceCards, type RadioOption } from './components/radio-gr
 export {
     Select,
     SelectContent,
+    SelectField,
     SelectGroup,
     SelectItem,
     SelectItemText,
@@ -143,6 +144,7 @@ export {
     SelectSeparator,
     SelectTrigger,
     SelectValue,
+    type SelectFieldOption,
 } from './components/select';
 export { SplitButton, type SplitButtonItem } from './components/split-button';
 export { Switch } from './components/switch';
