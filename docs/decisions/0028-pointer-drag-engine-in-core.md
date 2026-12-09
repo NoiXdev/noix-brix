@@ -54,7 +54,8 @@ families draw the ghost, the copy, the drop line and the slot from it.
 6. Fixed rows, refused columns: `constrain` returns `{ container, index }` or `null`. Nested
    lists need nothing: the innermost engine takes the press.
 7. jsdom: inject `rectOf` and `scrollerOf`, stub `setPointerCapture`, give moves `buttons: 1`,
-   and pass `dir` on a right-to-left container (jsdom does not inherit it).
+   pass `dir` on a right-to-left container (jsdom does not inherit it), and note that a
+   `pointerdown` needs `isPrimary: true`, or `press()` returns without starting.
 
 ### The contract
 
