@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { applyTheme, asThemePreference, subscribeAppearance } from '@noix-dev/brix-core';
 import { Button, FormField, Input, UserMenu } from '@noix-dev/brix-vue';
-import { ref } from 'vue';
+import type { UserMenuItem } from '@noix-dev/brix-vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import type { OpenState } from '../lib/measureContrast';
@@ -14,6 +16,54 @@ const items = [
     { id: 'help', label: 'Help and shortcuts' },
 ];
 const leave = { id: 'sign-out', label: 'Sign out' };
+
+/** The key the header's appearance picker keeps the colour mode under (`storage-prefix="brix"`). */
+const MODE_KEY = 'brix.mode';
+function readMode(): string {
+    try {
+        return asThemePreference(window.localStorage.getItem(MODE_KEY));
+    } catch {
+        return 'light';
+    }
+}
+/** The colour mode as core holds it, followed while the page is open. */
+const mode = ref(readMode());
+let unsubscribe: (() => void) | undefined;
+onMounted(() => {
+    mode.value = readMode();
+    unsubscribe = subscribeAppearance(() => {
+        mode.value = readMode();
+    });
+});
+onBeforeUnmount(() => unsubscribe?.());
+
+/** The measured menu's rows: the action rows, then a link of each kind and the mode switch. */
+const fullItems = computed<UserMenuItem[]>(() => [
+    ...items,
+    { kind: 'link', id: 'account', label: 'Account', to: '/user-menu' },
+    {
+        kind: 'link',
+        id: 'hub',
+        label: 'Workshop hub',
+        href: 'https://hub.example.test',
+        target: '_blank',
+    },
+    {
+        kind: 'radio',
+        id: 'mode',
+        label: 'Colour mode',
+        value: mode.value,
+        options: [
+            { value: 'light', label: 'Light' },
+            { value: 'dark', label: 'Dark' },
+            { value: 'system', label: 'System' },
+        ],
+    },
+]);
+
+function choose(id: string, value: string): void {
+    if (id === 'mode') applyTheme(asThemePreference(value), MODE_KEY);
+}
 
 const chosen = ref('nothing yet');
 const name = ref('Noelia Hermann');
@@ -123,16 +173,19 @@ const openStates: OpenState[] = [
                 title="With a name, a quiet line and a way out"
                 note="The avatar is round, which is the one case `RecordAvatar`'s own note makes
                       room for: it stands for a person's account and not for a record. The
-                      leaving row is the destructive ink and sits behind its own separator."
+                      leaving row is the destructive ink and sits behind its own separator.
+                      Account goes through the router, Workshop hub is a plain link to another
+                      site, and Colour mode switches the mode through core."
             >
                 <div class="flex items-center gap-4">
                     <div :data-testid="MEASURED">
                         <UserMenu
                             name="Noelia Hermann"
                             secondary="Workshop lead"
-                            :items="items"
+                            :items="fullItems"
                             :leave="leave"
                             @select="chosen = $event"
+                            @choose="choose"
                         />
                     </div>
                     <span class="text-muted-foreground text-xs">
@@ -143,6 +196,23 @@ const openStates: OpenState[] = [
         </template>
 
         <template #states>
+            <DemoBlock
+                title="Opening upwards"
+                note="At the foot of a column the panel opens above the avatar and lines up with
+                      its start, through `side` and `align`."
+            >
+                <div class="flex h-40 items-end">
+                    <UserMenu
+                        name="Noelia Hermann"
+                        secondary="Workshop lead"
+                        :items="items"
+                        :leave="leave"
+                        side="top"
+                        align="start"
+                    />
+                </div>
+            </DemoBlock>
+
             <DemoBlock
                 title="A picture, no quiet line, and nothing to leave"
                 note="The picture replaces the initials in the avatar and in the identity alike.

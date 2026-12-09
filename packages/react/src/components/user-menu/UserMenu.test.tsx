@@ -5,6 +5,8 @@ import { installDomShims } from '../../test/dom';
 // The package barrel, not `./UserMenu`: the family has to mount the way a consumer mounts it.
 import { UserMenu, menuItemHintClass } from '../../index';
 import * as family from './index';
+import type { LinkNavigate } from '../../lib/linkPress';
+import type { UserMenuItem } from './index';
 
 installDomShims();
 
@@ -615,5 +617,131 @@ describe('UserMenu', () => {
         expect(rows().length).toBe(5);
         await press(document.activeElement, 'Escape');
         expect(panel()).toBeNull();
+    });
+});
+
+describe('side and align, link rows and radio rows', () => {
+    // Fails if: a list of rows with no `kind` stops being today's action rows.
+    it('keeps today’s rows without a kind', async () => {
+        await mountMenu();
+        await open();
+        expect(body.querySelectorAll('a[role="menuitem"]')).toHaveLength(0);
+        expect(body.querySelectorAll('[role="menuitemradio"]')).toHaveLength(0);
+        expect(panel()!.getAttribute('data-side')).toBe('bottom');
+        expect(panel()!.getAttribute('data-align')).toBe('end');
+    });
+
+    it('opens on the side asked for', async () => {
+        await mountMenu({ side: 'top', align: 'start' });
+        await open();
+        expect(panel()!.getAttribute('data-side')).toBe('top');
+        expect(panel()!.getAttribute('data-align')).toBe('start');
+    });
+
+    const linkItems: UserMenuItem[] = [
+        { kind: 'link', id: 'account', label: 'Account', to: '/account' },
+        {
+            kind: 'link',
+            id: 'hub',
+            label: 'Workshop hub',
+            href: 'https://accounts.example.test/security',
+            target: '_blank',
+        },
+        { kind: 'link', id: 'archive', label: 'Archive', to: '/archive', disabled: true },
+    ];
+
+    it('draws a link row over an anchor', async () => {
+        await mountMenu({ items: linkItems });
+        await open();
+        const hub = row('hub');
+        expect(hub.tagName).toBe('A');
+        expect(hub.getAttribute('role')).toBe('menuitem');
+        expect(hub.getAttribute('href')).toBe('https://accounts.example.test/security');
+        expect(hub.getAttribute('target')).toBe('_blank');
+        expect(hub.getAttribute('rel')).toBe('noopener noreferrer');
+        expect(hub.getAttribute('data-slot')).toBe('user-menu-link');
+        expect(row('account').getAttribute('href')).toBe('/account');
+        expect(row('account').getAttribute('rel')).toBeNull();
+    });
+
+    it('routes a to row through the door', async () => {
+        const onNavigate = vi.fn<LinkNavigate>((_to, event) => event.preventDefault());
+        await mountMenu({ items: linkItems, onNavigate });
+        await open();
+        await click(row('account'));
+        expect(onNavigate).toHaveBeenCalledTimes(1);
+        expect(onNavigate.mock.calls[0]![0]).toBe('/account');
+        expect(onNavigate.mock.calls[0]![1].type).toBe('click');
+        cleanup();
+
+        // `href` is never routed: it names another origin.
+        const second = vi.fn();
+        await mountMenu({ items: linkItems, onNavigate: second });
+        await open();
+        const hub = row('hub');
+        hub.removeAttribute('target');
+        await click(hub);
+        expect(second).not.toHaveBeenCalled();
+    });
+
+    it('emits select for a link row', async () => {
+        const { onSelect } = await mountMenu({ items: linkItems });
+        await open();
+        const stop = (event: Event) => event.preventDefault();
+        window.addEventListener('click', stop);
+        await click(row('account'));
+        window.removeEventListener('click', stop);
+        expect(onSelect.mock.calls).toEqual([['account']]);
+    });
+
+    it('keeps a disabled link from following', async () => {
+        const onNavigate = vi.fn();
+        const { onSelect } = await mountMenu({ items: linkItems, onNavigate });
+        await open();
+        const archive = row('archive');
+        expect(archive.getAttribute('href')).toBeNull();
+        expect(archive.getAttribute('data-disabled')).not.toBeNull();
+        await click(archive);
+        expect(onSelect).not.toHaveBeenCalled();
+        expect(onNavigate).not.toHaveBeenCalled();
+    });
+
+    const radioItems: UserMenuItem[] = [
+        { id: 'profile', label: 'Profile' },
+        {
+            kind: 'radio',
+            id: 'mode',
+            label: 'Colour mode',
+            value: 'light',
+            options: [
+                { value: 'light', label: 'Light' },
+                { value: 'dark', label: 'Dark' },
+                { value: 'system', label: 'System' },
+            ],
+        },
+    ];
+
+    it('draws a radio group', async () => {
+        await mountMenu({ items: radioItems });
+        await open();
+        const radios = [...body.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
+        expect(radios.map((r) => r.textContent?.trim())).toEqual(['Light', 'Dark', 'System']);
+        expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual([
+            'true',
+            'false',
+            'false',
+        ]);
+        expect(body.querySelector('[data-slot="user-menu-radio"]')!.textContent).toContain(
+            'Colour mode',
+        );
+    });
+
+    it('emits choose', async () => {
+        const onChoose = vi.fn();
+        const { onSelect } = await mountMenu({ items: radioItems, onChoose });
+        await open();
+        await click([...body.querySelectorAll<HTMLElement>('[role="menuitemradio"]')][1]!);
+        expect(onChoose.mock.calls).toEqual([['mode', 'dark']]);
+        expect(onSelect).not.toHaveBeenCalled();
     });
 });

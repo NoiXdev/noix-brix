@@ -90,6 +90,7 @@ export type { SplitButtonItem } from './components/split-button';
 export { RowActions } from './components/row-actions';
 export type { RowAction } from './components/row-actions';
 export { UserMenu } from './components/user-menu';
+export type { UserMenuItem } from './components/user-menu';
 export { Pagination } from './components/pagination';
 export { MorphSelect } from './components/morph-select';
 export { ColourPicker } from './components/colour-picker';

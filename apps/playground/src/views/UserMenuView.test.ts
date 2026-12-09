@@ -29,6 +29,25 @@ describe('the user menu page', () => {
         ]);
     });
 
+    it('opens upwards, and draws a link of each kind and the colour mode switch', async () => {
+        // Reddened by: dropping `side="top"`, or the link and radio rows from the measured menu.
+        const page = mount(UserMenuView, { attachTo: document.body });
+        await flushPromises();
+        expect(page.text()).toContain('Opening upwards');
+
+        const states = page.findComponent(FamilyPage).props('openStates') ?? [];
+        await states[0]!.open();
+        const hub = document.querySelector<HTMLElement>('[data-testid="user-menu-hub"]')!;
+        expect(hub.tagName).toBe('A');
+        expect(hub.getAttribute('target')).toBe('_blank');
+        expect(hub.getAttribute('rel')).toBe('noopener noreferrer');
+        expect(
+            document.querySelector('[data-testid="user-menu-account"]')!.getAttribute('href'),
+        ).toBe('/user-menu');
+        expect(document.querySelectorAll('[role="menuitemradio"]')).toHaveLength(3);
+        await states[0]!.close();
+    });
+
     it('draws a round avatar on every trigger', async () => {
         const page = mount(UserMenuView, { attachTo: document.body });
         await flushPromises();

@@ -784,9 +784,9 @@
   "user-menu": {
     "composes": {},
     "deps": [],
-    "files": 3,
+    "files": 4,
     "fixed": 0,
-    "lines": 751,
+    "lines": 993,
     "roles": 5,
     "source": "brix",
     "tests": 1

@@ -1,15 +1,22 @@
 <script setup lang="ts">
 import { computed, useAttrs, useId } from 'vue';
 import EngineChild from '../../lib/EngineChild.vue';
+import { useLinkDoor } from '../../lib/routerLink';
+import type { LinkDoor } from '../../lib/routerLink';
 import {
     MenuContent,
     MenuItem,
+    MenuLabel,
+    MenuRadioGroup,
+    MenuRadioItem,
     MenuRoot,
     MenuSeparator,
     MenuTrigger,
     menuItemHintClass,
+    menuLabelClass,
 } from '../menu';
 import { RecordAvatar } from '../record-avatar';
+import type { UserMenuItem } from './userMenuItem';
 
 /**
  * The person's account at the edge of the shell: a round avatar that opens a panel with who
@@ -61,6 +68,13 @@ import { RecordAvatar } from '../record-avatar';
  * skipped by the arrow keys, so the reason it gives would otherwise reach only a pointer. The id
  * is built from the instance's `useId` and the row's position, never from the row's `id` (which
  * is the consumer's and may hold a space), so two instances on a page never share one.
+ *
+ * LINK AND RADIO ROWS (`UserMenuItem`). A `link` row is the menu row drawn as-child over an
+ * anchor: `to` through the door the navigation row uses (`lib/routerLink.ts`), `href` always a
+ * plain anchor. A `radio` row is a heading over a set of options, drawn with `MenuRadioGroup`,
+ * `MenuLabel` and `MenuRadioItem`, and reports through `choose`. A row with no `kind` is today's
+ * action row. `side` and `align` place the panel; they default to below the trigger, aligned to
+ * its end, as before.
  */
 defineOptions({ inheritAttrs: false });
 
@@ -74,15 +88,24 @@ const props = defineProps<{
     secondary?: string;
     /** An image for the identity; initials are drawn from `name` when absent. */
     image?: string;
-    /** The menu's rows, in order: each an `id`, a `label`, and optionally a hint or disabled. */
-    items: { id: string; label: string; hint?: string; disabled?: boolean }[];
+    /**
+     * The menu's rows, in order: each an `id`, a `label`, and optionally a hint or disabled. A row
+     * may also be a `link` or a `radio` row (see `UserMenuItem`).
+     */
+    items: UserMenuItem[];
     /** The row for leaving, drawn apart and in the destructive ink. */
     leave?: { id: string; label: string };
+    /** The side of the trigger the panel opens on. Below it when absent. */
+    side?: 'top' | 'right' | 'bottom' | 'left';
+    /** How the panel lines up with the trigger along that side. Its end when absent. */
+    align?: 'start' | 'center' | 'end';
 }>();
 
 const emit = defineEmits<{
     /** Called with the id of the row chosen, the leaving row's included. */
     (e: 'select', id: string): void;
+    /** Called with a `radio` row's id and the value of the option chosen in it. */
+    (e: 'choose', id: string, value: string): void;
     /** Called with what the menu asks for as it opens and closes. The menu keeps its own state. */
     (e: 'update:open', open: boolean): void;
 }>();
@@ -114,6 +137,20 @@ const attrs = useAttrs();
 /** What the consumer passed, but its class, which the template writes ahead of the family's. */
 function consumerAttrs(): Record<string, unknown> {
     return Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'class'));
+}
+
+// The application's registered RouterLink, or a plain anchor: `lib/routerLink.ts` is the one door.
+const linkDoor = useLinkDoor();
+type LinkRow = Extract<UserMenuItem, { kind: 'link' }>;
+/** What a link row is drawn with: the door for `to`, a plain anchor for `href`, none disabled. */
+function linkOf(item: LinkRow): LinkDoor & { rel?: string } {
+    const rel =
+        item.target !== undefined && item.target !== '' && item.target.toLowerCase() !== '_self'
+            ? 'noopener noreferrer'
+            : undefined;
+    if (item.disabled === true) return { is: 'a', bind: {}, rel };
+    if (item.to !== undefined) return { ...linkDoor(item.to), rel };
+    return { is: 'a', bind: item.href === undefined ? {} : { href: item.href }, rel };
 }
 
 const initials = computed(() =>
@@ -149,7 +186,7 @@ const initials = computed(() =>
                 />
             </EngineChild>
         </MenuTrigger>
-        <MenuContent>
+        <MenuContent :side="side ?? 'bottom'" :align="align ?? 'end'">
             <div data-slot="user-menu-identity" class="flex items-center gap-3 px-2.5 py-2">
                 <RecordAvatar shape="round" :src="image" :initials="initials" class="size-10" />
                 <div class="min-w-0">
@@ -166,24 +203,68 @@ const initials = computed(() =>
                 </div>
             </div>
             <MenuSeparator v-if="items.length > 0" />
-            <MenuItem
-                v-for="(item, index) in items"
-                :key="item.id"
-                :data-testid="`user-menu-${item.id}`"
-                :disabled="item.disabled"
-                :aria-describedby="item.hint ? hintId(index) : undefined"
-                @select="emit('select', item.id)"
-            >
-                <span>{{ item.label }}</span>
-                <span
-                    v-if="item.hint"
-                    :id="hintId(index)"
-                    data-slot="user-menu-hint"
-                    :class="hintClass(item.disabled)"
+            <template v-for="(item, index) in items" :key="item.id">
+                <MenuRadioGroup
+                    v-if="item.kind === 'radio'"
+                    data-slot="user-menu-radio"
+                    :data-testid="`user-menu-${item.id}`"
+                    :model-value="item.value"
+                    @update:model-value="emit('choose', item.id, String($event))"
                 >
-                    {{ item.hint }}
-                </span>
-            </MenuItem>
+                    <MenuLabel :class="menuLabelClass">{{ item.label }}</MenuLabel>
+                    <MenuRadioItem
+                        v-for="option in item.options"
+                        :key="option.value"
+                        :value="option.value"
+                        :disabled="option.disabled"
+                    >
+                        {{ option.label }}
+                    </MenuRadioItem>
+                </MenuRadioGroup>
+                <MenuItem
+                    v-else-if="item.kind === 'link'"
+                    as-child
+                    :disabled="item.disabled"
+                    :aria-describedby="item.hint ? hintId(index) : undefined"
+                    @select="emit('select', item.id)"
+                >
+                    <component
+                        :is="linkOf(item).is"
+                        v-bind="linkOf(item).bind"
+                        data-slot="user-menu-link"
+                        :data-testid="`user-menu-${item.id}`"
+                        :target="item.target"
+                        :rel="linkOf(item).rel"
+                    >
+                        <span>{{ item.label }}</span>
+                        <span
+                            v-if="item.hint"
+                            :id="hintId(index)"
+                            data-slot="user-menu-hint"
+                            :class="hintClass(item.disabled)"
+                        >
+                            {{ item.hint }}
+                        </span>
+                    </component>
+                </MenuItem>
+                <MenuItem
+                    v-else
+                    :data-testid="`user-menu-${item.id}`"
+                    :disabled="item.disabled"
+                    :aria-describedby="item.hint ? hintId(index) : undefined"
+                    @select="emit('select', item.id)"
+                >
+                    <span>{{ item.label }}</span>
+                    <span
+                        v-if="item.hint"
+                        :id="hintId(index)"
+                        data-slot="user-menu-hint"
+                        :class="hintClass(item.disabled)"
+                    >
+                        {{ item.hint }}
+                    </span>
+                </MenuItem>
+            </template>
             <template v-if="leave">
                 <MenuSeparator />
                 <MenuItem

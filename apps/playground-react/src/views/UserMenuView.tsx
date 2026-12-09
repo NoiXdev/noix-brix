@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { applyTheme, asThemePreference, subscribeAppearance } from '@noix-dev/brix-core';
 import { Button, FormField, Input, UserMenu } from '@noix-dev/brix-react';
+import type { UserMenuItem } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
 import { portrait } from '../../../playground/src/lib/sampleImages';
+import { followRow, hrefFor } from '../lib/navigation';
 import { pointerHighlight } from '../lib/pointerHighlight';
 
 const items = [
@@ -13,6 +16,42 @@ const items = [
     { id: 'help', label: 'Help and shortcuts' },
 ];
 const leave = { id: 'sign-out', label: 'Sign out' };
+
+/** The key the header's appearance picker keeps the colour mode under (`storagePrefix="brix"`). */
+const MODE_KEY = 'brix.mode';
+function readMode(): string {
+    try {
+        return asThemePreference(window.localStorage.getItem(MODE_KEY));
+    } catch {
+        return 'light';
+    }
+}
+
+/** The measured menu's rows: the action rows, then a link of each kind and the mode switch. */
+function fullItems(mode: string): UserMenuItem[] {
+    return [
+        ...items,
+        { kind: 'link', id: 'account', label: 'Account', to: hrefFor('/user-menu') },
+        {
+            kind: 'link',
+            id: 'hub',
+            label: 'Workshop hub',
+            href: 'https://hub.example.test',
+            target: '_blank',
+        },
+        {
+            kind: 'radio',
+            id: 'mode',
+            label: 'Colour mode',
+            value: mode,
+            options: [
+                { value: 'light', label: 'Light' },
+                { value: 'dark', label: 'Dark' },
+                { value: 'system', label: 'System' },
+            ],
+        },
+    ];
+}
 
 /** The menu the open states drive; its rows are named by id, `user-menu-<id>`. */
 const MEASURED = 'usermenu-measured';
@@ -103,6 +142,9 @@ const openStates: OpenState[] = [
 export function UserMenuView() {
     const [chosen, setChosen] = useState('nothing yet');
     const [name, setName] = useState('Noelia Hermann');
+    /** The colour mode as core holds it, followed while the page is open. */
+    const [mode, setMode] = useState(readMode);
+    useEffect(() => subscribeAppearance(() => setMode(readMode())), []);
 
     return (
         <FamilyPage
@@ -121,16 +163,23 @@ export function UserMenuView() {
                     title="With a name, a quiet line and a way out"
                     note="The avatar is round, which is the one case `RecordAvatar`'s own note makes
                       room for: it stands for a person's account and not for a record. The
-                      leaving row is the destructive ink and sits behind its own separator."
+                      leaving row is the destructive ink and sits behind its own separator.
+                      Account goes through the application's navigation, Workshop hub is a plain
+                      link to another site, and Colour mode switches the mode through core."
                 >
                     <div className="flex items-center gap-4">
                         <div data-testid={MEASURED}>
                             <UserMenu
                                 name="Noelia Hermann"
                                 secondary="Workshop lead"
-                                items={items}
+                                items={fullItems(mode)}
                                 leave={leave}
                                 onSelect={setChosen}
+                                onChoose={(id, value) => {
+                                    if (id === 'mode')
+                                        applyTheme(asThemePreference(value), MODE_KEY);
+                                }}
+                                onNavigate={followRow}
                             />
                         </div>
                         <span className="text-muted-foreground text-xs">
@@ -140,21 +189,39 @@ export function UserMenuView() {
                 </DemoBlock>
             }
             states={
-                <DemoBlock
-                    title="A picture, no quiet line, and nothing to leave"
-                    note="The picture replaces the initials in the avatar and in the identity alike.
+                <>
+                    <DemoBlock
+                        title="Opening upwards"
+                        note="At the foot of a column the panel opens above the avatar and lines up with
+                      its start, through `side` and `align`."
+                    >
+                        <div className="flex h-40 items-end">
+                            <UserMenu
+                                name="Noelia Hermann"
+                                secondary="Workshop lead"
+                                items={items}
+                                leave={leave}
+                                side="top"
+                                align="start"
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A picture, no quiet line, and nothing to leave"
+                        note="The picture replaces the initials in the avatar and in the identity alike.
                       `secondary` and `leave` are both optional, and leaving the second out takes
                       its separator with it. The disabled row in the first menu reports nothing."
-                >
-                    <div className="flex items-center gap-4">
-                        <UserMenu name="Noelia Hermann" image={portrait} items={items} />
-                        <UserMenu
-                            name="Ben"
-                            secondary="ben@workshop.test"
-                            items={items.slice(0, 2)}
-                        />
-                    </div>
-                </DemoBlock>
+                    >
+                        <div className="flex items-center gap-4">
+                            <UserMenu name="Noelia Hermann" image={portrait} items={items} />
+                            <UserMenu
+                                name="Ben"
+                                secondary="ben@workshop.test"
+                                items={items.slice(0, 2)}
+                            />
+                        </div>
+                    </DemoBlock>
+                </>
             }
             form={
                 <DemoBlock

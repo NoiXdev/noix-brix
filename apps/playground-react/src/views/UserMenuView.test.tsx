@@ -91,6 +91,20 @@ describe('the user menu page', () => {
         }
     });
 
+    it('opens upwards, and draws a link of each kind and the colour mode switch', async () => {
+        // Reddened by: dropping `side="top"`, or the link and radio rows from the measured menu.
+        const states = await declaredStates();
+        expect(document.body.textContent).toContain('Opening upwards');
+        await drive(states[0]!.open);
+        const hub = at('user-menu-hub')!;
+        expect(hub.tagName).toBe('A');
+        expect(hub.getAttribute('target')).toBe('_blank');
+        expect(hub.getAttribute('rel')).toBe('noopener noreferrer');
+        expect(at('user-menu-account')!.getAttribute('href')).toMatch(/\/user-menu$/);
+        expect(document.body.querySelectorAll('[role="menuitemradio"]')).toHaveLength(3);
+        await drive(states[0]!.close);
+    });
+
     it('puts the highlight on the first row and on the leaving row by pointer', async () => {
         const [, first, leaving] = await declaredStates();
 

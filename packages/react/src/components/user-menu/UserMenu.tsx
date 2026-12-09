@@ -1,14 +1,20 @@
-import { useId, type ComponentPropsWithRef } from 'react';
+import { useId, type ComponentPropsWithRef, type MouseEvent } from 'react';
 import { cn } from '../../lib/cn';
+import { followsInPlace, type LinkNavigate } from '../../lib/linkPress';
 import {
     MenuContent,
     MenuItem,
+    MenuLabel,
+    MenuRadioGroup,
+    MenuRadioItem,
     MenuRoot,
     MenuSeparator,
     MenuTrigger,
     menuItemHintClass,
+    menuLabelClass,
 } from '../menu';
 import { RecordAvatar } from '../record-avatar';
+import type { UserMenuItem } from './userMenuItem';
 
 export type UserMenuProps = Omit<
     ComponentPropsWithRef<'button'>,
@@ -23,12 +29,28 @@ export type UserMenuProps = Omit<
     secondary?: string;
     /** An image for the identity; initials are drawn from `name` when absent. */
     image?: string;
-    /** The menu's rows, in order: each an `id`, a `label`, and optionally a hint or disabled. */
-    items: { id: string; label: string; hint?: string; disabled?: boolean }[];
+    /**
+     * The menu's rows, in order: each an `id`, a `label`, and optionally a hint or disabled. A row
+     * may also be a `link` or a `radio` row (see `UserMenuItem`).
+     */
+    items: UserMenuItem[];
     /** The row for leaving, drawn apart and in the destructive ink. */
     leave?: { id: string; label: string };
+    /** The side of the trigger the panel opens on. Below it when absent. */
+    side?: 'top' | 'right' | 'bottom' | 'left';
+    /** How the panel lines up with the trigger along that side. Its end when absent. */
+    align?: 'start' | 'center' | 'end';
     /** Called with the id of the row chosen, the leaving row's included. */
     onSelect?: (id: string) => void;
+    /** Called with a `radio` row's id and the value of the option chosen in it. */
+    onChoose?: (id: string, value: string) => void;
+    /**
+     * Called for a primary press without modifier keys on a link row with `to` and no `target`
+     * other than `_self`, as the press reaches the row; cancel the event and route. Not given, the row
+     * is a plain anchor. A row with `href` is never handed to it. React-only, as `NavSidebar`'s is:
+     * the Vue rows hand `to` to the application's registered `RouterLink`.
+     */
+    onNavigate?: LinkNavigate;
     /** Called with what the menu asks for as it opens and closes. The menu keeps its own state. */
     onOpenChange?: (open: boolean) => void;
 };
@@ -40,6 +62,21 @@ export type UserMenuProps = Omit<
  */
 function hintClass(disabled: boolean | undefined): string {
     return disabled === true ? 'text-[11px]' : menuItemHintClass;
+}
+
+type LinkRow = Extract<UserMenuItem, { kind: 'link' }>;
+
+/** A target other than `_self` opens another browsing context, which gets no opener. */
+function relOf(target: string | undefined): string | undefined {
+    return target !== undefined && target !== '' && target.toLowerCase() !== '_self'
+        ? 'noopener noreferrer'
+        : undefined;
+}
+
+/** A disabled link row draws no destination at all, so nothing can follow it. */
+function hrefOf(item: LinkRow): string | undefined {
+    if (item.disabled === true) return undefined;
+    return item.to ?? item.href;
 }
 
 function initialsOf(name: string): string {
@@ -109,7 +146,11 @@ export function UserMenu({
     image,
     items,
     leave,
+    side,
+    align,
     onSelect,
+    onChoose,
+    onNavigate,
     onOpenChange,
     className,
     ...rest
@@ -139,7 +180,7 @@ export function UserMenu({
                     />
                 </button>
             </MenuTrigger>
-            <MenuContent>
+            <MenuContent side={side ?? 'bottom'} align={align ?? 'end'}>
                 <div data-slot="user-menu-identity" className="flex items-center gap-3 px-2.5 py-2">
                     <RecordAvatar
                         shape="round"
@@ -162,26 +203,87 @@ export function UserMenu({
                     </div>
                 </div>
                 {items.length > 0 && <MenuSeparator />}
-                {items.map((item, index) => (
-                    <MenuItem
-                        key={item.id}
-                        data-testid={`user-menu-${item.id}`}
-                        disabled={item.disabled}
-                        aria-describedby={item.hint ? hintId(index) : undefined}
-                        onSelect={() => onSelect?.(item.id)}
-                    >
-                        <span>{item.label}</span>
-                        {item.hint ? (
-                            <span
-                                id={hintId(index)}
-                                data-slot="user-menu-hint"
-                                className={hintClass(item.disabled)}
+                {items.map((item, index) => {
+                    if (item.kind === 'radio') {
+                        return (
+                            <MenuRadioGroup
+                                key={item.id}
+                                data-slot="user-menu-radio"
+                                data-testid={`user-menu-${item.id}`}
+                                value={item.value}
+                                onValueChange={(value) => onChoose?.(item.id, String(value))}
                             >
-                                {item.hint}
-                            </span>
-                        ) : null}
-                    </MenuItem>
-                ))}
+                                <MenuLabel className={menuLabelClass}>{item.label}</MenuLabel>
+                                {item.options.map((option) => (
+                                    <MenuRadioItem
+                                        key={option.value}
+                                        value={option.value}
+                                        disabled={option.disabled}
+                                    >
+                                        {option.label}
+                                    </MenuRadioItem>
+                                ))}
+                            </MenuRadioGroup>
+                        );
+                    }
+                    if (item.kind === 'link') {
+                        const to = item.disabled === true ? undefined : item.to;
+                        return (
+                            <MenuItem
+                                key={item.id}
+                                asChild
+                                disabled={item.disabled}
+                                aria-describedby={item.hint ? hintId(index) : undefined}
+                                onSelect={() => onSelect?.(item.id)}
+                            >
+                                <a
+                                    href={hrefOf(item)}
+                                    data-slot="user-menu-link"
+                                    data-testid={`user-menu-${item.id}`}
+                                    target={item.target}
+                                    rel={relOf(item.target)}
+                                    onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+                                        if (to === undefined || !onNavigate) return;
+                                        if (event.defaultPrevented || !followsInPlace(event))
+                                            return;
+                                        onNavigate(to, event);
+                                    }}
+                                >
+                                    <span>{item.label}</span>
+                                    {item.hint ? (
+                                        <span
+                                            id={hintId(index)}
+                                            data-slot="user-menu-hint"
+                                            className={hintClass(item.disabled)}
+                                        >
+                                            {item.hint}
+                                        </span>
+                                    ) : null}
+                                </a>
+                            </MenuItem>
+                        );
+                    }
+                    return (
+                        <MenuItem
+                            key={item.id}
+                            data-testid={`user-menu-${item.id}`}
+                            disabled={item.disabled}
+                            aria-describedby={item.hint ? hintId(index) : undefined}
+                            onSelect={() => onSelect?.(item.id)}
+                        >
+                            <span>{item.label}</span>
+                            {item.hint ? (
+                                <span
+                                    id={hintId(index)}
+                                    data-slot="user-menu-hint"
+                                    className={hintClass(item.disabled)}
+                                >
+                                    {item.hint}
+                                </span>
+                            ) : null}
+                        </MenuItem>
+                    );
+                })}
                 {leave && (
                     <>
                         <MenuSeparator />

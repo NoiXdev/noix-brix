@@ -184,6 +184,7 @@ export { IdleTimer, SessionDialogs } from './components/session';
 export { AutoFillDialog, type AutoFillDialogHandle } from './components/autofill';
 export { UpdateNotice } from './components/update-notice';
 export { UserMenu } from './components/user-menu';
+export type { UserMenuItem } from './components/user-menu';
 // The comment family, less its composer, which ships from its own subpath because its module
 // graph reaches a family carrying optional peers (ADR 0014).
 //

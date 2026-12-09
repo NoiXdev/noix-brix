@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { menuItemHintClass } from '../menu';
 import UserMenu from './UserMenu.vue';
+import type { UserMenuItem } from './userMenuItem';
 
 const items = [
     { id: 'profile', label: 'Profile', hint: 'G P' },
@@ -546,6 +547,132 @@ describe('UserMenu', () => {
 
             expect(document.body.querySelector('[role="menu"]')).toBeNull();
             expect(document.activeElement).toBe(elsewhere);
+        });
+    });
+
+    describe('side and align, link rows and radio rows', () => {
+        // Fails if: a list of rows with no `kind` stops being today's action rows.
+        it('keeps today’s rows without a kind', async () => {
+            const wrapper = mountMenu();
+            await open(wrapper);
+            expect(document.querySelectorAll('a[role="menuitem"]')).toHaveLength(0);
+            expect(document.querySelectorAll('[role="menuitemradio"]')).toHaveLength(0);
+            expect(panel()!.getAttribute('data-side')).toBe('bottom');
+            expect(panel()!.getAttribute('data-align')).toBe('end');
+        });
+
+        it('opens on the side asked for', async () => {
+            const wrapper = mountMenu({ side: 'top', align: 'start' });
+            await open(wrapper);
+            expect(panel()!.getAttribute('data-side')).toBe('top');
+            expect(panel()!.getAttribute('data-align')).toBe('start');
+        });
+
+        const linkItems: UserMenuItem[] = [
+            { kind: 'link', id: 'account', label: 'Account', to: '/account' },
+            {
+                kind: 'link',
+                id: 'hub',
+                label: 'Workshop hub',
+                href: 'https://accounts.example.test/security',
+                target: '_blank',
+            },
+            { kind: 'link', id: 'archive', label: 'Archive', to: '/archive', disabled: true },
+        ];
+
+        it('draws a link row over an anchor', async () => {
+            const wrapper = mountMenu({ items: linkItems });
+            await open(wrapper);
+            const hub = row('hub');
+            expect(hub.tagName).toBe('A');
+            expect(hub.getAttribute('role')).toBe('menuitem');
+            expect(hub.getAttribute('href')).toBe('https://accounts.example.test/security');
+            expect(hub.getAttribute('target')).toBe('_blank');
+            expect(hub.getAttribute('rel')).toBe('noopener noreferrer');
+            expect(hub.getAttribute('data-slot')).toBe('user-menu-link');
+            expect(row('account').getAttribute('href')).toBe('/account');
+            expect(row('account').getAttribute('rel')).toBeNull();
+        });
+
+        it('routes a to row through the door', async () => {
+            const RouterLink = defineComponent({
+                name: 'RouterLink',
+                props: { to: { type: String, required: true } },
+                setup(props, { slots, attrs }) {
+                    return () =>
+                        h('a', { ...attrs, href: `#router${props.to}` }, slots.default?.());
+                },
+            });
+            const wrapper = mount(UserMenu, {
+                props: { name: 'Noelia Hermann', items: linkItems },
+                global: { components: { RouterLink } },
+                attachTo: document.body,
+            });
+            mounted.push(wrapper);
+            await open(wrapper);
+            expect(row('account').getAttribute('href')).toBe('#router/account');
+            // `href` is never the router's: it names another origin.
+            expect(row('hub').getAttribute('href')).toBe('https://accounts.example.test/security');
+        });
+
+        it('emits select for a link row', async () => {
+            const wrapper = mountMenu({ items: linkItems });
+            await open(wrapper);
+            const stop = (event: Event) => event.preventDefault();
+            document.addEventListener('click', stop);
+            row('account').click();
+            document.removeEventListener('click', stop);
+            await settle();
+            expect(wrapper.emitted('select')).toEqual([['account']]);
+        });
+
+        it('keeps a disabled link from following', async () => {
+            const wrapper = mountMenu({ items: linkItems });
+            await open(wrapper);
+            const archive = row('archive');
+            expect(archive.getAttribute('href')).toBeNull();
+            expect(archive.getAttribute('data-disabled')).not.toBeNull();
+            archive.click();
+            await settle();
+            expect(wrapper.emitted('select')).toBeUndefined();
+        });
+
+        const radioItems: UserMenuItem[] = [
+            { id: 'profile', label: 'Profile' },
+            {
+                kind: 'radio',
+                id: 'mode',
+                label: 'Colour mode',
+                value: 'light',
+                options: [
+                    { value: 'light', label: 'Light' },
+                    { value: 'dark', label: 'Dark' },
+                    { value: 'system', label: 'System' },
+                ],
+            },
+        ];
+
+        it('draws a radio group', async () => {
+            const wrapper = mountMenu({ items: radioItems });
+            await open(wrapper);
+            const radios = [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
+            expect(radios.map((r) => r.textContent?.trim())).toEqual(['Light', 'Dark', 'System']);
+            expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual([
+                'true',
+                'false',
+                'false',
+            ]);
+            const group = document.querySelector('[data-slot="user-menu-radio"]')!;
+            expect(group.textContent).toContain('Colour mode');
+        });
+
+        it('emits choose', async () => {
+            const wrapper = mountMenu({ items: radioItems });
+            await open(wrapper);
+            [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')][1]!.click();
+            await settle();
+            expect(wrapper.emitted('choose')).toEqual([['mode', 'dark']]);
+            expect(wrapper.emitted('select')).toBeUndefined();
         });
     });
 });

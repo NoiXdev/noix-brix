@@ -1,0 +1,33 @@
+/**
+ * One row of a `UserMenu`. A row with no `kind` (or `kind: 'action'`) is the action row every
+ * existing `items` array means: choosing it emits `select` with its `id`.
+ *
+ * A `link` row is the same row drawn over an anchor, so it can be opened in a new tab or copied:
+ * give exactly one of `to`, an in-application path that goes through the application's router
+ * (the registered `RouterLink`, else a plain anchor), and `href`, which is always a plain anchor,
+ * for another origin. A `target` other than `_self` adds `rel="noopener noreferrer"`. Choosing it
+ * follows it and still emits `select`. A disabled link row draws no destination at all.
+ *
+ * A `radio` row is a labelled set of options, the shape `Dropdown`'s `radio` kind ships; a choice
+ * emits `choose` with the row's `id` and the option's value. The list is controlled: pass the new
+ * `value` back in.
+ */
+export type UserMenuItem =
+    | { kind?: 'action'; id: string; label: string; hint?: string; disabled?: boolean }
+    | {
+          kind: 'link';
+          id: string;
+          label: string;
+          to?: string;
+          href?: string;
+          target?: string;
+          hint?: string;
+          disabled?: boolean;
+      }
+    | {
+          kind: 'radio';
+          id: string;
+          label: string;
+          value: string;
+          options: { value: string; label: string; disabled?: boolean }[];
+      };
