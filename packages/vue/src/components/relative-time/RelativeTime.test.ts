@@ -1,8 +1,18 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
+import { formatRelativeTime, subscribeRelativeTimeClock } from '@noix-dev/brix-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RelativeTime from './RelativeTime.vue';
 import { resetSkipWindow } from '../tooltip/skipWindow';
+
+vi.mock('@noix-dev/brix-core', async (importOriginal) => {
+    const original = await importOriginal<typeof import('@noix-dev/brix-core')>();
+    return {
+        ...original,
+        subscribeRelativeTimeClock: vi.fn(original.subscribeRelativeTimeClock),
+        formatRelativeTime: vi.fn(original.formatRelativeTime),
+    };
+});
 
 // Time is faked: the family's whole job is what it prints as the clock moves.
 
@@ -19,6 +29,8 @@ class Observer {
 }
 
 beforeEach(() => {
+    vi.mocked(subscribeRelativeTimeClock).mockClear();
+    vi.mocked(formatRelativeTime).mockClear();
     vi.useFakeTimers();
     vi.setSystemTime(T);
     vi.stubGlobal('ResizeObserver', Observer);
@@ -198,5 +210,25 @@ describe('RelativeTime', () => {
         await settle(60_000);
         expect(time().textContent).toBe('2 min. ago');
         expect(vi.getTimerCount()).toBe(1);
+    });
+
+    it('subscribes once and renders a bounded number of times while the clock moves between reads', async () => {
+        let t = T;
+        const now = vi.spyOn(Date, 'now').mockImplementation(() => (t += 3));
+        try {
+            mountTime({ datetime: T - 5 * MIN });
+            await settle(125_000);
+            expect(vi.mocked(subscribeRelativeTimeClock)).toHaveBeenCalledTimes(1);
+            expect(vi.mocked(formatRelativeTime).mock.calls.length).toBeLessThan(12);
+        } finally {
+            now.mockRestore();
+        }
+    });
+
+    it('does not restart a subscription on a tick', async () => {
+        mountTime({ datetime: T - 5 * MIN });
+        mountTime({ datetime: T - 3 * HOUR });
+        await settle(190_000);
+        expect(vi.mocked(subscribeRelativeTimeClock)).toHaveBeenCalledTimes(2);
     });
 });

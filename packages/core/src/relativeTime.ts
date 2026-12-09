@@ -54,8 +54,34 @@ function lenient<T>(make: (withOptions: boolean) => T): T {
     }
 }
 
+const cache = new Map<string, Intl.DateTimeFormat | Intl.RelativeTimeFormat>();
+
+/** The formatter for `key`, made once: building one costs far more than reading it. */
+function cached<T extends Intl.DateTimeFormat | Intl.RelativeTimeFormat>(
+    key: string,
+    make: () => T,
+): T {
+    let found = cache.get(key) as T | undefined;
+    if (!found) {
+        if (cache.size >= 200) cache.clear();
+        found = make();
+        cache.set(key, found);
+    }
+    return found;
+}
+
 /** A date formatter for `locale`, `zone` and `format`, dropping what the runtime does not know. */
 function dateFormatter(
+    locale: string | undefined,
+    zone: string | undefined,
+    format: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+    return cached(JSON.stringify(['date', locale, zone, format]), () =>
+        makeDateFormatter(locale, zone, format),
+    );
+}
+
+function makeDateFormatter(
     locale: string | undefined,
     zone: string | undefined,
     format: Intl.DateTimeFormatOptions,
@@ -81,12 +107,14 @@ function dateFormatter(
 
 /** The relative wording of a signed distance, in the unit its size calls for. */
 function relativeWords(locale: string | undefined, distance: number): string {
-    const format = lenient(
-        (withLocale) =>
-            new Intl.RelativeTimeFormat(withLocale ? locale : undefined, {
-                numeric: 'auto',
-                style: 'short',
-            }),
+    const format = cached(JSON.stringify(['relative', locale]), () =>
+        lenient(
+            (withLocale) =>
+                new Intl.RelativeTimeFormat(withLocale ? locale : undefined, {
+                    numeric: 'auto',
+                    style: 'short',
+                }),
+        ),
     );
     const size = Math.abs(distance);
     if (size < MINUTE) return format.format(0, 'second');
@@ -150,6 +178,17 @@ function unitOf(size: number): number {
 }
 
 /**
+ * The steady refresh rate of a relative text for a moment `distanceMs` away from now (either
+ * direction): every 10 s under a minute, every minute under an hour, every hour beyond. It takes
+ * three values only, so a subscription can be keyed on it; {@link relativeTimeRefreshMs} is the
+ * wait that follows the clock inside it.
+ */
+export function relativeTimeCadenceMs(distanceMs: number): number {
+    const size = Math.abs(distanceMs);
+    return size < MINUTE ? 10_000 : size < HOUR ? MINUTE : HOUR;
+}
+
+/**
  * How long a relative text needs before it is drawn again, for a moment `distanceMs` away from
  * now: positive for a future moment, negative for a past one. The base is every 10 s under a
  * minute, every minute under an hour and every hour beyond, and it is cut short to the time left
@@ -158,7 +197,7 @@ function unitOf(size: number): number {
  */
 export function relativeTimeRefreshMs(distanceMs: number): number {
     const size = Math.abs(distanceMs);
-    const base = size < MINUTE ? 10_000 : size < HOUR ? MINUTE : HOUR;
+    const base = relativeTimeCadenceMs(distanceMs);
     const unit = unitOf(size);
     const whole = Math.floor(size / unit);
     // A past time grows into the next whole unit; a future one shrinks below the current one, and
@@ -177,12 +216,19 @@ export function relativeTimeRefreshMs(distanceMs: number): number {
  * chain, whose period is the smallest `everyMs` among the subscribers. It is re-armed when a
  * subscriber joins or leaves, runs nothing while no one is subscribed, and a tab that becomes
  * visible again reads at once, so a hidden tab never shows stale text. Returns the function that
- * unsubscribes; calling it twice is harmless. `everyMs` is clamped to what a timer takes: at least
+ * unsubscribes; calling it twice is harmless.
+ *
+ * `waitMs`, when given, says how long until the subscriber's text next changes; the timer is armed
+ * for the earliest of every subscriber's `everyMs` and `waitMs()` (never under a second) and the
+ * question is asked again after each tick. A subscriber therefore keys its subscription on the
+ * steady `everyMs` ({@link relativeTimeCadenceMs}) and lets `waitMs` follow the clock, which does
+ * not restart anything: pass `() => relativeTimeRefreshMs(moment - Date.now())`. `everyMs` is clamped to what a timer takes: at least
  * 1, at most 2 147 483 647, and 1 000 for a `NaN`.
  */
 export function subscribeRelativeTimeClock(
     everyMs: number,
     listener: (now: number) => void,
+    waitMs?: () => number,
 ): () => void {
-    return joinRelativeTimeClock(everyMs, listener);
+    return joinRelativeTimeClock(everyMs, listener, waitMs);
 }

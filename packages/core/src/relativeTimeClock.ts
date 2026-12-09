@@ -6,11 +6,13 @@
 interface Subscriber {
     everyMs: number;
     listener: (now: number) => void;
+    waitMs?: () => number;
 }
 
 const subscribers = new Set<Subscriber>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 let armedMs = 0;
+const MIN_WAIT_MS = 1_000;
 let watching = false;
 
 function notify(): void {
@@ -39,7 +41,14 @@ function arm(): void {
         document.addEventListener('visibilitychange', onVisible);
         watching = true;
     }
-    const every = Math.min(...[...subscribers].map((subscriber) => subscriber.everyMs));
+    const every = Math.min(
+        ...[...subscribers].map((subscriber) =>
+            Math.min(
+                subscriber.everyMs,
+                subscriber.waitMs ? Math.max(MIN_WAIT_MS, subscriber.waitMs()) : Infinity,
+            ),
+        ),
+    );
     if (timer !== undefined && every === armedMs) return;
     clearTimeout(timer);
     armedMs = every;
@@ -50,13 +59,14 @@ function arm(): void {
     }, every);
 }
 
-/** Subscribes `listener` at `everyMs`; returns the function that leaves. */
+/** Subscribes `listener` at `everyMs`, cut by `waitMs` when given; returns the function that leaves. */
 export function joinRelativeTimeClock(
     everyMs: number,
     listener: (now: number) => void,
+    waitMs?: () => number,
 ): () => void {
     const every = Number.isNaN(everyMs) ? 1_000 : Math.min(Math.max(1, everyMs), 2 ** 31 - 1);
-    const subscriber: Subscriber = { everyMs: every, listener };
+    const subscriber: Subscriber = { everyMs: every, listener, waitMs };
     subscribers.add(subscriber);
     arm();
     return () => {

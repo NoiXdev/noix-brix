@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     formatRelativeTime,
+    relativeTimeCadenceMs,
     relativeTimeRefreshMs,
     subscribeRelativeTimeClock,
 } from './relativeTime';
@@ -215,5 +216,63 @@ describe('subscribeRelativeTimeClock', () => {
         vi.advanceTimersByTime(1);
         expect(listener).toHaveBeenCalledTimes(1);
         stopNeg();
+    });
+
+    it('arms for the earliest moment a subscriber says its text changes, never under a second', () => {
+        vi.useFakeTimers();
+        const listener = vi.fn();
+        const stop = subscribeRelativeTimeClock(60_000, listener, () => 5_000);
+        vi.advanceTimersByTime(4_999);
+        expect(listener).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(listener).toHaveBeenCalledTimes(1);
+        stop();
+        const quick = vi.fn();
+        const stopQuick = subscribeRelativeTimeClock(60_000, quick, () => 20);
+        vi.advanceTimersByTime(999);
+        expect(quick).not.toHaveBeenCalled();
+        vi.advanceTimersByTime(1);
+        expect(quick).toHaveBeenCalledTimes(1);
+        stopQuick();
+    });
+
+    it('asks again after each tick, so the wait follows the clock without a new subscription', () => {
+        vi.useFakeTimers();
+        const waits = [3_000, 7_000];
+        const wait = vi.fn(() => waits.shift() ?? 60_000);
+        const listener = vi.fn();
+        const stop = subscribeRelativeTimeClock(60_000, listener, wait);
+        vi.advanceTimersByTime(3_000);
+        expect(listener).toHaveBeenCalledTimes(1);
+        vi.advanceTimersByTime(6_999);
+        expect(listener).toHaveBeenCalledTimes(1);
+        vi.advanceTimersByTime(1);
+        expect(listener).toHaveBeenCalledTimes(2);
+        stop();
+    });
+
+    it('does not restart the timer for a subscriber that has not changed', () => {
+        vi.useFakeTimers();
+        const spy = vi.spyOn(globalThis, 'setTimeout');
+        const stop = subscribeRelativeTimeClock(
+            10_000,
+            () => {},
+            () => 10_000,
+        );
+        vi.advanceTimersByTime(10_000);
+        // One arm to start and one after the tick, and nothing else.
+        expect(spy).toHaveBeenCalledTimes(2);
+        stop();
+        spy.mockRestore();
+    });
+});
+
+describe('relativeTimeCadenceMs', () => {
+    it('takes only three values, whatever the distance', () => {
+        expect(relativeTimeCadenceMs(-5_000)).toBe(10_000);
+        expect(relativeTimeCadenceMs(61_000)).toBe(60_000);
+        expect(relativeTimeCadenceMs(-310_001)).toBe(60_000);
+        expect(relativeTimeCadenceMs(-310_000)).toBe(60_000);
+        expect(relativeTimeCadenceMs(-10_801_234)).toBe(3_600_000);
     });
 });

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import {
     formatRelativeTime,
+    relativeTimeCadenceMs,
     relativeTimeRefreshMs,
     subscribeRelativeTimeClock,
 } from '@noix-dev/brix-core';
@@ -94,23 +95,32 @@ export function RelativeTime({
         absoluteFormat,
         exactFormat,
     });
-    const cadence =
-        given || result === null ? null : relativeTimeRefreshMs(Date.parse(result.iso) - nowMs);
+    const at = result === null ? null : Date.parse(result.iso);
+    // Keyed on the steady rate (three values), never on the wait: a wait that follows the clock
+    // would replace the subscription at every read.
+    const cadence = given || at === null ? null : relativeTimeCadenceMs(at - nowMs);
 
-    // One subscription per cadence: replaced when the distance crosses a minute or an hour, and
-    // left when the instance unmounts or is given a `now`.
+    // A given `now` has just gone: the state is as old as the mount or the last tick.
+    const wasGiven = useRef(given);
     useEffect(() => {
-        if (cadence === null) return;
-        // Read at once, as the Vue twin does on every subscription: the state is as old as the
-        // last tick, or as the mount, when `now` was given.
+        const was = wasGiven.current;
+        wasGiven.current = given;
+        if (!was || given) return;
         let live = true;
         queueMicrotask(() => live && setTicked(Date.now()));
-        const stop = subscribeRelativeTimeClock(cadence, setTicked);
         return () => {
             live = false;
-            stop();
         };
-    }, [cadence]);
+    }, [given]);
+
+    // One subscription per cadence and moment: replaced when the distance crosses a minute or an
+    // hour, and left when the instance unmounts or is given a `now`. The clock asks for the wait.
+    useEffect(() => {
+        if (cadence === null || at === null) return;
+        return subscribeRelativeTimeClock(cadence, setTicked, () =>
+            relativeTimeRefreshMs(at - Date.now()),
+        );
+    }, [cadence, at]);
 
     const tabbable = focusable && result !== null;
     return (

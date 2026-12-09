@@ -1,10 +1,20 @@
 import { StrictMode } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
+import { formatRelativeTime, subscribeRelativeTimeClock } from '@noix-dev/brix-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
 import { resetSkipWindow } from '../tooltip/skipWindow';
 import { RelativeTime } from './RelativeTime';
 import type { RelativeTimeProps } from './RelativeTime';
+
+vi.mock('@noix-dev/brix-core', async (importOriginal) => {
+    const original = await importOriginal<typeof import('@noix-dev/brix-core')>();
+    return {
+        ...original,
+        subscribeRelativeTimeClock: vi.fn(original.subscribeRelativeTimeClock),
+        formatRelativeTime: vi.fn(original.formatRelativeTime),
+    };
+});
 
 installDomShims();
 
@@ -21,6 +31,8 @@ class Observer {
 }
 
 beforeEach(() => {
+    vi.mocked(subscribeRelativeTimeClock).mockClear();
+    vi.mocked(formatRelativeTime).mockClear();
     vi.useFakeTimers();
     vi.setSystemTime(T);
     vi.stubGlobal('ResizeObserver', Observer);
@@ -201,5 +213,29 @@ describe('RelativeTime', () => {
         await settle(60_000);
         expect(time().textContent).toBe('2 min. ago');
         expect(vi.getTimerCount()).toBe(1);
+    });
+
+    it('subscribes once (twice under StrictMode) and renders a bounded number of times while the clock moves between reads', async () => {
+        let t = T;
+        const now = vi.spyOn(Date, 'now').mockImplementation(() => (t += 3));
+        try {
+            render(
+                <StrictMode>
+                    <RelativeTime datetime={T - 5 * MIN} locale="en" timeZone="UTC" />
+                </StrictMode>,
+            );
+            await settle(125_000);
+            expect(vi.mocked(subscribeRelativeTimeClock)).toHaveBeenCalledTimes(2);
+            expect(vi.mocked(formatRelativeTime).mock.calls.length).toBeLessThan(40);
+        } finally {
+            now.mockRestore();
+        }
+    });
+
+    it('does not restart a subscription on a tick', async () => {
+        show({ datetime: T - 5 * MIN });
+        render(<RelativeTime datetime={T - 3 * HOUR} locale="en" timeZone="UTC" />);
+        await settle(190_000);
+        expect(vi.mocked(subscribeRelativeTimeClock)).toHaveBeenCalledTimes(2);
     });
 });

@@ -1599,6 +1599,13 @@
             "description": "Words a moment against `options.now` for a reader: \"5 min. ago\", \"yesterday\", \"in 2 hr.\", or, past `absoluteAfter`, a date. The wording is the runtime's (`Intl.RelativeTimeFormat`, short style, `numeric: 'auto'`), in units of elapsed time truncated toward zero: under a minute is \"now\", under an hour minutes, under a day hours, under 30 days days (so one full day reads \"yesterday\"), under 365 days months of 30 days, then years of 365."
           },
           {
+            "name": "relativeTimeCadenceMs",
+            "kind": "function",
+            "signature": "(distanceMs: number) => number",
+            "value": null,
+            "description": "The steady refresh rate of a relative text for a moment `distanceMs` away from now (either direction): every 10 s under a minute, every minute under an hour, every hour beyond. It takes three values only, so a subscription can be keyed on it; {@link relativeTimeRefreshMs} is the wait that follows the clock inside it."
+          },
+          {
             "name": "relativeTimeRefreshMs",
             "kind": "function",
             "signature": "(distanceMs: number) => number",
@@ -1608,9 +1615,9 @@
           {
             "name": "subscribeRelativeTimeClock",
             "kind": "function",
-            "signature": "(everyMs: number, listener: (now: number) => void) => () => void",
+            "signature": "(everyMs: number, listener: (now: number) => void, waitMs?: () => number) => () => void",
             "value": null,
-            "description": "Calls `listener` with `Date.now()` on a clock the whole document shares: one `setTimeout` chain, whose period is the smallest `everyMs` among the subscribers. It is re-armed when a subscriber joins or leaves, runs nothing while no one is subscribed, and a tab that becomes visible again reads at once, so a hidden tab never shows stale text. Returns the function that unsubscribes; calling it twice is harmless. `everyMs` is clamped to what a timer takes: at least 1, at most 2 147 483 647, and 1 000 for a `NaN`."
+            "description": "Calls `listener` with `Date.now()` on a clock the whole document shares: one `setTimeout` chain, whose period is the smallest `everyMs` among the subscribers. It is re-armed when a subscriber joins or leaves, runs nothing while no one is subscribed, and a tab that becomes visible again reads at once, so a hidden tab never shows stale text. Returns the function that unsubscribes; calling it twice is harmless."
           }
         ],
         "types": ["RelativeTimeOptions", "RelativeTimeText"]

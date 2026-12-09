@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import {
     formatRelativeTime,
+    relativeTimeCadenceMs,
     relativeTimeRefreshMs,
     subscribeRelativeTimeClock,
 } from '@noix-dev/brix-core';
@@ -86,20 +87,31 @@ const result = computed(() =>
         exactFormat: props.exactFormat,
     }),
 );
+const at = computed(() => (result.value === null ? null : Date.parse(result.value.iso)));
+// Keyed on the steady rate (three values), never on the wait: a wait that follows the clock would
+// replace the subscription at every read.
 const cadence = computed(() =>
-    given.value || result.value === null
-        ? null
-        : relativeTimeRefreshMs(Date.parse(result.value.iso) - nowMs.value),
+    given.value || at.value === null ? null : relativeTimeCadenceMs(at.value - nowMs.value),
 );
 
-// One subscription per cadence: it is replaced when the distance crosses a minute or an hour, and
-// left when the instance unmounts or is given a `now`.
+// A given `now` has just gone: the state is as old as the mount or the last tick.
+watch(given, (now, was) => {
+    if (was && !now) ticked.value = Date.now();
+});
+
+// One subscription per cadence and moment: replaced when the distance crosses a minute or an hour,
+// and left when the instance unmounts or is given a `now`. The clock asks for the wait itself.
 watch(
-    cadence,
-    (every, _before, onCleanup) => {
-        if (every === null) return;
-        ticked.value = Date.now();
-        onCleanup(subscribeRelativeTimeClock(every, (next) => (ticked.value = next)));
+    [cadence, at],
+    ([every, moment], _before, onCleanup) => {
+        if (every === null || moment === null) return;
+        onCleanup(
+            subscribeRelativeTimeClock(
+                every,
+                (next) => (ticked.value = next),
+                () => relativeTimeRefreshMs(moment - Date.now()),
+            ),
+        );
     },
     { immediate: true },
 );
