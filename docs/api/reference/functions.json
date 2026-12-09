@@ -1496,7 +1496,7 @@
             "kind": "function",
             "signature": "(locale: string) => DateFormatPattern",
             "value": null,
-            "description": "The typed format a language writes a numeric date in, read from `Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })`: its order and the separator after its first part, space trimmed. A separator that is none of `.`, `/` and `-` becomes `-` for a year-first order and `/` otherwise. The answer follows the runtime's own locale data, so two runtimes can differ for the same tag."
+            "description": "The typed format a language writes a numeric date in, read from `Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })`: its order and the separator after its first part, space trimmed. A separator that is none of `.`, `/` and `-` becomes `-` for a year-first order and `/` otherwise. The answer follows the runtime's own locale data, so two runtimes can differ for the same tag. A tag the runtime has no data for (`Intl.DateTimeFormat.supportedLocalesOf` gives nothing) is the default, `'DD.MM.YYYY'`, and never the machine's own order, which is what `Intl` would fall back to."
           },
           {
             "name": "dateInvalidFor",
@@ -1552,7 +1552,7 @@
             "kind": "function",
             "signature": "(text: string, format?: DateFormatPattern) => string",
             "value": null,
-            "description": "Puts in the separators while a date is typed, in the order of `format` (day first with dots by default), wherever they can only go: a day digit 4-9 and a month digit 2-9 stand alone ('9999' → '9.9.99'), 0-3 and 0-1 wait for the next digit, and a pair that is no day or month splits ('35' → '3.5.'). A year that comes first closes after four digits. A typed separator ends the part it follows; one with no digits before it (right after an automatic one, say) is absorbed. The last part takes the digits as they come. Anything but digits and the format's separator (another separator, a `T`, a space, a time) is left as typed, so pasted ISO text reaches the parser intact."
+            "description": "Puts in the separators while a date is typed, in the order of `format` (day first with dots by default), wherever they can only go: a day digit 4-9 and a month digit 2-9 stand alone ('9999' → '9.9.99'), 0-3 and 0-1 wait for the next digit, and a pair that is no day or month splits ('35' → '3.5.'). A year that comes first closes after four digits, unless its first digit is a zero: `050326` is no year-first date, so it is left for the parser to refuse rather than closed into the year 503. A typed separator ends the part it follows; one with no digits before it (right after an automatic one, say) is absorbed. The last part takes the digits as they come. Anything but digits and the format's separator (another separator, a `T`, a space, a time) is left as typed, and so is text that starts with four digits and a hyphen in a format that does not start with the year (`DD-MM-YYYY`): the mask never grows a first part past two digits, so that text was pasted, and pasted ISO text reaches the parser intact in every format."
           },
           {
             "name": "parseDateInput",

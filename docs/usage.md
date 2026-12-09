@@ -40,18 +40,21 @@ it, and unless you ask for it nothing in your dependency tree does either, so an
 application that never imports those two paths installs and builds without it.
 `FileUpload`, the plain file dropzone, needs no library and is in the root barrel.
 
-Three defaults of the date fields are not configurable, and none of them follows your
-catalogue:
+The date fields take their language, their typed format and their week start as props, and
+the defaults stay what they were:
 
-- **Month and weekday names** follow `<html lang>`. When it is empty the calendar falls
-  back to German (`de`), so set the attribute if your application is not German.
+- **Month and weekday names** follow `locale`, else `<html lang>`. When that is empty, or a
+  tag the browser refuses (`en_US`), the calendar falls back to German (`de`), so pass
+  `locale` or set the attribute if your application is not German.
 - **The typed format is day first**, `DD.MM.YYYY` (and `DD.MM.YYYY HH:MM` for the date
-  and time field), whatever the language. The time list beside the calendar is 24-hour,
-  in quarter hours.
-- **The range field parses fixed words.** It shows its text from the `dateRangeFrom` and
-  `dateRangeTo` labels, but reads typing back only with `from` / `ab` and `until` / `bis`.
-  If your catalogue words those two labels differently, the field shows text it then
-  rejects; keep them to those words.
+  and time field), unless `format` names another order and separator (`MM/DD/YYYY`,
+  `YYYY-MM-DD`, …) or `'locale'`, the one the language writes. A language the browser has
+  no data for gives `DD.MM.YYYY`, never the machine's own order. Typed ISO (`2026-03-05`) is
+  read in every format. The time list beside the calendar is 24-hour, in quarter hours.
+- **The week starts on Monday** unless `week-start` names another day or `'locale'`.
+- **The range field reads its own words back.** It shows its text from the `dateRangeFrom`
+  and `dateRangeTo` labels and reads typing in those words, as well as `from` / `ab` and
+  `until` / `bis`, so a catalogue that words them differently gets its own text read back.
 
 ## Use the components from React
 
@@ -164,12 +167,12 @@ import { DateTimePicker } from '@noix-dev/brix-react/date-time-picker';
 `react-aria` (`^3.54.0`), `react-stately` (`^3.52.0`) and `@internationalized/date` (`^3.12.4`)
 are optional peer dependencies of `@noix-dev/brix-react`. If you render a date field, install them
 yourself. Nothing in the root barrel imports the paths or the libraries, so an application that
-never imports them installs and builds without them. The defaults the Vue date fields keep are kept
-here too: month and weekday names follow `<html lang>`, German when it is empty, the typed format
-is `DD.MM.YYYY` (`DD.MM.YYYY HH:MM` with a time) whatever the language, the time list is 24-hour,
-and the range field reads typing back only with `from` / `ab` and `until` / `bis`, whatever its
-labels say. One is React's alone: an `<html lang>` the browser refuses, such as `en_US`, also gives
-German names, where the Vue calendar does not open.
+never imports them installs and builds without them. The date fields take the same props as the Vue
+ones (`locale`, `format`, `weekStart`, and on the date and time field its zone, model and bounds)
+and keep the same defaults: month and weekday names follow `locale`, else `<html lang>`, German
+when that is empty or refused (`en_US`), the typed format is `DD.MM.YYYY` (`DD.MM.YYYY HH:MM`
+with a time), the week starts on Monday, the time list is 24-hour, and the range field reads its
+own labels' words back.
 
 ## Use the stylesheet
 

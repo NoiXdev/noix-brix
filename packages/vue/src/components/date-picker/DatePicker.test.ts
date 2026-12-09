@@ -586,12 +586,39 @@ describe('DatePicker locale and format', () => {
 
     // O3: with typed ISO switched off (the opt-in answer) this case flips.
     it('reads a pasted ISO date in every format', async () => {
-        for (const format of ['DD.MM.YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD']) {
+        for (const format of [
+            'DD.MM.YYYY',
+            'DD-MM-YYYY',
+            'MM/DD/YYYY',
+            'MM-DD-YYYY',
+            'YYYY-MM-DD',
+        ]) {
             const wrapper = mountPicker({ format });
             await type(wrapper, '2026-03-05');
             expect(emitted(wrapper), format).toEqual(['2026-03-05']);
             expect(errorText(wrapper).exists()).toBe(false);
         }
+    });
+
+    it('reads a pasted ISO date with format="locale" under a hyphen locale', async () => {
+        const wrapper = mountPicker({ format: 'locale', locale: 'nl-NL' });
+        expect(input(wrapper).attributes('placeholder')).toBe('DD-MM-YYYY');
+
+        await type(wrapper, '2026-03-05');
+        expect(emitted(wrapper)).toEqual(['2026-03-05']);
+        expect(input(wrapper).element.value).toBe('05-03-2026');
+    });
+
+    it('refuses six digits under a year-first format instead of reading a year below 1000', async () => {
+        const wrapper = mountPicker({ format: 'YYYY-MM-DD' });
+        await type(wrapper, '050326');
+        expect(emitted(wrapper)).toEqual([]);
+        expect(errorText(wrapper).exists()).toBe(true);
+    });
+
+    it('takes the default format for a locale the runtime has no data for', () => {
+        const wrapper = mountPicker({ format: 'locale', locale: 'xx', modelValue: '2026-03-05' });
+        expect(input(wrapper).element.value).toBe('05.03.2026');
     });
 
     it('starts the week on Sunday for en-US with weekStart locale', async () => {

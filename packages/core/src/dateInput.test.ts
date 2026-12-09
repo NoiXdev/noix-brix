@@ -363,7 +363,13 @@ describe('typed formats', () => {
     const DE = mergeUiLabels(de);
 
     it('reads ISO in every format', () => {
-        for (const f of ['DD.MM.YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD'] as const) {
+        for (const f of [
+            'DD.MM.YYYY',
+            'DD-MM-YYYY',
+            'MM/DD/YYYY',
+            'MM-DD-YYYY',
+            'YYYY-MM-DD',
+        ] as const) {
             expect(parseDateInput('2026-03-05', TODAY, f)).toEqual({
                 kind: 'date',
                 iso: '2026-03-05',
@@ -425,6 +431,40 @@ describe('typed formats', () => {
         expect(maskDateTyping('2026-03-05', 'MM/DD/YYYY')).toBe('2026-03-05');
     });
 
+    it('leaves pasted ISO alone in the hyphen formats that are not year first', () => {
+        for (const f of ['DD-MM-YYYY', 'MM-DD-YYYY'] as const) {
+            for (const typed of ['2026-03-05', '2026-3-5', '2026-12-31']) {
+                const masked = maskDateTyping(typed, f);
+                expect(masked, `${f} ${typed}`).toBe(typed);
+                expect(parseDateInput(masked, TODAY, f).kind, `${f} ${typed}`).toBe('date');
+            }
+            // Typing in the format's own order is still masked.
+            expect(maskDateTyping('0503', f)).toBe('05-03-');
+        }
+        // `format="locale"` on a hyphen locale is such a field.
+        const nl = resolveDateFormat('locale', 'nl-NL');
+        expect(nl).toBe('DD-MM-YYYY');
+        expect(parseDateInput(maskDateTyping('2026-03-05', nl), TODAY, nl)).toEqual({
+            kind: 'date',
+            iso: '2026-03-05',
+        });
+    });
+
+    it('does not close a year-first year that starts with a zero, so six digits are refused', () => {
+        for (const f of ['YYYY-MM-DD', 'YYYY/MM/DD', 'YYYY.MM.DD'] as const) {
+            const masked = maskDateTyping('050326', f);
+            expect(masked, f).toBe('050326');
+            expect(parseDateInput(masked, TODAY, f), f).toEqual({ kind: 'invalid' });
+            // A year that starts with another digit still closes after four.
+            expect(maskDateTyping('202635', f), f).toBe(`2026${f[4]}3${f[4]}5`);
+        }
+        // A year below 1000 written out with its separators is read, as it always was.
+        expect(parseDateInput('0503-02-06', TODAY, 'YYYY-MM-DD')).toEqual({
+            kind: 'date',
+            iso: '0503-02-06',
+        });
+    });
+
     it('masks in the format order', () => {
         expect(maskDateTyping('35', 'MM/DD/YYYY')).toBe('3/5/');
         expect(maskDateTyping('1231', 'MM/DD/YYYY')).toBe('12/31/');
@@ -450,6 +490,14 @@ describe('typed formats', () => {
         expect(dateFormatFor('sv-SE')).toBe('YYYY-MM-DD');
         expect(dateFormatFor('nl-NL')).toBe('DD-MM-YYYY');
         expect(dateFormatFor('ja-JP')).toBe('YYYY/MM/DD');
+    });
+
+    it('gives the default format for a tag the runtime has no data for', () => {
+        for (const tag of ['xx', 'tlh', 'zz-ZZ']) {
+            expect(Intl.DateTimeFormat.supportedLocalesOf(tag), tag).toEqual([]);
+            expect(dateFormatFor(tag), tag).toBe(DEFAULT_DATE_FORMAT);
+            expect(resolveDateFormat('locale', tag), tag).toBe(DEFAULT_DATE_FORMAT);
+        }
     });
 
     it('resolves a format setting', () => {
