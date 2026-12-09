@@ -708,6 +708,18 @@
     "source": "brix",
     "tests": 2
   },
+  "search-field": {
+    "composes": {
+      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2068, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@vueuse/core"],
+    "files": 4,
+    "fixed": 0,
+    "lines": 472,
+    "roles": 12,
+    "source": "brix",
+    "tests": 1
+  },
   "search-select": {
     "composes": {
       "icon": { "deps": [], "files": 69, "fixed": 0, "lines": 2274, "roles": 0, "tests": 1 }

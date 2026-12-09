@@ -106,6 +106,7 @@ describe('familyFacts, over the real tree', () => {
             'result-window',
             'rich-editor',
             'row-actions',
+            'search-field',
             'search-select',
             'segmented-bar',
             'segmented-choice',

@@ -650,6 +650,19 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   `FormField`'s `error`; a duplicate is marked, not refused. `isLocked` and `lockedReason` lock a
   tag, `max` makes the input read only at the limit, and `suggestions` offer tags in
   `SearchSelect`'s option model.
+- `FilterBar`, `ActiveFilters` and `ResultCount`, with the type `ActiveFilter`: the parts of a
+  table's toolbar. `FilterBar` is a `role="search"` row named by `label`, with `search`, the quick
+  filters and menus as `children`, `actions` at the end, and a second row while `active` holds
+  something: the pills, a "Reset filters" button (`onReset`) and `count` in the bar's own polite
+  status, which is there from the start. Below `foldBelow` (`md`) it folds behind a "Filter"
+  button that carries `activeCount`; the count and Reset stay outside the fold.
+  `ActiveFilters` draws each filter as a removable neutral chip (`onRemove(id)`); `ResultCount` is
+  "12 of 137 jobs", which changes only when a number does.
+- `SearchField`: a search input in the field box, with a clear button while there is text. `value`
+  with `defaultValue` and `onValueChange`; `onSearch` gets the query a quarter of a second after
+  the last key (`debounce`), at once on Enter, and `''` at once when the text is cleared, by the
+  button or by Escape, which keeps a dialog around the field open. Escape on an empty or read-only
+  field is left to whatever holds it, and `icon` draws your own glyph in place of the magnifier.
 - `ColourPicker`: a colour field. A round swatch and the hex beside it open a panel of fifty
   swatches, a row for typing a hex of your own and an entry for no colour. `value` is `#RRGGBB` or
   `''` for none, with `defaultValue` and `onValueChange`; a colour the palette does not hold is

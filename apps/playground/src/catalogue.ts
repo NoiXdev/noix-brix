@@ -45,6 +45,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Search select', 'search-select'),
             shipped('Multi select', 'multi-select'),
             shipped('Tag input', 'tag-input'),
+            shipped('Search field', 'search-field'),
             shipped('Morph select', 'morph-select'),
             shipped('Checkbox', 'checkbox'),
             shipped('Switch', 'switch'),
@@ -144,6 +145,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Filter menu', 'filter-check-menu'),
             shipped('Sortable list', 'sortable-list'),
             shipped('Board', 'board'),
+            shipped('Filter bar', 'filter-bar'),
         ],
     },
     {

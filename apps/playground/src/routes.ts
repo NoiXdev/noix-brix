@@ -271,6 +271,12 @@ export const routes = [
         component: () => import('./views/KeycapView.vue'),
     },
     {
+        path: '/search-field',
+        name: 'search-field',
+        meta: { nav: 'Search field' },
+        component: () => import('./views/SearchFieldView.vue'),
+    },
+    {
         path: '/spinner',
         name: 'spinner',
         meta: { nav: 'Spinner' },

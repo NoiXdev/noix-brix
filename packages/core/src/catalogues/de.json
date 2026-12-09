@@ -341,6 +341,7 @@
   "timerChipAnnounceStopped": "Zeit gestoppt",
   "chipRemove": "{label} entfernen",
   "chipLocked": "Gesperrt",
+  "searchFieldClear": "Suche leeren",
   "descriptionEmpty": "Nicht gesetzt",
   "descriptionCopy": "{label} kopieren",
   "changeFrom": "von",

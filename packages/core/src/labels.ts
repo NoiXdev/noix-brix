@@ -215,6 +215,8 @@ export interface UiLabels {
     chipRemove: string;
     /** The start of the reason a locked chip gives to assistive technology. */
     chipLocked: string;
+    /** The name of a search field's clear button. */
+    searchFieldClear: string;
     /** What assistive technology reads for an empty value of a description list. */
     descriptionEmpty: string;
     /** The name of a description list's copy button; `{label}` is the item's label as written. */
@@ -1065,6 +1067,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     timerChipAnnounceStopped: 'Timer stopped',
     chipRemove: 'Remove {label}',
     chipLocked: 'Locked',
+    searchFieldClear: 'Clear search',
     descriptionEmpty: 'Not set',
     descriptionCopy: 'Copy {label}',
     changeFrom: 'from',

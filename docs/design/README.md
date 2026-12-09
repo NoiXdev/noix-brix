@@ -4062,3 +4062,84 @@ Built from the approved stage 3 additions page (`stage-3d-additions.html`, "Comm
 
 Deviations: the size is formatted in decimal units with a point (`1.2 MB`) in every locale; the
 default marker glyph is a dot, the page's glyphs are the caller's through `event-icon`.
+
+## Search field (`stage-3c-page-and-shell.html`, "Filter bar parts")
+
+The owner approved the page's look (O6). `SearchField` is the page's `.x-sf`, shipped as its own
+family in both packages and usable anywhere: a `type="search"` input in a box drawn with the
+shipped `Input` recipe (the resting `--muted-foreground` edge, `dark:bg-input/30`, the focus ring
+and its gap behind `focus-within:` as `Combobox` writes it, the invalid edge and halo, and
+`opacity-50` while disabled), `h-8`, `ps-[9px] pe-1`, 13px text. The leading glyph is the `icon`
+slot, the magnifier by default, at 15px in `--muted-foreground`; the clear button is the copy
+field's 24px ghost button (`size="icon-xs"`, `text-muted-foreground hover:text-foreground`) with
+`XIcon` at 13px, drawn only while there is text and named by `searchFieldClear`. No contract
+entry: every ink and edge is one `Input` and the copy field already draw.
+
+**Where it departs from the page.**
+
+- **The box is `w-full`**, as `Input` is, not the page's fixed 260px: a field fills what holds it,
+  and the page's own "outside a table" and phone drawings fill their space. The playground gives
+  the stand-alone fields `class="w-[260px]"`; the filter bar sizes its search slot itself.
+- **The edge's second focus cue, `focus-within:border-ring`, is left off an invalid box**, so the
+  invalid edge survives focus whatever order the two rules are emitted in, and the recipe's ring
+  is restated one variant deeper (`aria-invalid:focus-within:ring-2 aria-invalid:focus-within:ring-ring
+dark:aria-invalid:focus-within:ring-ring`), so an invalid box that holds focus draws the
+  full-strength destructive edge and the focus ring over the halo, in both modes and whatever the
+  order of the rules (`searchFieldCascade.test` compiles it both ways). The page draws no focused
+  invalid field. `Input` and `Combobox` still draw the halo over the ring there (an owner item).
+- **A read-only field has no clear button**, and Escape on it is left to whatever holds the field.
+- **The browser's own cancel glyph of a search input is hidden**
+  (`[&::-webkit-search-cancel-button]:appearance-none`), so it does not stand beside the clear
+  button. The page does not draw it.
+- **The glyph is wrapped in a span** (`inline-flex shrink-0 [&_svg]:size-[15px]`), so a glyph the
+  caller gives is drawn at the same size as the magnifier.
+
+## Filter bar, active filters and result count (`stage-3c-page-and-shell.html`, "Filter bar parts")
+
+The owner approved the page's look, with alternative A for the second row (O6). Three parts in one
+family, in both packages. `FilterBar` is the page's `.x-fb` and `.x-fb2`: a `role="search"` root
+named by `label`, a first row `flex flex-wrap items-center gap-2 px-3 py-2.5` holding the `search`
+slot (`searchWidth` wide, the page's 260px by default), the default slot (quick filters, the
+shipped toggle `Chip`, and the shipped filter and column menus) and `actions` (`ms-auto flex
+items-center gap-2`), and a second row `flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 pb-2.5`
+holding the `active` slot (the pills), "Reset filters" and the bar's own `role="status"` region
+with the `count` slot in it. The row takes room only while `active` or `count` renders something
+(`flex` and nothing else while it holds the empty region), and the region is mounted with the bar,
+so the first count is a change inside a region already there.
+Below `foldBelow` (`md`) the first row keeps the search field and an outline `sm` "Filter" button
+with `FilterIcon` and, while `activeCount` is above zero, the count in the page's `.x-n` pill
+(`bg-primary text-primary-foreground min-w-[18px] rounded-full px-[5px] text-center text-[10.5px]
+leading-4 font-bold`) and in its name. `ActiveFilters` draws each filter as the shipped removable
+`Chip` in the neutral tone with `class="border-border max-w-[24ch]"`. The bar draws "Reset filters"
+while `active` renders something, as the page's `.lk`: `--primary-on-wash` at 12.5px, weight 600,
+always underlined (`underline-offset-3`), with the recipe's focus ring. `ResultCount` is the
+page's `.x-cnt`: `text-muted-foreground ms-auto text-[12.5px] tabular-nums`, the shown number
+`text-foreground font-semibold`; in the bar's `count` it is the region's plain text. No contract entry: the pill is the primary pair,
+the chip and the count's inks are gated already, and `--primary-on-wash` is gated plain on the page
+and on a card.
+
+**Where it departs from the page.**
+
+- **The pill's value is not drawn at weight 600** (C33.4): the chip's label is one string, so the
+  caller writes "Mechanic: Pavel Idris" and the pill draws it in one weight.
+- **The build departs from the spec (C33.3) to follow the page on the folded bar.** The spec puts
+  the default slot, the actions and the whole second row in the region; the page draws the count
+  and Reset under the folded first row, outside the region, open or shut, and only the filters and
+  the pills inside it. The page wins (a ruling of the fix wave, for the owner to confirm): a line
+  under the first row, under the region when it is open, draws the status region with the count
+  first and Reset after it (`ms-auto`), and only the pills fold. Reset moved from `ActiveFilters`
+  to the bar so it can stand outside the region. The region is `grid gap-2.5 px-3 pt-0.5 pb-3`,
+  its rows `flex flex-wrap items-center gap-2`, without the page's rule under it, and it holds the
+  actions, which the page's folded drawing does not draw at all (the spec's place for them).
+- **The search slot is sized by the bar**: `searchWidth` (260px by default, the page's A/B bars
+  draw 180px) with `max-w-full` on a wide bar, `min-w-0 flex-1` on a folded one, because the field
+  itself is `w-full`.
+- **The open Filter button takes the outline button's own expanded look** (`aria-expanded`), not
+  the page's `--muted` fill drawn by hand; they are the same where the variant draws one.
+- **The first row draws no hairline** between the quick filters and the menus: the page's `.x-vr`
+  is a part the plan does not name.
+- **Reset is drawn as the page's links**: weight 600 and underlined at rest, not the plan's weight
+  500 underlined on hover.
+- **Focus.** A pill that goes while focus is on it, by its button or because the page dropped it,
+  hands focus to the next pill, else the previous one (the chip's own rule), else to Reset, the same
+  in both packages; when the pills and Reset go, to the first input of the `search` slot.

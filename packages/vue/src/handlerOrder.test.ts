@@ -72,6 +72,7 @@ import DateRangePicker from './components/date-range-picker/DateRangePicker.vue'
 import DateTimePicker from './components/date-time-picker/DateTimePicker.vue';
 import FileUpload from './components/file-upload/FileUpload.vue';
 import Input from './components/input/Input.vue';
+import SearchField from './components/search-field/SearchField.vue';
 import Textarea from './components/textarea/Textarea.vue';
 import LimitedTextarea from './components/textarea/LimitedTextarea.vue';
 import AddressField from './components/address-field/AddressField.vue';
@@ -1225,6 +1226,37 @@ const ROWS: Row[] = [
         veto: 'none',
     },
     {
+        family: 'search-field',
+        part: 'the input',
+        mount: () =>
+            h(SearchField, {
+                modelValue: '',
+                'onUpdate:modelValue': note('model'),
+                ...on('input'),
+            }),
+        target: typedInto('input', 'Chain'),
+        event: 'input',
+        effect: fieldWritten(SearchField),
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
+        family: 'search-field',
+        part: 'the input',
+        mount: () =>
+            h(SearchField, {
+                modelValue: 'Chain',
+                'onUpdate:modelValue': note('model'),
+                ...on('keydown'),
+            }),
+        target: (root) => $(root, 'input'),
+        event: 'keydown',
+        init: { key: 'Escape' },
+        effect: (event) => event.defaultPrevented,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
         family: 'textarea',
         part: 'the textarea',
         mount: () =>
@@ -2298,6 +2330,8 @@ describe('the families', () => {
             'file-upload: the dropzone, keydown',
             'input: the input, input',
             'input: the input, change',
+            'search-field: the input, input',
+            'search-field: the input, keydown',
             'textarea: the textarea, input',
             'textarea: the textarea, change',
             'textarea: the limited textarea, input',

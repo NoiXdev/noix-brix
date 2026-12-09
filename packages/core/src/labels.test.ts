@@ -208,6 +208,10 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.chipLocked).toBe('Locked');
     });
 
+    it('ships the search field wording', () => {
+        expect(DEFAULT_UI_LABELS.searchFieldClear).toBe('Clear search');
+    });
+
     it('ships the description list wording, with the label as a template in the copy name', () => {
         expect(DEFAULT_UI_LABELS.descriptionEmpty).toBe('Not set');
         expect(DEFAULT_UI_LABELS.descriptionCopy).toBe('Copy {label}');

@@ -76,6 +76,7 @@ export { Sparkline } from './components/sparkline';
 export { SegmentedBar } from './components/segmented-bar';
 export type { BarSegment } from './components/segmented-bar';
 export { Spinner } from './components/spinner';
+export { SearchField } from './components/search-field';
 export { StatTile, StatSummary } from './components/stat-tile';
 export type { StatTileTrend, StatTileState } from './components/stat-tile';
 export { Stepper } from './components/stepper';

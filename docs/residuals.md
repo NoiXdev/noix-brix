@@ -2445,6 +2445,21 @@ Listed only so this file is not read as the whole picture.
 - **React takes no `aria-label` on the svg**: the type leaves it out and the name comes from `label`
   and the summary. The Vue twin lets a fallthrough `aria-label` win, as its attributes do.
 
+## Search field: what the work did not see
+
+- **Seen in no browser.** The work was done without one: the focus ring behind `focus-within:`, the
+  dark fill, the hidden native cancel glyph and the clear button's size are read from the class
+  strings and the suites, not looked at. The cascade of `aria-invalid:` over `focus-within:` was
+  not compiled either; the invalid edge survives focus by construction (the focus edge is not
+  drawn on an invalid box), the halo over the focus ring is `Input`'s own order.
+- **Enter is not stopped.** In a form, Enter in the field searches at once and the browser still
+  submits the form, as it does from any text field; a caller that does not want the submit
+  prevents it in its own `keydown` handler, which runs first.
+- **A held Escape** clears the text on its first event and ignores the repeats, so a repeat reaches
+  whatever holds the field: holding Escape in a dialog clears the field and then closes the dialog.
+- **The React field searches a composed text on `compositionend`**, the Vue one on the `input` its
+  text model dispatches after it; both were driven with synthetic events only.
+
 ## Spinner: what the work did not see
 
 - **Three families still draw a spinning glyph of their own** (the toast, the file preview and the

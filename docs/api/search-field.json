@@ -1,0 +1,182 @@
+{
+  "schema": 1,
+  "family": "search-field",
+  "title": "Search field",
+  "group": "Controls",
+  "summary": "A search input in a field box, with a clear button and a debounced `search`.",
+  "playground": {
+    "vue": "/search-field",
+    "react": "/search-field"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "SearchField",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A search input in a field box, with a clear button and a debounced `search`.",
+        "domTarget": "input",
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The field's text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "debounce",
+            "type": "number",
+            "required": false,
+            "default": "250",
+            "description": "Milliseconds of no typing before `search` is emitted.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The input's accessible name, when no `FormField` label names it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The text shown while the field is empty.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Fades the field and takes it out of use.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: string",
+            "description": "Called with the field's text after every change, `''` when it is cleared.",
+            "source": "brix"
+          },
+          {
+            "name": "search",
+            "payload": "query: string",
+            "description": "The query to run: after the debounce, on Enter, or `''` when the text is cleared.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "icon",
+            "props": "",
+            "description": "The leading glyph in place of the magnifier, drawn at 15px and hidden."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { SearchField } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst query = ref('');\nconst searched = ref('');\n</script>\n\n<template>\n    <SearchField v-model=\"query\" label=\"Search parts\" @search=\"searched = $event\" />\n    <p>Searching for: {{ searched }}</p>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "SearchField",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A search input in a field box, with a clear button and a debounced search.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The field's text. Give it and the caller owns it; leave it out and the field keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The text the field starts with while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the field's text after every change, `''` when it is cleared.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onSearch",
+            "type": "(query: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The query to run: after the debounce, on Enter, or `''` when the text is cleared.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "debounce",
+            "type": "number",
+            "required": false,
+            "default": "250",
+            "description": "Milliseconds of no typing before `onSearch` is called.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The input's accessible name, when no `FormField` label names it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "icon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The leading glyph in place of the magnifier, drawn at 15px and hidden.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { SearchField } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [query, setQuery] = useState('');\n    const [searched, setSearched] = useState('');\n\n    return (\n        <>\n            <SearchField\n                value={query}\n                onValueChange={setQuery}\n                label=\"Search parts\"\n                onSearch={setSearched}\n            />\n            <p>Searching for: {searched}</p>\n        </>\n    );\n}\n"
+  }
+}
