@@ -482,3 +482,84 @@ describe('typed formats', () => {
         expect(dateInvalidFor('DD.MM.YYYY', DE)).toBe(DE.dateInvalid);
     });
 });
+
+describe('ranges in other words, formats and weeks', () => {
+    const TODAY = today;
+    const EN = DEFAULT_UI_LABELS;
+
+    it('reads the catalogue words around a date', () => {
+        const labels = { dateRangeFrom: 'starting {date}', dateRangeTo: '{date} at the latest' };
+        expect(parseRangeInput('starting 05.03.2026', TODAY, { labels })).toEqual({
+            kind: 'range',
+            from: '2026-03-05',
+            to: '',
+        });
+        expect(parseRangeInput('05.03.2026 at the latest', TODAY, { labels })).toEqual({
+            kind: 'range',
+            from: '',
+            to: '2026-03-05',
+        });
+        expect(parseRangeInput('from 05.03.2026', TODAY, { labels })).toEqual({
+            kind: 'range',
+            from: '2026-03-05',
+            to: '',
+        });
+        expect(parseRangeInput('  STARTING   05.03.2026 ', TODAY, { labels })).toEqual({
+            kind: 'range',
+            from: '2026-03-05',
+            to: '',
+        });
+    });
+
+    it('reads the English default words back', () => {
+        expect(parseRangeInput('to 05.03.2026', TODAY, { labels: EN })).toEqual({
+            kind: 'range',
+            from: '',
+            to: '2026-03-05',
+        });
+    });
+
+    it('adds no words for a template without {date}', () => {
+        const labels = { dateRangeFrom: 'open start', dateRangeTo: '{date}' };
+        expect(parseRangeInput('open start 05.03.2026', TODAY, { labels })).toEqual({
+            kind: 'invalid',
+        });
+        expect(parseRangeInput('05.03.2026', TODAY, { labels })).toEqual({
+            kind: 'range',
+            from: '2026-03-05',
+            to: '2026-03-05',
+        });
+    });
+
+    it('reads a range month first', () => {
+        expect(parseRangeInput('03/01/2026 – 03/31/2026', TODAY, { format: 'MM/DD/YYYY' })).toEqual(
+            {
+                kind: 'range',
+                from: '2026-03-01',
+                to: '2026-03-31',
+            },
+        );
+    });
+
+    it('formats a range in the format', () => {
+        expect(formatRange('2026-03-01', '2026-03-31', EN, 'YYYY-MM-DD')).toBe(
+            '2026-03-01 – 2026-03-31',
+        );
+        expect(formatRange('2026-03-01', '', EN, 'MM/DD/YYYY')).toBe('from 03/01/2026');
+    });
+
+    it('counts this week from Sunday', () => {
+        expect(rangePreset('thisWeek', new Date(2026, 11, 9), 0)).toEqual({
+            from: '2026-12-06',
+            to: '2026-12-12',
+        });
+        expect(rangePreset('thisWeek', new Date(2026, 11, 9))).toEqual({
+            from: '2026-12-07',
+            to: '2026-12-13',
+        });
+        expect(rangePreset('thisWeek', new Date(2026, 11, 6), 0)).toEqual({
+            from: '2026-12-06',
+            to: '2026-12-12',
+        });
+    });
+});

@@ -370,7 +370,9 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   land on the input, `className` and `style` on the outer element.
 - `DateRangePicker`, from `@noix-dev/brix-react/date-range-picker` (see "Families behind their own
   path" above): a from/to field for list filters, typed as `01.10.2026 – 31.10.2026`, or a start
-  or an end alone (`from …`, `until …`), with a calendar of two months and seven presets beside
+  or an end alone (`from …`, `until …`, or the words of the `dateRangeFrom` and `dateRangeTo`
+  labels); `locale`, `format` and `weekStart` work as on `DatePicker`, and "This week" counts
+  from the week start, with a calendar of two months and seven presets beside
   it, and below 768px a bottom sheet of one month. `from` and `to` carry the two ISO dates, `''`
   for an open side, with `onFromChange`, `onToChange`, `defaultFrom` and `defaultTo`; the first
   click in the calendar only starts a range, the second, a preset or "Clear" commits and closes,

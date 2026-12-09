@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Button, FormField } from '@noix-dev/brix-vue';
+import { Button, FormField, provideUiLabels } from '@noix-dev/brix-vue';
 import { DateRangePicker } from '@noix-dev/brix-vue/date-range-picker';
-import { ref } from 'vue';
+import { defineComponent, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import { closeCalendar, inPanel, openCalendar, panel } from '../lib/calendarDrive';
@@ -23,6 +23,18 @@ const formFrom = ref('');
 const formTo = ref('');
 
 const saved = ref('none yet');
+const usFrom = ref('2026-12-01');
+const usTo = ref('2026-12-15');
+const wordedFrom = ref('');
+const wordedTo = ref('');
+
+/** A section of the page whose catalogue words an open start as "starting {date}". */
+const StartingWords = defineComponent({
+    setup(_, { slots }) {
+        provideUiLabels({ dateRangeFrom: 'starting {date}' });
+        return () => slots.default?.();
+    },
+});
 
 /**
  * The calendar is a popover portaled to `document.body`, owned by the picker, so these states
@@ -112,6 +124,37 @@ const openStates: OpenState[] = [
                 <p class="text-muted-foreground mt-2 text-xs">
                     Range: {{ emptyFrom || '…' }} – {{ emptyTo || '…' }} · {{ measuredFrom }} –
                     {{ measuredTo }}
+                </p>
+            </DemoBlock>
+            <DemoBlock
+                title="Locale and wording"
+                note="`format`, `locale` and `week-start` work as on the date picker; This week counts
+                      from the week's first day. Typed text in the catalogue's own words for an open
+                      start or end (`dateRangeFrom`, `dateRangeTo`) is read back: type
+                      'starting 05.03.2026' into the second field."
+            >
+                <div class="grid max-w-xl gap-4">
+                    <DateRangePicker
+                        v-model:from="usFrom"
+                        v-model:to="usTo"
+                        format="locale"
+                        locale="en-US"
+                        week-start="locale"
+                        aria-label="Repair jobs between"
+                        class="w-96"
+                    />
+                    <StartingWords>
+                        <DateRangePicker
+                            v-model:from="wordedFrom"
+                            v-model:to="wordedTo"
+                            aria-label="Repair jobs, worded"
+                            class="w-96"
+                        />
+                    </StartingWords>
+                </div>
+                <p class="text-muted-foreground mt-2 text-xs">
+                    Range: {{ usFrom || '…' }} – {{ usTo || '…' }} · {{ wordedFrom || '…' }} –
+                    {{ wordedTo || '…' }}
                 </p>
             </DemoBlock>
         </template>

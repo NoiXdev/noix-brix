@@ -1536,9 +1536,9 @@
           {
             "name": "formatRange",
             "kind": "function",
-            "signature": "(from: string, to: string, labels: Pick<UiLabels, \"dateRangeFrom\" | \"dateRangeTo\">) => string",
+            "signature": "(from: string, to: string, labels: Pick<UiLabels, \"dateRangeFrom\" | \"dateRangeTo\">, format?: DateFormatPattern) => string",
             "value": null,
-            "description": "'DD.MM.YYYY – DD.MM.YYYY', or the from / to label when only one side is set."
+            "description": "'DD.MM.YYYY – DD.MM.YYYY' (each end in `format`, day first by default), or the from / to label when only one side is set."
           },
           {
             "name": "isWithin",
@@ -1571,9 +1571,9 @@
           {
             "name": "parseRangeInput",
             "kind": "function",
-            "signature": "(text: string, today?: Date) => RangeParse",
+            "signature": "(text: string, today?: Date, options?: { format?: DateFormatPattern; labels?: Pick<UiLabels, \"dateRangeFrom\" | \"dateRangeTo\">; }) => RangeParse",
             "value": null,
-            "description": "Reads a typed range: two dates around an en dash or a hyphen with spaces round it, a start alone after `ab` or `from`, an end alone after `bis` or `until`, or one date as both ends. Two ends in the wrong order are swapped. Blank text is `empty`; anything else it cannot read is `invalid`."
+            "description": "Reads a typed range: two dates around an en dash or a hyphen with spaces round it, a start alone in the words of `options.labels.dateRangeFrom` (`'from {date}'`: the words before and after `{date}`) or after `ab` or `from`, an end alone in the words of `dateRangeTo` or after `bis` or `until`, or one date as both ends. Each date is read in `options.format` (day first by default), ISO included. Two ends in the wrong order are swapped. Blank text is `empty`; anything else it cannot read is `invalid`."
           },
           {
             "name": "RANGE_PRESETS",
@@ -1585,9 +1585,9 @@
           {
             "name": "rangePreset",
             "kind": "function",
-            "signature": "(key: RangePresetKey, today: Date) => { from: string; to: string; }",
+            "signature": "(key: RangePresetKey, today: Date, weekStart?: Weekday) => { from: string; to: string; }",
             "value": null,
-            "description": "The first and last day of a preset range around `today`, as 'YYYY-MM-DD'. A week starts on Monday, and `last30Days` ends today and counts it as one of its thirty days."
+            "description": "The first and last day of a preset range around `today`, as 'YYYY-MM-DD'. A week starts on `weekStart` (0 is Sunday; Monday when not given), and `last30Days` ends today and counts it as one of its thirty days."
           },
           {
             "name": "resolveDateFormat",

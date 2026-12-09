@@ -312,14 +312,13 @@ export interface UiLabels {
     dateYear: string;
     dateTime: string;
     /**
-     * `{date}` is filled in. The range field shows this text and parses what is typed back
-     * with the core's fixed words (`ab` / `from`), so a catalogue that words it otherwise
-     * shows text the field rejects.
+     * `{date}` is filled in. The range field shows this text and reads it back when it is typed:
+     * the words before and after `{date}`, as well as the built-in `ab` / `from`.
      */
     dateRangeFrom: string;
     /**
-     * `{date}` is filled in. Parsed back with the core's fixed words (`bis` / `until`), the
-     * same constraint as `dateRangeFrom`.
+     * `{date}` is filled in. Read back the same way as `dateRangeFrom`, as well as the built-in
+     * `bis` / `until`.
      */
     dateRangeTo: string;
     dateRangePickEnd: string;

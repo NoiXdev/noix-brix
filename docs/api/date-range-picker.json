@@ -46,6 +46,33 @@
             "description": "Greys the field out; it cannot be typed into and the calendar does not open.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The language (a BCP 47 tag) of the calendar's names and of `format=\"locale\"`; the document's `<html lang>` when not given, German when that is empty or refused.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "'locale' | DateFormatPattern",
+            "required": false,
+            "default": "undefined",
+            "description": "The order and separator each end is typed and shown in, or `'locale'` for the one the language writes; `'DD.MM.YYYY'` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "weekStart",
+            "type": "WeekStart",
+            "required": false,
+            "default": "undefined",
+            "description": "The calendar's first column and the first day of \"This week\", or `'locale'` for the language's own; Monday when not given.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:from", "v-model:to"],
@@ -157,6 +184,33 @@
             "required": false,
             "default": "false",
             "description": "Greys the field out; it cannot be typed into and the calendar does not open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The language (a BCP 47 tag) of the calendar's names and of `format=\"locale\"`; the document's `<html lang>` when not given, German when that is empty or refused.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "'locale' | DateFormatPattern",
+            "required": false,
+            "default": null,
+            "description": "The order and separator each end is typed and shown in, or `'locale'` for the one the language writes; `'DD.MM.YYYY'` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "weekStart",
+            "type": "WeekStart",
+            "required": false,
+            "default": null,
+            "description": "The calendar's first column and the first day of \"This week\", or `'locale'` for the language's own; Monday when not given.",
             "kind": "prop",
             "source": "brix"
           },

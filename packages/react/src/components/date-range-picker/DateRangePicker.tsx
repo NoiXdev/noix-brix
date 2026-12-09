@@ -1,17 +1,25 @@
 import {
+    dateInvalidFor,
     formatRange,
     parseRangeInput,
     RANGE_PRESETS,
     rangePreset,
+    type DateFormatPattern,
     type RangePresetKey,
+    type WeekStart,
 } from '@noix-dev/brix-core';
 import { useRef, useState, type ComponentPropsWithRef, type CSSProperties } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { useMediaQuery } from '../../lib/useMediaQuery';
-import { CalendarPanel, type CalendarPanelHandle } from '../date-picker/CalendarPanel';
+import {
+    CalendarPanel,
+    resolveWeekStart,
+    type CalendarPanelHandle,
+} from '../date-picker/CalendarPanel';
 import { DateField, type DateFieldHandle } from '../date-picker/DateField';
+import { resolveDateSettings, useDateDefaults } from '../date-picker/dateDefaults';
 import { useDateField } from '../date-picker/useDateField';
 
 interface DateRange {
@@ -39,6 +47,21 @@ export type DateRangePickerProps = Omit<
     onRangeChange?: (range: DateRange) => void;
     /** Greys the field out; it cannot be typed into and the calendar does not open. */
     disabled?: boolean;
+    /**
+     * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; the
+     * document's `<html lang>` when not given, German when that is empty or refused.
+     */
+    locale?: string;
+    /**
+     * The order and separator each end is typed and shown in, or `'locale'` for the one the
+     * language writes; `'DD.MM.YYYY'` when not given.
+     */
+    format?: 'locale' | DateFormatPattern;
+    /**
+     * The calendar's first column and the first day of "This week", or `'locale'` for the
+     * language's own; Monday when not given.
+     */
+    weekStart?: WeekStart;
     /** Lands on the outer element. */
     className?: string;
     /** Lands on the outer element. */
@@ -63,14 +86,14 @@ export type DateRangePickerProps = Omit<
  * draws the calendar, which needs the optional peers `react-aria`, `react-stately` and
  * `@internationalized/date` (ADR 0014).
  *
- * Hidden default: when `document.documentElement.lang` is empty, or a tag `Intl` refuses such as
- * `en_US`, the calendar panel falls back to the `'de'` locale for its month and weekday names.
- * Set `<html lang>` to get another one.
- * The typed format is day first (`DD.MM.YYYY`) whatever the language.
+ * The language of the month and weekday names is `locale`, else `<html lang>`, else German when
+ * that is empty or a tag `Intl` refuses such as `en_US`. Each end is typed and shown in `format`
+ * (day first, `DD.MM.YYYY`, when not given; `'locale'` for the language's own), ISO included.
+ * `weekStart` sets the calendar's first column and the week "This week" counts (Monday when not
+ * given).
  *
- * The words in the field come from the `dateRangeFrom` and `dateRangeTo` labels, but typing is
- * parsed by the core with `from` / `ab` and `until` / `bis` only: a catalogue that words them
- * differently shows text this field then rejects.
+ * The words in the field come from the `dateRangeFrom` and `dateRangeTo` labels, and typed text
+ * in those words is read back, as are the built-in `from` / `ab` and `until` / `bis`.
  */
 export function DateRangePicker({
     from,
@@ -81,12 +104,24 @@ export function DateRangePicker({
     defaultTo = '',
     onRangeChange,
     disabled = false,
+    locale,
+    format: formatSetting,
+    weekStart,
     className,
     style,
     ref,
     ...rest
 }: DateRangePickerProps) {
     const labels = useUiLabels();
+    const settings = resolveDateSettings(
+        { locale, format: formatSetting, weekStart },
+        useDateDefaults(),
+    );
+    const typedFormat = settings.format;
+    const weekday = resolveWeekStart(settings.weekStart, settings.locale);
+    const errorText = dateInvalidFor(typedFormat, labels);
+    /** A range as the field writes it, in the typed format. */
+    const written = (start: string, end: string) => formatRange(start, end, labels, typedFormat);
 
     const [fromModel, setFromModel] = useControllableState({
         value: from,
@@ -107,6 +142,7 @@ export function DateRangePicker({
     const { open, setOpen, error, setError, dropError } = useDateField(
         () => fieldRef.current?.input,
         seed,
+        () => errorText,
     );
 
     /** The range this field last showed as committed: the values, or what it just reported. */
@@ -116,13 +152,13 @@ export function DateRangePicker({
     /** What the field and the calendar show: the draft while a start is being picked. */
     const shown = draft ?? current;
 
-    const [text, setText] = useState(() => formatRange(fromModel, toModel, labels));
+    const [text, setText] = useState(() => written(fromModel, toModel));
 
     /** Shows the values and drops a pending error or pick. Also a date field guard's `reset()`. */
     function seed(): void {
         setCurrent({ from: fromModel, to: toModel });
         setDraft(null);
-        setText(formatRange(fromModel, toModel, labels));
+        setText(written(fromModel, toModel));
         setError(false);
     }
 
@@ -133,7 +169,15 @@ export function DateRangePicker({
         setSeeded({ from: fromModel, to: toModel });
         setCurrent({ from: fromModel, to: toModel });
         setDraft(null);
-        setText(formatRange(fromModel, toModel, labels));
+        setText(written(fromModel, toModel));
+        dropError();
+    }
+
+    // A new typed format shows the range again in it and reports nothing.
+    const [shownFormat, setShownFormat] = useState(typedFormat);
+    if (shownFormat !== typedFormat) {
+        setShownFormat(typedFormat);
+        setText(written(shown.from, shown.to));
         dropError();
     }
 
@@ -142,7 +186,7 @@ export function DateRangePicker({
         const unchanged = range.from === current.from && range.to === current.to;
         setCurrent(range);
         setDraft(null);
-        setText(formatRange(range.from, range.to, labels));
+        setText(written(range.from, range.to));
         setError(false);
         if (unchanged) {
             return;
@@ -158,13 +202,13 @@ export function DateRangePicker({
      */
     function commit(): void {
         const typed = fieldRef.current?.input?.value ?? text;
-        const unchanged = formatRange(shown.from, shown.to, labels);
+        const unchanged = written(shown.from, shown.to);
         if (typed.trim() === unchanged) {
             setText(unchanged);
             setError(false);
             return;
         }
-        const parsed = parseRangeInput(typed);
+        const parsed = parseRangeInput(typed, new Date(), { format: typedFormat, labels });
         if (parsed.kind === 'empty') {
             emitRange({ from: '', to: '' });
         } else if (parsed.kind === 'invalid') {
@@ -195,7 +239,7 @@ export function DateRangePicker({
     function pick(iso: string): void {
         if (draft === null) {
             setDraft({ from: iso, to: '' });
-            setText(formatRange(iso, '', labels));
+            setText(written(iso, ''));
             setError(false);
             return;
         }
@@ -204,7 +248,7 @@ export function DateRangePicker({
     }
 
     function pickPreset(key: RangePresetKey): void {
-        emitRange(rangePreset(key, new Date()));
+        emitRange(rangePreset(key, new Date(), weekday));
         setOpen(false);
     }
 
@@ -227,7 +271,7 @@ export function DateRangePicker({
     const now = new Date();
     const activePreset =
         RANGE_PRESETS.find((key) => {
-            const range = rangePreset(key, now);
+            const range = rangePreset(key, now, weekday);
             return range.from === shown.from && range.to === shown.to;
         }) ?? null;
 
@@ -244,6 +288,7 @@ export function DateRangePicker({
             className={className}
             style={style}
             placeholder={labels.dateRangePlaceholder}
+            errorText={errorText}
             narrow={narrow}
             keyboard="text"
             error={error}
@@ -286,6 +331,8 @@ export function DateRangePicker({
                     selected=""
                     range={shown}
                     hint={draft !== null ? labels.dateRangePickEnd : ''}
+                    locale={settings.panelLocale}
+                    weekStart={weekday}
                     onPick={pick}
                     onClear={reset}
                 />

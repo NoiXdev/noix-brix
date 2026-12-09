@@ -1175,3 +1175,63 @@ describe('DateRangePicker under StrictMode', () => {
         expect(panel()).toBeNull();
     });
 });
+
+describe('DateRangePicker locale, format and wording', () => {
+    it("keeps today's text and presets without the new props", async () => {
+        const { container } = renderPicker({ from: '2026-11-02', to: '2026-11-08' });
+        expect(input(container).value).toBe('02.11.2026 – 08.11.2026');
+        expect(input(container).placeholder).toBe('Select a period');
+
+        await open(container);
+        expect(preset('thisWeek').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('reads text worded by the catalogue', () => {
+        const ranges: Range[] = [];
+        const { container } = render(
+            <UiLabelsProvider labels={{ dateRangeFrom: 'starting {date}' }}>
+                <DateRangePicker onRangeChange={(range) => ranges.push(range)} />
+            </UiLabelsProvider>,
+        );
+        type(input(container), 'starting 05.03.2026');
+
+        expect(ranges).toEqual([{ from: '2026-03-05', to: '' }]);
+        expect(errorText(container)).toBeNull();
+        expect(input(container).value).toBe('starting 05.03.2026');
+    });
+
+    it('shows and reads the range month first', () => {
+        const { container, ranges } = renderPicker({
+            format: 'MM/DD/YYYY',
+            from: '2026-03-01',
+            to: '2026-03-31',
+        });
+        expect(input(container).value).toBe('03/01/2026 – 03/31/2026');
+
+        type(input(container), '04/01/2026 – 04/30/2026');
+        expect(ranges).toEqual([{ from: '2026-04-01', to: '2026-04-30' }]);
+
+        type(input(container), '13/01/2026');
+        expect(errorText(container)?.textContent?.trim()).toBe('Enter a valid date (MM/DD/YYYY).');
+    });
+
+    it('marks This week from Sunday for weekStart sun', async () => {
+        const { container } = renderPicker({
+            weekStart: 'sun',
+            from: '2026-11-01',
+            to: '2026-11-07',
+        });
+        await open(container);
+
+        expect(preset('thisWeek').getAttribute('aria-pressed')).toBe('true');
+        expect(document.body.querySelector('thead th')?.textContent?.trim()).toBe('Sun');
+    });
+
+    it('commits This week from Sunday for weekStart locale in en-US', async () => {
+        const { container, ranges } = renderPicker({ weekStart: 'locale', locale: 'en-US' });
+        await open(container);
+        fireEvent.click(preset('thisWeek'));
+
+        expect(ranges).toEqual([{ from: '2026-11-01', to: '2026-11-07' }]);
+    });
+});

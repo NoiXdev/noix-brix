@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, FormField } from '@noix-dev/brix-react';
+import { Button, FormField, UiLabelsProvider } from '@noix-dev/brix-react';
 import { DateRangePicker } from '@noix-dev/brix-react/date-range-picker';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -91,6 +91,10 @@ export function DateRangePickerView() {
     const [formFrom, setFormFrom] = useState('');
     const [formTo, setFormTo] = useState('');
     const [saved, setSaved] = useState('none yet');
+    const [usFrom, setUsFrom] = useState('2026-12-01');
+    const [usTo, setUsTo] = useState('2026-12-15');
+    const [wordedFrom, setWordedFrom] = useState('');
+    const [wordedTo, setWordedTo] = useState('');
 
     return (
         <FamilyPage
@@ -103,36 +107,74 @@ export function DateRangePickerView() {
               Either side may stay empty. Nothing is committed on the first click, so a filter
               does not reload on a half-finished choice."
             variants={
-                <DemoBlock
-                    title="Empty, and with a range"
-                    note="The values are two ISO dates, `from` and `to`, each with its own change
+                <>
+                    <DemoBlock
+                        title="Empty, and with a range"
+                        note="The values are two ISO dates, `from` and `to`, each with its own change
                       callback. A filter that wants both at once listens to `onRangeChange`,
                       which is called once per commit."
-                >
-                    <div className="grid max-w-xl gap-4">
-                        <DateRangePicker
-                            from={emptyFrom}
-                            to={emptyTo}
-                            onFromChange={setEmptyFrom}
-                            onToChange={setEmptyTo}
-                            aria-label="An empty range"
-                            className="w-96"
-                        />
-                        {/* Carries the first open state: both ends and the days between them. */}
-                        <DateRangePicker
-                            from={measuredFrom}
-                            to={measuredTo}
-                            onFromChange={setMeasuredFrom}
-                            onToChange={setMeasuredTo}
-                            data-testid="date-range-measured"
-                            aria-label="A range"
-                            className="w-96"
-                        />
-                    </div>
-                    <p className="text-muted-foreground mt-2 text-xs">
-                        Range: {emptyFrom || '…'} – {emptyTo || '…'} · {measuredFrom} – {measuredTo}
-                    </p>
-                </DemoBlock>
+                    >
+                        <div className="grid max-w-xl gap-4">
+                            <DateRangePicker
+                                from={emptyFrom}
+                                to={emptyTo}
+                                onFromChange={setEmptyFrom}
+                                onToChange={setEmptyTo}
+                                aria-label="An empty range"
+                                className="w-96"
+                            />
+                            {/* Carries the first open state: both ends and the days between them. */}
+                            <DateRangePicker
+                                from={measuredFrom}
+                                to={measuredTo}
+                                onFromChange={setMeasuredFrom}
+                                onToChange={setMeasuredTo}
+                                data-testid="date-range-measured"
+                                aria-label="A range"
+                                className="w-96"
+                            />
+                        </div>
+                        <p className="text-muted-foreground mt-2 text-xs">
+                            Range: {emptyFrom || '…'} – {emptyTo || '…'} · {measuredFrom} –{' '}
+                            {measuredTo}
+                        </p>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Locale and wording"
+                        note="`format`, `locale` and `weekStart` work as on the date picker; This week counts
+                      from the week's first day. Typed text in the catalogue's own words for an open
+                      start or end (`dateRangeFrom`, `dateRangeTo`) is read back: type
+                      'starting 05.03.2026' into the second field."
+                    >
+                        <div className="grid max-w-xl gap-4">
+                            <DateRangePicker
+                                from={usFrom}
+                                onFromChange={setUsFrom}
+                                to={usTo}
+                                onToChange={setUsTo}
+                                format="locale"
+                                locale="en-US"
+                                weekStart="locale"
+                                aria-label="Repair jobs between"
+                                className="w-96"
+                            />
+                            <UiLabelsProvider labels={{ dateRangeFrom: 'starting {date}' }}>
+                                <DateRangePicker
+                                    from={wordedFrom}
+                                    onFromChange={setWordedFrom}
+                                    to={wordedTo}
+                                    onToChange={setWordedTo}
+                                    aria-label="Repair jobs, worded"
+                                    className="w-96"
+                                />
+                            </UiLabelsProvider>
+                        </div>
+                        <p className="text-muted-foreground mt-2 text-xs">
+                            Range: {usFrom || '…'} – {usTo || '…'} · {wordedFrom || '…'} –{' '}
+                            {wordedTo || '…'}
+                        </p>
+                    </DemoBlock>
+                </>
             }
             states={
                 <DemoBlock

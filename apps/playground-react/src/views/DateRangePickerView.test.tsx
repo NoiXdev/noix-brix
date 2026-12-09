@@ -39,12 +39,25 @@ describe('the date range picker page', () => {
         const { container } = render(<DateRangePickerView />);
         const text = container.textContent ?? '';
         expect(text).toContain('Empty, and with a range');
+        expect(text).toContain('Locale and wording');
         expect(text).toContain('Two steps, one end, disabled and invalid');
         expect(text).toContain('A range among its neighbours');
         expect(text).toContain('Usage');
         for (const id of ['date-range-measured', 'date-range-step']) {
             expect(container.querySelectorAll(`input[data-testid="${id}"]`)).toHaveLength(1);
         }
+    });
+
+    it('reads the worded start and shows the US range month first', () => {
+        const { container } = render(<DateRangePickerView />);
+        const byLabel = (label: string) =>
+            container.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
+        expect(byLabel('Repair jobs between').value).toBe('12/01/2026 – 12/15/2026');
+
+        const worded = byLabel('Repair jobs, worded');
+        fireEvent.change(worded, { target: { value: 'starting 05.03.2026' } });
+        fireEvent.blur(worded);
+        expect(container.textContent).toContain('2026-03-05 – …');
     });
 
     it('declares the two open states by name, and drives each open and shut', async () => {

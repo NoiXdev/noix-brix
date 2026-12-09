@@ -1,19 +1,23 @@
 <script setup lang="ts">
 import {
+    dateInvalidFor,
     formatRange,
     parseRangeInput,
     RANGE_PRESETS,
     rangePreset,
+    type DateFormatPattern,
     type RangePresetKey,
     type UiLabels,
+    type WeekStart,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { useMediaQuery } from '@vueuse/core';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
-import CalendarPanel from '../date-picker/CalendarPanel.vue';
+import CalendarPanel, { resolveWeekStart } from '../date-picker/CalendarPanel.vue';
 import DateField from '../date-picker/DateField.vue';
+import { resolveDateSettings, useDateDefaults } from '../date-picker/dateDefaults';
 import { useDateField } from '../date-picker/useDateField';
 
 /**
@@ -29,13 +33,13 @@ import { useDateField } from '../date-picker/useDateField';
  * Imported from `@noix-dev/brix-vue/date-range-picker`, and not through the root barrel: it draws the
  * calendar, which carries `@internationalized/date` (ADR 0014).
  *
- * Hidden default: when `document.documentElement.lang` is empty, the calendar panel falls back
- * to the `'de'` locale for its month and weekday names. Set `<html lang>` to get another one.
- * The typed format is day first (`DD.MM.YYYY`) whatever the language.
+ * The language of the month and weekday names is `locale`, else `<html lang>`, else German when
+ * that is empty or refused. Each end is typed and shown in `format` (day first, `DD.MM.YYYY`, when
+ * not given; `'locale'` for the language's own), ISO included. `week-start` sets the calendar's
+ * first column and the week "This week" counts (Monday when not given).
  *
- * The words in the field come from the `dateRangeFrom` and `dateRangeTo` labels, but typing is
- * parsed by the core with `from` / `ab` and `until` / `bis` only: a catalogue that words them
- * differently shows text this field then rejects.
+ * The words in the field come from the `dateRangeFrom` and `dateRangeTo` labels, and typed text
+ * in those words is read back, as are the built-in `from` / `ab` and `until` / `bis`.
  */
 defineOptions({ inheritAttrs: false });
 
@@ -47,9 +51,30 @@ const props = withDefaults(
         to: string;
         /** Greys the field out; it cannot be typed into and the calendar does not open. */
         disabled?: boolean;
+        /**
+         * The language (a BCP 47 tag) of the calendar's names and of `format="locale"`; the
+         * document's `<html lang>` when not given, German when that is empty or refused.
+         */
+        locale?: string;
+        /**
+         * The order and separator each end is typed and shown in, or `'locale'` for the one the
+         * language writes; `'DD.MM.YYYY'` when not given.
+         */
+        format?: 'locale' | DateFormatPattern;
+        /**
+         * The calendar's first column and the first day of "This week", or `'locale'` for the
+         * language's own; Monday when not given.
+         */
+        weekStart?: WeekStart;
         class?: HTMLAttributes['class'];
     }>(),
-    { disabled: false, class: undefined },
+    {
+        disabled: false,
+        locale: undefined,
+        format: undefined,
+        weekStart: undefined,
+        class: undefined,
+    },
 );
 
 const emit = defineEmits<{
@@ -62,11 +87,31 @@ const emit = defineEmits<{
 }>();
 
 const labels = useUiLabels();
+const defaults = useDateDefaults();
+
+const settings = computed(() =>
+    resolveDateSettings(
+        { locale: props.locale, format: props.format, weekStart: props.weekStart },
+        defaults.value,
+    ),
+);
+const typedFormat = computed(() => settings.value.format);
+const weekday = computed(() => resolveWeekStart(settings.value.weekStart, settings.value.locale));
+const errorText = computed(() => dateInvalidFor(typedFormat.value, labels.value));
+
+/** A range as the field writes it, in the typed format. */
+function written(from: string, to: string): string {
+    return formatRange(from, to, labels.value, typedFormat.value);
+}
 
 const fieldRef = useTemplateRef<InstanceType<typeof DateField>>('field');
 const panelRef = useTemplateRef<InstanceType<typeof CalendarPanel>>('panel');
 
-const { open, error } = useDateField(() => fieldRef.value?.input, seed);
+const { open, error } = useDateField(
+    () => fieldRef.value?.input,
+    seed,
+    () => errorText.value,
+);
 
 interface DateRange {
     from: string;
@@ -80,10 +125,10 @@ const draft = ref<DateRange | null>(null);
 /** What the field and the calendar show: the draft while a start is being picked. */
 const shown = computed<DateRange>(() => draft.value ?? current.value);
 
-const text = ref(formatRange(props.from, props.to, labels.value));
+const text = ref(written(props.from, props.to));
 
 function show(range: DateRange): void {
-    text.value = formatRange(range.from, range.to, labels.value);
+    text.value = written(range.from, range.to);
 }
 
 /** Shows the models and drops a pending error or pick. Also a date field guard's `reset()`. */
@@ -96,6 +141,11 @@ function seed(): void {
 
 // A form that re-seeds or resets replaces what is shown, and drops a pending error or pick.
 watch([() => props.from, () => props.to], seed);
+// A new typed format shows the range again in it and emits nothing.
+watch(typedFormat, () => {
+    show(shown.value);
+    error.value = false;
+});
 
 /** Commits a range. One equal to the current one only tidies up: a filter would reload for nothing. */
 function emitRange(range: DateRange): void {
@@ -114,13 +164,16 @@ function emitRange(range: DateRange): void {
 
 /** Reads the typed text. Synchronous, so an Enter that submits a form submits this value. */
 function commit(): void {
-    const unchanged = formatRange(shown.value.from, shown.value.to, labels.value);
+    const unchanged = written(shown.value.from, shown.value.to);
     if (text.value.trim() === unchanged) {
         text.value = unchanged;
         error.value = false;
         return;
     }
-    const parsed = parseRangeInput(text.value);
+    const parsed = parseRangeInput(text.value, new Date(), {
+        format: typedFormat.value,
+        labels: labels.value,
+    });
     if (parsed.kind === 'empty') {
         emitRange({ from: '', to: '' });
     } else if (parsed.kind === 'invalid') {
@@ -155,7 +208,7 @@ function pick(iso: string): void {
 }
 
 function pickPreset(key: RangePresetKey): void {
-    emitRange(rangePreset(key, new Date()));
+    emitRange(rangePreset(key, new Date(), weekday.value));
     open.value = false;
 }
 
@@ -183,7 +236,7 @@ const activePreset = computed<RangePresetKey | null>(() => {
     const { from, to } = shown.value;
     return (
         RANGE_PRESETS.find((key) => {
-            const range = rangePreset(key, now);
+            const range = rangePreset(key, now, weekday.value);
             return range.from === from && range.to === to;
         }) ?? null
     );
@@ -199,6 +252,7 @@ const activePreset = computed<RangePresetKey | null>(() => {
         slot-name="date-range-picker"
         :class="props.class"
         :placeholder="labels.dateRangePlaceholder"
+        :error-text="errorText"
         :narrow="narrow"
         keyboard="text"
         :error="error"
@@ -244,6 +298,8 @@ const activePreset = computed<RangePresetKey | null>(() => {
                 selected=""
                 :range="shown"
                 :hint="draft !== null ? labels.dateRangePickEnd : ''"
+                :locale="settings.panelLocale"
+                :week-start="weekday"
                 @pick="pick"
                 @clear="reset"
             />

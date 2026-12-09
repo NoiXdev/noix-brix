@@ -408,37 +408,83 @@ export function parseDateTimeInput(text: string, today: Date = new Date()): Date
     return { kind: 'datetime', date: date.iso, time: `${pad(hours)}:${pad(minutes)}` };
 }
 
-const FROM_PREFIX = /^(?:ab|from)\s+(.+)$/i;
-const UNTIL_PREFIX = /^(?:bis|until)\s+(.+)$/i;
 // An en dash with or without spaces, or a hyphen WITH spaces: a bare hyphen is a date separator.
 const RANGE_SEPARATOR = /\s*–\s*|\s+-\s+/;
 
+/** The built-in words of an open range, read whatever the labels say. */
+const BUILT_IN_FROM = ['ab {date}', 'from {date}'];
+const BUILT_IN_UNTIL = ['bis {date}', 'until {date}'];
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * The text between a template's words, when `value` is those words around something: the
+ * template split at `{date}`, case and surrounding space ignored. `null` when it does not fit,
+ * and for a template without `{date}` or with no words at all.
+ */
+function between(value: string, template: string): string | null {
+    const at = template.indexOf('{date}');
+    if (at === -1) {
+        return null;
+    }
+    const before = template.slice(0, at).trim();
+    const after = template.slice(at + '{date}'.length).trim();
+    if (before === '' && after === '') {
+        return null;
+    }
+    const pattern = new RegExp(
+        `^${before === '' ? '' : `${escapeRegExp(before).replace(/\s+/g, '\\s+')}\\s+`}(.+?)${
+            after === '' ? '' : `\\s+${escapeRegExp(after).replace(/\s+/g, '\\s+')}`
+        }$`,
+        'i',
+    );
+
+    return pattern.exec(value)?.[1] ?? null;
+}
+
 /**
  * Reads a typed range: two dates around an en dash or a hyphen with spaces round it, a start
- * alone after `ab` or `from`, an end alone after `bis` or `until`, or one date as both ends. Two
- * ends in the wrong order are swapped. Blank text is `empty`; anything else it cannot read is
- * `invalid`.
+ * alone in the words of `options.labels.dateRangeFrom` (`'from {date}'`: the words before and
+ * after `{date}`) or after `ab` or `from`, an end alone in the words of `dateRangeTo` or after
+ * `bis` or `until`, or one date as both ends. Each date is read in `options.format` (day first by
+ * default), ISO included. Two ends in the wrong order are swapped. Blank text is `empty`;
+ * anything else it cannot read is `invalid`.
  */
-export function parseRangeInput(text: string, today: Date = new Date()): RangeParse {
+export function parseRangeInput(
+    text: string,
+    today: Date = new Date(),
+    options: {
+        format?: DateFormatPattern;
+        labels?: Pick<UiLabels, 'dateRangeFrom' | 'dateRangeTo'>;
+    } = {},
+): RangeParse {
     const value = text.trim();
 
     if (value === '') {
         return { kind: 'empty' };
     }
 
-    const fromOnly = FROM_PREFIX.exec(value);
-    const untilOnly = fromOnly ? null : UNTIL_PREFIX.exec(value);
+    const read = (part: string) => parseDateInput(part, today, options.format);
+    const sides: ['from' | 'to', string[]][] = [
+        ['from', [...BUILT_IN_FROM, ...(options.labels ? [options.labels.dateRangeFrom] : [])]],
+        ['to', [...BUILT_IN_UNTIL, ...(options.labels ? [options.labels.dateRangeTo] : [])]],
+    ];
+    let worded = false;
 
-    if (fromOnly || untilOnly) {
-        const date = parseDateInput((fromOnly ?? untilOnly)![1]!, today);
-
-        if (date.kind !== 'date') {
-            return { kind: 'invalid' };
+    for (const [side, templates] of sides) {
+        for (const template of templates) {
+            const inner = between(value, template);
+            if (inner === null) {
+                continue;
+            }
+            worded = true;
+            const date = read(inner);
+            if (date.kind === 'date') {
+                return side === 'from'
+                    ? { kind: 'range', from: date.iso, to: '' }
+                    : { kind: 'range', from: '', to: date.iso };
+            }
         }
-
-        return fromOnly
-            ? { kind: 'range', from: date.iso, to: '' }
-            : { kind: 'range', from: '', to: date.iso };
     }
 
     const parts = value.split(RANGE_SEPARATOR);
@@ -447,10 +493,15 @@ export function parseRangeInput(text: string, today: Date = new Date()): RangePa
         return { kind: 'invalid' };
     }
 
-    const first = parseDateInput(parts[0]!, today);
-    const second = parts.length === 2 ? parseDateInput(parts[1]!, today) : first;
+    const first = read(parts[0]!);
+    const second = parts.length === 2 ? read(parts[1]!) : first;
 
     if (first.kind !== 'date' || second.kind !== 'date') {
+        return { kind: 'invalid' };
+    }
+
+    // Words that fit around text that is no date are no reason to read it as a plain range.
+    if (worded && parts.length === 1) {
         return { kind: 'invalid' };
     }
 
@@ -459,22 +510,26 @@ export function parseRangeInput(text: string, today: Date = new Date()): RangePa
         : { kind: 'range', from: second.iso, to: first.iso };
 }
 
-/** 'DD.MM.YYYY – DD.MM.YYYY', or the from / to label when only one side is set. */
+/**
+ * 'DD.MM.YYYY – DD.MM.YYYY' (each end in `format`, day first by default), or the from / to label
+ * when only one side is set.
+ */
 export function formatRange(
     from: string,
     to: string,
     labels: Pick<UiLabels, 'dateRangeFrom' | 'dateRangeTo'>,
+    format: DateFormatPattern = DEFAULT_DATE_FORMAT,
 ): string {
     if (from !== '' && to !== '') {
-        return `${formatIsoDate(from)} – ${formatIsoDate(to)}`;
+        return `${formatIsoDate(from, format)} – ${formatIsoDate(to, format)}`;
     }
 
     if (from !== '') {
-        return formatLabel(labels.dateRangeFrom, { date: formatIsoDate(from) });
+        return formatLabel(labels.dateRangeFrom, { date: formatIsoDate(from, format) });
     }
 
     if (to !== '') {
-        return formatLabel(labels.dateRangeTo, { date: formatIsoDate(to) });
+        return formatLabel(labels.dateRangeTo, { date: formatIsoDate(to, format) });
     }
 
     return '';
@@ -487,9 +542,14 @@ export function isWithin(iso: string, min?: string, max?: string): boolean {
 
 /**
  * The first and last day of a preset range around `today`, as 'YYYY-MM-DD'. A week starts on
- * Monday, and `last30Days` ends today and counts it as one of its thirty days.
+ * `weekStart` (0 is Sunday; Monday when not given), and `last30Days` ends today and counts it as
+ * one of its thirty days.
  */
-export function rangePreset(key: RangePresetKey, today: Date): { from: string; to: string } {
+export function rangePreset(
+    key: RangePresetKey,
+    today: Date,
+    weekStart: Weekday = 1,
+): { from: string; to: string } {
     const year = today.getFullYear();
     const month = today.getMonth() + 1;
     const day = today.getDate();
@@ -499,12 +559,13 @@ export function rangePreset(key: RangePresetKey, today: Date): { from: string; t
         case 'today':
             return { from: todayIso, to: todayIso };
         case 'thisWeek': {
-            // Weeks start on Monday: getUTCDay() is 0 for Sunday.
-            const sinceMonday = (new Date(Date.UTC(year, month - 1, day)).getUTCDay() + 6) % 7;
+            // getUTCDay() is 0 for Sunday, as `weekStart` is.
+            const sinceStart =
+                (new Date(Date.UTC(year, month - 1, day)).getUTCDay() - weekStart + 7) % 7;
 
             return {
-                from: addDays(year, month, day, -sinceMonday),
-                to: addDays(year, month, day, 6 - sinceMonday),
+                from: addDays(year, month, day, -sinceStart),
+                to: addDays(year, month, day, 6 - sinceStart),
             };
         }
         case 'thisMonth':

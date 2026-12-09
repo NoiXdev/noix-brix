@@ -886,3 +886,74 @@ describe('CalendarPanel with two months', () => {
         expect(wrapper.find('[data-testid="date-picker-today"]').exists()).toBe(false);
     });
 });
+
+describe('DateRangePicker locale, format and wording', () => {
+    it("keeps today's text and presets without the new props", async () => {
+        const wrapper = mountPicker({ from: '2026-11-02', to: '2026-11-08' });
+        expect(input(wrapper).element.value).toBe('02.11.2026 – 08.11.2026');
+        expect(input(wrapper).attributes('placeholder')).toBe('Select a period');
+
+        await open(wrapper);
+        expect(
+            find('[data-testid="date-range-preset-thisWeek"]').getAttribute('aria-pressed'),
+        ).toBe('true');
+    });
+
+    it('reads text worded by the catalogue', async () => {
+        const Host = defineComponent({
+            setup() {
+                provideUiLabels({ dateRangeFrom: 'starting {date}' });
+                return () =>
+                    h(DateRangePicker, {
+                        from: '',
+                        to: '',
+                        'onUpdate:range': (range: unknown) => ranges.push(range),
+                    });
+            },
+        });
+        const ranges: unknown[] = [];
+        const wrapper = track(mount(Host, { attachTo: document.body }));
+        await wrapper.get('input').setValue('starting 05.03.2026');
+        await wrapper.get('input').trigger('blur');
+
+        expect(ranges).toEqual([{ from: '2026-03-05', to: '' }]);
+        expect(wrapper.find('[data-testid="date-field-error"]').exists()).toBe(false);
+        expect(wrapper.get('input').element.value).toBe('starting 05.03.2026');
+    });
+
+    it('shows and reads the range month first', async () => {
+        const wrapper = mountPicker({ format: 'MM/DD/YYYY', from: '2026-03-01', to: '2026-03-31' });
+        expect(input(wrapper).element.value).toBe('03/01/2026 – 03/31/2026');
+
+        await type(wrapper, '04/01/2026 – 04/30/2026');
+        expect(emitted(wrapper, 'update:range')).toEqual([
+            { from: '2026-04-01', to: '2026-04-30' },
+        ]);
+
+        await type(wrapper, '13/01/2026');
+        expect(wrapper.get('[data-testid="date-field-error"]').text()).toBe(
+            'Enter a valid date (MM/DD/YYYY).',
+        );
+    });
+
+    it('marks This week from Sunday for weekStart sun', async () => {
+        const wrapper = mountPicker({ weekStart: 'sun', from: '2026-11-01', to: '2026-11-07' });
+        await open(wrapper);
+
+        expect(
+            find('[data-testid="date-range-preset-thisWeek"]').getAttribute('aria-pressed'),
+        ).toBe('true');
+        expect(document.body.querySelector('thead th')?.textContent?.trim()).toBe('Sun');
+    });
+
+    it('commits This week from Sunday for weekStart locale in en-US', async () => {
+        const wrapper = mountPicker({ weekStart: 'locale', locale: 'en-US' });
+        await open(wrapper);
+        find('[data-testid="date-range-preset-thisWeek"]').click();
+        await settle();
+
+        expect(emitted(wrapper, 'update:range')).toEqual([
+            { from: '2026-11-01', to: '2026-11-07' },
+        ]);
+    });
+});
