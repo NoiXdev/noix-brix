@@ -486,6 +486,8 @@ describe('ImageUpload', () => {
             cropVariantsStatus: 'L-cropVariantsStatus',
             cropVariantsPending: 'L-cropVariantsPending',
             cropApplyAll: 'L-cropApplyAll',
+            cropUseOriginal: 'L-cropUseOriginal',
+            cropUseOriginalHint: 'L-cropUseOriginalHint',
         } as const;
 
         const nameOf = (id: string): string | null => need(id).getAttribute('aria-label');
@@ -651,6 +653,8 @@ describe('ImageUpload', () => {
                 variantsStatus: MEMBERS.cropVariantsStatus,
                 variantsPending: MEMBERS.cropVariantsPending,
                 applyAll: MEMBERS.cropApplyAll,
+                useOriginal: MEMBERS.cropUseOriginal,
+                useOriginalHint: MEMBERS.cropUseOriginalHint,
             });
             expect(findDialog(wrapper).props('title')).toBe(MEMBERS.cropTitle);
         });

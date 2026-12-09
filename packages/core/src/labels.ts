@@ -518,6 +518,10 @@ export interface UiLabels {
     cropVariantsPending: string;
     /** Takes `{count}`: the number of crops about to be applied. */
     cropApplyAll: string;
+    /** The crop dialog's button that finishes with the whole picture, uncropped (`allowOriginal`). */
+    cropUseOriginal: string;
+    /** The sentence that describes that button: what the picture keeps and what it does not. */
+    cropUseOriginalHint: string;
     /**
      * The appearance picker. The four group titles each come with a one-line explanation
      * (`…Text`), shown in the rows layout; the popover layout shows the titles alone and
@@ -1144,6 +1148,8 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     cropVariantsStatus: '{set} of {total} set',
     cropVariantsPending: 'Not set: {names}. Each is cropped centred.',
     cropApplyAll: 'Apply {count} crops',
+    cropUseOriginal: 'Use as is',
+    cropUseOriginalHint: 'Keeps the whole picture, without turning or mirroring it.',
     appearanceTitle: 'Appearance',
     appearanceOpen: 'Appearance settings: {theme}',
     appearanceTheme: 'Theme',

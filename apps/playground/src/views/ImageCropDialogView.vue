@@ -92,6 +92,8 @@ const broken = ref(false);
 const shapesOpen = ref(false);
 const avatarOpen = ref(false);
 const rectOpen = ref(false);
+const wholeOpen = ref(false);
+const wholeResult = ref('nothing applied yet');
 /** The pixel rectangle the server-side crop last received, as JSON. */
 const pixelRect = ref('nothing applied yet');
 
@@ -291,6 +293,36 @@ const openStates: OpenState[] = [
                     output-type="image/png"
                     @apply="apply($event, () => (sticker = false))"
                     @cancel="sticker = false"
+                />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Use as is"
+                note="`allow-original` offers a third button when the ratio is free and there are
+                      no variants: it finishes with the whole picture. The dialog renders nothing
+                      and says `apply-original`, because the caller already holds the file."
+            >
+                <Button variant="outline" @click="wholeOpen = true">Crop the bench photo</Button>
+                <p class="text-muted-foreground mt-2 text-xs" data-testid="crop-whole-result">
+                    Last result: {{ wholeResult }}
+                </p>
+                <ImageCropDialog
+                    :open="wholeOpen"
+                    :src="portrait"
+                    allow-original
+                    @apply="
+                        (file: File) => {
+                            wholeResult = `cropped · ${file.size} bytes`;
+                            wholeOpen = false;
+                        }
+                    "
+                    @apply-original="
+                        () => {
+                            wholeResult = 'the original, uncropped';
+                            wholeOpen = false;
+                        }
+                    "
+                    @cancel="wholeOpen = false"
                 />
             </DemoBlock>
 

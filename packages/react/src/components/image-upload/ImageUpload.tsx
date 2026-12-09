@@ -59,6 +59,9 @@ export interface ImageUploadLabels {
     cropVariantsStatus: string;
     cropVariantsPending: string;
     cropApplyAll: string;
+    /** The crop dialog's Use as is and its hint, forwarded for completeness: this family does not offer it. */
+    cropUseOriginal: string;
+    cropUseOriginalHint: string;
 }
 
 type ImageUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect' | 'onError'> & {
@@ -257,6 +260,8 @@ export function ImageUpload({
             variantsStatus: given.cropVariantsStatus,
             variantsPending: given.cropVariantsPending,
             applyAll: given.cropApplyAll,
+            useOriginal: given.cropUseOriginal,
+            useOriginalHint: given.cropUseOriginalHint,
         };
         return Object.fromEntries(
             Object.entries(mapped).filter(([, value]) => value !== undefined),

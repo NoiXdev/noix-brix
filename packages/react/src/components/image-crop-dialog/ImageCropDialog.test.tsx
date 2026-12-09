@@ -2713,4 +2713,110 @@ describe('ImageCropDialog', () => {
             expect(warn).toHaveBeenCalledTimes(1);
         });
     });
+
+    // Stage 3d: finishing with the whole picture, when the ratio is free and there are no variants.
+    describe('ImageCropDialog, use as is', () => {
+        const footerButtons = (): HTMLElement[] => [
+            ...need('crop-cancel').parentElement!.querySelectorAll<HTMLElement>('button'),
+        ];
+        const asIs = (): HTMLElement | undefined =>
+            footerButtons().find((b) => b.textContent?.trim() === 'Use as is');
+        const describedText = (el: HTMLElement): string =>
+            (el.getAttribute('aria-describedby') ?? '')
+                .split(' ')
+                .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+                .join(' ');
+        const press = async (el: HTMLElement) => {
+            await act(async () => {
+                fireEvent.click(el);
+            });
+            await flush();
+        };
+
+        it('draws the footer it drew without the prop', async () => {
+            await openLoaded();
+            expect(need('crop-cancel').parentElement!.innerHTML).toMatchInlineSnapshot(
+                `"<button data-testid="crop-cancel" data-slot="button" data-variant="outline" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2">Cancel</button><button data-testid="crop-apply" data-slot="button" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 bg-primary text-primary-foreground [a]:hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2">Apply</button>"`,
+            );
+        });
+
+        it('offers Use as is between Cancel and Apply, described by its hint', async () => {
+            await openLoaded({ allowOriginal: true });
+            expect(footerButtons().map((b) => b.textContent?.trim())).toEqual([
+                'Cancel',
+                'Use as is',
+                'Apply',
+            ]);
+            expect(describedText(asIs()!)).toBe(
+                'Keeps the whole picture, without turning or mirroring it.',
+            );
+            expect(asIs()!.getAttribute('type')).toBe('button');
+        });
+
+        it('calls onApplyOriginal with no argument, and never onApply', async () => {
+            const onApplyOriginal = vi.fn();
+            const dialog = await openLoaded({ allowOriginal: true, onApplyOriginal });
+            await press(asIs()!);
+            expect(onApplyOriginal.mock.calls).toEqual([[]]);
+            expect(dialog.onApply).not.toHaveBeenCalled();
+        });
+
+        it('drops a second press', async () => {
+            const onApplyOriginal = vi.fn();
+            await openLoaded({ allowOriginal: true, onApplyOriginal });
+            await act(async () => {
+                fireEvent.click(asIs()!);
+                fireEvent.click(asIs()!);
+            });
+            await flush();
+            expect(onApplyOriginal).toHaveBeenCalledTimes(1);
+        });
+
+        it('reports the whole picture as the rectangle with output rect', async () => {
+            const onApplyRect = vi.fn();
+            const onApplyOriginal = vi.fn();
+            const dialog = await openLoaded({
+                allowOriginal: true,
+                output: 'rect',
+                onApplyRect,
+                onApplyOriginal,
+            });
+            await press(need('crop-rotate-right'));
+            await press(need('crop-flip'));
+            await press(asIs()!);
+            expect(onApplyRect.mock.calls).toEqual([
+                [
+                    {
+                        x: 0,
+                        y: 0,
+                        width: 1600,
+                        height: 1000,
+                        naturalWidth: 1600,
+                        naturalHeight: 1000,
+                        rotate: 0,
+                        flip: false,
+                    },
+                ],
+            ]);
+            expect(dialog.onApply).not.toHaveBeenCalled();
+            expect(onApplyOriginal).not.toHaveBeenCalled();
+        });
+
+        it('draws no Use as is with a fixed ratio or with variants', async () => {
+            const first = await openLoaded({ allowOriginal: true, aspectRatio: '1:1' });
+            expect(asIs()).toBeUndefined();
+            first.unmount();
+            await openLoaded({ allowOriginal: true, variants: framedVariants() });
+            expect(asIs()).toBeUndefined();
+        });
+
+        it('takes its words from the labels prop', async () => {
+            await openLoaded({
+                allowOriginal: true,
+                labels: { useOriginal: 'Keep it', useOriginalHint: 'The whole photo.' },
+            });
+            const button = footerButtons().find((b) => b.textContent?.trim() === 'Keep it')!;
+            expect(describedText(button)).toBe('The whole photo.');
+        });
+    });
 });

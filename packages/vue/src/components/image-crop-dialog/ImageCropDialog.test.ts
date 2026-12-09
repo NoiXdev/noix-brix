@@ -2455,4 +2455,104 @@ describe('ImageCropDialog', () => {
             }
         });
     });
+
+    // Stage 3d: finishing with the whole picture, when the ratio is free and there are no variants.
+    describe('ImageCropDialog, use as is', () => {
+        const footerButtons = (): HTMLElement[] => [
+            ...need('crop-cancel').parentElement!.querySelectorAll<HTMLElement>('button'),
+        ];
+        const asIs = (): HTMLElement | undefined =>
+            footerButtons().find((b) => b.textContent?.trim() === 'Use as is');
+        const describedText = (el: HTMLElement): string =>
+            (el.getAttribute('aria-describedby') ?? '')
+                .split(' ')
+                .map((id) => document.getElementById(id)?.textContent?.trim() ?? '')
+                .join(' ');
+
+        it('draws the footer it drew without the prop', async () => {
+            await openLoaded();
+            expect(need('crop-cancel').parentElement!.innerHTML).toMatchInlineSnapshot(`
+              "<!-- The status stands left of the buttons through \`mr-auto\` in the footer's own
+                               flex row, so it needs no wrapper and a narrow dialog still wraps it onto its
+                               own line. Two spans rather than two paragraphs: one line, two statements.
+                               Their separator is an INTERPOLATED space and not the newline above it: Vue's
+                               condense mode drops a whitespace-only text node that holds a newline
+                               altogether, so the two statements rendered as one word ("...setNot set: ...").
+                               An interpolation is not whitespace to that pass, so it survives. The suite
+                               reads the paragraph's own text, which is the only place that join is visible. --><!--v-if--><button data-v-cdad8139="" data-slot="button" data-variant="outline" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 border-border bg-background hover:bg-muted hover:text-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50 aria-expanded:bg-muted aria-expanded:text-foreground h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2" data-testid="crop-cancel">Cancel</button><button data-v-cdad8139="" data-slot="button" class="focus-visible:ring-ring focus-visible:ring-offset-background aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:aria-invalid:border-destructive rounded-lg border border-transparent bg-clip-padding text-sm font-medium focus-visible:ring-2 focus-visible:ring-offset-2 aria-invalid:ring-3 active:not-aria-[haspopup]:translate-y-px [&amp;_svg:not([class*=size-])]:size-4 group/button inline-flex shrink-0 items-center justify-center whitespace-nowrap transition-all outline-none select-none disabled:pointer-events-none disabled:opacity-50 [&amp;_svg]:pointer-events-none [&amp;_svg]:shrink-0 bg-primary text-primary-foreground [a]:hover:bg-primary/80 h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2" data-testid="crop-apply">Apply</button>"
+            `);
+        });
+
+        it('offers Use as is between Cancel and Apply, described by its hint', async () => {
+            await openLoaded({ allowOriginal: true });
+            expect(footerButtons().map((b) => b.textContent?.trim())).toEqual([
+                'Cancel',
+                'Use as is',
+                'Apply',
+            ]);
+            expect(describedText(asIs()!)).toBe(
+                'Keeps the whole picture, without turning or mirroring it.',
+            );
+            expect(asIs()!.getAttribute('type')).toBe('button');
+        });
+
+        it('emits apply-original with no argument, and never apply', async () => {
+            const wrapper = await openLoaded({ allowOriginal: true });
+            asIs()!.click();
+            await flushPromises();
+            expect(wrapper.emitted('apply-original')).toEqual([[]]);
+            expect(wrapper.emitted('apply')).toBeUndefined();
+            expect(mockSelection.$toCanvas).not.toHaveBeenCalled();
+        });
+
+        it('drops a second press', async () => {
+            const wrapper = await openLoaded({ allowOriginal: true });
+            asIs()!.click();
+            asIs()!.click();
+            await flushPromises();
+            expect(wrapper.emitted('apply-original')).toEqual([[]]);
+        });
+
+        it('emits the whole picture as the rectangle with output rect', async () => {
+            const wrapper = await openLoaded({ allowOriginal: true, output: 'rect' });
+            await click('crop-rotate-right');
+            await click('crop-flip');
+            asIs()!.click();
+            await flushPromises();
+            expect(wrapper.emitted('apply-rect')).toEqual([
+                [
+                    {
+                        x: 0,
+                        y: 0,
+                        width: 1600,
+                        height: 1000,
+                        naturalWidth: 1600,
+                        naturalHeight: 1000,
+                        rotate: 0,
+                        flip: false,
+                    },
+                ],
+            ]);
+            expect(wrapper.emitted('apply')).toBeUndefined();
+            expect(wrapper.emitted('apply-original')).toBeUndefined();
+        });
+
+        it('draws no Use as is with a fixed ratio or with variants', async () => {
+            await openLoaded({ allowOriginal: true, aspectRatio: '1:1' });
+            expect(asIs()).toBeUndefined();
+            mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+            document.body.innerHTML = '';
+            await openLoaded({ allowOriginal: true, variants: framedVariants() });
+            expect(asIs()).toBeUndefined();
+        });
+
+        it('takes its words from the labels prop', async () => {
+            await openLoaded({
+                allowOriginal: true,
+                labels: { useOriginal: 'Keep it', useOriginalHint: 'The whole photo.' },
+            });
+            const button = footerButtons().find((b) => b.textContent?.trim() === 'Keep it')!;
+            expect(describedText(button)).toBe('The whole photo.');
+        });
+    });
 });

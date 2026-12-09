@@ -118,6 +118,15 @@
             "description": "Whether the two zoom buttons are drawn and the wheel and a pinch zoom the picture. The gestures follow the value the cropper was built with (a new picture, Reset).",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "allowOriginal",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Offers \"Use as is\" in the footer, which finishes with the whole picture uncropped. Drawn only with a free ratio and no variants.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -138,6 +147,12 @@
             "name": "apply-rect",
             "payload": "rect: CropPixelRect, rects?: CropPixelVariant[]",
             "description": "With `output=\"rect\"`, in place of `apply`: the crop in the original's pixels, the first variant's with variants; `rects` is one per variant, absent without variants.",
+            "source": "brix"
+          },
+          {
+            "name": "apply-original",
+            "payload": "",
+            "description": "With `allowOriginal`, \"Use as is\": the whole picture, uncropped, so there is nothing to hand over. With `output=\"rect\"` the dialog emits `apply-rect` with the whole picture instead.",
             "source": "brix"
           }
         ],
@@ -370,6 +385,24 @@
             "default": "true",
             "description": "Whether the two zoom buttons are drawn and the wheel and a pinch zoom the picture. The gestures follow the value the cropper was built with (a new picture, Reset).",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "allowOriginal",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Offers \"Use as is\" in the footer, which finishes with the whole picture uncropped. Drawn only with a free ratio and no variants.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onApplyOriginal",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "With `allowOriginal`, \"Use as is\": the whole picture, uncropped, so there is nothing to hand over. With `output=\"rect\"` the dialog calls `onApplyRect` with the whole picture instead.",
+            "kind": "callback",
             "source": "brix"
           },
           {

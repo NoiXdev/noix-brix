@@ -74,6 +74,9 @@ export interface ImageCropDialogLabels {
     variantsStatus: string;
     variantsPending: string;
     applyAll: string;
+    /** Use as is, and the sentence that describes it (`allowOriginal`). */
+    useOriginal: string;
+    useOriginalHint: string;
 }
 
 type OutputType = 'image/jpeg' | 'image/png';
@@ -140,6 +143,16 @@ export type ImageCropDialogProps = Omit<
      * gestures follow the value the cropper was built with (a new picture, Reset).
      */
     zoomable?: boolean;
+    /**
+     * Offers "Use as is" in the footer, which finishes with the whole picture uncropped. Drawn
+     * only with a free ratio and no variants.
+     */
+    allowOriginal?: boolean;
+    /**
+     * With `allowOriginal`, "Use as is": the whole picture, uncropped, so there is nothing to
+     * hand over. With `output="rect"` the dialog calls `onApplyRect` with the whole picture instead.
+     */
+    onApplyOriginal?: () => void;
     /**
      * Every way out without applying: Cancel, the close button, Escape and a press outside. The
      * caller closes the dialog.
@@ -221,6 +234,7 @@ interface SessionProps {
     output?: 'file' | 'rect';
     onApplyRect?: (rect: CropPixelRect, rects?: CropPixelVariant[]) => void;
     zoomable?: boolean;
+    onApplyOriginal?: () => void;
     onCancel?: () => void;
 }
 
@@ -1327,6 +1341,30 @@ function createCropSession() {
             props.onCancel?.();
         },
         apply,
+        /** "Use as is": the whole picture, as a rectangle with `output="rect"`, else no argument. */
+        applyOriginal(): void {
+            if (!guard.take()) {
+                return;
+            }
+            if (props.output === 'rect') {
+                const { width, height } = state.natural;
+                if (!(width > 0) || !(height > 0)) {
+                    return;
+                }
+                props.onApplyRect?.({
+                    x: 0,
+                    y: 0,
+                    width,
+                    height,
+                    naturalWidth: width,
+                    naturalHeight: height,
+                    rotate: 0,
+                    flip: false,
+                });
+                return;
+            }
+            props.onApplyOriginal?.();
+        },
     };
 }
 
@@ -1391,6 +1429,16 @@ function createCropSession() {
  * `formatLabel` knows no plural and "Apply 1 crops" is avoided by not asking the question.
  * Everything the footer says of variants waits for the picture, as the strip does: before the
  * load there are no rectangles to count, and a press then exports the one crop that is framed.
+ *
+ * USE AS IS. With `allowOriginal`, a free ratio (no `aspectRatio`, or one that cannot be read)
+ * and no variants, the footer offers "Use as is" (`cropUseOriginal`) between Cancel and Apply,
+ * described by a hidden sentence (`cropUseOriginalHint`). It finishes with the whole picture,
+ * uncropped: `onApplyOriginal`, with no argument, because the caller already holds the file it
+ * passed as `src` and nothing is rendered; with `output="rect"` it calls `onApplyRect` with the
+ * whole picture instead, `x` and `y` 0, its natural size, no turn and no mirror, whatever the
+ * person turned or mirrored on the stage. It never calls `onApply`. A second press inside half a
+ * second is dropped, and the button is disabled while Apply is. With a fixed ratio or with
+ * variants there is no button, since the whole picture is not a crop they allow.
  *
  * A RECTANGLE INSTEAD OF A FILE. With `output="rect"` Apply renders nothing: it calls
  * `onApplyRect` instead of `onApply`, with the crop in the original's own pixels (`toPixelRect`
@@ -1491,6 +1539,8 @@ export function ImageCropDialog({
     rotatable = true,
     flippable = true,
     zoomable = true,
+    allowOriginal = false,
+    onApplyOriginal,
     onCancel,
     closeIcon,
     loadErrorIcon,
@@ -1523,6 +1573,7 @@ export function ImageCropDialog({
             output,
             onApplyRect,
             zoomable,
+            onApplyOriginal,
             onCancel,
         });
     });
@@ -1593,8 +1644,13 @@ export function ImageCropDialog({
         variantsStatus: contract.cropVariantsStatus,
         variantsPending: contract.cropVariantsPending,
         applyAll: contract.cropApplyAll,
+        useOriginal: contract.cropUseOriginal,
+        useOriginalHint: contract.cropUseOriginalHint,
         ...labels,
     };
+    /** The whole picture is a crop only a free ratio allows, and a variant set has its own shapes. */
+    const offerOriginal = allowOriginal && ratioInForce === undefined && !(variants?.length ?? 0);
+    const originalHintId = `${stageId}-original-hint`;
 
     const heading = title ?? contract.cropTitle;
 
@@ -1696,6 +1752,27 @@ export function ImageCropDialog({
                     <Button variant="outline" data-testid="crop-cancel" onClick={session.cancel}>
                         {text.cancel}
                     </Button>
+                    {offerOriginal ? (
+                        <>
+                            <span id={originalHintId} className="sr-only">
+                                {text.useOriginalHint}
+                            </span>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                data-testid="crop-original"
+                                aria-describedby={originalHintId}
+                                disabled={
+                                    state.isExporting ||
+                                    state.loadFailed ||
+                                    (output === 'rect' && !(state.natural.width > 0))
+                                }
+                                onClick={session.applyOriginal}
+                            >
+                                {text.useOriginal}
+                            </Button>
+                        </>
+                    ) : null}
                     <Button
                         data-testid="crop-apply"
                         disabled={

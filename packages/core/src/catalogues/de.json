@@ -112,6 +112,8 @@
   "cropVariantsStatus": "{set} von {total} festgelegt",
   "cropVariantsPending": "Nicht festgelegt: {names}. Jede wird mittig zugeschnitten.",
   "cropApplyAll": "{count} Zuschnitte übernehmen",
+  "cropUseOriginal": "Unverändert verwenden",
+  "cropUseOriginalHint": "Behält das ganze Bild, ohne es zu drehen oder zu spiegeln.",
   "appearanceTitle": "Darstellung",
   "appearanceOpen": "Darstellung einstellen: {theme}",
   "appearanceTheme": "Farbthema",

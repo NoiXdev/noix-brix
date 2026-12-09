@@ -82,6 +82,16 @@ import CropVariantStrip from './CropVariantStrip.vue';
  * Everything the footer says of variants waits for the picture, as the strip does: before the
  * load there are no rectangles to count, and a press then exports the one crop that is framed.
  *
+ * USE AS IS. With `allowOriginal`, a free ratio (no `aspectRatio`, or one that cannot be read)
+ * and no variants, the footer offers "Use as is" (`cropUseOriginal`) between Cancel and Apply,
+ * described by a hidden sentence (`cropUseOriginalHint`). It finishes with the whole picture,
+ * uncropped: `apply-original`, with no argument, because the caller already holds the file it
+ * passed as `src` and nothing is rendered; with `output="rect"` it emits `apply-rect` with the
+ * whole picture instead, `x` and `y` 0, its natural size, no turn and no mirror, whatever the
+ * person turned or mirrored on the stage. It never emits `apply`. A second press inside half a
+ * second is dropped, and the button is disabled while Apply is. With a fixed ratio or with
+ * variants there is no button, since the whole picture is not a crop they allow.
+ *
  * A RECTANGLE INSTEAD OF A FILE. With `output="rect"` Apply renders nothing: it emits
  * `apply-rect` instead of `apply`, with the crop in the original's own pixels (`toPixelRect`
  * from `@noix-dev/brix-core`: integer edges, its natural size, and the turn and the mirror the
@@ -202,6 +212,9 @@ export interface ImageCropDialogLabels {
     variantsStatus: string;
     variantsPending: string;
     applyAll: string;
+    /** Use as is, and the sentence that describes it (`allowOriginal`). */
+    useOriginal: string;
+    useOriginalHint: string;
 }
 
 const props = withDefaults(
@@ -244,6 +257,11 @@ const props = withDefaults(
          * gestures follow the value the cropper was built with (a new picture, Reset).
          */
         zoomable?: boolean;
+        /**
+         * Offers "Use as is" in the footer, which finishes with the whole picture uncropped. Drawn
+         * only with a free ratio and no variants.
+         */
+        allowOriginal?: boolean;
     }>(),
     {
         title: undefined,
@@ -252,6 +270,7 @@ const props = withDefaults(
         rotatable: true,
         flippable: true,
         zoomable: true,
+        allowOriginal: false,
     },
 );
 
@@ -263,6 +282,11 @@ const emit = defineEmits<{
      * variant's with variants; `rects` is one per variant, absent without variants.
      */
     (e: 'apply-rect', rect: CropPixelRect, rects?: CropPixelVariant[]): void;
+    /**
+     * With `allowOriginal`, "Use as is": the whole picture, uncropped, so there is nothing to
+     * hand over. With `output="rect"` the dialog emits `apply-rect` with the whole picture instead.
+     */
+    (e: 'apply-original'): void;
     /**
      * Every way out without applying: Cancel, the close button, Escape and a press outside. The
      * caller closes the dialog.
@@ -293,6 +317,8 @@ const text = computed<ImageCropDialogLabels>(() => ({
     variantsStatus: contract.value.cropVariantsStatus,
     variantsPending: contract.value.cropVariantsPending,
     applyAll: contract.value.cropApplyAll,
+    useOriginal: contract.value.cropUseOriginal,
+    useOriginalHint: contract.value.cropUseOriginalHint,
     ...props.labels,
 }));
 
@@ -1290,6 +1316,38 @@ function resetOpenVariant(): void {
     writeOpenSelection();
 }
 
+// --- Use as is. ---
+
+/** The whole picture is a crop only a free ratio allows, and a variant set has its own shapes. */
+const offerOriginal = computed(
+    () => props.allowOriginal && ratioInForce.value == null && !hasVariants.value,
+);
+const originalHintId = `${useId()}-original-hint`;
+
+function handleOriginal(): void {
+    if (!guard.take()) {
+        return;
+    }
+    if (props.output === 'rect') {
+        const { width, height } = natural.value;
+        if (!(width > 0) || !(height > 0)) {
+            return;
+        }
+        emit('apply-rect', {
+            x: 0,
+            y: 0,
+            width,
+            height,
+            naturalWidth: width,
+            naturalHeight: height,
+            rotate: 0,
+            flip: false,
+        });
+        return;
+    }
+    emit('apply-original');
+}
+
 function handleCancel(): void {
     emit('cancel');
 }
@@ -1707,6 +1765,21 @@ const TOOL_CLASS = 'text-muted-foreground hover:bg-background dark:hover:bg-back
             <Button variant="outline" data-testid="crop-cancel" @click="handleCancel">
                 {{ text.cancel }}
             </Button>
+            <template v-for="(on, at) in offerOriginal ? [true] : []" :key="at">
+                <span v-if="on" :id="originalHintId" class="sr-only">{{
+                    text.useOriginalHint
+                }}</span>
+                <Button
+                    type="button"
+                    variant="outline"
+                    data-testid="crop-original"
+                    :aria-describedby="originalHintId"
+                    :disabled="isExporting || loadFailed || rectPending"
+                    @click="handleOriginal"
+                >
+                    {{ text.useOriginal }}
+                </Button>
+            </template>
             <Button
                 data-testid="crop-apply"
                 :disabled="isExporting || loadFailed || rectPending"

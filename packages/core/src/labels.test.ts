@@ -163,6 +163,19 @@ describe('ui labels', () => {
         expect(de.uploadDone).toBe('Hochgeladen');
     });
 
+    // Stage 3d: the crop dialog's way to keep the whole picture.
+    it('words Use as is and its hint', async () => {
+        expect(DEFAULT_UI_LABELS.cropUseOriginal).toBe('Use as is');
+        expect(DEFAULT_UI_LABELS.cropUseOriginalHint).toBe(
+            'Keeps the whole picture, without turning or mirroring it.',
+        );
+        const de = (await import('./catalogues/de.json')).default as Record<string, string>;
+        expect(de.cropUseOriginal).toBe('Unverändert verwenden');
+        expect(de.cropUseOriginalHint).toBe(
+            'Behält das ganze Bild, ohne es zu drehen oder zu spiegeln.',
+        );
+    });
+
     // Stage 3d: the time picker's footer.
     it("words the time picker's Clear as the calendar's, and its Done", async () => {
         expect(DEFAULT_UI_LABELS.timePickerClear).toBe(DEFAULT_UI_LABELS.dateClear);

@@ -160,6 +160,8 @@ export function ImageCropDialogView() {
     const [shapesOpen, setShapesOpen] = useState(false);
     const [avatarOpen, setAvatarOpen] = useState(false);
     const [rectOpen, setRectOpen] = useState(false);
+    const [wholeOpen, setWholeOpen] = useState(false);
+    const [wholeResult, setWholeResult] = useState('nothing applied yet');
     /** The pixel rectangle the server-side crop last received, as JSON. */
     const [pixelRect, setPixelRect] = useState('nothing applied yet');
 
@@ -275,6 +277,38 @@ export function ImageCropDialogView() {
                             outputType="image/png"
                             onApply={(file) => apply(file, () => setSticker(false))}
                             onCancel={() => setSticker(false)}
+                        />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Use as is"
+                        note="`allowOriginal` offers a third button when the ratio is free and there
+                              are no variants: it finishes with the whole picture. The dialog
+                              renders nothing and calls `onApplyOriginal`, because the caller
+                              already holds the file."
+                    >
+                        <Button variant="outline" onClick={() => setWholeOpen(true)}>
+                            Crop the bench photo
+                        </Button>
+                        <p
+                            className="text-muted-foreground mt-2 text-xs"
+                            data-testid="crop-whole-result"
+                        >
+                            Last result: {wholeResult}
+                        </p>
+                        <ImageCropDialog
+                            open={wholeOpen}
+                            src={portrait}
+                            allowOriginal
+                            onApply={(file) => {
+                                setWholeResult(`cropped · ${file.size} bytes`);
+                                setWholeOpen(false);
+                            }}
+                            onApplyOriginal={() => {
+                                setWholeResult('the original, uncropped');
+                                setWholeOpen(false);
+                            }}
+                            onCancel={() => setWholeOpen(false)}
                         />
                     </DemoBlock>
 

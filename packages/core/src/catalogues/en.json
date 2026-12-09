@@ -112,6 +112,8 @@
   "cropVariantsStatus": "{set} of {total} set",
   "cropVariantsPending": "Not set: {names}. Each is cropped centred.",
   "cropApplyAll": "Apply {count} crops",
+  "cropUseOriginal": "Use as is",
+  "cropUseOriginalHint": "Keeps the whole picture, without turning or mirroring it.",
   "appearanceTitle": "Appearance",
   "appearanceOpen": "Appearance settings: {theme}",
   "appearanceTheme": "Theme",

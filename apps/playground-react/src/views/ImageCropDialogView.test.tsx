@@ -164,4 +164,15 @@ describe('the image crop dialog page', () => {
         expect(at('crop-stage')).toBeNull();
         expect(document.body.textContent).toContain('Last crop: nothing applied yet');
     });
+
+    // Stage 3d: the whole picture, uncropped.
+    it('keeps the bench photo whole with Use as is', async () => {
+        render(<ImageCropDialogView />);
+        fireEvent.click(buttonReading('Crop the bench photo'));
+        await settle();
+        fireEvent.click(at('crop-original')!);
+        await settle();
+        expect(at('crop-stage')).toBeNull();
+        expect(at('crop-whole-result')!.textContent).toContain('the original, uncropped');
+    });
 });
