@@ -29,6 +29,7 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     multiSelectListName: "The chip list's name is the list label and a count, in either language.",
     repeatableRowsViewText: 'The view switch\'s "Text" is the same word in German and English.',
     keyValueRowsKey: 'The column heading "Name" is the same word in German and English.',
+    formFieldOptional: 'The word "(optional)" is spelled the same in German and English.',
 };
 
 const placeholders = (text: string): string[] => (text.match(/\{\w+\}/g) ?? []).sort();

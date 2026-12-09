@@ -862,6 +862,30 @@ export interface UiLabels {
     keyValueRowsValue: string;
     /** A line of the key-value text view without a `=`; `{line}` is its number. */
     keyValueRowsLineError: string;
+    /** Follows the label of a `FormField` that is `optional`; part of the control's name. */
+    formFieldOptional: string;
+    /** The unit a `DurationField` names its text in, hidden, joined to the field's name or description. */
+    durationFieldUnit: string;
+    /** The unit drawn beside a `DurationField`'s text at rest; hidden from assistive technology. */
+    durationFieldUnitShort: string;
+    /** What a focused `DurationField` reads its text as, beside it; `{duration}` is `h:mm`. Hidden. */
+    durationFieldReading: string;
+    /** The status line when `step` rounds a duration up; `{step}` is minutes, `{typed}` the text. */
+    durationFieldRounded: string;
+    /** A duration over `max`, refused; `{max}` is `h:mm`. */
+    durationFieldAtMost: string;
+    /** A duration under `min`, refused; `{min}` is `h:mm`. */
+    durationFieldAtLeast: string;
+    /** Text a `DurationField` cannot read as a duration, refused. */
+    durationFieldUnreadable: string;
+    /** A negative amount in a `MoneyField` without `allowNegative`, refused. */
+    moneyFieldNegative: string;
+    /** An amount over `max`, refused; `{amount}` is the limit with its currency mark. */
+    moneyFieldAtMost: string;
+    /** An amount under `min`, refused; `{amount}` is the limit with its currency mark. */
+    moneyFieldAtLeast: string;
+    /** Text a `MoneyField` cannot read as an amount; `{example}` is 12.50 in the field's own form. */
+    moneyFieldUnreadable: string;
 }
 
 /**
@@ -1318,6 +1342,18 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     keyValueRowsKey: 'Name',
     keyValueRowsValue: 'Value',
     keyValueRowsLineError: 'Line {line}: a row needs a = between the name and the value.',
+    formFieldOptional: '(optional)',
+    durationFieldUnit: 'hours and minutes',
+    durationFieldUnitShort: 'h',
+    durationFieldReading: '= {duration} h',
+    durationFieldRounded: 'Rounded up to the next {step} minutes (typed {typed}).',
+    durationFieldAtMost: 'At most {max} h.',
+    durationFieldAtLeast: 'At least {min} h.',
+    durationFieldUnreadable: 'Type a duration such as 1:30, 1,5 or 90m.',
+    moneyFieldNegative: 'The amount cannot be negative.',
+    moneyFieldAtMost: 'At most {amount}.',
+    moneyFieldAtLeast: 'At least {amount}.',
+    moneyFieldUnreadable: 'Type an amount such as {example}.',
 });
 
 /** Fills `{name}` placeholders in a label template; an unknown placeholder stays as written. */

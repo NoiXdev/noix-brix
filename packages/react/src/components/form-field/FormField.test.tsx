@@ -1,8 +1,10 @@
-import { cleanup, render, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { UiLabelsProvider } from '../../labels';
 import { ChoiceCards, RadioGroup } from '../radio-group';
 import { FormField, type FormFieldSlotProps } from './FormField';
+import { useFormFieldContext } from './formFieldContext';
 
 afterEach(cleanup);
 
@@ -480,7 +482,8 @@ describe('FormField', () => {
             ).toBe(input(own.container));
         });
 
-        it('replaces the hint with the error', () => {
+        it('keeps the hint beside the error', () => {
+            const into: Captured = {};
             const { container } = render(
                 <FormField
                     id="f"
@@ -489,11 +492,40 @@ describe('FormField', () => {
                     error="Enter a frame size"
                     note={<small>Measured seat tube</small>}
                 >
-                    {capture({})}
+                    {capture(into)}
                 </FormField>,
             );
-            expect(container.textContent).not.toContain('As printed on the frame');
-            expect(input(container).getAttribute('aria-describedby')).toBe('f-note f-error');
+            const hint = container.querySelector('[data-slot="form-field-hint"]')!;
+            expect(hint.textContent).toBe('As printed on the frame');
+            expect(hint.getAttribute('role')).toBeNull();
+            expect(container.querySelector('[role="alert"]')!.textContent).toBe(
+                'Enter a frame size',
+            );
+            expect(input(container).getAttribute('aria-describedby')).toBe('f-hint f-note f-error');
+            expect(into.current!.describedBy).toBe('f-hint f-note f-error');
+            const order = [...root(container).children].map((el) => el.id || el.tagName);
+            expect(order).toEqual(['f-label', 'f', 'f-hint', 'f-note', 'f-error']);
+        });
+
+        it('hands the hint and the error to a control that reads the context', () => {
+            const seen: { current?: FormFieldSlotProps | null } = {};
+            function Probe() {
+                seen.current = useFormFieldContext();
+                return null;
+            }
+            render(
+                <FormField
+                    id="f"
+                    label="Frame size"
+                    hint="As printed on the frame"
+                    error="Enter a frame size"
+                >
+                    {() => <Probe />}
+                </FormField>,
+            );
+            expect(seen.current?.describedBy).toBe('f-hint f-error');
+            expect(seen.current?.attrs['aria-describedby']).toBe('f-hint f-error');
+            expect(seen.current?.invalid).toBe(true);
         });
 
         it('names the hint, the note and the error in that order without the error', () => {
@@ -515,7 +547,7 @@ describe('FormField', () => {
             expect(order).toEqual(['LABEL', 'INPUT', 'P', 'DIV']);
         });
 
-        it('draws the asterisk hidden from assistive technology', () => {
+        it("draws the marker in the label's ink, hidden from assistive technology", () => {
             const { container } = render(
                 <FormField id="f" label="Frame size" required>
                     {capture({})}
@@ -524,7 +556,7 @@ describe('FormField', () => {
             const star = container.querySelector('[data-slot="form-field-required"]')!;
             expect(star.textContent).toBe('*');
             expect(star.getAttribute('aria-hidden')).toBe('true');
-            expect([...star.classList]).toEqual(['text-destructive']);
+            expect([...star.classList]).toEqual(['font-semibold']);
             const named = [...label(container).childNodes]
                 .filter((n) => !(n instanceof HTMLElement && n.getAttribute('aria-hidden')))
                 .map((n) => n.textContent)
@@ -550,7 +582,7 @@ describe('FormField', () => {
             expect(label(container).textContent).toBe('Frame size');
         });
 
-        it('hands disabled to the control', () => {
+        it('hands disabled to the control and fades the label', () => {
             const into: Captured = {};
             const { container } = render(
                 <FormField id="f" label="Frame size" disabled>
@@ -560,7 +592,7 @@ describe('FormField', () => {
             expect(into.current!.disabled).toBe(true);
             expect(into.current!.attrs.disabled).toBe(true);
             expect(input(container).disabled).toBe(true);
-            expect(label(container).classList.contains('opacity-50')).toBe(false);
+            expect(label(container).classList.contains('opacity-50')).toBe(true);
         });
     });
 
@@ -598,4 +630,140 @@ describe('FormField', () => {
             });
         }
     });
+
+    describe('optional, the marker, a faded label and the context', () => {
+        const input = (field: FormFieldSlotProps) => <input {...field.attrs} />;
+
+        it("keeps today's field without optional", () => {
+            // Pinned from the base revision: without `optional`, `required` and `disabled` the
+            // field renders byte for byte what it rendered before this change.
+            const { container } = render(
+                <FormField id="f" label="Frame number" hint="On the seat tube">
+                    {input}
+                </FormField>,
+            );
+            expect(container.innerHTML).toBe(BASE_HINT);
+            cleanup();
+            const errored = render(
+                <FormField
+                    id="f"
+                    label="Frame number"
+                    error="Enter a frame number"
+                    labelVariant="caps"
+                >
+                    {input}
+                </FormField>,
+            );
+            expect(errored.container.innerHTML).toBe(BASE_ERROR);
+        });
+
+        it('says optional', () => {
+            render(
+                <FormField id="f" label="Frame number" optional>
+                    {input}
+                </FormField>,
+            );
+            expect(screen.getByRole('textbox', { name: 'Frame number (optional)' })).toBeTruthy();
+            const optional = document.querySelector('[data-slot="form-field-optional"]')!;
+            expect(optional.textContent).toBe('(optional)');
+            expect([...optional.classList]).toEqual(['font-normal', 'text-muted-foreground']);
+            expect(optional.getAttribute('aria-hidden')).toBeNull();
+        });
+
+        it('takes the optional word from the label contract', () => {
+            render(
+                <UiLabelsProvider labels={{ formFieldOptional: '(freiwillig)' }}>
+                    <FormField id="f" label="Frame number" optional>
+                        {input}
+                    </FormField>
+                </UiLabelsProvider>,
+            );
+            expect(screen.getByRole('textbox', { name: 'Frame number (freiwillig)' })).toBeTruthy();
+        });
+
+        it('lets required win over optional', () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const { container, rerender } = render(
+                <FormField id="f" label="Frame number" optional required>
+                    {input}
+                </FormField>,
+            );
+            rerender(
+                <FormField id="f" label="Frame number" optional required>
+                    {input}
+                </FormField>,
+            );
+            expect(container.querySelector('[data-slot="form-field-optional"]')).toBeNull();
+            expect(container.querySelector('[data-slot="form-field-required"]')).not.toBeNull();
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(String(warn.mock.calls[0]?.[0])).toContain('exclusive');
+            warn.mockRestore();
+        });
+
+        it("draws the marker in the label's ink", () => {
+            const { container } = render(
+                <FormField id="f" label="Frame number" required labelVariant="caps">
+                    {input}
+                </FormField>,
+            );
+            const star = container.querySelector('[data-slot="form-field-required"]')!;
+            expect([...star.classList]).toEqual(['font-semibold']);
+            expect(star.getAttribute('aria-hidden')).toBe('true');
+        });
+
+        it('fades the label of a disabled field and not its hint', () => {
+            const { container } = render(
+                <FormField
+                    id="f"
+                    label="Frame number"
+                    disabled
+                    hint="Given by the till"
+                    note={<small>Printed on the receipt</small>}
+                >
+                    {input}
+                </FormField>,
+            );
+            expect(label(container).classList.contains('opacity-50')).toBe(true);
+            const hint = container.querySelector('[data-slot="form-field-hint"]')!;
+            expect(hint.classList.contains('opacity-50')).toBe(false);
+            expect(container.querySelector('#f-note')!.classList.contains('opacity-50')).toBe(
+                false,
+            );
+        });
+
+        it('provides its wiring to a descendant', () => {
+            const seen: { current?: FormFieldSlotProps | null } = {};
+            function Probe() {
+                seen.current = useFormFieldContext();
+                return null;
+            }
+            render(
+                <FormField id="f" label="Frame number" required error="Enter a frame number">
+                    {() => <Probe />}
+                </FormField>,
+            );
+            expect(seen.current).toMatchObject({
+                id: 'f',
+                required: true,
+                invalid: true,
+                attrs: { id: 'f', 'aria-invalid': 'true', 'aria-labelledby': 'f-label' },
+            });
+        });
+
+        it('provides nothing outside a field', () => {
+            const seen: { current?: FormFieldSlotProps | null } = {};
+            function Probe() {
+                seen.current = useFormFieldContext();
+                return null;
+            }
+            render(<Probe />);
+            expect(seen.current).toBeNull();
+        });
+    });
 });
+
+/** The base revision's markup, recorded before this change. */
+const BASE_HINT =
+    '<div data-slot="form-field" class="grid gap-1.5"><label id="f-label" for="f" data-slot="label" class="gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed">Frame number</label><input id="f" aria-labelledby="f-label" aria-describedby="f-hint"><p id="f-hint" data-slot="form-field-hint" class="text-muted-foreground text-xs">On the seat tube</p></div>';
+const BASE_ERROR =
+    '<div data-slot="form-field" class="grid gap-1.5"><label id="f-label" for="f" data-slot="label" class="gap-2 leading-none group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed text-[10.5px] font-extrabold tracking-[0.1em] text-muted-foreground uppercase">Frame number</label><input id="f" aria-labelledby="f-label" aria-describedby="f-error" aria-invalid="true"><p id="f-error" role="alert" class="text-destructive text-sm">Enter a frame number</p></div>';

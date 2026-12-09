@@ -382,9 +382,9 @@
   "form-field": {
     "composes": {},
     "deps": [],
-    "files": 4,
+    "files": 5,
     "fixed": 0,
-    "lines": 617,
+    "lines": 836,
     "roles": 4,
     "source": "brix",
     "tests": 1

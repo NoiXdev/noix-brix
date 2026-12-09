@@ -18,12 +18,13 @@ describe('the form field page', () => {
             'Required and hint',
             'Invalid',
             'Named without a visible label',
+            'Optional',
             'Disabled',
             'Around a radio group',
             'Fields among their neighbours',
         ])
             expect(text).toContain(title);
-        expect(page.findAll('[data-slot="form-field"]').length).toBe(12);
+        expect(page.findAll('[data-slot="form-field"]').length).toBe(13);
         for (const label of page.findAll('[data-slot="form-field"] > label')) {
             expect(document.getElementById(label.attributes('for')!)).not.toBeNull();
         }
@@ -43,10 +44,16 @@ describe('the form field page', () => {
             )!;
         expect(invalid.attributes('required')).toBeUndefined();
         const describedBy = () =>
-            document.getElementById(invalid.attributes('aria-describedby')!)!.textContent;
-        expect(describedBy()).toBe('Enter a frame size.');
+            invalid
+                .attributes('aria-describedby')!
+                .split(' ')
+                .map((id) => document.getElementById(id)!.textContent!.trim());
+        expect(describedBy()).toEqual([
+            'As printed on the frame, in centimetres.',
+            'Enter a frame size.',
+        ]);
         await invalid.setValue('54');
-        expect(describedBy()).toContain('As printed on the frame');
+        expect(describedBy()).toEqual(['As printed on the frame, in centimetres.']);
 
         expect(page.get('label.sr-only').text()).toBe('Search the parts shelf');
         expect(page.find('input[aria-label="Search the jobs"]').exists()).toBe(true);
@@ -59,5 +66,19 @@ describe('the form field page', () => {
         expect(group.attributes('aria-required')).toBe('true');
         // Named by the field's label alone: the page gives no group label.
         expect(group.attributes('aria-label')).toBeUndefined();
+    });
+
+    it('says optional and fades a disabled label', async () => {
+        const page = mount(FormFieldView, { attachTo: document.body });
+        await flushPromises();
+
+        const optional = page
+            .findAll('[data-slot="form-field"] > label')
+            .find((label) => label.text() === 'Frame number (optional)');
+        expect(optional).toBeDefined();
+        const disabled = page.get('input[disabled]');
+        const label = page.get(`label[for="${disabled.attributes('id')}"]`);
+        expect(label.classes()).toContain('opacity-50');
+        expect(page.find('[data-slot="form-field-hint"]:not(.opacity-50)').exists()).toBe(true);
     });
 });

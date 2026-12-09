@@ -124,8 +124,8 @@ export function FormFieldView() {
                     <DemoBlock
                         title="Invalid"
                         note="While an error shows, `attrs` carries `aria-invalid`, which draws the red
-                      edge, and the error replaces the hint: the hint is neither drawn nor named.
-                      Type a size and the hint comes back."
+                      edge, and the hint stays above the error: both are drawn and named, hint
+                      first. Type a size and the error goes away."
                     >
                         <div className="grid max-w-md gap-4">
                             <FormField
@@ -174,12 +174,29 @@ export function FormFieldView() {
                         </div>
                     </DemoBlock>
                     <DemoBlock
-                        title="Disabled"
-                        note="`disabled` only reaches the control through `attrs`; the control fades
-                      itself and the label is drawn as it is."
+                        title="Optional"
+                        note="In a form where most fields are required, the few that are not say so:
+                      `optional` draws (optional) after the label, in the muted ink, and it is part
+                      of the control's name. `optional` and `required` are exclusive."
                     >
                         <div className="grid max-w-md gap-4">
-                            <FormField label="Tag number" disabled>
+                            <FormField label="Frame number" optional>
+                                {(field) => <Input {...field.attrs} placeholder="e.g. WTU123456" />}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Disabled"
+                        note="`disabled` reaches the control through `attrs`, and the control fades
+                      itself. The label fades with it; the hint does not, because it is often
+                      the reason."
+                    >
+                        <div className="grid max-w-md gap-4">
+                            <FormField
+                                label="Tag number"
+                                disabled
+                                hint="Given by the front desk; it cannot be changed here."
+                            >
                                 {(field) => <Input {...field.attrs} defaultValue="W-1054" />}
                             </FormField>
                         </div>

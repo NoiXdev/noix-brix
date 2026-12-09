@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { FormFieldView } from './FormFieldView';
 
@@ -16,13 +16,14 @@ describe('the form field page', () => {
             'Required and hint',
             'Invalid',
             'Named without a visible label',
+            'Optional',
             'Disabled',
             'Around a radio group',
         ])
             expect(text).toContain(title);
 
         const fields = container.querySelectorAll('[data-slot="form-field"]');
-        expect(fields.length).toBe(12);
+        expect(fields.length).toBe(13);
         for (const label of container.querySelectorAll<HTMLLabelElement>('label')) {
             expect(document.getElementById(label.htmlFor)).not.toBeNull();
         }
@@ -54,13 +55,17 @@ describe('the form field page', () => {
             (input) => input.getAttribute('aria-required') === 'true' && input.ariaInvalid,
         )!;
         expect(invalid.hasAttribute('required')).toBe(false);
-        expect(
-            document.getElementById(invalid.getAttribute('aria-describedby')!)!.textContent,
-        ).toBe('Enter a frame size.');
+        const describedBy = () =>
+            invalid
+                .getAttribute('aria-describedby')!
+                .split(' ')
+                .map((id) => document.getElementById(id)!.textContent);
+        expect(describedBy()).toEqual([
+            'As printed on the frame, in centimetres.',
+            'Enter a frame size.',
+        ]);
         fireEvent.change(invalid, { target: { value: '54' } });
-        expect(
-            document.getElementById(invalid.getAttribute('aria-describedby')!)!.textContent,
-        ).toContain('As printed on the frame');
+        expect(describedBy()).toEqual(['As printed on the frame, in centimetres.']);
 
         expect(container.querySelector('label.sr-only')!.textContent).toBe(
             'Search the parts shelf',
@@ -77,5 +82,18 @@ describe('the form field page', () => {
         expect(group.getAttribute('aria-required')).toBe('true');
         // Named by the field's label alone: the page gives no group label.
         expect(group.getAttribute('aria-label')).toBeNull();
+    });
+
+    it('says optional and fades a disabled label', () => {
+        const { container } = render(<FormFieldView />);
+
+        expect(
+            within(container).getByRole('textbox', { name: 'Frame number (optional)' }),
+        ).toBeTruthy();
+        const disabled = container.querySelector<HTMLInputElement>('input[disabled]')!;
+        const label = container.querySelector(`label[for="${disabled.id}"]`)!;
+        expect(label.classList.contains('opacity-50')).toBe(true);
+        const hint = container.querySelector('[data-slot="form-field-hint"]:not(.opacity-50)');
+        expect(hint).not.toBeNull();
     });
 });

@@ -1,6 +1,8 @@
-import { useId, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react';
+import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { Label } from '../label';
+import { FormFieldContext } from './formFieldContext';
 
 /**
  * `default` is the sentence-case label of a dense screen. `caps` is the small uppercase label of
@@ -46,15 +48,20 @@ export type FormFieldProps = Omit<ComponentProps<'div'>, 'id' | 'children'> & {
     label?: string;
     /** The id handed to the control; generated when not given. It is not put on anything itself. */
     id?: string;
-    /** A validation message under the control, announced with it as an alert. It replaces the hint. */
+    /** A validation message under the control, announced with it as an alert, below the hint. */
     error?: string;
-    /** A line under the control, announced with it; not drawn while an error shows. */
+    /** A line under the control, announced with it; it stays while an error shows. */
     hint?: string;
     /** Draws an asterisk after the label and hands `required` to the control. */
     required?: boolean;
+    /**
+     * Draws "(optional)" after the label, as part of the control's name. Exclusive with
+     * `required`, which wins.
+     */
+    optional?: boolean;
     /** Keeps the label for assistive technology only. */
     labelHidden?: boolean;
-    /** Hands `disabled` to the control; the field itself draws nothing differently. */
+    /** Hands `disabled` to the control and fades the label; the hint and the error stay. */
     disabled?: boolean;
     /**
      * `caps` is `uppercase` through CSS only, so the DOM text and the accessible name stay as
@@ -95,8 +102,9 @@ const CAPS_LABEL = 'text-[10.5px] font-extrabold tracking-[0.1em] text-muted-for
  * and `aria-describedby={describedBy}`, which ties the control to its description, which
  * `role="alert"` only announces once. `describedBy` names the hint, the note and the error, in
  * that order, which is reading order, while each is drawn, and is `undefined` when there is none.
- * While an error shows the hint is neither drawn nor named: the error replaces it. The note is
- * drawn and named whether or not an error shows.
+ * The hint and the note are drawn and named whether or not an error shows: a hint often says
+ * how to fix the error, so it stays above it. (Until this release the error replaced the hint;
+ * a field with both now draws both, hint first.)
  *
  * A group (`RadioGroup`, `ChoiceCards`) is no labelable element, so the label's `htmlFor`
  * reaches nothing there: `attrs` names the label by `aria-labelledby`, which is how its text
@@ -107,14 +115,22 @@ const CAPS_LABEL = 'text-[10.5px] font-extrabold tracking-[0.1em] text-muted-for
  * suffixes `-label`, `-hint`, `-note` and `-error` on the field's id. The React group writes its
  * `aria-required` from its own `required` prop after the spread, so give it `required` as well.
  *
- * `required` draws an asterisk after the label, hidden from assistive technology; `disabled`
- * only reaches the control, which fades itself, and the label is drawn as it is. Without
- * `label` no label is drawn and the control must be named another way, by its own `aria-label`;
- * with `labelHidden` the label stays in the document for assistive technology (`sr-only`), still
- * pointing at the control.
+ * `required` draws an asterisk after the label in the label's own ink (`font-semibold`, not the
+ * destructive colour: a red mark before anything is typed makes an untouched form read broken),
+ * hidden from assistive technology. `optional` draws "(optional)" after the label instead, from
+ * the label contract's `formFieldOptional`, in `--muted-foreground`; it is part of the label's
+ * text and so of the control's name. The two are exclusive: with both, `required` wins and a
+ * development build warns. `disabled` reaches the control, which fades itself, and fades the
+ * label with it (`opacity-50`); the hint, the note and the error stay at full strength, because
+ * they are often the reason. Without `label` no label is drawn and the control must be named
+ * another way, by its own `aria-label`; with `labelHidden` the label stays in the document for
+ * assistive technology (`sr-only`), still pointing at the control.
  *
- * `TimePicker`, `ColourPicker`, `IconPicker` and `PinField` draw their own label, hint and
- * error and are not put in a `FormField`. Every other control in the catalogue expects one.
+ * The field also provides what `children` receives to the components inside it, through a
+ * private context. `TimePicker`, `ColourPicker`, `IconPicker` and `PinField` draw their own
+ * label, hint and error; from this release, as each adopts it, one of them inside a `FormField`
+ * takes the field's wiring instead and draws none of its own. Until then they are not put in a
+ * `FormField`. Every other control in the catalogue expects one.
  *
  * The `id` prop only fixes the value the control receives (for an external `<label htmlFor>` or
  * a test hook); it does not put the id on anything. Without it one comes from `useId`.
@@ -128,6 +144,7 @@ export function FormField({
     error,
     hint,
     required = false,
+    optional = false,
     labelHidden = false,
     disabled = false,
     labelVariant,
@@ -143,7 +160,7 @@ export function FormField({
     const errorId = `${fieldId}-error`;
     const noteId = `${fieldId}-note`;
     const invalid = Boolean(error);
-    const showsHint = Boolean(hint) && !invalid;
+    const showsHint = Boolean(hint);
     const hasNote = note !== null && note !== undefined && typeof note !== 'boolean' && note !== '';
     const describedBy =
         [
@@ -159,6 +176,26 @@ export function FormField({
     if (invalid) attrs['aria-invalid'] = 'true';
     if (required) attrs['aria-required'] = 'true';
     if (disabled) attrs.disabled = true;
+    const field: FormFieldSlotProps = {
+        id: fieldId,
+        describedBy,
+        required,
+        invalid,
+        disabled,
+        attrs,
+    };
+    const labels = useUiLabels();
+
+    const warned = useRef(false);
+    useEffect(() => {
+        if (warned.current || !required || !optional || process.env.NODE_ENV === 'production')
+            return;
+        warned.current = true;
+        console.warn(
+            'Warning: a `FormField` is both `required` and `optional`.\n\n' +
+                'The two are exclusive; the field draws the required marker. Give it one of them.',
+        );
+    }, [required, optional]);
 
     return (
         <div {...rest} data-slot="form-field" className={cn('grid gap-1.5', className)}>
@@ -166,21 +203,34 @@ export function FormField({
                 <Label
                     id={labelId}
                     htmlFor={fieldId}
-                    className={cn(labelVariant === 'caps' && CAPS_LABEL, labelHidden && 'sr-only')}
+                    className={cn(
+                        labelVariant === 'caps' && CAPS_LABEL,
+                        labelHidden && 'sr-only',
+                        disabled && 'opacity-50',
+                    )}
                 >
-                    {label}
+                    {/* The space is a text node of its own, so the name reads "Frame number
+                        (optional)" in every name computation. */}
+                    {optional && !required ? `${label} ` : label}
                     {required ? (
                         <span
                             data-slot="form-field-required"
                             aria-hidden="true"
-                            className="text-destructive"
+                            className="font-semibold"
                         >
                             *
+                        </span>
+                    ) : optional ? (
+                        <span
+                            data-slot="form-field-optional"
+                            className="font-normal text-muted-foreground"
+                        >
+                            {labels.formFieldOptional}
                         </span>
                     ) : null}
                 </Label>
             ) : null}
-            {children({ id: fieldId, describedBy, required, invalid, disabled, attrs })}
+            <FormFieldContext value={field}>{children(field)}</FormFieldContext>
             {showsHint ? (
                 <p
                     id={hintId}

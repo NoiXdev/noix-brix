@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { FormFieldLabelVariant, FormFieldSlotProps } from './types';
-import { computed, useId, useSlots } from 'vue';
+import { computed, provide, useId, useSlots, watchEffect } from 'vue';
+import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { Label } from '../label';
+import { FORM_FIELD_CONTEXT } from './formFieldContext';
 
 /**
  * A label and its control. The root carries `data-slot="form-field"` and the label
@@ -21,8 +23,9 @@ import { Label } from '../label';
  * `:aria-describedby="describedBy"`, which ties the control to its description, which
  * `role="alert"` only announces once. `describedBy` names the hint, the note and the error, in
  * that order, which is reading order, while each is drawn, and is `undefined` when there is none.
- * While an error shows the hint is neither drawn nor named: the error replaces it. The note is
- * drawn and named whether or not an error shows.
+ * The hint and the note are drawn and named whether or not an error shows: a hint often says
+ * how to fix the error, so it stays above it. (Until this release the error replaced the hint;
+ * a field with both now draws both, hint first.)
  *
  * A group (`RadioGroup`, `ChoiceCards`) is no labelable element, so the label's `for` reaches
  * nothing there: `attrs` names the label by `aria-labelledby`, which is how its text names the
@@ -32,14 +35,22 @@ import { Label } from '../label';
  * The label carries `id="<id>-label"` for it; with the hint, note and error that reserves the
  * suffixes `-label`, `-hint`, `-note` and `-error` on the field's id.
  *
- * `required` draws an asterisk after the label, hidden from assistive technology; `disabled`
- * only reaches the control, which fades itself, and the label is drawn as it is. Without
- * `label` no label is drawn and the control must be named another way, by its own `aria-label`;
- * with `labelHidden` the label stays in the document for assistive technology (`sr-only`), still
- * pointing at the control.
+ * `required` draws an asterisk after the label in the label's own ink (`font-semibold`, not the
+ * destructive colour: a red mark before anything is typed makes an untouched form read broken),
+ * hidden from assistive technology. `optional` draws "(optional)" after the label instead, from
+ * the label contract's `formFieldOptional`, in `--muted-foreground`; it is part of the label's
+ * text and so of the control's name. The two are exclusive: with both, `required` wins and a
+ * development build warns. `disabled` reaches the control, which fades itself, and fades the
+ * label with it (`opacity-50`); the hint, the note and the error stay at full strength, because
+ * they are often the reason. Without `label` no label is drawn and the control must be named
+ * another way, by its own `aria-label`; with `labelHidden` the label stays in the document for
+ * assistive technology (`sr-only`), still pointing at the control.
  *
- * `TimePicker`, `ColourPicker`, `IconPicker` and `PinField` draw their own label, hint and
- * error and are not put in a `FormField`. Every other control in the catalogue expects one.
+ * The field also provides its slot props to the components inside it, through a private
+ * injection key. `TimePicker`, `ColourPicker`, `IconPicker` and `PinField` draw their own label,
+ * hint and error; from this release, as each adopts it, one of them inside a `FormField` takes
+ * the field's wiring instead and draws none of its own. Until then they are not put in a
+ * `FormField`. Every other control in the catalogue expects one.
  *
  * The `id` prop only fixes the value the slot receives (for an external `<label for>` or a
  * test hook); it does not put the id on anything. Without it one is generated.
@@ -49,15 +60,20 @@ const props = defineProps<{
     label?: string;
     /** The id handed to the control; generated when not given. It is not put on anything itself. */
     id?: string;
-    /** A validation message under the control, announced with it as an alert. It replaces the hint. */
+    /** A validation message under the control, announced with it as an alert, below the hint. */
     error?: string;
-    /** A line under the control, announced with it; not drawn while an error shows. */
+    /** A line under the control, announced with it; it stays while an error shows. */
     hint?: string;
     /** Draws an asterisk after the label and hands `required` to the control. */
     required?: boolean;
+    /**
+     * Draws "(optional)" after the label, as part of the control's name. Exclusive with
+     * `required`, which wins.
+     */
+    optional?: boolean;
     /** Keeps the label for assistive technology only. */
     labelHidden?: boolean;
-    /** Hands `disabled` to the control; the field itself draws nothing differently. */
+    /** Hands `disabled` to the control and fades the label; the hint and the error stay. */
     disabled?: boolean;
     /**
      * `caps` is `uppercase` through CSS only, so the DOM text and the accessible name stay as
@@ -92,7 +108,7 @@ const hintId = computed(() => `${fieldId.value}-hint`);
 const errorId = computed(() => `${fieldId.value}-error`);
 const noteId = computed(() => `${fieldId.value}-note`);
 const invalid = computed(() => Boolean(props.error));
-const showsHint = computed(() => Boolean(props.hint) && !invalid.value);
+const showsHint = computed(() => Boolean(props.hint));
 const describedBy = computed(
     () =>
         [
@@ -120,6 +136,28 @@ const slotProps = computed<FormFieldSlotProps>(() => {
     };
 });
 
+provide(FORM_FIELD_CONTEXT, slotProps);
+
+const labels = useUiLabels();
+/**
+ * The space before "(optional)" is part of the label's own text, not of the word's span, so the
+ * name reads "Frame number (optional)" in every name computation, which trim inside an element.
+ */
+const labelText = computed(() =>
+    props.optional && !props.required ? `${props.label} ` : props.label,
+);
+
+let warned = false;
+watchEffect(() => {
+    if (warned || !props.required || !props.optional || process.env.NODE_ENV === 'production')
+        return;
+    warned = true;
+    console.warn(
+        'Warning: a `FormField` is both `required` and `optional`.\n\n' +
+            'The two are exclusive; the field draws the required marker. Give it one of them.',
+    );
+});
+
 const CAPS_LABEL = 'text-[10.5px] font-extrabold tracking-[0.1em] text-muted-foreground uppercase';
 </script>
 
@@ -130,15 +168,24 @@ const CAPS_LABEL = 'text-[10.5px] font-extrabold tracking-[0.1em] text-muted-for
             :id="labelId"
             :for="fieldId"
             :class="
-                cn(labelVariant === 'caps' && CAPS_LABEL, labelHidden && 'sr-only') || undefined
+                cn(
+                    labelVariant === 'caps' && CAPS_LABEL,
+                    labelHidden && 'sr-only',
+                    disabled && 'opacity-50',
+                ) || undefined
             "
-            >{{ label
+            >{{ labelText
             }}<span
                 v-if="required"
                 data-slot="form-field-required"
                 aria-hidden="true"
-                class="text-destructive"
+                class="font-semibold"
                 >*</span
+            ><span
+                v-else-if="optional"
+                data-slot="form-field-optional"
+                class="font-normal text-muted-foreground"
+                >{{ labels.formFieldOptional }}</span
             ></Label
         >
         <slot v-bind="slotProps" />

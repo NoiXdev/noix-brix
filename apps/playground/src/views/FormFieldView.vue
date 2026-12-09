@@ -114,8 +114,8 @@ const invalidFrameProblem = computed(() =>
             <DemoBlock
                 title="Invalid"
                 note="While an error shows, `attrs` carries `aria-invalid`, which draws the red
-                      edge, and the error replaces the hint: the hint is neither drawn nor named.
-                      Type a size and the hint comes back."
+                      edge, and the hint stays above the error: both are drawn and named, hint
+                      first. Type a size and the error goes away."
             >
                 <div class="grid max-w-md gap-4">
                     <FormField
@@ -153,12 +153,30 @@ const invalidFrameProblem = computed(() =>
                 </div>
             </DemoBlock>
             <DemoBlock
-                title="Disabled"
-                note="`disabled` only reaches the control through `attrs`; the control fades
-                      itself and the label is drawn as it is."
+                title="Optional"
+                note="In a form where most fields are required, the few that are not say so:
+                      `optional` draws (optional) after the label, in the muted ink, and it is part
+                      of the control's name. `optional` and `required` are exclusive."
             >
                 <div class="grid max-w-md gap-4">
-                    <FormField v-slot="{ attrs }" label="Tag number" disabled>
+                    <FormField v-slot="{ attrs }" label="Frame number" optional>
+                        <Input v-bind="attrs" placeholder="e.g. WTU123456" />
+                    </FormField>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Disabled"
+                note="`disabled` reaches the control through `attrs`, and the control fades
+                      itself. The label fades with it; the hint does not, because it is often
+                      the reason."
+            >
+                <div class="grid max-w-md gap-4">
+                    <FormField
+                        v-slot="{ attrs }"
+                        label="Tag number"
+                        disabled
+                        hint="Given by the front desk; it cannot be changed here."
+                    >
                         <Input v-bind="attrs" model-value="W-1054" />
                     </FormField>
                 </div>

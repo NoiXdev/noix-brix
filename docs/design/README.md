@@ -2922,8 +2922,7 @@ No new look. The row is the radio option row's shape (`RadioGroup`'s option: the
 label's and the description's classes) with the switch in the leading column, an `auto` column
 for its width. The `sm` switch sits `mt-0.5` to centre on the 20px label line; the default
 switch is 20px and needs none. A disabled row fades its label with the recipe's `opacity-50`, and
-the switch fades itself. The settings row with the switch at the trailing end and a full-width
-hit area (mockup item M4) is not drawn and waits for the owner.
+the switch fades itself. That row is now `side="start"`; the settings row below is the default.
 
 ## Date fields (stage 3, no mockup: no new look)
 
@@ -3801,3 +3800,105 @@ pairing and the empty state's dashed edge is the recorded `--border` entry.
   `apply-rect` of the whole picture with no turn and no mirror; never `apply`. It shares Apply's
   disabled states and the dialog's confirm guard. No new role pairing: the outline button on the
   dialog's panel is the existing Cancel's look.
+
+## FormField: optional, the marker's ink, a faded label (`stage-3b-inputs.html`, "FormField")
+
+Built as the page's recommendations, the marker alternative A included. `optional` draws
+"(optional)" (`formFieldOptional`) after the label in `font-normal text-muted-foreground`, the
+page's `.opt`; it is the gated `--muted-foreground` on the page and on a card. The required marker
+is `font-semibold` in the label's own ink, not `text-destructive`. `disabled` adds `opacity-50`
+to the label; the hint, the note and the error stay at full strength.
+
+The hint stays beside an error, as the page's alternative A for that pairing draws it (the
+owner's decision, 2026-12-09): the hint above the error, both named by `aria-describedby`, hint
+first, the error still the alert. **This changes what a field with both renders**: until this
+release the error replaced the hint. A line for the release notes.
+
+Deviation: the label's gap to its marker is `Label`'s shipped `gap-2` (8px), not the page's own
+spacing, because the label is the shipped `Label`.
+
+## SwitchField: the settings row, a disabled reason, no visible label (`stage-3b-inputs.html`, "SwitchField")
+
+Built as the page's alternative A, which is now the default (`side="end"`, the owner's decision
+OD8 as the spec recommends it, while no release carries the switch-first row); `side="start"` is
+alternative B and draws the first round's row unchanged. The settings row is `grid
+grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-0.5 py-3`, with the label `text-sm
+leading-5 font-medium`, the description `col-start-1`, the switch `col-start-2 row-start-1`.
+
+- **The row's horizontal padding is the container's**, not the row's: the page's rows carry
+  `padding: 12px 14px`, and the family draws only the vertical `py-3`. A stack of rows in a card
+  takes the card's padding and its `divide-y divide-border`, as the playground's "Settings row"
+  shows.
+- **The settings label carries `cursor-pointer`**, which spec SF.1's string leaves out: the page
+  draws the whole row with a pointer cursor and the leading row's label already carries it.
+- **A row disabled with a reason** fades its switch with `cursor-not-allowed opacity-50`
+  (`SWITCH_FIELD_FADED`): the switch is not natively disabled, so its own `disabled:` fade does not
+  fire. The reason is a line after the description in the description's look, at full strength.
+- No hover fill on the row, as the page decides.
+- **The default changed, a line for the release notes**: a `SwitchField` written without `side`
+  draws the settings row (switch last, `py-3`, `text-sm`) where the first round drew the switch
+  first. No release carries the first round's row; `side="start"` draws it byte for byte.
+- **The fix wave:** a row with no visible label, no description and no reason is the switch alone
+  (`inline-flex`, no grid, no padding), as the page's card header draws it. The settings row
+  with a label carries `cursor-pointer`, a disabled one `cursor-not-allowed`, on the whole row
+  as the page's `.swf` and `.swf.dis` do; the leading row keeps its base classes. A switch faded
+  by a reason takes its half on the track's colour and the thumb (`bg-muted-foreground/50`,
+  `data-[state=checked]:bg-primary/50`, `*:opacity-50`), not on the button, so its focus ring
+  stays at full strength where the page fades the whole `.sw2`. A reason wins over `disabled`.
+
+## DurationField (`stage-3b-inputs.html`, "DurationField and MoneyField")
+
+Built as the page's alternative B, the reading while typing (OD15 as the spec proposes it): while
+the input has focus and its text reads as a duration it would write differently, the unit beside
+it reads `= 1:30 h`, hidden from assistive technology. The box is spec NF.1's, restated in
+`duration-field/fieldBoxClasses.ts`.
+
+- **The box keeps `Input`'s `text-base md:text-sm`**, where NF.1 writes `text-sm`: the binding rule
+  says the box is `Input`'s class string, and the larger phone size is what keeps a phone browser
+  from zooming into the field on focus.
+- **The name is "Labour time hours and minutes"**, without the page's comma: the hidden unit is a
+  node `aria-labelledby` appends, and the name computation joins referenced nodes with a space.
+  A comma written into the label key would also stand in the description, where the unit is
+  joined when no label references the field.
+- **No `locale` prop.** The plan lists one, but every form the field reads and writes is the same
+  in every language and its wording comes from the label contract, so the prop would change
+  nothing. It arrives the day a form depends on the language.
+- **The status line under the box** is `text-muted-foreground text-xs` and drawn only after a
+  rounding, until the next edit; the page draws it in the hint's place, and the field draws it in
+  its own root, under the box, so a `FormField` hint stays where it is.
+- **One polite live region per field** (fix wave) says what the two visible lines say, which the
+  first build drew for sighted users only: the rounding when a commit makes it, the reading while
+  typing once the typing pauses for 700 ms. It is `sr-only` and there from the first render.
+- **A focused invalid box draws the focus ring over the full destructive edge**, as the money
+  field's does (below).
+- Two pairs join the contract for the unit and the placeholder on the field's ground, over the page
+  and over a card: 4.73 7.04 5.60 6.95 5.54 7.23 and 4.73 6.14 5.60 6.46 5.54 6.65, the gate's own;
+  the page wrote 4.74 7.07 and 6.23 for three of them, from its own compositing.
+
+## MoneyField (`stage-3b-inputs.html`, "DurationField and MoneyField")
+
+The duration field's box, restated in `money-field/fieldBoxClasses.ts`, with the currency's mark
+as the adornment on the side the locale puts it (de-DE after the number, en-GB before it) and no
+reading while typing, as OD15 proposes: the number is the number.
+
+- **The currency's name is `Intl.DisplayNames`'s**, "Euro", not the page's plural "euros": the
+  name is "Price Euro", read from the runtime's own data for every currency rather than a
+  wording table this repository would have to keep. A runtime with no name gives the code.
+- **The limit in a refusal carries its mark**, written whole by core's `formatMoneyAmount`
+  (`At most 500,00 €.`), so the message reads as an amount out of context. The spec's `{amount}`
+  does not say which form; the bare number would read as a count.
+- **The locale is read from the document during setup**, as the date fields read it, and not on
+  mount: a mount-time read would draw the first frame in the fallback locale and then rewrite it.
+- **A negative takes U+2212 and no colour**, as MF.3 says; the field never colours a credit.
+- The ground pairs are the duration field's two; this family adds no contract entry.
+- **A focused invalid box draws the page's `.fb.inv.fv`**: the recipe's focus ring (2px over a 2px
+  gap of `--ring`) and the full-strength destructive edge, not the halo. The ring is restated one
+  variant deeper (`aria-invalid:focus-within:`, and its `dark:` twin), as the radio group does;
+  `fieldBoxCascade.test.ts` resolves it in both rule orders, light and dark.
+- **The prefix mark sits at the box's start edge**, where the page puts `£` beside the number
+  (`.ad.pre{margin-left:auto}`). Closing it needs the input sized to its content; recorded, not
+  built.
+- **A read-only field has no look of its own**, where the page draws `.fb.ro` dashed. It writes
+  nothing on a blur, as every untouched field does.
+- **Minor digits are ISO 4217's** (fix wave): HUF writes `15.000,00`, where `Intl` alone writes
+  `15.000`; `fractionDigits` overrides per field.

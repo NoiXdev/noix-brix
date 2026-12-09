@@ -43,7 +43,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "A validation message under the control, announced with it as an alert. It replaces the hint.",
+            "description": "A validation message under the control, announced with it as an alert, below the hint.",
             "kind": "prop",
             "source": "brix"
           },
@@ -52,7 +52,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "A line under the control, announced with it; not drawn while an error shows.",
+            "description": "A line under the control, announced with it; it stays while an error shows.",
             "kind": "prop",
             "source": "brix"
           },
@@ -62,6 +62,15 @@
             "required": false,
             "default": "false",
             "description": "Draws an asterisk after the label and hands `required` to the control.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "optional",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws \"(optional)\" after the label, as part of the control's name. Exclusive with `required`, which wins.",
             "kind": "prop",
             "source": "brix"
           },
@@ -79,7 +88,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Hands `disabled` to the control; the field itself draws nothing differently.",
+            "description": "Hands `disabled` to the control and fades the label; the hint and the error stay.",
             "kind": "prop",
             "source": "brix"
           },
@@ -148,7 +157,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "A validation message under the control, announced with it as an alert. It replaces the hint.",
+            "description": "A validation message under the control, announced with it as an alert, below the hint.",
             "kind": "prop",
             "source": "brix"
           },
@@ -157,7 +166,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "A line under the control, announced with it; not drawn while an error shows.",
+            "description": "A line under the control, announced with it; it stays while an error shows.",
             "kind": "prop",
             "source": "brix"
           },
@@ -167,6 +176,15 @@
             "required": false,
             "default": "false",
             "description": "Draws an asterisk after the label and hands `required` to the control.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "optional",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws \"(optional)\" after the label, as part of the control's name. Exclusive with `required`, which wins.",
             "kind": "prop",
             "source": "brix"
           },
@@ -184,7 +202,7 @@
             "type": "boolean",
             "required": false,
             "default": "false",
-            "description": "Hands `disabled` to the control; the field itself draws nothing differently.",
+            "description": "Hands `disabled` to the control and fades the label; the hint and the error stay.",
             "kind": "prop",
             "source": "brix"
           },

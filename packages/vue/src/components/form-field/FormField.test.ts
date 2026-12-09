@@ -1,8 +1,10 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
-import { h } from 'vue';
+import { describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, type ComputedRef } from 'vue';
 import FormField from './FormField.vue';
+import { injectFormField } from './formFieldContext';
 import type { FormFieldSlotProps } from './types';
+import { provideUiLabels } from '../../labels';
 import { ChoiceCards, RadioGroup } from '../radio-group';
 
 describe('FormField', () => {
@@ -305,13 +307,37 @@ describe('FormField', () => {
             expect(input.getAttribute('aria-label')).toBe('Frame size in centimetres');
         });
 
-        it('replaces the hint with the error', () => {
+        it('keeps the hint beside the error', () => {
+            const into: Captured = {};
             const page = mount(FormField, {
                 props: { ...frame, hint: 'As printed on the frame', error: 'Enter a frame size' },
-                slots: { default: capture({}), note: '<small>Measured seat tube</small>' },
+                slots: { default: capture(into), note: '<small>Measured seat tube</small>' },
             });
-            expect(page.text()).not.toContain('As printed on the frame');
-            expect(page.get('input').attributes('aria-describedby')).toBe('f-note f-error');
+            const hint = page.get('[data-slot="form-field-hint"]');
+            expect(hint.text()).toBe('As printed on the frame');
+            expect(hint.attributes('role')).toBeUndefined();
+            expect(page.get('[role="alert"]').text()).toBe('Enter a frame size');
+            expect(page.get('input').attributes('aria-describedby')).toBe('f-hint f-note f-error');
+            expect(into.current!.describedBy).toBe('f-hint f-note f-error');
+            const order = [...page.element.children].map((el) => el.id || el.tagName);
+            expect(order).toEqual(['f-label', 'f', 'f-hint', 'f-note', 'f-error']);
+        });
+
+        it('hands the hint and the error to a control that reads the context', () => {
+            const seen: { current?: ComputedRef<FormFieldSlotProps> | null } = {};
+            const Probe = defineComponent({
+                setup() {
+                    seen.current = injectFormField();
+                    return () => h('span');
+                },
+            });
+            mount(FormField, {
+                props: { ...frame, hint: 'As printed on the frame', error: 'Enter a frame size' },
+                slots: { default: () => h(Probe) },
+            });
+            expect(seen.current?.value.describedBy).toBe('f-hint f-error');
+            expect(seen.current?.value.attrs['aria-describedby']).toBe('f-hint f-error');
+            expect(seen.current?.value.invalid).toBe(true);
         });
 
         it('names the hint, the note and the error in that order without the error', () => {
@@ -327,7 +353,7 @@ describe('FormField', () => {
             expect(order).toEqual(['LABEL', 'INPUT', 'P', 'DIV']);
         });
 
-        it('draws the asterisk hidden from assistive technology', () => {
+        it("draws the marker in the label's ink, hidden from assistive technology", () => {
             const page = mount(FormField, {
                 props: { ...frame, required: true },
                 slots: { default: capture({}) },
@@ -336,7 +362,8 @@ describe('FormField', () => {
             const star = page.get('[data-slot="form-field-required"]');
             expect(star.text()).toBe('*');
             expect(star.attributes('aria-hidden')).toBe('true');
-            expect(star.classes()).toEqual(['text-destructive']);
+            expect(star.classes()).toEqual(['font-semibold']);
+            expect(star.classes()).not.toContain('text-destructive');
             // The name is the label's text without the hidden asterisk.
             const label = page.get('label').element;
             const named = [...label.childNodes]
@@ -368,7 +395,7 @@ describe('FormField', () => {
             expect(label.text()).toBe('Frame size');
         });
 
-        it('hands disabled to the control', () => {
+        it('hands disabled to the control and fades the label', () => {
             const into: Captured = {};
             const page = mount(FormField, {
                 props: { ...frame, disabled: true },
@@ -377,7 +404,7 @@ describe('FormField', () => {
             expect(into.current!.disabled).toBe(true);
             expect(into.current!.attrs.disabled).toBe(true);
             expect(page.get('input').element.disabled).toBe(true);
-            expect(page.get('label').classes()).not.toContain('opacity-50');
+            expect(page.get('label').classes()).toContain('opacity-50');
         });
     });
     describe('around a group', () => {
@@ -416,4 +443,123 @@ describe('FormField', () => {
             });
         }
     });
+
+    describe('optional, the marker, a faded label and the context', () => {
+        const frame = { id: 'f', label: 'Frame number' };
+        const input = (props: FormFieldSlotProps) => h('input', props.attrs);
+
+        it("keeps today's field without optional", () => {
+            // Pinned from the base revision: without `optional`, `required` and `disabled` the
+            // field renders byte for byte what it rendered before this change.
+            const page = mount(FormField, {
+                props: { ...frame, hint: 'On the seat tube' },
+                slots: { default: input },
+            });
+            expect(page.element.outerHTML).toBe(BASE_HINT);
+            const errored = mount(FormField, {
+                props: { ...frame, error: 'Enter a frame number', labelVariant: 'caps' },
+                slots: { default: input },
+            });
+            expect(errored.element.outerHTML).toBe(BASE_ERROR);
+        });
+
+        it('says optional', () => {
+            const page = mount(FormField, {
+                props: { ...frame, optional: true },
+                slots: { default: input },
+                attachTo: document.body,
+            });
+            const optional = page.get('[data-slot="form-field-optional"]');
+            expect(optional.text()).toBe('(optional)');
+            expect(optional.classes()).toEqual(['font-normal', 'text-muted-foreground']);
+            expect(optional.attributes('aria-hidden')).toBeUndefined();
+            // Part of the label's text, so of the control's name.
+            expect(page.get('label').text()).toBe('Frame number (optional)');
+            expect(page.get('label').element.textContent).toBe('Frame number (optional)');
+            page.unmount();
+        });
+
+        it('takes the optional word from the label contract', () => {
+            const Host = defineComponent({
+                setup() {
+                    provideUiLabels({ formFieldOptional: '(freiwillig)' });
+                    return () => h(FormField, { ...frame, optional: true }, { default: input });
+                },
+            });
+            const page = mount(Host);
+            expect(page.get('[data-slot="form-field-optional"]').text()).toBe('(freiwillig)');
+        });
+
+        it('lets required win over optional', () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const page = mount(FormField, {
+                props: { ...frame, optional: true, required: true },
+                slots: { default: input },
+            });
+            expect(page.find('[data-slot="form-field-optional"]').exists()).toBe(false);
+            expect(page.find('[data-slot="form-field-required"]').exists()).toBe(true);
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(String(warn.mock.calls[0]?.[0])).toContain('exclusive');
+            warn.mockRestore();
+        });
+
+        it("draws the marker in the label's ink", () => {
+            const page = mount(FormField, {
+                props: { ...frame, required: true, labelVariant: 'caps' },
+                slots: { default: input },
+            });
+            const star = page.get('[data-slot="form-field-required"]');
+            expect(star.classes()).toEqual(['font-semibold']);
+            expect(star.attributes('aria-hidden')).toBe('true');
+        });
+
+        it('fades the label of a disabled field and not its hint', () => {
+            const page = mount(FormField, {
+                props: { ...frame, disabled: true, hint: 'Given by the till' },
+                slots: { default: input, note: '<small>Printed on the receipt</small>' },
+            });
+            expect(page.get('label').classes()).toContain('opacity-50');
+            const hint = page.get('[data-slot="form-field-hint"]');
+            expect(hint.classes()).not.toContain('opacity-50');
+            expect(page.get('#f-note').classes()).not.toContain('opacity-50');
+        });
+
+        it('provides its wiring to a descendant', () => {
+            const seen: { current?: ComputedRef<FormFieldSlotProps> | null } = {};
+            const Probe = defineComponent({
+                setup() {
+                    seen.current = injectFormField();
+                    return () => h('span');
+                },
+            });
+            mount(FormField, {
+                props: { ...frame, required: true, error: 'Enter a frame number' },
+                slots: { default: () => h(Probe) },
+            });
+            expect(seen.current?.value).toMatchObject({
+                id: 'f',
+                required: true,
+                invalid: true,
+                attrs: { id: 'f', 'aria-invalid': 'true', 'aria-labelledby': 'f-label' },
+            });
+        });
+
+        it('provides nothing outside a field', () => {
+            const seen: { current?: unknown } = {};
+            const Probe = defineComponent({
+                setup() {
+                    seen.current = injectFormField();
+                    return () => h('span');
+                },
+            });
+            mount(Probe);
+            expect(seen.current).toBeNull();
+        });
+    });
 });
+
+/** The base revision's markup (outerHTML, dev build), recorded before this change. */
+const BASE_HINT =
+    '<div data-slot="form-field" class="grid gap-1.5"><label data-slot="label" for="f" id="f-label" class="gap-2 text-sm leading-none font-medium group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed">Frame number<!--v-if--></label><input id="f" aria-labelledby="f-label" aria-describedby="f-hint"><p id="f-hint" data-slot="form-field-hint" class="text-muted-foreground text-xs">On the seat tube</p><!-- The wrapper exists to carry the id `describedBy` names; the slot\'s content stays\n             whatever the caller wrote. --><!--v-if--><!--v-if--></div>';
+const BASE_ERROR =
+    '<div data-slot="form-field" class="grid gap-1.5"><label data-slot="label" for="f" id="f-label" class="gap-2 leading-none group-data-[disabled=true]:opacity-50 peer-disabled:opacity-50 flex items-center select-none group-data-[disabled=true]:pointer-events-none peer-disabled:cursor-not-allowed text-[10.5px] font-extrabold tracking-[0.1em] text-muted-foreground uppercase">Frame number<!--v-if--></label><input id="f" aria-labelledby="f-label" aria-describedby="f-error" aria-invalid="true"><!--v-if--><!-- The wrapper exists to carry the id `describedBy` names; the slot\'s content stays\n             whatever the caller wrote. --><!--v-if--><p id="f-error" role="alert" class="text-destructive text-sm">Enter a frame number</p></div>';

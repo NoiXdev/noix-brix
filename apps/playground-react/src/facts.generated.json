@@ -388,9 +388,9 @@
   "form-field": {
     "composes": {},
     "deps": [],
-    "files": 3,
+    "files": 4,
     "fixed": 0,
-    "lines": 806,
+    "lines": 1041,
     "roles": 4,
     "source": "brix",
     "tests": 1
