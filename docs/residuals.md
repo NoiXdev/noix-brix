@@ -1737,7 +1737,7 @@ it, from the suite:
   importable only from `@tiptap/core`, a declared optional peer; the door re-exports it no more than
   the Vue door does.
 - **The comments family keeps its own state where the Vue family is controlled only.** The
-  thread's filter (`comments/CommentThread.tsx:105-109`, pinned at `CommentThread.test.tsx:336`)
+  thread's filter (`comments/CommentThread.tsx:106-110`, pinned at `CommentThread.test.tsx:336`)
   and the composer's draft and level (`CommentComposer.tsx:136-149`, pinned at
   `CommentComposer.test.tsx:804` and `:298`) are held when the parent gives none, from
   `defaultFilterLevel`, `defaultValue` and `defaultLevel`.
@@ -1746,10 +1746,10 @@ it, from the suite:
   and `bodySlot` wins over it (pinned at `CommentMessage.test.tsx:233` and `:372`).
 - **A thread render prop that returns nothing for a comment counts as not given.** `meta`, `bodySlot`
   and `actions` are called with `{ comment, answer }` and handed on only when given
-  (`CommentThread.tsx:198-200`), and the message judges what it receives with `hasContent`
+  (`CommentThread.tsx:199-201`), and the message judges what it receives with `hasContent`
   (`CommentMessage.tsx:174`), so such a comment keeps its rendered body or draws no actions row,
   where the thread's docblock says a Vue scoped slot that renders nothing still draws an empty
-  row (`CommentThread.tsx:78-81`; read from the code, no case pins it, and not probed). **Repair:**
+  row (`CommentThread.tsx:78-82`; read from the code, no case pins it, and not probed). **Repair:**
   a case, and the same sentence in the README.
 - **The composer sends nothing while `busy` is true, and the latch is a ref that compares the
   body.** The send path returns first on `busy === true`, in both packages, and a refused press
