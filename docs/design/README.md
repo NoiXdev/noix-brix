@@ -1927,7 +1927,11 @@ public so the chip, the callout and the stat tile draw the same tones.
   `--muted-foreground`. A badge given neither prop is byte for byte what it was, and the
   library's own badges were moved to `hue`.
 - **The dot's neutral colour** is `--muted-foreground`, as the mockup's `--td`. A consumer tone's
-  dot is its `wash` property at full strength.
+  dot is its `wash` property at full strength. The mockup record's dot contrast figures are not
+  re-derived here, and no contract entry holds the dot.
+- **A malformed consumer pair is ignored, not thrown on.** A pair is valid only when `wash` and
+  `ink` are both strings of the form `--name`; otherwise the badge draws as with no `tone` (from
+  `hue`, with no dot), because a throw while rendering unmounts a React root.
 - **A consumer tone** reaches the badge as two inline custom properties (`--brix-tone-wash`,
   `--brix-tone-ink`) feeding fixed classes `bg-(color:--brix-tone-wash)/10` and
   `text-(color:--brix-tone-ink)`, since Tailwind cannot compile a class built from a prop.

@@ -210,9 +210,17 @@ describe('Badge semantic tones', () => {
         expect(el.style.marginTop).toBe('4px');
     });
 
-    it('refuses a custom tone name without the -- prefix', () => {
-        expect(() => wrap({ tone: { wash: 'maintenance', ink: '--maintenance-on-wash' } })).toThrow(
-            /--/,
-        );
+    it.each([
+        ['a name without the prefix', { wash: 'maintenance', ink: '--maintenance-on-wash' }],
+        ['a value that is not a name', { wash: '--a, red', ink: '--maintenance-on-wash' }],
+        ['a missing wash', { wash: undefined, ink: '--maintenance-on-wash' }],
+    ])('ignores a custom tone with %s and draws the hue, with no dot', (_name, tone) => {
+        const bad = tone as unknown as { wash: string; ink: string };
+        const plain = wrap({});
+        const el = wrap({ tone: bad, dot: true });
+        expect(el.getAttribute('data-tone')).toBe('neutral');
+        expect(el.className).toBe(plain.className);
+        expect(el.getAttribute('style')).toBeNull();
+        expect(el.querySelector('[data-slot="badge-dot"]')).toBeNull();
     });
 });

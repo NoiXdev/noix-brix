@@ -136,8 +136,9 @@ export const stateToneDotClasses = {
 } as const;
 
 /**
- * A consumer's own tone: the names of two custom properties, each beginning with `--` (a name
- * without it is an error, not an invisible badge), one for the wash's colour and one for the ink on
+ * A consumer's own tone: the names of two custom properties, each matching `--` and word
+ * characters or hyphens (a pair that does not is ignored: the badge draws as with no `tone`, with
+ * no dot and no error), one for the wash's colour and one for the ink on
  * it, for example
  * `{ wash: '--maintenance', ink: '--maintenance-on-wash' }`. It is drawn like a semantic tone,
  * on a 10% wash. The package's gate cannot measure a consumer's roles: the consumer adds the
@@ -156,18 +157,21 @@ export const customToneClasses = {
 
 /** The inline custom properties that feed `customToneClasses` from a consumer's pair. */
 export function customToneStyle(tone: CustomTone): Record<string, string> {
-    for (const name of [tone.wash, tone.ink]) {
-        if (!name.startsWith('--')) {
-            throw new Error(
-                `Badge: a custom tone names custom properties starting with "--", got "${name}"`,
-            );
-        }
-    }
-
     return {
         '--brix-tone-wash': `var(${tone.wash})`,
         '--brix-tone-ink': `var(${tone.ink})`,
     };
+}
+
+/** Whether `tone` names two custom properties, which is all a custom pair may carry. */
+function isCustomTone(tone: CustomTone): boolean {
+    const name = /^--[\w-]+$/;
+    return (
+        typeof tone.wash === 'string' &&
+        typeof tone.ink === 'string' &&
+        name.test(tone.wash) &&
+        name.test(tone.ink)
+    );
 }
 
 /** What `Badge`'s `tone` takes: a semantic tone, a consumer's pair, or a hue tone (see `hue`). */
@@ -179,8 +183,11 @@ export function resolveBadgeTone(tone: BadgeTone): {
     classes: string;
     dot: string;
     style: Record<string, string> | undefined;
-} {
+} | null {
     if (typeof tone === 'object') {
+        // A pair that is not two custom property names is ignored, not thrown on: a throw while
+        // rendering unmounts a React root.
+        if (!isCustomTone(tone)) return null;
         return {
             name: 'custom',
             classes: customToneClasses.tone,

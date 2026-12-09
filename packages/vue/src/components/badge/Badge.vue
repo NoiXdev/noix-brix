@@ -17,7 +17,9 @@ const props = withDefaults(
          * The state the badge names: `neutral` (`--foreground` on `--muted`), or `info`, `success`,
          * `warning` and `danger`, each a 10% wash of a theme role under that role's on-wash ink, in
          * both modes, or a consumer's own pair, `{ wash: '--maintenance', ink: '--maintenance-on-wash' }`,
-         * the names of two custom properties starting with `--`, drawn as a 10% wash. An explicit
+         * the names of two custom properties starting with `--`, drawn as a 10% wash. A pair that is not
+         * two such names (a name without `--`, a value with a comma, a non-string) is ignored: the
+         * badge then draws as with no `tone`, from `hue`, with no dot and no error. An explicit
          * `tone="neutral"` is this semantic neutral; the earlier neutral look is `hue="neutral"`.
          * The package's gate cannot measure a consumer's pair: add it to your own run of the
          * exported theme check. When both `tone` and `hue` are given, `tone` wins. The hue names a
