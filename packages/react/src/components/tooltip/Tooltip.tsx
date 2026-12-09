@@ -120,9 +120,12 @@ function without(props: object, names: readonly string[]): Record<string, unknow
  * ONLY WHILE THE TEXT IS CUT: `onlyWhenTruncated` makes the tooltip exist only while its trigger
  * is cut, for a text drawn with `truncate` or a `line-clamp` whose whole wording is the tooltip.
  * The shell measures the trigger element itself (cut when `scrollWidth > clientWidth` or
- * `scrollHeight > clientHeight`) after mount, after every render of the tooltip, and whenever that
- * element's size changes (one `ResizeObserver`, on that element only; without the class, at mount
- * and on render only). While it fits, the tooltip behaves as `disabled` does and says nothing at
+ * `scrollHeight > clientHeight`; a component trigger, such as a `Button`, by the element it hands
+ * its `ref`) after mount, after every render of the tooltip, when the pointer enters it or focus
+ * arrives, as the tooltip is about to open, once the page's fonts finish loading (where the
+ * browser has `document.fonts`) and whenever that element's size changes (one `ResizeObserver`, on
+ * that element only; without the class, on the other occasions only). A text that a component
+ * inside the trigger changes, with no resize, is therefore caught at the next pointer or focus. While it fits, the tooltip behaves as `disabled` does and says nothing at
  * all: it does not open, an open one closes and reports it, no `aria-describedby` is written and,
  * with `as="label"`, no hidden copy is drawn and no id is appended to `aria-labelledby`. While it
  * is cut it is the tooltip above. Prefer `as="label"` for a cut text, so its whole wording is read
@@ -202,11 +205,13 @@ export function Tooltip({
     const shut = Boolean(disabled) || fits;
 
     const isTrigger = isValidElement(trigger) && trigger.type !== Fragment;
+    /** Whether this render writes the shell's `tabIndex` on the trigger. */
+    const wrote = isTrigger && stop && cut;
     let triggerChild: ReactNode = trigger;
     if (isTrigger) {
         const child = trigger as ReactElement<Record<string, unknown>>;
         const props: Record<string, unknown> = without(child.props, TRIGGER_STATE);
-        if (stop && cut) props.tabIndex = 0;
+        if (wrote) props.tabIndex = 0;
         if (as === 'label' && !fits) {
             // The consumer's own names stay first and the hidden copy's id follows.
             const own = child.props['aria-labelledby'];
@@ -231,34 +236,70 @@ export function Tooltip({
     const childTabIndex = isTrigger
         ? (trigger as ReactElement<Record<string, unknown>>).props.tabIndex !== undefined
         : false;
-    const measure = useRef<() => void>(() => {});
+    const measure = useRef<() => boolean>(() => false);
     useLayoutEffect(() => {
-        const run = () => {
+        const run = (): boolean => {
             const el = triggerRef.current;
             setObserved(onlyWhenTruncated ? el : null);
             if (!onlyWhenTruncated || !el) {
                 setCut(false);
-                return;
+                // Measured again from nothing when the prop is turned on, so that an open tooltip
+                // is not read as "measured and fits" before the new measurement lands.
+                if (!onlyWhenTruncated) setMeasured(false);
+                return false;
             }
             if (decidedFor.current !== el) {
+                // The element's own tab order, without the shell's: an element that replaces a
+                // cut trigger is created with the shell's `tabIndex` already on it, so that one is
+                // read off a copy that does not carry it.
                 decidedFor.current = el;
-                setStop(el.tabIndex < 0 && !childTabIndex);
+                const own = wrote ? (el.cloneNode(false) as HTMLElement) : el;
+                if (wrote) own.removeAttribute('tabindex');
+                setStop(own.tabIndex < 0 && !childTabIndex);
             }
-            setCut(el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight);
+            const now = el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight;
+            setCut(now);
             setMeasured(true);
+            return now;
         };
         // The observer reads the newest measurement, with the props of the last commit.
         measure.current = run;
         run();
     });
 
-    // One observer on the trigger alone, only while the prop is on.
+    // One observer on the trigger alone, and a measurement when the pointer enters it or focus
+    // arrives, only while the prop is on. A resize observer sees the element's box and not its
+    // scroll size, so a text that became cut inside an unchanged box is caught there.
     useEffect(() => {
-        if (!observed || typeof ResizeObserver === 'undefined') return;
-        const observer = new ResizeObserver(() => measure.current());
-        observer.observe(observed);
-        return () => observer.disconnect();
+        if (!observed) return;
+        const again = () => void measure.current();
+        observed.addEventListener('pointerenter', again);
+        observed.addEventListener('focusin', again);
+        const observer =
+            typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(again);
+        observer?.observe(observed);
+        return () => {
+            observed.removeEventListener('pointerenter', again);
+            observed.removeEventListener('focusin', again);
+            observer?.disconnect();
+        };
     }, [observed]);
+
+    // Measured again once the page's fonts have loaded, where the browser says when that is.
+    useEffect(() => {
+        const fonts = onlyWhenTruncated ? (document as { fonts?: FontFaceSet }).fonts : undefined;
+        if (!fonts) return;
+        let alive = true;
+        const again = () => void measure.current();
+        fonts.addEventListener('loadingdone', again);
+        void fonts.ready.then(() => {
+            if (alive) again();
+        });
+        return () => {
+            alive = false;
+            fonts.removeEventListener('loadingdone', again);
+        };
+    }, [onlyWhenTruncated]);
 
     // A label is read once: the open tooltip is not also the trigger's description. The library
     // writes the description onto the trigger and a child cannot take it away (its own merge adds
@@ -308,7 +349,13 @@ export function Tooltip({
                 open={shown}
                 delayDuration={wait}
                 onOpenChange={(next) => {
-                    if (shut) return;
+                    if (disabled) return;
+                    if (onlyWhenTruncated) {
+                        // Measured again as the engine asks, so a text that became cut since the
+                        // last measurement opens, and one that now fits does not.
+                        const isCut = next ? measure.current() : cut;
+                        if (!isCut && !current) return;
+                    }
                     if (!next) skipWindow.closed();
                     setCurrent(next);
                 }}

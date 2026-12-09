@@ -3,6 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
+import { Button } from '../button';
 import { Dialog } from '../dialog';
 import { Tooltip } from './Tooltip';
 import { resetSkipWindow } from './skipWindow';
@@ -808,6 +809,131 @@ describe('Tooltip, onlyWhenTruncated', () => {
         vi.stubGlobal('ResizeObserver', Watcher);
         focus();
         await settle();
+        expect(tip()).not.toBeNull();
+    });
+    it('measures a component trigger by the element it hands its ref', async () => {
+        size.scroll = 240;
+        render(
+            <Tooltip
+                onlyWhenTruncated
+                trigger={
+                    <Button id="trigger" className="truncate">
+                        {LONG}
+                    </Button>
+                }
+                content={LONG}
+            />,
+        );
+        await settle();
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+    });
+
+    /** A trigger whose text a component inside it owns, so the shell is not rendered again. */
+    let setInner: (text: string) => void = () => {};
+    function Inner() {
+        const [text, setText] = useState('Bell');
+        setInner = setText;
+        return <>{text}</>;
+    }
+    function InnerTip({ tag = 'span' }: { tag?: 'span' | 'button' }) {
+        const Tag = tag;
+        return (
+            <Tooltip
+                onlyWhenTruncated
+                trigger={
+                    <Tag id="trigger" className="truncate">
+                        <Inner />
+                    </Tag>
+                }
+                content={LONG}
+            />
+        );
+    }
+
+    it('measures again when the pointer enters, for a text changed inside the trigger', async () => {
+        render(<InnerTip />);
+        await settle();
+        expect(trigger().hasAttribute('tabindex')).toBe(false);
+        size.scroll = 240;
+        act(() => setInner(LONG));
+        await settle();
+        act(() => void trigger().dispatchEvent(new MouseEvent('pointerenter')));
+        await settle();
+        expect(trigger().getAttribute('tabindex')).toBe('0');
+        hover();
+        await settle(600);
+        expect(tip()).not.toBeNull();
+    });
+
+    it('measures again when focus arrives, for a text changed inside the trigger', async () => {
+        render(<InnerTip tag="button" />);
+        await settle();
+        size.scroll = 240;
+        act(() => setInner(LONG));
+        await settle();
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+    });
+
+    it('measures again when the fonts finish loading, and lets go of them on unmount', async () => {
+        const fonts = Object.assign(new EventTarget(), { ready: Promise.resolve() });
+        const remove = vi.spyOn(fonts, 'removeEventListener');
+        Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
+        try {
+            const view = render(<SpanTip onlyWhenTruncated />);
+            await settle();
+            expect(trigger().hasAttribute('tabindex')).toBe(false);
+            size.scroll = 240;
+            act(() => void fonts.dispatchEvent(new Event('loadingdone')));
+            await settle();
+            expect(trigger().getAttribute('tabindex')).toBe('0');
+            view.unmount();
+            expect(remove).toHaveBeenCalledWith('loadingdone', expect.any(Function));
+        } finally {
+            Reflect.deleteProperty(document, 'fonts');
+        }
+    });
+
+    it('keeps the tab stop when the trigger element is replaced while cut', async () => {
+        size.scroll = 240;
+        const Keyed = ({ k }: { k: number }) => (
+            <Tooltip
+                onlyWhenTruncated
+                trigger={
+                    <span key={k} id="trigger" className="truncate">
+                        {LONG}
+                    </span>
+                }
+                content={LONG}
+            />
+        );
+        const view = render(<Keyed k={1} />);
+        await settle();
+        const first = trigger();
+        expect(first.getAttribute('tabindex')).toBe('0');
+        view.rerender(<Keyed k={2} />);
+        await settle();
+        expect(trigger()).not.toBe(first);
+        expect(trigger().getAttribute('tabindex')).toBe('0');
+    });
+
+    it('does not close an open tooltip when the prop is turned on again over a cut text', async () => {
+        size.scroll = 240;
+        const seen: boolean[] = [];
+        const report = (open: boolean) => seen.push(open);
+        const view = render(<SpanTip tag="button" onOpenChange={report} onlyWhenTruncated />);
+        await settle();
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+        view.rerender(<SpanTip tag="button" onOpenChange={report} />);
+        await settle();
+        view.rerender(<SpanTip tag="button" onOpenChange={report} onlyWhenTruncated />);
+        await settle();
+        expect(seen).toEqual([true]);
         expect(tip()).not.toBeNull();
     });
 });

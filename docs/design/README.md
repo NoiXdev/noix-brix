@@ -2095,7 +2095,8 @@ it with `as="label"`.
 
 - **`onlyWhenTruncated`** lets a tooltip exist only while its trigger's text is cut. The shell
   measures the trigger element itself (its own `scrollWidth` and `scrollHeight` against its client
-  box) after mount, after every render and from one `ResizeObserver` on that element. While the
+  box) after mount, after every render, from one `ResizeObserver` on that element, when the
+  pointer enters or focus arrives, as it is about to open and once the fonts load. While the
   text fits, the tooltip says nothing: it does not open, writes no `aria-describedby`, draws no
   hidden copy with `as="label"`, and gives no tab stop. While it is cut, a trigger that does not
   take focus on its own gets `tabindex="0"`, and the page gives it the recipe's ring with its gap.

@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
+import Button from '../button/Button.vue';
 import Dialog from '../dialog/Dialog.vue';
 import Tooltip from './Tooltip.vue';
 import { resetSkipWindow } from './skipWindow';
@@ -816,6 +817,168 @@ describe('Tooltip, onlyWhenTruncated', () => {
         vi.stubGlobal('ResizeObserver', Watcher);
         focus();
         await settle();
+        expect(tip()).not.toBeNull();
+    });
+    it('measures a component trigger by its root element', async () => {
+        size.scroll = 240;
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h(
+                        Tooltip,
+                        { onlyWhenTruncated: true },
+                        {
+                            trigger: () =>
+                                h(Button, { id: 'trigger', class: 'truncate' }, () => LONG),
+                            content: () => LONG,
+                        },
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await settle();
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+    });
+
+    /** A trigger whose text a component inside it owns, so the shell is not rendered again. */
+    function mountInnerTip(tag = 'span') {
+        const inner = ref('Bell');
+        const Inner = defineComponent({ render: () => inner.value });
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h(
+                        Tooltip,
+                        { onlyWhenTruncated: true },
+                        {
+                            trigger: () => h(tag, { id: 'trigger', class: 'truncate' }, [h(Inner)]),
+                            content: () => LONG,
+                        },
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        return inner;
+    }
+
+    it('measures again when the pointer enters, for a text changed inside the trigger', async () => {
+        const inner = mountInnerTip();
+        await settle();
+        expect(trigger().hasAttribute('tabindex')).toBe(false);
+        size.scroll = 240;
+        inner.value = LONG;
+        await settle();
+        trigger().dispatchEvent(new MouseEvent('pointerenter'));
+        await settle();
+        expect(trigger().getAttribute('tabindex')).toBe('0');
+        hover();
+        await settle(600);
+        expect(tip()).not.toBeNull();
+    });
+
+    it('measures again when focus arrives, for a text changed inside the trigger', async () => {
+        const inner = mountInnerTip('button');
+        await settle();
+        size.scroll = 240;
+        inner.value = LONG;
+        await settle();
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+    });
+
+    it('measures again when the fonts finish loading, and lets go of them on unmount', async () => {
+        const fonts = Object.assign(new EventTarget(), { ready: Promise.resolve() });
+        const remove = vi.spyOn(fonts, 'removeEventListener');
+        Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
+        try {
+            const { wrapper } = mountSpanTip({ onlyWhenTruncated: true });
+            await settle();
+            expect(trigger().hasAttribute('tabindex')).toBe(false);
+            size.scroll = 240;
+            fonts.dispatchEvent(new Event('loadingdone'));
+            await settle();
+            expect(trigger().getAttribute('tabindex')).toBe('0');
+            wrapper.unmount();
+            mounted.splice(mounted.indexOf(wrapper), 1);
+            expect(remove).toHaveBeenCalledWith('loadingdone', expect.any(Function));
+        } finally {
+            Reflect.deleteProperty(document, 'fonts');
+        }
+    });
+
+    it('keeps the tab stop when the trigger element is replaced while cut', async () => {
+        size.scroll = 240;
+        const key = ref(1);
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h(
+                        Tooltip,
+                        { onlyWhenTruncated: true },
+                        {
+                            trigger: () =>
+                                h(
+                                    'span',
+                                    { key: key.value, id: 'trigger', class: 'truncate' },
+                                    LONG,
+                                ),
+                            content: () => LONG,
+                        },
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await settle();
+        const first = trigger();
+        expect(first.getAttribute('tabindex')).toBe('0');
+        key.value = 2;
+        await settle();
+        expect(trigger()).not.toBe(first);
+        expect(trigger().getAttribute('tabindex')).toBe('0');
+    });
+
+    it('does not close an open tooltip when the prop is turned on again over a cut text', async () => {
+        size.scroll = 240;
+        const on = ref(true);
+        const seen: boolean[] = [];
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h(
+                        Tooltip,
+                        {
+                            onlyWhenTruncated: on.value,
+                            'onUpdate:open': (value: boolean) => seen.push(value),
+                        },
+                        {
+                            trigger: () =>
+                                h(
+                                    'button',
+                                    { id: 'trigger', type: 'button', class: 'truncate' },
+                                    LONG,
+                                ),
+                            content: () => LONG,
+                        },
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await settle();
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+        on.value = false;
+        await settle();
+        on.value = true;
+        await settle();
+        expect(seen).toEqual([true]);
         expect(tip()).not.toBeNull();
     });
 });

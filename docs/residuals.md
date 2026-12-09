@@ -2190,6 +2190,20 @@ Listed only so this file is not read as the whole picture.
   (an `overflow: hidden` parent, a scroller) and not by its own overflow is measured as fitting,
   so its tooltip stays shut. The measurement was seen in jsdom with stubbed sizes, not in a
   browser.
+- **A text that becomes cut while nobody points at it gets no tab stop until something
+  measures it.** The cut state is measured after a render, on a resize of the trigger's box, when
+  the pointer enters, when focus arrives, as the tooltip is about to open and once the page's
+  fonts finish loading. A text a component inside the trigger changes, or a `line-clamp` whose box
+  stays the same height, is caught at the next of those; until then a span that has become cut
+  is not a tab stop (and one that now fits still is). Nothing short of a mutation observer would
+  close it, and none is set.
+- **The height test on a one-line `truncate` was not seen in a browser.** The shell reads a cut
+  in height too (`scrollHeight > clientHeight`), which a `line-clamp` needs. On a single line with
+  a tight line height (`leading-none`, `leading-tight`) a font whose content area is taller than
+  the line box may report a scroll height above the client height while nothing is cut, which
+  would give a fitting text a tooltip and a tab stop. `DescriptionList` and `Breadcrumbs` read the
+  width only. Check it once in a browser; if it shows, ignore a height difference on an element
+  whose `white-space` is `nowrap`.
 - **A tooltip has no portal container yet.** Inside a native modal `<dialog>` (the browser's top
   layer) a tooltip portalled to the body draws under the dialog; a per-instance target waits for
   the package-wide portal target.
