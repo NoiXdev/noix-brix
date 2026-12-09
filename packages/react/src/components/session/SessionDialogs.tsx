@@ -24,7 +24,8 @@ export interface SessionDialogsProps {
     busy?: boolean;
     /**
      * The warning window the monitor was given, so the bar measures it. `SESSION_WARNING_MS`
-     * when absent.
+     * when absent or not a finite number of zero or more, as the monitor reads it; 0 draws an
+     * empty bar.
      */
     warningMs?: number;
     /** Replaces the ended dialog's reason sentence, for an end the three reasons do not name. */
@@ -96,7 +97,9 @@ export function SessionDialogs({
     }
 
     const countdown = formatRemaining(remainingMs);
-    const barPercent = Math.min(100, Math.max(0, (remainingMs / warningMs) * 100));
+    // The window as the monitor reads it: an invalid value is the default, and 0 an empty bar.
+    const span = Number.isFinite(warningMs) && warningMs >= 0 ? warningMs : SESSION_WARNING_MS;
+    const barPercent = span > 0 ? Math.min(100, Math.max(0, (remainingMs / span) * 100)) : 0;
     const endedText =
         givenEndedText !== undefined
             ? givenEndedText

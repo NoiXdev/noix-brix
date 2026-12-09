@@ -58,7 +58,8 @@ const props = defineProps<{
     busy?: boolean;
     /**
      * The warning window the monitor was given, so the bar measures it. `SESSION_WARNING_MS`
-     * when absent.
+     * when absent or not a finite number of zero or more, as the monitor reads it; 0 draws an
+     * empty bar.
      */
     warningMs?: number;
     /** Replaces the ended dialog's reason sentence, for an end the three reasons do not name. */
@@ -85,9 +86,15 @@ function focusStay(event: Event): void {
 }
 
 const countdown = computed(() => formatRemaining(props.remainingMs));
-const barPercent = computed(() =>
-    Math.min(100, Math.max(0, (props.remainingMs / (props.warningMs ?? SESSION_WARNING_MS)) * 100)),
-);
+/** The window as the monitor reads it: an invalid value is the default, and 0 an empty bar. */
+const barPercent = computed(() => {
+    const given = props.warningMs;
+    const span =
+        typeof given === 'number' && Number.isFinite(given) && given >= 0
+            ? given
+            : SESSION_WARNING_MS;
+    return span > 0 ? Math.min(100, Math.max(0, (props.remainingMs / span) * 100)) : 0;
+});
 const endedText = computed(() => {
     if (props.endedText !== undefined) return props.endedText;
     switch (props.reason) {

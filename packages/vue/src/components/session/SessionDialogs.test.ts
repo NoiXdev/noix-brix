@@ -250,6 +250,21 @@ describe('SessionDialogs', () => {
         wrapper.unmount();
     });
 
+    // Fails if: a warning window of 0, which the monitor accepts, divides 0 by 0 into a `NaN%` bar,
+    // or an invalid window is not read as the monitor reads it.
+    it('draws an empty bar for a zero window and the default for an invalid one', async () => {
+        const zero = await show({ phase: 'warning', remainingMs: 0, warningMs: 0 });
+        expect(byId('session-countdown-bar').style.width).toBe('0%');
+        zero.unmount();
+        const invalid = await show({
+            phase: 'warning',
+            remainingMs: SESSION_WARNING_MS / 2,
+            warningMs: Number.NaN,
+        });
+        expect(byId('session-countdown-bar').style.width).toBe('50%');
+        invalid.unmount();
+    });
+
     it('takes the ended sentence', async () => {
         const wrapper = await show({
             phase: 'ended',

@@ -101,7 +101,7 @@
             "type": "number",
             "required": false,
             "default": null,
-            "description": "The warning window the monitor was given, so the bar measures it. `SESSION_WARNING_MS` when absent.",
+            "description": "The warning window the monitor was given, so the bar measures it. `SESSION_WARNING_MS` when absent or not a finite number of zero or more, as the monitor reads it; 0 draws an empty bar.",
             "kind": "prop",
             "source": "brix"
           },
@@ -236,7 +236,7 @@
             "type": "number",
             "required": false,
             "default": "SESSION_WARNING_MS",
-            "description": "The warning window the monitor was given, so the bar measures it. `SESSION_WARNING_MS` when absent.",
+            "description": "The warning window the monitor was given, so the bar measures it. `SESSION_WARNING_MS` when absent or not a finite number of zero or more, as the monitor reads it; 0 draws an empty bar.",
             "kind": "prop",
             "source": "brix"
           },

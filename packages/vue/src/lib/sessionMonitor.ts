@@ -52,15 +52,24 @@ export interface SessionMonitorOptions {
     confirmExpiry?: () => Promise<'alive' | 'expired'>;
     /** How long before the deadline the warning opens. `SESSION_WARNING_MS` when absent. */
     warningMs?: number;
-    /** How much earlier than the server the client gives up. `SESSION_MARGIN_MS` when absent. */
+    /**
+     * How much earlier than the server the client gives up. `SESSION_MARGIN_MS` (a minute) when
+     * absent, which a lifetime in seconds usually wants smaller: `start(60)` in seconds with the
+     * default margin has nothing left at once.
+     */
     marginMs?: number;
     /**
      * How often activity pings the server, at most. `SESSION_KEEPALIVE_MS` when absent, and never
-     * more than `marginMs`: a larger value is clamped to it. A timing that is not a finite number
-     * of zero or more falls back to its default.
+     * more than `marginMs`: a larger value is clamped to it. Never more often than once a second
+     * either, the activity throttle, so a margin of 0 does not ping on every event. A timing that
+     * is not a finite number of zero or more falls back to its default.
      */
     keepAliveMs?: number;
-    /** The unit of `start()`'s lifetime and of `keepAlive`'s answer. Minutes when absent. */
+    /**
+     * The unit of `start()`'s lifetime and of `keepAlive`'s answer. Minutes when absent. The other
+     * timings stay in milliseconds and keep their defaults, so a lifetime in seconds usually wants
+     * a `marginMs` and a `warningMs` of its own.
+     */
     lifetimeUnit?: 'minutes' | 'seconds';
     /** The application's way back to its sign-in page, e.g. a redirect with a return address. */
     signInAgain: () => void;
@@ -161,7 +170,10 @@ export function createSessionMonitor(options: SessionMonitorOptions): SessionMon
 
     const warningMs = timing(options.warningMs, SESSION_WARNING_MS);
     const marginMs = timing(options.marginMs, SESSION_MARGIN_MS);
-    const keepAliveMs = Math.min(timing(options.keepAliveMs, SESSION_KEEPALIVE_MS), marginMs);
+    const keepAliveMs = Math.max(
+        ACTIVITY_THROTTLE_MS,
+        Math.min(timing(options.keepAliveMs, SESSION_KEEPALIVE_MS), marginMs),
+    );
     const unitMs = options.lifetimeUnit === 'seconds' ? 1_000 : 60_000;
 
     function storage(): Pick<Storage, 'getItem' | 'setItem'> {

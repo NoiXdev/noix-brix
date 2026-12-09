@@ -1130,6 +1130,24 @@ describe('createSessionMonitor, timings and optional requests', () => {
         expect(keepAlive).toHaveBeenCalledOnce();
     });
 
+    // Fails if: a margin of 0 clamps the ping interval to 0, and every activity event, outside the
+    // one-second activity throttle, sends a keep-alive request.
+    it('pings at most once a second when the margin is 0', async () => {
+        const keepAlive = vi.fn(async () => 120);
+        const { monitor, act } = tabWith({ keepAlive, marginMs: 0 });
+        monitor.start(120);
+        await advance(1_000);
+        act();
+        act();
+        act();
+        await flushPromises();
+        expect(keepAlive).toHaveBeenCalledOnce();
+        await advance(1_000);
+        act();
+        await flushPromises();
+        expect(keepAlive).toHaveBeenCalledTimes(2);
+    });
+
     it('falls back on a negative timing', async () => {
         const { monitor } = tabWith({
             warningMs: -1,
