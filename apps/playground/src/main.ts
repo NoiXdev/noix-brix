@@ -2,6 +2,7 @@ import { initAppearance } from '@noix-dev/brix-core';
 import { createApp } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
 import App from './App.vue';
+import { applyControlSizeQuery } from './lib/controlSizeQuery';
 import { fallbackRoute, routes } from './routes';
 import './styles.css';
 import { fallbackTheme, themes } from './themes';
@@ -19,6 +20,8 @@ import { fallbackTheme, themes } from './themes';
  * with nothing stored gets.
  */
 initAppearance('brix', fallbackTheme, themes);
+// `?touch` / `?touch=off`: the touch size, which the picker does not offer (ADR 0027).
+applyControlSizeQuery(window.location.search, 'brix');
 
 const router = createRouter({
     // The base is Vite's, `/` unless the build was given another, so a deployment that mounts

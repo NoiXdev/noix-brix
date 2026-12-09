@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { initAppearance } from '@noix-dev/brix-core/appearance';
+import { applyControlSizeQuery } from '../../playground/src/lib/controlSizeQuery';
 import { fallbackTheme, themes } from '../../playground/src/themes';
 import { App } from './App';
 import './styles.css';
@@ -14,6 +15,8 @@ import './styles.css';
  * every role at once.
  */
 initAppearance('brix', fallbackTheme, themes);
+// `?touch` / `?touch=off`: the touch size, which the picker does not offer (ADR 0027).
+applyControlSizeQuery(window.location.search, 'brix');
 
 const mount = document.getElementById('app');
 if (!mount) throw new Error('index.html has no #app element to render into.');
