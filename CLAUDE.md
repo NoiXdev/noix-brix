@@ -1817,7 +1817,7 @@ code:
   component makes, because the record is the only thing a reviewer can check the component
   against afterwards.
 - **A layer comes from the scale in ADR 0018, never from what sits nearby.** The `z-` values
-  are 10, 20, 30, 40, 45, 50, 55 and 60, each with the part that belongs there, and
+  are 10, 20, 30, 40, 45, 50, 55, 60 and 70, each with the part that belongs there, and
   `packages/vue/src/stacking.test.ts` fails on any other. Read the ADR before giving a shell
   part a layer; a layer declared in CSS escapes the test.
 - **A decision that would surprise the next reader gets a file in `docs/decisions/`** —

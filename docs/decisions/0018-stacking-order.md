@@ -3,6 +3,8 @@
 Amended by [0022](0022-data-table-parts-are-public.md): the pinned-cell constant this record
 names as `PINNED` is `PINNED_CELL` now.
 
+Amended on 2026-12-09: the scale gains a rung at 70 ("Amendment (2026-12-09)" below).
+
 ## Context
 
 Brix draws its layers with Tailwind's `z-` utilities, and until now the scale existed only as a
@@ -36,6 +38,7 @@ sits near it.
 | 50    | anything that must cover the page: dialog and scrim, menu, popover, select, the rail's flyout | shipped (the flyout: slice D) |
 | 55    | the toast viewport                                                                            | shipped                       |
 | 60    | a tooltip                                                                                     | shipped                       |
+| 70    | a screen that blocks the whole application (the blocking overlay)                             | decided, not drawn yet        |
 
 Both spellings are in use, `z-50` and `z-[55]`, and both are the same layer.
 
@@ -106,6 +109,34 @@ on for more than the moment it is shown.
 A layer is added to the scale by editing this table and the test's set together, in the same
 change; the test fails if they disagree.
 
+## Amendment (2026-12-09): a rung at 70, for a screen that blocks the whole application
+
+The owner took this on 2026-12-09, from the approved page-and-shell mockup
+(`docs/design/README.md`, the stage 3 approval).
+
+**What 70 is for.** A screen that stops the reader from using the application at all, because
+the application cannot go on: the server cannot be reached, or the system is in maintenance. It
+covers everything, takes no dismissal and is lifted by the application when the condition ends.
+The blocking screen's overlay form is the part meant for it; its page form replaces the page and
+takes no layer. No component draws 70 yet.
+
+**Why it is above the toast and the tooltip.** Everything below it belongs to an application that
+is still working: a dialog, a menu, a toast that confirms a save, a tooltip that names a button.
+While the application is blocked none of them can be acted on, and a toast or a tooltip drawn over
+the blocking screen would offer a control, or describe one, that the screen exists to take away. A
+rung between 55 and 60 would leave the tooltip over it, and one below 55 the toast; so it is the
+top of the scale, ten above the tooltip as the scale's rungs are spaced, which keeps room below it.
+Like every other layer it is portaled to the body, so no stacking context can trap it.
+
+**What must never take it.** Anything the reader can dismiss, or that belongs to a working
+application: a dialog, however urgent (a confirm or the session's warning is 50), a sheet or a
+drawer, a menu or a panel, a toast or a notice, a tooltip. Being on top is not a way to win a
+collision between two of those; that is fixed on their own rungs. A part that takes 70 holds the
+focus inside itself, because nothing under it may be reached while it is shown.
+
+`stacking.test.ts` in both packages allows 70 and pins the scale as a whole, so any other new
+value still fails.
+
 ## Consequence
 
 `packages/vue/src/stacking.test.ts` walks every `.vue` and `.ts` under `packages/vue/src` and
@@ -143,8 +174,8 @@ need a second parser and would miss a layer written into a `cva` variant.
   (`-z-70`) is reported as negative and so is off the scale, never as its absolute value.
 
 Today's sources agree with the table: the layers named under `packages/vue/src` are 10, 20, 30,
-40, 50, 55 and 60. The 30 is drawn once, by the centred frame's sticky bar, and the 45 is not drawn
-yet.
+40, 50, 55 and 60. The 30 is drawn once, by the centred frame's sticky bar, and the 45 and the 70
+are not drawn yet.
 
 ## If this turns out wrong
 

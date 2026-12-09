@@ -23,7 +23,7 @@ import { describe, expect, it } from 'vitest';
 const here = dirname(fileURLToPath(import.meta.url));
 const adr = resolve(here, '../../../docs/decisions/0018-stacking-order.md');
 
-const ALLOWED = new Set([10, 20, 30, 40, 45, 50, 55, 60]);
+const ALLOWED = new Set([10, 20, 30, 40, 45, 50, 55, 60, 70]);
 // Every spelling Tailwind accepts for a z-index layer, and the prose a layer can sit in:
 // `z-50` and `z-[55]`; the important modifier in front or behind (`!z-70`, `z-70!`, and the
 // older `!-z-70`); the negative form (`-z-70`); and a layer followed by punctuation
@@ -105,6 +105,13 @@ describe('the stacking scale', () => {
         const toastHost = join(here, 'components/toast/ToastHost.vue');
         expect(sources(here)).toContain(toastHost);
         expect(layers(readFileSync(toastHost, 'utf8'))).toContain(55);
+    });
+
+    it('puts a screen that blocks the whole application at 70, and adds no other rung', () => {
+        expect([...ALLOWED].sort((a, b) => a - b)).toEqual([10, 20, 30, 40, 45, 50, 55, 60, 70]);
+        for (const layer of [65, 75, 80, 90, 100]) {
+            expect(ALLOWED.has(layer), spell(layer)).toBe(false);
+        }
     });
 
     it('records in the ADR exactly the layers the test allows', () => {
