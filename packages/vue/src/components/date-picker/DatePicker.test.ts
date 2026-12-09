@@ -5,6 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 import DatePicker from './DatePicker.vue';
 import { provideDateFieldGuard, type DateFieldGuard } from './dateFieldGuard';
+import { useBreakpoint } from '../../lib/useBreakpoint';
+
+// A transparent spy: every suite below runs the real composable, and the breakpoint case reads
+// which query the picker handed it.
+vi.mock('../../lib/useBreakpoint', async (actual) => {
+    const real = await actual<typeof import('../../lib/useBreakpoint')>();
+    return { useBreakpoint: vi.fn(real.useBreakpoint) };
+});
 
 const ERROR_TEXT = 'Enter a valid date (DD.MM.YYYY).';
 
@@ -652,5 +660,30 @@ describe('DatePicker locale and format', () => {
         expect(input(wrapper).element.validationMessage).toBe('Enter a valid date (MM/DD/YYYY).');
         expect(input(wrapper).element.value).toBe('03/05/2026');
         expect(emitted(wrapper)).toEqual([]);
+    });
+});
+
+describe('DatePicker and the shared breakpoint', () => {
+    // Fails if: the narrow screen is asked of a media query of the family's own rather than
+    // through useBreakpoint, built from core's BREAKPOINTS.sm.
+    it('asks the shared breakpoint', async () => {
+        stubMatchMedia(true);
+        const wrapper = mountPicker({ modelValue: '2027-03-31' });
+        await open(wrapper);
+
+        expect(vi.mocked(useBreakpoint)).toHaveBeenCalledWith('(max-width: 639px)');
+        expect(document.body.querySelector('[data-testid="date-field-sheet"]')).not.toBeNull();
+    });
+
+    // Fails if: the default moves, which a bare `!useBreakpoint('sm')` does: it answers false
+    // without matchMedia (on the server, in jsdom), and the picker would open its sheet there.
+    it("keeps today's popover where matchMedia is absent", async () => {
+        vi.unstubAllGlobals();
+        expect(typeof window.matchMedia).toBe('undefined');
+        const wrapper = mountPicker({ modelValue: '2027-03-31' });
+        await open(wrapper);
+
+        expect(document.body.querySelector('[data-testid="date-field-sheet"]')).toBeNull();
+        expect(document.body.querySelector('[data-date="2027-03-31"]')).not.toBeNull();
     });
 });

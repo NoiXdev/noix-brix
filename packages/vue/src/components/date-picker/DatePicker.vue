@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    BREAKPOINTS,
     dateInvalidFor,
     datePlaceholderFor,
     formatIsoDate,
@@ -9,8 +10,8 @@ import {
     type DateFormatPattern,
     type WeekStart,
 } from '@noix-dev/brix-core';
+import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useUiLabels } from '../../labels';
-import { useMediaQuery } from '@vueuse/core';
 import { computed, ref, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import CalendarPanel, { resolveWeekStart } from './CalendarPanel.vue';
@@ -161,7 +162,10 @@ function commit(): void {
 
 // --- The calendar: a popover, or a bottom sheet on a phone. ---
 
-const narrow = useMediaQuery('(max-width: 639px)');
+// The shared table's `sm`, asked as "narrower than sm" rather than `!useBreakpoint('sm')`:
+// without matchMedia (on the server, in jsdom) the answer is false either way, and here that
+// must mean the popover, as it always has.
+const narrow = useBreakpoint(`(max-width: ${BREAKPOINTS.sm - 1}px)`);
 
 function pick(iso: string): void {
     emitValue(iso);

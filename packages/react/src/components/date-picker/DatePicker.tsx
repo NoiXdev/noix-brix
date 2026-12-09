@@ -1,4 +1,5 @@
 import {
+    BREAKPOINTS,
     dateInvalidFor,
     datePlaceholderFor,
     formatIsoDate,
@@ -8,10 +9,10 @@ import {
     type DateFormatPattern,
     type WeekStart,
 } from '@noix-dev/brix-core';
+import { useBreakpoint } from '../../lib/useBreakpoint';
 import { useRef, useState, type ComponentPropsWithRef, type CSSProperties } from 'react';
 import { useUiLabels } from '../../labels';
 import { useControllableState } from '../../lib/useControllableState';
-import { useMediaQuery } from '../../lib/useMediaQuery';
 import { CalendarPanel, resolveWeekStart, type CalendarPanelHandle } from './CalendarPanel';
 import { DateField, type DateFieldHandle } from './DateField';
 import { resolveDateSettings, useDateDefaults } from './dateDefaults';
@@ -197,7 +198,10 @@ export function DatePicker({
 
     // --- The calendar: a popover, or a bottom sheet on a phone. ---
 
-    const narrow = useMediaQuery('(max-width: 639px)');
+    // The shared table's `sm`, asked as "narrower than sm" rather than `!useBreakpoint('sm')`:
+    // without matchMedia (on the server, in jsdom) the answer is false either way, and here that
+    // must mean the popover, as it always has.
+    const narrow = useBreakpoint(`(max-width: ${BREAKPOINTS.sm - 1}px)`);
 
     function pick(iso: string): void {
         emitValue(iso);
