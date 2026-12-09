@@ -7,11 +7,17 @@ import { applyControlSize, type ControlSize } from '@noix-dev/brix-core';
  * away; either is stored under `<prefix>.controlSize`, so `initAppearance` keeps it on the next
  * load and across the router links, which carry no query. Framework-free, so the React
  * reference uses the same rule.
+ *
+ * Sticky means invisible: nothing on the page says the size is on. So arming the instrument
+ * with `?dev` (any value but `off`) also takes the touch size away, unless the same query asks
+ * for it (`?dev&touch`): a sweep never measures touch geometry it did not ask for.
  */
 export function controlSizeFromQuery(search: string): ControlSize | null {
-    const value = new URLSearchParams(search).get('touch');
-    if (value === null) return null;
-    return value === 'off' ? 'normal' : 'touch';
+    const query = new URLSearchParams(search);
+    const value = query.get('touch');
+    if (value !== null) return value === 'off' ? 'normal' : 'touch';
+    const dev = query.get('dev');
+    return dev !== null && dev !== 'off' ? 'normal' : null;
 }
 
 /** Apply what `search` asks for, under the appearance prefix; nothing when it asks nothing. */

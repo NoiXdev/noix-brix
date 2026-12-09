@@ -12,7 +12,19 @@ describe('the touch query', () => {
 
     it('asks for nothing without the query', () => {
         expect(controlSizeFromQuery('')).toBeNull();
-        expect(controlSizeFromQuery('?dev')).toBeNull();
+        expect(controlSizeFromQuery('?dev=off')).toBeNull();
+    });
+
+    it('takes a stored touch size away on `?dev`, unless the same query asks for touch', () => {
+        // A sweep armed with `?dev` must not measure touch geometry it did not ask for.
+        expect(controlSizeFromQuery('?dev')).toBe('normal');
+        expect(controlSizeFromQuery('?dev=1')).toBe('normal');
+        expect(controlSizeFromQuery('?dev&touch')).toBe('touch');
+        localStorage.setItem(KEY, 'touch');
+        root().setAttribute('data-brix-control-size', 'touch');
+        applyControlSizeQuery('?dev', 'brix');
+        expect(root().hasAttribute('data-brix-control-size')).toBe(false);
+        expect(localStorage.getItem(KEY)).toBe('normal');
     });
 
     it('reads `?touch` as the touch size and `?touch=off` as normal', () => {
