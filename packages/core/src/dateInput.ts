@@ -247,7 +247,9 @@ export function parseDateInput(
  * Anything but digits and the format's separator (another separator, a `T`, a space, a time) is
  * left as typed, and so is text that starts with four digits and a hyphen in a format that does
  * not start with the year (`DD-MM-YYYY`): the mask never grows a first part past two digits, so
- * that text was pasted, and pasted ISO text reaches the parser intact in every format.
+ * that text was pasted, and pasted ISO text reaches the parser intact in every format. The cost:
+ * a day and a month typed together and then a hyphen (`0503-2026`) are left as typed too, and
+ * `parseDateInput` refuses them.
  */
 export function maskDateTyping(
     text: string,

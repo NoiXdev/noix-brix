@@ -3081,7 +3081,9 @@ Object]`. A caller formats such a value first.
   every format: the mask leaves text alone that holds anything but digits and the format's own
   separator, and in a format that does not start with the year (`DD-MM-YYYY`, `MM-DD-YYYY`, and
   `format="locale"` under a hyphen locale such as `nl-NL`) also text that starts with four digits
-  and a hyphen, which the mask itself never writes. Not changed for typing.
+  and a hyphen, which the mask itself never writes. Not changed for typing. The same rule leaves
+  a day and a month typed together and then a hyphen (`0503-2026` in `DD-MM-YYYY` or
+  `MM-DD-YYYY`) as typed, and the parser refuses it; pinned in core's suite.
 - **A year-first field does not close a year that starts with a zero.** The mask closes a leading
   year after four digits only when its first digit is not `0`, so `050326` stays as typed and is
   refused, where it read as the year 503. A year below 1000 written out with its separators

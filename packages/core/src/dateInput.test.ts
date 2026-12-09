@@ -450,6 +450,25 @@ describe('typed formats', () => {
         });
     });
 
+    // Pins a known cost of leaving pasted ISO alone: text that starts with four digits and a
+    // hyphen is not masked in a format that does not start with the year, so a day and a month
+    // typed together and then a hyphen (`0503-2026`) reach the parser as typed and are refused.
+    it('refuses four digits and a hyphen in the hyphen formats that are not year first', () => {
+        for (const f of ['DD-MM-YYYY', 'MM-DD-YYYY'] as const) {
+            for (const typed of ['0503-2026', '0503-26', '1231-2026']) {
+                const masked = maskDateTyping(typed, f);
+                expect(masked, `${f} ${typed}`).toBe(typed);
+                expect(parseDateInput(masked, TODAY, f), `${f} ${typed}`).toEqual({
+                    kind: 'invalid',
+                });
+            }
+        }
+        // The same digits with a separator after the day are read.
+        expect(
+            parseDateInput(maskDateTyping('05-03-2026', 'DD-MM-YYYY'), TODAY, 'DD-MM-YYYY'),
+        ).toEqual({ kind: 'date', iso: '2026-03-05' });
+    });
+
     it('does not close a year-first year that starts with a zero, so six digits are refused', () => {
         for (const f of ['YYYY-MM-DD', 'YYYY/MM/DD', 'YYYY.MM.DD'] as const) {
             const masked = maskDateTyping('050326', f);
