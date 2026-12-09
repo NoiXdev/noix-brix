@@ -332,7 +332,7 @@
     "deps": [],
     "files": 3,
     "fixed": 0,
-    "lines": 442,
+    "lines": 501,
     "roles": 4,
     "source": "brix",
     "tests": 1
@@ -344,7 +344,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 894,
+    "lines": 995,
     "roles": 21,
     "source": "brix",
     "tests": 1
@@ -400,7 +400,7 @@
     "deps": ["@noix-dev/brix-core", "cropperjs"],
     "files": 7,
     "fixed": 4,
-    "lines": 5156,
+    "lines": 5664,
     "roles": 31,
     "source": "brix",
     "tests": 3
@@ -410,7 +410,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
     "fixed": 0,
-    "lines": 1695,
+    "lines": 1821,
     "roles": 1,
     "source": "brix",
     "tests": 1

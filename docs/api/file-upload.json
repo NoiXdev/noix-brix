@@ -48,6 +48,24 @@
             "source": "brix"
           },
           {
+            "name": "uploading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The file is being uploaded: the dropzone takes no new files, is busy, and its headline and a status region say so.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "uploadingLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The headline while uploading; the contract's `uploadUploading` when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "disabled",
             "type": "boolean",
             "required": false,
@@ -156,6 +174,24 @@
             "required": false,
             "default": null,
             "description": "An upload is running: the dropzone takes no new files.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "uploading",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "The file is being uploaded: the dropzone takes no new files, is busy, and its headline and a status region say so.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "uploadingLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The headline while uploading; the contract's `uploadUploading` when left out.",
             "kind": "prop",
             "source": "brix"
           },

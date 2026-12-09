@@ -379,4 +379,84 @@ describe('FileUpload', () => {
         expect(warn).not.toHaveBeenCalled();
         warn.mockRestore();
     });
+
+    // `uploading` blocks the dropzone as `loading` does, words the headline and announces it.
+    describe('uploading', () => {
+        const headline = (w: VueWrapper): string => w.get('[role="button"] .font-semibold').text();
+        const hintText = (w: VueWrapper): string => w.get('[role="button"] .text-xs').text();
+        const status = (w: VueWrapper) => w.get('[data-slot="file-upload-status"]');
+
+        it('shows the uploading words in the headline', () => {
+            const w = mount(FileUpload, { props: { uploading: true } });
+            expect(headline(w)).toBe('Uploading…');
+            expect(hintText(w)).toBe('JPG, PNG or PDF · max. 100 MB');
+        });
+
+        it('takes its own uploading words', () => {
+            const w = mount(FileUpload, {
+                props: { uploading: true, uploadingLabel: 'Sending the invoice scan…' },
+            });
+            expect(headline(w)).toBe('Sending the invoice scan…');
+            expect(status(w).text()).toBe('Sending the invoice scan…');
+        });
+
+        it('refuses a pick, a drop and Enter while uploading', async () => {
+            const w = mount(FileUpload, { props: { uploading: true } });
+            let clicked = false;
+            (w.get('input[type="file"]').element as HTMLInputElement).click = (): void => {
+                clicked = true;
+            };
+            await w.get('[role="button"]').trigger('keydown', { key: 'Enter' });
+            await w.get('[role="button"]').trigger('click');
+            await drop(w, [makeFile()]);
+            await pick(w, [makeFile()]);
+            expect(clicked).toBe(false);
+            expect(w.emitted('select')).toBeUndefined();
+            expect(w.get('[role="button"]').attributes('aria-disabled')).toBe('true');
+        });
+
+        it('is busy while uploading', async () => {
+            const w = mount(FileUpload, { props: { uploading: true } });
+            expect(w.get('[role="button"]').attributes('aria-busy')).toBe('true');
+            await w.setProps({ uploading: false });
+            expect(w.get('[role="button"]').attributes('aria-busy')).toBeUndefined();
+        });
+
+        it("keeps a host's aria-busy when it is not uploading", () => {
+            const w = mount(FileUpload, { attrs: { 'aria-busy': 'true' } });
+            expect(w.get('[role="button"]').attributes('aria-busy')).toBe('true');
+        });
+
+        it('announces the upload once', async () => {
+            const w = mount(FileUpload);
+            expect(status(w).attributes('role')).toBe('status');
+            expect(status(w).classes()).toEqual(['sr-only']);
+            expect(status(w).text()).toBe('');
+            await w.setProps({ uploading: true });
+            expect(status(w).text()).toBe('Uploading…');
+            await w.setProps({ uploading: false });
+            expect(status(w).text()).toBe('');
+            expect(headline(w)).toBe(DEFAULT_UI_LABELS.uploadDropzone);
+        });
+
+        it('keeps loading as it was', () => {
+            const w = mount(FileUpload, { props: { loading: true } });
+            expect(w.get('[role="button"]').attributes('aria-busy')).toBeUndefined();
+            expect(headline(w)).toBe(DEFAULT_UI_LABELS.uploadDropzone);
+            expect(status(w).text()).toBe('');
+        });
+
+        it('words it in German', async () => {
+            const de = (await import('@noix-dev/brix-core/catalogues/de.json')).default;
+            const Host = defineComponent({
+                setup() {
+                    provideUiLabels(de);
+                    return () => h(FileUpload, { uploading: true });
+                },
+            });
+            const w = mount(Host);
+            expect(w.get('[role="button"] .font-semibold').text()).toBe('Wird hochgeladen…');
+            expect(w.get('[data-slot="file-upload-status"]').text()).toBe('Wird hochgeladen…');
+        });
+    });
 });

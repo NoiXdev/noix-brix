@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, FileUpload, FormField } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -13,6 +13,9 @@ import {
 } from '../../../playground/src/lib/mediaDrive';
 
 const describe = (file: File): string => `${file.name} (${file.size} bytes)`;
+
+/** The uploading demo: a pick holds the dropzone busy for two seconds, then names the file. */
+const UPLOAD_MS = 2000;
 
 /** The limit the over-limit demo carries, in bytes: small, so the drive needs no big file. */
 const SMALL_LIMIT = 1024;
@@ -79,6 +82,17 @@ const openStates: OpenState[] = [
 export function FileUploadView() {
     const [received, setReceived] = useState('nothing yet');
     const [saved, setSaved] = useState('none yet');
+    const [uploading, setUploading] = useState(false);
+    const [uploaded, setUploaded] = useState('none yet');
+    const uploadTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => () => clearTimeout(uploadTimer.current), []);
+    function pretendUpload(file: File): void {
+        setUploading(true);
+        uploadTimer.current = setTimeout(() => {
+            setUploading(false);
+            setUploaded(file.name);
+        }, UPLOAD_MS);
+    }
 
     return (
         <FamilyPage
@@ -157,6 +171,24 @@ export function FileUploadView() {
                             <FileUpload disabled />
                             <FileUpload loading />
                         </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Uploading"
+                        note="`uploading` blocks the dropzone as `loading` does, and says so: the headline
+                      reads the contract's `uploadUploading` (or `uploadingLabel`), the hint stays,
+                      the dropzone is `aria-busy`, and a visually hidden status region announces it
+                      once. Pick a file: the upload is pretended for two seconds."
+                    >
+                        <div className="max-w-xl">
+                            <FileUpload
+                                data-testid="file-upload-uploading"
+                                label="Invoice scan"
+                                uploading={uploading}
+                                onSelect={pretendUpload}
+                            />
+                        </div>
+                        <p className="text-muted-foreground mt-2 text-xs">Uploaded: {uploaded}</p>
                     </DemoBlock>
                 </>
             }

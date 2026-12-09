@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
 import type { FamilyPageProps } from '../components/FamilyPage';
@@ -67,6 +67,7 @@ describe('the file upload page', () => {
             'Several files at once',
             'Over the limit, and dragged over',
             'Disabled and loading',
+            'Uploading',
             'A dropzone among its neighbours',
             'Usage',
         ];
@@ -95,6 +96,25 @@ describe('the file upload page', () => {
             container.querySelectorAll<HTMLElement>('[role="button"][aria-disabled="true"]'),
         );
         expect(inactive).toHaveLength(2);
+    });
+
+    it('holds the invoice scan busy for two seconds after a pick, then names the file', () => {
+        vi.useFakeTimers();
+        try {
+            const { container } = render(<FileUploadView />);
+            const zone = container.querySelector<HTMLElement>(
+                '[data-testid="file-upload-uploading"]',
+            )!;
+            const input = zone.querySelector<HTMLInputElement>('input[type="file"]')!;
+            fireEvent.change(input, { target: { files: [new File(['abc'], 'invoice-114.pdf')] } });
+            expect(zone.getAttribute('aria-busy')).toBe('true');
+            expect(zone.textContent).toContain('Uploading…');
+            act(() => vi.advanceTimersByTime(2000));
+            expect(zone.hasAttribute('aria-busy')).toBe(false);
+            expect(container.textContent).toContain('Uploaded: invoice-114.pdf');
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it('hands the dropzone its id and its description through the field', () => {

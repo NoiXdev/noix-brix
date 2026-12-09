@@ -65,6 +65,7 @@
   "uploadConvertError": "PDF-Konvertierung fehlgeschlagen.",
   "uploadDropzone": "Datei wählen oder hierher ziehen",
   "uploadPreviewPending": "Vorschau wird erstellt…",
+  "uploadUploading": "Wird hochgeladen…",
   "cancel": "Abbrechen",
   "close": "Schließen",
   "confirm": "Bestätigen",

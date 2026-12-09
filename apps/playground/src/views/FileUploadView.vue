@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Button, FileUpload, FormField } from '@noix-dev/brix-vue';
-import { ref } from 'vue';
+import { onBeforeUnmount, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import type { OpenState } from '../lib/measureContrast';
@@ -10,6 +10,20 @@ const received = ref('nothing yet');
 const saved = ref('none yet');
 
 const describe = (file: File): string => `${file.name} (${file.size} bytes)`;
+
+/** The uploading demo: a pick holds the dropzone busy for two seconds, then names the file. */
+const UPLOAD_MS = 2000;
+const uploading = ref(false);
+const uploaded = ref('none yet');
+let uploadTimer: ReturnType<typeof setTimeout> | undefined;
+function pretendUpload(file: File): void {
+    uploading.value = true;
+    uploadTimer = setTimeout(() => {
+        uploading.value = false;
+        uploaded.value = file.name;
+    }, UPLOAD_MS);
+}
+onBeforeUnmount(() => clearTimeout(uploadTimer));
 
 /** The limit the over-limit demo carries, in bytes: small, so the drive needs no big file. */
 const SMALL_LIMIT = 1024;
@@ -144,6 +158,24 @@ const openStates: OpenState[] = [
                     <FileUpload disabled />
                     <FileUpload loading />
                 </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Uploading"
+                note="`uploading` blocks the dropzone as `loading` does, and says so: the headline
+                      reads the contract's `uploadUploading` (or `uploading-label`), the hint stays,
+                      the dropzone is `aria-busy`, and a visually hidden status region announces it
+                      once. Pick a file: the upload is pretended for two seconds."
+            >
+                <div class="max-w-xl">
+                    <FileUpload
+                        data-testid="file-upload-uploading"
+                        label="Invoice scan"
+                        :uploading="uploading"
+                        @select="pretendUpload"
+                    />
+                </div>
+                <p class="text-muted-foreground mt-2 text-xs">Uploaded: {{ uploaded }}</p>
             </DemoBlock>
         </template>
 

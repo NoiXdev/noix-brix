@@ -1235,6 +1235,18 @@ two right-clicks, so this is a departure and not a limitation of the pattern.
   row's one gesture conditional on what is under the cursor — so it is the owner's call, not a
   defect of the port.
 
+## The file families: what stage 3 adds without a mockup
+
+`crop-variants.html` covers the crop dialog's variants; nothing else in the file families has a
+record file. Stage 3 adds behaviour to them that draws nothing new, and the spinner, the stored
+file's readout and the sized previews it was asked for wait for a mockup.
+
+- **`FileUpload` while `uploading`.** The headline reads the uploading words and the hint stays;
+  the dropzone takes the inactive classes `loading` already draws, unchanged, and carries
+  `aria-busy`. The one new element is a `role="status"` paragraph after the dropzone
+  (`data-slot="file-upload-status"`), `sr-only`, empty at rest: no visible change. A spinner in
+  the dropzone waits for a mockup (stream F's M2).
+
 ## About the files
 
 `tokens/` holds copies of `graphite.css`, `kingfisher.css`, `noix.css` and `density.css`, so

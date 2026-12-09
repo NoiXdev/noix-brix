@@ -23,6 +23,13 @@ type FileUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect'> & {
     multiple?: boolean;
     /** An upload is running: the dropzone takes no new files. */
     loading?: boolean;
+    /**
+     * The file is being uploaded: the dropzone takes no new files, is busy, and its headline
+     * and a status region say so.
+     */
+    uploading?: boolean;
+    /** The headline while uploading; the contract's `uploadUploading` when left out. */
+    uploadingLabel?: string;
     /** Greys the dropzone out; it takes no files. */
     disabled?: boolean;
     /** The dropzone's words; the labels contract's `uploadDropzone` when left out. */
@@ -57,6 +64,12 @@ type FileUploadProps = Omit<ComponentProps<'div'>, 'children' | 'onSelect'> & {
  * as wording in the contract's hint (turning `accept` into prose is editorial); pass `hint`
  * to say something else.
  *
+ * UPLOADING. `uploading` blocks the dropzone exactly as `loading` does, and says so: the headline
+ * shows `uploadingLabel` (the contract's `uploadUploading` when left out) while the hint line
+ * stays, the dropzone carries `aria-busy="true"`, and a visually hidden `role="status"` region
+ * after it, always rendered and empty at rest, holds the same words while the upload runs, so
+ * the state is announced once. `loading` keeps its meaning and its look.
+ *
  * ICONS. Both glyphs are node props (ADR 0013): `icon` is the plus in the dropzone and
  * `warningIcon` the triangle before each refusal message.
  *
@@ -80,6 +93,8 @@ export function FileUpload({
     accept,
     multiple,
     loading,
+    uploading,
+    uploadingLabel,
     disabled,
     label,
     hint,
@@ -93,6 +108,7 @@ export function FileUpload({
     onDragLeave,
     onDrop,
     'aria-invalid': hostAriaInvalid,
+    'aria-busy': hostAriaBusy,
     ...rest
 }: FileUploadProps) {
     const labels = useUiLabels();
@@ -101,7 +117,8 @@ export function FileUpload({
     /** One message per file of the last pick that was too large. */
     const [tooLarge, setTooLarge] = useState<string[]>([]);
 
-    const shownLabel = label ?? labels.uploadDropzone;
+    const uploadingText = uploadingLabel ?? labels.uploadUploading;
+    const shownLabel = uploading ? uploadingText : (label ?? labels.uploadDropzone);
     const shownHint = hint ?? formatLabel(labels.uploadHint, { max: formatMegabytes(maxBytes) });
 
     /** Hands on the files that fit and keeps a message for each one that does not. */
@@ -144,7 +161,7 @@ export function FileUpload({
     const hostInvalid = hostAriaInvalid === true || hostAriaInvalid === 'true';
     const isInvalid = tooLarge.length > 0 || hostInvalid;
 
-    const isInactive = disabled === true || loading === true;
+    const isInactive = disabled === true || loading === true || uploading === true;
 
     function openPicker(): void {
         if (isInactive) {
@@ -220,6 +237,7 @@ export function FileUpload({
                 role="button"
                 tabIndex={0}
                 aria-disabled={isInactive}
+                aria-busy={uploading ? true : hostAriaBusy}
                 aria-invalid={tooLarge.length > 0 ? true : hostAriaInvalid}
                 className={cn(
                     'group/dropzone bg-muted/50 text-muted-foreground flex items-center gap-3 rounded-xl border-2 border-dashed px-4 py-3.5 transition-colors',
@@ -262,6 +280,9 @@ export function FileUpload({
                     <div className={hintClass}>{shownHint}</div>
                 </div>
             </div>
+            <p role="status" data-slot="file-upload-status" className="sr-only">
+                {uploading ? uploadingText : ''}
+            </p>
             {tooLarge.map((message, index) => (
                 <p
                     key={`${index}:${message}`}

@@ -106,9 +106,11 @@ describe('ui labels', () => {
             uploadConvertError: 'PDF conversion failed.',
             uploadDropzone: 'Choose a file or drag it here',
             uploadPreviewPending: 'Creating preview…',
+            uploadUploading: 'Uploading…',
         });
         const de = (await import('./catalogues/de.json')).default as Record<string, string>;
         expect(de.uploadDropzone).toBe('Datei wählen oder hierher ziehen');
+        expect(de.uploadUploading).toBe('Wird hochgeladen…');
         expect(de.uploadRemove).toBe('Entfernen');
     });
 

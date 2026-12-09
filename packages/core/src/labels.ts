@@ -334,6 +334,8 @@ export interface UiLabels {
     uploadDropzone: string;
     /** Shown in place of the thumbnail while it is still being generated. */
     uploadPreviewPending: string;
+    /** The dropzone headline while an upload runs, and what its status region announces. */
+    uploadUploading: string;
     cancel: string;
     close: string;
     confirm: string;
@@ -736,6 +738,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     uploadConvertError: 'PDF conversion failed.',
     uploadDropzone: 'Choose a file or drag it here',
     uploadPreviewPending: 'Creating preview…',
+    uploadUploading: 'Uploading…',
     cancel: 'Cancel',
     close: 'Close',
     confirm: 'Confirm',

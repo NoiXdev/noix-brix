@@ -17,6 +17,12 @@ import { PlusIcon, TriangleAlertIcon } from '../icon';
  * as wording in the contract's hint (turning `accept` into prose is editorial); pass `hint`
  * to say something else.
  *
+ * UPLOADING. `uploading` blocks the dropzone exactly as `loading` does, and says so: the headline
+ * shows `uploadingLabel` (the contract's `uploadUploading` when left out) while the hint line
+ * stays, the dropzone carries `aria-busy="true"`, and a visually hidden `role="status"` region
+ * after it, always rendered and empty at rest, holds the same words while the upload runs, so
+ * the state is announced once. `loading` keeps its meaning and its look.
+ *
  * ICONS. Both glyphs sit behind named slots (ADR 0013): `icon` is the plus in the dropzone and
  * `warning-icon` the triangle before each refusal message.
  *
@@ -45,6 +51,13 @@ const props = withDefaults(
         multiple?: boolean;
         /** An upload is running: the dropzone takes no new files. */
         loading?: boolean;
+        /**
+         * The file is being uploaded: the dropzone takes no new files, is busy, and its headline
+         * and a status region say so.
+         */
+        uploading?: boolean;
+        /** The headline while uploading; the contract's `uploadUploading` when left out. */
+        uploadingLabel?: string;
         /** Greys the dropzone out; it takes no files. */
         disabled?: boolean;
         /** The dropzone's words; the labels contract's `uploadDropzone` when left out. */
@@ -71,7 +84,10 @@ const isDragging = ref(false);
 /** One message per file of the last pick that was too large. */
 const tooLarge = ref<string[]>([]);
 
-const shownLabel = computed(() => props.label ?? labels.value.uploadDropzone);
+const uploadingText = computed(() => props.uploadingLabel ?? labels.value.uploadUploading);
+const shownLabel = computed(() =>
+    props.uploading ? uploadingText.value : (props.label ?? labels.value.uploadDropzone),
+);
 const shownHint = computed(
     () =>
         props.hint ??
@@ -126,7 +142,8 @@ const hostAriaInvalid = (): boolean | 'true' | 'false' | undefined =>
 const hostInvalid = (): boolean => hostAriaInvalid() === true || hostAriaInvalid() === 'true';
 const isInvalid = (): boolean => tooLarge.value.length > 0 || hostInvalid();
 
-const isInactive = (): boolean => props.disabled === true || props.loading === true;
+const isInactive = (): boolean =>
+    props.disabled === true || props.loading === true || props.uploading === true;
 
 function openPicker(): void {
     if (isInactive()) {
@@ -178,6 +195,9 @@ function onChange(event: Event): void {
             role="button"
             tabindex="0"
             :aria-disabled="isInactive()"
+            :aria-busy="
+                uploading ? 'true' : ($attrs['aria-busy'] as boolean | 'true' | 'false' | undefined)
+            "
             :aria-invalid="tooLarge.length > 0 ? true : hostAriaInvalid()"
             :class="
                 cn(
@@ -225,6 +245,9 @@ function onChange(event: Event): void {
                 <div :class="hintClass">{{ shownHint }}</div>
             </div>
         </div>
+        <p role="status" data-slot="file-upload-status" class="sr-only">
+            {{ uploading ? uploadingText : '' }}
+        </p>
         <p
             v-for="(message, index) in tooLarge"
             :key="`${index}:${message}`"

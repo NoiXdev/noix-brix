@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { DEFAULT_UI_LABELS } from '@noix-dev/brix-core';
+import de from '@noix-dev/brix-core/catalogues/de.json';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
@@ -611,5 +612,84 @@ describe('FileUpload', () => {
         expect(refusals(container)).toHaveLength(4);
         expect(error).not.toHaveBeenCalled();
         error.mockRestore();
+    });
+
+    // `uploading` blocks the dropzone as `loading` does, words the headline and announces it.
+    describe('uploading', () => {
+        const headline = (c: HTMLElement): string =>
+            zoneOf(c).querySelector('.font-semibold')!.textContent ?? '';
+        const hintText = (c: HTMLElement): string =>
+            zoneOf(c).querySelector('.text-xs')!.textContent ?? '';
+        const status = (c: HTMLElement): HTMLElement =>
+            c.querySelector<HTMLElement>('[data-slot="file-upload-status"]')!;
+
+        it('shows the uploading words in the headline', () => {
+            const { container } = render(<FileUpload uploading />);
+            expect(headline(container)).toBe('Uploading…');
+            expect(hintText(container)).toBe('JPG, PNG or PDF · max. 100 MB');
+        });
+
+        it('takes its own uploading words', () => {
+            const { container } = render(
+                <FileUpload uploading uploadingLabel="Sending the invoice scan…" />,
+            );
+            expect(headline(container)).toBe('Sending the invoice scan…');
+            expect(status(container).textContent).toBe('Sending the invoice scan…');
+        });
+
+        it('refuses a pick, a drop and Enter while uploading', () => {
+            const onSelect = vi.fn();
+            const { container } = render(<FileUpload uploading onSelect={onSelect} />);
+            const click = vi.fn();
+            inputOf(container).click = click;
+            fireEvent.keyDown(zoneOf(container), { key: 'Enter' });
+            fireEvent.click(zoneOf(container));
+            drop(container, [makeFile()]);
+            fireEvent.change(inputOf(container), { target: { files: [makeFile()] } });
+            expect(click).not.toHaveBeenCalled();
+            expect(onSelect).not.toHaveBeenCalled();
+            expect(zoneOf(container).getAttribute('aria-disabled')).toBe('true');
+        });
+
+        it('is busy while uploading', () => {
+            const { container, rerender } = render(<FileUpload uploading />);
+            expect(zoneOf(container).getAttribute('aria-busy')).toBe('true');
+            rerender(<FileUpload uploading={false} />);
+            expect(zoneOf(container).hasAttribute('aria-busy')).toBe(false);
+        });
+
+        it("keeps a host's aria-busy when it is not uploading", () => {
+            const { container } = render(<FileUpload aria-busy="true" />);
+            expect(zoneOf(container).getAttribute('aria-busy')).toBe('true');
+        });
+
+        it('announces the upload once', () => {
+            const { container, rerender } = render(<FileUpload />);
+            expect(status(container).getAttribute('role')).toBe('status');
+            expect([...status(container).classList]).toEqual(['sr-only']);
+            expect(status(container).textContent).toBe('');
+            rerender(<FileUpload uploading />);
+            expect(status(container).textContent).toBe('Uploading…');
+            rerender(<FileUpload uploading={false} />);
+            expect(status(container).textContent).toBe('');
+            expect(headline(container)).toBe(DEFAULT_UI_LABELS.uploadDropzone);
+        });
+
+        it('keeps loading as it was', () => {
+            const { container } = render(<FileUpload loading />);
+            expect(zoneOf(container).hasAttribute('aria-busy')).toBe(false);
+            expect(headline(container)).toBe(DEFAULT_UI_LABELS.uploadDropzone);
+            expect(status(container).textContent).toBe('');
+        });
+
+        it('words it in German', () => {
+            const { container } = render(
+                <UiLabelsProvider labels={de}>
+                    <FileUpload uploading />
+                </UiLabelsProvider>,
+            );
+            expect(headline(container)).toBe('Wird hochgeladen…');
+            expect(status(container).textContent).toBe('Wird hochgeladen…');
+        });
     });
 });
