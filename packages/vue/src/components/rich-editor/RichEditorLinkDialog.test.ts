@@ -2,7 +2,7 @@ import { DEFAULT_UI_LABELS, type UiLabels } from '@noix-dev/brix-core';
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 import RichEditorLinkDialog from './RichEditorLinkDialog.vue';
 
@@ -31,8 +31,11 @@ const buttonNamed = (text: string) =>
 /** A hand-dispatched event in the render's own tick is dropped by Vue; everything waits a tick. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
 
-async function mountDialog(): Promise<VueWrapper> {
-    const wrapper = mount(RichEditorLinkDialog, { props: { open: true }, attachTo: document.body });
+async function mountDialog(accept: (url: string) => boolean = () => true): Promise<VueWrapper> {
+    const wrapper = mount(RichEditorLinkDialog, {
+        props: { open: true, accept },
+        attachTo: document.body,
+    });
     mounted.push(wrapper);
     await flushPromises();
     await settle();
@@ -57,35 +60,38 @@ async function press(text: string): Promise<void> {
 
 describe('RichEditorLinkDialog', () => {
     it('hands back the URL that was typed, and closes', async () => {
-        const wrapper = await mountDialog();
+        const accept = vi.fn(() => true);
+        const wrapper = await mountDialog(accept);
 
         await typeInto('https://example.com/rim-tape');
         await press(DEFAULT_UI_LABELS.editorLinkConfirm);
 
-        expect(wrapper.emitted('confirm')).toEqual([['https://example.com/rim-tape']]);
+        expect(accept.mock.calls).toEqual([['https://example.com/rim-tape']]);
         expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false]);
     });
 
     it('hands nothing back when it is cancelled, and closes', async () => {
-        const wrapper = await mountDialog();
+        const accept = vi.fn(() => true);
+        const wrapper = await mountDialog(accept);
 
         // Typed first, so the case measures the cancel rather than an untouched field.
         await typeInto('https://example.com/rim-tape');
         await press(DEFAULT_UI_LABELS.editorLinkCancel);
 
-        expect(wrapper.emitted('confirm')).toBeUndefined();
+        expect(accept).not.toHaveBeenCalled();
         expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false]);
     });
 
     it('hands nothing back and stays open when the field holds nothing', async () => {
-        const wrapper = await mountDialog();
+        const accept = vi.fn(() => true);
+        const wrapper = await mountDialog(accept);
 
         // Whitespace rather than the empty string: both are "nothing typed", and a confirmation
         // that trimmed one but not the other would leave a link whose href is a space.
         await typeInto('   ');
         await press(DEFAULT_UI_LABELS.editorLinkConfirm);
 
-        expect(wrapper.emitted('confirm')).toBeUndefined();
+        expect(accept).not.toHaveBeenCalled();
         // Not merely "closed with nothing": the dialog must not close at all, or the words the
         // reader selected are gone and they start again from the toolbar.
         expect(wrapper.emitted('update:open')).toBeUndefined();
@@ -93,13 +99,14 @@ describe('RichEditorLinkDialog', () => {
     });
 
     it('confirms on Enter in the field, which is where the focus already is', async () => {
-        const wrapper = await mountDialog();
+        const accept = vi.fn(() => true);
+        const wrapper = await mountDialog(accept);
 
         await typeInto('https://example.com/rim-tape');
         field()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
         await flushPromises();
 
-        expect(wrapper.emitted('confirm')).toEqual([['https://example.com/rim-tape']]);
+        expect(accept.mock.calls).toEqual([['https://example.com/rim-tape']]);
         expect(wrapper.emitted('update:open')?.at(-1)).toEqual([false]);
     });
 
@@ -128,7 +135,7 @@ describe('RichEditorLinkDialog', () => {
         const Host = defineComponent({
             setup() {
                 provideUiLabels(words);
-                return () => h(RichEditorLinkDialog, { open: true });
+                return () => h(RichEditorLinkDialog, { open: true, accept: () => true });
             },
         });
         const wrapper = mount(Host, { attachTo: document.body });
@@ -163,5 +170,69 @@ describe('RichEditorLinkDialog', () => {
         await settle();
 
         expect(field()?.value).toBe('https://');
+    });
+
+    describe('when the owner refuses the target', () => {
+        const alertText = () =>
+            document.querySelector('[role="dialog"] [role="alert"]')?.textContent?.trim();
+
+        async function refuse(): Promise<{
+            wrapper: VueWrapper;
+            accept: ReturnType<typeof vi.fn>;
+        }> {
+            const accept = vi.fn(() => false);
+            const wrapper = await mountDialog(accept);
+            await typeInto('javascript:alert(1)');
+            await press(DEFAULT_UI_LABELS.editorLinkConfirm);
+            return { wrapper, accept };
+        }
+
+        it('stays open, marks the field invalid, says why and keeps the focus in the field', async () => {
+            const { wrapper, accept } = await refuse();
+
+            expect(accept.mock.calls).toEqual([['javascript:alert(1)']]);
+            expect(wrapper.emitted('update:open')).toBeUndefined();
+            expect(panel()).not.toBeNull();
+            expect(field()?.getAttribute('aria-invalid')).toBe('true');
+            expect(alertText()).toBe(DEFAULT_UI_LABELS.editorLinkInvalid);
+            expect(document.activeElement).toBe(field());
+        });
+
+        it('says it in the application’s own wording', async () => {
+            const Host = defineComponent({
+                setup() {
+                    provideUiLabels({ editorLinkInvalid: 'Not that one' });
+                    return () => h(RichEditorLinkDialog, { open: true, accept: () => false });
+                },
+            });
+            mounted.push(mount(Host, { attachTo: document.body }));
+            await flushPromises();
+            await settle();
+            await typeInto('javascript:alert(1)');
+            await press(DEFAULT_UI_LABELS.editorLinkConfirm);
+
+            expect(alertText()).toBe('Not that one');
+        });
+
+        it('clears the message as soon as the field is edited', async () => {
+            await refuse();
+
+            await typeInto('https://example.test');
+
+            expect(field()?.getAttribute('aria-invalid')).not.toBe('true');
+            expect(alertText()).toBeUndefined();
+        });
+
+        it('shows no message the next time it opens', async () => {
+            const { wrapper } = await refuse();
+
+            await wrapper.setProps({ open: false });
+            await settle();
+            await wrapper.setProps({ open: true });
+            await settle();
+
+            expect(alertText()).toBeUndefined();
+            expect(field()?.getAttribute('aria-invalid')).not.toBe('true');
+        });
     });
 });

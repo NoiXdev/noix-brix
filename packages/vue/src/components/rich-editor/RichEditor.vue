@@ -245,8 +245,12 @@ function toggleOrderedList(): void {
  * the URL — and a cancel leaves the document and the selection exactly as they were. A command
  * run on the way out instead would have to put the selection back.
  */
-function setLink(url: string): void {
-    editor.value?.chain().focus().setLink({ href: url }).run();
+function setLink(url: string): boolean {
+    // No `.focus()` in the chain: a refused target leaves the dialog open and the focus in its
+    // field. An accepted one closes the dialog, and `returnFocus` below puts the caret back.
+    // `run()` is false when the link extension refuses the target (a script URL, say), which is
+    // the only judgement made: the dialog holds no list of schemes of its own.
+    return editor.value?.chain().setLink({ href: url }).run() ?? false;
 }
 
 /**
@@ -374,7 +378,7 @@ defineExpose({ editor });
         <EditorContent data-testid="rich-editor-content" :editor="editor" />
         <RichEditorLinkDialog
             v-model:open="linkOpen"
-            @confirm="setLink"
+            :accept="setLink"
             @close-auto-focus="returnFocus"
         />
     </div>

@@ -165,6 +165,7 @@
   "editorLinkTitle": "Link hinzufügen",
   "editorLinkHint": "Gilt für den markierten Text.",
   "editorLinkField": "Linkziel",
+  "editorLinkInvalid": "Dieses Linkziel ist nicht erlaubt.",
   "editorLinkCancel": "Abbrechen",
   "editorLinkConfirm": "Link einfügen",
   "tableEmpty": "Keine Einträge",

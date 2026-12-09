@@ -36,12 +36,12 @@ type Props = ComponentProps<typeof RichEditorLinkDialog>;
  * The dialog as `RichEditor` holds it: the parent owns `open` and takes the dialog's requests.
  * The spies record what the dialog asked for, which is the Vue suite's `emitted`.
  */
-function mountDialog(): {
-    onConfirm: ReturnType<typeof vi.fn<(url: string) => void>>;
+function mountDialog(answer = true): {
+    onConfirm: ReturnType<typeof vi.fn<(url: string) => boolean>>;
     onOpenChange: ReturnType<typeof vi.fn<(open: boolean) => void>>;
     setOpen: (open: boolean) => void;
 } {
-    const onConfirm = vi.fn<(url: string) => void>();
+    const onConfirm = vi.fn<(url: string) => boolean>(() => answer);
     const onOpenChange = vi.fn<(open: boolean) => void>();
     const control: { setOpen?: (open: boolean) => void } = {};
     function Host() {
@@ -53,7 +53,7 @@ function mountDialog(): {
                 onOpenChange(next);
                 setOpen(next);
             },
-            onConfirm,
+            accept: onConfirm,
             onCloseAutoFocus: () => {},
         };
         return <RichEditorLinkDialog {...props} />;
@@ -157,7 +157,7 @@ describe('RichEditorLinkDialog', () => {
                 <RichEditorLinkDialog
                     open
                     onOpenChange={() => {}}
-                    onConfirm={() => {}}
+                    accept={() => true}
                     onCloseAutoFocus={() => {}}
                 />
             </UiLabelsProvider>,
@@ -199,5 +199,68 @@ describe('RichEditorLinkDialog', () => {
         await settle();
 
         expect(field()?.value).toBe('https://');
+    });
+
+    describe('when the owner refuses the target', () => {
+        const alertText = () =>
+            document.querySelector('[role="dialog"] [role="alert"]')?.textContent?.trim();
+
+        async function refuse() {
+            const dialog = mountDialog(false);
+            typeInto('javascript:alert(1)');
+            await press(DEFAULT_UI_LABELS.editorLinkConfirm);
+            return dialog;
+        }
+
+        it('stays open, marks the field invalid, says why and keeps the focus in the field', async () => {
+            const { onConfirm, onOpenChange } = await refuse();
+
+            expect(onConfirm.mock.calls).toEqual([['javascript:alert(1)']]);
+            expect(onOpenChange).not.toHaveBeenCalled();
+            expect(panel()).not.toBeNull();
+            expect(field()?.getAttribute('aria-invalid')).toBe('true');
+            expect(alertText()).toBe(DEFAULT_UI_LABELS.editorLinkInvalid);
+            expect(document.activeElement).toBe(field());
+        });
+
+        it('says it in the application’s own wording', async () => {
+            render(
+                <UiLabelsProvider labels={{ editorLinkInvalid: 'Not that one' }}>
+                    <RichEditorLinkDialog
+                        open
+                        onOpenChange={() => {}}
+                        accept={() => false}
+                        onCloseAutoFocus={() => {}}
+                    />
+                </UiLabelsProvider>,
+            );
+            await settle();
+            typeInto('javascript:alert(1)');
+            await press(DEFAULT_UI_LABELS.editorLinkConfirm);
+
+            expect(alertText()).toBe('Not that one');
+        });
+
+        it('clears the message as soon as the field is edited', async () => {
+            await refuse();
+
+            typeInto('https://example.test');
+            await settle();
+
+            expect(field()?.getAttribute('aria-invalid')).not.toBe('true');
+            expect(alertText()).toBeUndefined();
+        });
+
+        it('shows no message the next time it opens', async () => {
+            const { setOpen } = await refuse();
+
+            setOpen(false);
+            await settle();
+            setOpen(true);
+            await settle();
+
+            expect(alertText()).toBeUndefined();
+            expect(field()?.getAttribute('aria-invalid')).not.toBe('true');
+        });
     });
 });

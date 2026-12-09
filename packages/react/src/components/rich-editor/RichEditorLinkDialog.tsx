@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useState } from 'react';
+import { type KeyboardEvent, useRef, useState } from 'react';
 import { useUiLabels } from '../../labels';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
@@ -10,8 +10,11 @@ interface RichEditorLinkDialogProps {
     open: boolean;
     /** Every request to open or close: a cancel, Escape, a press outside, a confirmation. */
     onOpenChange: (open: boolean) => void;
-    /** The trimmed URL. Never the empty string: an empty field does not confirm. */
-    onConfirm: (url: string) => void;
+    /**
+     * Asked with the trimmed URL, never the empty string. `true` means the target was taken and
+     * the dialog closes; `false` means it was refused and the dialog stays open.
+     */
+    accept: (url: string) => boolean;
     /**
      * `Dialog`'s own, forwarded: this dialog has no trigger to hand the focus back to, and the
      * editor is where the reader was. The one holding the editor is the one that can focus it, so
@@ -35,8 +38,12 @@ const SCHEME = 'https://';
  * A cancel closes and hands nothing back; an empty confirmation **stays open** with the caret
  * still in the field, because closing it would lose the words the reader selected.
  *
- * It does not own the editor and never touches it. It hands a URL out through `onConfirm` and
- * leaves the selection, the link command and the focus to `RichEditor`.
+ * It does not own the editor and never touches it. It hands a URL to `accept` and leaves the
+ * selection, the link command and the focus to `RichEditor`. The editor's own link command is
+ * the one judge of the target: this file holds no list of allowed schemes. A refused target
+ * **keeps the dialog open**, marks the field invalid and says so with `editorLinkInvalid`; the
+ * attempt moves no focus, and the field takes it back from the button that was pressed. Editing
+ * the field, or opening the dialog again, clears the message.
  *
  * `hideClose` for the reason `ConfirmDialog` has it: the dialog is answered with its own two
  * buttons. With no cross in front of it, the field is the panel's first focusable element and
@@ -46,11 +53,13 @@ const SCHEME = 'https://';
 export function RichEditorLinkDialog({
     open,
     onOpenChange,
-    onConfirm,
+    accept,
     onCloseAutoFocus,
 }: RichEditorLinkDialogProps) {
     const labels = useUiLabels();
     const [url, setUrl] = useState(SCHEME);
+    const [refused, setRefused] = useState(false);
+    const body = useRef<HTMLDivElement>(null);
 
     // Every opening starts from the scheme, so a URL that was typed and dropped does not come back
     // the next time the dialog is asked for. Derived during render, which React allows for state
@@ -58,7 +67,10 @@ export function RichEditorLinkDialog({
     const [shownOpen, setShownOpen] = useState(open);
     if (shownOpen !== open) {
         setShownOpen(open);
-        if (open) setUrl(SCHEME);
+        if (open) {
+            setUrl(SCHEME);
+            setRefused(false);
+        }
     }
 
     function confirm(): void {
@@ -66,8 +78,19 @@ export function RichEditorLinkDialog({
         if (target === '') {
             return;
         }
-        onConfirm(target);
-        onOpenChange(false);
+        if (accept(target)) {
+            onOpenChange(false);
+            return;
+        }
+        setRefused(true);
+        // The press moved the focus to the button; the field is where the reader corrects it.
+        body.current?.querySelector('input')?.focus();
+    }
+
+    // Editing the field withdraws the message: it was about the text that is no longer there.
+    function edit(next: string): void {
+        setUrl(next);
+        setRefused(false);
     }
 
     function onEnter(event: KeyboardEvent<HTMLInputElement>): void {
@@ -103,21 +126,25 @@ export function RichEditorLinkDialog({
                 </>
             }
         >
-            <div className="grid gap-3">
+            <div ref={body} className="grid gap-3">
                 {/* Visible here and, through `description` above, announced with the dialog's
                     name: the focus goes straight to the field, so a reader who never reads the
                     body would otherwise not be told what the link attaches to. A screen reader
                     that walks the body therefore hears it twice, as in the Vue family. */}
                 <p className="text-muted-foreground text-xs">{labels.editorLinkHint}</p>
-                <FormField label={labels.editorLinkField}>
+                <FormField
+                    label={labels.editorLinkField}
+                    error={refused ? labels.editorLinkInvalid : undefined}
+                >
                     {({ id, describedBy }) => (
                         <Input
                             id={id}
                             value={url}
-                            onValueChange={setUrl}
+                            onValueChange={edit}
                             type="url"
                             spellCheck={false}
                             aria-describedby={describedBy}
+                            aria-invalid={refused ? true : undefined}
                             onKeyDown={onEnter}
                         />
                     )}

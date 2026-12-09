@@ -692,6 +692,34 @@ describe('RichEditor', () => {
             expect(editableArea(container).querySelector('a')).toBeNull();
         });
 
+        it('keeps the dialog open on a refused target, and a later valid one sets the link', async () => {
+            const onValueChange = vi.fn();
+            const { container, handle } = mountEditor({ value: '<p>Rim tape</p>', onValueChange });
+            const editor = editorOf(handle);
+            act(() => {
+                editor.commands.selectAll();
+            });
+            const before = { ...editor.state.selection.toJSON() };
+
+            await askForLink(container, { url: 'javascript:alert(1)', press: 'confirm' });
+
+            expect(editor.getHTML()).toBe('<p>Rim tape</p>');
+            expect(onValueChange).not.toHaveBeenCalled();
+            expect(editor.state.selection.toJSON()).toEqual(before);
+            expect(linkField()).not.toBeNull();
+            expect(linkField()?.getAttribute('aria-invalid')).toBe('true');
+            expect(document.activeElement).toBe(linkField());
+
+            fireEvent.change(linkField()!, { target: { value: 'https://example.test' } });
+            act(() => linkButton('confirm')?.click());
+            await settle();
+            await nextFrame();
+
+            expect(editor.getHTML()).toContain('href="https://example.test"');
+            expect(linkField()).toBeNull();
+            expect(document.activeElement).toBe(editableArea(container));
+        });
+
         it('marks the link button active while the caret sits in a link', () => {
             const { container, handle } = mountEditor({
                 value: '<p><a href="https://example.com/rim-tape">Rim tape</a></p>',

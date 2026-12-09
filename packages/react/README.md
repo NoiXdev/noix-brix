@@ -244,7 +244,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   merged into the content styles) is live. The glyphs are node props (`boldIcon`, `italicIcon`,
   `underlineIcon`, `bulletListIcon`, `orderedListIcon`, `linkIcon`). The link button opens a
   small dialog for the URL; the link is set when it is confirmed, on the words that were
-  selected. The `ref` reaches the running `editor` (the library's `Editor`, `null` until it is
+  selected. A target the editor refuses (a script URL, say) keeps the dialog open with the field
+  marked invalid and the `editorLinkInvalid` label under it. The `ref` reaches the running `editor` (the library's `Editor`, `null` until it is
   built in the effect after the mount), for a command the toolbar does not carry. With no
   document only the box, the toolbar and an empty host are drawn. Attributes and `className`
   land on the box.

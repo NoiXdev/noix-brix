@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useUiLabels } from '../../labels';
-import { ref, watch } from 'vue';
+import { ref, useTemplateRef, watch } from 'vue';
 import { Button } from '../button';
 import { Dialog } from '../dialog';
 import { FormField } from '../form-field';
@@ -19,10 +19,16 @@ import { Input } from '../input';
  * with the caret still in the field, because closing it would lose the words the reader
  * selected and send them back to the toolbar.
  *
- * It does not own the editor and never touches it. It hands a URL out on `confirm` and leaves
- * the selection, the link command and the focus to `RichEditor`, which is the one holding the
+ * It does not own the editor and never touches it. It hands a URL to `accept` and leaves the
+ * selection, the link command and the focus to `RichEditor`, which is the one holding the
  * editor — a dialog that ran the command itself would need the editor as a prop and would be
- * untestable without one.
+ * untestable without one. `accept` answers whether the target was taken, and the editor's own
+ * link command is the one judge: this file holds no list of allowed schemes. An accepted target
+ * closes the dialog; a refused one **keeps it open**, marks the field invalid and says so with
+ * `editorLinkInvalid`, because closing silently would lose the words the reader selected and
+ * give them no hint why nothing happened. The attempt moves no focus, and the field takes it
+ * back from the button that was pressed. Editing the field, or opening the dialog again, clears
+ * the message.
  *
  * `hide-close` for the reason `ConfirmDialog` has it: the dialog is answered with its own two
  * buttons. That also settles where the focus lands — with no cross in front of it, the field is
@@ -30,12 +36,17 @@ import { Input } from '../input';
  * dialog holding one field wants. Escape and a press outside still close it, which is a cancel.
  */
 
-const props = defineProps<{ open: boolean }>();
+const props = defineProps<{
+    open: boolean;
+    /**
+     * Asked with the trimmed URL, never the empty string. `true` means the target was taken and
+     * the dialog closes; `false` means it was refused and the dialog stays open.
+     */
+    accept: (url: string) => boolean;
+}>();
 
 const emit = defineEmits<{
     (e: 'update:open', value: boolean): void;
-    /** The trimmed URL. Never the empty string: an empty field does not confirm. */
-    (e: 'confirm', url: string): void;
     /**
      * `Dialog`'s own, forwarded: this dialog has no trigger for reka to hand the focus back to,
      * and the editor is where the reader was. The one holding the editor is the one that can
@@ -54,6 +65,8 @@ const labels = useUiLabels();
 const SCHEME = 'https://';
 
 const url = ref(SCHEME);
+const refused = ref(false);
+const body = useTemplateRef<HTMLElement>('body');
 
 // Every opening starts from the scheme, so a URL that was typed and dropped does not come back
 // the next time the dialog is asked for.
@@ -62,17 +75,28 @@ watch(
     (open) => {
         if (open) {
             url.value = SCHEME;
+            refused.value = false;
         }
     },
 );
+
+// Editing the field withdraws the message: it was about the text that is no longer there.
+watch(url, () => {
+    refused.value = false;
+});
 
 function confirm(): void {
     const target = url.value.trim();
     if (target === '') {
         return;
     }
-    emit('confirm', target);
-    emit('update:open', false);
+    if (props.accept(target)) {
+        emit('update:open', false);
+        return;
+    }
+    refused.value = true;
+    // The press moved the focus to the button; the field is where the reader corrects it.
+    body.value?.querySelector('input')?.focus();
 }
 
 function onEnter(event: KeyboardEvent): void {
@@ -94,7 +118,7 @@ function onEnter(event: KeyboardEvent): void {
         @update:open="(value: boolean) => emit('update:open', value)"
         @close-auto-focus="(event: Event) => emit('closeAutoFocus', event)"
     >
-        <div class="grid gap-3">
+        <div ref="body" class="grid gap-3">
             <!-- Visible here and, through `description` above, announced with the dialog's name:
                  the focus goes straight to the field, so a reader who never reads the body would
                  otherwise not be told what the link attaches to. A screen reader that walks the
@@ -103,7 +127,10 @@ function onEnter(event: KeyboardEvent): void {
                  `aria-describedby`, which makes reka log its "Missing Description" warning, so
                  the duplicate is accepted until `Dialog` changes. -->
             <p class="text-muted-foreground text-xs">{{ labels.editorLinkHint }}</p>
-            <FormField :label="labels.editorLinkField">
+            <FormField
+                :label="labels.editorLinkField"
+                :error="refused ? labels.editorLinkInvalid : undefined"
+            >
                 <template #default="{ id, describedBy }">
                     <Input
                         :id="id"
@@ -111,6 +138,7 @@ function onEnter(event: KeyboardEvent): void {
                         type="url"
                         spellcheck="false"
                         :aria-describedby="describedBy"
+                        :aria-invalid="refused ? 'true' : undefined"
                         @keydown.enter="onEnter"
                     />
                 </template>

@@ -225,8 +225,11 @@ export function RichEditor({
      * the focus moving into the dialog, so the words the reader chose are still chosen while they
      * type the URL — and a cancel leaves the document and the selection exactly as they were.
      */
-    function setLink(url: string): void {
-        editorRef.current?.chain().focus().setLink({ href: url }).run();
+    function setLink(url: string): boolean {
+        // No `.focus()` in the chain: a refused target leaves the dialog open and the focus in
+        // its field. An accepted one closes the dialog, and `returnFocus` puts the caret back.
+        // `run()` is false when the link extension refuses the target, the only judgement made.
+        return editorRef.current?.chain().setLink({ href: url }).run() ?? false;
     }
 
     /**
@@ -354,7 +357,7 @@ export function RichEditor({
             <RichEditorLinkDialog
                 open={linkOpen}
                 onOpenChange={setLinkOpen}
-                onConfirm={setLink}
+                accept={setLink}
                 onCloseAutoFocus={returnFocus}
             />
         </div>

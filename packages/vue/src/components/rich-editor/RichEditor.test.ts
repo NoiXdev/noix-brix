@@ -472,6 +472,35 @@ describe('RichEditor', () => {
             },
         );
 
+        it('keeps the dialog open on a refused target, and a later valid one sets the link', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Rim tape</p>' });
+            const editor = editorOf(wrapper);
+            editor.commands.selectAll();
+            const before = { ...editor.state.selection.toJSON() };
+
+            await askForLink(wrapper, { url: 'javascript:alert(1)', press: 'confirm' });
+
+            expect(editor.getHTML()).toBe('<p>Rim tape</p>');
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            expect(editor.state.selection.toJSON()).toEqual(before);
+            expect(linkField()).not.toBeNull();
+            expect(linkField()?.getAttribute('aria-invalid')).toBe('true');
+            expect(document.activeElement).toBe(linkField());
+
+            const field = linkField();
+            if (!field) throw new Error('the dialog closed');
+            field.value = 'https://example.test';
+            field.dispatchEvent(new Event('input', { bubbles: true }));
+            await flushPromises();
+            linkButton('confirm')?.click();
+            await flushPromises();
+            await settle();
+
+            expect(editor.getHTML()).toContain('href="https://example.test"');
+            expect(linkField()).toBeNull();
+            expect(document.activeElement).toBe(wrapper.get('[contenteditable="true"]').element);
+        });
+
         it('marks the link button active while the caret sits in a link', async () => {
             const wrapper = await mountEditor({
                 modelValue: '<p><a href="https://example.com/rim-tape">Rim tape</a></p>',

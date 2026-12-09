@@ -382,6 +382,8 @@ export interface UiLabels {
     editorLinkHint: string;
     /** The label of the one field in the link dialog. */
     editorLinkField: string;
+    /** Shown under the link field when the editor refuses the target, such as a script URL. */
+    editorLinkInvalid: string;
     /**
      * The link dialog's own two buttons. They are separate from `cancel` and `confirm` because
      * this answer is worded as an action ("Add link"), and a consumer rewording it must not have
@@ -611,6 +613,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     editorLinkTitle: 'Add a link',
     editorLinkHint: 'Applies to the selected text.',
     editorLinkField: 'Link target',
+    editorLinkInvalid: 'This link target is not allowed.',
     editorLinkCancel: 'Cancel',
     editorLinkConfirm: 'Add link',
 });
