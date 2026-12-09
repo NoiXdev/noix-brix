@@ -830,7 +830,7 @@ describe('NavSidebar', () => {
                         state.matches = true;
                         for (const listener of [...listeners]) listener();
                     });
-                return { matchMedia, widen, listening: () => listeners.size };
+                return { matchMedia, widen, state, listening: () => listeners.size };
             };
             afterEach(() => vi.unstubAllGlobals());
 
@@ -888,6 +888,93 @@ describe('NavSidebar', () => {
                 media.widen();
                 expect(media.matchMedia).not.toHaveBeenCalled();
                 expect(onOpenChange).not.toHaveBeenCalled();
+            });
+
+            // Fails if: a new target keeps the old target's answer as its baseline.
+            it('starts a fresh baseline when closeAbove changes', () => {
+                const media = stubMatchMedia();
+                const onOpenChange = vi.fn();
+                const column = (closeAbove: 'md' | 'xl') => (
+                    <NavSidebar
+                        drawer
+                        open
+                        closeAbove={closeAbove}
+                        items={MENU}
+                        onOpenChange={onOpenChange}
+                        aria-label="Main"
+                    />
+                );
+                const { rerender } = render(column('xl'));
+                // The window is wide for the new target already, and nobody told the old one.
+                media.state.matches = true;
+                rerender(column('md'));
+                expect(onOpenChange).not.toHaveBeenCalled();
+                expect(media.listening()).toBe(1);
+            });
+
+            describe('focus', () => {
+                function Host() {
+                    const [open, setOpen] = useState(false);
+                    return (
+                        <>
+                            <button
+                                type="button"
+                                data-testid="opener"
+                                onClick={() => setOpen(true)}
+                            >
+                                Menu
+                            </button>
+                            <NavSidebar
+                                drawer
+                                open={open}
+                                closeAbove="md"
+                                items={MENU}
+                                onOpenChange={setOpen}
+                                aria-label="Main"
+                            />
+                        </>
+                    );
+                }
+                const setUp = (hideOpener: boolean) => {
+                    const media = stubMatchMedia();
+                    const view = render(<Host />);
+                    const opener = view.getByTestId('opener');
+                    opener.focus();
+                    fireEvent.click(opener);
+                    if (hideOpener) opener.style.display = 'none';
+                    return { media, opener };
+                };
+                const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+
+                // Fails if: a drawer closed by closeAbove while focus is inside it leaves the
+                // focus on body although the opener is still there to take it.
+                it('returns focus to the opener when focus was inside the drawer', async () => {
+                    const { media, opener } = setUp(false);
+                    (document.querySelector(ITEM) as HTMLElement).focus();
+                    media.widen();
+                    await settle();
+                    expect(document.querySelector(COLUMN)).toBeNull();
+                    expect(document.activeElement).toBe(opener);
+                });
+
+                // The consumer who hides the opener at the breakpoint places the focus itself.
+                it('leaves focus to the browser when the opener is hidden', async () => {
+                    const { media } = setUp(true);
+                    (document.querySelector(ITEM) as HTMLElement).focus();
+                    media.widen();
+                    await settle();
+                    expect(document.activeElement).toBe(document.body);
+                });
+
+                // Fails if: closing moves focus that was never in the drawer.
+                it('moves nothing when focus was outside the drawer', async () => {
+                    const { media } = setUp(false);
+                    (document.activeElement as HTMLElement).blur();
+                    expect(document.activeElement).toBe(document.body);
+                    media.widen();
+                    await settle();
+                    expect(document.activeElement).toBe(document.body);
+                });
             });
 
             it('asks nothing of a column in the page', () => {

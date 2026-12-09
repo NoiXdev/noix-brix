@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import type { BreakpointName } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
 import { useBreakpoint } from '../../lib/useBreakpoint';
 import { Dialog } from '../dialog';
+import { currentFocus, focusInDrawer, isShown } from './closeFocus';
 import {
     navSidebarClass,
     navSidebarDrawerClass,
@@ -137,7 +138,12 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
  * open drawer asks for `onOpenChange(false)` when the viewport reaches that breakpoint, so a drawer
  * left open while the window widens past it gives the page back. It answers the change only: a
  * drawer opened on a viewport that is already wider stays open. Without `closeAbove`, or outside a
- * drawer, no media query is asked.
+ * drawer, no media query is asked. A new `closeAbove` while the drawer is open starts from its own
+ * answer: one that already matches closes nothing. When it closes the drawer and the focus was
+ * inside it, the focus goes to the element the drawer opened from, if that is in the document and
+ * shown; otherwise nothing is moved and the browser leaves the focus on the page, which is the
+ * consumer's to place when the opener is hidden at that breakpoint. Focus that was outside the
+ * drawer is never moved.
  *
  * The consumer's props are spread before `data-slot`, so they cannot overwrite the selector
  * anchor.
@@ -178,6 +184,18 @@ export function NavSidebar({
             .join(' ');
         return text || undefined;
     }
+
+    // The focus the drawer opened from, and whether focus was inside it when `closeAbove` closed
+    // it. The Dialog's own return is not used for that close: it moves focus even when it was on
+    // the page and does not ask whether the opener can take it.
+    const openedFrom = useRef<HTMLElement | null>(null);
+    const closing = useRef<{ focusInside: boolean } | null>(null);
+    useLayoutEffect(() => {
+        if (open) {
+            openedFrom.current = currentFocus();
+            closing.current = null;
+        }
+    }, [open]);
 
     const footed = footer !== undefined && footer !== null && footer !== false;
     const followed = drawer && open && closeOnNavigate ? () => onOpenChange?.(false) : undefined;
@@ -254,7 +272,9 @@ export function NavSidebar({
                 <CloseAbove
                     target={closeAbove}
                     onReach={() => {
-                        if (open) onOpenChange?.(false);
+                        if (!open) return;
+                        closing.current = { focusInside: focusInDrawer() };
+                        onOpenChange?.(false);
                     }}
                 />
             )}
@@ -265,6 +285,14 @@ export function NavSidebar({
                 aria-label={dialogName()}
                 className="max-w-[85vw] w-54 gap-0 p-0"
                 onOpenChange={(value) => onOpenChange?.(value)}
+                onCloseAutoFocus={(event) => {
+                    const request = closing.current;
+                    closing.current = null;
+                    if (request === null) return;
+                    event.preventDefault();
+                    const opener = openedFrom.current;
+                    if (request.focusInside && opener !== null && isShown(opener)) opener.focus();
+                }}
             >
                 {column}
             </Dialog>
@@ -280,12 +308,19 @@ function CloseAbove({ target, onReach }: { target: BreakpointName; onReach: () =
     const wide = useBreakpoint(target);
     const reach = useRef(onReach);
     const before = useRef(wide);
+    const asked = useRef(target);
     useEffect(() => {
         reach.current = onReach;
     });
     useEffect(() => {
+        // A new target starts from its own answer: one that already matches closes nothing.
+        if (asked.current !== target) {
+            asked.current = target;
+            before.current = wide;
+            return;
+        }
         if (wide && !before.current) reach.current();
         before.current = wide;
-    }, [wide]);
+    }, [wide, target]);
     return null;
 }

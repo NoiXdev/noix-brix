@@ -728,7 +728,7 @@ describe('NavSidebar', () => {
                     state.matches = true;
                     for (const listener of [...listeners]) listener();
                 };
-                return { matchMedia, widen, listening: () => listeners.size };
+                return { matchMedia, widen, state, listening: () => listeners.size };
             };
             afterEach(() => vi.unstubAllGlobals());
 
@@ -762,6 +762,90 @@ describe('NavSidebar', () => {
                 expect(media.matchMedia).not.toHaveBeenCalled();
                 expect(wrapper.emitted('update:open')).toBeUndefined();
                 wrapper.unmount();
+            });
+
+            // A new target is a fresh baseline: the old target's listener is released and the
+            // new one asks again from its own answer.
+            it('starts a fresh baseline when closeAbove changes', async () => {
+                const media = stubMatchMedia();
+                const wrapper = await drawer({ closeAbove: 'xl' });
+                expect(media.listening()).toBe(1);
+                // The window is wide for the new target already, and nobody told the old one.
+                media.state.matches = true;
+                await wrapper.setProps({ closeAbove: 'md' });
+                await flushPromises();
+                expect(media.listening()).toBe(1);
+                expect(wrapper.emitted('update:open')).toBeUndefined();
+                wrapper.unmount();
+                expect(media.listening()).toBe(0);
+            });
+
+            describe('focus', () => {
+                const mountWith = async (hideOpener: boolean) => {
+                    const media = stubMatchMedia();
+                    const opener = document.createElement('button');
+                    opener.textContent = 'Menu';
+                    const outside = document.createElement('input');
+                    document.body.append(opener, outside);
+                    opener.focus();
+                    const wrapper = mount(NavSidebar, {
+                        props: {
+                            drawer: true,
+                            open: false,
+                            items: MENU,
+                            closeAbove: 'md' as const,
+                            'onUpdate:open': (value: boolean) => wrapper.setProps({ open: value }),
+                        },
+                        attrs: { 'aria-label': 'Main' },
+                        attachTo: document.body,
+                    });
+                    await wrapper.setProps({ open: true });
+                    await flushPromises();
+                    if (hideOpener) opener.style.display = 'none';
+                    return { media, wrapper, opener, outside };
+                };
+                const settle = async () => {
+                    await flushPromises();
+                    await new Promise((resolve) => setTimeout(resolve, 30));
+                };
+                const cleanUp = (ctx: Awaited<ReturnType<typeof mountWith>>) => {
+                    ctx.wrapper.unmount();
+                    ctx.opener.remove();
+                    ctx.outside.remove();
+                };
+
+                // Fails if: a drawer closed by closeAbove while focus is inside it leaves the
+                // focus on body although the opener is still there to take it.
+                it('returns focus to the opener when focus was inside the drawer', async () => {
+                    const ctx = await mountWith(false);
+                    (document.querySelector(ITEM) as HTMLElement).focus();
+                    ctx.media.widen();
+                    await settle();
+                    expect(document.querySelector(COLUMN)).toBeNull();
+                    expect(document.activeElement).toBe(ctx.opener);
+                    cleanUp(ctx);
+                });
+
+                // The consumer who hides the opener at the breakpoint places the focus itself.
+                it('leaves focus to the browser when the opener is hidden', async () => {
+                    const ctx = await mountWith(true);
+                    (document.querySelector(ITEM) as HTMLElement).focus();
+                    ctx.media.widen();
+                    await settle();
+                    expect(document.activeElement).toBe(document.body);
+                    cleanUp(ctx);
+                });
+
+                // Fails if: closing moves focus that was never in the drawer.
+                it('moves nothing when focus was outside the drawer', async () => {
+                    const ctx = await mountWith(false);
+                    (document.activeElement as HTMLElement).blur();
+                    expect(document.activeElement).toBe(document.body);
+                    ctx.media.widen();
+                    await settle();
+                    expect(document.activeElement).toBe(document.body);
+                    cleanUp(ctx);
+                });
             });
 
             it('asks nothing of a column in the page', async () => {

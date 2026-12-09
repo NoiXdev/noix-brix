@@ -5,6 +5,7 @@ import type { HTMLAttributes } from 'vue';
 import { computed, effectScope, provide, reactive, useAttrs, useSlots, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { useBreakpoint } from '../../lib/useBreakpoint';
+import { currentFocus, focusInDrawer, isShown } from './closeFocus';
 import { Dialog } from '../dialog';
 import {
     navSidebarClass,
@@ -89,7 +90,12 @@ import { NAV_COLLAPSED, NAV_FOLLOWED } from './navRegistry';
  * open drawer asks for `update:open(false)` when the viewport reaches that breakpoint, so a drawer
  * left open while the window widens past it gives the page back. It answers the change only: a
  * drawer opened on a viewport that is already wider stays open. Without `closeAbove`, or outside a
- * drawer, no media query is asked.
+ * drawer, no media query is asked. A new `closeAbove` while the drawer is open starts from its own
+ * answer: one that already matches closes nothing. When it closes the drawer and the focus was
+ * inside it, the focus goes to the element the drawer opened from, if that is in the document and
+ * shown; otherwise nothing is moved and the browser leaves the focus on the page, which is the
+ * consumer's to place when the opener is hidden at that breakpoint. Focus that was outside the
+ * drawer is never moved.
  *
  * `v-bind="$attrs"` comes before `data-slot` so a consumer attribute cannot overwrite the
  * selector anchor.
@@ -171,6 +177,29 @@ provide(
             : null,
     ),
 );
+// The focus the drawer opened from, and whether focus was inside it when `closeAbove` closed it.
+// The Dialog's own return is not used for that close: it moves focus even when it was on the page
+// and does not ask whether the opener can take it.
+let openedFrom: HTMLElement | null = null;
+let closing: { focusInside: boolean } | null = null;
+watch(
+    () => props.open,
+    (open) => {
+        if (open) {
+            openedFrom = currentFocus();
+            closing = null;
+        }
+    },
+    { immediate: true, flush: 'sync' },
+);
+function onCloseAutoFocus(event: Event): void {
+    const request = closing;
+    closing = null;
+    if (request === null) return;
+    event.preventDefault();
+    if (request.focusInside && openedFrom !== null && isShown(openedFrom)) openedFrom.focus();
+}
+
 // Asked only of a drawer given `closeAbove`, in a scope of its own that a new target or a
 // column leaving the drawer stops, so a column that does not opt in asks no media query.
 watch(
@@ -181,7 +210,9 @@ watch(
         scope.run(() => {
             const wide = useBreakpoint(target);
             watch(wide, (now) => {
-                if (now && props.drawer && props.open) emit('update:open', false);
+                if (!now || !props.drawer || !props.open) return;
+                closing = { focusInside: focusInDrawer() };
+                emit('update:open', false);
             });
         });
         onCleanup(() => scope.stop());
@@ -236,6 +267,7 @@ const [DefineRows, ReuseRows] = createReusableTemplate();
         :aria-label="dialogName()"
         class="max-w-[85vw] w-54 gap-0 p-0"
         @update:open="(value: boolean) => emit('update:open', value)"
+        @close-auto-focus="onCloseAutoFocus"
     >
         <ReuseColumn />
     </Dialog>

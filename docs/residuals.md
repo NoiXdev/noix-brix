@@ -2791,6 +2791,11 @@ Object]`. A caller formats such a value first.
 
 - **`closeAbove` answers the change only.** A drawer opened on a viewport already past the
   breakpoint stays open, as the spec's "reaching" reads; nothing in a browser has driven it.
+- **Focus after `closeAbove` closes the drawer is the opener's, or nobody's.** When focus was
+  inside the drawer it goes to the element the drawer opened from, if that is in the document and
+  shown. The usual opener is a menu button hidden at that very breakpoint (`md:hidden`); a hidden
+  element cannot take focus, so focus ends on `body` and the consumer places it. Focus that was
+  outside the drawer is not moved. Only jsdom has seen this; no browser has.
 - **A router row in a drawer always closes it.** The router cancels the press it follows before
   any consumer handler runs, so in Vue `defaultPrevented` cannot say a consumer vetoed it; the
   "not prevented" condition is read for a plain anchor only.
