@@ -99,30 +99,76 @@
     padding-inline: 0;
     font-size: 1.75rem;
 }
-/* A field's label takes the field's type. */
+/* A field's label takes the field's type, and its hint the smaller line the picture draws. */
 [data-brix-control-size='touch'] [data-slot='label'] {
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='form-field-hint'] {
+    font-size: 0.9375rem;
+}
+/* The colour and the icon picker draw their field box as the `input` slot with the trigger
+   button as its one control and no input of its own (a time picker's box has one, and its
+   clock button is not this). The trigger takes a consumer's `data-slot`, so it is reached by
+   the step from the box; it stretches to the box's height and takes the field's inset and type. */
+[data-brix-control-size='touch'] [data-slot='input']:not(:has(> input)) > button {
+    height: auto;
+    align-self: stretch;
+    padding-inline: 1rem;
+    font-size: inherit;
+}
+/* The combobox's field box, its clear button flush with the box's end and as high as the box
+   less its edges (48 x 46, as a date field's buttons), and its rows. */
+[data-brix-control-size='touch'] [data-slot='combobox-field'] {
+    min-height: 3rem;
+    padding-inline: 1rem;
+    border-radius: 0.75rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='combobox-clear'] {
+    min-width: 3rem;
+    align-self: stretch;
+    margin-block: -0.5rem;
+    margin-inline-end: -1rem;
+}
+[data-brix-control-size='touch'] [data-slot='combobox-option'] {
+    min-height: 3rem;
+    padding-block: 0.6875rem;
     font-size: 1.125rem;
 }
 
 /* ---- Buttons: at least 48px, 18px type, 12px radius, whatever the `size` ------
    Every target's size here is a minimum, never a fixed size: `size="xl"` (52px) stays 52, a
    consumer's own taller control stays taller, and nothing goes under 48. */
-[data-brix-control-size='touch'] [data-slot='button'] {
+[data-brix-control-size='touch'] [data-slot='button'],
+[data-brix-control-size='touch'] [data-slot='copy-button'],
+[data-brix-control-size='touch'] [data-slot='copy-field-reveal'] {
     min-height: 3rem;
     gap: 0.625rem;
     padding-inline: 1.25rem;
     border-radius: 0.75rem;
     font-size: 1.125rem;
 }
-/* An icon button is square. `data-size` is the button's own size attribute. */
-[data-brix-control-size='touch'] [data-slot='button'][data-size^='icon'] {
+/* An icon button is square. `data-size` is the button's own size attribute, which the copy
+   family's buttons write as well: they are drawn with the button's class strings and a slot of
+   their own. */
+[data-brix-control-size='touch'] [data-slot='button'][data-size^='icon'],
+[data-brix-control-size='touch'] [data-slot='copy-button'][data-size^='icon'],
+[data-brix-control-size='touch'] [data-slot='copy-field-reveal'][data-size^='icon'] {
     min-width: 3rem;
     padding-inline: 0;
 }
 /* The glyph, where the button sizes it (an svg that names its own size keeps it, as there). */
-[data-brix-control-size='touch'] [data-slot='button'] svg:not([class*='size-']) {
+[data-brix-control-size='touch'] [data-slot='button'] svg:not([class*='size-']),
+[data-brix-control-size='touch'] [data-slot='copy-button'] svg:not([class*='size-']),
+[data-brix-control-size='touch'] [data-slot='copy-field-reveal'] svg:not([class*='size-']) {
     width: 1.25rem;
     height: 1.25rem;
+}
+
+/* The copy field's box holds its two 48px buttons: 48 plus its 1px edges. */
+[data-brix-control-size='touch'] [data-slot='copy-field-box'] {
+    min-height: 3.125rem;
+    border-radius: 0.75rem;
 }
 
 /* A split button is ONE control: both parts at least 48px high, the arrow at least 48 x 48, and
@@ -192,10 +238,35 @@
     height: 1.125rem;
 }
 
-/* ---- Switch in a SwitchField: 56 x 32, the row 48px and the target --------
-   The switch is the row's first child, the library's `role='switch'` button, and its thumb is
-   the one span inside it: 28px, 2px in at rest and 26px further when on. A switch outside a
-   SwitchField has no slot to start from and keeps its size. */
+/* ---- Checkbox: a 28px box, its hit target the label row the consumer draws ---- */
+[data-brix-control-size='touch'] [data-slot='checkbox'] {
+    min-width: 1.75rem;
+    min-height: 1.75rem;
+    border-radius: 0.5rem;
+}
+[data-brix-control-size='touch'] [data-slot='checkbox-indicator'] svg {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+/* ---- Switch: 56 x 32 wherever it is drawn -----------------------------------
+   Its thumb is 28px, 2px in at rest and 26px further when on. Both are exact sizes, not
+   minimums, because the thumb's travel is computed from them. Its hit target is the row: a
+   SwitchField's (below), or the label row a consumer draws beside a bare switch. */
+[data-brix-control-size='touch'] [data-slot='switch'] {
+    width: 3.5rem;
+    height: 2rem;
+}
+[data-brix-control-size='touch'] [data-slot='switch-thumb'] {
+    width: 1.75rem;
+    height: 1.75rem;
+    translate: 0.125rem 0;
+}
+[data-brix-control-size='touch'] [data-slot='switch-thumb'][data-state='checked'] {
+    translate: 1.625rem 0;
+}
+
+/* ---- Switch in a SwitchField: the row 48px and the target -------------------- */
 [data-brix-control-size='touch'] [data-slot='switch-field'] {
     min-height: 3rem;
     align-content: center;
@@ -208,21 +279,9 @@
 [data-brix-control-size='touch'] [data-slot='switch-field-description'] {
     font-size: 0.9375rem;
 }
-[data-brix-control-size='touch'] [data-slot='switch-field'] > [role='switch'] {
-    width: 3.5rem;
-    height: 2rem;
+/* The `sm` switch sits 2px down in a row; at touch size it is the 32px switch, centred. */
+[data-brix-control-size='touch'] [data-slot='switch-field'] > [data-slot='switch'] {
     margin-top: 0;
-}
-[data-brix-control-size='touch'] [data-slot='switch-field'] > [role='switch'] > span {
-    width: 1.75rem;
-    height: 1.75rem;
-    translate: 0.125rem 0;
-}
-[data-brix-control-size='touch']
-    [data-slot='switch-field']
-    > [role='switch'][data-state='checked']
-    > span {
-    translate: 1.625rem 0;
 }
 
 /* ---- Radio options: a 28px circle in a 48px row ----------------------------- */
@@ -244,9 +303,25 @@
 [data-brix-control-size='touch'] [data-slot='radio-label'] {
     line-height: 1.75rem;
 }
+/* A choice card is a target of its own; its circle and lines take the radio slots above. */
+[data-brix-control-size='touch'] [data-slot='choice-card'] {
+    min-height: 3rem;
+    font-size: 1.125rem;
+}
 [data-brix-control-size='touch'] [data-slot='radio-description'],
 [data-brix-control-size='touch'] [data-slot='radio-reason'] {
     font-size: 0.9375rem;
+}
+
+/* ---- Segmented choice: 44px options, 16px type, in a track at least 48px ------
+   The picture's figures: the track's 2px inset and 1px edge make it 50px around 44px options. */
+[data-brix-control-size='touch'] [data-slot='segmented-choice'] {
+    min-height: 3rem;
+}
+[data-brix-control-size='touch'] [data-slot='segmented-choice-option'] {
+    min-height: 2.75rem;
+    padding: 0 1.125rem;
+    font-size: 1rem;
 }
 
 /* ---- Tabs: a 48px trigger with 16px type, in both looks --------------------- */

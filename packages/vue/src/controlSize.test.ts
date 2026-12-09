@@ -7,13 +7,23 @@ import { normalise, splitTopLevel } from '../../tokens/src/css';
 import { DatePicker } from './components/date-picker';
 import {
     Button,
+    Checkbox,
     Chip,
+    ChoiceCards,
+    ColourPicker,
+    Combobox,
+    CopyButton,
+    CopyField,
+    FormField,
+    IconPicker,
     Input,
     Label,
     PinField,
     RadioGroup,
     SearchSelect,
+    SegmentedChoice,
     SplitButton,
+    Switch,
     Select,
     SelectTrigger,
     SelectValue,
@@ -292,5 +302,143 @@ describe('the touch size reaches', () => {
         // Without a menu the main part is the whole control and keeps all four corners.
         const lone = one(alone!, ':scope > [data-slot="button"]');
         expect(declared(lone).has('border-start-end-radius')).toBe(false);
+    });
+
+    it('a checkbox at 28px and its glyph', () => {
+        const host = touch(() => h(Checkbox, { modelValue: true, 'aria-label': 'Test ride' }));
+        const box = one(host, '[data-slot="checkbox"]');
+        expect(declared(box)).toEqual(new Set(['min-width', 'min-height', 'border-radius']));
+        expect(declared(one(box, '[data-slot="checkbox-indicator"] svg'))).toEqual(
+            new Set(['width', 'height']),
+        );
+    });
+
+    it('a switch outside a SwitchField, and its thumb in both states', () => {
+        const host = touch(() => [
+            h(Switch, { modelValue: false, 'aria-label': 'Express' }),
+            h(Switch, { modelValue: true, 'aria-label': 'Courier' }),
+        ]);
+        const [off, on] = host.querySelectorAll('[data-slot="switch"]');
+        for (const control of [off!, on!]) {
+            expect(declared(control)).toEqual(new Set(['width', 'height']));
+            expect(declared(one(control, '[data-slot="switch-thumb"]'))).toEqual(
+                new Set(['width', 'height', 'translate']),
+            );
+        }
+        expect(one(on!, '[data-slot="switch-thumb"]').getAttribute('data-state')).toBe('checked');
+    });
+
+    it("a segmented choice's track and options", () => {
+        const host = touch(() =>
+            h(SegmentedChoice, {
+                modelValue: '28',
+                groupLabel: 'Wheel size',
+                options: [
+                    { value: '26', label: '26 inch' },
+                    { value: '28', label: '28 inch' },
+                ],
+            }),
+        );
+        expect(declared(one(host, '[data-slot="segmented-choice"]'))).toEqual(
+            new Set(['min-height']),
+        );
+        for (const option of host.querySelectorAll('[data-slot="segmented-choice-option"]'))
+            expect(declared(option)).toEqual(new Set(['min-height', 'padding', 'font-size']));
+    });
+
+    it("a combobox's box, its clear button and its rows", async () => {
+        const host = touch(() =>
+            h(Combobox, {
+                modelValue: 1,
+                label: 'Customer',
+                options: [
+                    { id: 1, label: 'Ines Carvalho' },
+                    { id: 2, label: 'Tomas Weber' },
+                ],
+            }),
+        );
+        const field = one(host, '[data-slot="combobox-field"]');
+        expect(declared(field)).toEqual(
+            new Set(['min-height', 'padding-inline', 'border-radius', 'font-size']),
+        );
+        expect(declared(one(field, '[data-slot="combobox-clear"]'))).toEqual(
+            new Set(['min-width', 'align-self', 'margin-block', 'margin-inline-end']),
+        );
+        one(field, 'input').click();
+        await nextTick();
+        expect(declared(one(host, '[data-slot="combobox-option"]'))).toEqual(
+            new Set(['min-height', 'padding-block', 'font-size']),
+        );
+    });
+
+    it('a choice card, its circle by the radio slots', () => {
+        const host = touch(() =>
+            h(ChoiceCards, {
+                modelValue: 'sms',
+                groupLabel: 'Contact',
+                options: [
+                    { value: 'sms', label: 'Text message', description: 'When it is ready' },
+                    { value: 'phone', label: 'Phone call' },
+                ],
+            }),
+        );
+        const card = one(host, '[data-slot="choice-card"]');
+        expect(declared(card)).toEqual(new Set(['min-height', 'font-size']));
+        expect(declared(one(card, '[data-slot="radio-indicator"]'))).toEqual(
+            new Set(['width', 'height']),
+        );
+        expect(declared(one(card, '[data-slot="radio-description"]'))).toEqual(
+            new Set(['font-size']),
+        );
+    });
+
+    it("a copy button in both looks, and a copy field's box and its two buttons", () => {
+        const host = touch(() => [
+            h(CopyButton, { value: 'J-1042', label: 'Copy job number', labelled: true }),
+            h(CopyField, {
+                value: 'https://workshop.example.test',
+                label: 'Copy link',
+                masked: true,
+            }),
+        ]);
+        const [labelled, ...icons] = host.querySelectorAll('[data-slot="copy-button"]');
+        expect(declared(labelled!)).toEqual(
+            new Set(['min-height', 'gap', 'padding-inline', 'border-radius', 'font-size']),
+        );
+        for (const icon of icons) expect(declared(icon).has('min-width')).toBe(true);
+        expect(declared(one(host, '[data-slot="copy-field-reveal"]')).has('min-width')).toBe(true);
+        expect(declared(one(host, '[data-slot="copy-field-box"]'))).toEqual(
+            new Set(['min-height', 'border-radius']),
+        );
+    });
+
+    it("a colour picker's and an icon picker's trigger, not a time picker's clock", () => {
+        const host = touch(() => [
+            h(ColourPicker, { modelValue: '#0f766e', label: 'Frame colour' }),
+            h(IconPicker, { modelValue: '', label: 'Job symbol' }),
+            h(TimePicker, { modelValue: '16:30', label: 'Pickup' }),
+        ]);
+        const [colour, icon, time] = host.querySelectorAll('[data-slot="form-field"]');
+        for (const field of [colour!, icon!]) {
+            expect(declared(one(field, '[data-slot="input"] > button'))).toEqual(
+                new Set(['height', 'align-self', 'padding-inline', 'font-size']),
+            );
+        }
+        expect([...declared(one(time!, '[data-slot="input"] > button'))]).toEqual([]);
+    });
+
+    it("a field's hint", () => {
+        const host = touch(() =>
+            h(
+                FormField,
+                { label: 'Frame size', hint: 'As printed on the frame' },
+                {
+                    default: ({ attrs }: { attrs: Record<string, unknown> }) => h(Input, attrs),
+                },
+            ),
+        );
+        expect(declared(one(host, '[data-slot="form-field-hint"]'))).toEqual(
+            new Set(['font-size']),
+        );
     });
 });

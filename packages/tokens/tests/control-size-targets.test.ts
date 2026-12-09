@@ -92,6 +92,21 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
     "[data-slot='search-select'] [role='option']": {},
     "[data-slot='chip']:is([data-kind='toggle'], [data-kind='removable'])": {},
     "[data-slot='tabs-trigger']": {},
+    "[data-slot='copy-button']": {},
+    "[data-slot='copy-field-reveal']": {},
+    "[data-slot='copy-button'][data-size^='icon']": {
+        from: "[data-slot='copy-button']",
+        width: true,
+    },
+    "[data-slot='copy-field-reveal'][data-size^='icon']": {
+        from: "[data-slot='copy-field-reveal']",
+        width: true,
+    },
+    "[data-slot='combobox-field']": {},
+    "[data-slot='combobox-option']": {},
+    "[data-slot='choice-card']": {},
+    // The colour and icon pickers' trigger stretches to its field box, the input rule's 48px.
+    "[data-slot='input']:not(:has(> input)) > button": { from: "[data-slot='input']" },
     // A split button is one control: its arrow is a 48 x 48 part of it.
     "[data-slot='split-button'] > [data-slot='split-button-trigger']": { width: true },
     // The switch and the radio circle are smaller than a target; their row is the target.
@@ -103,7 +118,7 @@ const TARGETS: Record<string, { from?: string; width?: true }> = {
  * Parts a press lands on that are smaller than 48 by the approved scale, each with the box it
  * declares and the reason. Pinned by figure, so a change to either is a visible edit.
  */
-const UNDER: Record<string, { declares: Record<string, string>; why: string }> = {
+const UNDER: Record<string, { declares: Record<string, string>; fixed?: true; why: string }> = {
     "[data-slot='chip-remove']": {
         declares: { 'min-width': '2rem', 'min-height': '2rem' },
         why: "32 x 32, the approved remove button, inside the chip's 48px",
@@ -119,6 +134,23 @@ const UNDER: Record<string, { declares: Record<string, string>; why: string }> =
         declares: { 'min-height': '3rem' },
         why: 'the clear button: 16 x 48, inside the trigger, under 24px wide',
     },
+    "[data-slot='combobox-clear']": {
+        declares: { 'min-width': '3rem', 'align-self': 'stretch' },
+        why: "48 x 46, flush with the field box's end: the box's height less its 1px edges",
+    },
+    "[data-slot='checkbox']": {
+        declares: { 'min-width': '1.75rem', 'min-height': '1.75rem' },
+        why: '28 x 28, the approved box; its 48px hit target is the label row the consumer draws',
+    },
+    "[data-slot='segmented-choice-option']": {
+        declares: { 'min-height': '2.75rem' },
+        why: 'the approved 44px option, in a track at least 48px (50: 2px inset, 1px edge)',
+    },
+    "[data-slot='switch']": {
+        declares: { width: '3.5rem', height: '2rem' },
+        fixed: true,
+        why: "56 x 32, exact because the thumb's travel is computed from it; its hit target is a SwitchField's 48px row or the consumer's label row",
+    },
 };
 
 /**
@@ -127,12 +159,6 @@ const UNDER: Record<string, { declares: Record<string, string>; why: string }> =
  * so the entry has to move into the tables above with its figure.
  */
 const UNREACHED: Record<string, { slot: string; figure: string }> = {
-    'Checkbox box': { slot: 'checkbox', figure: '20 x 20' },
-    'Switch outside a SwitchField': { slot: 'switch', figure: '36 x 20' },
-    'SegmentedChoice option': { slot: 'segmented-choice-option', figure: 'about 27 high' },
-    'Combobox field box': { slot: 'combobox-field', figure: '38 high' },
-    'Combobox option row': { slot: 'combobox-option', figure: '32 high' },
-    'CopyButton and the CopyField reveal': { slot: 'copy-button', figure: '28 x 28' },
     'calendar day cell': { slot: 'calendar-day', figure: '32 x 32' },
     'TimePicker option row': { slot: 'time-picker-option', figure: '30 high' },
     'TimePicker clock button': { slot: 'time-picker-trigger', figure: '36 x 46' },
@@ -142,9 +168,11 @@ const UNREACHED: Record<string, { slot: string; figure: string }> = {
 
 /** Parts drawn inside a target, which take a size but are not themselves pressed apart from it. */
 const INSIDE = new Set([
-    "[data-slot='switch-field'] > [role='switch']",
-    "[data-slot='switch-field'] > [role='switch'] > span",
-    "[data-slot='switch-field'] > [role='switch'][data-state='checked'] > span",
+    "[data-slot='switch-field'] > [data-slot='switch']",
+    "[data-slot='switch-thumb']",
+    "[data-slot='switch-thumb'][data-state='checked']",
+    // The segmented choice's track: the options inside it are what a press lands on.
+    "[data-slot='segmented-choice']",
     "[data-slot='radio-indicator']",
     "[data-slot='radio-dot']",
 ]);
@@ -153,6 +181,12 @@ const FIELD = "[data-brix-page-shape] [data-slot='form-section'] [data-slot='for
 
 /** Type, glyphs, edges and the inner inputs: nothing here is a box a press is aimed at. */
 const NOT_A_TARGET = new Set([
+    "[data-slot='form-field-hint']",
+    "[data-slot='copy-button'] svg:not([class*='size-'])",
+    "[data-slot='copy-field-reveal'] svg:not([class*='size-'])",
+    // The copy field's box is read, not pressed; the two buttons in it are the targets.
+    "[data-slot='copy-field-box']",
+    "[data-slot='checkbox-indicator'] svg",
     // The twins that keep the touch type beside a page density (control-size-css.test.ts).
     `${FIELD} [data-slot='input'][data-slot]`,
     `${FIELD} [data-slot='select-trigger'][data-slot]`,
@@ -210,7 +244,8 @@ describe('touch hit targets', () => {
      * consumer's own taller control (`h-14`) stays taller, while nothing goes under 48.
      */
     it('declares every target as a minimum, so a larger control stays larger', () => {
-        for (const selector of [...Object.keys(TARGETS), ...Object.keys(UNDER)]) {
+        const floors = Object.entries(UNDER).filter(([, { fixed }]) => !fixed);
+        for (const selector of [...Object.keys(TARGETS), ...floors.map(([selector]) => selector)]) {
             const box = declared.get(selector)!;
             expect(box.has('width'), `${selector} width`).toBe(false);
             if (box.get('height') !== 'auto')
@@ -238,7 +273,7 @@ describe('touch hit targets', () => {
         expect(px(declared.get("[data-slot='switch-field']")!.get('min-height'))).toBe(MIN);
         expect(px(declared.get("[data-slot='radio-option']")!.get('min-height'))).toBe(MIN);
         // The approved figures for what is drawn inside them: a 56 x 32 switch, a 28px circle.
-        const control = declared.get("[data-slot='switch-field'] > [role='switch']")!;
+        const control = declared.get("[data-slot='switch']")!;
         expect([px(control.get('width')), px(control.get('height'))]).toEqual([56, 32]);
         const circle = declared.get("[data-slot='radio-indicator']")!;
         expect([px(circle.get('width')), px(circle.get('height'))]).toEqual([28, 28]);
