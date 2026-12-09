@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { portrait } from '../../../playground/src/lib/sampleImages';
 import { FilePreviewView } from './FilePreviewView';
 
 afterEach(cleanup);
@@ -12,6 +13,31 @@ describe('the file preview page', () => {
         expect(text).toContain('A picture, rectangular and round');
         expect(text).toContain('Pending, failed to load, and no file');
         expect(text).toContain('Beside the fields of an upload');
+        expect(text).toContain('A picture just picked');
+    });
+
+    it('shows a picked part photo at once and the stored one when the upload finishes', () => {
+        const realCreate = URL.createObjectURL;
+        const realRevoke = URL.revokeObjectURL;
+        URL.createObjectURL = vi.fn(() => 'blob:part');
+        URL.revokeObjectURL = vi.fn();
+        try {
+            const { container, getByText } = render(<FilePreviewView />);
+            const input = container.querySelector<HTMLInputElement>('input[type="file"]')!;
+            const photo = new File(['x'], 'chain.png', { type: 'image/png' });
+            fireEvent.change(input, { target: { files: [photo] } });
+            expect(container.querySelector('img[alt="Part photo"]')!.getAttribute('src')).toBe(
+                'blob:part',
+            );
+            fireEvent.click(getByText('Pretend the upload finished'));
+            expect(container.querySelector('img[alt="Part photo"]')!.getAttribute('src')).toBe(
+                portrait,
+            );
+        } finally {
+            cleanup();
+            URL.createObjectURL = realCreate;
+            URL.revokeObjectURL = realRevoke;
+        }
     });
 
     it('draws three pictures in the first block and renders nothing for a missing file', () => {

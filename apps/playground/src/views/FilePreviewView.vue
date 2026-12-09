@@ -1,11 +1,20 @@
 <script setup lang="ts">
-import { Button, FilePreview, FormField, Input } from '@noix-dev/brix-vue';
+import { Button, FilePreview, FileUpload, FormField, Input } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import { portrait, transparentSticker } from '../lib/sampleImages';
 
 const caption = ref('Frame number, stamped on the head tube');
+
+// A picture just picked: the preview shows the file at once and swaps to the stored picture
+// when the pretend upload finishes.
+const picked = ref<File | null>(null);
+const storedUrl = ref<string | null>(null);
+function pick(file: File): void {
+    picked.value = file;
+    storedUrl.value = null;
+}
 </script>
 
 <template>
@@ -54,6 +63,34 @@ const caption = ref('Frame number, stamped on the head tube');
                     <FilePreview :preview-url="null" has-file round label="Waiting for the file…" />
                     <FilePreview :preview-url="null" />
                     <span class="text-muted-foreground text-xs">← no file</span>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="A picture just picked"
+                note="`file` takes the file the person just picked. An image shows at once, from an
+                      object URL the preview makes and revokes again when the file changes or the
+                      preview goes away; the stored picture replaces it when `preview-url`
+                      arrives. A file that is no image draws the pending frame."
+            >
+                <div class="flex max-w-xl items-start gap-4">
+                    <FilePreview :preview-url="storedUrl" :file="picked" alt="Part photo" />
+                    <div class="grid flex-1 gap-3">
+                        <FileUpload
+                            accept="image/*"
+                            label="Part photo"
+                            hint="Pick a photo of the part"
+                            @select="pick"
+                        />
+                        <div>
+                            <Button
+                                variant="outline"
+                                :disabled="picked === null"
+                                @click="storedUrl = portrait"
+                            >
+                                Pretend the upload finished
+                            </Button>
+                        </div>
+                    </div>
                 </div>
             </DemoBlock>
         </template>

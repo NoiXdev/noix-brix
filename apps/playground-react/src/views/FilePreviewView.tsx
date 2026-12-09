@@ -1,11 +1,15 @@
 import { useState } from 'react';
-import { Button, FilePreview, FormField, Input } from '@noix-dev/brix-react';
+import { Button, FilePreview, FileUpload, FormField, Input } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import { portrait, transparentSticker } from '../../../playground/src/lib/sampleImages';
 
 export function FilePreviewView() {
     const [caption, setCaption] = useState('Frame number, stamped on the head tube');
+    // A picture just picked: the preview shows the file at once and swaps to the stored picture
+    // when the pretend upload finishes.
+    const [picked, setPicked] = useState<File | null>(null);
+    const [storedUrl, setStoredUrl] = useState<string | null>(null);
 
     return (
         <FamilyPage
@@ -37,27 +41,60 @@ export function FilePreviewView() {
                 </DemoBlock>
             }
             states={
-                <DemoBlock
-                    title="Pending, failed to load, and no file"
-                    note="The pending frame is a dashed `--muted-foreground` edge, its words in the same
+                <>
+                    <DemoBlock
+                        title="Pending, failed to load, and no file"
+                        note="The pending frame is a dashed `--muted-foreground` edge, its words in the same
                       colour, and a spinner whose head is `--primary`. A picture that fails to load
                       lands in the same frame, because a fresh link can answer with an error until the
                       thumbnail has been written. With no file there is nothing, not even a gap, which
                       the last cell shows by being empty."
-                >
-                    <div className="flex items-end gap-4">
-                        <FilePreview previewUrl={null} hasFile />
-                        <FilePreview previewUrl="/no-such-thumbnail.jpg" hasFile />
-                        <FilePreview
-                            previewUrl={null}
-                            hasFile
-                            round
-                            label="Waiting for the file…"
-                        />
-                        <FilePreview previewUrl={null} />
-                        <span className="text-muted-foreground text-xs">← no file</span>
-                    </div>
-                </DemoBlock>
+                    >
+                        <div className="flex items-end gap-4">
+                            <FilePreview previewUrl={null} hasFile />
+                            <FilePreview previewUrl="/no-such-thumbnail.jpg" hasFile />
+                            <FilePreview
+                                previewUrl={null}
+                                hasFile
+                                round
+                                label="Waiting for the file…"
+                            />
+                            <FilePreview previewUrl={null} />
+                            <span className="text-muted-foreground text-xs">← no file</span>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A picture just picked"
+                        note="`file` takes the file the person just picked. An image shows at once, from an
+                      object URL the preview makes and revokes again when the file changes or the
+                      preview goes away; the stored picture replaces it when `previewUrl`
+                      arrives. A file that is no image draws the pending frame."
+                    >
+                        <div className="flex max-w-xl items-start gap-4">
+                            <FilePreview previewUrl={storedUrl} file={picked} alt="Part photo" />
+                            <div className="grid flex-1 gap-3">
+                                <FileUpload
+                                    accept="image/*"
+                                    label="Part photo"
+                                    hint="Pick a photo of the part"
+                                    onSelect={(file) => {
+                                        setPicked(file);
+                                        setStoredUrl(null);
+                                    }}
+                                />
+                                <div>
+                                    <Button
+                                        variant="outline"
+                                        disabled={picked === null}
+                                        onClick={() => setStoredUrl(portrait)}
+                                    >
+                                        Pretend the upload finished
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    </DemoBlock>
+                </>
             }
             form={
                 <DemoBlock

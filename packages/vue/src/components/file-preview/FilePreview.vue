@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { cn } from '../../lib/cn';
 
 /**
@@ -9,6 +9,13 @@ import { cn } from '../../lib/cn';
  *
  * It renders nothing without a file. With a file and no picture, or a picture that fails to
  * load, it shows the pending frame; a fresh `previewUrl` gets a fresh chance.
+ *
+ * `file` is the file just picked, before the stored picture exists. When it is an image the
+ * thumbnail shows it at once, from an object URL the component makes; `previewUrl` replaces it
+ * as soon as it is given, and while the stored picture fails to load the local one is shown
+ * again rather than the pending frame. A `file` that is no image draws the pending frame. The
+ * object URL is revoked when `file` changes, when it becomes `null` and on unmount, never while
+ * it is shown. Setting `file` counts as having a file, whatever `hasFile` says.
  *
  * Every colour is a role, the picture's well included: the well is what shows through a
  * transparent image, and it is a surface (`muted`) rather than a chequerboard because this
@@ -20,6 +27,11 @@ const props = withDefaults(
         previewUrl: string | null;
         /** Whether there is a file at all; without one nothing is drawn. */
         hasFile?: boolean;
+        /**
+         * The file just picked. An image is shown at once from an object URL, until
+         * `previewUrl` arrives; any file counts as having one.
+         */
+        file?: File | null;
         /** Circular avatar-style preview (e.g. profile images) instead of the default rectangular thumbnail. */
         round?: boolean;
         /** The picture's alternative text; empty when not given, which marks it decorative. */
@@ -46,13 +58,43 @@ watch(
     },
 );
 
-const showImage = computed(() => props.previewUrl !== null && !errored.value);
-const showPending = computed(() => props.hasFile && !showImage.value);
+// One object URL per image file, revoked when the file moves on and on unmount.
+const localUrl = ref<string | null>(null);
+const localErrored = ref(false);
+function revokeLocal(): void {
+    if (localUrl.value !== null) URL.revokeObjectURL(localUrl.value);
+    localUrl.value = null;
+}
+watch(
+    () => props.file,
+    (file) => {
+        revokeLocal();
+        localErrored.value = false;
+        if (file && file.type.startsWith('image/')) localUrl.value = URL.createObjectURL(file);
+    },
+    { immediate: true },
+);
+onBeforeUnmount(revokeLocal);
+
+const present = computed(() => props.hasFile || props.file != null);
+const storedShown = computed(() => props.previewUrl !== null && !errored.value);
+const shownUrl = computed<string | null>(() => {
+    if (storedShown.value) return props.previewUrl;
+    if (localUrl.value !== null && !localErrored.value) return localUrl.value;
+    return null;
+});
+const showImage = computed(() => shownUrl.value !== null);
+const showPending = computed(() => present.value && !showImage.value);
+
+function onImageError(): void {
+    if (storedShown.value) errored.value = true;
+    else localErrored.value = true;
+}
 </script>
 
 <template>
     <div
-        v-if="hasFile"
+        v-if="present"
         :class="
             cn(
                 'bg-muted relative shrink-0 overflow-hidden',
@@ -63,10 +105,10 @@ const showPending = computed(() => props.hasFile && !showImage.value);
     >
         <img
             v-if="showImage"
-            :src="previewUrl!"
+            :src="shownUrl!"
             :alt="alt"
             class="h-full w-full object-cover"
-            @error="errored = true"
+            @error="onImageError"
         />
         <div
             v-else-if="showPending"

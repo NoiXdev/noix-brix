@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
-import { Profiler } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { Profiler, StrictMode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FilePreview } from './FilePreview';
 
 afterEach(cleanup);
@@ -202,6 +202,127 @@ describe('FilePreview', () => {
         it('lands a data attribute on the root', () => {
             const { container } = render(<FilePreview previewUrl={null} hasFile data-extra="1" />);
             expect(root(container).getAttribute('data-extra')).toBe('1');
+        });
+    });
+
+    // A just-picked file shows at once, from an object URL the component makes and revokes.
+    describe('a just-picked file', () => {
+        const realCreate = URL.createObjectURL;
+        const realRevoke = URL.revokeObjectURL;
+        let made = 0;
+        const png = (name: string): File => new File(['x'], name, { type: 'image/png' });
+        const stored = 'https://workshop.example.test/thumbs/wheel.jpg';
+        const src = (c: HTMLElement): string | null =>
+            c.querySelector('img')?.getAttribute('src') ?? null;
+
+        beforeEach(() => {
+            made = 0;
+            URL.createObjectURL = vi.fn(() => `blob:${++made}`);
+            URL.revokeObjectURL = vi.fn();
+        });
+
+        afterEach(() => {
+            URL.createObjectURL = realCreate;
+            URL.revokeObjectURL = realRevoke;
+        });
+
+        it('shows a just-picked image at once', () => {
+            const { container } = render(<FilePreview previewUrl={null} file={png('wheel.png')} />);
+            expect(src(container)).toBe('blob:1');
+            expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+        });
+
+        it('gives the local picture the same classes and alt as the stored one', () => {
+            const local = render(
+                <FilePreview previewUrl={null} file={png('wheel.png')} alt="Front wheel" />,
+            ).container.querySelector('img')!;
+            const remote = render(
+                <FilePreview previewUrl={stored} hasFile alt="Front wheel" />,
+            ).container.querySelector('img')!;
+            expect([...local.classList]).toEqual([...remote.classList]);
+            expect(local.getAttribute('alt')).toBe('Front wheel');
+        });
+
+        it('switches to the stored picture when it arrives', () => {
+            const file = png('wheel.png');
+            const { container, rerender } = render(<FilePreview previewUrl={null} file={file} />);
+            rerender(<FilePreview previewUrl={stored} file={file} />);
+            expect(src(container)).toBe(stored);
+        });
+
+        it('falls back to the local picture while the stored one fails', () => {
+            const { container } = render(
+                <FilePreview previewUrl={stored} file={png('wheel.png')} />,
+            );
+            expect(src(container)).toBe(stored);
+            fireEvent.error(container.querySelector('img')!);
+            expect(src(container)).toBe('blob:1');
+        });
+
+        it('draws the pending frame when the local picture fails as well', () => {
+            const { container } = render(
+                <FilePreview previewUrl={stored} file={png('wheel.png')} />,
+            );
+            fireEvent.error(container.querySelector('img')!);
+            fireEvent.error(container.querySelector('img')!);
+            expect(container.querySelector('img')).toBeNull();
+            expect(container.textContent).toContain('Preview is being created');
+        });
+
+        it('revokes the object URL on a new file, on null and on unmount', () => {
+            const { container, rerender, unmount } = render(
+                <FilePreview previewUrl={null} file={png('wheel.png')} />,
+            );
+            rerender(<FilePreview previewUrl={null} file={png('saddle.png')} />);
+            expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:1');
+            expect(src(container)).toBe('blob:2');
+            rerender(<FilePreview previewUrl={null} file={null} />);
+            expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:2');
+            rerender(<FilePreview previewUrl={null} file={png('tyre.png')} />);
+            unmount();
+            expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:3');
+            expect(URL.revokeObjectURL).toHaveBeenCalledTimes(3);
+        });
+
+        it('never revokes the URL it is showing', () => {
+            const file = png('wheel.png');
+            const { container, rerender } = render(<FilePreview previewUrl={null} file={file} />);
+            rerender(<FilePreview previewUrl={null} file={file} label="Thumbnail on its way…" />);
+            expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+            expect(src(container)).toBe('blob:1');
+        });
+
+        it('makes one object URL per file under StrictMode', () => {
+            const file = png('wheel.png');
+            const { container, unmount } = render(
+                <StrictMode>
+                    <FilePreview previewUrl={null} file={file} />
+                </StrictMode>,
+            );
+            const createMock = vi.mocked(URL.createObjectURL);
+            const revokeMock = vi.mocked(URL.revokeObjectURL);
+            const created = createMock.mock.results.map((r) => r.value as string);
+            const revoked = revokeMock.mock.calls.map((c) => c[0]);
+            const shown = src(container)!;
+            expect(created).toContain(shown);
+            expect(created.filter((u) => !revoked.includes(u))).toEqual([shown]);
+            unmount();
+            const revokedAfter = revokeMock.mock.calls.map((c) => c[0]);
+            expect(created.every((u) => revokedAfter.includes(u))).toBe(true);
+        });
+
+        it('draws the pending frame for a file that is no image', () => {
+            const pdf = new File(['x'], 'invoice.pdf', { type: 'application/pdf' });
+            const { container } = render(<FilePreview previewUrl={null} file={pdf} />);
+            expect(container.querySelector('img')).toBeNull();
+            expect(container.textContent).toBe('Preview is being created…');
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+        });
+
+        it('draws nothing without a file, as before', () => {
+            const { container } = render(<FilePreview previewUrl={null} file={null} />);
+            expect(container.firstElementChild).toBeNull();
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
         });
     });
 });

@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import FilePreview from './FilePreview.vue';
 
 /** Every class on every element of the mounted tree, as one flat list. */
@@ -128,6 +128,98 @@ describe('FilePreview', () => {
             const spinner = wrapper.get('span');
             expect(spinner.classes()).toContain('border-t-primary');
             expect(spinner.classes()).toContain('border-border');
+        });
+    });
+
+    // A just-picked file shows at once, from an object URL the component makes and revokes.
+    describe('a just-picked file', () => {
+        const realCreate = URL.createObjectURL;
+        const realRevoke = URL.revokeObjectURL;
+        let made = 0;
+        const png = (name: string): File => new File(['x'], name, { type: 'image/png' });
+        const stored = 'https://workshop.example.test/thumbs/wheel.jpg';
+
+        beforeEach(() => {
+            made = 0;
+            URL.createObjectURL = vi.fn(() => `blob:${++made}`);
+            URL.revokeObjectURL = vi.fn();
+        });
+
+        afterEach(() => {
+            URL.createObjectURL = realCreate;
+            URL.revokeObjectURL = realRevoke;
+        });
+
+        it('shows a just-picked image at once', () => {
+            const w = mount(FilePreview, { props: { previewUrl: null, file: png('wheel.png') } });
+            expect(w.get('img').attributes('src')).toBe('blob:1');
+            expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+        });
+
+        it('gives the local picture the same classes and alt as the stored one', () => {
+            const local = mount(FilePreview, {
+                props: { previewUrl: null, file: png('wheel.png'), alt: 'Front wheel' },
+            }).get('img');
+            const remote = mount(FilePreview, {
+                props: { previewUrl: stored, hasFile: true, alt: 'Front wheel' },
+            }).get('img');
+            expect(local.classes()).toEqual(remote.classes());
+            expect(local.attributes('alt')).toBe('Front wheel');
+        });
+
+        it('switches to the stored picture when it arrives', async () => {
+            const w = mount(FilePreview, { props: { previewUrl: null, file: png('wheel.png') } });
+            await w.setProps({ previewUrl: stored });
+            expect(w.get('img').attributes('src')).toBe(stored);
+        });
+
+        it('falls back to the local picture while the stored one fails', async () => {
+            const w = mount(FilePreview, { props: { previewUrl: stored, file: png('wheel.png') } });
+            expect(w.get('img').attributes('src')).toBe(stored);
+            await w.get('img').trigger('error');
+            expect(w.get('img').attributes('src')).toBe('blob:1');
+        });
+
+        it('draws the pending frame when the local picture fails as well', async () => {
+            const w = mount(FilePreview, { props: { previewUrl: stored, file: png('wheel.png') } });
+            await w.get('img').trigger('error');
+            await w.get('img').trigger('error');
+            expect(w.find('img').exists()).toBe(false);
+            expect(w.text()).toContain('Preview is being created');
+        });
+
+        it('revokes the object URL on a new file, on null and on unmount', async () => {
+            const w = mount(FilePreview, { props: { previewUrl: null, file: png('wheel.png') } });
+            await w.setProps({ file: png('saddle.png') });
+            expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:1');
+            expect(w.get('img').attributes('src')).toBe('blob:2');
+            await w.setProps({ file: null });
+            expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:2');
+            await w.setProps({ file: png('tyre.png') });
+            w.unmount();
+            expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:3');
+            expect(URL.revokeObjectURL).toHaveBeenCalledTimes(3);
+        });
+
+        it('never revokes the URL it is showing', async () => {
+            const w = mount(FilePreview, { props: { previewUrl: null, file: png('wheel.png') } });
+            await w.setProps({ label: 'Thumbnail on its way…' });
+            expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+            expect(w.get('img').attributes('src')).toBe('blob:1');
+        });
+
+        it('draws the pending frame for a file that is no image', () => {
+            const pdf = new File(['x'], 'invoice.pdf', { type: 'application/pdf' });
+            const w = mount(FilePreview, { props: { previewUrl: null, file: pdf } });
+            expect(w.find('img').exists()).toBe(false);
+            expect(w.text()).toBe('Preview is being created…');
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
+        });
+
+        it('draws nothing without a file, as before', () => {
+            const w = mount(FilePreview, { props: { previewUrl: null, file: null } });
+            expect(w.find('div').exists()).toBe(false);
+            expect(URL.createObjectURL).not.toHaveBeenCalled();
         });
     });
 });

@@ -1,4 +1,4 @@
-import { useState, type ComponentProps } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 
 type FilePreviewProps = Omit<ComponentProps<'div'>, 'children'> & {
@@ -6,6 +6,11 @@ type FilePreviewProps = Omit<ComponentProps<'div'>, 'children'> & {
     previewUrl: string | null;
     /** Whether there is a file at all; without one nothing is drawn. */
     hasFile?: boolean;
+    /**
+     * The file just picked. An image is shown at once from an object URL, until
+     * `previewUrl` arrives; any file counts as having one.
+     */
+    file?: File | null;
     /** Circular avatar-style preview (e.g. profile images) instead of the default rectangular thumbnail. */
     round?: boolean;
     /** The picture's alternative text; empty when not given, which marks it decorative. */
@@ -21,6 +26,14 @@ type FilePreviewProps = Omit<ComponentProps<'div'>, 'children'> & {
  * It renders nothing without a file. With a file and no picture, or a picture that fails to
  * load, it shows the pending frame; a fresh `previewUrl` gets a fresh chance.
  *
+ * `file` is the file just picked, before the stored picture exists. When it is an image the
+ * thumbnail shows it from an object URL the component makes in an effect; `previewUrl` replaces
+ * it as soon as it is given, and while the stored picture fails to load the local one is shown
+ * again rather than the pending frame. A `file` that is no image draws the pending frame. The
+ * object URL is revoked in that effect's cleanup, so a new file, `null` and unmount each revoke
+ * it and StrictMode leaves none behind; it is never revoked while it is shown. Setting `file`
+ * counts as having a file, whatever `hasFile` says.
+ *
  * Every colour is a role, the picture's well included: the well is what shows through a
  * transparent image, and it is a surface (`muted`) rather than a chequerboard because this
  * component never promised to show transparency, only to hold a place.
@@ -28,6 +41,7 @@ type FilePreviewProps = Omit<ComponentProps<'div'>, 'children'> & {
 export function FilePreview({
     previewUrl,
     hasFile = false,
+    file,
     round = false,
     alt = '',
     label = 'Preview is being created…',
@@ -47,10 +61,27 @@ export function FilePreview({
         setState({ url: previewUrl, errored: false });
     }
 
-    const showImage = previewUrl !== null && !errored;
-    const showPending = hasFile && !showImage;
+    // One object URL per image file. The URL is kept beside the file it was made from, so a
+    // render for a newer file never draws the previous file's URL, which its cleanup revoked.
+    const [local, setLocal] = useState<{ file: File; url: string; errored: boolean } | null>(null);
+    useEffect(() => {
+        if (!file || !file.type.startsWith('image/')) return;
+        const url = URL.createObjectURL(file);
+        // The URL is a resource this effect makes and its cleanup revokes, so the effect is
+        // where it is put into state: made during render, StrictMode would leak one.
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- see the line above
+        setLocal({ file, url, errored: false });
+        return () => URL.revokeObjectURL(url);
+    }, [file]);
+    const localUrl = local !== null && local.file === file && !local.errored ? local.url : null;
 
-    if (!hasFile) return null;
+    const present = hasFile || file != null;
+    const storedShown = previewUrl !== null && !errored;
+    const shownUrl = storedShown ? previewUrl : localUrl;
+    const showImage = shownUrl !== null;
+    const showPending = present && !showImage;
+
+    if (!present) return null;
 
     return (
         <div
@@ -63,10 +94,13 @@ export function FilePreview({
         >
             {showImage ? (
                 <img
-                    src={previewUrl}
+                    src={shownUrl}
                     alt={alt}
                     className="h-full w-full object-cover"
-                    onError={() => setState({ url: previewUrl, errored: true })}
+                    onError={() => {
+                        if (storedShown) setState({ url: previewUrl, errored: true });
+                        else if (local !== null) setLocal({ ...local, errored: true });
+                    }}
                 />
             ) : showPending ? (
                 <div className="text-muted-foreground border-muted-foreground flex h-full w-full flex-col items-center justify-center gap-2.5 border border-dashed px-2 text-center text-[11px]">

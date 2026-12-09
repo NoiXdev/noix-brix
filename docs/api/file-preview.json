@@ -39,6 +39,15 @@
             "source": "brix"
           },
           {
+            "name": "file",
+            "type": "File | null",
+            "required": false,
+            "default": null,
+            "description": "The file just picked. An image is shown at once from an object URL, until `previewUrl` arrives; any file counts as having one.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "round",
             "type": "boolean",
             "required": false,
@@ -102,6 +111,15 @@
             "required": false,
             "default": "false",
             "description": "Whether there is a file at all; without one nothing is drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "file",
+            "type": "File | null",
+            "required": false,
+            "default": null,
+            "description": "The file just picked. An image is shown at once from an object URL, until `previewUrl` arrives; any file counts as having one.",
             "kind": "prop",
             "source": "brix"
           },
