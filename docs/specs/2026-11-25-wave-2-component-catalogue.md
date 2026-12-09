@@ -96,11 +96,11 @@ Things that would make this a failure even if every component compiled:
 
 ## What exists today, measured
 
-brix: 77 families, 96,194 lines, counted as `scripts/family-facts.mjs` counts them:
+brix: 79 families, 99,529 lines, counted as `scripts/family-facts.mjs` counts them:
 newlines in every file of a family's directory, tests included — `address-field`, `appearance-picker`, `autofill`, `badge`, `breadcrumbs`, `build-stamp`, `button`, `callout`, `card`, `change-diff`, `chart`, `checkbox`, `chip`,
 `code-editor`, `colour-picker`, `combobox`, `comments`, `confirm-dialog`, `containers`, `copy`, `data-table`, `date-picker`, `date-range-picker`, `date-time-picker`, `description-list`, `dialog`, `diff-view`, `disclosure`, `dropdown`, `empty-state`, `file-preview`, `file-upload`, `filter-check-menu`, `form-field`, `frames`, `icon-picker`, `image-crop-dialog`, `image-upload`, `input`, `json-viewer`, `keycap`, `label`,
-`log-viewer`, `menu`, `morph-select`, `nav`, `notification-list`, `pagination`, `pin-field`, `popover-panel`, `radio-group`, `rating`, `record-avatar`, `relative-time`, `result-window`, `rich-editor`, `row-actions`, `search-select`,
-`segmented-bar`, `segmented-choice`, `select`, `session`, `sparkline`, `spinner`, `split-button`, `stat-tile`, `stepper`, `switch`, `table`, `tabs`, `textarea`, `time-picker`, `timer-chip`, `toast`, `tooltip`, `update-notice`, `user-menu`.
+`log-viewer`, `menu`, `morph-select`, `multi-select`, `nav`, `notification-list`, `pagination`, `pin-field`, `popover-panel`, `radio-group`, `rating`, `record-avatar`, `relative-time`, `result-window`, `rich-editor`, `row-actions`, `search-select`,
+`segmented-bar`, `segmented-choice`, `select`, `session`, `sparkline`, `spinner`, `split-button`, `stat-tile`, `stepper`, `switch`, `table`, `tabs`, `tag-input`, `textarea`, `time-picker`, `timer-chip`, `toast`, `tooltip`, `update-notice`, `user-menu`.
 Beside them, 2,130 lines in the one internal directory no family owns and the facts bar
 reports separately per family that composes it (`icon/` 2,130). `menu/` and `popover-panel/` were
 internal too until they were published (Wave 3, slice H), and are now families with their own
@@ -197,8 +197,8 @@ It also converts an unmeasurable pairing into a measurable one: kingfisher's
 catalogue puts ink on solid destructive, and a role no component names is a role
 that drifts.
 
-**Total: 77 families. Shipped: 77. To build: 0.** The total is the catalogue's entries outside
-its page groups; shipped is the families that have generated facts (77), which the catalogue's
+**Total: 79 families. Shipped: 79. To build: 0.** The total is the catalogue's entries outside
+its page groups; shipped is the families that have generated facts (79), which the catalogue's
 shipped entries also number; to build is what remains of the total, whether it is to be built or
 ported. Nothing remains: the last one, `autofill`, was application-shaped with existing source.
 It was a straight port: it already took every string as a prop and knows nothing about where its

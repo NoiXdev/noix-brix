@@ -1,4 +1,4 @@
-import { formatLabel } from '@noix-dev/brix-core';
+import { formatLabel, matchesOption, optionSections } from '@noix-dev/brix-core';
 import {
     Fragment,
     useCallback,
@@ -23,6 +23,24 @@ import { useClickOutside } from '../../lib/useClickOutside';
 import { useControllableState } from '../../lib/useControllableState';
 import { useDebouncedCallback } from '../../lib/useDebouncedCallback';
 import { ChevronDownIcon, SearchIcon, XIcon } from '../icon';
+import {
+    OPTION_CREATE,
+    OPTION_CREATE_ACTIVE,
+    OPTION_DESCRIPTION,
+    OPTION_EMPTY,
+    OPTION_GROUP,
+    OPTION_HINT,
+    OPTION_LABEL,
+    OPTION_LIST,
+    OPTION_LOADING,
+    OPTION_PANEL,
+    OPTION_ROW,
+    OPTION_ROW_ACTIVE,
+    OPTION_ROW_CHOSEN,
+    OPTION_ROW_DISABLED,
+    OPTION_ROW_HINTED,
+    OPTION_ROW_PARTS,
+} from './optionRowClasses';
 import type { SearchSelectOption } from './types';
 
 export type SearchSelectProps = Omit<
@@ -99,36 +117,16 @@ export type SearchSelectProps = Omit<
 /** The gap between the trigger and the panel. */
 const GAP = 4;
 
-function matches(option: SearchSelectOption, needle: string): boolean {
-    return [option.label, option.description, option.hint, option.path].some(
-        (text) => text !== undefined && text.toLowerCase().includes(needle),
-    );
-}
-
-function groupOf(option: SearchSelectOption): string | undefined {
-    return option.group === undefined || option.group === '' ? undefined : option.group;
-}
-
 /**
  * The options in the order they are drawn: grouped, groups in the order of their first option,
  * the ungrouped ones as one run at the place of the first of them. Without a group the list is
  * returned as it is, the same array, so nothing downstream sees a change.
  */
 function drawOrder(list: readonly SearchSelectOption[]): readonly SearchSelectOption[] {
-    if (!list.some((o) => groupOf(o) !== undefined)) {
+    if (!list.some((o) => o.group !== undefined && o.group !== '')) {
         return list;
     }
-    const runs = new Map<string | undefined, SearchSelectOption[]>();
-    for (const option of list) {
-        const key = groupOf(option);
-        const run = runs.get(key);
-        if (run === undefined) {
-            runs.set(key, [option]);
-        } else {
-            run.push(option);
-        }
-    }
-    return [...runs.values()].flat();
+    return optionSections(list).flatMap((section) => section.options);
 }
 
 interface Section {
@@ -271,8 +269,7 @@ export function SearchSelect({
         if (serverFilter || term.trim() === '') {
             return options;
         }
-        const needle = term.trim().toLowerCase();
-        return options.filter((o) => matches(o, needle));
+        return options.filter((o) => matchesOption(o, term));
     }, [options, serverFilter, term]);
 
     // The single source for the rows: rendering, the highlight, the row ids and the keyboard all
@@ -297,22 +294,14 @@ export function SearchSelect({
     const rowId = (index: number): string => `${listId}-row-${index}`;
 
     // The drawn rows cut into their groups; each row keeps its drawn index.
-    const sections: Section[] = [];
+    let rowIndex = 0;
     let groups = 0;
-    drawn.forEach((option, index) => {
-        const heading = groupOf(option);
-        const last = sections.at(-1);
-        if (last !== undefined && last.heading === heading) {
-            last.rows.push({ option, index });
-            return;
-        }
-        sections.push({
-            key: heading === undefined ? `run-${index}` : `group-${heading}`,
-            heading,
-            headingId: heading === undefined ? '' : `${listId}-group-${groups++}`,
-            rows: [{ option, index }],
-        });
-    });
+    const sections: Section[] = optionSections(drawn).map((section) => ({
+        key: section.key,
+        heading: section.heading,
+        headingId: section.heading === undefined ? '' : `${listId}-group-${groups++}`,
+        rows: section.options.map((option) => ({ option, index: rowIndex++ })),
+    }));
 
     // The row's text: its path while a term is typed, else its label.
     const rowText = (option: SearchSelectOption): string =>
@@ -637,16 +626,12 @@ export function SearchSelect({
                 aria-describedby={describedBy(option, index)}
                 style={indentStyle(option)}
                 className={cn(
-                    'cursor-pointer rounded px-2 py-1.5 text-sm hover:bg-muted',
-                    hasParts(option) && 'group/option',
-                    option.hint && 'flex items-start justify-between gap-4',
-                    option.value === model && 'bg-muted font-semibold',
-                    option.disabled && 'cursor-not-allowed opacity-50',
-                    // The wash alone is 1.1-1.3:1 against the list, too faint to be the
-                    // only sign of where the keyboard is, so the highlighted entry also
-                    // takes the focus colour.
-                    index === activeIndex &&
-                        'bg-accent text-accent-foreground ring-2 ring-ring ring-inset',
+                    OPTION_ROW,
+                    hasParts(option) && OPTION_ROW_PARTS,
+                    option.hint && OPTION_ROW_HINTED,
+                    option.value === model && OPTION_ROW_CHOSEN,
+                    option.disabled && OPTION_ROW_DISABLED,
+                    index === activeIndex && OPTION_ROW_ACTIVE,
                 )}
                 onClick={() => pick(option)}
                 onMouseMove={() => {
@@ -655,22 +640,14 @@ export function SearchSelect({
             >
                 {hasParts(option) ? (
                     <>
-                        <span className="min-w-0 flex-1">
+                        <span className={OPTION_LABEL}>
                             {rowText(option)}
-                            {/* Muted on the resting row (`--muted-foreground` on `--popover`, a
-                                gated pair). A chosen row, and a hovered row that is not the active
-                                one, is `--muted`, where the muted ink reads 4.34 in kingfisher
-                                light, so it takes `--foreground` there. The active row takes the
-                                row's own `--accent-foreground`: on `--accent` when the keyboard put
-                                it there, but on `--muted` when the pointer did, because
-                                `hover:bg-muted` outranks `bg-accent` and the pointer makes the row
-                                it moves over the active one. That pairing is not a gated entry; by
-                                hand it reads 12.18 at worst, graphite dark. */}
+                            {/* The inks and their figures are in `optionRowClasses.ts`. */}
                             {option.description ? (
                                 <span
                                     id={`${rowId(index)}-description`}
                                     data-slot="search-select-description"
-                                    className="block truncate text-xs text-muted-foreground group-hover/option:text-foreground group-aria-selected/option:text-foreground group-data-active/option:text-accent-foreground"
+                                    className={OPTION_DESCRIPTION}
                                 >
                                     {option.description}
                                 </span>
@@ -680,7 +657,7 @@ export function SearchSelect({
                             <span
                                 id={`${rowId(index)}-hint`}
                                 data-slot="search-select-hint"
-                                className="shrink-0 text-[11px] text-muted-foreground group-hover/option:text-foreground group-aria-selected/option:text-foreground group-data-active/option:text-accent-foreground"
+                                className={OPTION_HINT}
                             >
                                 {option.hint}
                             </span>
@@ -750,7 +727,7 @@ export function SearchSelect({
                     ref={panelRef}
                     data-testid="search-select-panel"
                     style={panelStyle}
-                    className="fixed z-50 overflow-hidden rounded-md border border-border bg-popover shadow-lg"
+                    className={OPTION_PANEL}
                 >
                     <div className="flex items-center gap-2 border-b border-border px-2.5 py-2">
                         <span className="shrink-0 text-muted-foreground">
@@ -785,13 +762,11 @@ export function SearchSelect({
                         id={listId}
                         role="listbox"
                         tabIndex={-1}
-                        className="max-h-56 overflow-auto p-1"
+                        className={OPTION_LIST}
                         onMouseDown={(event) => event.preventDefault()}
                     >
                         {loading ? (
-                            <li className="px-2 py-1.5 text-xs text-muted-foreground">
-                                {labels.loadingResults}
-                            </li>
+                            <li className={OPTION_LOADING}>{labels.loadingResults}</li>
                         ) : (
                             <>
                                 {sections.map((section) =>
@@ -805,7 +780,7 @@ export function SearchSelect({
                                             <div
                                                 id={section.headingId}
                                                 data-slot="search-select-group-heading"
-                                                className="px-2 pt-2 pb-1 text-xs font-semibold text-muted-foreground"
+                                                className={OPTION_GROUP}
                                             >
                                                 {section.heading}
                                             </div>
@@ -824,9 +799,7 @@ export function SearchSelect({
                                     ),
                                 )}
                                 {filtered.length === 0 && !showCreate ? (
-                                    <li className="px-2 py-1.5 text-xs text-muted-foreground">
-                                        {emptyMessage}
-                                    </li>
+                                    <li className={OPTION_EMPTY}>{emptyMessage}</li>
                                 ) : null}
                                 {showCreate ? (
                                     <li
@@ -836,26 +809,10 @@ export function SearchSelect({
                                         role="option"
                                         aria-selected="false"
                                         className={cn(
-                                            // `--primary-on-wash` is the role that means ink on a wash,
-                                            // which is what this row draws: measured over a 5% wash of
-                                            // `--primary` on `--popover` it is 5.40-10.94 in the six
-                                            // theme/mode pairs, and 5.03-9.80 on the 10% wash the
-                                            // highlight uses. The panel's own instrument cannot see this
-                                            // row — it is only rendered while the list is open, so it is
-                                            // outside the walk — which is why the figures are here.
-                                            //
-                                            // `border-primary/35` is a **deviation from the control-state
-                                            // recipe**'s no-halved-edges rule, named as one in CLAUDE.md's
-                                            // recipe section, and it stays: measured against the row's own
-                                            // wash it is 1.69-2.53:1 (1.65-1.99 on the 10% highlight wash,
-                                            // 1.81-2.80 against the popover beyond the row), under the 3:1
-                                            // an edge needs. It is decoration on a row whose *text* carries
-                                            // the state at 5.40-10.94:1, and it is dashed, which is the
-                                            // shape cue. Nothing here depends on it being seen; an edge
-                                            // that did would be at full strength.
-                                            'm-1 flex cursor-pointer items-center gap-2 rounded border border-dashed border-primary/35 bg-primary/5 px-2.5 py-2 text-sm font-medium text-primary-on-wash',
-                                            createIndex === activeIndex &&
-                                                'bg-primary/10 ring-2 ring-ring ring-inset',
+                                            // The figures and the recipe deviation are in
+                                            // `optionRowClasses.ts`.
+                                            OPTION_CREATE,
+                                            createIndex === activeIndex && OPTION_CREATE_ACTIVE,
                                         )}
                                         onClick={createFromTerm}
                                         onMouseMove={() => setActiveIndex(createIndex)}

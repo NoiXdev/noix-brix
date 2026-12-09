@@ -1,11 +1,29 @@
 <script setup lang="ts">
-import { formatLabel } from '@noix-dev/brix-core';
+import { formatLabel, matchesOption, optionSections } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { createReusableTemplate, onClickOutside, useDebounceFn } from '@vueuse/core';
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import type { CSSProperties, HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { ChevronDownIcon, SearchIcon, XIcon } from '../icon';
+import {
+    OPTION_CREATE,
+    OPTION_CREATE_ACTIVE,
+    OPTION_DESCRIPTION,
+    OPTION_EMPTY,
+    OPTION_GROUP,
+    OPTION_HINT,
+    OPTION_LABEL,
+    OPTION_LIST,
+    OPTION_LOADING,
+    OPTION_PANEL,
+    OPTION_ROW,
+    OPTION_ROW_ACTIVE,
+    OPTION_ROW_CHOSEN,
+    OPTION_ROW_DISABLED,
+    OPTION_ROW_HINTED,
+    OPTION_ROW_PARTS,
+} from './optionRowClasses';
 import type { SearchSelectOption } from './types';
 
 /**
@@ -159,44 +177,23 @@ const shownLabel = computed(() => {
 /** A non-empty trimmed term: matches are shown flat, by their path. */
 const searching = computed(() => term.value.trim() !== '');
 
-function matches(option: SearchSelectOption, needle: string): boolean {
-    return [option.label, option.description, option.hint, option.path].some(
-        (text) => text !== undefined && text.toLowerCase().includes(needle),
-    );
-}
-
-function groupOf(option: SearchSelectOption): string | undefined {
-    return option.group === undefined || option.group === '' ? undefined : option.group;
-}
-
 /**
  * The options in the order they are drawn: grouped, groups in the order of their first option,
  * the ungrouped ones as one run at the place of the first of them. Without a group the list is
  * returned as it is, the same array, so nothing downstream sees a change.
  */
 function drawOrder(list: readonly SearchSelectOption[]): readonly SearchSelectOption[] {
-    if (!list.some((o) => groupOf(o) !== undefined)) {
+    if (!list.some((o) => o.group !== undefined && o.group !== '')) {
         return list;
     }
-    const runs = new Map<string | undefined, SearchSelectOption[]>();
-    for (const option of list) {
-        const key = groupOf(option);
-        const run = runs.get(key);
-        if (run === undefined) {
-            runs.set(key, [option]);
-        } else {
-            run.push(option);
-        }
-    }
-    return [...runs.values()].flat();
+    return optionSections(list).flatMap((section) => section.options);
 }
 
 const filtered = computed(() => {
     if (props.serverFilter || term.value.trim() === '') {
         return props.options;
     }
-    const needle = term.value.trim().toLowerCase();
-    return props.options.filter((o) => matches(o, needle));
+    return props.options.filter((o) => matchesOption(o, term.value));
 });
 
 /**
@@ -214,24 +211,15 @@ interface Section {
 }
 
 /** The drawn rows cut into their groups, for the template; each row keeps its drawn index. */
-const sections = computed(() => {
-    const out: Section[] = [];
+const sections = computed<Section[]>(() => {
+    let index = 0;
     let groups = 0;
-    drawn.value.forEach((option, index) => {
-        const heading = groupOf(option);
-        const last = out.at(-1);
-        if (last !== undefined && last.heading === heading) {
-            last.rows.push({ option, index });
-            return;
-        }
-        out.push({
-            key: heading === undefined ? `run-${index}` : `group-${heading}`,
-            heading,
-            headingId: heading === undefined ? '' : `${listId}-group-${groups++}`,
-            rows: [{ option, index }],
-        });
-    });
-    return out;
+    return optionSections(drawn.value).map((section) => ({
+        key: section.key,
+        heading: section.heading,
+        headingId: section.heading === undefined ? '' : `${listId}-group-${groups++}`,
+        rows: section.options.map((option) => ({ option, index: index++ })),
+    }));
 });
 
 /** A row with a second line or a hint draws its label in a block of its own. */
@@ -665,7 +653,7 @@ onClickOutside(root, () => closeMenu());
             ref="panelEl"
             data-testid="search-select-panel"
             :style="panelStyle"
-            class="fixed z-50 overflow-hidden rounded-md border border-border bg-popover shadow-lg"
+            :class="OPTION_PANEL"
         >
             <div class="flex items-center gap-2 border-b border-border px-2.5 py-2">
                 <span class="shrink-0 text-muted-foreground">
@@ -691,14 +679,8 @@ onClickOutside(root, () => closeMenu());
             </div>
             <!-- The list never takes focus: mousedown is held so a click cannot move it, and
                  tabindex -1 keeps a scrolling list from being a tab stop in Chrome. -->
-            <ul
-                :id="listId"
-                role="listbox"
-                tabindex="-1"
-                class="max-h-56 overflow-auto p-1"
-                @mousedown.prevent
-            >
-                <li v-if="props.loading" class="px-2 py-1.5 text-xs text-muted-foreground">
+            <ul :id="listId" role="listbox" tabindex="-1" :class="OPTION_LIST" @mousedown.prevent>
+                <li v-if="props.loading" :class="OPTION_LOADING">
                     {{ labels.loadingResults }}
                 </li>
                 <template v-else>
@@ -717,23 +699,19 @@ onClickOutside(root, () => closeMenu());
                             :style="indentStyle(option)"
                             :class="
                                 cn(
-                                    'cursor-pointer rounded px-2 py-1.5 text-sm hover:bg-muted',
-                                    hasParts(option) && 'group/option',
-                                    option.hint && 'flex items-start justify-between gap-4',
-                                    option.value === props.modelValue && 'bg-muted font-semibold',
-                                    option.disabled && 'cursor-not-allowed opacity-50',
-                                    // The wash alone is 1.1-1.3:1 against the list, too faint to be the
-                                    // only sign of where the keyboard is, so the highlighted entry also
-                                    // takes the focus colour.
-                                    index === activeIndex &&
-                                        'bg-accent text-accent-foreground ring-2 ring-ring ring-inset',
+                                    OPTION_ROW,
+                                    hasParts(option) && OPTION_ROW_PARTS,
+                                    option.hint && OPTION_ROW_HINTED,
+                                    option.value === props.modelValue && OPTION_ROW_CHOSEN,
+                                    option.disabled && OPTION_ROW_DISABLED,
+                                    index === activeIndex && OPTION_ROW_ACTIVE,
                                 )
                             "
                             @click="pick(option)"
                             @mousemove="!option.disabled && (activeIndex = index)"
                         >
                             <template v-if="hasParts(option)">
-                                <span class="min-w-0 flex-1">
+                                <span :class="OPTION_LABEL">
                                     {{ rowText(option) }}
                                     <!-- Muted on the resting row (`--muted-foreground` on `--popover`, a gated
                                          pair). A chosen row, and a hovered row that is not the active one, is
@@ -748,7 +726,7 @@ onClickOutside(root, () => closeMenu());
                                         v-if="option.description"
                                         :id="`${rowId(index)}-description`"
                                         data-slot="search-select-description"
-                                        class="block truncate text-xs text-muted-foreground group-hover/option:text-foreground group-aria-selected/option:text-foreground group-data-active/option:text-accent-foreground"
+                                        :class="OPTION_DESCRIPTION"
                                     >
                                         {{ option.description }}
                                     </span>
@@ -757,7 +735,7 @@ onClickOutside(root, () => closeMenu());
                                     v-if="option.hint"
                                     :id="`${rowId(index)}-hint`"
                                     data-slot="search-select-hint"
-                                    class="shrink-0 text-[11px] text-muted-foreground group-hover/option:text-foreground group-aria-selected/option:text-foreground group-data-active/option:text-accent-foreground"
+                                    :class="OPTION_HINT"
                                 >
                                     {{ option.hint }}
                                 </span>
@@ -775,7 +753,7 @@ onClickOutside(root, () => closeMenu());
                             <div
                                 :id="section.headingId"
                                 data-slot="search-select-group-heading"
-                                class="px-2 pt-2 pb-1 text-xs font-semibold text-muted-foreground"
+                                :class="OPTION_GROUP"
                             >
                                 {{ section.heading }}
                             </div>
@@ -797,10 +775,7 @@ onClickOutside(root, () => closeMenu());
                             />
                         </template>
                     </template>
-                    <li
-                        v-if="filtered.length === 0 && !showCreate"
-                        class="px-2 py-1.5 text-xs text-muted-foreground"
-                    >
+                    <li v-if="filtered.length === 0 && !showCreate" :class="OPTION_EMPTY">
                         {{ emptyMessage }}
                     </li>
                     <li
@@ -812,26 +787,9 @@ onClickOutside(root, () => closeMenu());
                         aria-selected="false"
                         :class="
                             cn(
-                                // `--primary-on-wash` is the role that means ink on a wash,
-                                // which is what this row draws: measured over a 5% wash of
-                                // `--primary` on `--popover` it is 5.40-10.94 in the six
-                                // theme/mode pairs, and 5.03-9.80 on the 10% wash the
-                                // highlight uses. The panel's own instrument cannot see this
-                                // row — it is `v-if`-gated, so it is outside the walk — which
-                                // is why the figures are here.
-                                //
-                                // `border-primary/35` is a **deviation from the control-state
-                                // recipe**'s no-halved-edges rule, named as one in CLAUDE.md's
-                                // recipe section, and it stays: measured against the row's own
-                                // wash it is 1.69-2.53:1 (1.65-1.99 on the 10% highlight wash,
-                                // 1.81-2.80 against the popover beyond the row), under the 3:1
-                                // an edge needs. It is decoration on a row whose *text* carries
-                                // the state at 5.40-10.94:1, and it is dashed, which is the
-                                // shape cue. Nothing here depends on it being seen; an edge
-                                // that did would be at full strength.
-                                'm-1 flex cursor-pointer items-center gap-2 rounded border border-dashed border-primary/35 bg-primary/5 px-2.5 py-2 text-sm font-medium text-primary-on-wash',
-                                createIndex === activeIndex &&
-                                    'bg-primary/10 ring-2 ring-ring ring-inset',
+                                // The figures and the recipe deviation are in `optionRowClasses.ts`.
+                                OPTION_CREATE,
+                                createIndex === activeIndex && OPTION_CREATE_ACTIVE,
                             )
                         "
                         @click="create"

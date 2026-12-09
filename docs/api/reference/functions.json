@@ -1980,6 +1980,29 @@
         "types": ["LogLine", "LogPiece", "LogTime", "LogTone"]
       },
       {
+        "id": "option-list",
+        "title": "Option list",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "matchesOption",
+            "kind": "function",
+            "signature": "(option: OptionLike, term: string) => boolean",
+            "value": null,
+            "description": "Whether the option matches a typed term: its label, description, hint or path holds the term, in any case. The term is trimmed, and a blank term matches every option."
+          },
+          {
+            "name": "optionSections",
+            "kind": "function",
+            "signature": "<T extends OptionLike>(options: readonly T[]) => OptionSection<T>[]",
+            "value": null,
+            "description": "The options cut into the sections they are drawn in: one per group, in the order of the group's first option, and the options without a group (or with an empty one) as one unheaded run at the place of the first of them. Within a section the options keep their order."
+          }
+        ],
+        "types": ["OptionLike", "OptionSection"]
+      },
+      {
         "id": "page-size",
         "title": "Page size",
         "family": null,

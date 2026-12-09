@@ -29,6 +29,12 @@ describe('package exports', () => {
         expect(typeof barrel.movePanelFocus).toBe('function');
     });
 
+    it('offers the option list helpers from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.matchesOption).toBe('function');
+        expect(typeof barrel.optionSections).toBe('function');
+    });
+
     it('offers the data table helpers from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.defaultVisibleKeys).toBe('function');
