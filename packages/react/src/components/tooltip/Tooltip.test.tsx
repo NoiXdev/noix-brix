@@ -1,4 +1,4 @@
-import { createRef, StrictMode, useState } from 'react';
+import { createRef, StrictMode, useState, useSyncExternalStore } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -831,11 +831,17 @@ describe('Tooltip, onlyWhenTruncated', () => {
     });
 
     /** A trigger whose text a component inside it owns, so the shell is not rendered again. */
-    let setInner: (text: string) => void = () => {};
+    const inner = { text: 'Bell', listeners: new Set<() => void>() };
+    const setInner = (text: string) => {
+        inner.text = text;
+        inner.listeners.forEach((listener) => listener());
+    };
+    const subscribe = (listener: () => void) => {
+        inner.listeners.add(listener);
+        return () => void inner.listeners.delete(listener);
+    };
     function Inner() {
-        const [text, setText] = useState('Bell');
-        setInner = setText;
-        return <>{text}</>;
+        return <>{useSyncExternalStore(subscribe, () => inner.text)}</>;
     }
     function InnerTip({ tag = 'span' }: { tag?: 'span' | 'button' }) {
         const Tag = tag;
@@ -853,6 +859,7 @@ describe('Tooltip, onlyWhenTruncated', () => {
     }
 
     it('measures again when the pointer enters, for a text changed inside the trigger', async () => {
+        inner.text = 'Bell';
         render(<InnerTip />);
         await settle();
         expect(trigger().hasAttribute('tabindex')).toBe(false);
@@ -868,6 +875,7 @@ describe('Tooltip, onlyWhenTruncated', () => {
     });
 
     it('measures again when focus arrives, for a text changed inside the trigger', async () => {
+        inner.text = 'Bell';
         render(<InnerTip tag="button" />);
         await settle();
         size.scroll = 240;
