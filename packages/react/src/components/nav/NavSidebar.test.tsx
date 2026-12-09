@@ -657,6 +657,43 @@ describe('NavSidebar', () => {
             expect(footer).not.toBeNull();
             expect(get(footer, '[data-testid="sign-out"]')).not.toBeNull();
         });
+
+        // Fails if: a drawer's column with a footer keeps an auto height, so it grows with its rows
+        // inside the dialog's scrolling body and the footer scrolls away with them. Classes only:
+        // jsdom lays nothing out, so the pinning itself is read in a browser.
+        it('bounds the drawer column’s height when there is a footer, and only then', () => {
+            render(<NavSidebar drawer open items={MENU} aria-label="Main" footer={<b />} />);
+            expect(get(document, COLUMN).classList.contains('h-full')).toBe(true);
+            cleanup();
+
+            render(<NavSidebar drawer open items={MENU} aria-label="Main" />);
+            const column = get(document, COLUMN);
+            expect(column.classList.contains('h-full')).toBe(false);
+            expect(column.classList.contains('min-h-full')).toBe(true);
+            cleanup();
+
+            render(<NavSidebar items={MENU} footer={<b />} />);
+            expect(get(document, COLUMN).classList.contains('h-full')).toBe(false);
+        });
+
+        // Fails if: the scroller starts at the column's top padding, so an outset focus ring on a
+        // control in `top` (2px and its 2px gap) is clipped by the scroller on its top side.
+        it('gives a control in the top slot the room its focus ring needs', () => {
+            for (const collapsed of [false, true]) {
+                render(
+                    <NavSidebar
+                        items={MENU}
+                        collapsed={collapsed}
+                        top={() => <i />}
+                        footer={<b />}
+                    />,
+                );
+                const rows = get(document, '[data-slot="nav-sidebar-rows"]');
+                expect(rows.classList.contains('-mt-2')).toBe(true);
+                expect(rows.classList.contains('pt-2')).toBe(true);
+                cleanup();
+            }
+        });
     });
 
     describe('closing the drawer', () => {

@@ -1013,9 +1013,11 @@ because a programmatic `.focus()` leaves it false, which was confirmed again her
 ground and spacing wait for the drawer-chrome mockup. What it does draw: the scroller reaches back
 over the column's gutter (`-mx-2 px-2`, the rail's `-mx-1.5 px-1.5`) so the current row's bar,
 which hangs into that gutter, stays inside the scroller's clip; the rail's `items-center` and
-first-band rule are restated on the scroller. None of it has been looked at in a browser: the bar's
-clearance, the scrollbar's place and whether the footer stays pinned in a drawer (where the column
-is `min-h-full` rather than a fixed height) are unread.
+first-band rule are restated on the scroller, and it takes the column's top padding back
+(`-mt-2 pt-2`) so a control in `top` keeps its focus ring's 4px. In a drawer with a footer the
+column is `h-full` of the dialog's bounded body row, so the footer stays pinned there too (derived
+from the grid, not seen). None of it has been looked at in a browser: the bar's clearance, the
+scrollbar's place, the top ring's room and the drawer's pinning with thirty rows are unread.
 
 ## `wave-3-addendum.html` — the shell parts' mockup, filed without an approval
 

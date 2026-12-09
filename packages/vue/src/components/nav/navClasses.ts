@@ -192,7 +192,8 @@ export const navSidebarDrawerClass = 'min-h-full max-w-full';
  * bar hangs 8px outside the row's start edge (6px in the rail), into the column's padding. So the
  * scroller reaches back over that padding with a negative margin and restores it as its own
  * padding (`-mx-2 px-2`, the rail's `-mx-1.5 px-1.5`), the pattern `Tabs` uses for its focus ring:
- * the bar stays inside the clip and nothing moves.
+ * the bar stays inside the clip and nothing moves. It takes the column's top padding back the same
+ * way (`-mt-2 pt-2`), so a control in `top` keeps the 4px its outset focus ring and gap need.
  *
  * The rail's first-band rule addresses the sections as children of whatever holds them, so it is
  * restated for the scroller, which holds them here; the rail's `items-center` is restated too,
@@ -200,7 +201,15 @@ export const navSidebarDrawerClass = 'min-h-full max-w-full';
  * draws no edge or ground of its own.
  */
 export const navSidebarFooteredClass = 'overflow-hidden';
-export const navSidebarRowsClass = 'flex min-h-0 flex-1 flex-col gap-px overflow-y-auto -mx-2 px-2';
+/**
+ * A drawer's column with a footer takes the dialog body's height rather than growing past it.
+ * The body is the dialog grid's `minmax(0,1fr)` row, a bounded height, so `h-full` resolves there;
+ * without it the column grows with its rows, the body scrolls the whole column and the footer
+ * scrolls away with it. A drawer without a footer keeps `min-h-full` alone, as it always had.
+ */
+export const navSidebarDrawerFooteredClass = 'h-full';
+export const navSidebarRowsClass =
+    'flex min-h-0 flex-1 flex-col gap-px overflow-y-auto -mx-2 px-2 -mt-2 pt-2';
 export const navSidebarRailRowsClass =
     '-mx-1.5 px-1.5 items-center self-stretch [&>[data-slot=nav-section]:not([data-slot=nav-section]~[data-slot=nav-section])>[data-slot=nav-section-rail-sep]]:hidden';
 export const navSidebarFooterClass = 'shrink-0';

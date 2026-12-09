@@ -7,6 +7,7 @@ import { Dialog } from '../dialog';
 import {
     navSidebarClass,
     navSidebarDrawerClass,
+    navSidebarDrawerFooteredClass,
     navSidebarFooterClass,
     navSidebarFooteredClass,
     navSidebarRailClass,
@@ -70,12 +71,17 @@ import { NAV_COLLAPSED, NAV_FOLLOWED } from './navRegistry';
  * It is handed `{ collapsed }`, like the default slot, so it can shrink with the rail, and it is
  * drawn in a drawer as well, below the rows. It draws no edge or ground of its own. Without it the
  * column is drawn as it always was, the `<nav>` its own scroller (see `navSidebarFooteredClass`).
+ * Pinning needs a bounded height: in the page the column is as tall as the box the consumer puts
+ * it in (a column in an unbounded box grows and nothing scrolls), and in a drawer it takes the
+ * dialog body's height (`navSidebarDrawerFooteredClass`).
  *
  * CLOSING THE DRAWER ON NAVIGATION. With `closeOnNavigate`, a drawer asks for `update:open(false)`
  * when one of its rows is followed in place: the primary button, no modifier, no `target` other
  * than `_self`, and, for a plain anchor, not prevented by the consumer's own click handler. It is
  * asked for after the row's own handlers. A router link is followed before any consumer handler
- * runs (`handlerOrder.test.ts`), so a press on one always closes the drawer it is in.
+ * runs (`handlerOrder.test.ts`), so a press on one always closes the drawer it is in. A consumer
+ * who routes a plain anchor by hand (`@click.prevent`, then its own navigation) has prevented the
+ * press, so the drawer stays open: that consumer closes it too, by setting `open` to false.
  *
  * `v-bind="$attrs"` comes before `data-slot` so a consumer attribute cannot overwrite the
  * selector anchor.
@@ -173,6 +179,7 @@ const [DefineRows, ReuseRows] = createReusableTemplate();
                     slots.footer && navSidebarFooteredClass,
                     rail && navSidebarRailClass,
                     drawer && navSidebarDrawerClass,
+                    drawer && slots.footer && navSidebarDrawerFooteredClass,
                     props.class,
                 )
             "

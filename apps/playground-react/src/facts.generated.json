@@ -472,7 +472,7 @@
     "deps": ["radix-ui"],
     "files": 17,
     "fixed": 0,
-    "lines": 5105,
+    "lines": 5156,
     "roles": 17,
     "source": "brix",
     "tests": 6

@@ -5,6 +5,7 @@ import { Dialog } from '../dialog';
 import {
     navSidebarClass,
     navSidebarDrawerClass,
+    navSidebarDrawerFooteredClass,
     navSidebarFooterClass,
     navSidebarFooteredClass,
     navSidebarRailClass,
@@ -114,7 +115,10 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
  * sits below it in `data-slot="nav-sidebar-footer"`. Given as a function it is handed
  * `{ collapsed }`, like the children, so it can shrink with the rail, and it is drawn in a drawer
  * as well, below the rows. It draws no edge or ground of its own. Without it the column is drawn
- * as it always was, the `<nav>` its own scroller (see `navSidebarFooteredClass`).
+ * as it always was, the `<nav>` its own scroller (see `navSidebarFooteredClass`). Pinning needs a
+ * bounded height: in the page the column is as tall as the box the consumer puts it in (a column in
+ * an unbounded box grows and nothing scrolls), and in a drawer it takes the dialog body's height
+ * (`navSidebarDrawerFooteredClass`).
  *
  * CLOSING THE DRAWER ON NAVIGATION. With `closeOnNavigate`, a drawer asks for
  * `onOpenChange(false)` when one of its rows is followed in place: a primary press without
@@ -195,6 +199,7 @@ export function NavSidebar({
                             footed && navSidebarFooteredClass,
                             rail && navSidebarRailClass,
                             drawer && navSidebarDrawerClass,
+                            drawer && footed && navSidebarDrawerFooteredClass,
                             className,
                         )}
                     >

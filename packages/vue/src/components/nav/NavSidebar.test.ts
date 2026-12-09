@@ -553,6 +553,49 @@ describe('NavSidebar', () => {
             expect(footer!.querySelector('[data-testid="sign-out"]')).not.toBeNull();
             wrapper.unmount();
         });
+
+        // Fails if: a drawer's column with a footer keeps an auto height, so it grows with its rows
+        // inside the dialog's scrolling body and the footer scrolls away with them. Classes only:
+        // jsdom lays nothing out, so the pinning itself is read in a browser.
+        it('bounds the drawer column’s height when there is a footer, and only then', async () => {
+            const footered = mount(NavSidebar, {
+                props: { drawer: true, open: true, items: MENU },
+                attrs: { 'aria-label': 'Main' },
+                slots: { footer: () => h('b') },
+                attachTo: document.body,
+            });
+            await flushPromises();
+            expect(document.querySelector(COLUMN)!.classList.contains('h-full')).toBe(true);
+            footered.unmount();
+
+            const plain = mount(NavSidebar, {
+                props: { drawer: true, open: true, items: MENU },
+                attrs: { 'aria-label': 'Main' },
+                attachTo: document.body,
+            });
+            await flushPromises();
+            const column = document.querySelector(COLUMN)!;
+            expect(column.classList.contains('h-full')).toBe(false);
+            expect(column.classList.contains('min-h-full')).toBe(true);
+            plain.unmount();
+            const inPage = mount(NavSidebar, {
+                props: { items: MENU },
+                slots: { footer: () => h('b') },
+            }).get(COLUMN);
+            expect(inPage.classes()).not.toContain('h-full');
+        });
+
+        // Fails if: the scroller starts at the column's top padding, so an outset focus ring on a
+        // control in `#top` (2px and its 2px gap) is clipped by the scroller on its top side.
+        it('gives a control in the top slot the room its focus ring needs', () => {
+            for (const collapsed of [false, true]) {
+                const rows = mount(NavSidebar, {
+                    props: { items: MENU, collapsed },
+                    slots: { top: () => h('i'), footer: () => h('b') },
+                }).get('[data-slot="nav-sidebar-rows"]');
+                expect(rows.classes()).toEqual(expect.arrayContaining(['-mt-2', 'pt-2']));
+            }
+        });
     });
 
     describe('closing the drawer', () => {

@@ -173,6 +173,9 @@ describe('the navigation page', () => {
         const footer = column.get('[data-slot="nav-sidebar-footer"]');
         expect(footer.find('[data-slot="idle-timer"]').exists()).toBe(true);
         expect(footer.text()).toContain('Sign out');
+        // Reddened by: a row or the footer row without an icon, which the rail draws empty.
+        expect(rows.findAll('[data-slot="nav-item"] svg')).toHaveLength(30);
+        expect(footer.find('[data-slot="nav-item"] svg').exists()).toBe(true);
 
         const states = await declared();
         await states[1]!.open();

@@ -65,6 +65,9 @@ const OverviewIcon = glyph('M4 13h6V4H4v9Zm10 7h6V9h-6v11ZM4 20h6v-4H4v4Zm10-13h
 const CatalogIcon = glyph('M4 6h16M4 12h16M4 18h10');
 const UsersIcon = glyph('M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M5 20c0-4 3-6 7-6s7 2 7 6');
 const SettingsIcon = glyph('M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8');
+/** The footer column's glyphs: a rail prints no labels, so its rows and its footer row need one. */
+const JobIcon = glyph('M14 6l4 4-8 8H6v-4l8-8Z');
+const SignOutIcon = glyph('M10 4H5v16h5M14 8l4 4-4 4M18 12H9');
 
 /**
  * The menu the page draws, FOUR levels deep: a band, rows, a group, a group inside it, and one
@@ -206,6 +209,7 @@ const jobRows: NavNode[] = basedNodes([
         children: Array.from({ length: 30 }, (_, index) => ({
             label: `Job #${1042 + index}`,
             to: `/jobs/${1042 + index}`,
+            icon: <JobIcon />,
         })),
     },
 ]);
@@ -364,7 +368,11 @@ export function NavView() {
                                                 remainingMs={25 * 60_000}
                                                 collapsed={collapsed}
                                             />
-                                            <NavItem to={hrefFor('/sign-out')} label="Sign out">
+                                            <NavItem
+                                                to={hrefFor('/sign-out')}
+                                                label="Sign out"
+                                                icon={<SignOutIcon />}
+                                            >
                                                 Sign out
                                             </NavItem>
                                         </>
