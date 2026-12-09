@@ -102,13 +102,22 @@ function measure(): void {
     }
 }
 
-onMounted(() => {
-    if (typeof ResizeObserver !== 'undefined' && nav.value) {
-        observer = new ResizeObserver(measure);
-        observer.observe(nav.value);
-    }
-    measure();
-});
+// The observer follows the `nav` element: it is drawn only while there are items, so it may appear
+// after the mount and be replaced by a new one after the list went empty.
+watch(
+    nav,
+    (el) => {
+        observer?.disconnect();
+        observer = undefined;
+        if (typeof ResizeObserver !== 'undefined' && el) {
+            observer = new ResizeObserver(measure);
+            observer.observe(el);
+        }
+        measure();
+    },
+    { flush: 'post' },
+);
+onMounted(measure);
 onUpdated(measure);
 onBeforeUnmount(() => observer?.disconnect());
 

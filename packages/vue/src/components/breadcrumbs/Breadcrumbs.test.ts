@@ -18,13 +18,21 @@ const mounted: VueWrapper[] = [];
 
 /** A `ResizeObserver` whose callbacks the suite fires itself. */
 const observers: Array<() => void> = [];
+const live: Observer[] = [];
 class Observer {
-    constructor(callback: () => void) {
+    target: Element | undefined;
+    disconnected = false;
+    constructor(public callback: () => void) {
         observers.push(callback);
+        live.push(this);
     }
-    observe(): void {}
+    observe(el: Element): void {
+        this.target = el;
+    }
     unobserve(): void {}
-    disconnect(): void {}
+    disconnect(): void {
+        this.disconnected = true;
+    }
 }
 
 beforeEach(() => {
@@ -35,6 +43,7 @@ afterEach(() => {
     mounted.splice(0).forEach((wrapper) => wrapper.unmount());
     document.body.innerHTML = '';
     observers.length = 0;
+    live.length = 0;
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
 });
@@ -111,7 +120,7 @@ afterEach(() => {
 
 async function resize(available: number): Promise<void> {
     width.available = available;
-    observers.forEach((callback) => callback());
+    live.filter((o) => !o.disconnected).forEach((o) => o.callback());
     await flushPromises();
     await nextTick();
     await flushPromises();
@@ -387,6 +396,60 @@ describe('Breadcrumbs', () => {
             await flushPromises();
             expect(trail()).toEqual(['Workshop', '…', 'Mara Linden', 'Jobs', 'Job #1042']);
             await resize(400);
+            expect(trail()).toEqual(['Workshop', '…', 'Job #1042']);
+        });
+        // Fails if: a trail that mounts empty never gets an observer, so it never folds by width.
+        it('folds by width when it mounts empty and is filled later', async () => {
+            Object.assign(width, { available: 300, level: 100, more: 30 });
+            mockLayout();
+            const wrapper = mountTrail({ items: [] });
+            await flushPromises();
+            expect(live).toHaveLength(0);
+            await wrapper.setProps({ items: TRAIL });
+            await flushPromises();
+            expect(live).toHaveLength(1);
+            expect(live[0]!.target).toBe(nav());
+            expect(trail()).toEqual(['Workshop', '…', 'Job #1042']);
+        });
+
+        // Fails if: an observer is left on a nav that is gone, or the new nav is not observed.
+        it('moves the observer to the new nav when the list goes empty and is filled again', async () => {
+            Object.assign(width, { available: 1000, level: 100, more: 30 });
+            mockLayout();
+            const wrapper = mountTrail();
+            await flushPromises();
+            const first = live[0]!;
+            await wrapper.setProps({ items: [] });
+            await flushPromises();
+            expect(first.disconnected).toBe(true);
+            await wrapper.setProps({ items: TRAIL });
+            await flushPromises();
+            const second = live.at(-1)!;
+            expect(second).not.toBe(first);
+            expect(second.disconnected).toBe(false);
+            expect(second.target).toBe(nav());
+            await resize(300);
+            expect(trail()).toEqual(['Workshop', '…', 'Job #1042']);
+        });
+
+        // Fails if: the observer outlives the trail.
+        it('disconnects the observer on unmount', async () => {
+            const wrapper = mountTrail();
+            await flushPromises();
+            expect(live[0]!.disconnected).toBe(false);
+            wrapper.unmount();
+            expect(live.every((o) => o.disconnected)).toBe(true);
+        });
+
+        // Fails if: a parent that passes a new array of the same trail on each render refolds it.
+        it('keeps a fold when the same trail arrives in a new array', async () => {
+            Object.assign(width, { available: 300, level: 100, more: 30 });
+            mockLayout();
+            const wrapper = mountTrail();
+            await flushPromises();
+            expect(trail()).toEqual(['Workshop', '…', 'Job #1042']);
+            await wrapper.setProps({ items: TRAIL.map((item) => ({ ...item })) });
+            await flushPromises();
             expect(trail()).toEqual(['Workshop', '…', 'Job #1042']);
         });
     });

@@ -89,24 +89,31 @@ export function nextFold(state: {
  * and the list's own scroll width then never exceeds the `nav`.
  */
 export function trailWidth(list: HTMLElement): number {
-    const gap = (el: Element) => Number.parseFloat(getComputedStyle(el).columnGap) || 0;
-    const levels = [...list.children].map((li) => {
-        const kids = [...li.children].filter((kid) => getComputedStyle(kid).display !== 'none');
-        const widths = kids.map((kid) => {
+    // The computed style of each element is read once per measure.
+    const gap = (style: CSSStyleDeclaration) => Number.parseFloat(style.columnGap) || 0;
+    let sum = 0;
+    const levels = [...list.children];
+    for (const li of levels) {
+        const liStyle = getComputedStyle(li);
+        let width = 0;
+        let count = 0;
+        for (const kid of li.children) {
+            const style = getComputedStyle(kid);
+            if (style.display === 'none') continue;
             const slot = kid.getAttribute('data-slot');
+            const el = kid as HTMLElement;
             if (slot === 'breadcrumbs-link') {
-                const cap = Number.parseFloat(getComputedStyle(kid).maxWidth);
-                return Math.min(
-                    (kid as HTMLElement).scrollWidth,
-                    Number.isFinite(cap) ? cap : Infinity,
-                );
+                const cap = Number.parseFloat(style.maxWidth);
+                width += Math.min(el.scrollWidth, Number.isFinite(cap) ? cap : Infinity);
+            } else if (slot === 'breadcrumbs-current') {
+                width += el.scrollWidth;
+            } else {
+                width += el.offsetWidth;
             }
-            if (slot === 'breadcrumbs-current') return (kid as HTMLElement).scrollWidth;
-            return (kid as HTMLElement).offsetWidth;
-        });
-        return widths.reduce((sum, w) => sum + w, 0) + gap(li) * Math.max(0, widths.length - 1);
-    });
-    const sum =
-        levels.reduce((total, w) => total + w, 0) + gap(list) * Math.max(0, levels.length - 1);
+            count += 1;
+        }
+        sum += width + gap(liStyle) * Math.max(0, count - 1);
+    }
+    sum += gap(getComputedStyle(list)) * Math.max(0, levels.length - 1);
     return Math.max(list.scrollWidth, sum);
 }

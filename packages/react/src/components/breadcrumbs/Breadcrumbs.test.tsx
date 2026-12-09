@@ -19,13 +19,21 @@ const TRAIL: BreadcrumbItem[] = [
 
 /** A `ResizeObserver` whose callbacks the suite fires itself. */
 const observers: Array<() => void> = [];
+const live: Observer[] = [];
 class Observer {
-    constructor(callback: () => void) {
+    target: Element | undefined;
+    disconnected = false;
+    constructor(public callback: () => void) {
         observers.push(callback);
+        live.push(this);
     }
-    observe(): void {}
+    observe(el: Element): void {
+        this.target = el;
+    }
     unobserve(): void {}
-    disconnect(): void {}
+    disconnect(): void {
+        this.disconnected = true;
+    }
 }
 
 beforeEach(() => {
@@ -36,6 +44,7 @@ afterEach(() => {
     cleanup();
     document.body.innerHTML = '';
     observers.length = 0;
+    live.length = 0;
     vi.unstubAllGlobals();
     delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
     delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollWidth;
@@ -110,7 +119,7 @@ function mockLayout(cut: (el: HTMLElement) => boolean = () => false): void {
 
 async function resize(available: number): Promise<void> {
     width.available = available;
-    await act(async () => observers.forEach((callback) => callback()));
+    await act(async () => live.filter((o) => !o.disconnected).forEach((o) => o.callback()));
     await settle();
 }
 
@@ -424,6 +433,42 @@ describe('Breadcrumbs', () => {
             expect(trail()).toEqual(['Workshop', '…', 'Mara Linden', 'Jobs', 'Job #1042']);
             await resize(400);
             expect(trail()).toEqual(['Workshop', '…', 'Job #1042']);
+        });
+        // Fails if: a trail that mounts empty never gets an observer, so it never folds by width.
+        it('folds by width when it mounts empty and is filled later', async () => {
+            Object.assign(width, { available: 300, level: 100, more: 30 });
+            mockLayout();
+            const view = await mountTrail({ items: [] });
+            expect(live).toHaveLength(0);
+            await view.setProps({ items: TRAIL });
+            expect(live).toHaveLength(1);
+            expect(live[0]!.target).toBe(nav());
+            expect(trail()).toEqual(['Workshop', '…', 'Job #1042']);
+        });
+
+        // Fails if: an observer is left on a nav that is gone, or the new nav is not observed.
+        it('moves the observer to the new nav when the list goes empty and is filled again', async () => {
+            Object.assign(width, { available: 1000, level: 100, more: 30 });
+            mockLayout();
+            const view = await mountTrail();
+            const first = live[0]!;
+            await view.setProps({ items: [] });
+            expect(first.disconnected).toBe(true);
+            await view.setProps({ items: TRAIL });
+            const second = live.at(-1)!;
+            expect(second).not.toBe(first);
+            expect(second.disconnected).toBe(false);
+            expect(second.target).toBe(nav());
+            await resize(300);
+            expect(trail()).toEqual(['Workshop', '…', 'Job #1042']);
+        });
+
+        // Fails if: the observer outlives the trail.
+        it('disconnects the observer on unmount', async () => {
+            const view = await mountTrail();
+            expect(live[0]!.disconnected).toBe(false);
+            view.unmount();
+            expect(live.every((o) => o.disconnected)).toBe(true);
         });
     });
 
