@@ -208,6 +208,11 @@ describe('RichEditorLinkDialog', () => {
         async function refuse() {
             const dialog = mountDialog(false);
             typeInto('javascript:alert(1)');
+            // A real press moves the focus to the button before the click lands; jsdom's click
+            // does not, so the case does it, or "the focus is back in the field" proves nothing.
+            const confirm = buttonNamed(DEFAULT_UI_LABELS.editorLinkConfirm);
+            act(() => confirm?.focus());
+            expect(document.activeElement).toBe(confirm);
             await press(DEFAULT_UI_LABELS.editorLinkConfirm);
             return dialog;
         }

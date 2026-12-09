@@ -183,6 +183,10 @@ describe('RichEditorLinkDialog', () => {
             const accept = vi.fn(() => false);
             const wrapper = await mountDialog(accept);
             await typeInto('javascript:alert(1)');
+            // A real press moves the focus to the button before the click lands; jsdom's click
+            // does not, so the case does it, or "the focus is back in the field" proves nothing.
+            buttonNamed(DEFAULT_UI_LABELS.editorLinkConfirm)?.focus();
+            expect(document.activeElement).toBe(buttonNamed(DEFAULT_UI_LABELS.editorLinkConfirm));
             await press(DEFAULT_UI_LABELS.editorLinkConfirm);
             return { wrapper, accept };
         }
@@ -233,6 +237,21 @@ describe('RichEditorLinkDialog', () => {
 
             expect(alertText()).toBeUndefined();
             expect(field()?.getAttribute('aria-invalid')).not.toBe('true');
+        });
+
+        it('shows no message on reopening when the field was left at the scheme', async () => {
+            // The field never changes here, so the `url` watch cannot clear the message: only
+            // the reset on opening does.
+            const wrapper = await mountDialog(() => false);
+            await press(DEFAULT_UI_LABELS.editorLinkConfirm);
+            expect(alertText()).toBe(DEFAULT_UI_LABELS.editorLinkInvalid);
+
+            await wrapper.setProps({ open: false });
+            await settle();
+            await wrapper.setProps({ open: true });
+            await settle();
+
+            expect(alertText()).toBeUndefined();
         });
     });
 });

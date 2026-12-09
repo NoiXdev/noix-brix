@@ -50,6 +50,13 @@ afterEach(() => {
 /** A hand-dispatched event in the render's own tick is dropped by Vue; everything waits a tick. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
 
+/**
+ * One animation frame, then a timer. The library's `focus` command moves the focus inside a frame,
+ * which jsdom fires on a ~16 ms grid, so a fixed 15 ms wait is sometimes a frame too short. A
+ * "focus is still where it was" assertion lets this pass first, so a late focus would be seen.
+ */
+const aFrame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+
 /** The editor is built in `onMounted` and its content element is moved in on the next tick. */
 async function mountEditor(
     props: InstanceType<typeof RichEditor>['$props'] = { modelValue: '<p>Rear wheel truing</p>' },
@@ -466,8 +473,13 @@ describe('RichEditor', () => {
 
                 await askForLink(wrapper, { url: 'https://example.com/rim-tape', press });
 
-                expect(document.activeElement).toBe(
-                    wrapper.get('[contenteditable="true"]').element,
+                // A condition to wait for, not a time: the focus arrives in an animation frame.
+                await vi.waitFor(
+                    () =>
+                        expect(document.activeElement).toBe(
+                            wrapper.get('[contenteditable="true"]').element,
+                        ),
+                    { timeout: 2000 },
                 );
             },
         );
@@ -485,6 +497,8 @@ describe('RichEditor', () => {
             expect(editor.state.selection.toJSON()).toEqual(before);
             expect(linkField()).not.toBeNull();
             expect(linkField()?.getAttribute('aria-invalid')).toBe('true');
+            // Let a frame pass first: a focus the refused chain wrongly asked for would land in it.
+            await aFrame();
             expect(document.activeElement).toBe(linkField());
 
             const field = linkField();
@@ -498,7 +512,13 @@ describe('RichEditor', () => {
 
             expect(editor.getHTML()).toContain('href="https://example.test"');
             expect(linkField()).toBeNull();
-            expect(document.activeElement).toBe(wrapper.get('[contenteditable="true"]').element);
+            await vi.waitFor(
+                () =>
+                    expect(document.activeElement).toBe(
+                        wrapper.get('[contenteditable="true"]').element,
+                    ),
+                { timeout: 2000 },
+            );
         });
 
         it('marks the link button active while the caret sits in a link', async () => {

@@ -574,6 +574,22 @@ describe('CodeEditor', () => {
             expect(log).not.toHaveBeenCalled();
             expect(unhandled).toEqual([]);
         });
+
+        // The case above is held by `emit` being a no-op on an unmounted instance, with or
+        // without the component's own guard. With no listener the branch is `console.error`,
+        // which nothing silences but that guard.
+        it('logs nothing either when no one listens and the component is gone', async () => {
+            failTheImport();
+            const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const wrapper = mountEditor({ modelValue: 'a' });
+
+            wrapper.unmount();
+            await settle();
+            await settle();
+
+            expect(log).not.toHaveBeenCalled();
+            expect(unhandled).toEqual([]);
+        });
     });
 
     /*
