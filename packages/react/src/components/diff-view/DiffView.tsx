@@ -1,0 +1,477 @@
+import {
+    diffHunks,
+    diffLines,
+    formatHunkHeader,
+    formatLabel,
+    parseUnifiedDiff,
+    splitDiffRows,
+    type DiffLine,
+    type DiffOp,
+    type DiffRow,
+} from '@noix-dev/brix-core';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { ComponentPropsWithRef } from 'react';
+import { useUiLabels } from '../../labels';
+import { CaretGlyph } from '../../lib/CaretGlyph';
+import { cn } from '../../lib/cn';
+import { useControllableState } from '../../lib/useControllableState';
+import { Button } from '../button';
+import { Callout } from '../callout';
+import { SegmentedChoice } from '../segmented-choice';
+import {
+    DIFF_ADDED,
+    DIFF_BODY,
+    DIFF_CALLOUT,
+    DIFF_COUNTS,
+    DIFF_EMPTY,
+    DIFF_FILLER,
+    DIFF_FOLD,
+    DIFF_FOLD_CARET,
+    DIFF_GUTTER,
+    DIFF_HUNK,
+    DIFF_LIMIT,
+    DIFF_LINE_SPLIT,
+    DIFF_LINE_SPLIT_BARE,
+    DIFF_LINE_UNIFIED,
+    DIFF_LINE_UNIFIED_BARE,
+    DIFF_MARKER,
+    DIFF_META,
+    DIFF_REGION,
+    DIFF_REMOVED,
+    DIFF_ROOT,
+    DIFF_SPLIT_EDGE,
+    DIFF_SPLIT_ROW,
+    DIFF_SR_ONLY,
+    DIFF_SURFACE,
+    DIFF_TOOLBAR,
+} from './diffClasses';
+import type { DiffLayout } from './diffLayout';
+
+export type DiffViewProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+    /** The old text; the family computes a line diff against `after`. */
+    before?: string;
+    /** The new text. */
+    after?: string;
+    /** A prepared unified diff; wins over `before` and `after`. */
+    diff?: string;
+    /** The region's name, such as "Changes to the service checklist". */
+    label: string;
+    /** The layout: `unified` or `split`. Give it and the caller owns it. */
+    layout?: DiffLayout;
+    /** The layout the diff starts on while it keeps its own. */
+    defaultLayout?: DiffLayout;
+    /** Called with the layout the reader chose. */
+    onLayoutChange?: (layout: DiffLayout) => void;
+    /** The layout switch and the counts above the surface. */
+    toolbar?: boolean;
+    /** The unchanged lines kept on either side of a change. */
+    context?: number;
+    /** The rows drawn before Show all. */
+    visibleLines?: number;
+    /** The hard cap: past this many changed lines nothing more is drawn. */
+    maxLines?: number;
+    /** The two gutters. */
+    lineNumbers?: boolean;
+};
+
+interface Source {
+    rows: DiffRow[];
+    removed: number;
+    added: number;
+}
+
+const count = (lines: DiffLine[]) => ({
+    removed: lines.filter((line) => line.kind === 'removed').length,
+    added: lines.filter((line) => line.kind === 'added').length,
+});
+
+const marker = (kind: DiffLine['kind']): string =>
+    kind === 'removed' ? '−' : kind === 'added' ? '+' : ' ';
+const number = (value: number | undefined): string => (value === undefined ? '' : String(value));
+const opOf = (line: DiffLine): DiffOp | null => (line.kind === 'meta' ? null : line);
+
+/**
+ * Two versions of a text, line by line, on the code surface: the old and the new line numbers, a
+ * marker that is part of the text, removed and added lines on a 10% wash of `--destructive` and
+ * `--success` under the code ink, hunk headers, and runs of unchanged lines folded to a row that
+ * opens them. The diff is computed in core (`diffLines`, a shortest edit script over lines, no
+ * library), or read from a prepared unified diff (`diff`), which wins over `before` and `after`
+ * (a development warning names the conflict). Neither, or two equal texts, draws "No changes".
+ *
+ * Nothing is told by colour alone: the marker (`−`, `+`, a space) is in the code ink and is
+ * followed by a hidden "removed" or "added", and the gutters are hidden from assistive technology.
+ * The surface is one scrolling `region` named by `label`, a tab stop with the recipe's ring on the
+ * page; inside it the only stops are the fold rows, whose ring is inset in the code ink. A press
+ * draws the run in its place, moves focus to the region (the button is gone) and says "14 lines
+ * shown" in a polite status line. A prepared diff has only what its hunks carry, so it has no folds.
+ *
+ * At most `visibleLines` rows (lines, headers and folds) are drawn, with "Showing N of M lines."
+ * and a Show all button below the surface. Past `maxLines` changed lines a warning above the
+ * surface says the diff is too large, the drawing is cut at `maxLines` and Show all is not offered;
+ * two texts are then not diffed in full (the search's budget is `maxLines`) and the region past the
+ * common start and end is one removal and one addition.
+ *
+ * `split` draws old on the left and new on the right, removals paired against additions, with an
+ * empty filler opposite an unmatched line. Below 40rem of the root's own width (measured with a
+ * `ResizeObserver` once mounted; none means wide) it draws unified, and the layout switch still
+ * shows the reader's choice. `className` and any other prop land on the root. The family listens
+ * for nothing on the root; its listeners are on the fold rows, the Show all button and the layout
+ * switch.
+ */
+export function DiffView({
+    before,
+    after,
+    diff,
+    label,
+    layout: layoutProp,
+    defaultLayout = 'unified',
+    onLayoutChange,
+    toolbar = true,
+    context = 3,
+    visibleLines = 400,
+    maxLines = 20000,
+    lineNumbers = true,
+    className,
+    ...rest
+}: DiffViewProps) {
+    const labels = useUiLabels();
+    const [layout, setLayout] = useControllableState<DiffLayout>({
+        value: layoutProp,
+        defaultValue: defaultLayout,
+        onChange: onLayoutChange,
+    });
+    const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+    const [expanded, setExpanded] = useState(false);
+    const [status, setStatus] = useState('');
+    const [wide, setWide] = useState(true);
+    // Set by a fold row's press; the region takes focus once the run is drawn and the row is gone.
+    const focusRegion = useRef(false);
+    const rootRef = useRef<HTMLDivElement | null>(null);
+    const regionRef = useRef<HTMLDivElement | null>(null);
+
+    // A new text starts closed again: folds and the lifted limit belong to the text they opened.
+    const [inputs, setInputs] = useState({ before, after, diff });
+    if (inputs.before !== before || inputs.after !== after || inputs.diff !== diff) {
+        setInputs({ before, after, diff });
+        setOpen(new Set());
+        setExpanded(false);
+    }
+
+    const both = diff !== undefined && (before !== undefined || after !== undefined);
+    useEffect(() => {
+        if (both && process.env.NODE_ENV !== 'production') {
+            console.warn(
+                'Warning: `DiffView` was given `diff` and `before`/`after`; it draws `diff`. ' +
+                    'Give one of the two.',
+            );
+        }
+    }, [both]);
+
+    const computedOps = useMemo(
+        () =>
+            diff === undefined && (before !== undefined || after !== undefined)
+                ? diffLines(before ?? '', after ?? '', { limit: maxLines }).ops
+                : null,
+        [before, after, diff, maxLines],
+    );
+    const source = useMemo<Source>(() => {
+        if (diff !== undefined) {
+            const { hunks } = parseUnifiedDiff(diff);
+            return {
+                rows: hunks.flatMap((hunk): DiffRow[] => [
+                    { kind: 'hunk', hunk },
+                    ...hunk.lines.map((line): DiffRow => ({ kind: 'line', line })),
+                ]),
+                ...count(hunks.flatMap((hunk) => hunk.lines)),
+            };
+        }
+        if (computedOps === null) return { rows: [], removed: 0, added: 0 };
+        return { rows: diffHunks(computedOps, { context, open }), ...count(computedOps) };
+    }, [diff, computedOps, context, open]);
+
+    useLayoutEffect(() => {
+        const root = rootRef.current;
+        if (typeof ResizeObserver === 'undefined' || !root) return;
+        const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+        const observer = new ResizeObserver((entries) => {
+            const width = entries[entries.length - 1]?.contentRect.width;
+            if (width !== undefined) setWide(width >= 40 * rem);
+        });
+        observer.observe(root);
+        return () => observer.disconnect();
+    }, []);
+
+    useEffect(() => {
+        if (!focusRegion.current) return;
+        focusRegion.current = false;
+        regionRef.current?.focus();
+    });
+
+    const changed = source.removed + source.added;
+    const empty =
+        changed === 0 &&
+        !source.rows.some((row) => row.kind === 'line' && row.line.kind === 'meta');
+    const capped = changed > maxLines;
+    const limit = expanded ? maxLines : Math.min(visibleLines, maxLines);
+    const drawn = source.rows.slice(0, limit);
+    const cut = drawn.length < source.rows.length;
+    const split = layout === 'split' && wide;
+
+    const unfold = (id: string, lines: number) => {
+        setOpen((previous) => new Set([...previous, id]));
+        setStatus(formatLabel(labels.diffViewLinesShown, { count: lines }));
+        focusRegion.current = true;
+    };
+
+    const lineClass = (kind: DiffLine['kind'], half: boolean): string =>
+        cn(
+            half
+                ? lineNumbers
+                    ? DIFF_LINE_SPLIT
+                    : DIFF_LINE_SPLIT_BARE
+                : lineNumbers
+                  ? DIFF_LINE_UNIFIED
+                  : DIFF_LINE_UNIFIED_BARE,
+            kind === 'removed' && DIFF_REMOVED,
+            kind === 'added' && DIFF_ADDED,
+            kind === 'meta' && DIFF_META,
+        );
+
+    const hiddenWord = (kind: DiffLine['kind']): string =>
+        kind === 'removed' ? labels.diffViewRemoved : labels.diffViewAdded;
+
+    const metaLine = (text: string, key: number) => (
+        <div
+            key={key}
+            data-slot="diff-view-line"
+            data-kind="meta"
+            className={lineClass('meta', false)}
+        >
+            {lineNumbers ? (
+                <>
+                    <span data-slot="diff-view-gutter" aria-hidden="true" className={DIFF_GUTTER} />
+                    <span data-slot="diff-view-gutter" aria-hidden="true" className={DIFF_GUTTER} />
+                </>
+            ) : null}
+            <span data-slot="diff-view-marker" className={DIFF_MARKER}>
+                {' '}
+            </span>
+            <span>{text}</span>
+        </div>
+    );
+
+    const side = (op: DiffOp | null, which: 'old' | 'new') =>
+        op === null ? (
+            <div
+                key={which}
+                data-slot="diff-view-filler"
+                aria-hidden="true"
+                className={cn(DIFF_FILLER, which === 'new' && DIFF_SPLIT_EDGE)}
+            />
+        ) : (
+            <div
+                key={which}
+                data-slot="diff-view-line"
+                data-kind={op.kind}
+                className={cn(lineClass(op.kind, true), which === 'new' && DIFF_SPLIT_EDGE)}
+            >
+                {lineNumbers ? (
+                    <span data-slot="diff-view-gutter" aria-hidden="true" className={DIFF_GUTTER}>
+                        {number(which === 'old' ? op.oldLine : op.newLine)}
+                    </span>
+                ) : null}
+                <span data-slot="diff-view-marker" className={DIFF_MARKER}>
+                    {marker(op.kind)}
+                    {op.kind === 'kept' ? null : (
+                        <span className={DIFF_SR_ONLY}>{hiddenWord(op.kind)}</span>
+                    )}
+                </span>
+                <span>{op.text}</span>
+            </div>
+        );
+
+    let body;
+    if (empty) {
+        body = <div className={DIFF_EMPTY}>{labels.diffViewNoChanges}</div>;
+    } else if (split) {
+        body = (
+            <div className={DIFF_BODY}>
+                {splitDiffRows(drawn).map((row, index) => {
+                    if (row.kind === 'hunk') {
+                        const { hunk } = row;
+                        return (
+                            <div key={index} data-slot="diff-view-hunk" className={DIFF_SPLIT_ROW}>
+                                <span className={DIFF_HUNK}>
+                                    {hunk.header ??
+                                        `@@ -${hunk.oldStart},${hunk.oldCount} @@${hunk.section ? ` ${hunk.section}` : ''}`}
+                                </span>
+                                <span className={cn(DIFF_HUNK, DIFF_SPLIT_EDGE)}>
+                                    {hunk.header === undefined
+                                        ? `@@ +${hunk.newStart},${hunk.newCount} @@`
+                                        : ''}
+                                </span>
+                            </div>
+                        );
+                    }
+                    if (row.kind === 'fold') {
+                        return (
+                            <button
+                                key={index}
+                                type="button"
+                                data-slot="diff-view-fold"
+                                aria-expanded="false"
+                                className={DIFF_FOLD}
+                                onClick={() => unfold(row.id, row.count)}
+                            >
+                                <CaretGlyph direction="right" className={DIFF_FOLD_CARET} />
+                                {formatLabel(labels.diffViewShowUnchanged, { count: row.count })}
+                            </button>
+                        );
+                    }
+                    if (row.kind === 'meta') return metaLine(row.text, index);
+                    return (
+                        <div key={index} data-slot="diff-view-row" className={DIFF_SPLIT_ROW}>
+                            {side(row.old, 'old')}
+                            {side(row.new, 'new')}
+                        </div>
+                    );
+                })}
+            </div>
+        );
+    } else {
+        body = (
+            <div className={DIFF_BODY}>
+                {drawn.map((row, index) => {
+                    if (row.kind === 'hunk') {
+                        return (
+                            <span key={index} data-slot="diff-view-hunk" className={DIFF_HUNK}>
+                                {formatHunkHeader(row.hunk)}
+                            </span>
+                        );
+                    }
+                    if (row.kind === 'fold') {
+                        return (
+                            <button
+                                key={index}
+                                type="button"
+                                data-slot="diff-view-fold"
+                                aria-expanded="false"
+                                className={DIFF_FOLD}
+                                onClick={() => unfold(row.id, row.count)}
+                            >
+                                <CaretGlyph direction="right" className={DIFF_FOLD_CARET} />
+                                {formatLabel(labels.diffViewShowUnchanged, { count: row.count })}
+                            </button>
+                        );
+                    }
+                    const { line } = row;
+                    return (
+                        <div
+                            key={index}
+                            data-slot="diff-view-line"
+                            data-kind={line.kind}
+                            className={lineClass(line.kind, false)}
+                        >
+                            {lineNumbers ? (
+                                <Fragment>
+                                    <span
+                                        data-slot="diff-view-gutter"
+                                        aria-hidden="true"
+                                        className={DIFF_GUTTER}
+                                    >
+                                        {number(opOf(line)?.oldLine)}
+                                    </span>
+                                    <span
+                                        data-slot="diff-view-gutter"
+                                        aria-hidden="true"
+                                        className={DIFF_GUTTER}
+                                    >
+                                        {number(opOf(line)?.newLine)}
+                                    </span>
+                                </Fragment>
+                            ) : null}
+                            <span data-slot="diff-view-marker" className={DIFF_MARKER}>
+                                {marker(line.kind)}
+                                {line.kind === 'removed' || line.kind === 'added' ? (
+                                    <span className={DIFF_SR_ONLY}>{hiddenWord(line.kind)}</span>
+                                ) : null}
+                            </span>
+                            <span>{line.text}</span>
+                        </div>
+                    );
+                })}
+            </div>
+        );
+    }
+
+    return (
+        <div
+            ref={rootRef}
+            {...rest}
+            data-slot="diff-view"
+            data-layout={split ? 'split' : 'unified'}
+            className={cn(DIFF_ROOT, className)}
+        >
+            {toolbar ? (
+                <div data-slot="diff-view-toolbar" className={DIFF_TOOLBAR}>
+                    <SegmentedChoice
+                        value={layout}
+                        onValueChange={(value) => setLayout(value as DiffLayout)}
+                        options={[
+                            { value: 'unified', label: labels.diffViewUnified },
+                            { value: 'split', label: labels.diffViewSplit },
+                        ]}
+                        groupLabel={labels.diffViewLayout}
+                    />
+                    {empty ? null : (
+                        <span data-slot="diff-view-counts" className={DIFF_COUNTS}>
+                            {formatLabel(labels.diffViewCounts, {
+                                removed: source.removed,
+                                added: source.added,
+                            })}
+                        </span>
+                    )}
+                </div>
+            ) : null}
+            {capped ? (
+                <div data-slot="diff-view-callout" className={DIFF_CALLOUT}>
+                    <Callout tone="warning" title={labels.diffViewTooLarge}>
+                        {formatLabel(labels.diffViewTooLargeText, {
+                            total: changed,
+                            max: maxLines,
+                        })}
+                    </Callout>
+                </div>
+            ) : null}
+            <div data-slot="diff-view-surface" className={DIFF_SURFACE}>
+                <div
+                    ref={regionRef}
+                    role="region"
+                    aria-label={label}
+                    tabIndex={0}
+                    className={DIFF_REGION}
+                >
+                    {body}
+                </div>
+                <span data-slot="diff-view-status" role="status" className={DIFF_SR_ONLY}>
+                    {status}
+                </span>
+            </div>
+            {!empty && cut ? (
+                <div data-slot="diff-view-limit" className={DIFF_LIMIT}>
+                    <span className={DIFF_COUNTS}>
+                        {formatLabel(labels.diffViewShowing, {
+                            shown: drawn.length,
+                            total: source.rows.length,
+                        })}
+                    </span>
+                    {!capped && !expanded ? (
+                        <Button variant="outline" size="sm" onClick={() => setExpanded(true)}>
+                            {labels.diffViewShowAll}
+                        </Button>
+                    ) : null}
+                </div>
+            ) : null}
+        </div>
+    );
+}

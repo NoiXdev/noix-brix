@@ -103,8 +103,8 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **four** kinds of entry — **54**
-`pairs`, ink on a ground at 4.5:1, **49** `indicators`, a shape against what surrounds
+theme, in light and under both dark preludes. It holds **four** kinds of entry — **61**
+`pairs`, ink on a ground at 4.5:1, **52** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -367,7 +367,7 @@ also serves the page and shell parts (below), whose sites it names.
 
 **Eight pairs and nine indicators arrived with the page and shell parts**, ahead of the families
 that draw them, the forty-fifth to the fifty-second of `pairs` and the forty-first to the
-forty-ninth and last of `indicators`. In house order (kingfisher light, kingfisher dark, graphite
+forty-ninth of `indicators`. In house order (kingfisher light, kingfisher dark, graphite
 light, graphite dark, noix light, noix dark), all enforced at 4.5:1: an urgent navigation count,
 `--background` on a solid `--destructive`, 4.90 6.89 6.57 6.32 5.69 7.50, the first solid
 destructive fill that carries text; a link's `--primary` on the page, 9.34 13.38 9.65 7.00 5.79
@@ -386,13 +386,34 @@ with the navigation-ring decision below because noix light binds `--accent` and 
 to one value. Figures are the gate's own, pair path for the pairs and indicator path for the
 indicators, in all three themes and both dark preludes.
 
-**Two pairs arrived with the line chart**, the fifty-third and fifty-fourth and last of `pairs`: a threshold's
+**Two pairs arrived with the line chart**, the fifty-third and fifty-fourth of `pairs`: a threshold's
 label on its 8% band over a card, `--warning-on-wash` on `--warning` and `--destructive-on-wash` on
 `--destructive`, both enforced at 4.5:1. In house order the warning label reads 7.13 9.27 7.13 8.61
 7.13 8.89 and the danger label 4.80 5.66 5.75 5.23 5.02 6.12, kingfisher light the thinnest. Figures
 are the gate's own, pair path. The threshold lines are the sparkline's two indicators against
 `--card`, and the crosshair the radio's `--muted-foreground` against `--card`; their sites name the
 chart too.
+
+**Four pairs and two indicators arrived with the diff view**, the fifty-fifth to the fifty-eighth
+of `pairs` and the fiftieth and fifty-first of `indicators`, all over `--code-surface`, which
+stays dark in both modes. A removed and an added line keep the code ink on a 10% wash of
+`--destructive` and of `--success` (12.30 and 11.67 at worst, graphite dark); a hunk header is
+`--syntax-meta` on an 8% band of the code ink (6.28, graphite) and a fold row's text is the code
+ink on that band (11.51, graphite). The two washes read against the bare surface are recorded,
+not enforced, at 1.04-1.17 and 1.08-1.21: the marker in the text, in the code ink with a hidden
+word, carries the difference. The gutter on the washes has no spelling (an indicator's ground is
+a bare role) and is in `docs/residuals.md`.
+
+**Three pairs and one indicator arrived with the log viewer**, the fifty-ninth to the
+sixty-first and last of `pairs` and the fifty-second and last of `indicators`, over `--code-surface` again. A search
+hit keeps the code ink on a 20% wash of `--syntax-attribute` (9.05 at worst, graphite) and the
+current hit on a 30% wash (7.02, graphite); a tone ink is never drawn on a hit, because
+`--syntax-comment` would read 3.19 there. The Jump to latest pill is `--code-surface` as ink on a
+fill of the code ink (14.11, graphite), and the hit's 2px underline is `--syntax-attribute`
+against the surface, enforced at 3:1 (9.39, graphite). A heading reuses the diff's band entry,
+the line numbers and times the code editor's gutter entry, and the pill's outset ring the
+code-surface ring; the four tone inks are the syntax entries. Figures are the gate's own, in all
+three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 
@@ -562,8 +583,8 @@ chosen row carries the same 2.90 (`--ring` against `--accent`, recorded) and tra
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 54 pairings
-over seventeen inks (`--primary-on-wash` nine times — on its own 10% wash over `--background`, over
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 61 pairings
+over nineteen inks (`--primary-on-wash` nine times — on its own 10% wash over `--background`, over
 `--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
 change diff's Show more button sit, plain on the page, where that button also sits, and plain on
@@ -576,11 +597,15 @@ resting row's label and a hovered row's where the theme leaves that ink unchange
 recorded at 4.46 rather than enforced, a navigation section heading on the column itself, plain on the
 page, on a card and on a popover, the paused timer chip's ink on a 40% wash of `--muted` over the page and over a
 card, and a target or chosen table row's secondary text on a 50% wash over the same two, `--foreground` six times, on `--muted`, on `--background`, on a card, on `--accent`, and the paused
-chip's time and the copy field's value on the same two 40% washes, `--code-foreground` once, on
-`--code-surface`, `--accent-foreground` once, on `--accent`, `--background` twice, on `--foreground` and on a solid `--destructive` count,
+chip's time and the copy field's value on the same two 40% washes, `--code-foreground` six times, on
+`--code-surface`, on a 10% wash of `--destructive` and of `--success` over it, where a diff
+marks a line, on an 8% band of itself, where a diff folds a run and a log draws a heading, and on
+a 20% and a 30% wash of `--syntax-attribute`, where a log marks a search hit and the current one,
+`--syntax-meta` once, a diff's hunk header on that band, `--code-surface` once, the log's Jump to
+latest pill on a fill of the code ink, `--accent-foreground` once, on `--accent`, `--background` twice, on `--foreground` and on a solid `--destructive` count,
 `--primary` twice, a link on the page and on a card,
 `--destructive` four times, over the page, a card, a popover and the column, and
-`--destructive-on-wash`, which carries six of the 54: the resting wash over the page, over a card and over a
+`--destructive-on-wash`, which carries six of the 61: the resting wash over the page, over a card and over a
 popover, the hover wash over the page and over a card, and an 8% wash over a card), but the system still draws four more
 that it does not, and one hover state that fails, because no component names the new ink yet
 (the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
@@ -665,7 +690,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 54 entries and a gate that is
+Knowing this is the difference between a gate with 61 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 
@@ -1144,12 +1169,13 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 `--background` and `--card` are the same colour in all three themes (1.00), and in dark they
 are **1.08–1.10** apart.
 
-**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Seven kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **thirty declarations**, out of
-the **forty-four** lines that grep prints. The other fourteen are not declarations: twelve
+**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Nine kinds of
+site keep `ring-2 ring-inset`, with no offset and no gap — **thirty-three declarations**, out of
+the **fifty** lines that grep prints. The other seventeen are not declarations: fifteen
 assertions and comments in the suites (`portability.test.ts` three, one each in
-`SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog` and `SearchSelect`, the last an
-inline snapshot, and three in `DataTable`'s) and two comments in production source,
+`SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last an
+inline snapshot, and `DiffView`, two in `JsonViewer`'s and three in `DataTable`'s) and two
+comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
 is why this sentence's own figures were wrong once already**: writing a comment that names the
 utility adds a line to the grep it is describing, so these three numbers have to be re-derived
@@ -1252,14 +1278,28 @@ The paint was seen in Chromium (an inset box-shadow on the `tr`, with `:focus-vi
 has not been checked in Safari or Firefox, nor where an opaque pinned actions cell of a `flush`
 table might cover the ring's end (`docs/residuals.md`).
 
+**The eighth kind is one declaration in one family**: the diff view's fold rows
+(`DIFF_FOLD`, `diff-view/diffClasses.ts`), full-width buttons inside the diff's scrolling region on
+the code surface. The region scrolls on both axes, so an outset ring would clip at its edges, and
+the ink is `--code-foreground` rather than `--ring`, which reads under 3:1 against the surface in
+two light themes; the code-surface ring indicator measures it (14.11 at worst, graphite).
+
+**The ninth kind is two declarations in one family**: the JSON viewer's controls
+(`json-viewer/jsonClasses.ts`), the fold button (`JSON_FOLD`) and the consumer class it hands each
+copy button (`JSON_COPY`, which turns the copy family's outset ring inset and drops its gap through
+tailwind-merge). Both sit on every line of a region that scrolls on both axes, so an outset ring
+would clip at its edges, and both draw the code ink, which the code-surface ring indicator
+measures; `--ring` reads under 3:1 against the surface in two light themes.
+
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **fifty-three** lines: **thirty**
+`grep -rn ring-inset packages/react/src` prints **fifty-nine** lines: **thirty-three**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
-kind's five, the third kind's thirteen, and one each of the fourth, fifth, sixth and seventh), **three**
+kind's five, the third kind's thirteen, one each of the fourth to the eighth, and the ninth's
+two), **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **twenty** lines in the suites. The counts above are the
+docblock in `AutoFillDialog.tsx`) and **twenty-three** lines in the suites. The counts above are the
 Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot
@@ -1616,7 +1656,7 @@ code:
   `defaultVariants`), a ternary or `&&`, and the constants and functions of the same family
   directory that it names, read where they are used. A word in a comment, a `data-testid`, an aria
   string or a message is never a token. **The check has limits, and a green run says nothing about
-  them:** per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by dropdown, split-button, row-actions, user-menu and keycap in both packages, and `buttonVariants(...)` from `../button`, used by filter-check-menu and the data table's `ColumnMenu`, in both packages, and by the React split button's arrow; and `menuLabelClass` from `../menu`, used by dropdown and the data table's sort head in both packages); the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition; a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; the keys of an object a function returns are not read (`return { 'ring-2': on }`, where its values are); a second declarator in one `const` is not a symbol (`const A = 'p-1', B = 'ring-2'` never reads `B`); and, loud, a default in the parameter list of an arrow function that a class position calls is read as a class on the side that writes it (`({ x = 'ring-2' }) => 'p-1'` reads `ring-2` too, where a `function` declaration's does not); a property, a call result and `classList.add(...)` are unseen, and of a concatenation the literal halves are read but the joined class is not (`'p-' + n` yields `p-`); a `.vue` `<script>` is read for an object property in key position (`class:`, `className:`, `…Class:`) and for no attribute form, though the matcher is textual: a `class:` inside a string literal or a type member in the script is read too, as in a `.ts`; so `rich-editor/RichEditor.vue`'s `CONTENT_CLASS` (43 words, handed on as `{ class: cn(CONTENT_CLASS, …) }`) is counted, while a `class=` or `className=` written in a script, and `attrs.class`, are unseen; and a literal class attribute in a `.tsx` that holds a quote inside an arbitrary value (`className="[&_[data-slot='x']]:m-2 p-1"`, `content-['*']`) reads as nothing, the whole attribute, where the same string inside `cn(…)` is read. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. A string hoisted into a same-directory constant on one side only passes when the
+  them:** per family and not per part (two swapped branches, or a `data-slot` dropped from one of two parts that share its value, passes); a `data-slot` read from a variable is unseen; a constant from another directory is not followed (`menuItemHintClass` from `../menu`, used by dropdown, split-button, row-actions, user-menu and keycap in both packages, and `buttonVariants(...)` from `../button`, used by filter-check-menu, the data table's `ColumnMenu` and the log viewer's copy all and download, in both packages, and by the React split button's arrow; and `menuLabelClass` from `../menu`, used by dropdown and the data table's sort head in both packages); the strings in the arguments of a call other than `cn`/`cx`/`clsx`/`twMerge`/`cva` are unseen (`pick(on, 'ring-2')`); `cva` `defaultVariants` and variant keys are not compared, so changing a default or renaming a variant passes; a `let` is read at its first initialiser only (`let c = 'a'; c = 'b'` reads `a`); a constant that holds words used as a condition (`on && lbl` with `lbl = on ? 'Open' : 'Close'`) adds those words on the side that writes the condition; a same-directory function or block body is read whole, so a string in any of its statements (an assignment such as `label = 'Open'`) is read on the side that writes it, though a literal in a type position (an annotation, `as`, `satisfies`, type arguments, a `type` or `interface`) never is; two constants of one name in a family directory read as the first declaration, so a class dropped from the second passes; the keys of an object a function returns are not read (`return { 'ring-2': on }`, where its values are); a second declarator in one `const` is not a symbol (`const A = 'p-1', B = 'ring-2'` never reads `B`); and, loud, a default in the parameter list of an arrow function that a class position calls is read as a class on the side that writes it (`({ x = 'ring-2' }) => 'p-1'` reads `ring-2` too, where a `function` declaration's does not); a property, a call result and `classList.add(...)` are unseen, and of a concatenation the literal halves are read but the joined class is not (`'p-' + n` yields `p-`); a `.vue` `<script>` is read for an object property in key position (`class:`, `className:`, `…Class:`) and for no attribute form, though the matcher is textual: a `class:` inside a string literal or a type member in the script is read too, as in a `.ts`; so `rich-editor/RichEditor.vue`'s `CONTENT_CLASS` (43 words, handed on as `{ class: cn(CONTENT_CLASS, …) }`) is counted, while a `class=` or `className=` written in a script, and `attrs.class`, are unseen; and a literal class attribute in a `.tsx` that holds a quote inside an arbitrary value (`className="[&_[data-slot='x']]:m-2 p-1"`, `content-['*']`) reads as nothing, the whole attribute, where the same string inside `cn(…)` is read. An `el.className = '...'` literal in a `.ts` or `.tsx` is seen; a ternary or a template assigned to it is not. A string hoisted into a same-directory constant on one side only passes when the
   render is equal, which is the point; a `cva` compound entry's `class` is read, its selectors are not.
 - **A family behind a Vue door is ported behind the same door.** Its React door is an `exports`
   entry under the Vue name, its optional peer is declared as the Vue package declares it, it stays

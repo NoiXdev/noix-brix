@@ -289,6 +289,16 @@
     "source": "brix",
     "tests": 1
   },
+  "diff-view": {
+    "composes": {},
+    "deps": ["@noix-dev/brix-core"],
+    "files": 5,
+    "fixed": 0,
+    "lines": 827,
+    "roles": 3,
+    "source": "brix",
+    "tests": 1
+  },
   "disclosure": {
     "composes": {},
     "deps": [],

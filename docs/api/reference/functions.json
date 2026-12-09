@@ -1776,6 +1776,50 @@
         "types": ["UiLabels"]
       },
       {
+        "id": "line-diff",
+        "title": "Line diff",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "diffHunks",
+            "kind": "function",
+            "signature": "(ops: DiffOp[], options: { context: number; open: ReadonlySet<string>; }) => DiffRow[]",
+            "value": null,
+            "description": "Groups line operations into hunks for drawing: every change with `context` unchanged lines on either side. A run of unchanged lines longer than `2 × context` between two changes, and a leading or trailing run longer than `context`, folds into one `fold` row, whose `id` (stable for the same operations) unfolds it when it is in `open`; an unfolded run joins the hunks on either side of it. Each hunk starts with a `hunk` row whose numbers are computed. Operations with no change at all are returned as their lines, with no hunk and no fold."
+          },
+          {
+            "name": "diffLines",
+            "kind": "function",
+            "signature": "(before: string, after: string, options?: { limit?: number; }) => { ops: DiffOp[]; approximate: boolean; }",
+            "value": null,
+            "description": "The line operations that turn `before` into `after`: kept, removed and added lines, with their line numbers on each side, by a shortest-edit-script search over lines. Line endings `\\r\\n` and `\\r` read as `\\n`, and a final newline does not make an empty last line."
+          },
+          {
+            "name": "formatHunkHeader",
+            "kind": "function",
+            "signature": "(hunk: DiffHunk) => string",
+            "value": null,
+            "description": "A hunk's header as a unified diff writes it: `@@ -a,b +c,d @@ section`, or as it was given."
+          },
+          {
+            "name": "parseUnifiedDiff",
+            "kind": "function",
+            "signature": "(text: string) => { hunks: DiffHunk[]; errors: number[]; }",
+            "value": null,
+            "description": "Reads a prepared unified diff: `@@ -a,b +c,d @@ section` hunks, with ` `, `-` and `+` lines and `\\ No newline at end of file` as a `meta` line. File headers (`diff `, `index `, `--- `, `+++ `) and anything before the first hunk are skipped. A line that starts with `@@` and is not a hunk header is reported in `errors` (its 1-based line number in `text`); it starts a hunk of its own whose numbers continue from the one before, keeping the line as `header`, and the lines after it are drawn as context, as written, up to the next valid header."
+          },
+          {
+            "name": "splitDiffRows",
+            "kind": "function",
+            "signature": "(rows: readonly DiffRow[]) => DiffSplitRow[]",
+            "value": null,
+            "description": "Pairs the rows of a diff for drawing old beside new: a kept line on both sides, and within one run of changes the removals against the additions in order, the side with no counterpart left `null` (drawn as a filler). Headers, folds and notes pass through as rows of their own."
+          }
+        ],
+        "types": ["DiffHunk", "DiffLine", "DiffOp", "DiffRow", "DiffSplitRow"]
+      },
+      {
         "id": "page-size",
         "title": "Page size",
         "family": null,

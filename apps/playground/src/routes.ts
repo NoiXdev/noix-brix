@@ -331,6 +331,12 @@ export const routes = [
         component: () => import('./views/StatTileView.vue'),
     },
     {
+        path: '/diff-view',
+        name: 'diff-view',
+        meta: { nav: 'Diff view' },
+        component: () => import('./views/DiffViewView.vue'),
+    },
+    {
         path: '/timer-chip',
         name: 'timer-chip',
         meta: { nav: 'Timer chip' },

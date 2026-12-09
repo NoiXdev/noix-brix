@@ -231,6 +231,32 @@ export interface UiLabels {
     changeShowLess: string;
     /** What follows the entries a change list shows; `{count}` is how many it left out. */
     changeRest: string;
+    /** The hidden word after a removed line's marker in a diff. */
+    diffViewRemoved: string;
+    /** The hidden word after an added line's marker in a diff. */
+    diffViewAdded: string;
+    /** A diff's button that opens a folded run; `{count}` is how many lines it holds. */
+    diffViewShowUnchanged: string;
+    /** Announced after a folded run opened; `{count}` is how many lines it drew. */
+    diffViewLinesShown: string;
+    /** Under a diff cut at its visible-line limit; `{shown}` and `{total}` count its lines. */
+    diffViewShowing: string;
+    /** The button that lifts a diff's visible-line limit. */
+    diffViewShowAll: string;
+    /** The title of the warning above a diff past its hard cap. */
+    diffViewTooLarge: string;
+    /** The text of that warning; `{total}` is the changed lines, `{max}` the cap. */
+    diffViewTooLargeText: string;
+    /** What a diff draws when the two texts are equal or none was given. */
+    diffViewNoChanges: string;
+    /** The name of a diff's layout switch. */
+    diffViewLayout: string;
+    /** The layout switch's option that draws one column. */
+    diffViewUnified: string;
+    /** The layout switch's option that draws old and new side by side. */
+    diffViewSplit: string;
+    /** The count beside a diff's layout switch. */
+    diffViewCounts: string;
     /** The copy button's name. */
     copy: string;
     /** The name of a code snippet's copy button. */
@@ -707,6 +733,20 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     changeShowMore: 'Show more',
     changeShowLess: 'Show less',
     changeRest: 'and {count} more',
+    diffViewRemoved: 'removed',
+    diffViewAdded: 'added',
+    diffViewShowUnchanged: 'Show {count} unchanged lines',
+    diffViewLinesShown: '{count} lines shown',
+    diffViewShowing: 'Showing {shown} of {total} lines.',
+    diffViewShowAll: 'Show all',
+    diffViewTooLarge: 'This diff is too large to show',
+    diffViewTooLargeText:
+        '{total} changed lines; the first {max} are shown. The full texts are unchanged.',
+    diffViewNoChanges: 'No changes',
+    diffViewLayout: 'Layout',
+    diffViewUnified: 'Unified',
+    diffViewSplit: 'Split',
+    diffViewCounts: '{removed} removed, {added} added',
     copy: 'Copy',
     copyCode: 'Copy the code',
     copied: 'Copied',

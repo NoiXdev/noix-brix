@@ -713,6 +713,61 @@
       "mix": 0.08,
       "min": 4.5,
       "site": "chart/LineChart.vue — a danger threshold's label, on its 8% band over the card; 4.80 at worst, kingfisher light"
+    },
+    {
+      "text": "--code-foreground",
+      "on": "--destructive",
+      "over": "--code-surface",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "diff-view/DiffView.vue — a removed line's text, in the code ink on a 10% wash of --destructive over the code surface; 12.30 at worst, graphite dark"
+    },
+    {
+      "text": "--code-foreground",
+      "on": "--success",
+      "over": "--code-surface",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "diff-view/DiffView.vue — an added line's text, in the code ink on a 10% wash of --success over the code surface; 11.67 at worst, graphite dark"
+    },
+    {
+      "text": "--syntax-meta",
+      "on": "--code-foreground",
+      "over": "--code-surface",
+      "mix": 0.08,
+      "min": 4.5,
+      "site": "diff-view/DiffView.vue — a hunk header on the 8% band of the code ink over the code surface; 6.28 at worst, graphite"
+    },
+    {
+      "text": "--code-foreground",
+      "on": "--code-foreground",
+      "over": "--code-surface",
+      "mix": 0.08,
+      "min": 4.5,
+      "site": "diff-view/DiffView.vue — a fold row's text on the same 8% band of the code ink; 11.51 at worst, graphite; also log-viewer/LogViewer.vue — a heading's text on the band"
+    },
+    {
+      "text": "--code-foreground",
+      "on": "--syntax-attribute",
+      "over": "--code-surface",
+      "mix": 0.2,
+      "min": 4.5,
+      "site": "log-viewer/LogViewer.vue — a search hit's text, in the code ink on a 20% wash of --syntax-attribute over the code surface; 9.05 at worst, graphite"
+    },
+    {
+      "text": "--code-foreground",
+      "on": "--syntax-attribute",
+      "over": "--code-surface",
+      "mix": 0.3,
+      "min": 4.5,
+      "site": "log-viewer/LogViewer.vue — the current search hit's text on a 30% wash of --syntax-attribute over the code surface; 7.02 at worst, graphite"
+    },
+    {
+      "text": "--code-surface",
+      "on": "--code-foreground",
+      "over": "--code-foreground",
+      "min": 4.5,
+      "site": "log-viewer/LogViewer.vue — the Jump to latest pill, the surface's colour as ink on the code ink as a fill; 14.11 at worst, graphite"
     }
   ],
   "indicators": [
@@ -870,7 +925,7 @@
       "over": "--code-surface",
       "against": "--code-surface",
       "min": 4.5,
-      "site": "code-editor/CodeEditor.vue — the gutter's line numbers, and the placeholder of an empty document in the same ink, 55% of it over the code surface. These are TEXT, so this entry's floor is 4.5 rather than the 3 of the others: it is here because it is the one shape that expresses an ink at a share over a ground, which a pair (a text colour over a washed ground) cannot"
+      "site": "code-editor/CodeEditor.vue — the gutter's line numbers, and the placeholder of an empty document in the same ink, 55% of it over the code surface. These are TEXT, so this entry's floor is 4.5 rather than the 3 of the others: it is here because it is the one shape that expresses an ink at a share over a ground, which a pair (a text colour over a washed ground) cannot; also log-viewer/LogViewer.vue — the line numbers and times; and json-viewer/JsonViewer.vue — the line numbers and the fold caret at rest"
     },
     {
       "ink": "--code-selection",
@@ -987,7 +1042,7 @@
       "ink": "--code-foreground",
       "against": "--code-surface",
       "min": 3,
-      "site": "copy/CodeSnippet.vue — the focus ring of a control drawn on the code surface, read against the surface it sits on"
+      "site": "copy/CodeSnippet.vue — the focus ring of a control drawn on the code surface, read against the surface it sits on; also diff-view/DiffView.vue — the inset ring of a fold row; and log-viewer/LogViewer.vue — the Jump to latest pill's outset ring over a gap of the surface; and json-viewer/JsonViewer.vue — the inset ring of a fold button and of a copy button"
     },
     {
       "ink": "--muted",
@@ -1108,6 +1163,34 @@
       "enforced": false,
       "why": "The command palette's chosen row takes the listbox recipe's inset `--ring` over its `--accent` fill, as every other listbox does. It reads 2.90 to 10.22 across the three themes and both modes, and 2.90 is noix light: under 3:1 there and nowhere else. It is the same reading and the same cause as the navigation row's ring on its filled row (the `--ring` against `--sidebar-accent` entry, and the navigation-ring palette decision in CLAUDE.md's invariant 3), because noix light binds `--accent` and `--sidebar-accent` alike, so it travels with that decision rather than being closed here. The ring is a second cue on that row: the `--accent` wash and its gated `--accent-foreground` ink mark the chosen row as well.",
       "recorded": [2.9, 10.22]
+    },
+    {
+      "ink": "--destructive",
+      "alpha": 0.1,
+      "over": "--code-surface",
+      "against": "--code-surface",
+      "min": 3,
+      "site": "diff-view/DiffView.vue — a removed line's 10% wash of --destructive, read against the bare code surface",
+      "enforced": false,
+      "why": "The band is decoration; the marker in the text carries the difference. A 10% wash of a role tuned for a light page reads 1.04 to 1.17 against the surface, which stays dark in both modes; the marker (a minus in the code ink, with a hidden word) is what says the line was removed. Recorded so that a theme that bound the two to one value is named.",
+      "recorded": [1.04, 1.17]
+    },
+    {
+      "ink": "--success",
+      "alpha": 0.1,
+      "over": "--code-surface",
+      "against": "--code-surface",
+      "min": 3,
+      "site": "diff-view/DiffView.vue — an added line's 10% wash of --success, read against the bare code surface",
+      "enforced": false,
+      "why": "The band is decoration; the marker in the text carries the difference. A 10% wash of --success reads 1.08 to 1.21 against the surface, which stays dark in both modes; the marker (a plus in the code ink, with a hidden word) is what says the line was added. Recorded so that a theme that bound the two to one value is named.",
+      "recorded": [1.08, 1.21]
+    },
+    {
+      "ink": "--syntax-attribute",
+      "against": "--code-surface",
+      "min": 3,
+      "site": "log-viewer/LogViewer.vue — a search hit's 2px underline, read against the code surface; 9.39 at worst, graphite"
     }
   ]
 }

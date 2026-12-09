@@ -153,6 +153,12 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   no colour is needed. An unchanged entry is not drawn, and nothing at all when none is left.
   `layout="inline"` is for a table cell, `limit` counts the drawn entries ("and 2 more"), a long
   value is cut to two lines with Show more, and `before` and `after` are render props.
+- `DiffView`: two versions of a text line by line on the code surface, from `before` and `after`
+  (the line diff is computed in core) or a prepared unified `diff`. Removed and added lines sit on a
+  wash, the marker in the text carries a hidden "removed" or "added", and runs of unchanged lines
+  fold to a row that opens them (`context`). `layout` (`unified` or `split`, with `onLayoutChange`
+  and `defaultLayout`) falls back to unified under 40rem; `visibleLines` and `maxLines` bound what
+  is drawn; `toolbar` and `lineNumbers` hide the switch and the gutters.
 - `DescriptionList`: label and value facts as a real `dl`, from `items` of `DescriptionItem`
   (`label`, `value`, `copy`, `copyValue`, `key`). `layout="stacked"` (the default, with `columns` 1 to
   3 by container width) takes the page density rules; `layout="columns"` puts the label left and

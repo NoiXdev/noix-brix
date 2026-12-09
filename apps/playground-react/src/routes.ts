@@ -12,6 +12,7 @@ import { ChartView } from './views/ChartView';
 import { SegmentedBarView } from './views/SegmentedBarView';
 import { SparklineView } from './views/SparklineView';
 import { StatTileView } from './views/StatTileView';
+import { DiffViewView } from './views/DiffViewView';
 import { CheckboxView } from './views/CheckboxView';
 import { ChangeDiffView } from './views/ChangeDiffView';
 import { ChipView } from './views/ChipView';
@@ -114,6 +115,7 @@ export const routes: FamilyRoute[] = [
     { path: '/segmented-bar', family: 'segmented-bar', view: SegmentedBarView },
     { path: '/sparkline', family: 'sparkline', view: SparklineView },
     { path: '/stat-tile', family: 'stat-tile', view: StatTileView },
+    { path: '/diff-view', family: 'diff-view', view: DiffViewView },
     { path: '/checkbox', family: 'checkbox', view: CheckboxView },
     { path: '/change-diff', family: 'change-diff', view: ChangeDiffView },
     { path: '/chip', family: 'chip', view: ChipView },

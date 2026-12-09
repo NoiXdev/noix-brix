@@ -26,6 +26,7 @@ import PinField from './components/pin-field/PinField.vue';
 import Label from './components/label/Label.vue';
 import Rating from './components/rating/Rating.vue';
 import ChangeDiff from './components/change-diff/ChangeDiff.vue';
+import DiffView from './components/diff-view/DiffView.vue';
 import RadioGroup from './components/radio-group/RadioGroup.vue';
 import ChoiceCards from './components/radio-group/ChoiceCards.vue';
 import Chip from './components/chip/Chip.vue';
@@ -1483,6 +1484,19 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'diff-view',
+        part: 'a fold row',
+        mount: () =>
+            h(DiffView, {
+                before: ['a', ...Array.from({ length: 20 }, (_, i) => `line ${i}`), 'b'].join('\n'),
+                after: ['A', ...Array.from({ length: 20 }, (_, i) => `line ${i}`), 'B'].join('\n'),
+                label: 'Changes',
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-slot="diff-view-fold"]'),
+        event: 'click',
+    },
+    {
         family: 'copy',
         part: "the field's reveal toggle",
         mount: () => h(CopyField, { value: 'wk_test_4f9a', masked: true, ...on('click') }),
@@ -1686,6 +1700,8 @@ const ANCESTOR: Record<string, string> = {
         'The show more button acts; a consumer listener lands on the root around the rows.',
     'radio-group':
         'An option or a card acts; a consumer listener lands on the group around the options.',
+    'diff-view':
+        'The fold rows, Show all and the layout switch act; a consumer listener lands on the root around them.',
     chip: 'The remove button acts; a consumer listener lands on the chip around it.',
     copy: "The field's reveal toggle and the snippet's copy button act; a consumer listener lands on the field or the snippet around them.",
     comments: "The composer's send button acts; a consumer listener lands on the composer's root.",
@@ -2174,6 +2190,7 @@ describe('the families', () => {
             'comments',
             'copy',
             'data-table',
+            'diff-view',
             'disclosure',
             'empty-state',
             'image-upload',

@@ -119,6 +119,41 @@ describe('package exports', () => {
         expect(typeof barrel.richEditorToolbar).toBe('function');
     });
 
+    it('offers the line diff from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.diffLines).toBe('function');
+        expect(typeof barrel.parseUnifiedDiff).toBe('function');
+        expect(typeof barrel.diffHunks).toBe('function');
+        expect(typeof barrel.formatHunkHeader).toBe('function');
+        expect(typeof barrel.splitDiffRows).toBe('function');
+    });
+
+    it('offers the JSON lines from the barrel', async () => {
+        const barrel = await import('./index');
+        for (const name of [
+            'jsonLines',
+            'formatJsonPath',
+            'parseJsonPath',
+            'matchJsonPath',
+            'initialCollapsed',
+            'jsonText',
+        ])
+            expect(typeof (barrel as Record<string, unknown>)[name]).toBe('function');
+    });
+
+    it('offers the log helpers from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.parseAnsi).toBe('function');
+        expect(typeof barrel.stripAnsi).toBe('function');
+        expect(typeof barrel.logWindow).toBe('function');
+        expect(typeof barrel.logRowOffset).toBe('function');
+        expect(typeof barrel.logSearch).toBe('function');
+        expect(typeof barrel.logPieces).toBe('function');
+        expect(typeof barrel.logPlainText).toBe('function');
+        expect(typeof barrel.formatLogTime).toBe('function');
+        expect(typeof barrel.saveTextFile).toBe('function');
+    });
+
     it('offers the timer clock from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.timerElapsedMs).toBe('function');

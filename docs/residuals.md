@@ -3333,3 +3333,141 @@ Parked from the branch review, one line each:
 No playground page demonstrates the engine: the playgrounds' "Patterns" area holds whole
 application pages, not foundations, so a demonstration is a page of its own in both playgrounds
 rather than a small change, and the first family that wires the engine is its demonstration.
+
+## DiffView
+
+- **The gutter on the two washes is not a contract entry** (owner decision O7). An indicator's
+  ground is a bare role, and the line numbers are 55% of the code ink on a 10% wash of
+  `--destructive` or `--success` over the code surface. Measured with `wash` and `contrastRatio`
+  from `packages/tokens/src/contrast.ts`, the ground being `wash(role, --code-surface, 0.1)` and the
+  ink `wash(--code-foreground, ground, 0.55)`, read from each theme with `rawDeclarations` and
+  `resolveDeclaration` (`css.ts`), in the order kingfisher light, kingfisher dark, graphite light,
+  graphite dark, noix light, noix dark: **5.76 5.50 5.05 4.80 5.14 4.87** on the danger wash and
+  **5.67 5.35 4.93 4.63 5.03 4.74** on the success wash, all over 4.5, graphite dark the thinnest
+  (4.63). A theme that deepens either role, or a wash share over 10%, would take it under 4.5 with
+  no gate to say so (at 15% the success figure is 4.32 in graphite dark). Closing it is an
+  indicator ground with a wash of its own, a schema change in the tokens package.
+- **An approximate diff is correct but not shortest.** Past the distance bound (`maxLines`), past the
+  work bound (twenty-five million search steps), or when the lines one side cannot match already
+  pass the distance, the region between the common start and end is one removal and one addition,
+  and a note above the surface says the comparison was simplified. A new, deleted or fully replaced
+  file (no changed line has a counterpart) is never simplified: its two blocks are the shortest
+  script, so no search runs. Where the work bound bites, measured in Node on 50 000 lines a side
+  with every nth line changed: at the earlier five million steps the fallback started between
+  2 942 and 3 126 changed lines (every 34th line against every 32nd), where the exact search took
+  0.08 to 0.47 s here (the scoped re-review: 158 ms at every 30th); at twenty-five million it starts
+  between 6 668 and 7 144 (every 15th against every 14th, pinned in the core suite), where the exact
+  search took 0.2 to 0.6 s, at a load average of 75 to 120. A search that spends the whole budget
+  gives up after 0.2 to 0.3 s on the three costliest texts the review timed (every fifth line
+  changed, five repeating lines, one text reversed), against 0.06 to 0.12 s at five million. The
+  figure is an owner item. A phone is slower; nothing is asynchronous, so that time is a stall of
+  the tab on mount and on every new text.
+- **No word-level highlight** inside a changed line (not proposed; needs a mockup).
+- **The split fallback is measured, not a container query.** It reads the root's width from a
+  `ResizeObserver` after mount and draws unified below 40rem of the document's font size; before
+  the first report, and with no observer, it draws the reader's choice.
+- **The split panes scroll as one.** Both halves are in one scroller and one grid row, so they move
+  together sideways; a very long line on one side widens both halves.
+- **A prepared diff's malformed header** is drawn as the hunk's header text and the lines under it
+  as context without numbers. `parseUnifiedDiff` reports the line in `errors`; the component does
+  not show the error.
+- **The diff view pages were not looked at in a browser, and the `?dev` instrument was not run on
+  them.** The figures are the contract gate's and the hand measurement above. The 48 000-line demo
+  was not timed in a browser. The core suite holds a 140 000-line new file and a 70 000-line
+  replacement (past the argument cap a spread hit) and the three costly texts, with no wall-clock
+  assertion.
+- **The fold row's hover ground is not an entry**: a 14% band of the code ink under the code ink
+  (`DIFF_FOLD`), 9.50 at worst by hand (graphite). The band at 8% is the gated pair.
+- **In light themes the two washes are not told apart by fill**: 1.04 to 1.09 off the surface and
+  1.03 to 1.05 from each other. The marker and its hidden word carry the change; the fill is no cue
+  there, not a weak one (owner item 5 of the review).
+- **"Show 1 unchanged lines"**: D5 folds a run one line over the context, so a fold row can hide a
+  single line, and the wording has no singular (`diffViewShowUnchanged`, `diffViewLinesShown`); the
+  label contract has no plural scheme.
+- **A prepared diff that is not a diff draws "No changes"** (`'not a diff'`, `''`, "Binary files
+  differ"), and the file headers of a multi-file diff are skipped, so hunks of different files
+  follow each other with nothing between them and line numbers restart without a reason on screen.
+- **Line endings are normalised**: a CRLF file against its LF copy, and a lost final newline, are
+  "No changes" (`git diff` shows them), and a lone `\r` inside a prepared diff's line cuts it in two.
+- **The narrow fallback's first frame is split**: `wide` starts `true`, so on a narrow root the first
+  frame (and any server render) is split until the observer reports; the flip swaps the body, so a
+  focused fold row loses focus to `body` and `scrollTop` is kept against a body of another height.
+  Not seen in a browser.
+- **No direction on the surface**: nothing sets `dir`, so in an RTL document the grid mirrors and
+  code punctuation is reordered, as in the shipped code families.
+- **Copy from the surface was not checked in a browser**: hunk headers and fold labels land in a
+  copied range, a split selection interleaves old and new lines, and whether an empty line survives
+  as a blank line is not known.
+- **React's handler order for the diff view has no suite**; only the Vue `handlerOrder.test.ts` row.
+
+## LogViewer
+
+- **A caller-drawn line taller than one line breaks the window.** The arithmetic takes a line as
+  20px and a heading as 36px (its `h-7` and its margins); a `line` slot or render prop that wraps
+  or grows puts every row after it at the wrong offset above 2 000 lines. Nothing measures it.
+- **A windowed log is read only in its window.** Above 2 000 lines a screen reader reads the rows
+  that are mounted; search, copy all and download read the data.
+- **Headings do not fold** (not in this slice).
+- **React draws every row again when `line` changes identity.** The rows are memoised on their
+  props, and the render prop is one of them; a caller that passes an inline function each render
+  loses the append-only saving. The Vue rows are memoised on what they show and do not re-render
+  for a new slot function.
+- **The follow and scroll logic was tested on stubbed geometry**, in jsdom, which lays nothing out:
+  the 4px tail tolerance, the scroll event a programmatic scroll fires, and `scrollIntoView` on the
+  current hit were not exercised in a browser. The log viewer pages were not looked at in a
+  browser, and the `?dev` instrument was not run on them.
+- **Every append is a pass over the whole array**: the heights, the prefix sums and the time column
+  are rebuilt for each new length (the texts only while a query is in the field). Incremental sums
+  are not built, the family holds no cap on lines, and the suites exercise 3 000 (the playground
+  20 000).
+- **`live="polite"` reads out the window and the search**: above 2 000 lines the rows the window
+  mounts as the reader scrolls are announced, and a query rewrites every hit line in the region.
+  Opt-in and documented; not turned off while windowed.
+- **A Vue `line` slot is drawn again only for its line**: the rows are `v-memo`'d on the line, its
+  hits and the display props, so a slot that reads caller state keeps its first drawing.
+- **Following is decided from the position, 4px from the tail and 1px from where the family last
+  put the view**, read at every scroll event and, at an append, before its lines are drawn (Vue in
+  a pre-flush watcher, React during the render, ahead of the commit): a reader's scroll of a pixel
+  or less is not seen as leaving, a reader up to 4px off the tail is put back on it, and a view the
+  browser clamped when the viewport grew keeps following.
+- **Smooth scrolling pauses following**, in both packages: with `scroll-behavior: smooth` on the
+  scroller (a consumer's rule) the family's own scroll to the tail is still in flight at the next
+  scroll event or append, so it reads as the reader leaving (probed by the scoped re-review; the
+  code before the fix wave had the same weakness). Not tried in a browser, and not fixed.
+- **A controlled `follow` the parent does not update keeps following**: the family asks for
+  `false` at a reader's scroll or at an append, and keeps to the tail until the prop changes.
+- **The revoke delay of a download is 40 s**; whether Safari and Firefox keep a download of a large
+  blob that long was not checked in a browser.
+- **A tone ink on a hit is never drawn**: inside a hit the text takes the code ink, so a warning
+  line's hit loses its tone for the length of the hit (`--syntax-comment` would read 3.19 on the
+  band).
+
+## JsonViewer
+
+- **A document unfolded in full is not windowed.** A folded subtree is not mounted, and nothing
+  else is held back: unfolding the playground's 2 000-part stock list mounts about 10 000 lines.
+  The first frame was not timed in a browser, so the line count at which it passes 100 ms is not
+  known; the page starts that document folded at depth 1.
+- **The controls are 20px**, under the 24px of WCAG 2.2's target size (2.5.8); whether its spacing
+  exception holds between the fold button and the two copy buttons was not measured.
+- **A folded subtree is walked for the mask check.** So that no line above a masked value offers
+  Copy value, `jsonLines` walks a folded node's children and calls `isMasked` on them, without
+  drawing them; on a large folded document that is a walk of the whole value on every render.
+- **Copy value of a large node is computed on the press**, through the copy family's `getValue`;
+  `jsonText` writes a `bigint` as its digits, which `JSON.parse` reads back as a number.
+- **Values `JSON.stringify` unwraps are drawn as objects**: `new Number(5)` draws `{}`,
+  `new String('ab')` draws `{"0": "a", "1": "b"}`; and a number past the safe range shows the digits
+  `JSON.parse` kept, not the ones the text had.
+- **Two tooltips and two live regions per line**: each copy button is a `Tooltip`, a `Button` and a
+  `role="status"` span, so the large page unfolded mounts about 20 000 of each; untimed. Counted by
+  the scoped re-review: a 5 001-line document (1 249 objects of two keys) unfolded has **8 751 tab
+  stops** (the region, 1 251 folds and 7 499 copy buttons) and **7 499 status regions**; folded at
+  depth 1 it has 8 tab stops. Its mount took 23.6 s in jsdom on a loaded machine. The visible copy
+  buttons are an owner item.
+- **A shared, non-cyclic subtree is walked once per reference**, also when folded: `[d, d]` nested
+  22 times walks four million nodes per render (`JSON.stringify` has the same shape). A `WeakMap` of
+  visited nodes would close it.
+- **A key named `*` cannot be masked alone**: `formatJsonPath` writes it `["*"]`, which
+  `parseJsonPath` reads as the wildcard, so the mask covers its siblings too (towards hiding).
+- **The JSON viewer pages were not looked at in a browser, and the `?dev` instrument was not run on
+  them.** The colours are entries already; the figures are the contract gate's.

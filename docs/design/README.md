@@ -3139,3 +3139,134 @@ a card), and the steps are `color-mix()` values the gate refuses; their figures 
   tenth, taken from the largest, so `[9999, 1]` reads 99.9% and 0.1%, not 100% and 0%.
 - **A segment's `role` must be a custom property's name** (fix wave), as the line chart's; anything
   else falls back to the palette.
+
+## DiffView (`stage-3a-data-views.html`, "DiffView")
+
+Shipped in both packages as the family `diff-view` (`DiffView`, types `DiffLayout`, `DiffLine` and
+`DiffHunk`), in the barrel, with the line diff in core (`diffLines`, `parseUnifiedDiff`,
+`diffHunks`, `splitDiffRows`, `formatHunkHeader`): a linear-space Myers search over line ids, no
+library (owner decision O5). Alternative A, on the code surface: the old and new gutters at 55% of
+the code ink, the marker in the code ink with a hidden "removed" or "added" (decision 2, O6), a
+10% wash of `--destructive` or `--success` under the code ink (decision 1), hunk headers in
+`--syntax-meta` on an 8% band of the code ink, and folded runs on the same band with the shared
+caret (decision 5). Three context lines, `visibleLines` 400 and `maxLines` 20 000 are props
+(decisions 3 and 4).
+
+**Contract.** Four enforced `pairs` over `--code-surface`: the code ink on the danger wash (12.30
+at worst, graphite dark) and on the success wash (11.67, graphite dark), `--syntax-meta` on the 8%
+band (6.28, graphite) and the code ink on that band (11.51, graphite). Two recorded `indicators`,
+the two washes against the bare surface, at 1.04-1.17 and 1.08-1.21: the marker carries the
+difference. The fold row's inset ring is the code-surface ring indicator, whose site now names this
+family. The gutter on the washes has no spelling and is in `docs/residuals.md` (O7).
+
+**Where it departs from the mockup.**
+
+- **A computed diff's hunk headers carry no section text.** The mockup's "Service checklist" after
+  `@@` is what a version control tool writes; the family computes the numbers only. A prepared diff
+  keeps its section text.
+- **Split hunk headers are two halves**, `@@ -a,b @@` with the section on the left and `@@ +c,d @@`
+  on the right, as the mockup draws them; a malformed prepared header spans the left half as it was
+  written.
+- **The split fallback is measured**, with a `ResizeObserver` on the root (40rem), not a container
+  query: the layout changes what is mounted, not only how it is laid out.
+- **"No changes".** Two equal texts, or neither text, draw one line in `--syntax-comment` on the
+  surface and no counts; the mockup does not show the case.
+- **The approximate diff past the budget.** Past `maxLines` changed lines the warning callout is
+  drawn with the real count ("48000 changed lines, more than 20000."), and past the search's
+  distance or work bound the region between the common start and end is one removal and one
+  addition, with "The comparison was simplified" in the callout. The mockup draws the warning only.
+- **Held-back rows are always one press away.** The mockup draws Show all under a cut diff and no
+  button under a capped one; the family keeps the button while any row is held back: "Show all"
+  when the next step reaches the end, "Show N more" (20 000 rows at a time) when it does not.
+- **Split names its sides for assistive technology**: each half's marker carries a hidden "old" or
+  "new" with its change, and an unchanged line is read once ("old and new"), its new half hidden.
+  The mockup draws the picture only; nothing visible changes.
+- **The counts line names no file.** The mockup's "service-checklist.txt ·" is the caller's, in
+  `label`; the toolbar holds the switch and the counts only.
+- **Not shown in the mockup and drawn here:** the polite status line after a fold opens (hidden), a
+  note line such as `\ No newline at end of file` in `--syntax-comment`, and a diff without gutters
+  (`lineNumbers` false).
+
+## LogViewer (`stage-3a-data-views.html`, "LogViewer")
+
+Shipped in both packages as the family `log-viewer` (`LogViewer`, types `LogLine` and `LogTone`),
+in the barrel, with `DownloadIcon` and `ArrowDownToLineIcon` added to the icon door and the
+helpers in core (`parseAnsi`, `stripAnsi`, `logDisplayText`, `logWindow`, `logRowOffset`, `logSearch`, `logPieces`,
+`logPlainText`, `formatLogTime`, `saveTextFile`). Alternative B: tones as syntax roles on the code
+surface (owner decision O1), the level word the caller's text. Headings sit on the diff's 8% band
+of the code ink, bold, with their time. A hit is a 20% band of `--syntax-attribute` with a 2px
+underline in that role, the current one 30% with a 1px outline of the code ink; the Jump to latest
+pill is the code ink as a fill under `--code-surface` ink.
+
+**Contract.** Three enforced `pairs`: the code ink on the 20% hit band (9.05 at worst, graphite)
+and on the 30% band (7.02, graphite), and the pill (14.11, graphite); one enforced indicator, the
+hit's underline against the surface (9.39, graphite). The heading band, the gutter and the
+code-surface ring entries name this family in their sites.
+
+**Where it departs from the mockup.**
+
+- **The window takes a heading as 36px**, not 28: the heading's `h-7` carries `mt-1.5 mb-0.5`, and
+  the arithmetic counts the margins. Above 2 000 lines, 50 rows either side of the view.
+- **The first hit is current as soon as the query has one**, and the view jumps to it (and stops
+  following); Enter then moves to the second, so the count reads "1 of 5" before any key.
+- **Copy all and download are plain buttons in the ghost icon look** (`buttonVariants`), so they
+  carry the family's own slot names; previous and next are `Button`s.
+- **Follow is a toggle `Chip` inside a `log-viewer-follow` wrapper**, because the chip draws its own
+  slot name on its button.
+- **The pill reads "Jump to latest · 3 new"**, the two labels joined with a middle dot.
+- **No level column.** The mockup draws the level word as a bold 5ch column in the tone's ink and
+  the message in the code ink; built, the level is part of the caller's text and the tone inks the
+  whole line, not bold (the spec's L4). The picture's first log needs the `line` slot; whether a
+  line gains a `level` field is the owner's.
+- **A search stops at 10 000 hits**, and the count then reads "1 of 10000+".
+- **A line feed inside a line is drawn as `↵`**, and the copy button shows a tick for as long as
+  the copy family's does; neither is in the mockup.
+- **The pill's shadow is a 70% mix of `--code-surface`**, not the mockup's black at 35%: every
+  shadow in the package takes its colour from a role (`portability.test.ts`).
+- **A time `Date` cannot read is printed as given**, and a line with no time keeps an empty cell
+  while the column is drawn.
+- **Not shown in the mockup and drawn here:** the hidden status line that announces the count and
+  copy feedback, the search field's Escape, and the toolbar without search or actions.
+
+## JsonViewer (`stage-3a-data-views.html`, "JsonViewer")
+
+Shipped in both packages as the family `json-viewer` (`JsonViewer`, types `JsonPath` and
+`JsonViewerMask`), in the barrel, with the lines in core (`jsonLines`, `formatJsonPath`,
+`parseJsonPath`, `matchJsonPath`, `initialCollapsed`, `jsonText`). Alternative A: the fold button
+and the copy buttons are in the Tab order, line by line, inside one region that is a tab stop of
+its own (owner decision O3). Keys, strings and numbers in the code editor's syntax roles, a folded
+node as `{…} 4 keys` with the count in `--syntax-comment` italic, and a masked value as the lock
+and "hidden" in `--syntax-attribute` italic (decision 1, O4).
+
+**Contract.** No new entry. The gutter indicator and the code-surface ring indicator name this
+family in their sites; the syntax roles are gated against the surface already.
+
+**Where it departs from the mockup.**
+
+- **No Copy value above a masked value.** A line whose subtree holds a masked value, folded or not,
+  offers Copy path only, the root included ("Copy the document" is gone), so the clipboard never
+  carries what the page does not show. A cycle counts the same way.
+- **The root line has no Copy path**: its path is empty.
+- **The path syntax** (O13): segments joined with `.`, an index as digits, and a key with a dot,
+  bracket, quote or whitespace, an empty key or an all-digit key in `["…"]` with JSON escaping.
+- **The gutter width comes from the digit count** of the line total (two characters more), through
+  `--json-gutter`; without numbers the column is `0px`.
+- **The copy buttons take the copy family's own tooltip and status**, with the consumer class
+  `focus-visible:ring-inset focus-visible:ring-offset-0`.
+- **The copy buttons are hidden by paint, not by `visibility`** (`opacity-0`, shown on hover, on
+  focus within the line and always under `pointer-coarse:`). The mockup's own rule,
+  `visibility: hidden`, takes a leaf line's two buttons out of the Tab order and the accessibility
+  tree, since nothing else on that line can take focus to reveal them, and a touch screen has no
+  hover: the whole-branch review found the picture's rule unusable, and every line now has its two
+  stops, as decision O3 priced them ("about 90 stops for 40 lines").
+- **Copy path draws the copy glyph, not the mockup's link glyph.** The copy family's button has no
+  glyph of its own to give, and changing a shipped family's API is not this slice's; the two
+  buttons of a line are told apart by their names and tooltips only.
+- **A folded node's `…` is the code ink**, where the mockup draws it in comment ink; the count
+  beside it is `--syntax-comment` as drawn there.
+- **A node 100 levels down is one line**, its brackets and "nested too deep to show" in
+  `--syntax-comment` italic, with no fold; the mockup has no such case.
+- **An empty string offers no Copy value** (there is nothing to copy, and the copy would fail).
+- **Not shown in the mockup and drawn here:** a cycle as "circular reference" in `--syntax-comment`
+  italic, a top-level primitive on one line, and the values `JSON.stringify` would change (a
+  `Date`, `NaN`, `undefined`, a `bigint`).

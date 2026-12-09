@@ -10,6 +10,7 @@ export * from './dateInput';
 export * from './focusReturn';
 export * from './iconCatalogue';
 export * from './labels';
+export * from './lineDiff';
 export * from './pageSize';
 export * from './panelFocus';
 export * from './pointerDrag';

@@ -169,6 +169,24 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.changeRest).toBe('and {count} more');
     });
 
+    it('ships the diff view wording, with its counts as templates', () => {
+        expect(DEFAULT_UI_LABELS.diffViewRemoved).toBe('removed');
+        expect(DEFAULT_UI_LABELS.diffViewAdded).toBe('added');
+        expect(DEFAULT_UI_LABELS.diffViewShowUnchanged).toBe('Show {count} unchanged lines');
+        expect(DEFAULT_UI_LABELS.diffViewLinesShown).toBe('{count} lines shown');
+        expect(DEFAULT_UI_LABELS.diffViewShowing).toBe('Showing {shown} of {total} lines.');
+        expect(DEFAULT_UI_LABELS.diffViewShowAll).toBe('Show all');
+        expect(DEFAULT_UI_LABELS.diffViewTooLarge).toBe('This diff is too large to show');
+        expect(DEFAULT_UI_LABELS.diffViewTooLargeText).toBe(
+            '{total} changed lines; the first {max} are shown. The full texts are unchanged.',
+        );
+        expect(DEFAULT_UI_LABELS.diffViewNoChanges).toBe('No changes');
+        expect(DEFAULT_UI_LABELS.diffViewLayout).toBe('Layout');
+        expect(DEFAULT_UI_LABELS.diffViewUnified).toBe('Unified');
+        expect(DEFAULT_UI_LABELS.diffViewSplit).toBe('Split');
+        expect(DEFAULT_UI_LABELS.diffViewCounts).toBe('{removed} removed, {added} added');
+    });
+
     it('ships the copy wording, with the shortcut as a template where it is named', () => {
         expect(DEFAULT_UI_LABELS.copy).toBe('Copy');
         expect(DEFAULT_UI_LABELS.copyCode).toBe('Copy the code');

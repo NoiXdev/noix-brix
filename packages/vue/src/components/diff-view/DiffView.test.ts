@@ -1,0 +1,269 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { h, nextTick, ref } from 'vue';
+import DiffView from './DiffView.vue';
+
+const mounted: VueWrapper[] = [];
+
+/** The width every observer reports on `observe`, in place of a layout engine. */
+let reportedWidth = 1200;
+class Observer {
+    constructor(public callback: ResizeObserverCallback) {}
+    observe(target: Element): void {
+        this.callback(
+            [{ target, contentRect: { width: reportedWidth } } as unknown as ResizeObserverEntry],
+            this as unknown as ResizeObserver,
+        );
+    }
+    unobserve(): void {}
+    disconnect(): void {}
+}
+
+beforeEach(() => {
+    reportedWidth = 1200;
+    vi.stubGlobal('ResizeObserver', Observer);
+});
+afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    document.body.innerHTML = '';
+});
+
+const steps = Array.from({ length: 20 }, (_, i) => `Step ${i + 1} of the service`);
+const before = [
+    'Check the tyre pressure, front and rear',
+    'Clean and oil the chain',
+    ...steps,
+    'Wipe the frame',
+    'Hang the bike on the pick-up rail',
+].join('\n');
+const after = [
+    'Check the tyre pressure, front and rear',
+    'Clean the chain; measure wear with the gauge',
+    'Oil the chain after the test ride, not before',
+    ...steps,
+    'Wipe the frame and the rims',
+    'Hang the bike on the pick-up rail',
+].join('\n');
+
+const prepared = [
+    '--- a/checklist.txt',
+    '+++ b/checklist.txt',
+    '@@ -1,3 +1,3 @@ Service checklist',
+    ' Check the tyre pressure',
+    '-Clean and oil the chain',
+    '+Clean the chain',
+    ' Check both brakes',
+    '@@ -19,2 +19,2 @@ Before pick-up',
+    '-Wipe the frame',
+    '+Wipe the frame and the rims',
+    ' Hang the bike on the rail',
+].join('\n');
+
+function render(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
+    const wrapper = mount(DiffView, {
+        props: { before, after, label: 'Changes to the service checklist', ...props },
+        attrs,
+        attachTo: document.body,
+    });
+    mounted.push(wrapper);
+    return wrapper;
+}
+
+const rows = (wrapper: VueWrapper, kind?: string) =>
+    wrapper.findAll(
+        kind ? `[data-slot="diff-view-line"][data-kind="${kind}"]` : '[data-slot="diff-view-line"]',
+    );
+
+describe('DiffView', () => {
+    it('draws removed and added lines on their washes', () => {
+        const wrapper = render();
+        expect(rows(wrapper, 'removed')).toHaveLength(2);
+        expect(rows(wrapper, 'added')).toHaveLength(3);
+        expect(rows(wrapper, 'removed')[0]!.classes()).toContain('bg-(color:--destructive)/10');
+        expect(rows(wrapper, 'added')[0]!.classes()).toContain('bg-(color:--success)/10');
+        expect(rows(wrapper, 'kept')[0]!.classes()).not.toContain('bg-(color:--success)/10');
+        expect(wrapper.find('[data-slot="diff-view-counts"]').text()).toBe('2 removed, 3 added');
+    });
+
+    it('puts the marker in the text with a hidden word', () => {
+        const wrapper = render();
+        const removed = rows(wrapper, 'removed')[0]!;
+        const marker = removed.find('[data-slot="diff-view-marker"]');
+        expect(marker.text().startsWith('−')).toBe(true);
+        expect(marker.find('.sr-only').text()).toBe('removed');
+        expect(removed.text()).toContain('Clean and oil the chain');
+        expect(rows(wrapper, 'added')[0]!.find('[data-slot="diff-view-marker"]').text()).toContain(
+            '+added',
+        );
+        const gutters = removed.findAll('[data-slot="diff-view-gutter"]');
+        expect(gutters).toHaveLength(2);
+        for (const gutter of gutters) expect(gutter.attributes('aria-hidden')).toBe('true');
+        expect(gutters[0]!.text()).toBe('2');
+        expect(gutters[1]!.text()).toBe('');
+    });
+
+    it('is one named region', () => {
+        const region = render().find('[data-slot="diff-view-surface"] [role="region"]');
+        expect(region.attributes('aria-label')).toBe('Changes to the service checklist');
+        expect(region.attributes('tabindex')).toBe('0');
+        expect(region.classes()).toContain('focus-visible:ring-offset-2');
+    });
+
+    it('folds a long unchanged run and opens it', async () => {
+        const wrapper = render();
+        const fold = wrapper.find('[data-slot="diff-view-fold"]');
+        expect(fold.text()).toBe('Show 14 unchanged lines');
+        expect(fold.attributes('aria-expanded')).toBe('false');
+        expect(fold.attributes('type')).toBe('button');
+        const before = rows(wrapper).length;
+        await fold.trigger('click');
+        await nextTick();
+        expect(rows(wrapper).length).toBe(before + 14);
+        expect(wrapper.find('[data-slot="diff-view-fold"]').exists()).toBe(false);
+        expect(document.activeElement).toBe(wrapper.find('[role="region"]').element);
+        expect(wrapper.find('[data-slot="diff-view-status"]').text()).toBe('14 lines shown');
+        expect(wrapper.find('[data-slot="diff-view-status"]').attributes('role')).toBe('status');
+    });
+
+    it('takes a prepared diff', () => {
+        const wrapper = render({ before: undefined, after: undefined, diff: prepared });
+        const hunks = wrapper.findAll('[data-slot="diff-view-hunk"]');
+        expect(hunks.map((hunk) => hunk.text())).toEqual([
+            '@@ -1,3 +1,3 @@ Service checklist',
+            '@@ -19,2 +19,2 @@ Before pick-up',
+        ]);
+        expect(wrapper.find('[data-slot="diff-view-fold"]').exists()).toBe(false);
+        expect(
+            rows(wrapper, 'removed')[1]!.findAll('[data-slot="diff-view-gutter"]')[0]!.text(),
+        ).toBe('19');
+    });
+
+    it('prefers the prepared diff over two texts', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        const wrapper = render({ diff: prepared });
+        expect(rows(wrapper, 'removed')).toHaveLength(2);
+        expect(rows(wrapper, 'added')).toHaveLength(2);
+        expect(rows(wrapper).map((row) => row.text())).not.toContain(
+            expect.stringContaining('Step 1'),
+        );
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('`diff`'));
+    });
+
+    it('says there are no changes', () => {
+        for (const props of [
+            { before: 'a\nb', after: 'a\nb' },
+            { before: undefined, after: undefined },
+        ]) {
+            const wrapper = render(props);
+            expect(wrapper.find('[data-slot="diff-view-surface"]').text()).toBe('No changes');
+            expect(rows(wrapper)).toHaveLength(0);
+        }
+    });
+
+    it('stops at the visible-line limit', async () => {
+        const long = Array.from({ length: 1279 }, (_, i) => `Part ${i + 1}`).join('\n');
+        const wrapper = render({ before: '', after: long });
+        const drawn = () =>
+            wrapper.findAll('[data-slot="diff-view-line"], [data-slot="diff-view-hunk"]').length;
+        expect(drawn()).toBe(400);
+        const limit = wrapper.find('[data-slot="diff-view-limit"]');
+        expect(limit.text()).toContain('Showing 400 of 1280 lines.');
+        const showAll = limit.find('button');
+        expect(showAll.text()).toBe('Show all');
+        await showAll.trigger('click');
+        expect(drawn()).toBe(1280);
+        expect(wrapper.find('[data-slot="diff-view-limit"]').exists()).toBe(false);
+    });
+
+    it('caps a very large diff', () => {
+        const old = Array.from({ length: 60 }, (_, i) => `old ${i}`).join('\n');
+        const next = Array.from({ length: 60 }, (_, i) => `new ${i}`).join('\n');
+        const wrapper = render({ before: old, after: next, maxLines: 50 });
+        const callout = wrapper.find('[data-slot="diff-view-callout"]');
+        expect(callout.text()).toContain('This diff is too large to show');
+        expect(callout.text()).toContain('120 changed lines; the first 50 are shown.');
+        expect(
+            wrapper.findAll('[data-slot="diff-view-line"], [data-slot="diff-view-hunk"]'),
+        ).toHaveLength(50);
+        expect(wrapper.find('[data-slot="diff-view-limit"] button').exists()).toBe(false);
+    });
+
+    it('draws split with filler rows', () => {
+        const wrapper = render({ layout: 'split' });
+        expect(wrapper.attributes('data-layout')).toBe('split');
+        const row = wrapper.find('[data-slot="diff-view-row"]');
+        expect(row.findAll('[data-slot="diff-view-line"]')).toHaveLength(2);
+        // One removal against two additions: the second addition has a filler opposite.
+        const fillers = wrapper.findAll('[data-slot="diff-view-filler"]');
+        expect(fillers).toHaveLength(1);
+        const fillerRow = fillers[0]!.element.closest('[data-slot="diff-view-row"]')!;
+        expect(fillerRow.querySelector('[data-kind="added"]')?.textContent).toContain(
+            'Oil the chain after the test ride',
+        );
+        expect(fillers[0]!.classes()).toContain('bg-(color:--code-foreground)/4');
+    });
+
+    it('falls back to unified when narrow', async () => {
+        reportedWidth = 600;
+        const wrapper = render({ layout: 'split' });
+        await nextTick();
+        expect(wrapper.attributes('data-layout')).toBe('unified');
+        expect(wrapper.find('[data-slot="diff-view-row"]').exists()).toBe(false);
+        expect(wrapper.find('[role="radio"][aria-checked="true"]').text()).toBe('Split');
+    });
+
+    it('switches the layout, controlled and uncontrolled', async () => {
+        const free = render();
+        await free.find('[role="radio"]:not([aria-checked="true"])').trigger('click');
+        expect(free.attributes('data-layout')).toBe('split');
+        expect(free.emitted('update:layout')).toEqual([['split']]);
+
+        const layout = ref<'unified' | 'split'>('unified');
+        const host = mount(
+            () =>
+                h(DiffView, {
+                    before,
+                    after,
+                    label: 'Checklist',
+                    layout: layout.value,
+                    'onUpdate:layout': () => {},
+                }),
+            { attachTo: document.body },
+        );
+        mounted.push(host);
+        await host.find('[role="radio"]:not([aria-checked="true"])').trigger('click');
+        expect(host.find('[data-slot="diff-view"]').attributes('data-layout')).toBe('unified');
+        layout.value = 'split';
+        await flushPromises();
+        expect(host.find('[data-slot="diff-view"]').attributes('data-layout')).toBe('split');
+    });
+
+    it('hides the toolbar', () => {
+        const wrapper = render({ toolbar: false });
+        expect(wrapper.find('[data-slot="diff-view-toolbar"]').exists()).toBe(false);
+        expect(wrapper.find('[data-slot="diff-view-counts"]').exists()).toBe(false);
+    });
+
+    it('draws no line numbers', () => {
+        const wrapper = render({ lineNumbers: false });
+        expect(wrapper.find('[data-slot="diff-view-gutter"]').exists()).toBe(false);
+        expect(rows(wrapper)[0]!.classes()).toContain('grid-cols-[2.2ch_minmax(0,1fr)]');
+    });
+
+    it('keeps the focus ring inset on a fold row', () => {
+        const classes = render().find('[data-slot="diff-view-fold"]').classes();
+        expect(classes).toContain('focus-visible:ring-inset');
+        expect(classes).toContain('focus-visible:ring-(color:--code-foreground)');
+        expect(classes.some((name) => name.startsWith('focus-visible:ring-offset'))).toBe(false);
+    });
+
+    it('merges a consumer class', () => {
+        const wrapper = render({}, { class: 'mt-4 min-w-full' });
+        expect(wrapper.classes()).toContain('mt-4');
+        expect(wrapper.classes()).toContain('min-w-full');
+        expect(wrapper.classes()).not.toContain('min-w-0');
+    });
+});

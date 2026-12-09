@@ -1,0 +1,260 @@
+{
+  "schema": 1,
+  "family": "diff-view",
+  "title": "Diff view",
+  "group": "Data",
+  "summary": "Two versions of a text, line by line, on the code surface.",
+  "playground": {
+    "vue": "/diff-view",
+    "react": "/diff-view"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "DiffView",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "Two versions of a text, line by line, on the code surface: the old and the new line numbers, a marker that is part of the text, removed and added lines on a 10% wash of `--destructive` and `--success` under the code ink, hunk headers, and runs of unchanged lines folded to a row that opens them. The diff is computed in core (`diffLines`, a shortest edit script over lines, no library), or read from a prepared unified diff (`diff`), which wins over `before` and `after` (a development warning names the conflict). Neither, or two equal texts, draws \"No changes\".",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "before",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The old text; the family computes a line diff against `after`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "after",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The new text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "diff",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A prepared unified diff; wins over `before` and `after`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The region's name, such as \"Changes to the service checklist\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "toolbar",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "The layout switch and the counts above the surface.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "context",
+            "type": "number",
+            "required": false,
+            "default": "3",
+            "description": "The unchanged lines kept on either side of a change.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "visibleLines",
+            "type": "number",
+            "required": false,
+            "default": "400",
+            "description": "The rows drawn before Show all.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxLines",
+            "type": "number",
+            "required": false,
+            "default": "20000",
+            "description": "The hard cap: past this many changed lines nothing more is drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "lineNumbers",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "The two gutters.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "DiffLayout",
+            "required": false,
+            "default": "\"unified\"",
+            "description": "The layout the reader chose: `unified` (the default) or `split`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:layout"],
+        "events": [
+          {
+            "name": "update:layout",
+            "payload": "value: DiffLayout",
+            "description": "Emitted with the new value when `layout` changes.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["DiffHunk", "DiffLayout", "DiffLine"],
+    "example": "<script setup lang=\"ts\">\nimport { DiffView } from '@noix-dev/brix-vue';\n\nconst before = [\n    'Check the tyre pressure',\n    'Clean and oil the chain',\n    'Check both brakes',\n    'Test ride',\n].join('\\n');\n\nconst after = [\n    'Check the tyre pressure',\n    'Clean the chain; measure wear with the gauge',\n    'Check both brakes',\n    'Test ride, at least 2 km',\n].join('\\n');\n</script>\n\n<template>\n    <DiffView :before=\"before\" :after=\"after\" label=\"Changes to the service checklist\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "DiffView",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "Two versions of a text, line by line, on the code surface: the old and the new line numbers, a marker that is part of the text, removed and added lines on a 10% wash of `--destructive` and `--success` under the code ink, hunk headers, and runs of unchanged lines folded to a row that opens them. The diff is computed in core (`diffLines`, a shortest edit script over lines, no library), or read from a prepared unified diff (`diff`), which wins over `before` and `after` (a development warning names the conflict). Neither, or two equal texts, draws \"No changes\".",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "before",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The old text; the family computes a line diff against `after`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "after",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The new text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "diff",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A prepared unified diff; wins over `before` and `after`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The region's name, such as \"Changes to the service checklist\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "DiffLayout",
+            "required": false,
+            "default": null,
+            "description": "The layout: `unified` or `split`. Give it and the caller owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultLayout",
+            "type": "DiffLayout",
+            "required": false,
+            "default": "'unified'",
+            "description": "The layout the diff starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onLayoutChange",
+            "type": "(layout: DiffLayout) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the layout the reader chose.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "toolbar",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "The layout switch and the counts above the surface.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "context",
+            "type": "number",
+            "required": false,
+            "default": "3",
+            "description": "The unchanged lines kept on either side of a change.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "visibleLines",
+            "type": "number",
+            "required": false,
+            "default": "400",
+            "description": "The rows drawn before Show all.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "maxLines",
+            "type": "number",
+            "required": false,
+            "default": "20000",
+            "description": "The hard cap: past this many changed lines nothing more is drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "lineNumbers",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "The two gutters.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["DiffHunk", "DiffLayout", "DiffLine"],
+    "example": "import { DiffView } from '@noix-dev/brix-react';\n\nconst before = [\n    'Check the tyre pressure',\n    'Clean and oil the chain',\n    'Check both brakes',\n    'Test ride',\n].join('\\n');\n\nconst after = [\n    'Check the tyre pressure',\n    'Clean the chain; measure wear with the gauge',\n    'Check both brakes',\n    'Test ride, at least 2 km',\n].join('\\n');\n\nexport function Example() {\n    return <DiffView before={before} after={after} label=\"Changes to the service checklist\" />;\n}\n"
+  }
+}
