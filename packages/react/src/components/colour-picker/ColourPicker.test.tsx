@@ -533,6 +533,38 @@ describe('ColourPicker', () => {
             expect(container.textContent).toContain('#c0392b');
         });
 
+        it('emits a three-digit and a mixed-case palette entry untouched with preserve', async () => {
+            const palette = [{ value: 'abc' }, { value: '#DeF' }, { value: '#0d4F4f' }];
+            const { emitted } = mountPicker({ palette, hexCase: 'preserve' });
+            await open();
+            // Announced as the palette spells it too, for a swatch without a label.
+            expect(swatches().map((s) => s.getAttribute('aria-label'))).toEqual([
+                'abc',
+                '#DeF',
+                '#0d4F4f',
+            ]);
+            for (const index of [0, 1, 2]) {
+                if (index > 0) {
+                    await open();
+                }
+                fireEvent.click(swatches()[index]!);
+                await settle();
+            }
+            expect(emitted).toEqual(['abc', '#DeF', '#0d4F4f']);
+        });
+
+        it('spells the same entries as a full hex without hexCase', async () => {
+            const palette = [{ value: 'abc' }, { value: '#0d4F4f' }];
+            const { emitted } = mountPicker({ palette });
+            await open();
+            fireEvent.click(swatches()[0]!);
+            await settle();
+            await open();
+            fireEvent.click(swatches()[1]!);
+            await settle();
+            expect(emitted).toEqual(['#AABBCC', '#0D4F4F']);
+        });
+
         it('emits lower case with lower', async () => {
             const { emitted } = mountPicker({ hexCase: 'lower' });
             await open();

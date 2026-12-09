@@ -50,7 +50,7 @@ export type ColourPickerProps = Omit<
     palette?: readonly ColourSwatch[];
     /**
      * How a picked colour is written: `'upper'` (`#RRGGBB`), `'lower'` (`#rrggbb`) or
-     * `'preserve'` (a swatch as the palette spells it, a typed hex as typed). `'upper'` by
+     * `'preserve'` (a swatch exactly as the palette spells it, a typed hex as typed). `'upper'` by
      * default.
      */
     hexCase?: HexCase;
@@ -162,8 +162,8 @@ const DOT = 'size-4 flex-none rounded-full border border-foreground/15';
  *
  * THE STORED SPELLING. `hexCase` decides how a picked colour is written: `upper` (`#RRGGBB`, the
  * default and today's output), `lower` (`#rrggbb`), or `preserve`, where a swatch emits its value
- * as the palette spells it and a typed hex emits as typed, with the hash added and three digits
- * expanded. Under `preserve` the field shows a stored value exactly as stored. Values are still
+ * exactly as the palette spells it (`abc` stays `abc`, and is announced so when it has no label)
+ * and a typed hex emits as typed, with the hash added and three digits expanded. Under `preserve` the field shows a stored value exactly as stored. Values are still
  * compared in their normal form, so picking the swatch a differently spelled stored value already
  * names emits nothing: a stored value is never rewritten by reading it, only by a pick.
  *
@@ -293,9 +293,12 @@ export function ColourPicker({
         setOpen(false);
     }
 
-    /** The value a swatch emits: its palette spelling, in `hexCase`. */
+    /**
+     * The value a swatch emits: in `hexCase`, or under `preserve` its `value` exactly as the palette
+     * spells it (`abc` stays `abc`), so a stored value can be checked against the palette's strings.
+     */
     const swatchValue = (swatch: { value: string; normal: string }) =>
-        spell(swatch.value) ?? swatch.normal;
+        hexCase === 'preserve' ? swatch.value : (spell(swatch.value) ?? swatch.normal);
     /** A swatch's accessible name: its label, or its hex as it would be emitted. */
     const swatchName = (swatch: { value: string; normal: string; label?: string }) =>
         swatch.label ?? swatchValue(swatch);

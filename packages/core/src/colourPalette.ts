@@ -92,7 +92,8 @@ export interface ColourSwatch {
 
 /**
  * How a picked colour is spelled. `upper` and `lower` write `#RRGGBB` and `#rrggbb`; `preserve`
- * keeps the letters as written, adding the hash and expanding three digits to six.
+ * keeps the letters as written, adding the hash and expanding three digits to six (`spellHex`).
+ * A picker's swatch under `preserve` emits its palette `value` untouched, without `spellHex`.
  */
 export type HexCase = 'upper' | 'lower' | 'preserve';
 
