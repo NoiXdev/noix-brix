@@ -34,9 +34,20 @@ export const BOARD_OVER_LIMIT = '-mt-1 px-1 text-xs font-semibold text-warning-o
 
 export const BOARD_LIST = 'grid gap-2';
 
-/** The family's card shell around the caller's content, with the recipe's focus ring. */
+/** The family's card shell, its handle and the caller's content, with the recipe's focus ring. */
 export const BOARD_CARD =
-    'grid gap-1.5 rounded-[10px] bg-card px-3 py-2.5 text-[13px] text-card-foreground ring-1 ring-foreground/10 shadow-[0_1px_2px_color-mix(in_oklab,var(--foreground)_6%,transparent)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+    'flex items-start gap-1 rounded-[10px] bg-card px-3 py-2.5 text-[13px] text-card-foreground ring-1 ring-foreground/10 shadow-[0_1px_2px_color-mix(in_oklab,var(--foreground)_6%,transparent)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+
+/** The caller's content beside the handle. */
+export const BOARD_CARD_CONTENT = 'grid min-w-0 flex-1 gap-1.5';
+
+/**
+ * Every card's handle, the sortable list's grip: a press or Space or Enter on it picks the card up
+ * and drops it, so a screen reader in browse mode or on a touch screen can move a card. It is not
+ * a tab stop (the card is); its outset ring has the card's padding as room.
+ */
+export const BOARD_HANDLE =
+    'grid h-6 w-5 shrink-0 -ms-1.5 place-items-center rounded-[5px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 /** A picked-up card: the list's lift, applied to a card. */
 export const BOARD_CARD_LIFTED =

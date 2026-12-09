@@ -5,6 +5,7 @@ import { ref } from 'vue';
 const columns: BoardColumn[] = [
     { id: 'waiting', title: 'Waiting' },
     { id: 'bench', title: 'On the bench', limit: 2 },
+    { id: 'parts', title: 'Waiting for parts' },
     { id: 'ready', title: 'Ready for pick-up' },
 ];
 
@@ -15,6 +16,7 @@ const jobs = ref<BoardCard[]>([
 ]);
 
 function move({ card, to, toIndex }: BoardMove) {
+    if (to === 'ready' && card.columnId === 'waiting') return 'it has not been on the bench yet.';
     const rest = jobs.value.filter((job) => job.id !== card.id);
     const anchor = rest.filter((job) => job.columnId === to)[toIndex];
     const at = anchor ? rest.indexOf(anchor) : rest.length;

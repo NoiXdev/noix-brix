@@ -99,6 +99,23 @@ async function press(target: Element, key: string): Promise<KeyboardEvent> {
     await settle();
     return down;
 }
+/** Holds a key down past the repeat delay: a keydown, a repeated one, then the keyup. */
+async function hold(target: Element, key: string): Promise<void> {
+    await act(async () => {
+        target.dispatchEvent(
+            new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+        );
+    });
+    await settle();
+    const again = document.activeElement ?? target;
+    await act(async () => {
+        again.dispatchEvent(
+            new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, repeat: true }),
+        );
+        again.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true, cancelable: true }));
+    });
+    await settle();
+}
 async function keys(...pressed: string[]): Promise<void> {
     for (const key of pressed) await press(document.activeElement ?? document.body, key);
 }
@@ -383,5 +400,293 @@ describe('Board', () => {
         const board = document.querySelector('[data-slot="board"]')!;
         expect(board.className).toContain('overflow-x-auto');
         expect(board.className).toContain('p-1 -m-1');
+    });
+
+    it('keeps the focus on the collapse control as a column folds and opens', async () => {
+        await make(<Host collapsible />);
+        const button = column('ready').querySelector<HTMLButtonElement>(
+            '[data-slot="board-collapse"] button',
+        )!;
+        await focus(button);
+        await click(button);
+        await settle();
+        const strip = document.querySelector<HTMLElement>(
+            '[data-slot="board-collapsed"][data-column="ready"]',
+        )!;
+        expect(document.activeElement).toBe(strip);
+        await click(strip);
+        await settle();
+        expect(document.activeElement).toBe(
+            column('ready').querySelector('[data-slot="board-collapse"] button'),
+        );
+    });
+
+    it('submits no form around it', async () => {
+        const submitted: unknown[] = [];
+        await make(
+            <form
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    submitted.push(event);
+                }}
+            >
+                <Host collapsible />
+            </form>,
+        );
+        for (const button of document.querySelectorAll<HTMLButtonElement>('form button')) {
+            expect(button.type).toBe('button');
+        }
+        await click(
+            column('ready').querySelector<HTMLButtonElement>(
+                '[data-slot="board-collapse"] button',
+            )!,
+        );
+        await settle();
+        await click(document.querySelector<HTMLButtonElement>('[data-slot="board-collapsed"]')!);
+        await settle();
+        expect(submitted).toHaveLength(0);
+    });
+
+    it('gives every card a handle that moves it by a press and by its keys', async () => {
+        const opened: BoardCard[] = [];
+        await make(<Host onCardOpen={(c) => opened.push(c)} />);
+        const grip = () =>
+            card('1044').querySelector<HTMLButtonElement>('[data-slot="board-card-handle"]')!;
+        expect(grip().tagName).toBe('BUTTON');
+        expect(grip().type).toBe('button');
+        expect(grip().getAttribute('aria-label')).toBe('Move #1044');
+        await click(grip());
+        await settle();
+        expect(grip().getAttribute('aria-pressed')).toBe('true');
+        expect(document.activeElement).toBe(grip());
+        await keys('ArrowRight');
+        expect(columnOf('1044')).toBe('bench');
+        expect(document.activeElement).toBe(grip());
+        await keys(' ');
+        expect(moves.at(-1)).toMatchObject({ from: 'waiting', to: 'bench' });
+        expect(opened).toHaveLength(0);
+        // A press on the card itself still opens it.
+        await click(card('1046'));
+        expect(opened.map((c) => c.id)).toEqual(['1046']);
+    });
+
+    it('follows the reading direction sideways', async () => {
+        document.documentElement.setAttribute('dir', 'rtl');
+        try {
+            await make();
+            await focus(card('1046'));
+            await keys('ArrowLeft');
+            expect(document.activeElement).toBe(card('1042'));
+            await keys('ArrowRight');
+            expect(document.activeElement).toBe(card('1046'));
+            await keys(' ', 'ArrowLeft');
+            expect(columnOf('1046')).toBe('bench');
+            await keys('ArrowRight');
+            expect(columnOf('1046')).toBe('waiting');
+        } finally {
+            document.documentElement.removeAttribute('dir');
+        }
+    });
+
+    it('scrolls the carried card into view after every move', async () => {
+        const scrolled: unknown[] = [];
+        const was = HTMLElement.prototype.scrollIntoView;
+        HTMLElement.prototype.scrollIntoView = function (this: HTMLElement, options?: unknown) {
+            scrolled.push([this.dataset.card, options]);
+        };
+        try {
+            await make();
+            await focus(card('1046'));
+            await keys(' ', 'ArrowDown', 'ArrowUp', 'ArrowRight');
+            const nearest = { block: 'nearest', inline: 'nearest' };
+            expect(scrolled).toEqual([
+                ['1046', nearest],
+                ['1046', nearest],
+                ['1046', nearest],
+            ]);
+        } finally {
+            HTMLElement.prototype.scrollIntoView = was;
+        }
+    });
+
+    it('leaves the keys and the presses of a control inside a card to it', async () => {
+        const opened: BoardCard[] = [];
+        await make(
+            <Host
+                onCardOpen={(c) => opened.push(c)}
+                renderCard={(c) => (
+                    <button type="button" data-test={`inner-${c.id}`}>
+                        {c.label}
+                    </button>
+                )}
+            />,
+        );
+        const inner = document.querySelector<HTMLButtonElement>('[data-test="inner-1044"]')!;
+        await focus(inner);
+        const space = await press(inner, ' ');
+        expect(space.defaultPrevented).toBe(false);
+        expect(card('1044').className).not.toContain('-rotate-[1.2deg]');
+        const enter = await press(inner, 'Enter');
+        expect(enter.defaultPrevented).toBe(false);
+        await click(inner);
+        expect(opened).toHaveLength(0);
+    });
+
+    it('keeps a carry through a parent that derives a new array on every render', async () => {
+        const caller = { tick: () => {} };
+        const expose = (tick: () => void) => {
+            caller.tick = tick;
+        };
+        function Deriving() {
+            const [cards, setCards] = useState(CARDS);
+            const [tick, setTick] = useState(0);
+            useEffect(() => expose(() => setTick((was) => was + 1)), []);
+            return (
+                <div data-tick={tick}>
+                    <Board
+                        columns={COLUMNS}
+                        cards={cards.map((c) => c)}
+                        onMove={(move) => {
+                            moves.push(move);
+                            setCards((was) => apply(was, move));
+                        }}
+                    />
+                </div>
+            );
+        }
+        await make(<Deriving />);
+        await focus(card('1044'));
+        await keys(' ', 'ArrowRight');
+        await act(async () => caller.tick());
+        await settle();
+        expect(inColumn('bench')).toEqual(['1042', '1043', '1044']);
+        await keys(' ');
+        expect(moves).toEqual([{ card: CARDS[2], from: 'waiting', to: 'bench', toIndex: 2 }]);
+    });
+
+    it('drops a card the caller removed during a carry, and ends with the carried one', async () => {
+        const caller = { splice: () => {}, remove: () => {} };
+        const expose = (next: typeof caller) => {
+            Object.assign(caller, next);
+        };
+        function Outside() {
+            const [cards, setCards] = useState(() => CARDS.slice());
+            const [, setTick] = useState(0);
+            useEffect(
+                () =>
+                    expose({
+                        // In place, then a render, as a parent that mutates its own array does.
+                        splice: () => {
+                            cards.splice(3, 1);
+                            setTick((was) => was + 1);
+                        },
+                        remove: () => setCards((was) => was.filter((c) => c.id !== '1046')),
+                    }),
+                [cards],
+            );
+            return (
+                <Board columns={COLUMNS} cards={cards} onMove={(move) => void moves.push(move)} />
+            );
+        }
+        await make(<Outside />);
+        await focus(card('1044'));
+        await keys(' ', 'ArrowRight', 'ArrowUp');
+        expect(inColumn('bench')).toEqual(['1042', '1044', '1043']);
+        await act(async () => caller.splice());
+        await settle();
+        expect(inColumn('bench')).toEqual(['1044', '1043']);
+        await keys(' ');
+        expect(moves).toEqual([{ card: CARDS[2], from: 'waiting', to: 'bench', toIndex: 0 }]);
+        // The carried card itself going away ends the carry, and says so.
+        await focus(card('1046'));
+        await keys(' ', 'ArrowRight');
+        await act(async () => caller.remove());
+        await settle();
+        expect(document.querySelector('[data-card="1046"]')).toBeNull();
+        expect(live()).toBe('Cancelled. #1046 is back in Waiting.');
+    });
+
+    it('ignores a held Space and a held Enter, and keeps a dialog open under a held Escape', async () => {
+        const log = { open: true };
+        const opened: BoardCard[] = [];
+        const record = (open: boolean) => {
+            log.open = open;
+        };
+        function InDialog() {
+            const [open, setOpen] = useState(true);
+            useEffect(() => record(open));
+            return (
+                <Dialog
+                    open={open}
+                    onOpenChange={setOpen}
+                    title="Bench"
+                    description="Move the jobs."
+                >
+                    <Host onCardOpen={(c) => opened.push(c)} />
+                </Dialog>
+            );
+        }
+        await make(<InDialog />);
+        await settle();
+        await focus(card('1046'));
+        await hold(document.activeElement!, 'Enter');
+        expect(opened).toHaveLength(1);
+        await hold(document.activeElement!, ' ');
+        expect(card('1046').className).toContain('-rotate-[1.2deg]');
+        await keys('ArrowRight');
+        await hold(document.activeElement!, 'Escape');
+        expect(log.open).toBe(true);
+        expect(columnOf('1046')).toBe('waiting');
+    });
+
+    it('drops on Tab, and the browser moves on', async () => {
+        await make();
+        await focus(card('1044'));
+        await keys(' ', 'ArrowRight');
+        const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+        await act(async () => {
+            card('1044').dispatchEvent(tab);
+        });
+        await settle();
+        expect(tab.defaultPrevented).toBe(false);
+        expect(moves).toEqual([{ card: CARDS[2], from: 'waiting', to: 'bench', toIndex: 2 }]);
+    });
+
+    it('waits for an answer that comes later, and keeps the focus on a late refusal', async () => {
+        let answer: (value: string | void) => void = () => {};
+        await make(
+            <Host refuse={() => new Promise<string | void>((resolve) => (answer = resolve))} />,
+        );
+        await focus(card('1043'));
+        await keys(' ', 'ArrowRight', ' ');
+        // Shown where it was dropped, and the keys wait.
+        expect(inColumn('parts')).toEqual(['1043']);
+        await keys('ArrowLeft', ' ');
+        expect(moves).toHaveLength(1);
+        await act(async () => answer('the parts have not arrived.'));
+        await settle();
+        expect(inColumn('bench')).toEqual(['1042', '1043']);
+        expect(alert()).toBe('#1043 was not moved: the parts have not arrived.');
+        expect(document.activeElement).toBe(card('1043'));
+    });
+
+    it('puts the card back and says so when the answer fails', async () => {
+        await make(<Host refuse={() => Promise.reject(new Error('offline'))} />);
+        await focus(card('1043'));
+        await keys(' ', 'ArrowRight', ' ');
+        await settle();
+        expect(inColumn('bench')).toEqual(['1042', '1043']);
+        expect(live()).toBe('Cancelled. #1043 is back in On the bench.');
+        expect(document.activeElement).toBe(card('1043'));
+    });
+
+    it('takes its window listeners away when it unmounts mid-carry', async () => {
+        const view = await make();
+        await focus(card('1044'));
+        await keys(' ');
+        view.unmount();
+        const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+        document.body.dispatchEvent(escape);
+        expect(escape.defaultPrevented).toBe(false);
     });
 });

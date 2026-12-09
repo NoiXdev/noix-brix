@@ -1,15 +1,27 @@
-import { boardTarget, formatLabel, type BoardKey } from '@noix-dev/brix-core';
+import {
+    boardTarget,
+    carryEscapeGuard,
+    carryPlaceOf,
+    formatLabel,
+    isHeldCarryKey,
+    placeCarried,
+    type BoardKey,
+    type CarryEscapeGuard,
+    type CarryPlace,
+} from '@noix-dev/brix-core';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { ComponentPropsWithRef, KeyboardEvent, ReactNode } from 'react';
+import type { ComponentPropsWithRef, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
 import { CaretGlyph } from '../../lib/CaretGlyph';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { stateToneClasses } from '../badge';
 import { Button } from '../button';
+import { GripVerticalIcon } from '../icon';
 import {
     BOARD,
     BOARD_CARD,
+    BOARD_CARD_CONTENT,
     BOARD_CARD_LIFTED,
     BOARD_COLLAPSE,
     BOARD_COLLAPSE_ICON,
@@ -19,6 +31,7 @@ import {
     BOARD_COLUMN_OVER,
     BOARD_COUNT,
     BOARD_EMPTY,
+    BOARD_HANDLE,
     BOARD_HEADER,
     BOARD_HEADER_ROOM,
     BOARD_LIST,
@@ -37,7 +50,7 @@ export type BoardProps<C extends BoardCard> = Omit<
     /** Every card; a card's order within its column is its order here. */
     cards: readonly C[];
     /** Asked on every drop that changes a card's place; a string refuses it with that reason. */
-    onMove?: (move: BoardMove) => BoardMoveAnswer;
+    onMove?: (move: BoardMove<C>) => BoardMoveAnswer;
     /** A column's width in pixels. */
     columnWidth?: number;
     /** The heading level of a column's title. */
@@ -67,7 +80,27 @@ const ARROWS = new Set<string>(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight
 const NO_IDS: string[] = [];
 
 type Position = { column: number; index: number };
-type Carry<C> = { id: string; card: C; from: Position; layout: C[][]; base: readonly C[] };
+/**
+ * The card being carried, its label, the column it was lifted from, the element that holds the
+ * focus while it is (the card or its handle), and where it is now: a column's id and a place told
+ * by its neighbours (core's `CarryPlace`), never the array it was lifted from.
+ */
+type Carry = {
+    id: string;
+    label: string;
+    via: 'card' | 'handle';
+    home: string;
+    column: string;
+    place: CarryPlace;
+};
+const idOf = (card: BoardCard) => card.id;
+
+/** What a press inside a card counts as: none of a control the caller put in it is the card's. */
+const CONTROLS =
+    'a[href], button, input, select, textarea, summary, [contenteditable], [role="button"], [role="link"], [tabindex]';
+const HANDLE = 'board-card-handle';
+const isHandle = (target: EventTarget | null): target is HTMLElement =>
+    target instanceof HTMLElement && target.dataset.slot === HANDLE;
 
 function positionOf<C extends BoardCard>(shown: C[][], id: string): Position {
     for (let column = 0; column < shown.length; column++) {
@@ -101,7 +134,16 @@ const countText = (count: number, limit: number | undefined) =>
  * button. The arrow keys move between cards, sideways to the nearest card of the next column;
  * Space picks a card up, the arrows carry it within and across columns, Space or Enter drops it,
  * Escape puts it back and is consumed, and Enter at rest is the card's own action
- * (`onCardOpen`, also on a press). Pointer dragging is not part of this version.
+ * (`onCardOpen`, also on a press). Pointer dragging is not part of this version. *
+ * Every card also draws a handle, a button named "Move <card>" that is not a tab stop: a press or
+ * Space or Enter on it picks the card up and drops it, so a screen reader in browse mode or on a
+ * touch screen can move a card. The keys and presses of a control the caller puts in a card are
+ * that control's. ArrowLeft and ArrowRight follow the reading direction, and the carried card is
+ * scrolled into view after every move. A carry belongs to the card's id, not to the array: a
+ * parent may re-render, hand over a new array or change its own, and the carry goes on over the
+ * cards as they are now; it ends, announced as cancelled, when the card leaves `cards` or its
+ * column goes or folds. A held Space, Enter or Escape acts once. An answer that rejects is not a
+ * refusal with a reason: the card goes back as on Escape.
  */
 export function Board<C extends BoardCard>({
     columns,
@@ -130,18 +172,32 @@ export function Board<C extends BoardCard>({
     });
     const folded = columns.map((column) => collapsed.includes(column.id));
 
-    const [carryState, setCarry] = useState<Carry<C> | null>(null);
-    // A new set of cards from the caller ends a carry: the caller's data is what the board shows.
-    const carry = carryState !== null && carryState.base === cards ? carryState : null;
+    const [carryState, setCarry] = useState<Carry | null>(null);
+    const base = columns.map((column) => cards.filter((card) => card.columnId === column.id));
+    const carriedCard =
+        carryState === null ? undefined : cards.find((card) => card.id === carryState.id);
+    const carriedAt =
+        carryState === null ? -1 : columns.findIndex((column) => column.id === carryState.column);
+    // The card, or the open column it is carried in, has gone: the carry is over.
+    const carry =
+        carriedCard !== undefined && carriedAt >= 0 && folded[carriedAt] !== true
+            ? carryState
+            : null;
     const carryRef = useRef(carry);
     useLayoutEffect(() => {
         carryRef.current = carry;
     });
     const [pending, setPending] = useState<C[][] | null>(null);
+    // The columns are worked out from the cards as they are now.
     const layout: C[][] =
-        carry?.layout ??
-        pending ??
-        columns.map((column) => cards.filter((card) => card.columnId === column.id));
+        carry !== null && carriedCard !== undefined
+            ? base.map((list, index) => {
+                  const others = list.filter((card) => card.id !== carry.id);
+                  return index === carriedAt
+                      ? placeCarried(others, carriedCard, carry.place, idOf)
+                      : others;
+              })
+            : (pending ?? base);
 
     const [announcement, setAnnouncement] = useState('');
     const [alertText, setAlertText] = useState('');
@@ -165,38 +221,52 @@ export function Board<C extends BoardCard>({
         [...(root.current?.querySelectorAll<HTMLElement>('[data-slot="board-card"]') ?? [])].find(
             (element) => element.dataset.card === id,
         ) ?? null;
+    const handleOf = (id: string) =>
+        cardOf(id)?.querySelector<HTMLElement>(`[data-slot="${HANDLE}"]`) ?? null;
+    const columnElement = (slot: 'board-column' | 'board-collapsed', id: string) =>
+        [...(root.current?.querySelectorAll<HTMLElement>(`[data-slot="${slot}"]`) ?? [])].find(
+            (element) => element.dataset.column === id,
+        ) ?? null;
 
-    // Puts the focus back on a card after the columns have moved around it.
-    const pendingFocus = useRef<string | null>(null);
+    // Puts the focus where a move, a drop or a fold left it, once the board has rendered.
+    const pendingFocus = useRef<(() => void) | null>(null);
     useLayoutEffect(() => {
-        const id = pendingFocus.current;
-        if (id === null) return;
+        const focus = pendingFocus.current;
         pendingFocus.current = null;
-        const element = cardOf(id);
-        if (element !== null && document.activeElement !== element) element.focus();
+        focus?.();
     });
     const [, rerender] = useState(0);
-    const refocus = (id: string) => {
-        pendingFocus.current = id;
+    const later = (focus: () => void) => {
+        pendingFocus.current = focus;
         rerender((tick) => tick + 1);
     };
+    /**
+     * Puts the focus back on a card or its handle after the columns have moved around it, and with
+     * `scroll` brings the card into view in both scrollers (its column's and the board's): the
+     * focus alone does not, because a card that kept the focus through a move is not focused again.
+     */
+    const refocus = (id: string, via: 'card' | 'handle', scroll = false) =>
+        later(() => {
+            const element = via === 'handle' ? handleOf(id) : cardOf(id);
+            if (element !== null && document.activeElement !== element) element.focus();
+            if (scroll) cardOf(id)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+        });
 
-    // While a card is carried, an Escape aimed inside the board is cancelled before any listener
-    // of the page sees it: a dialog's or a panel's layer dismisses only an Escape nobody cancelled.
+    // While a card is carried, an Escape aimed inside the board is cancelled before a dialog or a
+    // panel around it sees it (core's `carryEscapeGuard`).
+    const guard = useRef<CarryEscapeGuard | null>(null);
+    useEffect(() => {
+        const made = carryEscapeGuard(() => root.current);
+        guard.current = made;
+        return () => {
+            made.dispose();
+            guard.current = null;
+        };
+    }, []);
     const carrying = carry !== null;
     useEffect(() => {
-        if (!carrying) return undefined;
-        function guardEscape(event: globalThis.KeyboardEvent): void {
-            if (
-                event.key === 'Escape' &&
-                event.target instanceof Node &&
-                root.current?.contains(event.target) === true
-            ) {
-                event.preventDefault();
-            }
-        }
-        window.addEventListener('keydown', guardEscape, true);
-        return () => window.removeEventListener('keydown', guardEscape, true);
+        if (carrying) guard.current?.arm();
+        else guard.current?.disarm();
     }, [carrying]);
 
     const countName = (count: number, limit: number | undefined) => {
@@ -223,37 +293,43 @@ export function Board<C extends BoardCard>({
         return card.id === stop || (stop === undefined && index === 0);
     };
 
-    function lift(card: C): void {
+    function lift(card: C, via: 'card' | 'handle'): void {
         clearRefusal();
         const from = positionOf(layout, card.id);
+        const column = columns[from.column]!;
         setCarry({
             id: card.id,
-            card,
-            from,
-            layout: layout.map((list) => list.slice()),
-            base: cards,
+            label: card.label,
+            via,
+            home: column.title,
+            column: column.id,
+            place: carryPlaceOf(layout[from.column]!, from.index, idOf),
         });
         say(
             formatLabel(labels.boardPickedUp, {
                 card: card.label,
-                column: columns[from.column]!.title,
+                column: column.title,
                 position: from.index + 1,
                 count: layout[from.column]!.length,
             }),
         );
     }
 
-    function carryBy(current: Carry<C>, key: BoardKey): void {
+    function carryBy(current: Carry, key: BoardKey): void {
         clearRefusal();
-        const at = positionOf(current.layout, current.id);
-        const counts = current.layout.map((list) => list.length);
+        const at = positionOf(layout, current.id);
+        const counts = layout.map((list) => list.length);
         const target = boardTarget(at, key, counts, folded, true);
-        let next = current.layout;
+        let next = layout;
         if (target.column !== at.column || target.index !== at.index) {
-            next = moveTo(current.layout, current.id, target);
-            setCarry({ ...current, layout: next });
-            refocus(current.id);
+            next = moveTo(layout, current.id, target);
+            setCarry({
+                ...current,
+                column: columns[target.column]!.id,
+                place: carryPlaceOf(next[target.column]!, target.index, idOf),
+            });
         }
+        refocus(current.id, current.via, true);
         const column = columns[target.column]!;
         const count = next[target.column]!.length;
         const line = formatLabel(labels.boardMovedTo, {
@@ -268,92 +344,125 @@ export function Board<C extends BoardCard>({
         );
     }
 
-    async function drop(current: Carry<C>, focus: boolean): Promise<void> {
+    /** The cancelled line, naming the card's column in the caller's data, or the one it left. */
+    const cancelledLine = (current: Carry) => {
+        const card = cards.find((entry) => entry.id === current.id);
+        const column = columns.find((entry) => entry.id === card?.columnId);
+        return formatLabel(labels.boardCancelled, {
+            card: current.label,
+            column: column?.title ?? current.home,
+        });
+    };
+
+    async function drop(current: Carry, focus: boolean): Promise<void> {
+        if (carriedCard === undefined) return;
         setCarry(null);
-        const at = positionOf(current.layout, current.id);
+        // The columns as the board shows them now, from the caller's current cards.
+        const shown = layout;
+        const at = positionOf(shown, current.id);
+        const home = positionOf(base, current.id);
         const column = columns[at.column]!;
         const dropped = formatLabel(labels.boardDropped, {
-            card: current.card.label,
+            card: current.label,
             column: column.title,
             position: at.index + 1,
-            count: current.layout[at.column]!.length,
+            count: shown[at.column]!.length,
         });
-        if (at.column === current.from.column && at.index === current.from.index) {
+        if (at.column === home.column && at.index === home.index) {
             say(dropped);
-            if (focus) refocus(current.id);
+            if (focus) refocus(current.id, current.via);
             return;
         }
-        const move: BoardMove = {
-            card: current.card,
-            from: columns[current.from.column]!.id,
+        const move: BoardMove<C> = {
+            card: carriedCard,
+            from: carriedCard.columnId,
             to: column.id,
             toIndex: at.index,
         };
-        setPending(current.layout);
+        setPending(shown);
         let answer: string | void;
         try {
             answer = await onMove?.(move);
-        } finally {
-            if (focus) pendingFocus.current = current.id;
+        } catch {
+            // A rejection is not a refusal with a reason: the card goes back, as on Escape.
+            if (focus) refocus(current.id, current.via);
             setPending(null);
+            say(cancelledLine(current));
+            return;
         }
+        if (focus) refocus(current.id, current.via);
+        setPending(null);
         if (typeof answer === 'string') {
             setRefusal({
                 column: column.id,
-                text: formatLabel(labels.boardRefusedLine, {
-                    card: current.card.label,
-                    reason: answer,
-                }),
+                text: formatLabel(labels.boardRefusedLine, { card: current.label, reason: answer }),
             });
             clearTimeout(refusalTimer.current);
             refusalTimer.current = setTimeout(() => setRefusal(null), 6000);
-            sayAlert(
-                formatLabel(labels.boardRefused, { card: current.card.label, reason: answer }),
-            );
+            sayAlert(formatLabel(labels.boardRefused, { card: current.label, reason: answer }));
         } else {
             say(dropped);
         }
     }
 
-    function cancel(current: Carry<C>, focus: boolean): void {
+    function cancel(current: Carry, focus: boolean): void {
         setCarry(null);
-        say(
-            formatLabel(labels.boardCancelled, {
-                card: current.card.label,
-                column: columns[current.from.column]!.title,
-            }),
-        );
-        if (focus) refocus(current.id);
+        say(cancelledLine(current));
+        if (focus) refocus(current.id, current.via);
+    }
+
+    /** ArrowLeft and ArrowRight in the reading direction: in a right-to-left board, left is next. */
+    function readingKey(key: BoardKey): BoardKey {
+        const element = root.current;
+        if (element === null || (key !== 'ArrowLeft' && key !== 'ArrowRight')) return key;
+        const direction =
+            getComputedStyle(element).direction ||
+            element.closest('[dir]')?.getAttribute('dir') ||
+            'ltr';
+        if (direction !== 'rtl') return key;
+        return key === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
     }
 
     function onCardKeyDown(event: KeyboardEvent<HTMLLIElement>, card: C): void {
+        // Only the card itself and its handle: a control inside the card keeps its own keys.
+        if (event.target !== event.currentTarget && !isHandle(event.target)) return;
         if (pending !== null) return;
+        // A held Space, Enter or Escape acted on its first keydown; its repeats would toggle it.
+        if (isHeldCarryKey(event)) {
+            event.preventDefault();
+            return;
+        }
+        const via: Carry['via'] = isHandle(event.target) ? 'handle' : 'card';
         const modified = event.altKey || event.ctrlKey || event.metaKey;
         if (carry?.id === card.id) {
+            const current = carry.via === via ? carry : { ...carry, via };
+            if (current !== carry) setCarry(current);
             if (event.key === 'Escape') {
-                // Consumed: a dialog or a popover panel around the board stays open.
+                // Consumed: a dialog or a popover panel around the board stays open, also while
+                // the key is held down.
                 event.preventDefault();
                 event.stopPropagation();
-                cancel(carry, true);
+                guard.current?.holdEscape();
+                cancel(current, true);
             } else if (event.key === 'Tab') {
                 // Dropped where it is; the browser's own Tab then moves on.
-                void drop(carry, false);
+                void drop(current, false);
             } else if (modified) {
                 return;
             } else if (event.key === ' ' || event.key === 'Enter') {
                 event.preventDefault();
-                void drop(carry, true);
+                void drop(current, true);
             } else if (ARROWS.has(event.key)) {
                 event.preventDefault();
-                carryBy(carry, event.key as BoardKey);
+                carryBy(current, readingKey(event.key as BoardKey));
             }
             return;
         }
         if (modified) return;
-        if (event.key === ' ') {
+        if (event.key === ' ' || (event.key === 'Enter' && via === 'handle')) {
             event.preventDefault();
             if (carry !== null) cancel(carry, false);
-            lift(card);
+            lift(card, via);
         } else if (event.key === 'Enter') {
             event.preventDefault();
             onCardOpen?.(card);
@@ -361,28 +470,74 @@ export function Board<C extends BoardCard>({
             event.preventDefault();
             const at = positionOf(layout, card.id);
             const counts = layout.map((list) => list.length);
-            const target = boardTarget(at, event.key as BoardKey, counts, folded, false);
+            const key = readingKey(event.key as BoardKey);
+            const target = boardTarget(at, key, counts, folded, false);
             const next = layout[target.column]?.[target.index];
             if (next !== undefined && next.id !== card.id) cardOf(next.id)?.focus();
         }
     }
 
-    function onCardClick(card: C): void {
+    /**
+     * A press on the handle picks the card up or drops it, and puts the focus on the handle, which
+     * a click does not do in every browser; a press on the card itself drops a carried card or
+     * opens it; a press on a control the caller put in the card is that control's.
+     */
+    function onCardClick(event: MouseEvent<HTMLLIElement>, card: C): void {
         if (pending !== null) return;
+        const target = event.target instanceof Element ? event.target : null;
+        const control = target?.closest(CONTROLS) ?? null;
+        if (control !== null && control !== event.currentTarget) {
+            if (!isHandle(control)) return;
+            if (carry?.id === card.id) {
+                void drop(carry, true);
+                return;
+            }
+            if (carry !== null) cancel(carry, false);
+            lift(card, 'handle');
+            if (document.activeElement !== control) control.focus();
+            return;
+        }
         if (carry?.id === card.id) void drop(carry, true);
         else onCardOpen?.(card);
     }
 
-    /** The focus leaving a carried card by anything but Tab (a press elsewhere) puts it back. */
+    /** The focus leaving a carried card and its handle by anything but Tab puts it back. */
     function onCardBlur(card: C): void {
         const current = carryRef.current;
         if (current?.id !== card.id) return;
         // Later than the refocus after a move, which happens as the move renders.
         setTimeout(() => {
-            if (carryRef.current === current && document.activeElement !== cardOf(current.id)) {
+            if (
+                carryRef.current === current &&
+                cardOf(current.id)?.contains(document.activeElement) !== true
+            ) {
                 cancel(current, false);
             }
         }, 0);
+    }
+
+    /** Folds a column; the focus goes to the strip that takes the pressed button's place. */
+    function fold(column: BoardColumn): void {
+        setCollapsed([...collapsed, column.id]);
+        later(() => columnElement('board-collapsed', column.id)?.focus());
+    }
+    /** Opens a column; the focus goes to its collapse button, else to the column's tab stop. */
+    function unfold(column: BoardColumn): void {
+        setCollapsed(collapsed.filter((id) => id !== column.id));
+        later(() => {
+            const section = columnElement('board-column', column.id);
+            (
+                section?.querySelector<HTMLElement>('[data-slot="board-collapse"] button') ??
+                section?.querySelector<HTMLElement>('[data-slot="board-card"][tabindex="0"]')
+            )?.focus();
+        });
+    }
+
+    // The carried card leaving the caller's cards, or its column going or folding, ends the
+    // carry, and says so.
+    if (carryState !== null && carry === null) {
+        setCarry(null);
+        say(cancelledLine(carryState));
     }
 
     return (
@@ -411,7 +566,7 @@ export function Board<C extends BoardCard>({
                                 count: countName(count, column.limit),
                             })}
                             className={BOARD_COLLAPSED}
-                            onClick={() => setCollapsed(collapsed.filter((id) => id !== column.id))}
+                            onClick={() => unfold(column)}
                         >
                             <span
                                 data-slot="board-count"
@@ -476,7 +631,14 @@ export function Board<C extends BoardCard>({
                                                 lifted ? BOARD_CARD_LIFTED : undefined,
                                             )}
                                             onKeyDown={(event) => onCardKeyDown(event, card)}
-                                            onClick={() => onCardClick(card)}
+                                            onKeyUp={(event) => {
+                                                // Space already acted on keydown; the click the
+                                                // handle makes on its keyup is not another press.
+                                                if (event.key === ' ' && isHandle(event.target)) {
+                                                    event.preventDefault();
+                                                }
+                                            }}
+                                            onClick={(event) => onCardClick(event, card)}
                                             onFocus={() =>
                                                 setActive((was) =>
                                                     was[column.id] === card.id
@@ -486,9 +648,24 @@ export function Board<C extends BoardCard>({
                                             }
                                             onBlur={() => onCardBlur(card)}
                                         >
-                                            {renderCard
-                                                ? renderCard(card, { column, index, lifted })
-                                                : card.label}
+                                            <button
+                                                type="button"
+                                                tabIndex={-1}
+                                                data-slot="board-card-handle"
+                                                aria-label={formatLabel(labels.boardHandle, {
+                                                    card: card.label,
+                                                })}
+                                                aria-describedby={`${uid}-instructions`}
+                                                aria-pressed={lifted ? 'true' : 'false'}
+                                                className={BOARD_HANDLE}
+                                            >
+                                                <GripVerticalIcon />
+                                            </button>
+                                            <div className={BOARD_CARD_CONTENT}>
+                                                {renderCard
+                                                    ? renderCard(card, { column, index, lifted })
+                                                    : card.label}
+                                            </div>
                                         </li>
                                     );
                                 })}
@@ -506,12 +683,13 @@ export function Board<C extends BoardCard>({
                         {collapsible ? (
                             <span data-slot="board-collapse" className={BOARD_COLLAPSE}>
                                 <Button
+                                    type="button"
                                     variant="ghost"
                                     size="icon-xs"
                                     aria-label={formatLabel(labels.boardCollapse, {
                                         column: column.title,
                                     })}
-                                    onClick={() => setCollapsed([...collapsed, column.id])}
+                                    onClick={() => fold(column)}
                                 >
                                     <CaretGlyph direction="down" className={BOARD_COLLAPSE_ICON} />
                                 </Button>

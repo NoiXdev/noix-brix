@@ -40,7 +40,7 @@
           },
           {
             "name": "onMove",
-            "type": "(move: BoardMove) => BoardMoveAnswer",
+            "type": "(move: BoardMove<C>) => BoardMoveAnswer",
             "required": false,
             "default": "undefined",
             "description": "Asked on every drop that changes a card's place; a string refuses it with that reason.",
@@ -119,7 +119,7 @@
       }
     ],
     "types": ["BoardCard", "BoardColumn", "BoardMove", "BoardMoveAnswer"],
-    "example": "<script setup lang=\"ts\">\nimport { Board, type BoardCard, type BoardColumn, type BoardMove } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst columns: BoardColumn[] = [\n    { id: 'waiting', title: 'Waiting' },\n    { id: 'bench', title: 'On the bench', limit: 2 },\n    { id: 'ready', title: 'Ready for pick-up' },\n];\n\nconst jobs = ref<BoardCard[]>([\n    { id: '1046', columnId: 'waiting', label: '#1046 Gravel bike' },\n    { id: '1042', columnId: 'bench', label: '#1042 City bike' },\n    { id: '1038', columnId: 'ready', label: '#1038 Cargo bike' },\n]);\n\nfunction move({ card, to, toIndex }: BoardMove) {\n    const rest = jobs.value.filter((job) => job.id !== card.id);\n    const anchor = rest.filter((job) => job.columnId === to)[toIndex];\n    const at = anchor ? rest.indexOf(anchor) : rest.length;\n    rest.splice(at, 0, { ...card, columnId: to });\n    jobs.value = rest;\n}\n</script>\n\n<template>\n    <Board :columns=\"columns\" :cards=\"jobs\" @move=\"move\" />\n</template>\n"
+    "example": "<script setup lang=\"ts\">\nimport { Board, type BoardCard, type BoardColumn, type BoardMove } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst columns: BoardColumn[] = [\n    { id: 'waiting', title: 'Waiting' },\n    { id: 'bench', title: 'On the bench', limit: 2 },\n    { id: 'parts', title: 'Waiting for parts' },\n    { id: 'ready', title: 'Ready for pick-up' },\n];\n\nconst jobs = ref<BoardCard[]>([\n    { id: '1046', columnId: 'waiting', label: '#1046 Gravel bike' },\n    { id: '1042', columnId: 'bench', label: '#1042 City bike' },\n    { id: '1038', columnId: 'ready', label: '#1038 Cargo bike' },\n]);\n\nfunction move({ card, to, toIndex }: BoardMove) {\n    if (to === 'ready' && card.columnId === 'waiting') return 'it has not been on the bench yet.';\n    const rest = jobs.value.filter((job) => job.id !== card.id);\n    const anchor = rest.filter((job) => job.columnId === to)[toIndex];\n    const at = anchor ? rest.indexOf(anchor) : rest.length;\n    rest.splice(at, 0, { ...card, columnId: to });\n    jobs.value = rest;\n}\n</script>\n\n<template>\n    <Board :columns=\"columns\" :cards=\"jobs\" @move=\"move\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -153,7 +153,7 @@
           },
           {
             "name": "onMove",
-            "type": "(move: BoardMove) => BoardMoveAnswer",
+            "type": "(move: BoardMove<C>) => BoardMoveAnswer",
             "required": false,
             "default": null,
             "description": "Asked on every drop that changes a card's place; a string refuses it with that reason.",
@@ -249,6 +249,6 @@
       }
     ],
     "types": ["BoardCard", "BoardColumn", "BoardMove", "BoardMoveAnswer"],
-    "example": "import { Board, type BoardCard, type BoardColumn, type BoardMove } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst COLUMNS: BoardColumn[] = [\n    { id: 'waiting', title: 'Waiting' },\n    { id: 'bench', title: 'On the bench', limit: 2 },\n    { id: 'ready', title: 'Ready for pick-up' },\n];\n\nconst JOBS: BoardCard[] = [\n    { id: '1046', columnId: 'waiting', label: '#1046 Gravel bike' },\n    { id: '1042', columnId: 'bench', label: '#1042 City bike' },\n    { id: '1038', columnId: 'ready', label: '#1038 Cargo bike' },\n];\n\nexport function Example() {\n    const [jobs, setJobs] = useState(JOBS);\n    function move({ card, to, toIndex }: BoardMove) {\n        setJobs((was) => {\n            const rest = was.filter((job) => job.id !== card.id);\n            const anchor = rest.filter((job) => job.columnId === to)[toIndex];\n            const at = anchor ? rest.indexOf(anchor) : rest.length;\n            rest.splice(at, 0, { ...card, columnId: to });\n            return rest;\n        });\n    }\n    return <Board columns={COLUMNS} cards={jobs} onMove={move} />;\n}\n"
+    "example": "import { Board, type BoardCard, type BoardColumn, type BoardMove } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst COLUMNS: BoardColumn[] = [\n    { id: 'waiting', title: 'Waiting' },\n    { id: 'bench', title: 'On the bench', limit: 2 },\n    { id: 'parts', title: 'Waiting for parts' },\n    { id: 'ready', title: 'Ready for pick-up' },\n];\n\nconst JOBS: BoardCard[] = [\n    { id: '1046', columnId: 'waiting', label: '#1046 Gravel bike' },\n    { id: '1042', columnId: 'bench', label: '#1042 City bike' },\n    { id: '1038', columnId: 'ready', label: '#1038 Cargo bike' },\n];\n\nexport function Example() {\n    const [jobs, setJobs] = useState(JOBS);\n    function move({ card, to, toIndex }: BoardMove) {\n        if (to === 'ready' && card.columnId === 'waiting') {\n            return 'it has not been on the bench yet.';\n        }\n        setJobs((was) => {\n            const rest = was.filter((job) => job.id !== card.id);\n            const anchor = rest.filter((job) => job.columnId === to)[toIndex];\n            const at = anchor ? rest.indexOf(anchor) : rest.length;\n            rest.splice(at, 0, { ...card, columnId: to });\n            return rest;\n        });\n    }\n    return <Board columns={COLUMNS} cards={jobs} onMove={move} />;\n}\n"
   }
 }

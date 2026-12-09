@@ -4,6 +4,7 @@ import { useState } from 'react';
 const COLUMNS: BoardColumn[] = [
     { id: 'waiting', title: 'Waiting' },
     { id: 'bench', title: 'On the bench', limit: 2 },
+    { id: 'parts', title: 'Waiting for parts' },
     { id: 'ready', title: 'Ready for pick-up' },
 ];
 
@@ -16,6 +17,9 @@ const JOBS: BoardCard[] = [
 export function Example() {
     const [jobs, setJobs] = useState(JOBS);
     function move({ card, to, toIndex }: BoardMove) {
+        if (to === 'ready' && card.columnId === 'waiting') {
+            return 'it has not been on the bench yet.';
+        }
         setJobs((was) => {
             const rest = was.filter((job) => job.id !== card.id);
             const anchor = rest.filter((job) => job.columnId === to)[toIndex];

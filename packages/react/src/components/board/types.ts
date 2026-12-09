@@ -18,9 +18,9 @@ export interface BoardCard {
     label: string;
 }
 
-/** A move the board asks the caller to make. */
-export interface BoardMove {
-    card: BoardCard;
+/** A move the board asks the caller to make, with the caller's own card. */
+export interface BoardMove<C extends BoardCard = BoardCard> {
+    card: C;
     /** The column the card was in. */
     from: string;
     /** The column it was dropped in, which may be the same one. */
