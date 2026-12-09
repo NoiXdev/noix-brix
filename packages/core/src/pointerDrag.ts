@@ -1,12 +1,19 @@
 /**
  * The pointer drag engine both component packages drive: a press on a handle becomes a drag, the
  * drag finds a container and an insertion index under the pointer, scrolls the nearest scroller
- * near its edge, and ends in a drop or a cancel (ADR 0027).
+ * near its edge, and ends in a drop or a cancel (ADR 0028).
  *
  * IT DRAWS NOTHING. It reports a state, and the family draws the ghost, the copy under the
  * pointer, the drop line or the slot from it. The only things it writes to the page are the ones
  * a drag cannot do without, and it removes each of them when the drag ends: `user-select: none`
- * and the cursor on the document element, and the listeners of the drag itself.
+ * and the cursor on the document element (held by every live drag on the page together, and
+ * restored once, by the last), the pointer capture, and the listeners of the drag itself.
+ *
+ * A CALLBACK THAT THROWS ENDS THE DRAG. Whichever of `containers`, `rectOf`, `scrollerOf`,
+ * `constrain`, a subscriber, `onDrop` or `onCancel` throws, the engine first ends the drag with no
+ * further callback (every listener, the capture, the timer, the frame and the document's styles
+ * removed), then rethrows the error synchronously from where it called it: inside an event
+ * listener or a frame the browser reports it as it reports any listener's error.
  *
  * IT IS SERVER-SAFE. Nothing here reads `window` or `document` when the module loads or when an
  * engine is created; the first DOM access is a press.
@@ -64,8 +71,8 @@ export interface DragPlace {
 
 /**
  * Where a drag would land. `index` is the insertion index in the container's items with the
- * dragged item left out, so within one container it is the `to` of `moveItem(items, from, to)`;
- * `before` is the id of the item it lands before, `null` at the end.
+ * dragged item left out, so within one container it is the `to` of a move that takes the item
+ * out and puts it back in; `before` is the id of the item it lands before, `null` at the end.
  */
 export interface DragTarget extends DragPlace {
     before: string | null;
@@ -78,9 +85,22 @@ export interface DragDrop {
     to: DragTarget;
 }
 
-/** Why a drag ended without a drop. */
+/**
+ * Why a drag ended without a drop: `lostcapture`, the capture the engine took was taken away;
+ * `lostrelease`, a mouse or pen moved with no button held, so its release was never heard;
+ * `removed`, the handle left the document; `outside`, a release with nothing in reach;
+ * `refused`, a release on a target `constrain` refused; `cancel`, `cancel()` or a new press.
+ */
 export type DragCancelReason =
-    'escape' | 'pointercancel' | 'lostcapture' | 'blur' | 'outside' | 'cancel';
+    | 'escape'
+    | 'pointercancel'
+    | 'lostcapture'
+    | 'lostrelease'
+    | 'removed'
+    | 'blur'
+    | 'outside'
+    | 'refused'
+    | 'cancel';
 
 /** What a cancelled drag reports. */
 export interface DragCancel {
@@ -128,9 +148,17 @@ export interface PointerDragOptions {
     onDrop?: (drop: DragDrop) => void;
     /** A drag that ended any other way. A press that never became a drag calls neither. */
     onCancel?: (cancel: DragCancel) => void;
-    /** Moves a target (past a fixed item) or refuses it (`null`). */
-    constrain?: (target: DragTarget, id: string, from: DragPlace) => DragTarget | null;
-    /** How far, in px, the pointer may be from every container and still target the nearest. */
+    /**
+     * Moves a target (past a fixed item) or refuses it (`null`). The engine derives `before` from
+     * the place returned, clamps its index to the container, and refuses a container it does not
+     * know.
+     */
+    constrain?: (target: DragTarget, id: string, from: DragPlace) => DragPlace | null;
+    /**
+     * How far, in px, the pointer may be from every container and still target one. Over no
+     * container, the target is the nearest of those whose span across their flow holds the
+     * pointer (a board column under it, however short), else the nearest of all.
+     */
     reach?: number;
     /** Travel, in px, that makes a mouse or pen press a drag and drops a touch press: 4. */
     threshold?: number;
@@ -144,7 +172,11 @@ export interface PointerDragOptions {
     cursor?: string | null;
     /** Measures an element: `getBoundingClientRect` by default. */
     rectOf?: (element: Element) => DragRect;
-    /** The nearest ancestor that scrolls on an axis, the page's scroller last; `null` for none. */
+    /**
+     * The scroller of a container on an axis: by default the container itself or its nearest
+     * ancestor that scrolls, else the page's scroller, but `null` past a `position: fixed` or a
+     * top-layer element (a dialog, a sheet), so the page behind a panel is never scrolled.
+     */
     scrollerOf?: (element: Element, axis: 'x' | 'y') => Element | null;
     /** The animation-frame source. */
     frame?: DragFrame;
@@ -157,7 +189,11 @@ export interface PointerDrag {
     readonly state: DragState;
     /** Calls `listener` on every change; returns the function that stops it. */
     subscribe(listener: (state: DragState) => void): () => void;
-    /** Starts a press: call it from the handle's `pointerdown` with the item's id and the handle. */
+    /**
+     * Starts a press: call it from the handle's `pointerdown` with the item's id and the handle.
+     * The first engine to take an event wins, so of two nested lists the inner one drags and the
+     * outer one does not start. A new press while a drag is still live cancels that drag first.
+     */
     press(event: PointerEvent, id: string, handle: HTMLElement): void;
     /**
      * Registers the root the handles live in, once while it is mounted: a non-passive `touchmove`
@@ -169,7 +205,12 @@ export interface PointerDrag {
     cancel(): void;
     /** Reads the containers and every rect again, and re-targets. */
     remeasure(): void;
-    /** Ends everything without a callback and removes every listener: call it on unmount. */
+    /**
+     * Ends everything without a callback and removes every listener, every guard and every
+     * subscriber: call it on unmount. It is final, so create the engine where it is destroyed:
+     * in React inside the effect whose cleanup destroys it (StrictMode runs that pair twice),
+     * never in `useState` or `useRef` with the destroy in an effect.
+     */
     destroy(): void;
 }
 
@@ -189,6 +230,53 @@ const IDLE: DragState = Object.freeze({
 /** The longest step auto-scroll takes for one frame, in ms, so a stalled frame does not jump. */
 const MAX_FRAME_MS = 50;
 
+/**
+ * The `pointerdown` events an engine has taken. A press bubbles from the innermost handle out, so
+ * the engine of a list nested in another list's row sees it first; marking it keeps the outer
+ * engine from starting a second drag on the same pointer.
+ */
+const taken = new WeakSet<Event>();
+
+/**
+ * The document's text selection and cursor, held by every live drag on the page together: the
+ * first holder saves the page's own values, the last one restores them. Two drags at once (a mouse
+ * and a finger, or a drag that outlived its release) therefore never save each other's `none`.
+ */
+const documentLock = {
+    holders: 0,
+    saved: null as { userSelect: string; webkitUserSelect: string; cursor: string } | null,
+    cursorSet: false,
+
+    take(cursor: string | null) {
+        const style = document.documentElement.style;
+        if (this.holders++ === 0) {
+            this.saved = {
+                userSelect: style.userSelect,
+                webkitUserSelect: style.getPropertyValue('-webkit-user-select'),
+                cursor: style.cursor,
+            };
+            this.cursorSet = false;
+        }
+        style.userSelect = 'none';
+        style.setProperty('-webkit-user-select', 'none');
+        if (cursor !== null) {
+            style.cursor = cursor;
+            this.cursorSet = true;
+        }
+    },
+
+    give() {
+        if (--this.holders > 0 || !this.saved) return;
+        this.holders = 0;
+        const style = document.documentElement.style;
+        style.userSelect = this.saved.userSelect;
+        style.setProperty('-webkit-user-select', this.saved.webkitUserSelect);
+        if (this.cursorSet) style.cursor = this.saved.cursor;
+        if (!style.cssText) document.documentElement.removeAttribute('style');
+        this.saved = null;
+    },
+};
+
 function domRect(element: Element): DragRect {
     const { left, top, right, bottom, width, height } = element.getBoundingClientRect();
     return { left, top, right, bottom, width, height };
@@ -204,11 +292,26 @@ function scrolls(element: Element, axis: 'x' | 'y'): boolean {
     return room && /(auto|scroll|overlay)/.test(overflow);
 }
 
-/** The nearest ancestor of `element` that scrolls on `axis`, the page's scroller last. */
+/** Whether `element` is laid out apart from the page: fixed, or in the top layer. */
+function standsApart(element: Element): boolean {
+    if (getComputedStyle(element).position === 'fixed') return true;
+    try {
+        return element.matches(':modal, :popover-open');
+    } catch {
+        // A browser (or jsdom) that knows neither pseudo-class has no top layer to stop at.
+        return false;
+    }
+}
+
+/**
+ * The container itself or its nearest ancestor that scrolls on `axis`, else the page's scroller;
+ * `null` past a fixed or top-layer element, whose page behind must not move.
+ */
 function nearestScroller(element: Element, axis: 'x' | 'y'): Element | null {
-    for (let at = element.parentElement; at; at = at.parentElement) {
+    for (let at: Element | null = element; at; at = at.parentElement) {
         if (at === document.body || at === document.documentElement) break;
         if (scrolls(at, axis)) return at;
+        if (standsApart(at)) return null;
     }
     return document.scrollingElement ?? document.documentElement;
 }
@@ -235,16 +338,30 @@ interface Measured {
     items: { id: string; middle: number }[];
 }
 
+/** Whether the point lies inside the container's span across its flow (a column's left..right). */
+function inBand(point: DragPoint, entry: Measured): boolean {
+    return entry.horizontal
+        ? point.y >= entry.rect.top && point.y <= entry.rect.bottom
+        : point.x >= entry.rect.left && point.x <= entry.rect.right;
+}
+
 /**
  * Creates a pointer drag engine for one list, or for a board of several containers. A press on a
  * handle becomes a drag after 4px of travel for a mouse or a pen, and after a 250 ms still press
- * for a finger (earlier travel is a scroll and drops the press). While it drags, the engine
- * reports a `DragState` through `subscribe`: the dragged id, the container and insertion index
- * under the pointer and the copy's translate; it scrolls the nearest scroller within 40px of its
- * edge, and it ends in `onDrop` or in `onCancel` (Escape, `pointercancel`, a lost capture, a blur,
- * a release out of reach). It draws nothing and touches no DOM until a press, so it can be created
- * during a server render. Call `press` from a handle's `pointerdown`, `guard` once per mounted
- * root, and `destroy` on unmount.
+ * for a finger (earlier travel is a scroll and drops the press); the pointer is captured on the
+ * handle only then, so a press on a link or a button inside a handle that never drags still
+ * clicks. While it drags, the engine reports a `DragState` through `subscribe`: the dragged id,
+ * the container and insertion index under the pointer and the copy's translate; it scrolls the
+ * target container's scroller within 40px of its edge, and it ends in `onDrop` or in `onCancel`
+ * (`DragCancelReason` names every way). A drag never outlives its button: a mouse move with no
+ * button held, the handle leaving the document and a new press each end it. It draws nothing and
+ * touches no DOM until a press, so it can be created during a server render.
+ *
+ * Where to create it: Vue, in `setup` with `destroy` in `onBeforeUnmount`; React, inside the
+ * `useEffect` whose cleanup destroys it, holding it in a ref the handles read, with the state in
+ * `useState` fed by `subscribe` from the same effect and the callbacks reading refs (or lazily, on
+ * the first press). `destroy` is final, so an engine created in `useState` or `useRef` and
+ * destroyed in an effect is dead after StrictMode's first cleanup.
  */
 export function createPointerDrag(options: PointerDragOptions): PointerDrag {
     const axis = options.axis ?? 'y';
@@ -260,6 +377,8 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
     let state: DragState = IDLE;
     let destroyed = false;
     const listeners = new Set<(state: DragState) => void>();
+    /** Removers that outlive one drag: the guards, a click swallower, a cancel's release watch. */
+    const lasting = new Set<() => void>();
 
     // The press in progress; everything below is reset by `end`.
     let pointerId = -1;
@@ -269,12 +388,28 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
     let touchTimer: ReturnType<typeof setTimeout> | null = null;
     let frameHandle: unknown = null;
     let lastFrame: number | null = null;
-    let saved: { userSelect: string; webkitUserSelect: string; cursor: string } | null = null;
+    let holdsDocument = false;
+    let captured = false;
+    /** Whether the last target looked for was refused by `constrain`, not out of reach. */
+    let refused = false;
     const removers: (() => void)[] = [];
+
+    /** Tells every subscriber, all of them even when one throws; the first error is rethrown. */
+    const notify = () => {
+        let failure: { error: unknown } | null = null;
+        for (const listener of [...listeners]) {
+            try {
+                listener(state);
+            } catch (error) {
+                failure ??= { error };
+            }
+        }
+        if (failure) throw failure.error;
+    };
 
     const set = (next: Partial<DragState>) => {
         state = Object.freeze({ ...state, ...next });
-        for (const listener of [...listeners]) listener(state);
+        notify();
     };
 
     const frame = (): DragFrame =>
@@ -289,14 +424,36 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
                   cancel: (id) => clearTimeout(id as ReturnType<typeof setTimeout>),
               });
 
+    /** Ends everything after a callback threw; the error being rethrown is the first one. */
+    const abort = () => {
+        try {
+            end();
+        } catch {
+            // A subscriber threw again on the way out; the original error is the one that counts.
+        }
+    };
+
+    /** Wraps a listener or a timer so that a callback throwing inside it never leaves a drag. */
+    const guarded =
+        <A extends unknown[]>(run: (...args: A) => void) =>
+        (...args: A) => {
+            try {
+                run(...args);
+            } catch (error) {
+                abort();
+                throw error;
+            }
+        };
+
     const listen = (
         target: EventTarget,
         type: string,
         listener: (event: Event) => void,
         capture = false,
     ) => {
-        target.addEventListener(type, listener, capture);
-        removers.push(() => target.removeEventListener(type, listener, capture));
+        const wrapped = guarded(listener);
+        target.addEventListener(type, wrapped, capture);
+        removers.push(() => target.removeEventListener(type, wrapped, capture));
     };
 
     const locked = (point: DragPoint): DragPoint => ({
@@ -333,14 +490,23 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
         });
     };
 
+    const placeIn = (entry: Measured, index: number): DragTarget => {
+        const at = Math.max(0, Math.min(Math.trunc(index), entry.items.length));
+        return { container: entry.container.id, index: at, before: entry.items[at]?.id ?? null };
+    };
+
     const targetAt = (point: DragPoint): DragTarget | null => {
+        refused = false;
         const probe = locked(point);
         let best: Measured | null = null;
+        let bestBand = false;
         let bestDistance = Infinity;
         for (const entry of measured) {
             const away = distance(probe, entry.rect);
-            if (away < bestDistance) {
+            const band = inBand(probe, entry);
+            if ((band && !bestBand) || (band === bestBand && away < bestDistance)) {
                 best = entry;
+                bestBand = band;
                 bestDistance = away;
             }
         }
@@ -349,13 +515,15 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
         const index = best.items.filter((item) =>
             best.rtl ? item.middle > along : item.middle < along,
         ).length;
-        const target: DragTarget = {
-            container: best.container.id,
-            index,
-            before: best.items[index]?.id ?? null,
-        };
+        const target = placeIn(best, index);
         if (!options.constrain || !state.id || !state.from) return target;
-        return options.constrain(target, state.id, state.from);
+        const place = options.constrain(target, state.id, state.from);
+        const entry = place && measured.find((each) => each.container.id === place.container);
+        if (!place || !entry) {
+            refused = true;
+            return null;
+        }
+        return placeIn(entry, place.index);
     };
 
     const retarget = () => {
@@ -363,11 +531,13 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
         set({ target: targetAt(state.point) });
     };
 
-    const scrollStep = (time: number) => {
+    const scrollStep = guarded((time: number) => {
         frameHandle = frame().request(scrollStep);
         const elapsed = lastFrame === null ? 0 : Math.min(time - lastFrame, MAX_FRAME_MS);
         lastFrame = time;
-        if (state.phase !== 'dragging' || !state.point || elapsed <= 0) return;
+        if (state.phase !== 'dragging' || !state.point) return;
+        if (handle && !handle.isConnected) return cancelWith('removed');
+        if (elapsed <= 0) return;
         const point = state.point;
         const near = measured.find((entry) => entry.container.id === state.target?.container);
         const from = measured.find((entry) => entry.container.id === state.from?.container);
@@ -390,28 +560,26 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
             else if (at > high - edge) speed = Math.min(1, (at - (high - edge)) / edge);
             if (speed === 0) continue;
             const step = (speed * maxScrollSpeed * elapsed) / 1000;
-            if (which === 'y') scroller.scrollTop += step;
-            else scroller.scrollLeft += step;
-            moved = true;
+            // A scroller at its end does not move: nothing then needs measuring again.
+            if (which === 'y') {
+                const before = scroller.scrollTop;
+                scroller.scrollTop += step;
+                moved ||= scroller.scrollTop !== before;
+            } else {
+                const before = scroller.scrollLeft;
+                scroller.scrollLeft += step;
+                moved ||= scroller.scrollLeft !== before;
+            }
         }
         if (moved) {
             measure();
             retarget();
         }
-    };
-
-    const restoreStyles = () => {
-        if (!saved) return;
-        const style = document.documentElement.style;
-        style.userSelect = saved.userSelect;
-        style.setProperty('-webkit-user-select', saved.webkitUserSelect);
-        if (cursor !== null) style.cursor = saved.cursor;
-        if (!style.cssText) document.documentElement.removeAttribute('style');
-        saved = null;
-    };
+    });
 
     const releaseCapture = () => {
-        if (!handle) return;
+        if (!handle || !captured) return;
+        captured = false;
         try {
             if (handle.hasPointerCapture?.(pointerId)) handle.releasePointerCapture(pointerId);
         } catch {
@@ -419,7 +587,8 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
         }
     };
 
-    const end = () => {
+    /** Removes everything a press or a drag holds, then tells the subscribers it is idle. */
+    function end() {
         if (touchTimer !== null) clearTimeout(touchTimer);
         touchTimer = null;
         if (frameHandle !== null) frame().cancel(frameHandle);
@@ -427,21 +596,19 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
         lastFrame = null;
         releaseCapture();
         removers.splice(0).forEach((remove) => remove());
-        restoreStyles();
+        if (holdsDocument) {
+            holdsDocument = false;
+            documentLock.give();
+        }
         handle = null;
         pointerId = -1;
         measured = [];
+        refused = false;
         if (state !== IDLE) {
             state = IDLE;
-            if (!destroyed) for (const listener of [...listeners]) listener(state);
+            notify();
         }
-    };
-
-    const cancelWith = (reason: DragCancelReason) => {
-        const { phase, id, from } = state;
-        end();
-        if (phase === 'dragging' && id && from) options.onCancel?.({ id, from, reason });
-    };
+    }
 
     /** Swallows the one click a release fires, wherever the browser dispatches it. */
     const swallowClick = () => {
@@ -454,31 +621,66 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
         const stop = () => {
             clearTimeout(timer);
             window.removeEventListener('click', swallow, true);
+            lasting.delete(stop);
         };
         window.addEventListener('click', swallow, true);
+        lasting.add(stop);
+    };
+
+    /**
+     * After a drag cancelled with its button still down, swallows the click of that button's
+     * release. A new press of any pointer means the release was missed, and ends the watch.
+     */
+    const swallowAfterRelease = (id: number) => {
+        const release = (event: Event) => {
+            if ((event as PointerEvent).pointerId !== id) return;
+            stop();
+            if (event.type === 'pointerup') swallowClick();
+        };
+        const stop = () => {
+            window.removeEventListener('pointerup', release, true);
+            window.removeEventListener('pointercancel', release, true);
+            window.removeEventListener('pointerdown', stop, true);
+            lasting.delete(stop);
+        };
+        window.addEventListener('pointerup', release, true);
+        window.addEventListener('pointercancel', release, true);
+        window.addEventListener('pointerdown', stop, true);
+        lasting.add(stop);
+    };
+
+    function cancelWith(reason: DragCancelReason) {
+        const { phase, id, from } = state;
+        const pressed = pointerId;
+        end();
+        if (phase !== 'dragging' || !id || !from) return;
+        if (reason === 'escape' || reason === 'cancel') swallowAfterRelease(pressed);
+        options.onCancel?.({ id, from, reason });
+    }
+
+    const capture = () => {
+        try {
+            handle?.setPointerCapture?.(pointerId);
+            captured = !!handle?.setPointerCapture;
+        } catch {
+            // The pointer is no longer active; the window listeners still see it.
+        }
     };
 
     const begin = (point: DragPoint) => {
-        const style = document.documentElement.style;
-        saved = {
-            userSelect: style.userSelect,
-            webkitUserSelect: style.getPropertyValue('-webkit-user-select'),
-            cursor: style.cursor,
-        };
-        style.userSelect = 'none';
-        style.setProperty('-webkit-user-select', 'none');
-        if (cursor !== null) style.cursor = cursor;
+        documentLock.take(cursor);
+        holdsDocument = true;
         window.getSelection?.()?.removeAllRanges();
         listen(document, 'selectstart', (event) => event.preventDefault(), true);
-        if (handle && state.pointerType === 'touch') capture();
+        capture();
         const reducedMotion = options.reducedMotion
             ? options.reducedMotion()
             : typeof matchMedia === 'function' &&
               matchMedia('(prefers-reduced-motion: reduce)').matches;
         measure();
-        set({ phase: 'dragging', reducedMotion, ...placed(point) });
         lastFrame = null;
         frameHandle = frame().request(scrollStep);
+        set({ phase: 'dragging', reducedMotion, ...placed(point) });
     };
 
     /** The point, the translate and the target a pointer at `point` gives. */
@@ -493,19 +695,17 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
 
     const moveTo = (point: DragPoint) => set(placed(point));
 
-    const capture = () => {
-        try {
-            handle?.setPointerCapture?.(pointerId);
-        } catch {
-            // The pointer is no longer active; the window listeners still see it.
-        }
-    };
-
     const ours = (event: Event): event is PointerEvent =>
         (event as PointerEvent).pointerId === pointerId;
 
     const onMove = (event: Event) => {
         if (!ours(event)) return;
+        const dragging = state.phase === 'dragging';
+        if (handle && !handle.isConnected) return dragging ? cancelWith('removed') : end();
+        // A mouse or a pen moving with no button held was released where the engine never heard.
+        if (state.pointerType !== 'touch' && event.buttons === 0) {
+            return dragging ? cancelWith('lostrelease') : end();
+        }
         const point = { x: event.clientX, y: event.clientY };
         if (state.phase === 'pressing') {
             const travel = Math.hypot(point.x - start.x, point.y - start.y);
@@ -514,19 +714,107 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
             if (state.pointerType === 'touch') return end();
             return begin(point);
         }
-        if (state.phase === 'dragging') moveTo(point);
+        if (dragging) moveTo(point);
     };
 
     const onUp = (event: Event) => {
         if (!ours(event)) return;
         if (state.phase !== 'dragging') return end();
+        swallowClick();
         moveTo({ x: event.clientX, y: event.clientY });
         const { id, from, target } = state;
+        const wasRefused = refused;
         end();
-        swallowClick();
         if (!id || !from) return;
         if (target) options.onDrop?.({ id, from, to: target });
-        else options.onCancel?.({ id, from, reason: 'outside' });
+        else options.onCancel?.({ id, from, reason: wasRefused ? 'refused' : 'outside' });
+    };
+
+    /** A lost capture ends a drag only when it is the capture the engine took, on its handle. */
+    const onLostCapture = (event: Event) => {
+        if (!ours(event) || !captured || state.phase !== 'dragging' || !handle) return;
+        if (!handle.isConnected) return cancelWith('removed');
+        // One that bubbles from a child is the finger's implicit capture moving to the handle.
+        if (event.target === handle) cancelWith('lostcapture');
+    };
+
+    const onRemeasure = () => {
+        if (state.phase !== 'dragging') return;
+        measure();
+        retarget();
+    };
+
+    const startPress = (event: PointerEvent, id: string, pressed: HTMLElement) => {
+        const type = (event.pointerType || 'mouse') as DragPointerType;
+        if (type !== 'touch' && event.button !== 0) return;
+        let from: DragPlace | null = null;
+        let element: Element | null = null;
+        for (const container of options.containers()) {
+            const index = container.items.findIndex((item) => item.id === id);
+            if (index !== -1) {
+                from = { container: container.id, index };
+                element = container.items[index]!.element;
+                break;
+            }
+        }
+        if (!from || !element) return;
+        const origin = rectOf(element);
+        // A drag still live here has outlived its release: the new press is the truth.
+        if (state.phase !== 'idle') cancelWith('cancel');
+        taken.add(event);
+        pointerId = event.pointerId;
+        handle = pressed;
+        start = { x: event.clientX, y: event.clientY };
+        listen(window, 'pointermove', onMove);
+        listen(window, 'pointerup', onUp);
+        listen(window, 'pointercancel', (cancelled) => {
+            if (ours(cancelled)) cancelWith('pointercancel');
+        });
+        listen(pressed, 'lostpointercapture', onLostCapture);
+        // A browser fires it at the document when the capturing handle has left the document.
+        listen(document, 'lostpointercapture', (lost) => {
+            if (lost.target === document) onLostCapture(lost);
+        });
+        listen(
+            window,
+            'keydown',
+            (key) => {
+                if ((key as KeyboardEvent).key !== 'Escape') return;
+                key.stopPropagation();
+                key.preventDefault();
+                cancelWith('escape');
+            },
+            true,
+        );
+        listen(window, 'blur', () => cancelWith('blur'));
+        listen(document, 'visibilitychange', () => {
+            if (document.visibilityState === 'hidden') cancelWith('blur');
+        });
+        listen(window, 'scroll', onRemeasure, true);
+        listen(window, 'resize', onRemeasure);
+        listen(pressed, 'dragstart', (native) => native.preventDefault());
+        if (type === 'touch') {
+            touchTimer = setTimeout(
+                guarded(() => {
+                    touchTimer = null;
+                    if (state.phase !== 'pressing' || !state.point) return;
+                    if (handle && !handle.isConnected) return end();
+                    begin(state.point);
+                }),
+                touchDelay,
+            );
+        }
+        set({
+            phase: 'pressing',
+            id,
+            pointerType: type,
+            from,
+            target: null,
+            point: start,
+            offset: { x: start.x - origin.left, y: start.y - origin.top },
+            translate: { x: 0, y: 0 },
+            origin,
+        });
     };
 
     return {
@@ -540,83 +828,8 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
         },
 
         press(event, id, pressed) {
-            if (destroyed || state.phase !== 'idle' || !event.isPrimary) return;
-            const type = (event.pointerType || 'mouse') as DragPointerType;
-            if (type !== 'touch' && event.button !== 0) return;
-            const containers = options.containers();
-            let from: DragPlace | null = null;
-            let element: Element | null = null;
-            for (const container of containers) {
-                const index = container.items.findIndex((item) => item.id === id);
-                if (index !== -1) {
-                    from = { container: container.id, index };
-                    element = container.items[index]!.element;
-                    break;
-                }
-            }
-            if (!from || !element) return;
-            pointerId = event.pointerId;
-            handle = pressed;
-            start = { x: event.clientX, y: event.clientY };
-            const origin = rectOf(element);
-            listen(window, 'pointermove', onMove);
-            listen(window, 'pointerup', onUp);
-            listen(window, 'pointercancel', (cancelled) => {
-                if (ours(cancelled)) cancelWith('pointercancel');
-            });
-            listen(pressed, 'lostpointercapture', (lost) => {
-                if (ours(lost) && state.phase === 'dragging') cancelWith('lostcapture');
-            });
-            listen(
-                window,
-                'keydown',
-                (key) => {
-                    if ((key as KeyboardEvent).key !== 'Escape') return;
-                    key.stopPropagation();
-                    key.preventDefault();
-                    cancelWith('escape');
-                },
-                true,
-            );
-            listen(window, 'blur', () => cancelWith('blur'));
-            listen(document, 'visibilitychange', () => {
-                if (document.visibilityState === 'hidden') cancelWith('blur');
-            });
-            listen(
-                window,
-                'scroll',
-                () => {
-                    if (state.phase !== 'dragging') return;
-                    measure();
-                    retarget();
-                },
-                true,
-            );
-            listen(window, 'resize', () => {
-                if (state.phase !== 'dragging') return;
-                measure();
-                retarget();
-            });
-            listen(pressed, 'dragstart', (native) => native.preventDefault());
-            set({
-                phase: 'pressing',
-                id,
-                pointerType: type,
-                from,
-                target: null,
-                point: start,
-                offset: { x: start.x - origin.left, y: start.y - origin.top },
-                translate: { x: 0, y: 0 },
-                origin,
-            });
-            if (type === 'touch') {
-                touchTimer = setTimeout(() => {
-                    touchTimer = null;
-                    if (state.phase === 'pressing' && state.point) begin(state.point);
-                }, touchDelay);
-            } else {
-                capture();
-            }
+            if (destroyed || !event.isPrimary || taken.has(event)) return;
+            guarded(startPress)(event, id, pressed);
         },
 
         guard(root) {
@@ -632,26 +845,27 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
             };
             root.addEventListener('touchmove', touchmove, { passive: false });
             root.addEventListener('contextmenu', contextmenu);
-            return () => {
+            const stop = () => {
                 root.removeEventListener('touchmove', touchmove);
                 root.removeEventListener('contextmenu', contextmenu);
+                lasting.delete(stop);
             };
+            lasting.add(stop);
+            return stop;
         },
 
         cancel() {
             cancelWith('cancel');
         },
 
-        remeasure() {
-            if (state.phase !== 'dragging') return;
-            measure();
-            retarget();
-        },
+        remeasure: guarded(onRemeasure),
 
         destroy() {
             destroyed = true;
-            end();
+            // Cleared first: that is what keeps the end below from telling anyone.
             listeners.clear();
+            end();
+            [...lasting].forEach((stop) => stop());
         },
     };
 }
