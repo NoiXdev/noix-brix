@@ -47,6 +47,8 @@ export { Disclosure } from './components/disclosure';
 export { Checkbox } from './components/checkbox';
 export { Switch } from './components/switch';
 export { Sparkline } from './components/sparkline';
+export { StatTile, StatSummary } from './components/stat-tile';
+export type { StatTileTrend, StatTileState } from './components/stat-tile';
 export { Stepper } from './components/stepper';
 export type { StepperStep, StepperState } from './components/stepper';
 export { Tabs } from './components/tabs';

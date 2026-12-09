@@ -26,6 +26,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/card', family: 'card' },
     { path: '/chart', family: 'chart' },
     { path: '/sparkline', family: 'sparkline' },
+    { path: '/stat-tile', family: 'stat-tile' },
     { path: '/checkbox', family: 'checkbox' },
     { path: '/code-editor', family: 'code-editor' },
     { path: '/colour-picker', family: 'colour-picker' },

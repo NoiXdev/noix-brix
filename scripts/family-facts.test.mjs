@@ -98,6 +98,7 @@ describe('familyFacts, over the real tree', () => {
             'session',
             'sparkline',
             'split-button',
+            'stat-tile',
             'stepper',
             'switch',
             'table',

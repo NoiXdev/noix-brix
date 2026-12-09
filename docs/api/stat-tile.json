@@ -1,0 +1,338 @@
+{
+  "schema": 1,
+  "family": "stat-tile",
+  "title": "Stat tile",
+  "group": "Data",
+  "summary": "A number that matters, with its label: a card with a 28px value in tabular figures, an optional unit, an optional trend and state, and a slot for a chart.",
+  "playground": {
+    "vue": "/stat-tile",
+    "react": "/stat-tile"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "StatTile",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A number that matters, with its label: a card with a 28px value in tabular figures, an optional unit, an optional trend and state, and a slot for a chart. The caller formats `value`; `null` or no value draws a dash with the words \"No data\" for assistive technology.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "What the number is.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "value",
+            "type": "string | number | null",
+            "required": false,
+            "default": null,
+            "description": "The number, formatted by the caller. `null` or no value draws a dash.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Drawn beside the value: `h`, `%`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "detail",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The secondary line, beside the trend.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "trend",
+            "type": "StatTileTrend",
+            "required": false,
+            "default": null,
+            "description": "The change over time.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "state",
+            "type": "StatTileState",
+            "required": false,
+            "default": null,
+            "description": "A dotted badge at the end of the label line.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the skeleton and sets `aria-busy`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The text of the error state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'tile' | 'summary'",
+            "required": false,
+            "default": "'tile'",
+            "description": "`tile` (default) or the card-less `summary`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "to",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Makes the tile a link to this destination.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "press",
+            "payload": "event: MouseEvent",
+            "description": "The button tile was pressed (a tile with this listener and no `to`).",
+            "source": "brix"
+          },
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "The \"Try again\" button of a static tile in error was pressed.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "chart",
+            "props": "",
+            "description": "Drawn under the detail line, in the `tile` size only: a decorative `Sparkline`, or a meter."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "StatSummary",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A strip for tiles of the `summary` size: label and value cells divided by hairlines, with no card of its own, for the head of a record or the foot of a table. The cells wrap onto a new line when the strip is too narrow for them.",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "`StatTile`s of `size=\"summary\"`."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["StatTileTrend", "StatTileState"],
+    "example": "<script setup lang=\"ts\">\nimport { Sparkline, StatTile } from '@noix-dev/brix-vue';\n\nconst closed = [3, 5, 4, 7, 6, 9, 8, 5, 6, 10, 9, 12, 11, 14];\n</script>\n\n<template>\n    <StatTile\n        label=\"Open jobs\"\n        :value=\"23\"\n        :trend=\"{ direction: 'up', label: '+4', tone: 'success' }\"\n        detail=\"since last week\"\n    >\n        <template #chart>\n            <Sparkline decorative :values=\"closed\" />\n        </template>\n    </StatTile>\n    <StatTile\n        label=\"Waiting for parts\"\n        :value=\"7\"\n        :state=\"{ label: 'Low', tone: 'warning' }\"\n        to=\"/jobs/waiting\"\n    />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "StatTile",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A number that matters, with its label: a card with a 28px value in tabular figures, an optional unit, an optional trend and state, and a node for a chart. The caller formats `value`; `null` or no value draws a dash with the words \"No data\" for assistive technology.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "ref",
+            "type": "Ref<HTMLElement>",
+            "required": false,
+            "default": null,
+            "description": "The root element: a `div`, a link or a button, by what the tile is.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "What the number is.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "value",
+            "type": "string | number | null",
+            "required": false,
+            "default": null,
+            "description": "The number, formatted by the caller. `null` or no value draws a dash.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "unit",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Drawn beside the value: `h`, `%`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "detail",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The secondary line, beside the trend.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "trend",
+            "type": "StatTileTrend",
+            "required": false,
+            "default": null,
+            "description": "The change over time.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "state",
+            "type": "StatTileState",
+            "required": false,
+            "default": null,
+            "description": "A dotted badge at the end of the label line.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the skeleton and sets `aria-busy`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The text of the error state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'tile' | 'summary'",
+            "required": false,
+            "default": "'tile'",
+            "description": "`tile` (default) or the card-less `summary`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "to",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Makes the tile a link to this destination.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onNavigate",
+            "type": "LinkNavigate",
+            "required": false,
+            "default": null,
+            "description": "Called for a primary press without modifier keys on a link tile (`to`) that has no `target` other than `_self`, after the consumer's own `onClick` and not when that prevented the default. Cancel the event and route. React-only: the Vue tile is handed to the application's registered `RouterLink` instead.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onPress",
+            "type": "(event: MouseEvent<HTMLElement>) => void",
+            "required": false,
+            "default": null,
+            "description": "The button tile was pressed (a tile with this callback and no `to`).",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The \"Try again\" button of a static tile in error was pressed.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onClick",
+            "type": "(event: MouseEvent<HTMLElement>) => void",
+            "required": false,
+            "default": null,
+            "description": "The consumer's click handler, run before `onPress` or `onNavigate`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "chart",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Drawn under the detail line, in the `tile` size only: a decorative `Sparkline`, or a meter.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "StatSummary",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A strip for tiles of the `summary` size: label and value cells divided by hairlines, with no card of its own, for the head of a record or the foot of a table. The cells wrap onto a new line when the strip is too narrow for them. `children` are `StatTile`s of `size=\"summary\"`.",
+        "domTarget": null,
+        "props": [],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["StatTileTrend", "StatTileState"],
+    "example": "import { Sparkline, StatTile } from '@noix-dev/brix-react';\n\nconst closed = [3, 5, 4, 7, 6, 9, 8, 5, 6, 10, 9, 12, 11, 14];\n\nexport function Example() {\n    return (\n        <>\n            <StatTile\n                label=\"Open jobs\"\n                value={23}\n                trend={{ direction: 'up', label: '+4', tone: 'success' }}\n                detail=\"since last week\"\n                chart={<Sparkline decorative values={closed} />}\n            />\n            <StatTile\n                label=\"Waiting for parts\"\n                value={7}\n                state={{ label: 'Low', tone: 'warning' }}\n                to=\"/jobs/waiting\"\n                onNavigate={(to, event) => {\n                    event.preventDefault();\n                    console.log('go to', to);\n                }}\n            />\n        </>\n    );\n}\n"
+  }
+}

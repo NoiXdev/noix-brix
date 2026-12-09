@@ -283,6 +283,12 @@ export const routes = [
         component: () => import('./views/SparklineView.vue'),
     },
     {
+        path: '/stat-tile',
+        name: 'stat-tile',
+        meta: { nav: 'Stat tile' },
+        component: () => import('./views/StatTileView.vue'),
+    },
+    {
         path: '/filter-menu',
         name: 'filter-check-menu',
         meta: { nav: 'Filter menu' },

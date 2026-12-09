@@ -6,6 +6,9 @@ import ChevronDownIcon from './ChevronDownIcon.vue';
 import ChevronLeftIcon from './ChevronLeftIcon.vue';
 import ChevronRightIcon from './ChevronRightIcon.vue';
 import ChevronUpIcon from './ChevronUpIcon.vue';
+import ArrowUpRightIcon from './ArrowUpRightIcon.vue';
+import ArrowDownRightIcon from './ArrowDownRightIcon.vue';
+import MinusIcon from './MinusIcon.vue';
 import EllipsisIcon from './EllipsisIcon.vue';
 import PlusIcon from './PlusIcon.vue';
 import SearchIcon from './SearchIcon.vue';
@@ -48,6 +51,9 @@ const ICONS = [
     ['XIcon', XIcon],
     ['PlusIcon', PlusIcon],
     ['EllipsisIcon', EllipsisIcon],
+    ['ArrowUpRightIcon', ArrowUpRightIcon],
+    ['ArrowDownRightIcon', ArrowDownRightIcon],
+    ['MinusIcon', MinusIcon],
     ['TriangleAlertIcon', TriangleAlertIcon],
     ['ZoomInIcon', ZoomInIcon],
     ['ZoomOutIcon', ZoomOutIcon],

@@ -116,6 +116,8 @@ describe('the root barrel', () => {
             'SortableHead',
             'Sparkline',
             'SplitButton',
+            'StatSummary',
+            'StatTile',
             'Stepper',
             'Switch',
             'TOAST_HOST_ATTRIBUTE',

@@ -136,6 +136,12 @@ export {
 export { SplitButton, type SplitButtonItem } from './components/split-button';
 export { Switch } from './components/switch';
 export { Sparkline } from './components/sparkline';
+export {
+    StatTile,
+    StatSummary,
+    type StatTileTrend,
+    type StatTileState,
+} from './components/stat-tile';
 export { Stepper, type StepperStep, type StepperState } from './components/stepper';
 export { Tabs, type TabItem } from './components/tabs';
 export {

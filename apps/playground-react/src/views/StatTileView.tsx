@@ -1,0 +1,257 @@
+import { useState } from 'react';
+import { Card, FormField, Input, Sparkline, StatSummary, StatTile } from '@noix-dev/brix-react';
+import { DemoBlock } from '../components/DemoBlock';
+import { FamilyPage } from '../components/FamilyPage';
+import { followRow, hrefFor } from '../lib/navigation';
+
+// The link tiles lead to the page itself: the only route of this family.
+const HERE = hrefFor('/stat-tile');
+
+const open = [3, 5, 4, 7, 6, 9, 8, 7, 9, 10, 12, 11, 14, 15];
+const waiting = [2, 3, 3, 4, 3, 5, 4, 6, 5, 6, 7, 6, 7, 7];
+const bench = [30, 32, 31, 33, 30, 32, 31, 32, 31, 33, 30, 32, 31, 31];
+const overdue = [5, 5, 4, 4, 4, 3, 3, 3, 3, 2, 3, 2, 2, 2];
+
+// The form: a summary strip above the lines it adds up.
+const RATE = 10;
+const PADS = 12.4;
+const TUBES = 6.3;
+
+const num = (text: string) => {
+    const n = Number(text);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+};
+const money = (n: number) => n.toFixed(2);
+
+export function StatTileView() {
+    const [retries, setRetries] = useState(0);
+    const [pressed, setPressed] = useState(0);
+    const [hours, setHours] = useState('3.5');
+    const [pads, setPads] = useState('2');
+    const [tubes, setTubes] = useState('2');
+
+    const partsTotal = num(pads) * PADS + num(tubes) * TUBES;
+    const total = num(hours) * RATE + partsTotal;
+    const retry = () => setRetries((n) => n + 1);
+
+    return (
+        <FamilyPage
+            family="stat-tile"
+            crumb="Data · Stat tile"
+            title="Stat tile"
+            lead="A number that matters, with its label: the card's surface and ring, a 28px value in
+              tabular figures, an optional unit, trend and state, and a node for a sparkline. Label
+              and value are read as one fact."
+            variants={
+                <DemoBlock
+                    title="A row of four"
+                    note="Value, unit, label, trend and a sparkline. The trend is a badge in a tone the
+                      caller chooses: up is good in the first tile and bad in the second; the
+                      fourth went down and is still the danger tone, because two are overdue. The
+                      arrow gives the direction, the tone gives the judgement."
+                >
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                        <StatTile
+                            label="Open jobs"
+                            value={23}
+                            trend={{ direction: 'up', label: '+4', tone: 'success' }}
+                            detail="since last week"
+                            chart={<Sparkline decorative values={open} />}
+                        />
+                        <StatTile
+                            label="Waiting for parts"
+                            value={7}
+                            trend={{ direction: 'up', label: '+3', tone: 'warning' }}
+                            detail="since last week"
+                            chart={<Sparkline decorative values={waiting} color="--warning" />}
+                        />
+                        <StatTile
+                            label="Bench time this week"
+                            value="31.5"
+                            unit="h"
+                            trend={{ direction: 'flat', label: '0' }}
+                            detail="no change"
+                            chart={<Sparkline decorative values={bench} />}
+                        />
+                        <StatTile
+                            label="Overdue"
+                            value={2}
+                            trend={{ direction: 'down', label: '−1', tone: 'danger' }}
+                            detail="since last week"
+                            chart={<Sparkline decorative values={overdue} color="--destructive" />}
+                        />
+                    </div>
+                </DemoBlock>
+            }
+            states={
+                <>
+                    <DemoBlock
+                        title="States"
+                        note="A warning state and a danger state, a neutral one for unknown or stale, loading
+                      as a skeleton of the tile's own shape, and an error with a retry. A null value
+                      draws a dash and says no data."
+                    >
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                            <StatTile
+                                label="Parts below minimum"
+                                value={5}
+                                state={{ label: 'Low', tone: 'warning' }}
+                                detail="Brake pads, tubes and 3 more"
+                            />
+                            <StatTile
+                                label="Card reader"
+                                value={null}
+                                state={{ label: 'Offline', tone: 'danger' }}
+                                detail="Last seen 3 h ago"
+                            />
+                            <StatTile
+                                label="Workshop printer"
+                                value={null}
+                                state={{ label: 'Unknown', tone: 'neutral' }}
+                                detail="Not checked yet"
+                            />
+                            <StatTile label="Takings today" loading />
+                            <StatTile
+                                label="Takings today"
+                                error="Could not be loaded"
+                                onRetry={retry}
+                            />
+                        </div>
+                        <p
+                            className="text-muted-foreground mt-3 text-xs"
+                            data-testid="stat-tile-retries"
+                        >
+                            Retried {retries} times
+                        </p>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="The tile as a link, and as a button"
+                        note="The whole tile is the hit area. A link or a button draws spans instead of a
+                      definition list, and an error in one draws no second control: pressing the
+                      tile is the caller's own action."
+                    >
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                            <StatTile
+                                label="Open jobs"
+                                value={23}
+                                detail="See all open jobs"
+                                to={HERE}
+                                onNavigate={followRow}
+                            />
+                            <StatTile
+                                label="Ready for pick-up"
+                                value={6}
+                                detail="See what is ready"
+                                to={HERE}
+                                onNavigate={followRow}
+                            />
+                            <StatTile
+                                label="Pressed"
+                                value={pressed}
+                                detail="Press the tile to count"
+                                onPress={() => setPressed((n) => n + 1)}
+                            />
+                            <StatTile
+                                label="Takings today"
+                                error="Could not be loaded"
+                                to={HERE}
+                                onNavigate={followRow}
+                                onRetry={retry}
+                            />
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="The summary size"
+                        note="No card of its own: a strip of label and value cells divided by hairlines,
+                      16px values, for the head of a record or the foot of a table."
+                    >
+                        <StatSummary>
+                            <StatTile size="summary" label="Labour" value="3.5" unit="h" />
+                            <StatTile size="summary" label="Parts" value="61.40" />
+                            <StatTile size="summary" label="Total" value="96.50" />
+                        </StatSummary>
+                    </DemoBlock>
+                </>
+            }
+            form={
+                <DemoBlock
+                    title="A summary strip above a job's parts"
+                    note="The totals follow the three fields below: labour at 10.00 an hour, brake pads
+                      at 12.40, inner tubes at 6.30."
+                >
+                    <Card className="max-w-xl gap-4 p-4">
+                        <StatSummary data-testid="stat-tile-totals">
+                            <StatTile size="summary" label="Labour" value={hours || '0'} unit="h" />
+                            <StatTile size="summary" label="Parts" value={money(partsTotal)} />
+                            <StatTile size="summary" label="Total" value={money(total)} />
+                        </StatSummary>
+                        <form className="grid gap-3" onSubmit={(event) => event.preventDefault()}>
+                            <FormField label="Labour hours">
+                                {({ id }) => (
+                                    <Input
+                                        id={id}
+                                        type="number"
+                                        step="0.25"
+                                        value={hours}
+                                        onChange={(event) => setHours(event.target.value)}
+                                    />
+                                )}
+                            </FormField>
+                            <FormField label="Brake pads, front">
+                                {({ id }) => (
+                                    <Input
+                                        id={id}
+                                        type="number"
+                                        min="0"
+                                        value={pads}
+                                        onChange={(event) => setPads(event.target.value)}
+                                    />
+                                )}
+                            </FormField>
+                            <FormField label="Inner tubes 700c">
+                                {({ id }) => (
+                                    <Input
+                                        id={id}
+                                        type="number"
+                                        min="0"
+                                        value={tubes}
+                                        onChange={(event) => setTubes(event.target.value)}
+                                    />
+                                )}
+                            </FormField>
+                        </form>
+                    </Card>
+                </DemoBlock>
+            }
+            usage={
+                <DemoBlock title="Usage">
+                    <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
+                        <code>{`import { Sparkline, StatSummary, StatTile } from '@noix-dev/brix-react';
+
+<StatTile
+  label="Open jobs"
+  value={23}
+  trend={{ direction: 'up', label: '+4', tone: 'success' }}
+  detail="since last week"
+  chart={<Sparkline decorative values={closed} />}
+/>
+
+<StatSummary>
+  <StatTile size="summary" label="Labour" value="3.5" unit="h" />
+</StatSummary>
+
+You format \`value\`; null draws a dash. \`trend.tone\` is yours: the tile never decides that up is
+good. \`state\` is a dotted badge on the label line. With \`to\` the tile is a link (a plain anchor;
+route it in \`onNavigate\`), with an \`onPress\` a button; both draw spans instead of a definition
+list. \`loading\` and \`error\` replace the content, and \`onRetry\` draws a button only on a tile that
+is not itself a control. \`chart\` draws in the tile size only.
+
+It is on the root barrel: no subpath is needed.`}</code>
+                    </pre>
+                </DemoBlock>
+            }
+        />
+    );
+}

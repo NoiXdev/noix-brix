@@ -1,0 +1,316 @@
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { UiLabelsProvider } from '../../labels';
+import { StatSummary } from './StatSummary';
+import { StatTile } from './StatTile';
+import type { StatTileProps } from './StatTile';
+
+afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+});
+
+function tile(props: Partial<StatTileProps> = {}): HTMLElement {
+    const { container } = render(<StatTile label="Open jobs" value={23} {...props} />);
+    return container.firstElementChild as HTMLElement;
+}
+
+const slot = (name: string) => `[data-slot="stat-tile-${name}"]`;
+
+describe('StatTile', () => {
+    // Fails if: the label and the value stop being one fact (a dl pair), or stop being in that order.
+    it('reads label and value as one fact in a dl', () => {
+        const root = tile();
+        const dt = root.querySelector('dl > div > dt');
+        const dd = root.querySelector('dl > div > dd');
+        expect(dt?.getAttribute('data-slot')).toBe('stat-tile-label');
+        expect(dd?.getAttribute('data-slot')).toBe('stat-tile-value');
+        expect(dt?.textContent).toBe('Open jobs');
+        expect(dd?.textContent).toBe('23');
+        expect(dt!.compareDocumentPosition(dd!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(root.getAttribute('data-slot')).toBe('stat-tile');
+        expect(root.getAttribute('data-size')).toBe('tile');
+    });
+
+    // Fails if: a missing value draws nothing, or a dash with no words, or 0 is read as missing.
+    it('draws a dash and says no data for a null value', () => {
+        for (const value of [null, undefined]) {
+            const dd = tile({ value }).querySelector(slot('value'))!;
+            expect(dd.textContent).toContain('—');
+            expect(dd.querySelector('.sr-only')?.textContent).toBe('No data');
+            expect(dd.querySelector('[aria-hidden="true"]')?.textContent).toBe('—');
+            cleanup();
+        }
+        expect(tile({ value: 0 }).querySelector(slot('value'))!.textContent).toBe('0');
+    });
+
+    it('takes the no-data word from the label contract', () => {
+        const { container } = render(
+            <UiLabelsProvider labels={{ statTileNoValue: 'Keine Daten' }}>
+                <StatTile label="Offen" value={null} />
+            </UiLabelsProvider>,
+        );
+        expect(container.querySelector('.sr-only')?.textContent).toBe('Keine Daten');
+    });
+
+    // Fails if: the unit moves out of the value or is drawn on a missing value.
+    it('draws the unit beside the value', () => {
+        const dd = tile({ label: 'Bench time', value: '31.5', unit: 'h' }).querySelector(
+            slot('value'),
+        )!;
+        expect(dd.textContent).toBe('31.5h');
+        expect(dd.querySelector(slot('unit'))?.textContent).toBe('h');
+        cleanup();
+        expect(tile({ value: null, unit: 'h' }).querySelector(slot('unit'))).toBeNull();
+    });
+
+    // Fails if: the trend loses its tone, its arrow, its hidden direction word or its label.
+    it("draws the trend as a badge in the caller's tone with a hidden direction word", () => {
+        const cases = [
+            ['up', 'Up', 'success'],
+            ['down', 'Down', 'danger'],
+            ['flat', 'No change', 'warning'],
+        ] as const;
+        for (const [direction, word, tone] of cases) {
+            const root = tile({ trend: { direction, label: '+4', tone } });
+            const trend = root.querySelector(slot('trend'))!;
+            const badge = trend.querySelector('[data-slot="badge"]')!;
+            expect(badge.getAttribute('data-tone')).toBe(tone);
+            expect(badge.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+            expect(badge.querySelector('.sr-only')?.textContent).toBe(word);
+            expect(badge.textContent).toBe(`${word}+4`);
+            expect(root.querySelector('dl')!.contains(trend)).toBe(false);
+            expect(trend.closest(slot('detail'))).not.toBeNull();
+            cleanup();
+        }
+    });
+
+    it('defaults the trend tone to neutral', () => {
+        const root = tile({ trend: { direction: 'flat', label: '0' } });
+        expect(
+            root.querySelector(`${slot('trend')} [data-slot="badge"]`)!.getAttribute('data-tone'),
+        ).toBe('neutral');
+    });
+
+    it('draws the detail line', () => {
+        expect(tile({ detail: 'since last week' }).querySelector(slot('detail'))?.textContent).toBe(
+            'since last week',
+        );
+        cleanup();
+        expect(tile().querySelector(slot('detail'))).toBeNull();
+    });
+
+    // Fails if: the state is not a dotted badge at the end of the label line.
+    it('draws the state as a dotted badge on the label line', () => {
+        const root = tile({ state: { label: 'Low', tone: 'warning' } });
+        const label = root.querySelector(slot('label'))!;
+        const state = label.querySelector(slot('state'))!;
+        expect(state.textContent).toBe('Low');
+        const badge = state.querySelector('[data-slot="badge"]')!;
+        expect(badge.getAttribute('data-tone')).toBe('warning');
+        expect(badge.querySelector('[data-slot="badge-dot"]')).not.toBeNull();
+        expect(label.lastElementChild).toBe(state);
+    });
+
+    // Fails if: a tile is a link and a button at once, or `to` stops winning.
+    it('renders a link with to and a button with press, never both', () => {
+        const link = tile({ to: '/jobs' });
+        expect(link.tagName).toBe('A');
+        expect(link.getAttribute('href')).toBe('/jobs');
+        expect(link.querySelector('dl')).toBeNull();
+        cleanup();
+
+        const button = tile({ onPress: () => undefined });
+        expect(button.tagName).toBe('BUTTON');
+        expect(button.getAttribute('type')).toBe('button');
+        expect(button.querySelector('dl, button, a')).toBeNull();
+        cleanup();
+
+        expect(tile({ to: '/jobs', onPress: () => undefined }).tagName).toBe('A');
+        cleanup();
+        expect(tile().tagName).toBe('DIV');
+    });
+
+    // Fails if: an interactive tile stops reading "label value unit detail" in that order.
+    it('names a control by its parts, label first', () => {
+        const el = tile({
+            label: 'Bench time',
+            value: '31.5',
+            unit: 'h',
+            detail: 'no change',
+            to: '/x',
+        });
+        const order = ['label', 'value', 'unit', 'detail'].map((name) =>
+            el.querySelector(slot(name)),
+        );
+        expect(order.every(Boolean)).toBe(true);
+        expect(el.textContent).toBe('Bench time31.5hno change');
+        expect(el.querySelector(slot('label'))!.tagName).toBe('SPAN');
+    });
+
+    // Fails if: the press is not handed on by the link rule: primary, unmodified, not cancelled.
+    it('calls onNavigate by the link rule', () => {
+        // jsdom does not navigate: the document cancels every press after the tile has seen it.
+        const stop = (event: Event) => event.preventDefault();
+        document.addEventListener('click', stop);
+        const onNavigate = vi.fn();
+        const el = tile({ to: '/jobs', onNavigate });
+        fireEvent.click(el);
+        expect(onNavigate).toHaveBeenCalledTimes(1);
+        expect(onNavigate.mock.calls[0]![0]).toBe('/jobs');
+        for (const init of [
+            { metaKey: true },
+            { ctrlKey: true },
+            { shiftKey: true },
+            { altKey: true },
+            { button: 1 },
+        ]) {
+            fireEvent.click(el, init);
+        }
+        el.setAttribute('target', '_blank');
+        fireEvent.click(el);
+        el.removeAttribute('target');
+        expect(onNavigate).toHaveBeenCalledTimes(1);
+        cleanup();
+
+        // A consumer's click handler runs first, and its preventDefault() stops the hand-over.
+        const order: string[] = [];
+        const other = vi.fn();
+        const cancelled = tile({
+            to: '/jobs',
+            onNavigate: other,
+            onClick: (event) => {
+                order.push('consumer');
+                event.preventDefault();
+            },
+        });
+        fireEvent.click(cancelled);
+        expect(order).toEqual(['consumer']);
+        expect(other).not.toHaveBeenCalled();
+        document.removeEventListener('click', stop);
+    });
+
+    // Fails if: pressing the button tile calls nothing, or the consumer's click runs after it.
+    it('calls onPress from the button, after the consumer click handler', () => {
+        const order: string[] = [];
+        const el = tile({
+            onPress: () => order.push('press'),
+            onClick: () => order.push('consumer'),
+        });
+        fireEvent.click(el);
+        expect(order).toEqual(['consumer', 'press']);
+    });
+
+    it('loading is busy, announces Loading and draws the skeleton', () => {
+        const root = tile({ loading: true, to: '/jobs' });
+        expect(root.getAttribute('aria-busy')).toBe('true');
+        expect(root.tagName).toBe('DIV');
+        const status = root.querySelector('[role="status"]')!;
+        expect(status.textContent).toBe('Loading');
+        expect(status.classList.contains('sr-only')).toBe(true);
+        expect(root.querySelectorAll(slot('skeleton'))).toHaveLength(3);
+        expect(root.querySelector(slot('value'))).toBeNull();
+        cleanup();
+        expect(tile().hasAttribute('aria-busy')).toBe(false);
+    });
+
+    // Fails if: the retry shows on an interactive tile or without a listener, or does not call.
+    it('error prints the message and offers retry only on a static tile', () => {
+        const onRetry = vi.fn();
+        const root = tile({ error: 'Could not be loaded', onRetry });
+        const error = root.querySelector(slot('error'))!;
+        expect(error.textContent).toBe('Could not be loaded');
+        expect(error.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+        const retry = root.querySelector<HTMLButtonElement>(slot('retry'))!;
+        expect(retry.textContent).toBe('Try again');
+        expect(retry.getAttribute('type')).toBe('button');
+        fireEvent.click(retry);
+        expect(onRetry).toHaveBeenCalledTimes(1);
+        cleanup();
+        const bare = tile({ error: 'Could not be loaded' });
+        expect(bare.querySelector(slot('retry'))).toBeNull();
+        expect(bare.querySelector(slot('label'))?.textContent).toBe('Open jobs');
+    });
+
+    // Fails if: a link or a button tile in error nests a second control.
+    it('an interactive tile in error draws no second control', () => {
+        const link = tile({ error: 'Could not be loaded', to: '/x', onRetry: () => undefined });
+        expect(link.querySelector('button, a')).toBeNull();
+        expect(link.querySelector(slot('error'))).not.toBeNull();
+        cleanup();
+        const button = tile({
+            error: 'Could not be loaded',
+            onPress: () => undefined,
+            onRetry: () => undefined,
+        });
+        expect(button.querySelector('button, a')).toBeNull();
+    });
+
+    // Fails if: a state loses the height that keeps tiles in a row equal.
+    it('keeps h-full in every state', () => {
+        const states: Partial<StatTileProps>[] = [
+            {},
+            { value: undefined },
+            { value: null },
+            { trend: { direction: 'up', label: '+1' } },
+            { detail: 'since last week' },
+            { loading: true },
+            { error: 'Could not be loaded' },
+            { to: '/x' },
+        ];
+        for (const props of states) {
+            expect(tile(props).classList.contains('h-full'), JSON.stringify(props)).toBe(true);
+            cleanup();
+        }
+    });
+
+    // Fails if: the chart draws in the summary, or under the wrong line, or without its prop.
+    it('the chart slot is drawn in the tile size only', () => {
+        const chart = <i data-testid="chart" />;
+        const root = tile({ detail: 'd', chart });
+        const wrapper = root.querySelector(slot('chart'))!;
+        expect(wrapper.querySelector('[data-testid="chart"]')).not.toBeNull();
+        expect(
+            root.querySelector(slot('detail'))!.compareDocumentPosition(wrapper) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        cleanup();
+        expect(tile({ size: 'summary', chart }).querySelector(slot('chart'))).toBeNull();
+        cleanup();
+        expect(tile().querySelector(slot('chart'))).toBeNull();
+    });
+
+    it('summary size draws no card', () => {
+        const root = tile({ label: 'Labour', value: '3.5', unit: 'h', size: 'summary' });
+        expect(root.getAttribute('data-size')).toBe('summary');
+        for (const word of ['bg-card', 'ring-1', 'rounded-xl']) {
+            expect(root.classList.contains(word), word).toBe(false);
+        }
+        expect(root.classList.contains('border-s')).toBe(true);
+        expect(root.querySelector(slot('value'))!.classList.contains('text-base')).toBe(true);
+    });
+
+    it('lands the class and attributes on the root', () => {
+        const root = tile({ className: 'extra', id: 'x' });
+        expect(root.classList.contains('extra')).toBe(true);
+        expect(root.id).toBe('x');
+    });
+});
+
+describe('StatSummary', () => {
+    it('draws the strip', () => {
+        const { container } = render(
+            <StatSummary id="strip">
+                <StatTile label="Labour" value="3.5" unit="h" size="summary" />
+                <StatTile label="Parts" value="61.40" size="summary" />
+            </StatSummary>,
+        );
+        const root = container.firstElementChild!;
+        expect(root.getAttribute('data-slot')).toBe('stat-summary');
+        expect(root.id).toBe('strip');
+        for (const word of ['flex', 'flex-wrap', 'rounded-[10px]', 'border', 'border-border']) {
+            expect(root.classList.contains(word), word).toBe(true);
+        }
+        expect(root.querySelectorAll('[data-slot="stat-tile"]')).toHaveLength(2);
+    });
+});

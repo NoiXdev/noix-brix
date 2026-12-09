@@ -1,0 +1,236 @@
+<script setup lang="ts">
+import { Card, FormField, Input, Sparkline, StatSummary, StatTile } from '@noix-dev/brix-vue';
+import { computed, ref } from 'vue';
+import DemoBlock from '../components/DemoBlock.vue';
+import FamilyPage from '../components/FamilyPage.vue';
+
+// The link tiles lead to the page itself: the only route of this family.
+const HERE = '/stat-tile';
+
+const open = [3, 5, 4, 7, 6, 9, 8, 7, 9, 10, 12, 11, 14, 15];
+const waiting = [2, 3, 3, 4, 3, 5, 4, 6, 5, 6, 7, 6, 7, 7];
+const bench = [30, 32, 31, 33, 30, 32, 31, 32, 31, 33, 30, 32, 31, 31];
+const overdue = [5, 5, 4, 4, 4, 3, 3, 3, 3, 2, 3, 2, 2, 2];
+
+const retries = ref(0);
+const pressed = ref(0);
+
+// The form: a summary strip above the lines it adds up.
+const RATE = 10;
+const PADS = 12.4;
+const TUBES = 6.3;
+const hours = ref('3.5');
+const pads = ref('2');
+const tubes = ref('2');
+
+const num = (text: string) => {
+    const n = Number(text);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+};
+const partsTotal = computed(() => num(pads.value) * PADS + num(tubes.value) * TUBES);
+const total = computed(() => num(hours.value) * RATE + partsTotal.value);
+const money = (n: number) => n.toFixed(2);
+</script>
+
+<template>
+    <FamilyPage
+        family="stat-tile"
+        crumb="Data · Stat tile"
+        title="Stat tile"
+        lead="A number that matters, with its label: the card's surface and ring, a 28px value in
+              tabular figures, an optional unit, trend and state, and a slot for a sparkline. Label
+              and value are read as one fact."
+    >
+        <template #variants>
+            <DemoBlock
+                title="A row of four"
+                note="Value, unit, label, trend and a sparkline. The trend is a badge in a tone the
+                      caller chooses: up is good in the first tile and bad in the second; the
+                      fourth went down and is still the danger tone, because two are overdue. The
+                      arrow gives the direction, the tone gives the judgement."
+            >
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <StatTile
+                        label="Open jobs"
+                        :value="23"
+                        :trend="{ direction: 'up', label: '+4', tone: 'success' }"
+                        detail="since last week"
+                    >
+                        <template #chart><Sparkline decorative :values="open" /></template>
+                    </StatTile>
+                    <StatTile
+                        label="Waiting for parts"
+                        :value="7"
+                        :trend="{ direction: 'up', label: '+3', tone: 'warning' }"
+                        detail="since last week"
+                    >
+                        <template #chart>
+                            <Sparkline decorative :values="waiting" color="--warning" />
+                        </template>
+                    </StatTile>
+                    <StatTile
+                        label="Bench time this week"
+                        value="31.5"
+                        unit="h"
+                        :trend="{ direction: 'flat', label: '0' }"
+                        detail="no change"
+                    >
+                        <template #chart><Sparkline decorative :values="bench" /></template>
+                    </StatTile>
+                    <StatTile
+                        label="Overdue"
+                        :value="2"
+                        :trend="{ direction: 'down', label: '−1', tone: 'danger' }"
+                        detail="since last week"
+                    >
+                        <template #chart>
+                            <Sparkline decorative :values="overdue" color="--destructive" />
+                        </template>
+                    </StatTile>
+                </div>
+            </DemoBlock>
+        </template>
+
+        <template #states>
+            <DemoBlock
+                title="States"
+                note="A warning state and a danger state, a neutral one for unknown or stale, loading
+                      as a skeleton of the tile's own shape, and an error with a retry. A null value
+                      draws a dash and says no data."
+            >
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <StatTile
+                        label="Parts below minimum"
+                        :value="5"
+                        :state="{ label: 'Low', tone: 'warning' }"
+                        detail="Brake pads, tubes and 3 more"
+                    />
+                    <StatTile
+                        label="Card reader"
+                        :value="null"
+                        :state="{ label: 'Offline', tone: 'danger' }"
+                        detail="Last seen 3 h ago"
+                    />
+                    <StatTile
+                        label="Workshop printer"
+                        :value="null"
+                        :state="{ label: 'Unknown', tone: 'neutral' }"
+                        detail="Not checked yet"
+                    />
+                    <StatTile label="Takings today" loading />
+                    <StatTile
+                        label="Takings today"
+                        error="Could not be loaded"
+                        @retry="retries += 1"
+                    />
+                </div>
+                <p class="text-muted-foreground mt-3 text-xs" data-testid="stat-tile-retries">
+                    Retried {{ retries }} times
+                </p>
+            </DemoBlock>
+
+            <DemoBlock
+                title="The tile as a link, and as a button"
+                note="The whole tile is the hit area. A link or a button draws spans instead of a
+                      definition list, and an error in one draws no second control: pressing the
+                      tile is the caller's own action."
+            >
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <StatTile label="Open jobs" :value="23" detail="See all open jobs" :to="HERE" />
+                    <StatTile
+                        label="Ready for pick-up"
+                        :value="6"
+                        detail="See what is ready"
+                        :to="HERE"
+                    />
+                    <StatTile
+                        label="Pressed"
+                        :value="pressed"
+                        detail="Press the tile to count"
+                        @press="pressed += 1"
+                    />
+                    <StatTile
+                        label="Takings today"
+                        error="Could not be loaded"
+                        :to="HERE"
+                        @retry="retries += 1"
+                    />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="The summary size"
+                note="No card of its own: a strip of label and value cells divided by hairlines,
+                      16px values, for the head of a record or the foot of a table."
+            >
+                <StatSummary>
+                    <StatTile size="summary" label="Labour" value="3.5" unit="h" />
+                    <StatTile size="summary" label="Parts" value="61.40" />
+                    <StatTile size="summary" label="Total" value="96.50" />
+                </StatSummary>
+            </DemoBlock>
+        </template>
+
+        <template #form>
+            <DemoBlock
+                title="A summary strip above a job's parts"
+                note="The totals follow the three fields below: labour at 10.00 an hour, brake pads
+                      at 12.40, inner tubes at 6.30."
+            >
+                <Card class="max-w-xl gap-4 p-4">
+                    <StatSummary data-testid="stat-tile-totals">
+                        <StatTile size="summary" label="Labour" :value="hours || '0'" unit="h" />
+                        <StatTile size="summary" label="Parts" :value="money(partsTotal)" />
+                        <StatTile size="summary" label="Total" :value="money(total)" />
+                    </StatSummary>
+                    <form class="grid gap-3" @submit.prevent>
+                        <FormField label="Labour hours">
+                            <template #default="{ id }">
+                                <Input :id="id" v-model="hours" type="number" step="0.25" />
+                            </template>
+                        </FormField>
+                        <FormField label="Brake pads, front">
+                            <template #default="{ id }">
+                                <Input :id="id" v-model="pads" type="number" min="0" />
+                            </template>
+                        </FormField>
+                        <FormField label="Inner tubes 700c">
+                            <template #default="{ id }">
+                                <Input :id="id" v-model="tubes" type="number" min="0" />
+                            </template>
+                        </FormField>
+                    </form>
+                </Card>
+            </DemoBlock>
+        </template>
+
+        <template #usage>
+            <DemoBlock title="Usage">
+                <pre
+                    class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
+                ><code>import { Sparkline, StatSummary, StatTile } from '@noix-dev/brix-vue';
+
+&lt;StatTile
+  label="Open jobs"
+  :value="23"
+  :trend="{ direction: 'up', label: '+4', tone: 'success' }"
+  detail="since last week"
+&gt;
+  &lt;template #chart&gt;&lt;Sparkline decorative :values="closed" /&gt;&lt;/template&gt;
+&lt;/StatTile&gt;
+
+&lt;StatSummary&gt;
+  &lt;StatTile size="summary" label="Labour" value="3.5" unit="h" /&gt;
+&lt;/StatSummary&gt;
+
+You format `value`; null draws a dash. `trend.tone` is yours: the tile never decides that up is
+good. `state` is a dotted badge on the label line. With `to` the tile is a link (the registered
+`RouterLink`), with a `press` listener a button; both draw spans instead of a definition list.
+`loading` and `error` replace the content, and `@retry` draws a button only on a tile that is
+not itself a control. The `chart` slot draws in the tile size only.
+
+It is on the root barrel: no subpath is needed.</code></pre>
+            </DemoBlock>
+        </template>
+    </FamilyPage>
+</template>

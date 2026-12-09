@@ -558,6 +558,20 @@
       "over": "--card",
       "min": 4.5,
       "site": "stepper/Stepper.vue — an error step's message and the compact error line, on a card"
+    },
+    {
+      "text": "--card-foreground",
+      "on": "--card",
+      "over": "--card",
+      "min": 4.5,
+      "site": "stat-tile/StatTile.vue — the tile's value, in the heading font at 28px, on a card"
+    },
+    {
+      "text": "--primary-on-wash",
+      "on": "--card",
+      "over": "--card",
+      "min": 4.5,
+      "site": "stat-tile/StatTile.vue — the retry link of a tile in its error state, on a card"
     }
   ],
   "indicators": [

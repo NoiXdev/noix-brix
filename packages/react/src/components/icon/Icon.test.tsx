@@ -23,6 +23,9 @@ import { ListOrderedIcon } from './ListOrderedIcon';
 import { LoaderCircleIcon } from './LoaderCircleIcon';
 import { LockIcon } from './LockIcon';
 import { PenLineIcon } from './PenLineIcon';
+import { ArrowUpRightIcon } from './ArrowUpRightIcon';
+import { ArrowDownRightIcon } from './ArrowDownRightIcon';
+import { MinusIcon } from './MinusIcon';
 import { EllipsisIcon } from './EllipsisIcon';
 import { PlusIcon } from './PlusIcon';
 import { RotateCcwIcon } from './RotateCcwIcon';
@@ -62,6 +65,9 @@ const ICONS = [
     ['PenLineIcon', PenLineIcon],
     ['PlusIcon', PlusIcon],
     ['EllipsisIcon', EllipsisIcon],
+    ['ArrowUpRightIcon', ArrowUpRightIcon],
+    ['ArrowDownRightIcon', ArrowDownRightIcon],
+    ['MinusIcon', MinusIcon],
     ['RotateCcwIcon', RotateCcwIcon],
     ['RotateCwIcon', RotateCwIcon],
     ['SearchIcon', SearchIcon],
