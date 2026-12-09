@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
@@ -151,5 +152,54 @@ describe('RelativeTime', () => {
         expect(classes).toContain('font-medium');
         expect(classes).toContain('rounded-none');
         expect(classes).not.toContain('rounded-[3px]');
+    });
+
+    it('reads the clock again at once when a given now goes', async () => {
+        const { rerender } = show({ now: T, datetime: T - 3 * HOUR });
+        expect(time().textContent).toBe('3 hr. ago');
+        vi.setSystemTime(T + 2 * HOUR);
+        rerender(<RelativeTime datetime={T - 3 * HOUR} locale="en" timeZone="UTC" />);
+        await settle();
+        expect(time().textContent).toBe('5 hr. ago');
+        expect(vi.getTimerCount()).toBe(1);
+    });
+
+    it('treats a now that is not a time as no now', () => {
+        show({ now: 'never', datetime: T - 5 * MIN });
+        expect(time().textContent).toBe('5 min. ago');
+        expect(vi.getTimerCount()).toBe(1);
+    });
+
+    it('leaves one subscriber after a StrictMode mount', async () => {
+        render(
+            <StrictMode>
+                <RelativeTime datetime={T} locale="en" timeZone="UTC" />
+            </StrictMode>,
+        );
+        expect(vi.getTimerCount()).toBe(1);
+        await settle(61_000);
+        expect(time().textContent).toBe('1 min. ago');
+        expect(vi.getTimerCount()).toBe(1);
+    });
+
+    it('re-arms the shared timer when an instance joins and leaves', async () => {
+        const slow = show({ datetime: T - 5 * MIN });
+        const fast = render(<RelativeTime datetime={T - 5_000} locale="en" timeZone="UTC" />);
+        expect(vi.getTimerCount()).toBe(1);
+        fast.unmount();
+        expect(vi.getTimerCount()).toBe(1);
+        await settle(59_000);
+        expect(slow.container.querySelector('time')!.textContent).toBe('5 min. ago');
+        await settle(1_000);
+        expect(slow.container.querySelector('time')!.textContent).toBe('6 min. ago');
+    });
+
+    it('moves up to the minute cadence when the text crosses a minute', async () => {
+        show({ datetime: T });
+        await settle(60_000);
+        expect(time().textContent).toBe('1 min. ago');
+        await settle(60_000);
+        expect(time().textContent).toBe('2 min. ago');
+        expect(vi.getTimerCount()).toBe(1);
     });
 });

@@ -2019,6 +2019,9 @@ framework-free helpers in core (`formatRelativeTime`, `relativeTimeRefreshMs`,
   playground's table does.
 - **The description exists only while the tooltip is open**, which is the tooltip's own rule: a
   reader who never focuses or hovers is not given it.
+- **`datetime` carries the ISO instant, and the exact local time is in the tooltip.** The mockup
+  said the exact time is the element's `datetime`; that attribute is machine-readable by
+  definition, so it holds the ISO string and the reader's exact time stays in the tooltip.
 - **A value that is not a time** prints the string it was given with no `datetime`, no tab stop
   and no tooltip; the mockup draws no such case.
 

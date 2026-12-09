@@ -1603,14 +1603,14 @@
             "kind": "function",
             "signature": "(distanceMs: number) => number",
             "value": null,
-            "description": "How often a relative text needs drawing again, for a moment `distanceMs` away from now (either direction): every 10 s under a minute, every minute under an hour, every hour beyond."
+            "description": "How long a relative text needs before it is drawn again, for a moment `distanceMs` away from now: positive for a future moment, negative for a past one. The base is every 10 s under a minute, every minute under an hour and every hour beyond, and it is cut short to the time left until the text would change (a count rolling over, or a unit changing), so a shrinking future time never shows \"in 1 hr.\" with one minute left. The answer is never under a second."
           },
           {
             "name": "subscribeRelativeTimeClock",
             "kind": "function",
             "signature": "(everyMs: number, listener: (now: number) => void) => () => void",
             "value": null,
-            "description": "Calls `listener` with `Date.now()` on a clock the whole document shares: one `setTimeout` chain, whose period is the smallest `everyMs` among the subscribers. It is re-armed when a subscriber joins or leaves, runs nothing while no one is subscribed, and a tab that becomes visible again reads at once, so a hidden tab never shows stale text. Returns the function that unsubscribes; calling it twice is harmless."
+            "description": "Calls `listener` with `Date.now()` on a clock the whole document shares: one `setTimeout` chain, whose period is the smallest `everyMs` among the subscribers. It is re-armed when a subscriber joins or leaves, runs nothing while no one is subscribed, and a tab that becomes visible again reads at once, so a hidden tab never shows stale text. Returns the function that unsubscribes; calling it twice is harmless. `everyMs` is clamped to what a timer takes: at least 1, at most 2 147 483 647, and 1 000 for a `NaN`."
           }
         ],
         "types": ["RelativeTimeOptions", "RelativeTimeText"]

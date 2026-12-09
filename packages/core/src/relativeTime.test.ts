@@ -107,12 +107,41 @@ describe('formatRelativeTime', () => {
 
 describe('relativeTimeRefreshMs', () => {
     it('refreshes every 10 s, then each minute, then each hour', () => {
+        expect(relativeTimeRefreshMs(-5_000)).toBe(10_000);
         expect(relativeTimeRefreshMs(5_000)).toBe(10_000);
-        expect(relativeTimeRefreshMs(-59_999)).toBe(10_000);
-        expect(relativeTimeRefreshMs(MIN)).toBe(60_000);
-        expect(relativeTimeRefreshMs(-30 * MIN)).toBe(60_000);
-        expect(relativeTimeRefreshMs(HOUR)).toBe(3_600_000);
-        expect(relativeTimeRefreshMs(5 * DAY)).toBe(3_600_000);
+        expect(relativeTimeRefreshMs(-5 * MIN)).toBe(MIN);
+        expect(relativeTimeRefreshMs(-30 * MIN)).toBe(MIN);
+        expect(relativeTimeRefreshMs(-3 * HOUR)).toBe(HOUR);
+        expect(relativeTimeRefreshMs(-5 * DAY)).toBe(HOUR);
+    });
+
+    it('never outwaits the unit on screen when a future time approaches', () => {
+        // 61 min ahead reads "in 1 hr."; it reads "in 59 min." one minute later.
+        expect(relativeTimeRefreshMs(61 * MIN)).toBe(MIN + 1);
+        // 61 s ahead reads "in 1 min."; under a minute it reads "now".
+        expect(relativeTimeRefreshMs(61_000)).toBe(1_001);
+        // 24 h 30 min ahead reads "tomorrow"; half an hour and a ms later it reads "in 24 hr.".
+        expect(relativeTimeRefreshMs(24 * HOUR + 30 * MIN)).toBe(30 * MIN + 1);
+    });
+
+    it('never outwaits the unit on screen when a past time crosses a boundary', () => {
+        // 59 min 30 s ago reads "59 min. ago"; in 30 s it reads "1 hr. ago".
+        expect(relativeTimeRefreshMs(-(59 * MIN + 30_000))).toBe(30_000);
+        // 55 s ago reads "now"; in 5 s it reads "1 min. ago".
+        expect(relativeTimeRefreshMs(-55_000)).toBe(5_000);
+    });
+
+    it('is the text of the next tick: what it waits for has changed by then', () => {
+        for (const offset of [
+            -(59 * MIN + 30_000),
+            -55_000,
+            61 * MIN,
+            61_000,
+            24 * HOUR + 30 * MIN,
+        ]) {
+            const wait = relativeTimeRefreshMs(offset);
+            expect(words(offset - wait)?.text).not.toBe(words(offset)?.text);
+        }
     });
 });
 
@@ -169,5 +198,22 @@ describe('subscribeRelativeTimeClock', () => {
         stop();
         document.dispatchEvent(new Event('visibilitychange'));
         expect(listener).toHaveBeenCalledTimes(1);
+    });
+
+    it('clamps an every that is not a usable delay', () => {
+        vi.useFakeTimers();
+        const listener = vi.fn();
+        const stop = subscribeRelativeTimeClock(Number.NaN, listener);
+        vi.advanceTimersByTime(500);
+        expect(listener).not.toHaveBeenCalled();
+        stop();
+        const stopBig = subscribeRelativeTimeClock(2 ** 40, listener);
+        vi.advanceTimersByTime(1000);
+        expect(listener).not.toHaveBeenCalled();
+        stopBig();
+        const stopNeg = subscribeRelativeTimeClock(-5, listener);
+        vi.advanceTimersByTime(1);
+        expect(listener).toHaveBeenCalledTimes(1);
+        stopNeg();
     });
 });

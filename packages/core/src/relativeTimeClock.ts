@@ -55,7 +55,8 @@ export function joinRelativeTimeClock(
     everyMs: number,
     listener: (now: number) => void,
 ): () => void {
-    const subscriber: Subscriber = { everyMs: Math.max(1, everyMs), listener };
+    const every = Number.isNaN(everyMs) ? 1_000 : Math.min(Math.max(1, everyMs), 2 ** 31 - 1);
+    const subscriber: Subscriber = { everyMs: every, listener };
     subscribers.add(subscriber);
     arm();
     return () => {

@@ -71,14 +71,11 @@ const FOCUS =
     'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 const ticked = ref(Date.now());
-const given = computed(() => props.now !== undefined);
-const nowMs = computed(() =>
-    props.now === undefined
-        ? ticked.value
-        : props.now instanceof Date
-          ? props.now.getTime()
-          : new Date(props.now).getTime(),
-);
+const toMs = (value: Date | number | string): number =>
+    value instanceof Date ? value.getTime() : new Date(value).getTime();
+// A `now` that is not a time is no `now`: the shared clock supplies it.
+const given = computed(() => props.now !== undefined && Number.isFinite(toMs(props.now)));
+const nowMs = computed(() => (given.value ? toMs(props.now!) : ticked.value));
 const result = computed(() =>
     formatRelativeTime(props.datetime, {
         now: nowMs.value,

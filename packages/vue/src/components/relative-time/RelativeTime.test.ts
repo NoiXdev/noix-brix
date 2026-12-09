@@ -162,4 +162,41 @@ describe('RelativeTime', () => {
         expect(classes).toContain('rounded-none');
         expect(classes).not.toContain('rounded-[3px]');
     });
+
+    it('reads the clock again at once when a given now goes', async () => {
+        const wrapper = mountTime({ now: T, datetime: T - 3 * HOUR });
+        expect(time().textContent).toBe('3 hr. ago');
+        vi.setSystemTime(T + 2 * HOUR);
+        await wrapper.setProps({ now: undefined });
+        expect(time().textContent).toBe('5 hr. ago');
+        expect(vi.getTimerCount()).toBe(1);
+    });
+
+    it('treats a now that is not a time as no now', () => {
+        mountTime({ now: 'never', datetime: T - 5 * MIN });
+        expect(time().textContent).toBe('5 min. ago');
+        expect(vi.getTimerCount()).toBe(1);
+    });
+
+    it('re-arms the shared timer when an instance joins and leaves', async () => {
+        mountTime({ datetime: T - 5 * MIN });
+        const fast = mountTime({ datetime: T - 5_000 });
+        expect(vi.getTimerCount()).toBe(1);
+        fast.unmount();
+        mounted.splice(mounted.indexOf(fast), 1);
+        expect(vi.getTimerCount()).toBe(1);
+        await settle(59_000);
+        expect(document.querySelector('time')!.textContent).toBe('5 min. ago');
+        await settle(1_000);
+        expect(document.querySelector('time')!.textContent).toBe('6 min. ago');
+    });
+
+    it('moves up to the minute cadence when the text crosses a minute', async () => {
+        mountTime({ datetime: T });
+        await settle(60_000);
+        expect(time().textContent).toBe('1 min. ago');
+        await settle(60_000);
+        expect(time().textContent).toBe('2 min. ago');
+        expect(vi.getTimerCount()).toBe(1);
+    });
 });

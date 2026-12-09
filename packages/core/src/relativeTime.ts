@@ -106,8 +106,10 @@ function relativeWords(locale: string | undefined, distance: number): string {
  * "yesterday"), under 365 days months of 30 days, then years of 365.
  *
  * `exact` is the same moment in full ({@link RelativeTimeOptions.exactFormat}) and `iso` is its
- * machine value. Returns `null` for a value that does not parse to a finite time. Never throws:
- * a locale or a time zone the runtime does not know is left out and the call retried.
+ * machine value. Returns `null` for a value that does not parse to a finite time. A locale or a
+ * time zone the runtime does not know is left out and the call retried, so neither throws; a
+ * format option object the runtime rejects (for instance `dateStyle` beside `hour`) throws as
+ * `Intl` does.
  */
 export function formatRelativeTime(
     value: Date | number | string,
@@ -137,15 +139,37 @@ export function formatRelativeTime(
     return { text, exact, iso: date.toISOString(), absolute };
 }
 
+/** The length of the unit a text of this size is counted in. */
+function unitOf(size: number): number {
+    if (size < MINUTE) return MINUTE;
+    if (size < HOUR) return MINUTE;
+    if (size < DAY) return HOUR;
+    if (size < 30 * DAY) return DAY;
+    if (size < 365 * DAY) return 30 * DAY;
+    return 365 * DAY;
+}
+
 /**
- * How often a relative text needs drawing again, for a moment `distanceMs` away from now (either
- * direction): every 10 s under a minute, every minute under an hour, every hour beyond.
+ * How long a relative text needs before it is drawn again, for a moment `distanceMs` away from
+ * now: positive for a future moment, negative for a past one. The base is every 10 s under a
+ * minute, every minute under an hour and every hour beyond, and it is cut short to the time left
+ * until the text would change (a count rolling over, or a unit changing), so a shrinking future
+ * time never shows "in 1 hr." with one minute left. The answer is never under a second.
  */
 export function relativeTimeRefreshMs(distanceMs: number): number {
     const size = Math.abs(distanceMs);
-    if (size < MINUTE) return 10_000;
-    if (size < HOUR) return MINUTE;
-    return HOUR;
+    const base = size < MINUTE ? 10_000 : size < HOUR ? MINUTE : HOUR;
+    const unit = unitOf(size);
+    const whole = Math.floor(size / unit);
+    // A past time grows into the next whole unit; a future one shrinks below the current one, and
+    // under a minute a future time reads "now" until it has become a minute in the past.
+    const wait =
+        distanceMs > 0
+            ? size < MINUTE
+                ? size + MINUTE
+                : size - whole * unit + 1
+            : (whole + 1) * unit - size;
+    return Math.max(1_000, Math.min(base, wait));
 }
 
 /**
@@ -153,7 +177,8 @@ export function relativeTimeRefreshMs(distanceMs: number): number {
  * chain, whose period is the smallest `everyMs` among the subscribers. It is re-armed when a
  * subscriber joins or leaves, runs nothing while no one is subscribed, and a tab that becomes
  * visible again reads at once, so a hidden tab never shows stale text. Returns the function that
- * unsubscribes; calling it twice is harmless.
+ * unsubscribes; calling it twice is harmless. `everyMs` is clamped to what a timer takes: at least
+ * 1, at most 2 147 483 647, and 1 000 for a `NaN`.
  */
 export function subscribeRelativeTimeClock(
     everyMs: number,

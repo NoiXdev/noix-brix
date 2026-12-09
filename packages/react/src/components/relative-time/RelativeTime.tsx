@@ -82,7 +82,8 @@ export function RelativeTime({
     ...rest
 }: RelativeTimeProps) {
     const [ticked, setTicked] = useState(() => Date.now());
-    const given = now !== undefined;
+    // A `now` that is not a time is no `now`: the shared clock supplies it.
+    const given = now !== undefined && Number.isFinite(toMs(now));
     const nowMs = given ? toMs(now) : ticked;
 
     const result = formatRelativeTime(datetime, {
@@ -100,7 +101,15 @@ export function RelativeTime({
     // left when the instance unmounts or is given a `now`.
     useEffect(() => {
         if (cadence === null) return;
-        return subscribeRelativeTimeClock(cadence, setTicked);
+        // Read at once, as the Vue twin does on every subscription: the state is as old as the
+        // last tick, or as the mount, when `now` was given.
+        let live = true;
+        queueMicrotask(() => live && setTicked(Date.now()));
+        const stop = subscribeRelativeTimeClock(cadence, setTicked);
+        return () => {
+            live = false;
+            stop();
+        };
     }, [cadence]);
 
     const tabbable = focusable && result !== null;
