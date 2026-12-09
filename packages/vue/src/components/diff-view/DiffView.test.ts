@@ -233,8 +233,10 @@ describe('DiffView', () => {
     });
 
     it('says when the comparison was simplified', () => {
-        const old = Array.from({ length: 60 }, (_, i) => `old ${i}`).join('\n');
-        const next = Array.from({ length: 60 }, (_, i) => `new ${i}`).join('\n');
+        // Every line has a counterpart, so the search runs and passes the distance bound.
+        const lines = Array.from({ length: 60 }, (_, i) => `Part ${i}`);
+        const old = lines.join('\n');
+        const next = [...lines].reverse().join('\n');
         const callout = render({ before: old, after: next, maxLines: 50 }).find(
             '[data-slot="diff-view-callout"]',
         );
@@ -243,6 +245,27 @@ describe('DiffView', () => {
             'Past the common start and end, the changed lines are shown as one removed block',
         );
     });
+
+    it.each([3_200, 50_000])(
+        'never calls a new, deleted or replaced file of %i lines simplified',
+        (size) => {
+            const file = Array.from({ length: size }, (_, i) => `Part ${i + 1}`).join('\n');
+            const other = Array.from({ length: size }, (_, i) => `Spare ${i + 1}`).join('\n');
+            for (const [old, next] of [
+                ['', file],
+                [file, ''],
+                [file, other],
+            ]) {
+                const wrapper = render({ before: old, after: next });
+                const callout = wrapper.find('[data-slot="diff-view-callout"]');
+                expect(callout.exists()).toBe(size * (next === other ? 2 : 1) > 20_000);
+                expect(wrapper.text()).not.toContain('The comparison was simplified');
+                expect(wrapper.text()).not.toContain('Past the common start and end');
+                wrapper.unmount();
+                mounted.splice(mounted.indexOf(wrapper), 1);
+            }
+        },
+    );
 
     it('runs the line diff once, not on every unfold', async () => {
         const wrapper = render();

@@ -54,7 +54,7 @@ interface Point {
 }
 
 /** The steps a line diff may take before it falls back to one removal and one addition. */
-const DIFF_WORK_BUDGET = 5_000_000;
+const DIFF_WORK_BUDGET = 25_000_000;
 
 /**
  * What the search may still spend: `steps` elementary steps (one diagonal tried, or one line
@@ -210,15 +210,19 @@ function removalsFirst(ops: DiffOp[]): DiffOp[] {
  *
  * The search is bounded twice. `limit` bounds the edit distance (unbounded when not given), and
  * `budget` bounds the work: the elementary steps the search may take, one per diagonal tried and
- * one per line matched along the way: five million when not given, `Infinity` for an exact search
- * at any cost. Measured in Node on 50 000 lines a side, on a loaded machine: a search that spends
- * the budget gives up after 0.5 to 0.8 s, where the same texts took 2.2 to 3.4 s bounded by
- * distance alone and up to 20 s unbounded; one changed line in 50 000 takes about 0.2 s. When
+ * one per line matched along the way: twenty-five million when not given, `Infinity` for an exact
+ * search at any cost. Measured in Node on 50 000 lines a side with every nth line changed, at a
+ * load average of 75 to 120: the fallback starts between 6 668 and 7 144 changed lines, where the
+ * exact search took 0.2 to 0.6 s; a search that spends the budget gives up after 0.2 to 0.3 s on
+ * the costliest texts (every fifth line changed, five repeating lines, one text reversed). When
  * either bound is passed, the region between the common start and the common end is reported as
  * one removal block and one addition block, and `approximate` is `true`: the result is still a
  * correct edit script (applied to the old text it gives the new one), only not the shortest. A
  * cheap lower bound (lines of one side with no counterpart on the other) settles most such cases
- * before any search runs. Nothing here is asynchronous: the bound is what keeps a page responsive.
+ * before any search runs. Where no changed line has a counterpart at all (a new, deleted or fully
+ * replaced file) the two blocks are the shortest script, so no search runs and `approximate` is
+ * `false` whatever the size and either bound. Nothing here is asynchronous: the bound is what
+ * keeps a page responsive.
  */
 export function diffLines(
     before: string,
@@ -272,10 +276,17 @@ export function diffLines(
     const floor = endA - start + (endB - start) - 2 * matchable;
 
     const work: Work = { steps: options.budget ?? DIFF_WORK_BUDGET };
-    const path = floor > limit ? 'over' : findPath(a, b, start, start, endA, endB, limit, work);
+    // With no line of the changed region matchable, the block script is the only script there
+    // is: a new, deleted or fully replaced file needs no search and is exact at any size.
+    const path =
+        matchable === 0
+            ? 'blocks'
+            : floor > limit
+              ? 'over'
+              : findPath(a, b, start, start, endA, endB, limit, work);
     let approximate = false;
-    if (path === 'over') {
-        approximate = true;
+    if (path === 'over' || path === 'blocks') {
+        approximate = path === 'over';
         for (let x = start; x < endA; x++) removed(x);
         for (let y = start; y < endB; y++) added(y);
     } else if (path !== null) {

@@ -54,6 +54,33 @@ describe('diffLines', () => {
         expect(replay(old, replaced.ops)).toEqual(next);
     });
 
+    describe('a side with no counterpart needs no search', () => {
+        // A new, deleted or fully replaced file: the block script is the only script there is.
+        const cases = (size: number): [string, string[], string[]][] => {
+            const file = Array.from({ length: size }, (_, i) => `part ${i}`);
+            const other = Array.from({ length: size }, (_, i) => `spare ${i}`);
+            return [
+                [`a new file of ${size} lines`, [], file],
+                [`a deleted file of ${size} lines`, file, []],
+                [`a file of ${size} lines replaced in full`, file, other],
+            ];
+        };
+        it.each([...cases(3_200), ...cases(50_000)])(
+            "is exact for %s, with the defaults and with the view's limit",
+            (_, old, next) => {
+                for (const options of [{}, { limit: 20_000 }, { limit: 3 }]) {
+                    const { ops, approximate } = diffLines(
+                        old.join('\n'),
+                        next.join('\n'),
+                        options,
+                    );
+                    expect(approximate).toBe(false);
+                    expect(replay(old, ops)).toEqual(next);
+                }
+            },
+        );
+    });
+
     describe('bounded by work', () => {
         const size = 50_000;
         const base = Array.from({ length: size }, (_, i) => `line ${i}`);
@@ -73,6 +100,20 @@ describe('diffLines', () => {
             });
             expect(approximate).toBe(true);
             expect(replay(old, ops)).toEqual(next);
+        });
+
+        it('starts the fallback past 6 668 changed lines of 50 000, not before', () => {
+            // The step count is deterministic: every 15th line changed (6 668 changed lines) is
+            // searched in full with the default budget, every 14th (7 144) falls back.
+            const every = (n: number) => base.map((l, i) => (i % n === 0 ? `x ${i}` : l));
+            const fifteenth = diffLines(base.join('\n'), every(15).join('\n'), { limit: 20_000 });
+            expect(fifteenth.approximate).toBe(false);
+            expect(fifteenth.ops.filter((op) => op.kind !== 'kept')).toHaveLength(6_668);
+            const fourteenth = diffLines(base.join('\n'), every(14).join('\n'), {
+                limit: 20_000,
+            });
+            expect(fourteenth.approximate).toBe(true);
+            expect(replay(base, fourteenth.ops)).toEqual(every(14));
         });
 
         it('keeps the common start and end in the fallback', () => {
@@ -164,13 +205,13 @@ describe('diffLines', () => {
         ]);
     });
 
-    it('gives up on a very large diff in time, as one removal and one addition', () => {
+    it('draws a large full replacement as one removal and one addition, exactly', () => {
         const big = Array.from({ length: 50_000 }, (_, i) => `line ${i}`).join('\n');
         const changed = Array.from({ length: 50_000 }, (_, i) => `changed ${i}`).join('\n');
         const { ops, approximate } = diffLines(`head\n${big}\ntail`, `head\n${changed}\ntail`, {
             limit: 20_000,
         });
-        expect(approximate).toBe(true);
+        expect(approximate).toBe(false);
         expect(ops[0]).toEqual({ kind: 'kept', text: 'head', oldLine: 1, newLine: 1 });
         expect(ops[1]!.kind).toBe('removed');
         expect(ops[50_001]!.kind).toBe('added');
