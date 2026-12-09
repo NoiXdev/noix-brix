@@ -57,6 +57,26 @@ describe('sparklineGeometry', () => {
     });
 });
 
+describe('sparklineGeometry at the edges', () => {
+    // Fails if: a span past the largest number turns every share into NaN and the line into an
+    // invalid points string.
+    it('draws a span that overflows the number range', () => {
+        expect(sparklineGeometry([-1e308, 0, 1e308])).toEqual({
+            lines: ['0,22 50,12 100,2'],
+            dots: [],
+        });
+    });
+
+    // Fails if: a hole in a sparse array is skipped instead of breaking the run, so the line is
+    // drawn across a gap that sparklineRange counts as one.
+    it('treats a hole in a sparse array as a gap, as null is', () => {
+        // eslint-disable-next-line no-sparse-arrays
+        const sparse = [1, , 3, 4] as (number | null)[];
+        expect(sparklineGeometry(sparse)).toEqual(sparklineGeometry([1, null, 3, 4]));
+        expect(sparklineGeometry(sparse).dots).toHaveLength(1);
+    });
+});
+
 describe('sparklineRange', () => {
     it('ignores non-finite values', () => {
         expect(sparklineRange([3, null, Number.NaN, 9, Infinity, -2])).toEqual({

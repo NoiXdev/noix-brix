@@ -26,10 +26,12 @@ import { useUiLabels } from '../../labels';
  * property name (`--` and word characters) is ignored and the default applies.
  *
  * NAME. Unless `decorative`, the svg is a `role="img"` named by `label`, then a summary, joined
- * with ", ". The summary is `summary` when given, otherwise computed from the values in the
- * `<html lang>` locale (German when it is empty): "1 to 5", "3 throughout" or "no data". Inside
- * a tile whose value already says it, pass `decorative`: the svg is then `aria-hidden` with no
- * role and no name. There is no hover readout; a chart is the place for that.
+ * with ", ". The summary is `summary` when given (an empty one with no `label` gives way to the
+ * computed one, so the img is never unnamed), otherwise computed from the values in the
+ * `<html lang>` locale (German when it is empty or a tag `Intl` refuses, the package's one rule
+ * for a number or a time format): "1 to 5", "3 throughout" or "no data". Inside a tile whose
+ * value already says it, pass `decorative`: the svg is then `aria-hidden` with no role and no
+ * name. There is no hover readout; a chart is the place for that.
  *
  * The attributes you pass and `class` land on the svg.
  */
@@ -81,8 +83,11 @@ const computedSummary = computed(() => {
     });
 });
 
-const name = computed(() =>
-    [props.label, props.summary ?? computedSummary.value].filter(Boolean).join(', '),
+// An empty summary with no label would leave the img unnamed, so the computed one stands in.
+const name = computed(
+    () =>
+        [props.label, props.summary ?? computedSummary.value].filter(Boolean).join(', ') ||
+        computedSummary.value,
 );
 
 const SIZE = 'block h-7 w-full overflow-visible text-(color:--brix-spark-ink)';

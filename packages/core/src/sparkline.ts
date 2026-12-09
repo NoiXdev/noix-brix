@@ -55,9 +55,10 @@ function unit(value: number): string {
  * and a fixed domain clamps a value outside it to the edge. When the domain is a single value the
  * line sits at `y = 12`. A domain that is not two finite numbers is ignored.
  *
- * Each run of two or more finite values is one `points` string; a run of one is a dot, drawn as a
- * zero-length path so a round cap makes a circle whatever the box's shape. With fewer than two
- * finite values in all, both lists are empty.
+ * A hole in a sparse array is a gap, as `null` is. Each run of two or more finite values is one
+ * `points` string; a run of one is a dot, drawn as a zero-length path so a round cap makes a
+ * circle whatever the box's shape. With fewer than two finite values in all, both lists are
+ * empty. A domain wider than the largest number (`[-1e308, 1e308]`) is drawn as any other.
  */
 export function sparklineGeometry(
     values: readonly (number | null | undefined)[],
@@ -74,11 +75,13 @@ export function sparklineGeometry(
         lo = Math.min(domain[0], domain[1]);
         hi = Math.max(domain[0], domain[1]);
     }
-    const span = hi - lo;
+    // On halves, a span between two values near the ends of the number range stays finite;
+    // halving is exact, so the share is the same as on the whole values.
+    const span = hi / 2 - lo / 2;
     const top = HEIGHT - PAD;
     const y = (value: number): number => {
         if (span === 0) return HEIGHT / 2;
-        const share = (Math.min(Math.max(value, lo), hi) - lo) / span;
+        const share = (Math.min(Math.max(value, lo), hi) / 2 - lo / 2) / span;
         return top - share * (top - PAD);
     };
 
@@ -89,10 +92,15 @@ export function sparklineGeometry(
         else if (run.length === 1) dots.push(`M${run[0]} l0,0`);
         run = [];
     };
-    values.forEach((value, index) => {
-        if (!finite(value)) return flush();
+    // An index loop, so a hole in a sparse array is a gap like `null` (`forEach` skips it).
+    for (let index = 0; index < values.length; index++) {
+        const value = values[index];
+        if (!finite(value)) {
+            flush();
+            continue;
+        }
         run.push(`${unit((index / last) * 100)},${unit(y(value))}`);
-    });
+    }
     flush();
     return { lines, dots };
 }

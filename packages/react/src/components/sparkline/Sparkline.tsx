@@ -8,7 +8,10 @@ import {
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 
-type SparklineProps = Omit<ComponentPropsWithRef<'svg'>, 'children' | 'values' | 'color'> & {
+type SparklineProps = Omit<
+    ComponentPropsWithRef<'svg'>,
+    'children' | 'values' | 'color' | 'aria-label'
+> & {
     /** The values, in order. `null` (and `NaN`, `±Infinity`) is a gap. */
     values: (number | null)[];
     /** A fixed `[low, high]` instead of the smallest and largest value. */
@@ -51,12 +54,15 @@ const SIZE = 'block h-7 w-full overflow-visible text-(color:--brix-spark-ink)';
  * property name (`--` and word characters) is ignored and the default applies.
  *
  * NAME. Unless `decorative`, the svg is a `role="img"` named by `label`, then a summary, joined
- * with ", ". The summary is `summary` when given, otherwise computed from the values in the
- * `<html lang>` locale (German when it is empty): "1 to 5", "3 throughout" or "no data". Inside
- * a tile whose value already says it, pass `decorative`: the svg is then `aria-hidden` with no
- * role and no name. There is no hover readout; a chart is the place for that.
+ * with ", ". The summary is `summary` when given (an empty one with no `label` gives way to the
+ * computed one, so the img is never unnamed), otherwise computed from the values in the
+ * `<html lang>` locale (German when it is empty or a tag `Intl` refuses, the package's one rule
+ * for a number or a time format): "1 to 5", "3 throughout" or "no data". Inside a tile whose
+ * value already says it, pass `decorative`: the svg is then `aria-hidden` with no role and no
+ * name. There is no hover readout; a chart is the place for that.
  *
- * The other props and `className` land on the svg.
+ * The other props and `className` land on the svg. `aria-label` is not one of them: the name
+ * comes from `label` and the summary, where the Vue twin lets a fallthrough `aria-label` win.
  */
 export function Sparkline({
     values,
@@ -86,7 +92,8 @@ export function Sparkline({
                       max: format.format(range.max),
                   });
     }
-    const name = [label, summary ?? computed].filter(Boolean).join(', ');
+    // An empty summary with no label would leave the img unnamed, so the computed one stands in.
+    const name = [label, summary ?? computed].filter(Boolean).join(', ') || computed;
 
     return (
         <svg

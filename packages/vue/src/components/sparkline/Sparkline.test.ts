@@ -60,6 +60,25 @@ describe('Sparkline', () => {
         expect(draw({}).getAttribute('aria-label')).toBe('1 to 5');
     });
 
+    // Fails if: an empty summary with no label leaves a role="img" with an empty name.
+    it('falls back to the computed summary when summary is empty and there is no label', () => {
+        expect(draw({ summary: '' }).getAttribute('aria-label')).toBe('1 to 5');
+        expect(draw({ summary: '', label: 'Bench hours' }).getAttribute('aria-label')).toBe(
+            'Bench hours',
+        );
+    });
+
+    // Fails if: an empty or invalid `<html lang>` stops falling back to German, the one rule the
+    // package's number and time formats follow.
+    it('formats in German when the page language is empty or invalid', () => {
+        for (const lang of ['', 'not a tag!']) {
+            document.documentElement.lang = lang;
+            const wrapper = mount(Sparkline, { props: { values: [1.234, 2000.5] } });
+            mounted.push(wrapper);
+            expect(wrapper.get('svg').attributes('aria-label')).toBe('1,23 to 2.000,5');
+        }
+    });
+
     it('decorative hides it and gives it no name', () => {
         const svg = draw({ decorative: true, label: 'Jobs' });
         expect(svg.getAttribute('aria-hidden')).toBe('true');
