@@ -2045,7 +2045,7 @@ measures the open look. See `docs/residuals.md`.
 Shipped as the mockup draws it, in both packages, with body ink A (every word in the tone's one
 on-wash ink, the title set apart by weight) and banner A (washed, never solid, so `danger` has a
 banner). The colour is the badge's: the root takes `stateToneClasses[tone]` and
-`stateToneEdgeClasses[tone]` and restates nothing, so the ten pairings it draws are the existing
+`stateToneEdgeClasses[tone]` and restates nothing, so the nine pairings it draws are the existing
 `pairs` entries (each tone's on-wash ink on its wash over the page and over a card, and neutral's
 `--foreground` on `--muted`). Each tone has its own glyph (`InfoIcon`, `CircleCheckIcon`,
 `TriangleAlertIcon`, `CircleAlertIcon`, `FileTextIcon`), so the tone is never colour alone.
@@ -2067,6 +2067,12 @@ banner). The colour is the badge's: the root takes `stateToneClasses[tone]` and
   specificity and leave half a pixel between the text and the link).
 - **`cursor-pointer` on the dismiss control** is taken from the mockup's `.x`; the brief's class list
   did not name it. The control has no `disabled` look: it cannot be disabled.
+- **The dismiss control is drawn from a prop, where the empty state's buttons are drawn from a
+  listener.** `dismissible` is the mockup's and the plan's shape: a dismissible notice is a look
+  the caller asks for, so the control is there (and does nothing) even when nobody listens. The
+  empty state's reset and retry are actions, drawn only when something will act on them. A next
+  family copies the first rule for a control that is part of the look and the second for one
+  that only does something.
 - **The family has no role** (decision 5) and **holds no dismissed state** (decision 6): a notice
   that appears later is announced only as far as the caller's own live region (or a `role` it
   gives the callout) allows, and `dismiss` only reports the press and leaves the focus to the

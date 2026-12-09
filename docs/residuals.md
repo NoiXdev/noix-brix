@@ -2171,9 +2171,6 @@ Listed only so this file is not read as the whole picture.
 - **The outline button's dark fill over a toned wash.** An action is the caller's outline `Button`,
   whose dark fill is `dark:bg-input/30`; over a wash of a state role that ground is not one the
   contract holds, and neither is the button's label on it.
-- **A callout on `--popover` for `neutral`.** Every tone but `neutral` has a pair over a popover;
-  `neutral`'s `--foreground` on `--muted` is drawn on a popover too and is measured only over the
-  page and a card.
 - **The 40% edge** (`border-<role>/40`) is decoration: the wash and the ink carry the state, and a
   glyph and a title carry the tone. Re-derived over the page and a card for the four washed tones, an
   edge reads 1.79 to 2.92 against the ground it rings, under 3:1 everywhere; none is held.

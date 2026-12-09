@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { createCommentVNode, defineComponent, h } from 'vue';
+import { createCommentVNode, defineComponent, h, nextTick, ref } from 'vue';
 import { describe, expect, it } from 'vitest';
 import { provideUiLabels } from '../../labels';
 import { stateToneClasses, stateToneEdgeClasses } from '../badge';
@@ -124,6 +124,69 @@ describe('Callout', () => {
         const wrapper = mount(Host);
         expect(slot(wrapper, 'callout-body').exists()).toBe(false);
         expect(slot(wrapper, 'callout-actions').exists()).toBe(false);
+    });
+
+    // Slot presence is read on every render: a part that arrives or empties after mount is drawn
+    // or dropped then, whether the parent is a template or a render function.
+    it('draws a title slot that arrives after mount', async () => {
+        const show = ref(false);
+        const Host = defineComponent({
+            components: { Callout },
+            setup: () => ({ show }),
+            template: '<Callout><template v-if="show" #title>Late title</template>Body</Callout>',
+        });
+        const wrapper = mount(Host);
+        expect(slot(wrapper, 'callout-title').exists()).toBe(false);
+        show.value = true;
+        await nextTick();
+        expect(slot(wrapper, 'callout-title').text()).toBe('Late title');
+    });
+
+    it('follows a render-function parent whose parts come and go', async () => {
+        const text = ref('');
+        const on = ref(false);
+        const body = ref(true);
+        const Host = defineComponent({
+            setup: () => () => {
+                const t = text.value;
+                const b = body.value;
+                return h(Callout, null, {
+                    title: () => t,
+                    default: () => (b ? 'Body' : null),
+                    ...(on.value ? { actions: () => h('a', { href: '#' }, 'Open') } : {}),
+                });
+            },
+        });
+        const wrapper = mount(Host);
+        expect(slot(wrapper, 'callout-title').exists()).toBe(false);
+        expect(slot(wrapper, 'callout-actions').exists()).toBe(false);
+        text.value = 'Late';
+        on.value = true;
+        await nextTick();
+        expect(slot(wrapper, 'callout-title').text()).toBe('Late');
+        expect(slot(wrapper, 'callout-actions').exists()).toBe(true);
+        body.value = false;
+        await nextTick();
+        expect(slot(wrapper, 'callout-body').exists()).toBe(false);
+    });
+
+    it('takes a slot a wrapper forwards only when it has one', async () => {
+        const show = ref(false);
+        const Wrapper = defineComponent({
+            components: { Callout },
+            template:
+                '<Callout><template v-if="$slots.title" #title><slot name="title" /></template>Body</Callout>',
+        });
+        const Host = defineComponent({
+            components: { Wrapper },
+            setup: () => ({ show }),
+            template: '<Wrapper><template v-if="show" #title>Forwarded</template></Wrapper>',
+        });
+        const wrapper = mount(Host);
+        expect(slot(wrapper, 'callout-title').exists()).toBe(false);
+        show.value = true;
+        await nextTick();
+        expect(slot(wrapper, 'callout-title').text()).toBe('Forwarded');
     });
 
     it('has no role unless the caller gives one', () => {

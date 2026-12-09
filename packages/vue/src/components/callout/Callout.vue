@@ -91,9 +91,11 @@ defineEmits<{
 const banner = computed(() => props.variant === 'banner');
 // A part is drawn only when it holds something: a slot that renders nothing, whitespace or
 // comments (a `v-if="false"` child) leaves no empty strip behind, as in the React package.
-const hasTitle = computed(() => hasContent(slots.title) || Boolean(props.title));
-const hasBody = computed(() => hasContent(slots.default));
-const hasActions = computed(() => hasContent(slots.actions));
+// Plain functions called in the template, never a `computed`: `useSlots()` is not reactive, so a
+// cached answer goes stale when a slot arrives or empties after mount.
+const hasTitle = () => hasContent(slots.title) || Boolean(props.title);
+const hasBody = () => hasContent(slots.default);
+const hasActions = () => hasContent(slots.actions);
 </script>
 
 <template>
@@ -138,21 +140,21 @@ const hasActions = computed(() => hasContent(slots.actions));
         >
             <component
                 :is="props.titleAs"
-                v-if="hasTitle"
+                v-if="hasTitle()"
                 data-slot="callout-title"
                 class="block font-bold"
             >
                 <slot name="title">{{ props.title }}</slot>
             </component>
             <div
-                v-if="hasBody"
+                v-if="hasBody()"
                 data-slot="callout-body"
                 :class="cn('not-first:mt-0.5', banner && 'not-first:mt-0')"
             >
                 <slot />
             </div>
             <div
-                v-if="hasActions"
+                v-if="hasActions()"
                 data-slot="callout-actions"
                 :class="cn('mt-2.5 flex flex-wrap items-center gap-3', banner && 'mt-0')"
             >
