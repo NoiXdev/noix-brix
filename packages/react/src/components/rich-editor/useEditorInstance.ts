@@ -1,8 +1,7 @@
 import type { RichEditorKitOptions } from '@noix-dev/brix-core';
 import { type AnyExtension, Editor } from '@tiptap/core';
-import Link from '@tiptap/extension-link';
-import StarterKit, { type StarterKitOptions } from '@tiptap/starter-kit';
 import { type RefObject, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { editorKit } from './kit';
 
 /** What the editor is built from and held to, as of the latest commit. */
 export interface EditorInputs {
@@ -16,6 +15,8 @@ export interface EditorInputs {
     onUpdate: (html: string) => void;
     /** What the feature list keeps of the kit, and whether the link is added. Read at the build. */
     kitOptions: RichEditorKitOptions;
+    /** Whether a feature list was given, which holds every node and mark to its kept attributes. */
+    restricted: boolean;
     /** The consumer's own extensions, after the kit and the link. Read at the build. */
     extensions: readonly AnyExtension[];
 }
@@ -49,7 +50,7 @@ export interface EditorInputs {
  * document to the editor: it stays as it is, nothing is re-seeded, and edits are still reported.
  * A later string is a value from outside again.
  *
- * `kitOptions` and `extensions` are read at the build, as `defaultValue` is: the schema of a
+ * `kitOptions`, `restricted` and `extensions` are read at the build, as `defaultValue` is: the schema of a
  * running editor cannot change, so a later change does nothing.
  *
  * `attributes` is live, keyed on its serialised form: a parent that rebuilds the literal on
@@ -81,27 +82,14 @@ export function useEditorInstance(inputs: EditorInputs): {
     useEffect(() => {
         const host = hostRef.current;
         if (host === null) return;
-        const { value, defaultValue, attributes, kitOptions, extensions } = latestRef.current;
+        const { value, defaultValue, attributes, kitOptions, restricted, extensions } =
+            latestRef.current;
         const built = new Editor({
             element: host,
             // Read here rather than at the first render, so a value that arrived in between is
             // the one seeded.
             content: value ?? defaultValue ?? '',
-            extensions: [
-                // The kit bundles a link of its own; this one carries the attributes below.
-                StarterKit.configure(kitOptions.kit as Partial<StarterKitOptions>),
-                ...(kitOptions.link
-                    ? [
-                          Link.configure({
-                              // The editor is for writing, so a click inside it places the caret
-                              // rather than leaving the page.
-                              openOnClick: false,
-                              HTMLAttributes: { rel: 'noreferrer noopener', target: '_blank' },
-                          }),
-                      ]
-                    : []),
-                ...extensions,
-            ],
+            extensions: [...editorKit(kitOptions, restricted), ...extensions],
             editorProps: { attributes },
             onUpdate: ({ editor: changed }) => latestRef.current.onUpdate(changed.getHTML()),
             onTransaction: () => bump(),

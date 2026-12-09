@@ -48,7 +48,8 @@ const formNotes = ref('<p>Rim tape last, then check the dish twice.</p>');
 
 /**
  * An allowlist: these marks and nodes and nothing else. The seeded note carries an underline and
- * a top-level heading, which the list leaves out, so both arrive as plain text.
+ * a top-level heading, which the list leaves out, so both arrive as plain text, and a link with
+ * its own target and class, of which only the address is kept.
  */
 const ALLOWLIST: readonly RichEditorFeature[] = [
     'bold',
@@ -63,7 +64,9 @@ const ALLOWLIST: readonly RichEditorFeature[] = [
     'link',
 ];
 const allowlisted = ref(
-    '<h1>Chain and cassette</h1><p>Swap the <u>chain</u> and the cassette together.</p>',
+    '<h1>Chain and cassette</h1><p>Swap the <u>chain</u> and the cassette together.</p>' +
+        '<p>Check the <a href="https://workshop.test/wear" target="_self" class="wear">wear ' +
+        'chart</a> first.</p>',
 );
 
 const CLEARABLE: readonly RichEditorFeature[] = [
@@ -238,7 +241,9 @@ const openStates: OpenState[] = [
                       lists, quotes and links. Underline, heading 1, the code block and the rule
                       are off, so their buttons are not drawn, their shortcuts do nothing and the
                       HTML that carries them arrives as plain text: the note below was seeded with
-                      an underline and a heading 1. A longer toolbar wraps inside the box."
+                      an underline and a heading 1. A link keeps only its address: the one in the
+                      note was seeded to open in the same tab with a class of its own, and it opens
+                      in a new tab with neither. A longer toolbar wraps inside the box."
             >
                 <RichEditor v-model="allowlisted" :features="ALLOWLIST" class="max-w-2xl" />
             </DemoBlock>

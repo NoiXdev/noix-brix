@@ -5,14 +5,13 @@ import {
     richEditorToolbar,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
-import Link from '@tiptap/extension-link';
-import StarterKit, { type StarterKitOptions } from '@tiptap/starter-kit';
 import { type AnyExtension, Editor, EditorContent } from '@tiptap/vue-3';
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import type { RichEditorAction } from './action';
+import { editorKit } from './kit';
 import RichEditorLinkDialog from './RichEditorLinkDialog.vue';
 import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
 
@@ -38,6 +37,17 @@ import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
  * that holds more than today's six wraps inside the box rather than being cut by it, and a
  * toolbar with nothing in it is not drawn at all.
  *
+ * **WHAT THE HTML CAN CARRY**, so that a server's allowlist can be written from it. Every mode
+ * writes `p` and `br`, which are always in the schema, and drops every `style`, `id` and `on*`
+ * attribute and every element the schema does not hold. Restricted (`features` given): the
+ * elements the list names (`strong`, `em`, `u`, `s`, `code`, `h1`-`h6`, `ul`, `ol`, `li`,
+ * `blockquote`, `pre > code`, `hr`, `a`) and no attribute but a link's: `a[href]`, with the
+ * fixed `target="_blank"` and `rel="noreferrer noopener"`. A pasted or seeded link's own
+ * `target`, `rel`, `class` and `title`, a list's `start` and `type` and a code block's language
+ * class are not kept. Not restricted: every element above, and the kit's attributes as the
+ * library parses them: `a[href,target,rel,class,title]` (the fixed pair only where the content
+ * names none), `ol[start,type]` and `pre > code[class="language-…"]`.
+ *
  * **COLOUR.** Every colour here is a role or a share of one, and the content styles are brix's
  * own: the ported source named a typography plugin that was installed nowhere, so its lists had
  * no markers and its headings were the size of body text. They are written as descendant
@@ -56,7 +66,7 @@ import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
  * **`update:modelValue` is the editor's own edits only.** A value arriving from outside re-seeds
  * the document with `emitUpdate: false`, so a parent that resets the field is not told what it
  * just wrote. `editor` is exposed for a consumer that needs a command this toolbar does not
- * carry.
+ * carry; what it is used for is outside the `features` allowlist.
  *
  * @slot bold-icon - - The bold button's glyph.
  * @slot italic-icon - - The italic button's glyph.
@@ -94,7 +104,9 @@ const props = defineProps<{
     features?: readonly RichEditorFeature[];
     /**
      * The consumer's own editor extensions, added after the kit and the link. Read once, when
-     * the editor is built. To replace one of the kit's (a code block with highlighting, a link
+     * the editor is built. They are outside the `features` allowlist, as the exposed `editor`
+     * is: an extension can add back a node the list left out, and the running editor can do
+     * anything. `features` bounds the kit, not what a consumer adds to it. To replace one of the kit's (a code block with highlighting, a link
      * with other attributes), leave the kit's out of `features` and pass your own: two
      * extensions of one name are the library's warning, not this family's error. What they
      * render is yours to style; the content styles cover the kit's nodes only.
@@ -189,8 +201,19 @@ function editableAttributes(): Record<string, string> {
 }
 
 // Read once, here, for the schema and the toolbar alike, so the two never disagree; copied so a
-// list the parent later mutates changes neither.
-const features = props.features === undefined ? undefined : [...props.features];
+// list the parent later mutates changes neither. A value that is not a list (untyped data, a
+// configuration read from JSON) is treated as not given, and said so in development.
+const features = Array.isArray(props.features) ? [...props.features] : undefined;
+if (
+    props.features !== undefined &&
+    !Array.isArray(props.features) &&
+    process.env.NODE_ENV !== 'production'
+) {
+    console.warn(
+        "Warning: `RichEditor` takes `features` as a list, and draws today's editor for " +
+            'anything else. Give it an array, or leave it out.',
+    );
+}
 const kitOptions = richEditorKitOptions(features);
 
 /** The toolbar's groups, each a list of the built-in buttons it draws. */
@@ -212,18 +235,7 @@ onMounted(() => {
         // Read here rather than at setup, so a value that arrived in between is the one seeded.
         content: props.modelValue,
         extensions: [
-            // The kit bundles a link of its own; this one carries the attributes below.
-            StarterKit.configure(kitOptions.kit as Partial<StarterKitOptions>),
-            ...(kitOptions.link
-                ? [
-                      Link.configure({
-                          // The editor is for writing, so a click inside it places the caret
-                          // rather than leaving the page.
-                          openOnClick: false,
-                          HTMLAttributes: { rel: 'noreferrer noopener', target: '_blank' },
-                      }),
-                  ]
-                : []),
+            ...editorKit(kitOptions, features !== undefined),
             // Read once, as the schema is.
             ...(props.extensions ?? []),
         ],

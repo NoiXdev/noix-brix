@@ -80,7 +80,9 @@ type RichEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' |
     features?: readonly RichEditorFeature[];
     /**
      * The consumer's own editor extensions, added after the kit and the link. Read once, when
-     * the editor is built. To replace one of the kit's (a code block with highlighting, a link
+     * the editor is built. They are outside the `features` allowlist, as the `editor` the ref
+     * reaches is: an extension can add back a node the list left out, and the running editor can
+     * do anything. `features` bounds the kit, not what a consumer adds to it. To replace one of the kit's (a code block with highlighting, a link
      * with other attributes), leave the kit's out of `features` and pass your own: two
      * extensions of one name are the library's warning, not this family's error. What they
      * render is yours to style; the content styles cover the kit's nodes only.
@@ -200,6 +202,17 @@ function running(editor: Editor | null): Editor | null {
  * that holds more than today's six wraps inside the box rather than being cut by it, and a
  * toolbar with nothing in it is not drawn at all.
  *
+ * **WHAT THE HTML CAN CARRY**, so that a server's allowlist can be written from it. Every mode
+ * writes `p` and `br`, which are always in the schema, and drops every `style`, `id` and `on*`
+ * attribute and every element the schema does not hold. Restricted (`features` given): the
+ * elements the list names (`strong`, `em`, `u`, `s`, `code`, `h1`-`h6`, `ul`, `ol`, `li`,
+ * `blockquote`, `pre > code`, `hr`, `a`) and no attribute but a link's: `a[href]`, with the
+ * fixed `target="_blank"` and `rel="noreferrer noopener"`. A pasted or seeded link's own
+ * `target`, `rel`, `class` and `title`, a list's `start` and `type` and a code block's language
+ * class are not kept. Not restricted: every element above, and the kit's attributes as the
+ * library parses them: `a[href,target,rel,class,title]` (the fixed pair only where the content
+ * names none), `ol[start,type]` and `pre > code[class="language-…"]`.
+ *
  * **COLOUR.** Every colour here is a role or a share of one, and the content styles are brix's
  * own, written as descendant variants on the editable area, because the element that carries
  * them is created by the library.
@@ -216,7 +229,7 @@ function running(editor: Editor | null): Editor | null {
  * moves the caret: the editor and the parent then agree about what was written. A parent that
  * writes back late (debounced, or through a store) can write an older value over a newer edit;
  * write back synchronously or not at all. `ref` reaches the running `editor` for a command this
- * toolbar does not carry.
+ * toolbar does not carry; what it is used for is outside the `features` allowlist.
  *
  * Attributes and `className` land on the box.
  */
@@ -243,8 +256,19 @@ export function RichEditor({
     const [linkOpen, setLinkOpen] = useState(false);
 
     // Read once, at the first render, for the schema and the toolbar alike, so the two never
-    // disagree; copied so a list the parent later mutates changes neither.
-    const [features] = useState(() => (featuresProp === undefined ? undefined : [...featuresProp]));
+    // disagree; copied so a list the parent later mutates changes neither. A value that is not a
+    // list (untyped data, a configuration read from JSON) is treated as not given, and said so in
+    // development.
+    const [features] = useState(() => {
+        if (Array.isArray(featuresProp)) return [...(featuresProp as readonly RichEditorFeature[])];
+        if (featuresProp !== undefined && process.env.NODE_ENV !== 'production') {
+            console.warn(
+                "Warning: `RichEditor` takes `features` as a list, and draws today's editor for " +
+                    'anything else. Give it an array, or leave it out.',
+            );
+        }
+        return undefined;
+    });
     const [kitOptions] = useState(() => richEditorKitOptions(features));
     const [groups] = useState<ToolbarTool[][]>(() =>
         richEditorToolbar(features).map((group) =>
@@ -265,6 +289,7 @@ export function RichEditor({
         attributes: editableAttributes(contentAttributes, invalid),
         onUpdate: (html) => onValueChange?.(html),
         kitOptions,
+        restricted: features !== undefined,
         extensions: extensions ?? [],
     });
 

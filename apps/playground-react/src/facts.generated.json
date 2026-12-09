@@ -585,9 +585,9 @@
       "@tiptap/extension-link",
       "@tiptap/starter-kit"
     ],
-    "files": 8,
+    "files": 9,
     "fixed": 0,
-    "lines": 2716,
+    "lines": 2965,
     "roles": 23,
     "source": "brix",
     "tests": 2

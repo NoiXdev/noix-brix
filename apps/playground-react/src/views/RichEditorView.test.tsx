@@ -98,6 +98,11 @@ describe('the rich editor page', () => {
         expect(allowlisted.querySelector('u')).toBeNull();
         expect(allowlisted.querySelector('h1')).toBeNull();
         expect(allowlisted.textContent).toContain('Swap the chain');
+        const link = allowlisted.querySelector('a')!;
+        expect(link.getAttribute('href')).toBe('https://workshop.test/wear');
+        expect(link.getAttribute('target')).toBe('_blank');
+        expect(link.getAttribute('rel')).toBe('noreferrer noopener');
+        expect(link.hasAttribute('class')).toBe(false);
         const workshop = container.querySelectorAll('[data-slot="rich-editor"]')[4]!;
         const buttons = [...workshop.querySelectorAll('[data-testid="rich-editor-action"]')];
         expect(buttons.map((button) => button.getAttribute('data-action'))).toEqual([

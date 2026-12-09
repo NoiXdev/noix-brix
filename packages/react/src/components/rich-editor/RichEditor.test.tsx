@@ -984,6 +984,183 @@ describe('RichEditor', () => {
             expect(toolbar(container).textContent).toBe('');
         });
 
+        /**
+         * A link, a numbered list and a code block carrying every attribute the library would parse
+         * from them, plus a handler and a style that no mode keeps.
+         */
+        const ATTRIBUTED =
+            '<p><a href="https://x.test" onclick="x()" target="_self" rel="opener" class="zz" ' +
+            'title="Spokes" style="color:red">ok</a></p>' +
+            '<ol start="3" type="a"><li><p>Truing</p></li></ol>' +
+            '<pre><code class="language-js">tension()</code></pre>';
+
+        /** The kit's trailing node adds an empty paragraph after a pasted code block. */
+        const withoutTrailing = (html: string) => html.replace(/<p><\/p>$/, '');
+
+        it('keeps a link’s own target, rel, class and title, a list’s start and a code class with no list', () => {
+            const { handle } = mountEditor({ value: ATTRIBUTED });
+            const editor = editorOf(handle);
+
+            const seeded =
+                '<p><a target="_self" rel="opener" class="zz" href="https://x.test" title="Spokes">ok</a></p>' +
+                '<ol start="3" type="a"><li><p>Truing</p></li></ol>' +
+                '<pre><code class="language-js">tension()</code></pre>';
+            expect(editor.getHTML()).toBe(seeded);
+            act(() => {
+                editor.commands.setContent('');
+            });
+            paste(editor, ATTRIBUTED);
+            expect(withoutTrailing(editor.getHTML())).toBe(seeded);
+        });
+
+        it('keeps only a link’s href, and no list or code attribute, with a list', () => {
+            const { handle } = mountEditor({
+                value: ATTRIBUTED,
+                features: ['link', 'orderedList', 'codeBlock'],
+            });
+            const editor = editorOf(handle);
+
+            const restricted =
+                '<p><a target="_blank" rel="noreferrer noopener" href="https://x.test">ok</a></p>' +
+                '<ol><li><p>Truing</p></li></ol>' +
+                '<pre><code>tension()</code></pre>';
+            expect(editor.getHTML()).toBe(restricted);
+            act(() => {
+                editor.commands.setContent('');
+            });
+            paste(editor, ATTRIBUTED);
+            expect(withoutTrailing(editor.getHTML())).toBe(restricted);
+            // A command cannot put one back either: the attributes are not in the schema.
+            act(() => {
+                editor.commands.selectAll();
+                editor.commands.setLink({ href: 'https://y.test', target: '_self', class: 'zz' });
+            });
+            expect(editor.getHTML()).toContain(
+                '<a target="_blank" rel="noreferrer noopener" href="https://y.test">',
+            );
+        });
+
+        it('drops a script link and every handler pasted into a restricted editor', () => {
+            const { handle } = mountEditor({ value: '', features: ['bold', 'link'] });
+            const editor = editorOf(handle);
+
+            paste(
+                editor,
+                '<p onclick="x()"><a href="javascript:alert(1)">bad</a> ' +
+                    '<a href="https://x.test" onmouseover="y()">ok</a> ' +
+                    '<strong onfocus="z()">tight</strong></p>',
+            );
+
+            expect(editor.getHTML()).toBe(
+                '<p>bad <a target="_blank" rel="noreferrer noopener" href="https://x.test">ok</a> ' +
+                    '<strong>tight</strong></p>',
+            );
+        });
+
+        describe('the schema each list builds', () => {
+            /** Per node and mark, the attributes it carries, so a kit that widens either fails. */
+            const schemaOf = (editor: Editor) => ({
+                nodes: Object.fromEntries(
+                    Object.entries(editor.schema.nodes)
+                        .map(([name, type]) => [name, Object.keys(type.spec.attrs ?? {}).sort()])
+                        .sort(([a], [b]) => String(a).localeCompare(String(b))),
+                ),
+                marks: Object.fromEntries(
+                    Object.entries(editor.schema.marks)
+                        .map(([name, type]) => [name, Object.keys(type.spec.attrs ?? {}).sort()])
+                        .sort(([a], [b]) => String(a).localeCompare(String(b))),
+                ),
+            });
+
+            const SPINE = { doc: [], hardBreak: [], paragraph: [], text: [] };
+            const heading = { heading: ['level'] };
+
+            const SINGLE: readonly [string, object, object][] = [
+                ['bold', {}, { bold: [] }],
+                ['italic', {}, { italic: [] }],
+                ['underline', {}, { underline: [] }],
+                ['strike', {}, { strike: [] }],
+                ['code', {}, { code: [] }],
+                ['heading1', heading, {}],
+                ['heading2', heading, {}],
+                ['heading3', heading, {}],
+                ['heading4', heading, {}],
+                ['heading5', heading, {}],
+                ['heading6', heading, {}],
+                ['bulletList', { bulletList: [], listItem: [] }, {}],
+                ['orderedList', { listItem: [], orderedList: [] }, {}],
+                ['blockquote', { blockquote: [] }, {}],
+                ['codeBlock', { codeBlock: [] }, {}],
+                ['horizontalRule', { horizontalRule: [] }, {}],
+                ['link', {}, { link: ['href'] }],
+                ['clearFormatting', {}, {}],
+            ];
+
+            const sorted = (record: object) =>
+                Object.fromEntries(Object.entries(record).sort(([a], [b]) => a.localeCompare(b)));
+
+            it('holds the spine alone for an empty list', () => {
+                const { handle } = mountEditor({ value: '', features: [] });
+                expect(schemaOf(editorOf(handle))).toEqual({ nodes: SPINE, marks: {} });
+            });
+
+            it.each(SINGLE)('holds the spine and %s alone', (feature, nodes, marks) => {
+                const { handle } = mountEditor({ value: '', features: [feature as never] });
+                expect(schemaOf(editorOf(handle))).toEqual({
+                    nodes: sorted({ ...SPINE, ...nodes }),
+                    marks: sorted(marks),
+                });
+            });
+
+            it('holds every feature for the full list, with only a heading’s level and a link’s href', () => {
+                const { handle } = mountEditor({
+                    value: '',
+                    features: SINGLE.map(([feature]) => feature as never),
+                });
+                expect(schemaOf(editorOf(handle))).toEqual({
+                    nodes: sorted(Object.assign({}, SPINE, ...SINGLE.map(([, nodes]) => nodes))),
+                    marks: sorted(Object.assign({}, ...SINGLE.map(([, , marks]) => marks))),
+                });
+            });
+
+            it('holds today’s schema, attributes and all, with no list', () => {
+                const { handle } = mountEditor({ value: '' });
+                expect(schemaOf(editorOf(handle))).toEqual({
+                    nodes: {
+                        blockquote: [],
+                        bulletList: [],
+                        codeBlock: ['language'],
+                        doc: [],
+                        hardBreak: [],
+                        heading: ['level'],
+                        horizontalRule: [],
+                        listItem: [],
+                        orderedList: ['start', 'type'],
+                        paragraph: [],
+                        text: [],
+                    },
+                    marks: {
+                        bold: [],
+                        code: [],
+                        italic: [],
+                        link: ['class', 'href', 'rel', 'target', 'title'],
+                        strike: [],
+                        underline: [],
+                    },
+                });
+            });
+        });
+
+        it('treats a features value that is not a list as not given, and warns', () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const { container, handle } = mountEditor({ value: '', features: null as never });
+
+            expect(buttonsOf(container)).toEqual(TOOLS.map(([name]) => `rich-editor-${name}`));
+            expect(editorOf(handle).schema.marks.underline).toBeDefined();
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(String(warn.mock.calls[0]?.[0])).toContain('`features`');
+        });
+
         it('drops formatting it does not allow', () => {
             const onValueChange = vi.fn();
             const { handle } = mountEditor({ value: '', features: ALLOWED, onValueChange });

@@ -52,7 +52,7 @@
             "type": "readonly AnyExtension[]",
             "required": false,
             "default": null,
-            "description": "The consumer's own editor extensions, added after the kit and the link. Read once, when the editor is built. To replace one of the kit's (a code block with highlighting, a link with other attributes), leave the kit's out of `features` and pass your own: two extensions of one name are the library's warning, not this family's error. What they render is yours to style; the content styles cover the kit's nodes only.",
+            "description": "The consumer's own editor extensions, added after the kit and the link. Read once, when the editor is built. They are outside the `features` allowlist, as the exposed `editor` is: an extension can add back a node the list left out, and the running editor can do anything. `features` bounds the kit, not what a consumer adds to it. To replace one of the kit's (a code block with highlighting, a link with other attributes), leave the kit's out of `features` and pass your own: two extensions of one name are the library's warning, not this family's error. What they render is yours to style; the content styles cover the kit's nodes only.",
             "kind": "prop",
             "source": "brix"
           },
@@ -195,7 +195,7 @@
             "type": "readonly AnyExtension[]",
             "required": false,
             "default": null,
-            "description": "The consumer's own editor extensions, added after the kit and the link. Read once, when the editor is built. To replace one of the kit's (a code block with highlighting, a link with other attributes), leave the kit's out of `features` and pass your own: two extensions of one name are the library's warning, not this family's error. What they render is yours to style; the content styles cover the kit's nodes only.",
+            "description": "The consumer's own editor extensions, added after the kit and the link. Read once, when the editor is built. They are outside the `features` allowlist, as the `editor` the ref reaches is: an extension can add back a node the list left out, and the running editor can do anything. `features` bounds the kit, not what a consumer adds to it. To replace one of the kit's (a code block with highlighting, a link with other attributes), leave the kit's out of `features` and pass your own: two extensions of one name are the library's warning, not this family's error. What they render is yours to style; the content styles cover the kit's nodes only.",
             "kind": "prop",
             "source": "brix"
           },

@@ -32,6 +32,11 @@ describe('richEditorKitOptions', () => {
         expect(richEditorKitOptions()).toEqual({ kit: { link: false }, link: true });
     });
 
+    it('treats a value that is not a list as not given', () => {
+        expect(richEditorKitOptions(null as never)).toEqual(richEditorKitOptions());
+        expect(richEditorKitOptions('bold' as never)).toEqual(richEditorKitOptions());
+    });
+
     it('turns off every optional extension the list does not name', () => {
         expect(richEditorKitOptions(['bold', 'heading2', 'heading3', 'link']).kit).toMatchObject({
             link: false,
@@ -96,6 +101,11 @@ describe('richEditorToolbar', () => {
             ['bulletList', 'orderedList'],
             ['link'],
         ]);
+    });
+
+    it('treats a value that is not a list as not given', () => {
+        expect(richEditorToolbar(null as never)).toEqual(richEditorToolbar());
+        expect(richEditorToolbar({} as never)).toEqual(richEditorToolbar());
     });
 
     it('draws a list in the fixed order, drops empty groups and never draws a rule', () => {

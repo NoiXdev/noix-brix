@@ -96,12 +96,12 @@ function known(features: readonly RichEditorFeature[]): Set<RichEditorFeature> {
  * Given: every optional kit extension the list does not name is `false`; the list item and its
  * keymap stay while either list is named; headings keep exactly the levels named, and are off
  * with none; the configured link is added only when `link` is named. An unknown token is ignored
- * and a repeated one counts once.
+ * and a repeated one counts once. A value that is not a list (untyped data) counts as not given.
  */
 export function richEditorKitOptions(
     features?: readonly RichEditorFeature[],
 ): RichEditorKitOptions {
-    if (features === undefined) return { kit: { link: false }, link: true };
+    if (!Array.isArray(features)) return { kit: { link: false }, link: true };
     const named = known(features);
     const kit: Record<string, false | Record<string, unknown>> = { link: false };
     for (const token of ONE_TO_ONE) {
@@ -120,10 +120,10 @@ export function richEditorKitOptions(
  * The toolbar a feature list draws, as groups of tokens: a separator stands between two groups,
  * and a group the list leaves empty is not drawn. Not given: today's three groups. The order is
  * fixed, whatever order the list has; an unknown token is ignored, a repeated one counts once and
- * `horizontalRule` never draws a button.
+ * `horizontalRule` never draws a button. A value that is not a list counts as not given.
  */
 export function richEditorToolbar(features?: readonly RichEditorFeature[]): RichEditorFeature[][] {
-    if (features === undefined) return DEFAULT_TOOLBAR.map((group) => [...group]);
+    if (!Array.isArray(features)) return DEFAULT_TOOLBAR.map((group) => [...group]);
     const named = known(features);
     return TOOLBAR_GROUPS.map((group) => group.filter((token) => named.has(token))).filter(
         (group) => group.length > 0,
