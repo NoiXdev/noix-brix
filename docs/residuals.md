@@ -3588,3 +3588,84 @@ rather than a small change, and the first family that wires the engine is its de
   `tabindex="0"` so the detail is reachable by keyboard; a screen reader meets a focusable span.
 - **The status dot pages were not looked at in a browser, and the `?dev` instrument was not run on
   them.** The figures are the contract gate's.
+
+## Touch size: the parts it does not reach
+
+`packages/tokens/src/control-size.css` (ADR 0027) reaches a part by its `data-slot`, or by a
+structural step from a slot, and the families' class strings were not edited for it. The fix wave
+after the branch review gave a slot to the parts of the families no other stream was editing
+(`checkbox`, `checkbox-indicator`, `switch`, `switch-thumb`, `segmented-choice`,
+`segmented-choice-option`, `combobox`, `combobox-field`, `combobox-option`, `combobox-clear`) and
+sized them, and reached the copy family, the split button's arrow, the choice cards, the colour
+and icon pickers' trigger and a field's hint through slots they already had. What is left needs a
+slot in a family another stream was editing at the time, so it waits for that stream to land:
+
+- **`date-picker`**: the calendar's day cells (`calendar-day`, 32px; the picture's 48px) and its
+  month buttons (`calendar-nav`), portalled. **`UntilDatePicker`** is left whole: its inner date box
+  is 48px with all four corners rounded while its toggle (`until-date-picker-toggle`, 32 x 32) and
+  its open-end label box (`until-date-picker-label`, 32 high) keep their size, so the joined control
+  is broken under touch the way the split button was until this wave. The date fields' box and
+  buttons are reached by structural steps today (`date-field-box`, `date-field-clear`,
+  `date-field-open` would retire them).
+- **`time-picker`**: the option rows (`time-picker-option`, 30 high) and the clock button
+  (`time-picker-trigger`, 36 x 46, the field's only pointer way to its list). Its text also starts
+  10px in where every other field starts 16px in.
+- **`search-select`**: the clear button (`search-select-clear`) is 16 x 48, the width of its glyph,
+  inside the trigger: **under WCAG 2.5.8's 24px**, a defect, left because its slot was not
+  reachable here. `search-select-trigger` and `search-select-option` would retire the structural
+  steps. **Owner:** follow-up slots stream (search-select clear, row-actions kebab), before the
+  axis is called complete.
+- **`row-actions`**: the kebab (`row-actions-trigger`, about 22px high: **under 24px**, a defect,
+  left for the same reason), in a table or not. **Owner:** follow-up slots stream (search-select
+  clear, row-actions kebab), before the axis is called complete.
+- **`multi-select`**, **`data-table`** (the sort head's button), **`nav`** (the rows) and the
+  rest of **`tabs`** and **`dialog`**: no slot name was proposed by the review; the stream that
+  owns each names its parts. Tabs' triggers and the dialog's close button are reached today.
+- **`pin-field`**: reached by `> [role='group'] >`; `pin-field-box` would retire the step.
+- **The select's and the menu's panels** are reached through their rows' own slots, so only
+  while the attribute is on an ancestor of the portal target (the document root); set on a
+  subtree, a portalled panel keeps its normal rows. That is the axis's shape, not a slot gap.
+
+**Repair:** a `data-slot` on each part, in both packages, in the family's own commit, then a rule,
+a case in each package's `controlSize.test`, and the entry moved out of `UNREACHED` in
+`tokens/tests/control-size-targets.test.ts`, which fails until it is moved.
+
+**Targets under 48 by the picture's own scale**, every one in that test with its figure:
+
+- a chip's remove button, 32 x 32 inside the 48px chip (the approved figure);
+- a date field's two icon buttons and the combobox's clear button, 48 x 46 (the box's height less
+  its 1px edges);
+- the checkbox, 28 x 28, and a bare switch, 56 x 32: their 48px hit target is a label row the
+  consumer draws, which no rule can reach;
+- a segmented choice's option, 44 high in a track of 50;
+- unreached: the search select's clear button 16 x 48 and the row kebab about 22 high (both under
+  24px), the time picker's clock 36 x 46 and its rows 30 high, the calendar day 32, the until
+  picker's toggle 32 x 32.
+
+**Parked from the review.** The page's switch row is 64px with 14px 16px padding where the build
+draws 48px with none; option rows keep their own 6 to 8px inline padding where the page draws
+14px; the select's chevron and the date field's glyphs stay 14 to 16px beside 20px button glyphs.
+Every figure is in rem, so an application whose root is under 16px (the `62.5%` habit) gets
+targets under 48px, which the static test (16px assumed) cannot show. The 12px radius is a literal,
+as the page drew it, and ignores the theme's `--radius` (graphite's 8px, kingfisher's 10px), so in
+graphite a touch button is rounder than the card it sits on. A resting toggle chip at touch size
+in a popover or on a sidebar has no contract entry for its `--muted-foreground` edge, as before.
+
+**What the hit-target test cannot show.** `tokens/tests/control-size-targets.test.ts` reads the
+declared sizes, because jsdom lays nothing out. A browser alone can show the width of a text
+button or a chip (its label and padding make it), that each unlayered rule really beats the
+utility beside it in an application's compiled cascade (a compiled-cascade probe outside the
+repository resolved it for the Vue markup in one theme, at 1024px and 600px, and a browser has
+not), that a stretched button fills a box whose `height` a density set under the touch
+`min-height`, and that the reached element is the one a press lands on.
+
+### Release notes
+
+- **The boot script's text changed.** `appearanceBootScript` reads the control size, so a page
+  that allows it by hash in its content security policy has to recompute the hash on upgrade. With
+  the old hash the browser blocks the script without a word, and the appearance arrives late, from
+  `initAppearance`, with a flash of the default look. Core's README says so beside the function.
+- **A stored `normal` removes a hand-written size.** `initControlSize` honours a stored `normal`,
+  so one `applyControlSize('normal')` (or the playgrounds' `?touch=off`, or a `?dev` sweep there) on
+  a kiosk takes its hand-written `data-brix-control-size="touch"` away on every later load of that
+  browser, until the key is cleared. Kept: it is what the user's choice of normal means (ADR 0027).

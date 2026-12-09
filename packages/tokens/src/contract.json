@@ -1093,13 +1093,13 @@
       "ink": "--muted-foreground",
       "against": "--card",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, on the same ground; timeline/Timeline.vue (a marker)"
+      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size"
     },
     {
       "ink": "--muted-foreground",
       "against": "--background",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, on the same ground; timeline/Timeline.vue (a marker)"
+      "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, on the same ground; timeline/Timeline.vue (a marker); control-size.css — the resting toggle chip's edge at touch size"
     },
     {
       "ink": "--destructive",
@@ -1117,7 +1117,7 @@
       "ink": "--muted-foreground",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav/ — the rail's plain count dot, read against the --sidebar column; status-dot/StatusDot.vue — the hollow ring of the unknown state, in the build stamp's line at the foot of a navigation column; 4.53 at worst, kingfisher light"
+      "site": "nav/ — the rail's plain count dot, read against the --sidebar column; status-dot/StatusDot.vue — the hollow ring of the unknown state, in the build stamp's line at the foot of a navigation column; 4.54 at worst, kingfisher light"
     },
     {
       "ink": "--muted-foreground",

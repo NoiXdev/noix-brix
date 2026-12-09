@@ -1,0 +1,255 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import { h, nextTick, type Component, type VNodeChild } from 'vue';
+import { normalise, splitTopLevel } from '../../tokens/src/css';
+import { DatePicker } from './components/date-picker';
+import {
+    Button,
+    Chip,
+    Input,
+    Label,
+    PinField,
+    RadioGroup,
+    SearchSelect,
+    Select,
+    SelectTrigger,
+    SelectValue,
+    SwitchField,
+    Tabs,
+    Textarea,
+    TimePicker,
+} from './index';
+
+/**
+ * The touch size reaches a part through a selector in the tokens package's `control-size.css`
+ * (ADR 0027), so a renamed slot or a wrapper put between a slot and the element a structural
+ * step names drops the size with no other test failing. This suite renders the parts under the
+ * attribute and asserts which rules land on which element: on the control, and on nothing
+ * beside it. The React package's `controlSize.test.tsx` holds the same expectations.
+ */
+const css = normalise(
+    readFileSync(resolve(import.meta.dirname, '../../tokens/src/control-size.css'), 'utf8'),
+);
+const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, prelude, body]) => ({
+    selectors: splitTopLevel(prelude!.trim()),
+    properties: body!
+        .split(';')
+        .map((declaration) => declaration.split(':')[0]!.trim())
+        .filter((name) => name.length > 0),
+}));
+
+/** Every property a rule of the stylesheet declares for `el`. */
+function declared(el: Element): Set<string> {
+    const found = new Set<string>();
+    for (const rule of rules) {
+        if (rule.selectors.some((selector) => el.matches(selector))) {
+            for (const property of rule.properties) found.add(property);
+        }
+    }
+    return found;
+}
+
+const mounted: VueWrapper[] = [];
+afterEach(() => {
+    for (const wrapper of mounted.splice(0)) wrapper.unmount();
+    document.body.innerHTML = '';
+});
+
+/** Mount `render` inside an element that carries the touch size, attached to the document. */
+function touch(render: () => VNodeChild): HTMLElement {
+    const host = document.createElement('div');
+    host.setAttribute('data-brix-control-size', 'touch');
+    document.body.append(host);
+    const wrapper = mount({ render } as Component, { attachTo: host });
+    mounted.push(wrapper);
+    return host;
+}
+
+const one = (root: ParentNode, selector: string): HTMLElement => {
+    const found = root.querySelector<HTMLElement>(selector);
+    expect(found, selector).not.toBeNull();
+    return found!;
+};
+
+describe('the touch size reaches', () => {
+    it('nothing without the attribute', () => {
+        const wrapper = mount(Button, { attachTo: document.body, slots: { default: 'Book' } });
+        mounted.push(wrapper);
+        expect([...declared(wrapper.element)]).toEqual([]);
+    });
+
+    it('a button, and makes an icon button square', () => {
+        const host = touch(() => [
+            h(Button, null, () => 'Book'),
+            h(Button, { size: 'icon-sm', 'aria-label': 'Remove' }, () => 'x'),
+        ]);
+        const [text, icon] = host.querySelectorAll('[data-slot="button"]');
+        expect(declared(text!)).toEqual(
+            new Set(['height', 'gap', 'padding-inline', 'border-radius', 'font-size']),
+        );
+        expect(declared(icon!).has('width')).toBe(true);
+        expect(declared(text!).has('width')).toBe(false);
+    });
+
+    it('an input, a textarea and a label', () => {
+        const host = touch(() => [
+            h(Label, { for: 'n' }, () => 'Name'),
+            h(Input, { id: 'n' }),
+            h(Textarea, { 'aria-label': 'Notes' }),
+        ]);
+        expect(declared(one(host, 'input'))).toEqual(
+            new Set(['height', 'border-radius', 'font-size', 'padding-inline']),
+        );
+        expect(declared(one(host, 'textarea'))).toEqual(
+            new Set(['min-height', 'padding', 'border-radius', 'font-size']),
+        );
+        expect(declared(one(host, 'label')).has('font-size')).toBe(true);
+    });
+
+    it("a select's trigger", () => {
+        const host = touch(() =>
+            h(Select, { defaultValue: '28' }, () =>
+                h(SelectTrigger, { 'aria-label': 'Wheel size' }, () => h(SelectValue)),
+            ),
+        );
+        expect(declared(one(host, '[data-slot="select-trigger"]'))).toEqual(
+            new Set(['height', 'border-radius', 'font-size', 'padding-inline-start']),
+        );
+    });
+
+    it("a search select's trigger, its clear button only by the rule both take, and its rows", async () => {
+        const host = touch(() =>
+            h(SearchSelect, {
+                modelValue: 'chain',
+                clearable: true,
+                options: [
+                    { value: 'chain', label: 'Chain' },
+                    { value: 'tube', label: 'Inner tube' },
+                ],
+            }),
+        );
+        const trigger = one(host, '[role="combobox"]');
+        expect(declared(trigger)).toEqual(
+            new Set(['height', 'font-size', 'padding-inline', 'border-radius']),
+        );
+        const clear = one(host, '[data-slot="search-select"] > button[aria-label]');
+        expect(declared(clear)).toEqual(new Set(['height', 'font-size']));
+
+        trigger.click();
+        await nextTick();
+        const row = one(host, '[role="option"]');
+        expect(declared(row)).toEqual(new Set(['min-height', 'font-size', 'padding-block']));
+    });
+
+    it("a date picker's box, its input and its two buttons", () => {
+        const host = touch(() =>
+            h(DatePicker, { modelValue: '2026-12-10', 'aria-label': 'Drop-off' }),
+        );
+        const box = one(host, '[data-slot="date-picker"] > div');
+        expect(declared(box)).toEqual(new Set(['height', 'border-radius', 'font-size']));
+        expect(declared(one(box, 'input'))).toEqual(new Set(['padding-inline', 'font-size']));
+        const buttons = box.querySelectorAll(':scope > button');
+        expect(buttons).toHaveLength(2);
+        for (const button of buttons)
+            expect(declared(button)).toEqual(new Set(['width', 'height']));
+    });
+
+    it("a time picker's box, whose input takes the box's type", () => {
+        const host = touch(() => h(TimePicker, { modelValue: '16:30', label: 'Pickup' }));
+        const box = one(host, 'div[data-slot="input"]');
+        expect(declared(box)).toEqual(new Set(['height', 'border-radius', 'font-size']));
+        expect(declared(one(box, 'input'))).toEqual(new Set(['font-size']));
+    });
+
+    it("a PinField's boxes in both modes, and no Input in a field", () => {
+        const host = touch(() => [
+            h(PinField, { modelValue: '12', label: 'Locker' }),
+            h(PinField, { modelValue: '12', label: 'Readout', interactive: false }),
+            h(PinField, { modelValue: '12', label: 'One input', variant: 'single' }),
+        ]);
+        const boxes = host.querySelectorAll('[data-slot="form-field"] [data-slot="input"]');
+        expect(boxes.length).toBeGreaterThanOrEqual(12);
+        for (const box of boxes) {
+            expect(declared(box).has('width'), box.outerHTML).toBe(true);
+            expect(declared(box).has('height')).toBe(true);
+        }
+        const input = touch(() =>
+            h('div', { 'data-slot': 'form-field' }, [h(Input, { 'aria-label': 'Plain' })]),
+        );
+        expect(declared(one(input, 'input')).has('width')).toBe(false);
+    });
+
+    it('a toggle chip and a removable one, not a static one; the resting edge only at rest', () => {
+        const host = touch(() => [
+            h(Chip, { label: 'Fact' }),
+            h(Chip, { label: 'Road bike', kind: 'removable' }),
+            h(Chip, { label: 'Repairs', kind: 'toggle', pressed: false }),
+            h(Chip, { label: 'Service', kind: 'toggle', pressed: true }),
+        ]);
+        const [fact, removable, resting, pressed] = host.querySelectorAll('[data-slot="chip"]');
+        expect(declared(fact!).has('min-height')).toBe(false);
+        expect(declared(removable!).has('min-height')).toBe(true);
+        expect(declared(resting!).has('border-color')).toBe(true);
+        expect(declared(pressed!).has('min-height')).toBe(true);
+        expect(declared(pressed!).has('border-color')).toBe(false);
+        expect(declared(one(removable!, '[data-slot="chip-remove"]'))).toEqual(
+            new Set(['width', 'height', 'margin-inline-end']),
+        );
+    });
+
+    it("a SwitchField's row, its switch and the thumb in both states", async () => {
+        const host = touch(() => [
+            h(SwitchField, { label: 'Text me', modelValue: false }),
+            h(SwitchField, { label: 'Call me', modelValue: true }),
+        ]);
+        const rows = host.querySelectorAll('[data-slot="switch-field"]');
+        for (const row of rows) {
+            expect(declared(row).has('min-height')).toBe(true);
+            const control = one(row, '[role="switch"]');
+            expect(declared(control)).toEqual(new Set(['width', 'height', 'margin-top']));
+            expect(declared(one(control, 'span'))).toEqual(
+                new Set(['width', 'height', 'translate']),
+            );
+            expect(declared(one(row, 'label')).has('line-height')).toBe(true);
+        }
+        const on = one(rows[1]!, '[role="switch"]');
+        expect(on.getAttribute('data-state')).toBe('checked');
+    });
+
+    it("a radio option's row and its circle", () => {
+        const host = touch(() =>
+            h(RadioGroup, {
+                modelValue: 'sms',
+                groupLabel: 'Contact',
+                options: [
+                    { value: 'sms', label: 'Text message' },
+                    { value: 'phone', label: 'Phone call' },
+                ],
+            }),
+        );
+        expect(declared(one(host, '[data-slot="radio-option"]')).has('min-height')).toBe(true);
+        expect(declared(one(host, '[data-slot="radio-indicator"]'))).toEqual(
+            new Set(['width', 'height']),
+        );
+    });
+
+    it('a tab', () => {
+        const host = touch(() =>
+            h(Tabs, {
+                modelValue: 'jobs',
+                listLabel: 'Workshop',
+                items: [
+                    { value: 'jobs', label: 'Repair jobs' },
+                    { value: 'parts', label: 'Parts' },
+                ],
+            }),
+        );
+        for (const trigger of host.querySelectorAll('[data-slot="tabs-trigger"]')) {
+            expect(declared(trigger)).toEqual(
+                new Set(['min-height', 'padding-inline', 'font-size']),
+            );
+        }
+    });
+});

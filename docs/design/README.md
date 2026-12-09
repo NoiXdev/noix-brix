@@ -3470,3 +3470,27 @@ Without the slot, or with one that renders nothing, the stamp draws exactly the 
 before: both suites pin that markup verbatim, as taken from the component before the change. In
 Vue the line is drawn by a private part (`BuildStampLine.vue`) in both branches, so its classes are
 written once.
+
+## The touch size (stage 3, 2026-12-09)
+
+Built from the inputs page's touch-size section as one stylesheet,
+`packages/tokens/src/control-size.css`, under `[data-brix-control-size='touch']` (ADR 0027). The
+scale is the page's: 48px fields, buttons and option rows, 18px type, a 12px radius; a toggle or
+removable chip 48px with a 32px remove button; a SwitchField's switch 56 x 32 in a 48px row; a
+radio circle 28px in a 48px row; a PinField box 64 x 48 with a 28px digit. At this size the
+resting toggle chip's edge is `--muted-foreground`, a field's resting edge (4.74 7.66 5.60 7.80
+5.54 8.32 against the page, 4.74 6.93 5.60 7.20 5.54 7.61 against a card, the gate's own
+figures, both enforced entries), as the page's fourth decision proposes.
+
+**Where it departs from the page.** Tabs take a 48px trigger in both looks with 16px type, not
+the page's 44px in a 48px track, because a pill tab list has no track to count. A date field's
+two icon buttons and the combobox's clear button are 48px wide and the box's height less its 1px
+edges, 46px. A switch and a checkbox are drawn at the page's 56 x 32 and 28px wherever they are,
+and outside a SwitchField their 48px row is the consumer's label row. Every target's size is a
+minimum, so `Button size="xl"` keeps 52px. A split button is one control: both parts 48px, the
+arrow 48 x 48, the join's inner corners square. Beside a page density the touch size keeps its
+sizes and type and density keeps only the spacing (ADR 0027), which the page did not draw. Not
+reached, because their families were being edited by other streams: the calendar day (48px on the
+page), the time picker's rows and clock button, `UntilDatePicker`'s toggle, the search select's
+clear button and the row kebab (`docs/residuals.md`). A static chip keeps its size: it is a fact
+to read, not a target. Nothing was looked at in a browser.

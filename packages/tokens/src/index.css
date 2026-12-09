@@ -19,6 +19,7 @@
 
 @import './variants.css';
 @import './density.css';
+@import './control-size.css';
 
 /* A descendant variant, like shadcn's: `dark:bg-card` fires on anything *under* the
    element carrying `class="dark"`, never on that element itself. Harmless in practice,

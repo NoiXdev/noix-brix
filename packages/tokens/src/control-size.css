@@ -1,0 +1,234 @@
+/* ---------------------------------------------------------------------------
+   Control size. A property of the device, never part of a theme and not a
+   density: a screen used standing and by finger needs one size ABOVE normal
+   (ADR 0027), where density only ever goes smaller (ADR 0012).
+
+   Set as `data-brix-control-size` on the document root by the appearance helpers
+   (`applyControlSize`), or written into the application's own markup on the root
+   or on a subtree. 'normal' writes no attribute at all, and every rule below names
+   the value `touch`, so an application that never sets the size gets this file
+   for free: not one rule in it matches. On a subtree it reaches what is drawn
+   inside it, and not a panel portalled to the body from there.
+
+   The scale is the approved stage 3 picture: 48px controls and option rows, 18px
+   type, a 12px radius; a chip 48px with a 32px remove button; a switch 56 x 32 in
+   a 48px row; a radio circle 28px in a 48px row; a PinField box 64 x 48.
+
+   Unlayered on purpose, as `density.css` is: every part carries Tailwind utilities
+   (`h-8`, `text-sm`, `px-2.5` …), the utilities layer outranks every layer a rule
+   here could sit in, and only an unlayered rule beats them, without `!important`.
+   No `!important` is used. Density's form rules carry more attribute selectors, so
+   inside a `[data-brix-page-shape]` form section a page density set beside this
+   one wins: that is the user's explicit choice of a denser page.
+
+   Every rule addresses a part by its `data-slot`, or by one structural step from a
+   slot where `density.css` takes the same step (`> button`, `> div`). A part with
+   no slot is out of reach and is listed in `docs/residuals.md`; the families' own
+   class strings are not edited for this axis. `tests/control-size-css.test.ts`
+   pins the selector shape and the declared sizes, and `controlSize.test.ts` in
+   each component package renders the parts and pins the reach.
+   --------------------------------------------------------------------------- */
+
+/* ---- Fields: 48px, 18px type, 12px radius ------------------------------------
+   `[data-slot='input']` is an `<input>` for `Input` and the PinField boxes, and a
+   `<div>` around an `<input>` for the TimePicker's field box, which is why the
+   inline padding is set on the element only when it is the input itself, and the
+   inner input takes the box's type rather than its own `md:text-sm`. */
+[data-brix-control-size='touch'] [data-slot='input'],
+[data-brix-control-size='touch'] [data-slot='select-trigger'] {
+    height: 3rem;
+    border-radius: 0.75rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] input[data-slot='input'] {
+    padding-inline: 1rem;
+}
+[data-brix-control-size='touch'] [data-slot='input'] > input {
+    font-size: inherit;
+}
+[data-brix-control-size='touch'] [data-slot='select-trigger'] {
+    padding-inline-start: 1rem;
+}
+/* The textarea sizes itself from its content; it takes the type, the radius and the padding. */
+[data-brix-control-size='touch'] [data-slot='textarea'] {
+    min-height: 6rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 1.125rem;
+}
+/* As in `density.css`, `> button` reaches the trigger AND the clear button beside it, so the
+   rule both take is height and type only; the box's own shape is the trigger's, by its role. */
+[data-brix-control-size='touch'] [data-slot='search-select'] > button {
+    height: 3rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='search-select'] > button[role='combobox'] {
+    padding-inline: 1rem;
+    border-radius: 0.75rem;
+}
+/* The three date fields draw their box as the slot's one `<div>` child, with the input and two
+   icon buttons inside; the buttons fill the box's height and take a 48px width. */
+[data-brix-control-size='touch']
+    :is([data-slot='date-picker'], [data-slot='date-time-picker'], [data-slot='date-range-picker'])
+    > div {
+    height: 3rem;
+    border-radius: 0.75rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch']
+    :is([data-slot='date-picker'], [data-slot='date-time-picker'], [data-slot='date-range-picker'])
+    > div
+    > input {
+    padding-inline: 1rem;
+    font-size: inherit;
+}
+[data-brix-control-size='touch']
+    :is([data-slot='date-picker'], [data-slot='date-time-picker'], [data-slot='date-range-picker'])
+    > div
+    > button {
+    width: 3rem;
+    height: 100%;
+}
+/* A PinField box: 64 x 48 with the digit at 28px. Both modes' boxes carry the input slot; the
+   interactive boxes are the `<input>`s of the field's group, the others carry `data-pin-box`. */
+[data-brix-control-size='touch'] [data-slot='form-field'] > [role='group'] > [data-slot='input'],
+[data-brix-control-size='touch'] [data-slot='input'][data-pin-box] {
+    width: 4rem;
+    padding-inline: 0;
+    font-size: 1.75rem;
+}
+/* A field's label takes the field's type. */
+[data-brix-control-size='touch'] [data-slot='label'] {
+    font-size: 1.125rem;
+}
+
+/* ---- Buttons: 48px, 18px type, 12px radius, whatever the `size` ------------- */
+[data-brix-control-size='touch'] [data-slot='button'] {
+    height: 3rem;
+    gap: 0.625rem;
+    padding-inline: 1.25rem;
+    border-radius: 0.75rem;
+    font-size: 1.125rem;
+}
+/* An icon button is square. `data-size` is the button's own size attribute. */
+[data-brix-control-size='touch'] [data-slot='button'][data-size^='icon'] {
+    width: 3rem;
+    padding-inline: 0;
+}
+/* The glyph, where the button sizes it (an svg that names its own size keeps it, as there). */
+[data-brix-control-size='touch'] [data-slot='button'] svg:not([class*='size-']) {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+/* ---- Option rows: 48px, 18px type ----------------------------------------
+   The select's items and the menu's four row kinds are flex rows that centre their content,
+   so a minimum height is enough; the search select's rows are blocks and take padding too. */
+[data-brix-control-size='touch'] [data-slot='select-item'],
+[data-brix-control-size='touch'] [data-slot='menu-item'],
+[data-brix-control-size='touch'] [data-slot='menu-checkbox-item'],
+[data-brix-control-size='touch'] [data-slot='menu-radio-item'],
+[data-brix-control-size='touch'] [data-slot='menu-sub-trigger'],
+[data-brix-control-size='touch'] [data-slot='search-select'] [role='option'] {
+    min-height: 3rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='search-select'] [role='option'] {
+    padding-block: 0.6875rem;
+}
+
+/* ---- Chips: a toggle and a removable chip are 48px; a static one is a fact, not a target --- */
+[data-brix-control-size='touch']
+    [data-slot='chip']:is([data-kind='toggle'], [data-kind='removable']) {
+    min-height: 3rem;
+    gap: 0.5rem;
+    padding-inline: 1.25rem;
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+}
+/* At a kiosk the resting toggle's edge is what a finger aims at, so it takes a field's resting
+   edge, `--muted-foreground`, in place of `--border` (1.26-1.57 against the page). The pairing is
+   the contract's `--muted-foreground` against `--background` indicator. A pressed chip keeps its
+   `--primary` edge; hover changes only the fill. */
+[data-brix-control-size='touch'] [data-slot='chip'][data-kind='toggle'][aria-pressed='false'] {
+    border-color: var(--muted-foreground);
+}
+/* The remove button is 32px, the approved figure, inside the 48px chip. */
+[data-brix-control-size='touch'] [data-slot='chip-remove'] {
+    width: 2rem;
+    height: 2rem;
+    margin-inline-end: -0.75rem;
+}
+[data-brix-control-size='touch'] [data-slot='chip-remove'] svg {
+    width: 1rem;
+    height: 1rem;
+}
+[data-brix-control-size='touch'] [data-slot='chip-icon'] svg,
+[data-brix-control-size='touch'] [data-slot='chip-lock'] {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+/* ---- Switch in a SwitchField: 56 x 32, the row 48px and the target --------
+   The switch is the row's first child, the library's `role='switch'` button, and its thumb is
+   the one span inside it: 28px, 2px in at rest and 26px further when on. A switch outside a
+   SwitchField has no slot to start from and keeps its size. */
+[data-brix-control-size='touch'] [data-slot='switch-field'] {
+    min-height: 3rem;
+    align-content: center;
+    column-gap: 0.875rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='switch-field'] > label {
+    line-height: 2rem;
+}
+[data-brix-control-size='touch'] [data-slot='switch-field-description'] {
+    font-size: 0.9375rem;
+}
+[data-brix-control-size='touch'] [data-slot='switch-field'] > [role='switch'] {
+    width: 3.5rem;
+    height: 2rem;
+    margin-top: 0;
+}
+[data-brix-control-size='touch'] [data-slot='switch-field'] > [role='switch'] > span {
+    width: 1.75rem;
+    height: 1.75rem;
+    translate: 0.125rem 0;
+}
+[data-brix-control-size='touch']
+    [data-slot='switch-field']
+    > [role='switch'][data-state='checked']
+    > span {
+    translate: 1.625rem 0;
+}
+
+/* ---- Radio options: a 28px circle in a 48px row ----------------------------- */
+[data-brix-control-size='touch'] [data-slot='radio-option'] {
+    min-height: 3rem;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    align-content: center;
+    column-gap: 0.875rem;
+    font-size: 1.125rem;
+}
+[data-brix-control-size='touch'] [data-slot='radio-indicator'] {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+[data-brix-control-size='touch'] [data-slot='radio-dot'] {
+    width: 0.75rem;
+    height: 0.75rem;
+}
+[data-brix-control-size='touch'] [data-slot='radio-label'] {
+    line-height: 1.75rem;
+}
+[data-brix-control-size='touch'] [data-slot='radio-description'],
+[data-brix-control-size='touch'] [data-slot='radio-reason'] {
+    font-size: 0.9375rem;
+}
+
+/* ---- Tabs: a 48px trigger with 16px type, in both looks --------------------- */
+[data-brix-control-size='touch'] [data-slot='tabs-trigger'] {
+    min-height: 3rem;
+    padding-inline: 1rem;
+    font-size: 1rem;
+}
