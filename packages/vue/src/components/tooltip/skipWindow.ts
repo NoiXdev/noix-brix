@@ -21,3 +21,9 @@ export const skipWindow = {
         timer = setTimeout(() => (skipping.value = false), SKIP_WINDOW_MS);
     },
 };
+
+/** For the family's own suites: forgets a close that is still inside its window. Not exported. */
+export function resetSkipWindow(): void {
+    clearTimeout(timer);
+    skipping.value = false;
+}

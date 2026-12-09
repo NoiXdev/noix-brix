@@ -2,6 +2,7 @@ import {
     createElement,
     Fragment,
     isValidElement,
+    useEffect,
     useId,
     useLayoutEffect,
     useSyncExternalStore,
@@ -45,8 +46,9 @@ export type TooltipProps = Omit<
 
 /**
  * The tooltip's own look and size: the inverted pairing (`--background` on `--foreground`), a
- * 6px radius, 12px type, on the top layer. The fade is the opening one only (a tooltip that
- * opens at once, in the skip window, does not fade) and is off under reduced motion.
+ * 6px radius, 12px type, on the top layer. The fade is the opening one (`delayed-open`) and is
+ * off under reduced motion. A hover open always fades, even inside the skip window, where it only
+ * skips the wait; only an open by keyboard focus is instant and has no fade.
  */
 const TIP =
     'z-60 w-max max-w-60 rounded-md bg-foreground px-[9px] py-[5px] text-xs leading-[1.35] font-medium break-words text-background select-none motion-safe:data-[state=delayed-open]:animate-in motion-safe:data-[state=delayed-open]:fade-in-0';
@@ -55,7 +57,7 @@ const TIP =
 const POINTER = 'fill-foreground';
 
 /** The names the engine writes on the trigger, which a consumer's child must not set. */
-const TRIGGER_STATE = ['aria-describedby', 'aria-labelledby', 'data-state'];
+const TRIGGER_STATE = ['data-state'];
 
 /** What the engine writes on the tooltip, before and beside a consumer's props. */
 const TIP_STATE = ['role', 'id', 'data-state', 'data-side', 'data-align', 'aria-label'];
@@ -80,9 +82,9 @@ function without(props: object, names: readonly string[]): Record<string, unknow
  *
  * `trigger` must be ONE element. It is the tooltip's anchor and its trigger at once, so that
  * element receives `aria-describedby` while the tooltip is open, `data-state` and the pointer and
- * focus handlers. **The shell, and not the consumer, owns `aria-describedby` (and, with
- * `as="label"`, `aria-labelledby`) and `data-state` on that element**; the library merges a
- * child's props over its own, so the names are taken off the child before it gets there.
+ * focus handlers. **The shell owns `data-state` on that element** and adds to
+ * `aria-describedby` (or, with `as="label"`, `aria-labelledby`) without replacing what the child
+ * already says: its own ids stay first and the tooltip's follows.
  * Everything else on it (`id`, `className`, `onClick`, `aria-label`, `disabled`, its ref) is
  * kept. Given a string, a fragment or nothing, the shell renders what it was given and wires
  * nothing: the tooltip then opens only by `open`.
@@ -158,8 +160,13 @@ export function Tooltip({
         const child = trigger as ReactElement<Record<string, unknown>>;
         const props: Record<string, unknown> = without(child.props, TRIGGER_STATE);
         if (as === 'label') {
-            props['aria-labelledby'] = nameId;
+            // The consumer's own names stay first and the hidden copy's id follows.
+            const own = child.props['aria-labelledby'];
+            props['aria-labelledby'] =
+                typeof own === 'string' && own.trim() ? `${own.trim()} ${nameId}` : nameId;
             // The effect below finds the trigger by its id, the child's own or one made here.
+            props.id = triggerId;
+        } else if (typeof child.props.id !== 'string') {
             props.id = triggerId;
         }
         // A new element rather than a clone: a clone cannot take a prop away.
@@ -173,8 +180,34 @@ export function Tooltip({
     // writes the description onto the trigger and a child cannot take it away (its own merge adds
     // the content's id to whatever the child says), so the shell removes it after each commit.
     useLayoutEffect(() => {
-        if (as === 'label') document.getElementById(triggerId)?.removeAttribute('aria-describedby');
+        if (as !== 'label') {
+            // Back from a label while open: the library does not write the id again, because its
+            // own value never changed, so it is put back here.
+            const el = document.getElementById(triggerId);
+            const id = document.querySelector('[data-slot="tooltip"] [role="tooltip"]')?.id;
+            if (shown && el && id) {
+                const ids = (el.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
+                if (!ids.includes(id)) el.setAttribute('aria-describedby', [...ids, id].join(' '));
+            }
+            return;
+        }
+        // Only the id the library added goes; the consumer's own descriptions stay.
+        const el = document.getElementById(triggerId);
+        const own = isTrigger
+            ? (trigger as ReactElement<Record<string, unknown>>).props['aria-describedby']
+            : undefined;
+        if (typeof own === 'string' && own.trim()) el?.setAttribute('aria-describedby', own);
+        else el?.removeAttribute('aria-describedby');
     });
+
+    // Disabling an open tooltip closes the shell's own state too, and reports it, so that enabling
+    // it again does not show a tooltip nobody is on the trigger for.
+    useEffect(() => {
+        if (disabled && current) {
+            skipWindow.closed();
+            setCurrent(false);
+        }
+    }, [disabled, current, setCurrent]);
 
     return (
         <TooltipPrimitive.Provider delayDuration={wait} skipDelayDuration={0}>

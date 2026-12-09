@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
 import { Dialog } from '../dialog';
 import { Tooltip } from './Tooltip';
+import { resetSkipWindow } from './skipWindow';
 
 installDomShims();
 
@@ -25,6 +26,7 @@ beforeEach(() => {
 });
 afterEach(() => {
     cleanup();
+    resetSkipWindow();
     document.body.innerHTML = '';
     vi.unstubAllGlobals();
     vi.useRealTimers();
@@ -380,5 +382,93 @@ describe('Tooltip', () => {
         await settle();
         fireEvent.pointerDown(tip()!);
         expect(above).not.toHaveBeenCalled();
+    });
+    it('stays shut when re-enabled after being disabled while open', async () => {
+        const seen: boolean[] = [];
+        const view = render(<Tip onOpenChange={(value) => seen.push(value)} />);
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+        view.rerender(<Tip disabled onOpenChange={(value) => seen.push(value)} />);
+        await settle();
+        expect(tip()).toBeNull();
+        expect(seen).toEqual([true, false]);
+        act(() => trigger().blur());
+        await settle(1000);
+        view.rerender(<Tip onOpenChange={(value) => seen.push(value)} />);
+        await settle(1000);
+        expect(tip()).toBeNull();
+    });
+
+    it("appends the tooltip's id to the trigger's own descriptions, consumer's ids first", async () => {
+        render(<Tip triggerProps={{ 'aria-describedby': 'note', 'aria-labelledby': 'lbl' }} />);
+        expect(trigger().getAttribute('aria-describedby')).toBe('note');
+        focus();
+        await settle();
+        const ids = trigger().getAttribute('aria-describedby')!.split(' ');
+        expect(ids).toHaveLength(2);
+        expect(ids[0]).toBe('note');
+        expect(document.getElementById(ids[1]!)?.textContent).toContain('Delete job');
+        expect(trigger().getAttribute('aria-labelledby')).toBe('lbl');
+        act(() => trigger().blur());
+        await settle();
+        expect(trigger().getAttribute('aria-describedby')).toBe('note');
+    });
+
+    it('appends the name to the trigger\'s own labels with as="label", and keeps its descriptions', async () => {
+        render(
+            <Tip
+                as="label"
+                triggerProps={{ 'aria-describedby': 'note', 'aria-labelledby': 'lbl' }}
+            />,
+        );
+        const ids = trigger().getAttribute('aria-labelledby')!.split(' ');
+        expect(ids).toHaveLength(2);
+        expect(ids[0]).toBe('lbl');
+        expect(document.getElementById(ids[1]!)?.textContent).toBe('Delete job');
+        focus();
+        await settle();
+        expect(trigger().getAttribute('aria-describedby')).toBe('note');
+    });
+
+    it('keeps the wiring right when as switches while the tooltip is open', async () => {
+        const view = render(<Tip as="label" />);
+        focus();
+        await settle();
+        expect(trigger().getAttribute('aria-labelledby')).toBeTruthy();
+        expect(trigger().getAttribute('aria-describedby')).toBeNull();
+        view.rerender(<Tip as="description" />);
+        await settle();
+        expect(trigger().getAttribute('aria-labelledby')).toBeNull();
+        expect(trigger().getAttribute('aria-describedby')).toBeTruthy();
+        view.rerender(<Tip as="label" />);
+        await settle();
+        expect(trigger().getAttribute('aria-labelledby')).toBeTruthy();
+        expect(trigger().getAttribute('aria-describedby')).toBeNull();
+    });
+
+    it('keeps the ref of the trigger', async () => {
+        let got: unknown;
+        render(<Tip triggerProps={{ ref: (el: unknown) => (got = el) }} />);
+        await settle();
+        expect(got).toBe(trigger());
+    });
+
+    it("lets a consumer's preventDefault() in onPointerMove keep the tooltip shut", async () => {
+        const order: string[] = [];
+        render(
+            <Tip
+                triggerProps={{
+                    onPointerMove: (event: Event) => {
+                        order.push('consumer');
+                        event.preventDefault();
+                    },
+                }}
+            />,
+        );
+        hover();
+        await settle(1000);
+        expect(order).toEqual(['consumer']);
+        expect(tip()).toBeNull();
     });
 });

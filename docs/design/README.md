@@ -1956,9 +1956,9 @@ it with `as="label"`.
   the mockup's 8px rotated square. It reaches the same 6px gap and the same edge.
 - **The skip window is the family's, not the library's.** Each tooltip wraps its own provider, so
   that a consumer never has to place one, and the window is kept in a module-level store that
-  every instance reads (`skipWindow.ts` in each package). A tooltip that opens inside it carries
-  the opening fade like any other; the fade is the opening one only and is off under reduced
-  motion.
+  every instance reads (`skipWindow.ts` in each package). A hover open inside it only skips the
+  wait and carries the opening fade like any other; only an open by keyboard focus is instant
+  and unfaded. The fade is the opening one only and is off under reduced motion.
 - **`as="label"` writes a hidden copy of the content** beside the trigger, which
   `aria-labelledby` names, so the control has its name before anyone points at it. The open
   tooltip is then not also its description: the Vue trigger is given no `aria-describedby`, and

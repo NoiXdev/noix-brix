@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 import Dialog from '../dialog/Dialog.vue';
 import Tooltip from './Tooltip.vue';
+import { resetSkipWindow } from './skipWindow';
 
 // The suite mounts the family the way a consumer does: a button in `trigger` and the hint in
 // `content`. Time is faked, because the family's delays are the thing under test.
@@ -23,6 +24,7 @@ beforeEach(() => {
     vi.stubGlobal('IntersectionObserver', Observer);
 });
 afterEach(() => {
+    resetSkipWindow();
     vi.unstubAllGlobals();
     vi.useRealTimers();
     mounted.splice(0).forEach((wrapper) => wrapper.unmount());
@@ -406,5 +408,116 @@ describe('Tooltip', () => {
         const classes = tip()!.className.split(/\s+/);
         expect(classes).toContain('max-w-80');
         expect(classes).not.toContain('max-w-60');
+    });
+    it('stays shut when re-enabled after being disabled while open', async () => {
+        const disabled = ref(false);
+        const seen: boolean[] = [];
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h(
+                        Tooltip,
+                        {
+                            disabled: disabled.value,
+                            'onUpdate:open': (value: boolean) => seen.push(value),
+                        },
+                        {
+                            trigger: () => h('button', { type: 'button', id: 'trigger' }, 'Del'),
+                            content: () => 'Delete job',
+                        },
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await settle(10);
+        focus();
+        await settle();
+        expect(tip()).not.toBeNull();
+        disabled.value = true;
+        await settle();
+        expect(tip()).toBeNull();
+        expect(seen).toEqual([true, false]);
+        trigger().blur();
+        await settle(1000);
+        disabled.value = false;
+        await settle(1000);
+        expect(tip()).toBeNull();
+    });
+
+    it("appends the tooltip's id to the trigger's own descriptions, consumer's ids first", async () => {
+        mountTip({}, { 'aria-describedby': 'note', 'aria-labelledby': 'lbl' });
+        await settle(10);
+        expect(trigger().getAttribute('aria-describedby')).toBe('note');
+        focus();
+        await settle();
+        const ids = trigger().getAttribute('aria-describedby')!.split(' ');
+        expect(ids).toHaveLength(2);
+        expect(ids[0]).toBe('note');
+        expect(document.getElementById(ids[1]!)?.textContent).toContain('Delete job');
+        expect(trigger().getAttribute('aria-labelledby')).toBe('lbl');
+        trigger().blur();
+        await settle();
+        expect(trigger().getAttribute('aria-describedby')).toBe('note');
+    });
+
+    it('appends the name to the trigger\'s own labels with as="label", and keeps its descriptions', async () => {
+        mountTip({ as: 'label' }, { 'aria-describedby': 'note', 'aria-labelledby': 'lbl' });
+        await settle(10);
+        const ids = trigger().getAttribute('aria-labelledby')!.split(' ');
+        expect(ids).toHaveLength(2);
+        expect(ids[0]).toBe('lbl');
+        expect(document.getElementById(ids[1]!)?.textContent).toBe('Delete job');
+        focus();
+        await settle();
+        expect(trigger().getAttribute('aria-describedby')).toBe('note');
+    });
+
+    it('keeps the wiring right when as switches while the tooltip is open', async () => {
+        const as = ref<'description' | 'label'>('label');
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h(
+                        Tooltip,
+                        { as: as.value },
+                        {
+                            trigger: () => h('button', { type: 'button', id: 'trigger' }, 'Del'),
+                            content: () => 'Delete job',
+                        },
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await settle(10);
+        focus();
+        await settle();
+        expect(trigger().getAttribute('aria-labelledby')).toBeTruthy();
+        expect(trigger().getAttribute('aria-describedby')).toBeNull();
+        as.value = 'description';
+        await settle();
+        expect(trigger().getAttribute('aria-labelledby')).toBeNull();
+        expect(trigger().getAttribute('aria-describedby')).toBeTruthy();
+        as.value = 'label';
+        await settle();
+        expect(trigger().getAttribute('aria-labelledby')).toBeTruthy();
+        expect(trigger().getAttribute('aria-describedby')).toBeNull();
+    });
+
+    it('keeps the ref of the trigger', async () => {
+        let got: unknown;
+        mountTip({}, { ref: (el: unknown) => (got = el) });
+        await settle();
+        expect(got).toBe(trigger());
+    });
+
+    it("runs the engine's order on a listener given to the tooltip, and still runs it", async () => {
+        const seen = vi.fn();
+        mountTip({ onPointerenter: seen });
+        focus();
+        await settle();
+        tip()!.dispatchEvent(new MouseEvent('pointerenter'));
+        expect(seen).toHaveBeenCalledTimes(1);
     });
 });

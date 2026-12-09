@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TooltipContentProps } from 'reka-ui';
-import { cloneVNode, Comment, Fragment, h, isVNode, ref, useId } from 'vue';
+import { cloneVNode, Comment, Fragment, h, isVNode, ref, useId, watch } from 'vue';
 import type { FunctionalComponent, HTMLAttributes, VNode } from 'vue';
 import {
     TooltipArrow,
@@ -22,9 +22,10 @@ import { skipWindow } from './skipWindow';
  *
  * `trigger` must have ONE root element. It is the tooltip's anchor and its trigger at once, so
  * that element receives `aria-describedby` while the tooltip is open, `data-state` and the
- * pointer and focus listeners. **The shell, and not the consumer, owns `aria-describedby`
- * (and, with `as="label"`, `aria-labelledby`) and `data-state` on that element**; everything
- * else on it (`id`, `class`, `onClick`, `aria-label`, `disabled`, its ref) is kept.
+ * pointer and focus listeners. **The shell owns `data-state` on that element, and adds to
+ * `aria-describedby` (or, with `as="label"`, `aria-labelledby`) without replacing what the child
+ * already says**: its own ids stay first and the tooltip's id follows, only while open for a
+ * description; everything else on it (`id`, `class`, `onClick`, `aria-label`, `disabled`, its ref) is kept.
  *
  * WHAT IT SAYS TO ASSISTIVE TECHNOLOGY. By default the tooltip is a **description**: the open
  * tooltip is the element `aria-describedby` names. For an icon-only trigger with no name of its
@@ -32,6 +33,10 @@ import { skipWindow } from './skipWindow';
  * content that is in the document whether or not the tooltip is open, so the control has its
  * name before anyone points at it. A label is read once, so the open tooltip is not also a
  * description then.
+ *
+ * A listener given to the tooltip itself keeps the engine's route, so it runs in the engine's order and
+ * not consumer-first (the trigger, the one element a consumer's listeners usually reach, is
+ * composed consumer-first).
  *
  * WHEN IT OPENS. After the pointer has rested on the trigger for `delay` milliseconds (500), at
  * once on keyboard focus (a press that takes focus with the pointer does not open it), and with
@@ -85,6 +90,7 @@ const props = withDefaults(
 const open = defineModel<boolean>('open', { default: false });
 
 const nameId = useId();
+const tipId = useId();
 
 const TRIGGER_STATE = [
     'aria-describedby',
@@ -95,22 +101,37 @@ const TRIGGER_STATE = [
     'dataState',
 ];
 
+/** `own` and `extra` as one space-separated list of ids, the consumer's first. */
+function ids(own: unknown, extra: string | undefined): string | undefined {
+    const list = [typeof own === 'string' ? own.trim() : '', extra ?? ''].filter(Boolean);
+    return list.length > 0 ? list.join(' ') : undefined;
+}
+
 /**
- * The vnodes of `nodes` without the names in `TRIGGER_STATE` in their props, as `PopoverPanel`
- * does for its trigger: the library merges a child's attributes over its own, so the names are
- * taken off the child before it gets there and the trigger always says what the tooltip is doing.
+ * The vnodes of `nodes` with the trigger's wiring written onto them, as `PopoverPanel` does for its
+ * trigger: the library merges a child's attributes over its own, so the child is given the final
+ * value. `data-state` is taken off it (the shell owns it). The child's own `aria-describedby` and
+ * `aria-labelledby` stay, and the tooltip's id is appended to the one that names it: the open
+ * tooltip to the description, or the always-present hidden copy to the label (the engine's own
+ * description is then not added, because a label is read once).
  */
-function withoutTriggerState(nodes: VNode[]): VNode[] {
+function wired(nodes: VNode[], describedBy: (own: unknown) => string | undefined): VNode[] {
     return nodes.flatMap((node) => {
         if (!isVNode(node) || node.type === Comment) return [node];
         if (node.type === Fragment && Array.isArray(node.children)) {
-            return withoutTriggerState(node.children as VNode[]);
+            return wired(node.children as VNode[], describedBy);
         }
-        if (!node.props || !TRIGGER_STATE.some((name) => name in node.props!)) return [node];
         const clone = cloneVNode(node);
-        const own = { ...node.props };
+        const own = { ...(node.props ?? {}) };
+        const labelled = own['aria-labelledby'] ?? own.ariaLabelledby;
+        const described = own['aria-describedby'] ?? own.ariaDescribedby;
         for (const name of TRIGGER_STATE) delete own[name];
-        clone.props = own;
+        clone.props = {
+            ...own,
+            'aria-describedby': describedBy(described),
+            'aria-labelledby':
+                props.as === 'label' ? ids(labelled, nameId) : ids(labelled, undefined),
+        };
         // Make the renderer diff every prop and ignore the compiled list of dynamic ones, so the
         // removed names are not patched back (the popover shell's reasoning, unchanged).
         if (clone.patchFlag > 0) clone.patchFlag |= 16;
@@ -121,35 +142,25 @@ function withoutTriggerState(nodes: VNode[]): VNode[] {
 
 /**
  * The trigger around the `trigger` slot, built here so that reka's `as-child` merge sees the
- * slot's own vnodes and not a wrapper (see `PopoverPanel`). With `as="label"` the trigger is
- * given `aria-labelledby` at once and no `aria-describedby`.
+ * slot's own vnodes and not a wrapper (see `PopoverPanel`).
  */
 const Trigger: FunctionalComponent = (_props, { slots }) =>
-    h(
-        TooltipTrigger,
-        {
-            asChild: true,
-            ...(props.as === 'label' ? { 'aria-labelledby': nameId } : {}),
-        },
-        () => [
-            h(EngineChild, { asChild: true, consumer: {} }, () => {
-                const nodes = withoutTriggerState(slots.default?.() ?? []);
-                // A label is read once: the open tooltip is not also the trigger's description.
-                return props.as === 'label'
-                    ? nodes.map((node) =>
-                          isVNode(node) && node.type !== Comment
-                              ? cloneVNode(node, { 'aria-describedby': undefined })
-                              : node,
-                      )
-                    : nodes;
-            }),
-        ],
-    );
+    h(TooltipTrigger, { asChild: true }, () => [
+        h(EngineChild, { asChild: true, consumer: {} }, () =>
+            wired(slots.default?.() ?? [], (own) =>
+                ids(
+                    own,
+                    props.as === 'description' && open.value && !props.disabled ? tipId : undefined,
+                ),
+            ),
+        ),
+    ]);
 
 /**
  * The tooltip's own look and size: the inverted pairing (`--background` on `--foreground`), a
- * 6px radius, 12px type, on the top layer. The fade is the opening one only (a tooltip that
- * opens at once, in the skip window, does not fade) and is off under reduced motion.
+ * 6px radius, 12px type, on the top layer. The fade is the opening one (`delayed-open`) and is
+ * off under reduced motion. A hover open always fades, even inside the skip window, where it only
+ * skips the wait; only an open by keyboard focus is instant and has no fade.
  */
 const TIP =
     'z-60 w-max max-w-60 rounded-md bg-foreground px-[9px] py-[5px] text-xs leading-[1.35] font-medium break-words text-background select-none motion-safe:data-[state=delayed-open]:animate-in motion-safe:data-[state=delayed-open]:fade-in-0';
@@ -175,6 +186,15 @@ function onOpenChange(next: boolean): void {
     if (!next) skipWindow.closed();
     open.value = next;
 }
+
+// Disabling an open tooltip closes the shell's own state too, and reports it, so that enabling it
+// again does not show a tooltip nobody is on the trigger for.
+watch(
+    () => props.disabled,
+    (now) => {
+        if (now && open.value) onOpenChange(false);
+    },
+);
 </script>
 
 <template>
@@ -192,6 +212,7 @@ function onOpenChange(next: boolean): void {
             <TooltipPortal>
                 <TooltipContent
                     v-bind="$attrs"
+                    :id="tipId"
                     data-slot="tooltip"
                     :side="side"
                     :align="align"
