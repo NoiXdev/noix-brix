@@ -43,7 +43,7 @@
             "type": "string[]",
             "required": false,
             "default": "() => [',']",
-            "description": "The keys that commit the text besides Enter; a paste is split on them and on newlines.",
+            "description": "The characters, besides Enter, that commit the text as they are typed; a paste is split on them and on newlines.",
             "kind": "prop",
             "source": "brix"
           },
@@ -282,7 +282,7 @@
             "type": "string[]",
             "required": false,
             "default": "DEFAULT_SEPARATORS",
-            "description": "The keys that commit the text besides Enter; a paste is split on them and on newlines.",
+            "description": "The characters, besides Enter, that commit the text as they are typed; a paste is split on them and on newlines.",
             "kind": "prop",
             "source": "brix"
           },

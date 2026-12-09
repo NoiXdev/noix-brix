@@ -1,6 +1,7 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
+import { Dialog } from '../dialog';
 import FormField from '../form-field/FormField.vue';
 import TagInput from './TagInput.vue';
 
@@ -368,5 +369,201 @@ describe('TagInput', () => {
         });
         await type(wrapper, 'warranty', 'Enter');
         expect(seen).toEqual([false]);
+    });
+
+    describe('after the review', () => {
+        const wait = (ms = 0) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+        async function press(el: Element, key: string, init: KeyboardEventInit = {}) {
+            const event = new KeyboardEvent('keydown', {
+                key,
+                bubbles: true,
+                cancelable: true,
+                ...init,
+            });
+            el.dispatchEvent(event);
+            await nextTick();
+            await nextTick();
+            return event;
+        }
+
+        async function compose(el: HTMLInputElement, text: string) {
+            el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+            el.value = text;
+            el.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+            await nextTick();
+        }
+
+        it('splits and commits nothing while an input method composes', async () => {
+            const { wrapper, changes, input } = render({ separators: [',', '、'] });
+            const el = input().element;
+            await compose(el, 'brakes、wh');
+            expect(changes).toEqual([]);
+            expect((await press(el, 'Enter', { isComposing: true })).defaultPrevented).toBe(false);
+            expect((await press(el, ',', { isComposing: true })).defaultPrevented).toBe(false);
+            expect((await press(el, 'Enter', { keyCode: 229 })).defaultPrevented).toBe(false);
+            expect(changes).toEqual([]);
+            el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+            await nextTick();
+            expect(changes).toEqual([['brakes']]);
+            expect(el.value).toBe('wh');
+            expect(wrapper.find('[data-slot="tag-input-status"]').exists()).toBe(false);
+        });
+
+        it('ignores the Enter that Safari sends in the task of a compositionend', async () => {
+            const { changes, input } = render();
+            const el = input().element;
+            await compose(el, 'ブレーキ');
+            el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+            el.dispatchEvent(
+                new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+            );
+            await nextTick();
+            expect(changes).toEqual([]);
+            await wait();
+            await press(el, 'Enter');
+            expect(changes).toEqual([['ブレーキ']]);
+        });
+
+        it('focuses the next removable tag after a removal, past a locked one', async () => {
+            const isLocked = (tag: string) => tag === 'booked-online';
+            const first = render({ modelValue: ['booked-online', 'warranty', 'e-bike'], isLocked });
+            await removeButtons(first.wrapper)[0]!.trigger('click');
+            await nextTick();
+            await nextTick();
+            expect(first.changes.at(-1)).toEqual(['booked-online', 'e-bike']);
+            expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove tag e-bike');
+
+            const second = render({ modelValue: ['booked-online', 'a', 'b', 'c'], isLocked });
+            await removeButtons(second.wrapper)[0]!.trigger('click');
+            await nextTick();
+            await nextTick();
+            expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove tag b');
+
+            const last = render({ modelValue: ['a', 'booked-online', 'b'], isLocked });
+            await removeButtons(last.wrapper)[1]!.trigger('click');
+            await nextTick();
+            await nextTick();
+            expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove tag a');
+        });
+
+        it('announces one duplicate or refused tag that arrives by input as a key does', async () => {
+            const { wrapper, changes, refusals, input } = render({
+                modelValue: ['warranty'],
+                validate,
+            });
+            await type(wrapper, 'warranty,');
+            await nextTick();
+            expect(changes).toEqual([]);
+            expect(input().element.value).toBe('warranty');
+            expect(wrapper.get('[role="status"]').text()).toBe('warranty is already a tag.');
+            await type(wrapper, 'Rush!,');
+            await nextTick();
+            expect(refusals.at(-1)).toBe('Tags take lowercase letters, digits and dashes.');
+            expect(wrapper.get('[role="status"]').text()).not.toContain('refused');
+        });
+
+        it('leaves an empty Enter and a chord to the form, and takes Enter with text', async () => {
+            const { wrapper, changes, input } = render();
+            const el = input().element;
+            expect((await press(el, 'Enter')).defaultPrevented).toBe(false);
+            await type(wrapper, 'warranty');
+            expect((await press(el, 'Enter', { metaKey: true })).defaultPrevented).toBe(false);
+            expect((await press(el, 'Enter', { ctrlKey: true })).defaultPrevented).toBe(false);
+            expect(changes).toEqual([]);
+            expect((await press(el, 'Enter')).defaultPrevented).toBe(true);
+            expect(changes).toEqual([['warranty']]);
+            expect((await press(el, 'Enter', { repeat: true })).defaultPrevented).toBe(true);
+            expect(changes).toHaveLength(1);
+        });
+
+        it('leaves Enter to the form when read only and at max alike', async () => {
+            const still = render({ modelValue: ['warranty'], readonly: true });
+            expect((await press(still.input().element, 'Enter')).defaultPrevented).toBe(false);
+            const full = render({ modelValue: ['warranty'], max: 1 });
+            expect((await press(full.input().element, 'Enter')).defaultPrevented).toBe(false);
+        });
+
+        it('takes no separator pressed with Ctrl or Meta, but takes one typed with AltGr', async () => {
+            const { wrapper, changes, input } = render();
+            await type(wrapper, 'warranty');
+            const el = input().element;
+            expect((await press(el, ',', { metaKey: true })).defaultPrevented).toBe(false);
+            expect((await press(el, ',', { ctrlKey: true })).defaultPrevented).toBe(false);
+            expect(changes).toEqual([]);
+            await press(el, ',', { ctrlKey: true, altKey: true });
+            expect(changes).toEqual([['warranty']]);
+        });
+
+        it('removes one tag per press of a held Backspace', async () => {
+            const { changes, input } = render({ modelValue: ['a', 'b', 'c'] });
+            const el = input().element;
+            await press(el, 'Backspace');
+            await press(el, 'Backspace', { repeat: true });
+            await press(el, 'Backspace', { repeat: true });
+            expect(changes).toEqual([['a', 'b']]);
+        });
+
+        it('reads a 20 000-line paste quickly and adds at most 200 of it, saying so', async () => {
+            const { wrapper, changes } = render({ modelValue: ['part-0'] });
+            const lines = Array.from({ length: 20_000 }, (_, i) => `part-${i}`).join('\n');
+            const start = performance.now();
+            await paste(wrapper, lines);
+            // Measured on an idle machine in well under a tenth of this bound.
+            expect(performance.now() - start).toBeLessThan(2000);
+            expect(changes.at(-1)).toHaveLength(201);
+            await nextTick();
+            expect(wrapper.get('[role="status"]').text()).toBe(
+                '200 tags added, 1 refused. 19799 more not read: one paste adds at most 200.',
+            );
+        });
+
+        it('keeps the duplicate mark on the tag it points at when the value changes', async () => {
+            const { wrapper, model } = render({ modelValue: ['warranty', 'e-bike'] });
+            await type(wrapper, 'warranty', 'Enter');
+            model.value = ['e-bike'];
+            await nextTick();
+            const chip = wrapper.findAll('[data-slot="tag-input-chips"] li')[0]!.element
+                .firstElementChild!;
+            expect(chip.className).not.toContain('motion-safe:ring-warning');
+        });
+
+        it('closes the panel and keeps a Dialog open on one Escape, and closes it on the next', async () => {
+            const open = ref(true);
+            const Host = defineComponent({
+                setup() {
+                    const value = ref<string[]>([]);
+                    return () =>
+                        h(
+                            Dialog,
+                            {
+                                open: open.value,
+                                title: 'Job',
+                                'onUpdate:open': (next: boolean) => (open.value = next),
+                            },
+                            () =>
+                                h(TagInput, {
+                                    modelValue: value.value,
+                                    suggestions,
+                                    'onUpdate:modelValue': (next: string[]) => (value.value = next),
+                                }),
+                        );
+                },
+            });
+            mounted.push(mount(Host, { attachTo: document.body }));
+            await wait(20);
+            const el = document.querySelector<HTMLInputElement>('[data-slot="tag-input-input"]')!;
+            el.value = 'wh';
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            await nextTick();
+            expect(el.getAttribute('aria-expanded')).toBe('true');
+            await press(el, 'Escape');
+            await wait(20);
+            expect(el.getAttribute('aria-expanded')).toBe('false');
+            expect(open.value).toBe(true);
+            await press(el, 'Escape');
+            await wait(20);
+            expect(open.value).toBe(false);
+        });
     });
 });

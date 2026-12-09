@@ -42,26 +42,41 @@ import {
  * the input follows the last one.
  *
  * Enter and each of `separators` (a comma by default) commit the trimmed text; a separator never
- * becomes part of a tag, and empty text commits nothing. A paste that holds a separator or a
- * newline is split: the parts that pass are added in order, the first part refused stays in the
- * input, and one announcement counts both. Tab and blur do not commit, unless `commitOnBlur`.
- * The family trims and does nothing else: `normalise(tag)` runs before `validate(tag)`, and
- * lowercasing is the caller's, in either.
+ * becomes part of a tag. Enter is the field's only when there is text to commit or a suggestion
+ * chosen: an Enter on empty text, one pressed with Ctrl or Meta, and any Enter while the field is
+ * read only, disabled or at `max` are left to the form, which submits (this reverses the first
+ * cut, where Enter was always the field's). A held Enter adds once and a held Backspace removes
+ * once; a separator pressed with Ctrl or Meta is a shortcut and is not taken. While an input
+ * method composes nothing is split and no key adds or removes a tag, including the Enter Safari
+ * sends in the task of the `compositionend`; the composed text is split once, when it ends.
+ *
+ * A paste that holds a separator or a newline is split: the parts that pass are added in order,
+ * the first part refused stays in the input, and one announcement counts both. One paste adds at
+ * most 200 tags; the parts after those are not read, and the announcement says how many. A single
+ * part, from a paste or from text that arrived with a separator in it (a phone's comma), is
+ * committed and announced as the keys commit it. Tab and blur do not commit, unless
+ * `commitOnBlur`. The family trims and does nothing else: `normalise(tag)` runs before
+ * `validate(tag)`, and lowercasing is the caller's, in either. Neither may throw: a throw leaves
+ * the text and the tags as they were.
  *
  * `validate(tag)` refuses with a message: the text stays, the box takes the invalid edge, and
  * `refusal-change` carries the message, which a caller hands to a `FormField`'s `error`. The next
  * keystroke clears it (`null`). A tag equal to one already there (ignoring case, unless
  * `caseSensitive`) is not a refusal: nothing is added, the text stays, the existing chip is marked
- * for 1.2 s, and a status line under the box says so until the next keystroke.
+ * for 1.2 s, and a status line under the box says so until the next keystroke. A focused box with
+ * a refusal keeps its destructive border.
  *
  * `isLocked(tag)` draws a tag with the chip's lock and no remove button, and `lockedReason(tag)`
  * is read after it; Backspace in an empty input removes the last tag that is not locked. At `max`
- * the input is read only and its placeholder counts the tags; the chips stay removable.
+ * the input is read only and its placeholder counts the tags; the chips stay removable. After a
+ * removal by its button, focus goes to the remove button of the tag now at that place among the
+ * removable tags, else the previous one, else the input.
  *
  * With `suggestions` the input is a `combobox` and typing opens `SearchSelect`'s panel, filtered
  * locally unless `serverFilter` (then `search` is emitted, debounced, and `loading` draws the
  * loading line). Nothing is highlighted until an arrow is pressed, so Enter commits the typed
  * text unless a suggestion was chosen on purpose; a chosen suggestion commits its `value`.
+ * Escape closes the panel and nothing else, inside the package's `Dialog` too.
  * Without suggestions the input is a plain text field.
  *
  * The chips, their keyboard, `disabled`, `readonly` and the `FormField` wiring are the multi
@@ -76,7 +91,10 @@ const props = withDefaults(
         modelValue: string[];
         /** The input's id, so a `<label for>` can name it. */
         id?: string;
-        /** The keys that commit the text besides Enter; a paste is split on them and on newlines. */
+        /**
+         * The characters, besides Enter, that commit the text as they are typed; a paste is split on
+         * them and on newlines.
+         */
         separators?: string[];
         /** Refuses a tag with the message it returns; `undefined` lets it through. */
         validate?: (tag: string) => string | undefined;
@@ -149,6 +167,8 @@ const statusId = `${baseId}-status`;
 
 /** How long the duplicate's chip stays marked. */
 const MARK_MS = 1200;
+/** The most tags one paste adds; what follows is not read, and that is said. */
+const PASTE_MAX = 200;
 
 const root = ref<HTMLElement | null>(null);
 const boxEl = ref<HTMLElement | null>(null);
@@ -161,7 +181,10 @@ const activeIndex = ref(-1);
 const announcement = ref('');
 const refusal = ref<string | null>(null);
 const status = ref('');
-const marked = ref(-1);
+/** The duplicate's mark: the compared form of the tag it points at, so it stays on that tag. */
+const marked = ref<string | null>(null);
+/** True through the task of a `compositionend`, so the key that confirmed it is not taken. */
+let justComposed = false;
 let markTimer: ReturnType<typeof setTimeout> | undefined;
 
 const atMax = computed(() => props.max !== undefined && props.modelValue.length >= props.max);
@@ -189,14 +212,18 @@ function locked(tag: string): boolean {
     return props.isLocked?.(tag) === true;
 }
 
-function same(a: string, b: string): boolean {
-    return props.caseSensitive ? a === b : a.toLowerCase() === b.toLowerCase();
+/** The form two tags are compared in: as written with `caseSensitive`, else lowercased. */
+function compared(tag: string): string {
+    return props.caseSensitive ? tag : tag.toLowerCase();
 }
+
+/** The compared form of every tag, so a duplicate is found without a scan. */
+const taken = computed(() => new Set(props.modelValue.map(compared)));
 
 /** The suggestions to draw: those not already a tag, matching the text unless the caller filters. */
 const shown = computed(() => {
     const list = props.suggestions ?? [];
-    const fresh = list.filter((s) => !props.modelValue.some((tag) => same(tag, String(s.value))));
+    const fresh = list.filter((s) => !taken.value.has(compared(String(s.value))));
     if (props.serverFilter) return fresh;
     return fresh.filter((s) => matchesOption(s, term.value));
 });
@@ -231,11 +258,11 @@ function setRefusal(message: string | null): void {
     emit('refusal-change', message);
 }
 
-function markDuplicate(index: number): void {
+function markDuplicate(tag: string): void {
     clearTimeout(markTimer);
-    marked.value = index;
+    marked.value = compared(tag);
     markTimer = setTimeout(() => {
-        marked.value = -1;
+        marked.value = null;
     }, MARK_MS);
 }
 onBeforeUnmount(() => clearTimeout(markTimer));
@@ -244,35 +271,34 @@ type Outcome =
     | { kind: 'added'; tag: string }
     | { kind: 'empty' }
     | { kind: 'refused'; message: string }
-    | { kind: 'duplicate'; tag: string; index: number }
+    | { kind: 'duplicate'; tag: string }
     | { kind: 'full' };
 
-/** Judges one piece of text against `tags`, without adding it. */
-function judge(text: string, tags: readonly string[]): Outcome {
+/** Judges one piece of text against `count` tags whose compared forms are `keys`. */
+function judge(text: string, keys: ReadonlySet<string>, count: number): Outcome {
     let tag = text.trim();
     if (tag === '') return { kind: 'empty' };
     if (props.normalise) tag = props.normalise(tag).trim();
     if (tag === '') return { kind: 'empty' };
     const message = props.validate?.(tag);
     if (message !== undefined) return { kind: 'refused', message };
-    const index = tags.findIndex((existing) => same(existing, tag));
-    if (index >= 0) return { kind: 'duplicate', tag, index };
-    if (props.max !== undefined && tags.length >= props.max) return { kind: 'full' };
+    if (keys.has(compared(tag))) return { kind: 'duplicate', tag };
+    if (props.max !== undefined && count >= props.max) return { kind: 'full' };
     return { kind: 'added', tag };
 }
 
 /** Says what a duplicate is and marks the chip it repeats. */
-function showDuplicate(tag: string, index: number): void {
+function showDuplicate(tag: string): void {
     const said = formatLabel(labels.value.tagInputDuplicate, { tag });
     status.value = said;
-    markDuplicate(index);
+    markDuplicate(tag);
     announce(said);
 }
 
 /** Commits `text` as one tag. Answers whether the text was used up (added). */
 function commit(text: string): boolean {
     if (shut.value) return false;
-    const outcome = judge(text, props.modelValue);
+    const outcome = judge(text, taken.value, props.modelValue.length);
     switch (outcome.kind) {
         case 'added': {
             emit('update:modelValue', [...props.modelValue, outcome.tag]);
@@ -283,7 +309,7 @@ function commit(text: string): boolean {
             setRefusal(outcome.message);
             return false;
         case 'duplicate':
-            showDuplicate(outcome.tag, outcome.index);
+            showDuplicate(outcome.tag);
             return false;
         default:
             return false;
@@ -298,20 +324,36 @@ function commitTerm(): void {
     }
 }
 
-/** Splits `text` on the separators and on newlines, committing every part in order. */
+/**
+ * Splits `text` on the separators and on newlines, committing every part in order. One part is
+ * committed as the keys commit it, with the same announcement; the count is for two or more. At
+ * most `PASTE_MAX` parts are added, and the parts after that are not read, which is announced.
+ */
 function commitMany(text: string): void {
     if (shut.value) return;
-    const parts = splitParts(text);
+    const parts = splitParts(text).filter((part) => part.trim() !== '');
+    if (parts.length === 1) {
+        const part = parts[0]!;
+        term.value = commit(part) ? '' : part.trim();
+        closeMenu();
+        return;
+    }
     const tags = [...props.modelValue];
+    const keys = new Set(taken.value);
     let added = 0;
     let refused = 0;
+    let dropped = 0;
     let kept: string | undefined;
     let first: Outcome | undefined;
     for (const part of parts) {
-        const outcome = judge(part, tags);
-        if (outcome.kind === 'empty') continue;
+        if (added === PASTE_MAX) {
+            dropped++;
+            continue;
+        }
+        const outcome = judge(part, keys, tags.length);
         if (outcome.kind === 'added') {
             tags.push(outcome.tag);
+            keys.add(compared(outcome.tag));
             added++;
             continue;
         }
@@ -326,12 +368,15 @@ function commitMany(text: string): void {
     if (first?.kind === 'refused') setRefusal(first.message);
     if (first?.kind === 'duplicate') {
         status.value = formatLabel(labels.value.tagInputDuplicate, { tag: first.tag });
-        if (first.index < props.modelValue.length) markDuplicate(first.index);
+        markDuplicate(first.tag);
     }
-    if (refused === 0 && added === 1) {
-        announce(formatLabel(labels.value.tagInputAdded, { tag: tags.at(-1)! }));
-    } else if (added + refused > 0) {
-        announce(formatLabel(labels.value.tagInputPasted, { added, refused }));
+    if (added + refused > 0) {
+        const pasted = formatLabel(labels.value.tagInputPasted, { added, refused });
+        const unread = formatLabel(labels.value.tagInputPasteDropped, {
+            count: dropped,
+            max: PASTE_MAX,
+        });
+        announce(dropped > 0 ? `${pasted}. ${unread}` : pasted);
     }
     closeMenu();
 }
@@ -348,23 +393,29 @@ function holdsSeparator(text: string): boolean {
     return /[\r\n]/.test(text) || props.separators.some((s) => s !== '' && text.includes(s));
 }
 
-function removeAt(index: number): void {
+function removeAt(index: number): boolean {
     const tag = props.modelValue[index];
-    if (tag === undefined || locked(tag)) return;
+    if (tag === undefined || locked(tag)) return false;
     emit(
         'update:modelValue',
         props.modelValue.filter((_, i) => i !== index),
     );
     announce(formatLabel(labels.value.tagInputRemoved, { tag }));
+    return true;
 }
 
-/** A chip went by its remove button: focus the button now at its place, else the input. */
+/**
+ * A chip went by its remove button: focus the remove button of the tag now at its place among
+ * the removable tags (a locked tag has none), else the previous one, else the input.
+ */
 function removeFromChip(index: number): void {
     if (!removable.value) return;
-    removeAt(index);
+    const place = props.modelValue.slice(0, index).filter((tag) => !locked(tag)).length;
+    if (!removeAt(index)) return;
     // After the chip's own hand-on, which finds no chip beside it in its list item.
     void nextTick(() => {
-        const next = chipsEl.value?.querySelectorAll<HTMLButtonElement>('li button')[index];
+        const buttons = chipsEl.value?.querySelectorAll<HTMLButtonElement>('li button');
+        const next = buttons?.[place] ?? buttons?.[place - 1];
         if (next !== undefined) next.focus();
         else inputEl.value?.focus();
     });
@@ -462,27 +513,43 @@ function clearNotes(): void {
     status.value = '';
 }
 
+/** A key pressed with Ctrl (not AltGr, which sets Ctrl and Alt) or Meta: a shortcut, not ours. */
+function isChord(key: KeyboardEvent): boolean {
+    return key.metaKey || (key.ctrlKey && !key.altKey);
+}
+
 function onInputKeydown(event: Event): void {
     const key = event as KeyboardEvent;
     const input = key.target as HTMLInputElement;
-    if (key.isComposing) return;
-    if (props.separators.includes(key.key)) {
+    // An input method owns its keys: while it composes (Safari reports that by `keyCode` 229
+    // only), and in the task of its `compositionend`, where Safari sends the confirming Enter.
+    if (key.isComposing || key.keyCode === 229 || justComposed) return;
+    if (props.separators.includes(key.key) && !isChord(key)) {
         key.preventDefault();
         if (!props.readonly) commitTerm();
         return;
     }
     switch (key.key) {
-        case 'Enter':
-            if (props.readonly) return;
-            // Enter belongs to the field: it never submits the form around it by accident.
+        case 'Enter': {
+            // Read only, disabled or full nothing can be added, and an empty Enter adds nothing:
+            // that Enter, and one with Ctrl or Meta, is the form's, so the form submits.
+            if (isChord(key) || shut.value) return;
+            const picking = panelOpen.value && activeIndex.value >= 0;
+            if (key.repeat) {
+                // A held Enter adds once.
+                key.preventDefault();
+                return;
+            }
+            if (!picking && term.value.trim() === '') return;
             key.preventDefault();
-            if (panelOpen.value && activeIndex.value >= 0) {
+            if (picking) {
                 const option = shown.value[activeIndex.value];
                 if (option) choose(option);
             } else {
                 commitTerm();
             }
             break;
+        }
         case 'ArrowDown':
         case 'ArrowUp': {
             if (!hasSuggestions.value || shut.value) return;
@@ -510,6 +577,8 @@ function onInputKeydown(event: Event): void {
             while (last >= 0 && locked(props.modelValue[last]!)) last--;
             if (last < 0) return;
             key.preventDefault();
+            // A held Backspace that cleared the text does not run on into the tags.
+            if (key.repeat) return;
             removeAt(last);
             break;
         }
@@ -548,6 +617,14 @@ function onPaste(event: Event): void {
     paste.preventDefault();
     clearNotes();
     commitMany(`${term.value}${text}`);
+}
+
+function onCompositionend(): void {
+    // The field's own `input` that the model sends at the end of a composition has run by now.
+    justComposed = true;
+    setTimeout(() => {
+        justComposed = false;
+    }, 0);
 }
 
 function onBlur(): void {
@@ -611,6 +688,7 @@ function inputAttrs(): Record<string, unknown> {
         onKeydown: onInputKeydown,
         onInput: onInput as Listener,
         onPaste: onPaste as Listener,
+        onCompositionend: onCompositionend as Listener,
         onBlur: onBlur as Listener,
     });
 }
@@ -651,7 +729,7 @@ const listLabelledBy = computed(() => {
                             :locked="locked(tag)"
                             :locked-reason="locked(tag) ? props.lockedReason?.(tag) : undefined"
                             :remove-label="formatLabel(labels.tagInputRemove, { tag })"
-                            :class="index === marked ? TAG_DUPLICATE : undefined"
+                            :class="compared(tag) === marked ? TAG_DUPLICATE : undefined"
                             @remove="removeFromChip(index)"
                         />
                     </li>

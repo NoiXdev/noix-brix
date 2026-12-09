@@ -365,6 +365,7 @@
   "tagInputRemoved": "Schlagwort {tag} entfernt",
   "tagInputDuplicate": "{tag} ist schon ein Schlagwort.",
   "tagInputPasted": "{added} Schlagwörter hinzugefügt, {refused} abgelehnt",
+  "tagInputPasteDropped": "{count} weitere nicht gelesen: ein Einfügen fügt höchstens {max} hinzu.",
   "tagInputCount": "{count} von {max} Schlagwörtern",
   "tagInputSuggestionHint": "Enter übernimmt \"{term}\" wie getippt; ↓ wählt einen Vorschlag."
 }

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render as mount } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Dialog } from '../dialog';
 import { FormField } from '../form-field';
 import { TagInput } from './TagInput';
 
@@ -397,5 +398,234 @@ describe('TagInput', () => {
         const { input } = render({ onKeyDown: (event) => seen.push(event.defaultPrevented) });
         type(input(), 'warranty', 'Enter');
         expect(seen).toEqual([false]);
+    });
+
+    describe('after the review', () => {
+        function press(el: Element, key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+            const event = new KeyboardEvent('keydown', {
+                key,
+                bubbles: true,
+                cancelable: true,
+                ...init,
+            });
+            act(() => {
+                el.dispatchEvent(event);
+            });
+            return event;
+        }
+
+        it('splits and commits nothing while an input method composes', () => {
+            const { input, onValueChange } = render({ separators: [',', '、'] });
+            fireEvent.compositionStart(input());
+            fireEvent.change(input(), { target: { value: 'brakes、wh' } });
+            expect(onValueChange).not.toHaveBeenCalled();
+            expect(input().value).toBe('brakes、wh');
+            expect(press(input(), 'Enter', { isComposing: true }).defaultPrevented).toBe(false);
+            expect(press(input(), ',', { isComposing: true }).defaultPrevented).toBe(false);
+            expect(press(input(), 'Enter', { keyCode: 229 }).defaultPrevented).toBe(false);
+            expect(onValueChange).not.toHaveBeenCalled();
+            fireEvent.compositionEnd(input());
+            expect(onValueChange).toHaveBeenCalledTimes(1);
+            expect(onValueChange).toHaveBeenLastCalledWith(['brakes']);
+            expect(input().value).toBe('wh');
+        });
+
+        it('ignores the Enter that Safari sends in the task of a compositionend', async () => {
+            const { input, onValueChange } = render();
+            fireEvent.compositionStart(input());
+            fireEvent.change(input(), { target: { value: 'ブレーキ' } });
+            fireEvent.compositionEnd(input());
+            press(input(), 'Enter');
+            expect(onValueChange).not.toHaveBeenCalled();
+            await wait();
+            press(input(), 'Enter');
+            expect(onValueChange).toHaveBeenLastCalledWith(['ブレーキ']);
+        });
+
+        it('focuses the next removable tag after a removal, past a locked one', () => {
+            const isLocked = (tag: string) => tag === 'booked-online';
+            const first = render({ value: ['booked-online', 'warranty', 'e-bike'], isLocked });
+            fireEvent.click(first.removeButtons()[0]!);
+            expect(first.onValueChange).toHaveBeenLastCalledWith(['booked-online', 'e-bike']);
+            expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove tag e-bike');
+            cleanup();
+            const second = render({ value: ['booked-online', 'a', 'b', 'c'], isLocked });
+            fireEvent.click(second.removeButtons()[0]!);
+            expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove tag b');
+            cleanup();
+            const last = render({ value: ['a', 'booked-online', 'b'], isLocked });
+            fireEvent.click(last.removeButtons()[1]!);
+            expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove tag a');
+        });
+
+        it('announces one duplicate or refused tag that arrives by input as a key does', async () => {
+            const { input, live, onValueChange, onRefusalChange } = render({
+                value: ['warranty'],
+                validate,
+            });
+            type(input(), 'warranty,');
+            await wait();
+            expect(onValueChange).not.toHaveBeenCalled();
+            expect(input().value).toBe('warranty');
+            expect(live().textContent).toBe('warranty is already a tag.');
+            type(input(), 'Rush!,');
+            await wait();
+            expect(onRefusalChange).toHaveBeenLastCalledWith(
+                'Tags take lowercase letters, digits and dashes.',
+            );
+            expect(live().textContent).not.toContain('refused');
+        });
+
+        it('leaves an empty Enter and a chord to the form, and takes Enter with text', () => {
+            const { input, onValueChange } = render();
+            expect(press(input(), 'Enter').defaultPrevented).toBe(false);
+            type(input(), 'warranty');
+            expect(press(input(), 'Enter', { metaKey: true }).defaultPrevented).toBe(false);
+            expect(press(input(), 'Enter', { ctrlKey: true }).defaultPrevented).toBe(false);
+            expect(onValueChange).not.toHaveBeenCalled();
+            expect(press(input(), 'Enter').defaultPrevented).toBe(true);
+            expect(onValueChange).toHaveBeenLastCalledWith(['warranty']);
+            expect(press(input(), 'Enter', { repeat: true }).defaultPrevented).toBe(true);
+            expect(onValueChange).toHaveBeenCalledTimes(1);
+        });
+
+        it('leaves Enter to the form when read only and at max alike', () => {
+            const still = render({ value: ['warranty'], readonly: true });
+            expect(press(still.input(), 'Enter').defaultPrevented).toBe(false);
+            cleanup();
+            const full = render({ value: ['warranty'], max: 1 });
+            expect(press(full.input(), 'Enter').defaultPrevented).toBe(false);
+        });
+
+        it('takes no separator pressed with Ctrl or Meta, but takes one typed with AltGr', () => {
+            const { input, onValueChange } = render();
+            type(input(), 'warranty');
+            expect(press(input(), ',', { metaKey: true }).defaultPrevented).toBe(false);
+            expect(press(input(), ',', { ctrlKey: true }).defaultPrevented).toBe(false);
+            expect(onValueChange).not.toHaveBeenCalled();
+            press(input(), ',', { ctrlKey: true, altKey: true });
+            expect(onValueChange).toHaveBeenLastCalledWith(['warranty']);
+        });
+
+        it('removes one tag per press of a held Backspace', () => {
+            const { input, onValueChange } = render({ value: ['a', 'b', 'c'] });
+            press(input(), 'Backspace');
+            press(input(), 'Backspace', { repeat: true });
+            press(input(), 'Backspace', { repeat: true });
+            expect(onValueChange).toHaveBeenCalledTimes(1);
+            expect(onValueChange).toHaveBeenLastCalledWith(['a', 'b']);
+        });
+
+        it('reads a 20 000-line paste quickly and adds at most 200 of it, saying so', async () => {
+            const { input, live, onValueChange } = render({ value: ['part-0'] });
+            const lines = Array.from({ length: 20_000 }, (_, i) => `part-${i}`).join('\n');
+            const start = performance.now();
+            paste(input(), lines);
+            // Measured on an idle machine in well under a tenth of this bound.
+            expect(performance.now() - start).toBeLessThan(2000);
+            expect(onValueChange.mock.calls.at(-1)![0]).toHaveLength(201);
+            await wait();
+            expect(live().textContent).toBe(
+                '200 tags added, 1 refused. 19799 more not read: one paste adds at most 200.',
+            );
+        });
+
+        it('keeps the duplicate mark on the tag it points at when the value changes', () => {
+            function Moving() {
+                const [value, setValue] = useState(['warranty', 'e-bike']);
+                return (
+                    <>
+                        <button type="button" onClick={() => setValue(['e-bike'])}>
+                            drop
+                        </button>
+                        <TagInput value={value} onValueChange={setValue} />
+                    </>
+                );
+            }
+            const { container, getByText } = mount(<Moving />);
+            const field = container.querySelector<HTMLInputElement>(
+                '[data-slot="tag-input-input"]',
+            )!;
+            type(field, 'warranty', 'Enter');
+            fireEvent.click(getByText('drop'));
+            const chip = container.querySelector(
+                '[data-slot="tag-input-chips"] li',
+            )!.firstElementChild!;
+            expect(chip.className).not.toContain('motion-safe:ring-warning');
+        });
+
+        it('leaves focus alone when a controlled parent refuses a removal', () => {
+            function Refusing() {
+                const [count, setCount] = useState(0);
+                return (
+                    <>
+                        <button type="button" onClick={() => setCount(count + 1)}>
+                            {`render ${count}`}
+                        </button>
+                        <TagInput value={['warranty', 'e-bike']} onValueChange={() => undefined} />
+                    </>
+                );
+            }
+            const { getByText } = mount(<Refusing />);
+            fireEvent.click(document.querySelector('[aria-label="Remove tag warranty"]')!);
+            const other = getByText('render 0');
+            other.focus();
+            fireEvent.click(other);
+            expect(document.activeElement).toBe(getByText('render 1'));
+        });
+
+        it('cancels the debounced search when the panel closes', () => {
+            vi.useFakeTimers();
+            const onSearch = vi.fn();
+            const { input } = render({ suggestions: [], serverFilter: true, onSearch });
+            type(input(), 'wh', 'Enter');
+            act(() => vi.advanceTimersByTime(300));
+            expect(onSearch).not.toHaveBeenCalled();
+        });
+
+        it('takes no readOnly, because the field spells it readonly', () => {
+            // @ts-expect-error The DOM spelling would be overwritten by the field's own.
+            const { input } = render({ readOnly: true, value: ['warranty'] });
+            expect(input().readOnly).toBe(false);
+        });
+
+        it('closes the panel and keeps a Dialog open on one Escape, and closes it on the next', async () => {
+            const asked: boolean[] = [];
+            function InDialog() {
+                const [open, setOpen] = useState(true);
+                const [value, setValue] = useState<string[]>([]);
+                return (
+                    <Dialog
+                        open={open}
+                        onOpenChange={(next) => {
+                            asked.push(next);
+                            setOpen(next);
+                        }}
+                        title="Job"
+                    >
+                        <TagInput
+                            value={value}
+                            onValueChange={setValue}
+                            suggestions={suggestions}
+                        />
+                    </Dialog>
+                );
+            }
+            mount(<InDialog />);
+            await wait(20);
+            const field = document.querySelector<HTMLInputElement>(
+                '[data-slot="tag-input-input"]',
+            )!;
+            fireEvent.change(field, { target: { value: 'wh' } });
+            await wait(20);
+            expect(field.getAttribute('aria-expanded')).toBe('true');
+            press(field, 'Escape');
+            await wait(20);
+            expect(field.getAttribute('aria-expanded')).toBe('false');
+            expect(asked).toEqual([]);
+            press(field, 'Escape');
+            await wait(20);
+            expect(asked).toEqual([false]);
+        });
     });
 });

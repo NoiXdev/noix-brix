@@ -704,6 +704,8 @@ export interface UiLabels {
     tagInputDuplicate: string;
     /** What a tag input announces after a split paste; `{added}` and `{refused}` count the parts. */
     tagInputPasted: string;
+    /** Said after that count when a paste held more than one paste adds; `{count}` is how many parts were not read, `{max}` the most one paste adds. */
+    tagInputPasteDropped: string;
     /** A full tag input's placeholder; `{count}` is how many tags it holds, `{max}` the limit. */
     tagInputCount: string;
     /** The foot of a tag input's suggestion panel; `{term}` is the text as typed. */
@@ -1083,6 +1085,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     tagInputRemoved: 'Tag {tag} removed',
     tagInputDuplicate: '{tag} is already a tag.',
     tagInputPasted: '{added} tags added, {refused} refused',
+    tagInputPasteDropped: '{count} more not read: one paste adds at most {max}.',
     tagInputCount: '{count} of {max} tags',
     tagInputSuggestionHint: 'Enter adds "{term}" as typed; ↓ picks a suggestion.',
 });

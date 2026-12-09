@@ -4,6 +4,7 @@ import type {
     ChangeEvent,
     ClipboardEvent,
     ComponentPropsWithRef,
+    CompositionEvent,
     CSSProperties,
     FocusEvent,
     KeyboardEvent,
@@ -14,6 +15,7 @@ import { cn } from '../../lib/cn';
 import { useClickOutside } from '../../lib/useClickOutside';
 import { useControllableState } from '../../lib/useControllableState';
 import { useDebouncedCallback } from '../../lib/useDebouncedCallback';
+import { useEscapeGuard } from '../../lib/useEscapeGuard';
 import { Chip } from '../chip';
 import type { SearchSelectOption } from '../search-select';
 import {
@@ -45,7 +47,7 @@ import {
 
 export type TagInputProps = Omit<
     ComponentPropsWithRef<'input'>,
-    'value' | 'defaultValue' | 'children' | 'className' | 'type' | 'placeholder'
+    'value' | 'defaultValue' | 'children' | 'className' | 'type' | 'placeholder' | 'readOnly'
 > & {
     /** The tags, in the order they were added. */
     value?: string[];
@@ -57,7 +59,10 @@ export type TagInputProps = Omit<
     onRefusalChange?: (message: string | null) => void;
     /** The text typed, debounced by a quarter of a second. Only reported with `serverFilter`. */
     onSearch?: (term: string) => void;
-    /** The keys that commit the text besides Enter; a paste is split on them and on newlines. */
+    /**
+     * The characters, besides Enter, that commit the text as they are typed; a paste is split on
+     * them and on newlines.
+     */
     separators?: string[];
     /** Refuses a tag with the message it returns; `undefined` lets it through. */
     validate?: (tag: string) => string | undefined;
@@ -94,6 +99,8 @@ export type TagInputProps = Omit<
 const GAP = 4;
 /** How long the duplicate's chip stays marked. */
 const MARK_MS = 1200;
+/** The most tags one paste adds; what follows is not read, and that is said. */
+const PASTE_MAX = 200;
 const DEFAULT_SEPARATORS = [','];
 
 interface Placed {
@@ -106,7 +113,7 @@ type Outcome =
     | { kind: 'added'; tag: string }
     | { kind: 'empty' }
     | { kind: 'refused'; message: string }
-    | { kind: 'duplicate'; tag: string; index: number }
+    | { kind: 'duplicate'; tag: string }
     | { kind: 'full' };
 
 function hasParts(option: SearchSelectOption): boolean {
@@ -119,26 +126,42 @@ function hasParts(option: SearchSelectOption): boolean {
  * the input follows the last one.
  *
  * Enter and each of `separators` (a comma by default) commit the trimmed text; a separator never
- * becomes part of a tag, and empty text commits nothing. A paste that holds a separator or a
- * newline is split: the parts that pass are added in order, the first part refused stays in the
- * input, and one announcement counts both. Tab and blur do not commit, unless `commitOnBlur`.
- * The family trims and does nothing else: `normalise(tag)` runs before `validate(tag)`, and
- * lowercasing is the caller's, in either.
+ * becomes part of a tag. Enter is the field's only when there is text to commit or a suggestion
+ * chosen: an Enter on empty text, one pressed with Ctrl or Meta, and any Enter while the field is
+ * read only, disabled or at `max` are left to the form, which submits (this reverses the first
+ * cut, where Enter was always the field's). A held Enter adds once and a held Backspace removes
+ * once; a separator pressed with Ctrl or Meta is a shortcut and is not taken. While an input
+ * method composes nothing is split and no key adds or removes a tag, including the Enter Safari
+ * sends in the task of the `compositionend`; the composed text is split once, when it ends.
+ *
+ * A paste that holds a separator or a newline is split: the parts that pass are added in order,
+ * the first part refused stays in the input, and one announcement counts both. One paste adds at
+ * most 200 tags; the parts after those are not read, and the announcement says how many. A single
+ * part, from a paste or from text that arrived with a separator in it (a phone's comma), is
+ * committed and announced as the keys commit it. Tab and blur do not commit, unless
+ * `commitOnBlur`. The family trims and does nothing else: `normalise(tag)` runs before
+ * `validate(tag)`, and lowercasing is the caller's, in either. Neither may throw: a throw leaves
+ * the text and the tags as they were.
  *
  * `validate(tag)` refuses with a message: the text stays, the box takes the invalid edge, and
  * `onRefusalChange` carries the message, which a caller hands to a `FormField`'s `error`. The next
  * keystroke clears it (`null`). A tag equal to one already there (ignoring case, unless
  * `caseSensitive`) is not a refusal: nothing is added, the text stays, the existing chip is marked
- * for 1.2 s, and a status line under the box says so until the next keystroke.
+ * for 1.2 s, and a status line under the box says so until the next keystroke. A focused box with
+ * a refusal keeps its destructive border.
  *
  * `isLocked(tag)` draws a tag with the chip's lock and no remove button, and `lockedReason(tag)`
  * is read after it; Backspace in an empty input removes the last tag that is not locked. At `max`
- * the input is read only and its placeholder counts the tags; the chips stay removable.
+ * the input is read only and its placeholder counts the tags; the chips stay removable. After a
+ * removal by its button, focus goes to the remove button of the tag now at that place among the
+ * removable tags, else the previous one, else the input.
  *
  * With `suggestions` the input is a `combobox` and typing opens `SearchSelect`'s panel, filtered
  * locally unless `serverFilter` (then `onSearch` is called, debounced, and `loading` draws the
  * loading line). Nothing is highlighted until an arrow is pressed, so Enter commits the typed
  * text unless a suggestion was chosen on purpose; a chosen suggestion commits its `value`.
+ * Escape closes the panel and nothing else, inside the package's `Dialog` too. While the panel is open an
+ * Escape reaches a consumer's `onKeyDown` already cancelled (`lib/useEscapeGuard.ts`).
  * Without suggestions the input is a plain text field.
  *
  * The chips, their keyboard, `disabled`, `readonly` and the `FormField` wiring are the multi
@@ -174,6 +197,8 @@ export function TagInput({
     onChange,
     onPaste,
     onBlur,
+    onCompositionStart,
+    onCompositionEnd,
     ...rest
 }: TagInputProps) {
     const labels = useUiLabels();
@@ -206,10 +231,16 @@ export function TagInput({
     const [activeIndex, setActiveIndex] = useState(-1);
     const [announcement, setAnnouncement] = useState('');
     const [status, setStatus] = useState('');
-    const [marked, setMarked] = useState(-1);
+    // The duplicate's mark: the compared form of the tag it points at, so it stays on that tag.
+    const [marked, setMarked] = useState<string | null>(null);
     const refusal = useRef<string | null>(null);
     const [refused, setRefused] = useState(false);
-    const pendingFocus = useRef<number | null>(null);
+    // The place among the removable tags whose button takes focus after a removal, and the tags
+    // it was taken from: a render that still draws those tags (a parent that refused) drops it.
+    const pendingFocus = useRef<{ place: number; from: string[] } | null>(null);
+    // While an input method composes, and through the task of its `compositionend`.
+    const composing = useRef(false);
+    const justComposed = useRef(false);
     const markTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const announceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     useEffect(
@@ -235,22 +266,20 @@ export function TagInput({
             : placeholder;
 
     const locked = (tag: string): boolean => isLocked?.(tag) === true;
-    const same = (a: string, b: string): boolean =>
-        caseSensitive ? a === b : a.toLowerCase() === b.toLowerCase();
+    /** The form two tags are compared in: as written with `caseSensitive`, else lowercased. */
+    const compared = useCallback(
+        (tag: string): string => (caseSensitive ? tag : tag.toLowerCase()),
+        [caseSensitive],
+    );
+    // The compared form of every tag, so a duplicate is found without a scan.
+    const taken = useMemo(() => new Set(tags.map(compared)), [tags, compared]);
 
     const shown = useMemo(() => {
         const list = suggestions ?? [];
-        const fresh = list.filter(
-            (s) =>
-                !tags.some((tag) =>
-                    caseSensitive
-                        ? tag === String(s.value)
-                        : tag.toLowerCase() === String(s.value).toLowerCase(),
-                ),
-        );
+        const fresh = list.filter((s) => !taken.has(compared(String(s.value))));
         if (serverFilter) return fresh;
         return fresh.filter((s) => matchesOption(s, term));
-    }, [suggestions, tags, caseSensitive, serverFilter, term]);
+    }, [suggestions, taken, compared, serverFilter, term]);
     const rowCount = loading ? 0 : shown.length;
     const panelOpen = open && hasSuggestions && !shut && (loading || shown.length > 0);
     const rowId = (index: number): string => `${baseId}-row-${index}`;
@@ -271,30 +300,29 @@ export function TagInput({
         onRefusalChange?.(message);
     }
 
-    function markDuplicate(index: number): void {
+    function markDuplicate(tag: string): void {
         clearTimeout(markTimer.current);
-        setMarked(index);
-        markTimer.current = setTimeout(() => setMarked(-1), MARK_MS);
+        setMarked(compared(tag));
+        markTimer.current = setTimeout(() => setMarked(null), MARK_MS);
     }
 
-    /** Judges one piece of text against `list`, without adding it. */
-    function judge(text: string, list: readonly string[]): Outcome {
+    /** Judges one piece of text against `count` tags whose compared forms are `keys`. */
+    function judge(text: string, keys: ReadonlySet<string>, count: number): Outcome {
         let tag = text.trim();
         if (tag === '') return { kind: 'empty' };
         if (normalise) tag = normalise(tag).trim();
         if (tag === '') return { kind: 'empty' };
         const message = validate?.(tag);
         if (message !== undefined) return { kind: 'refused', message };
-        const index = list.findIndex((existing) => same(existing, tag));
-        if (index >= 0) return { kind: 'duplicate', tag, index };
-        if (max !== undefined && list.length >= max) return { kind: 'full' };
+        if (keys.has(compared(tag))) return { kind: 'duplicate', tag };
+        if (max !== undefined && count >= max) return { kind: 'full' };
         return { kind: 'added', tag };
     }
 
     /** Commits `text` as one tag. Answers whether the text was used up (added). */
     function commit(text: string): boolean {
         if (shut) return false;
-        const outcome = judge(text, tags);
+        const outcome = judge(text, taken, tags.length);
         switch (outcome.kind) {
             case 'added':
                 setTags([...tags, outcome.tag]);
@@ -306,7 +334,7 @@ export function TagInput({
             case 'duplicate': {
                 const said = formatLabel(labels.tagInputDuplicate, { tag: outcome.tag });
                 setStatus(said);
-                markDuplicate(outcome.index);
+                markDuplicate(outcome.tag);
                 announce(said);
                 return false;
             }
@@ -339,20 +367,36 @@ export function TagInput({
         return /[\r\n]/.test(text) || separators.some((s) => s !== '' && text.includes(s));
     }
 
-    /** Splits `text` on the separators and newlines, committing every part in order. Answers
-     *  the text left in the input: the first part refused, else nothing. */
+    /**
+     * Splits `text` on the separators and newlines, committing every part in order, and answers
+     * the text left in the input: the first part refused, else nothing. One part is committed as
+     * the keys commit it, with the same announcement; the count is for two or more. At most
+     * `PASTE_MAX` parts are added, and the parts after that are not read, which is announced.
+     */
     function commitMany(text: string): string {
         if (shut) return text;
+        const parts = splitParts(text).filter((part) => part.trim() !== '');
+        if (parts.length === 1) {
+            const part = parts[0]!;
+            closeMenu();
+            return commit(part) ? '' : part.trim();
+        }
         const next = [...tags];
+        const keys = new Set(taken);
         let added = 0;
         let refusedCount = 0;
+        let dropped = 0;
         let kept: string | undefined;
         let first: Outcome | undefined;
-        for (const part of splitParts(text)) {
-            const outcome = judge(part, next);
-            if (outcome.kind === 'empty') continue;
+        for (const part of parts) {
+            if (added === PASTE_MAX) {
+                dropped++;
+                continue;
+            }
+            const outcome = judge(part, keys, next.length);
             if (outcome.kind === 'added') {
                 next.push(outcome.tag);
+                keys.add(compared(outcome.tag));
                 added++;
                 continue;
             }
@@ -366,37 +410,47 @@ export function TagInput({
         if (first?.kind === 'refused') setRefusal(first.message);
         if (first?.kind === 'duplicate') {
             setStatus(formatLabel(labels.tagInputDuplicate, { tag: first.tag }));
-            if (first.index < tags.length) markDuplicate(first.index);
+            markDuplicate(first.tag);
         }
-        if (refusedCount === 0 && added === 1) {
-            announce(formatLabel(labels.tagInputAdded, { tag: next.at(-1)! }));
-        } else if (added + refusedCount > 0) {
-            announce(formatLabel(labels.tagInputPasted, { added, refused: refusedCount }));
+        if (added + refusedCount > 0) {
+            const pasted = formatLabel(labels.tagInputPasted, { added, refused: refusedCount });
+            const unread = formatLabel(labels.tagInputPasteDropped, {
+                count: dropped,
+                max: PASTE_MAX,
+            });
+            announce(dropped > 0 ? `${pasted}. ${unread}` : pasted);
         }
         closeMenu();
         return kept ?? '';
     }
 
-    function removeAt(index: number): void {
+    function removeAt(index: number): boolean {
         const tag = tags[index];
-        if (tag === undefined || locked(tag)) return;
+        if (tag === undefined || locked(tag)) return false;
         setTags(tags.filter((_, i) => i !== index));
         announce(formatLabel(labels.tagInputRemoved, { tag }));
+        return true;
     }
 
     function removeFromChip(index: number): void {
         if (!removable) return;
-        pendingFocus.current = index;
-        removeAt(index);
+        const place = tags.slice(0, index).filter((tag) => !locked(tag)).length;
+        pendingFocus.current = { place, from: tags };
+        if (!removeAt(index)) pendingFocus.current = null;
     }
 
-    // A chip went by its remove button: once the list is drawn without it, focus the button now
-    // at its place, else the input.
+    // A chip went by its remove button: once the list is drawn without it, focus the remove
+    // button of the tag now at its place among the removable tags (a locked tag has none), else
+    // the previous one, else the input. A render that still draws the old tags drops the request.
     useLayoutEffect(() => {
-        const index = pendingFocus.current;
-        if (index === null) return;
+        const pending = pendingFocus.current;
+        if (pending === null) return;
         pendingFocus.current = null;
-        const next = chipsRef.current?.querySelectorAll<HTMLButtonElement>('li button')[index];
+        const unchanged =
+            pending.from.length === tags.length && pending.from.every((tag, i) => tag === tags[i]);
+        if (unchanged) return;
+        const buttons = chipsRef.current?.querySelectorAll<HTMLButtonElement>('li button');
+        const next = buttons?.[pending.place] ?? buttons?.[pending.place - 1];
         if (next !== undefined) next.focus();
         else inputRef.current?.focus();
     });
@@ -405,7 +459,11 @@ export function TagInput({
         return Array.from(boxRef.current?.querySelectorAll<HTMLButtonElement>('button') ?? []);
     }
 
-    const emitSearch = useDebouncedCallback((sent: string) => onSearch?.(sent), 250);
+    // A search still waiting when the panel closed, or for text that has changed, is dropped, as
+    // the Vue family cancels its debounce on close.
+    const emitSearch = useDebouncedCallback((sent: string) => {
+        if (open && sent === term) onSearch?.(sent);
+    }, 250);
 
     // The panel is fixed and placed against the box, as `SearchSelect` places its panel.
     const placedRef = useRef<Placed>({ left: 0, top: 0, width: 0 });
@@ -474,27 +532,45 @@ export function TagInput({
         setStatus('');
     }
 
+    /** A key pressed with Ctrl (not AltGr, which sets Ctrl and Alt) or Meta: a shortcut. */
+    function isChord(event: KeyboardEvent<HTMLInputElement>): boolean {
+        return event.metaKey || (event.ctrlKey && !event.altKey);
+    }
+
     function onInputKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
         onKeyDown?.(event);
         const input = event.currentTarget;
-        if (event.nativeEvent.isComposing) return;
-        if (separators.includes(event.key)) {
+        // An input method owns its keys: while it composes (Safari reports that by `keyCode` 229
+        // only), and in the task of its `compositionend`, where Safari sends the confirming Enter.
+        const native = event.nativeEvent;
+        if (native.isComposing || native.keyCode === 229 || composing.current) return;
+        if (justComposed.current) return;
+        if (separators.includes(event.key) && !isChord(event)) {
             event.preventDefault();
             if (!readonly) commitText(term);
             return;
         }
         switch (event.key) {
-            case 'Enter':
-                if (readonly) return;
-                // Enter belongs to the field: it never submits the form around it by accident.
+            case 'Enter': {
+                // Read only, disabled or full nothing can be added, and an empty Enter adds
+                // nothing: that Enter, and one with Ctrl or Meta, is the form's, which submits.
+                if (isChord(event) || shut) return;
+                const picking = panelOpen && active >= 0;
+                if (event.repeat) {
+                    // A held Enter adds once.
+                    event.preventDefault();
+                    return;
+                }
+                if (!picking && term.trim() === '') return;
                 event.preventDefault();
-                if (panelOpen && active >= 0) {
+                if (picking) {
                     const option = shown[active];
                     if (option) choose(option);
                 } else {
                     commitText(term);
                 }
                 break;
+            }
             case 'ArrowDown':
             case 'ArrowUp': {
                 if (!hasSuggestions || shut) return;
@@ -521,6 +597,8 @@ export function TagInput({
                 while (last >= 0 && locked(tags[last]!)) last--;
                 if (last < 0) return;
                 event.preventDefault();
+                // A held Backspace that cleared the text does not run on into the tags.
+                if (event.repeat) return;
                 removeAt(last);
                 break;
             }
@@ -539,6 +617,17 @@ export function TagInput({
         onChange?.(event);
         clearNotes();
         const next = event.target.value;
+        // While an input method composes, the text is the method's: it is kept as it is, and
+        // split once the composition ends.
+        if (composing.current) {
+            setTerm(next);
+            return;
+        }
+        takeText(next);
+    }
+
+    /** Takes the input's text: splits it where a separator arrived without its key. */
+    function takeText(next: string): void {
         // A separator that reached the text without its key (a phone keyboard, an IME): split.
         if (holdsSeparator(next)) {
             const parts = splitParts(next);
@@ -552,6 +641,21 @@ export function TagInput({
         setActiveIndex(-1);
         setOpen(next.trim() !== '' && hasSuggestions && !shut);
         if (serverFilter && next.trim() !== '') emitSearch(next);
+    }
+
+    function onInputCompositionStart(event: CompositionEvent<HTMLInputElement>): void {
+        onCompositionStart?.(event);
+        composing.current = true;
+    }
+
+    function onInputCompositionEnd(event: CompositionEvent<HTMLInputElement>): void {
+        onCompositionEnd?.(event);
+        composing.current = false;
+        justComposed.current = true;
+        setTimeout(() => {
+            justComposed.current = false;
+        }, 0);
+        takeText(event.currentTarget.value);
     }
 
     function onInputPaste(event: ClipboardEvent<HTMLInputElement>): void {
@@ -590,6 +694,9 @@ export function TagInput({
     }
 
     useClickOutside(rootRef, () => closeMenu(), open);
+    // The package's `Dialog` hears Escape before this field's handler does; while the panel is
+    // open the key is cancelled first, so the dialog leaves it to the panel.
+    useEscapeGuard(rootRef, panelOpen);
 
     const consumerInvalid = rest['aria-invalid'];
     const invalid =
@@ -635,7 +742,9 @@ export function TagInput({
                                         locked={locked(tag)}
                                         lockedReason={locked(tag) ? lockedReason?.(tag) : undefined}
                                         removeLabel={formatLabel(labels.tagInputRemove, { tag })}
-                                        className={index === marked ? TAG_DUPLICATE : undefined}
+                                        className={
+                                            compared(tag) === marked ? TAG_DUPLICATE : undefined
+                                        }
                                         onRemove={() => removeFromChip(index)}
                                     />
                                 </li>
@@ -664,6 +773,8 @@ export function TagInput({
                     onKeyDown={onInputKeyDown}
                     onChange={onInputChange}
                     onPaste={onInputPaste}
+                    onCompositionStart={onInputCompositionStart}
+                    onCompositionEnd={onInputCompositionEnd}
                     onBlur={onInputBlur}
                 />
             </div>

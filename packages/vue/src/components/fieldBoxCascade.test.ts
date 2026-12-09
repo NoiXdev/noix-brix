@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils';
 import { compile } from 'tailwindcss';
 import { afterEach, describe, expect, it } from 'vitest';
 import MultiSelect from './multi-select/MultiSelect.vue';
+import TagInput from './tag-input/TagInput.vue';
 
 /*
  * The field box of the multi select (and the tag input, which restates its string) draws its
@@ -253,6 +254,17 @@ describe('the multi select box, compiled', () => {
             attrs: { 'aria-invalid': 'true' },
         });
         const box = wrapper.get('[data-slot="multi-select-box"]').classes().join(' ');
+        holdsTheRecipe(box, await compiled([box]));
+    });
+});
+
+describe('the tag input box, compiled', () => {
+    it('keeps the destructive edge under focus and draws the focus ring for the halo', async () => {
+        wrapper = mount(TagInput, {
+            props: { modelValue: [] },
+            attrs: { 'aria-invalid': 'true' },
+        });
+        const box = wrapper.get('[data-slot="tag-input-box"]').classes().join(' ');
         holdsTheRecipe(box, await compiled([box]));
     });
 });

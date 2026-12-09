@@ -9,10 +9,13 @@ export const TAG_ROOT = 'grid w-full gap-1.5';
 
 /**
  * The box: `Input`'s edge, ground and invalid edge, wrapped, with the recipe's focus ring drawn
- * while the input holds focus, so a focused remove button shows only its own ring.
+ * while the input holds focus, so a focused remove button shows only its own ring. A refusal
+ * exists while the input holds focus, so the invalid edge is restated under the `:has()` focus
+ * edge, which is a class deeper, and the focus ring's colour under the dark halo: a focused
+ * invalid box keeps its destructive border, with the focus ring in place of the halo.
  */
 export const TAG_BOX =
-    'flex min-h-8 w-full min-w-0 flex-wrap items-center gap-1 rounded-lg border border-muted-foreground bg-transparent py-0.5 ps-0.5 pe-1 text-base transition-colors md:text-sm dark:bg-input/30 has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40';
+    'flex min-h-8 w-full min-w-0 flex-wrap items-center gap-1 rounded-lg border border-muted-foreground bg-transparent py-0.5 ps-0.5 pe-1 text-base transition-colors md:text-sm dark:bg-input/30 has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:has-[input:focus-visible]:border-destructive dark:aria-invalid:has-[input:focus-visible]:ring-ring';
 
 /** A disabled box: the recipe's fade and the field's disabled fill. */
 export const TAG_BOX_DISABLED = 'cursor-not-allowed bg-input/50 opacity-50 dark:bg-input/80';

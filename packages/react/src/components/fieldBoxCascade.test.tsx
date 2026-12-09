@@ -2,6 +2,7 @@ import { cleanup, render } from '@testing-library/react';
 import { compile } from 'tailwindcss';
 import { afterEach, describe, expect, it } from 'vitest';
 import { MultiSelect } from './multi-select';
+import { TagInput } from './tag-input';
 
 /*
  * The field box of the multi select (and the tag input, which restates its string) draws its
@@ -249,6 +250,14 @@ describe('the multi select box, compiled', () => {
     it('keeps the destructive edge under focus and draws the focus ring for the halo', async () => {
         const { container } = render(<MultiSelect options={[]} aria-invalid="true" />);
         const box = container.querySelector('[data-slot="multi-select-box"]')!.className;
+        holdsTheRecipe(box, await compiled([box]));
+    });
+});
+
+describe('the tag input box, compiled', () => {
+    it('keeps the destructive edge under focus and draws the focus ring for the halo', async () => {
+        const { container } = render(<TagInput aria-invalid="true" />);
+        const box = container.querySelector('[data-slot="tag-input-box"]')!.className;
         holdsTheRecipe(box, await compiled([box]));
     });
 });
