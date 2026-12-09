@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentProps } from 'react';
+import { useLayoutEffect, useState, type ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 
 type FilePreviewProps = Omit<ComponentProps<'div'>, 'children'> & {
@@ -27,12 +27,14 @@ type FilePreviewProps = Omit<ComponentProps<'div'>, 'children'> & {
  * load, it shows the pending frame; a fresh `previewUrl` gets a fresh chance.
  *
  * `file` is the file just picked, before the stored picture exists. When it is an image the
- * thumbnail shows it from an object URL the component makes in an effect; `previewUrl` replaces
+ * thumbnail shows it at once, from an object URL the component makes in a layout effect; `previewUrl` replaces
  * it as soon as it is given, and while the stored picture fails to load the local one is shown
  * again rather than the pending frame. A `file` that is no image draws the pending frame. The
  * object URL is revoked in that effect's cleanup, so a new file, `null` and unmount each revoke
  * it and StrictMode leaves none behind; it is never revoked while it is shown. Setting `file`
- * counts as having a file, whatever `hasFile` says.
+ * counts as having a file, whatever `hasFile` says. A `previewUrl` that is set wins over `file`:
+ * a new pick over a stored picture shows the stored one until the caller sets `previewUrl` to
+ * `null`.
  *
  * Every colour is a role, the picture's well included: the well is what shows through a
  * transparent image, and it is a surface (`muted`) rather than a chequerboard because this
@@ -63,23 +65,35 @@ export function FilePreview({
 
     // One object URL per image file. The URL is kept beside the file it was made from, so a
     // render for a newer file never draws the previous file's URL, which its cleanup revoked.
+    // A LAYOUT effect, so the URL is in state before the browser paints: a passive one let the
+    // first paint of a new pick be the pending frame. The cleanup clears the state as well as
+    // revoking the URL, so the same file coming back (after `null`, or a file that is no image)
+    // is never drawn from the URL that was revoked.
     const [local, setLocal] = useState<{ file: File; url: string; errored: boolean } | null>(null);
-    useEffect(() => {
-        if (!file || !file.type.startsWith('image/')) return;
+    const isImage = file != null && file.type.startsWith('image/');
+    useLayoutEffect(() => {
+        if (!file || !isImage) return;
         const url = URL.createObjectURL(file);
         // The URL is a resource this effect makes and its cleanup revokes, so the effect is
         // where it is put into state: made during render, StrictMode would leak one.
         // eslint-disable-next-line react-hooks/set-state-in-effect -- see the line above
         setLocal({ file, url, errored: false });
-        return () => URL.revokeObjectURL(url);
-    }, [file]);
-    const localUrl = local !== null && local.file === file && !local.errored ? local.url : null;
+        return () => {
+            URL.revokeObjectURL(url);
+            setLocal((current) => (current?.url === url ? null : current));
+        };
+    }, [file, isImage]);
+    const localMade = local !== null && local.file === file;
+    const localUrl = localMade && !local.errored ? local.url : null;
+    // The one commit between a new image and its URL draws the well alone, not the pending
+    // frame: the layout effect fills it before anything is painted.
+    const awaitingLocal = isImage && !localMade;
 
     const present = hasFile || file != null;
     const storedShown = previewUrl !== null && !errored;
     const shownUrl = storedShown ? previewUrl : localUrl;
     const showImage = shownUrl !== null;
-    const showPending = present && !showImage;
+    const showPending = present && !showImage && !awaitingLocal;
 
     if (!present) return null;
 
@@ -99,7 +113,9 @@ export function FilePreview({
                     className="h-full w-full object-cover"
                     onError={() => {
                         if (storedShown) setState({ url: previewUrl, errored: true });
-                        else if (local !== null) setLocal({ ...local, errored: true });
+                        else if (local !== null && local.url === shownUrl) {
+                            setLocal({ ...local, errored: true });
+                        }
                     }}
                 />
             ) : showPending ? (

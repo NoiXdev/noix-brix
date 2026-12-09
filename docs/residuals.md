@@ -1804,6 +1804,9 @@ Smaller things the slice knowingly deferred:
 - **The local preview's object URL was not watched in a browser.** Revocation on a new file, on
   `null` and on unmount, and one URL under React's StrictMode, are pinned on stubs of
   `URL.createObjectURL` and `URL.revokeObjectURL`.
+- **A picked image is decoded at full size for its thumbnail.** The local preview draws the
+  file itself from an object URL, so a large photograph is decoded whole for a 120px frame until
+  the stored picture replaces it. Nothing scales it down first.
 
 ### What the chart, editor and comment doors slice left open
 

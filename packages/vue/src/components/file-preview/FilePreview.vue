@@ -15,7 +15,9 @@ import { cn } from '../../lib/cn';
  * as soon as it is given, and while the stored picture fails to load the local one is shown
  * again rather than the pending frame. A `file` that is no image draws the pending frame. The
  * object URL is revoked when `file` changes, when it becomes `null` and on unmount, never while
- * it is shown. Setting `file` counts as having a file, whatever `hasFile` says.
+ * it is shown. Setting `file` counts as having a file, whatever `hasFile` says. A `previewUrl`
+ * that is set wins over `file`: a new pick over a stored picture shows the stored one until the
+ * caller sets `previewUrl` to `null`.
  *
  * Every colour is a role, the picture's well included: the well is what shows through a
  * transparent image, and it is a surface (`muted`) rather than a chequerboard because this

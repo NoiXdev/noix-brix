@@ -311,6 +311,49 @@ describe('FilePreview', () => {
             expect(created.every((u) => revokedAfter.includes(u))).toBe(true);
         });
 
+        /** What each commit drew: its text and the picture's address, read as it commits. */
+        function recorded() {
+            const commits: { text: string; src: string | null }[] = [];
+            const box: { current: HTMLElement | null } = { current: null };
+            const tree = (file: File | null) => (
+                <Profiler
+                    id="preview"
+                    onRender={() =>
+                        box.current &&
+                        commits.push({ text: box.current.textContent ?? '', src: src(box.current) })
+                    }
+                >
+                    <FilePreview previewUrl={null} file={file} />
+                </Profiler>
+            );
+            return { commits, box, tree };
+        }
+
+        it('commits no pending frame before the picked image', () => {
+            const { commits, box, tree } = recorded();
+            const view = render(tree(null));
+            box.current = view.container;
+            view.rerender(tree(png('wheel.png')));
+            expect(commits.length).toBeGreaterThan(0);
+            expect(commits.some((commit) => commit.text.includes('Preview is being created'))).toBe(
+                false,
+            );
+            expect(src(view.container)).toBe('blob:1');
+        });
+
+        it('never draws a revoked URL when the same file comes back', () => {
+            const file = png('wheel.png');
+            const { commits, box, tree } = recorded();
+            const view = render(tree(file));
+            box.current = view.container;
+            view.rerender(tree(null));
+            expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:1');
+            commits.length = 0;
+            view.rerender(tree(file));
+            expect(commits.map((commit) => commit.src)).not.toContain('blob:1');
+            expect(src(view.container)).toBe('blob:2');
+        });
+
         it('draws the pending frame for a file that is no image', () => {
             const pdf = new File(['x'], 'invoice.pdf', { type: 'application/pdf' });
             const { container } = render(<FilePreview previewUrl={null} file={pdf} />);
