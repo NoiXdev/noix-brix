@@ -45,6 +45,18 @@ describe('the time picker page', () => {
         }
     });
 
+    it('reads a dotted time in the bench start field on blur', () => {
+        const { container } = render(<TimePickerView />);
+        const field = [...container.querySelectorAll('label')].find(
+            (label) => label.textContent?.trim() === 'Bench start',
+        )!;
+        const input = document.getElementById(field.htmlFor) as HTMLInputElement;
+        fireEvent.change(input, { target: { value: '7.30' } });
+        fireEvent.blur(input);
+        expect(input.value).toBe('07:30');
+        expect(container.textContent).toContain('Value: 07:30');
+    });
+
     it('declares the two open states by name, and drives each open and shut', async () => {
         render(<TimePickerView />);
         expect(declared.current?.map((state) => state.name)).toEqual([

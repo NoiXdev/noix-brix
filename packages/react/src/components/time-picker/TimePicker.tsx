@@ -1,9 +1,9 @@
 import {
     formatTime,
     hourOptions,
-    isWholeTime,
     minuteOptions,
     parseTime,
+    parseTypedTime,
 } from '@noix-dev/brix-core';
 import { useEffect, useId, useRef, useState } from 'react';
 import type {
@@ -21,6 +21,15 @@ import { useControllableState } from '../../lib/useControllableState';
 import { ClockIcon } from '../icon';
 import { Label } from '../label';
 import { PopoverPanel } from '../popover-panel';
+
+/**
+ * Whether Enter and blur read the forms people type (`14.45`, `14,45`, `19:7`, `14`) as well as a
+ * whole time. On by default (stage 3, decision O3); `false` here makes it opt-in again in one line.
+ */
+const READ_TYPED_TIMES = true;
+
+/** The time typed text holds on Enter or blur, or `null`. */
+const readTyped = (raw: string) => (READ_TYPED_TIMES ? parseTypedTime(raw) : parseTime(raw));
 
 interface TimePickerLabels {
     timePickerHour: string;
@@ -106,8 +115,12 @@ const HOURS = hourOptions();
  *
  * TYPING. A whole time (`14:45`, or `9:30`) commits as it is typed; anything shorter does not,
  * and the text is not rewritten under the fingers. Leaving the field with text that is not a
- * time puts the last committed one back: someone who typed `14:4` and tabbed away meant a
- * time, and clearing the field would be the harsher answer. Clearing the text empties the model.
+ * time puts the last committed one back: someone who typed `14:` and tabbed away meant a
+ * time, and clearing the field would be the harsher answer. On Enter and on leaving the field,
+ * and only then, the forms people type are read too (stage 3, on by default): a dot or a comma
+ * for the colon (`14.45`, `14,45`), one minute digit (`19:7`, 19:07) and a bare hour (`14`,
+ * 14:00); the field then shows the time as `HH:MM`. While the fingers move only a whole time
+ * commits, so `19:4` on the way to `19:45` reports nothing. Clearing the text empties the model.
  * Text that is not a time (`25:99`, half a time, spaces inside it) is never reported, whatever is
  * pressed: only a string the field has formatted (`HH:MM`, or `''`) ever reaches `onValueChange`.
  * Spaces round a time are ignored. A time typed without the colon (`1430`, as a numeric keypad
@@ -307,17 +320,21 @@ export function TimePicker({
 
     function onInputKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
         consumerOnKeyDown?.(event);
-        if (event.key === 'Enter') commitTyped(typed);
+        if (event.key === 'Enter') commitRead(typed);
+    }
+
+    /** Reports the time typed text holds on Enter or blur and shows it as `HH:MM`; `false` for none. */
+    function commitRead(raw: string): boolean {
+        const parsed = readTyped(raw);
+        if (parsed === null) return false;
+        if (formatTime(parsed) !== model) emit(formatTime(parsed));
+        setTyped(formatTime(parsed));
+        return true;
     }
 
     function onInputBlur(event: FocusEvent<HTMLInputElement>): void {
         consumerOnBlur?.(event);
-        if (typed.trim() === '' || !isWholeTime(typed)) {
-            setTyped(canonical);
-            return;
-        }
-        commitTyped(typed);
-        setTyped(formatTime(parseTime(typed)!));
+        if (typed.trim() === '' || !commitRead(typed)) setTyped(canonical);
     }
 
     // --- The panel. ---

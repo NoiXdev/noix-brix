@@ -1975,6 +1975,13 @@
             "signature": "(text: string) => TimeParts | null",
             "value": null,
             "description": "Reads a whole time, or `null`. Seconds are accepted (an API hands times out as `HH:MM:SS`) and dropped. The colon-free `HHMM` and `HMM` are read too. `null` is also the answer for empty text: whether that is \"cleared\" or \"not a time\" is for the caller to decide, since only the caller knows what to do with each."
+          },
+          {
+            "name": "parseTypedTime",
+            "kind": "function",
+            "signature": "(text: string) => TimeParts | null",
+            "value": null,
+            "description": "Reads a time as a person types it, for a commit on Enter or blur: everything `parseTime` reads, and `H.MM` / `HH.MM`, `H,MM` / `HH,MM`, `H:M` / `HH:M` and a bare hour `H` / `HH` (minute 0). `null` for anything else, an hour past 23, a minute past 59 and empty text included. A one-digit minute after a dot or a comma (`14.5`) is refused: it could be 14:05 or 14:50."
           }
         ],
         "types": ["TimeParts"]

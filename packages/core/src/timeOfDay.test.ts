@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatTime, hourOptions, isWholeTime, minuteOptions, parseTime } from './timeOfDay';
+import {
+    formatTime,
+    hourOptions,
+    isWholeTime,
+    minuteOptions,
+    parseTime,
+    parseTypedTime,
+} from './timeOfDay';
 
 describe('parseTime', () => {
     it('reads a whole hh:mm', () => {
@@ -112,4 +119,29 @@ describe('minuteOptions', () => {
             expect(minuteOptions(step)).toEqual(['00', '15', '30', '45']);
         },
     );
+});
+
+describe('parseTypedTime', () => {
+    it('reads the forms people type', () => {
+        expect(parseTypedTime('14.45')).toEqual({ hour: 14, minute: 45 });
+        expect(parseTypedTime('9.05')).toEqual({ hour: 9, minute: 5 });
+        expect(parseTypedTime('14,45')).toEqual({ hour: 14, minute: 45 });
+        expect(parseTypedTime('14')).toEqual({ hour: 14, minute: 0 });
+        expect(parseTypedTime('7')).toEqual({ hour: 7, minute: 0 });
+        expect(parseTypedTime('19:7')).toEqual({ hour: 19, minute: 7 });
+        expect(parseTypedTime('0930')).toEqual({ hour: 9, minute: 30 });
+        expect(parseTypedTime(' 14:45:30 ')).toEqual({ hour: 14, minute: 45 });
+    });
+
+    it('still refuses what is no time', () => {
+        for (const text of ['24', '14.60', '1.2.3', '14:', 'noon', '', '14.5', '123456']) {
+            expect(parseTypedTime(text), text).toBeNull();
+        }
+    });
+
+    it('leaves the live reading strict', () => {
+        expect(parseTime('19:7')).toBeNull();
+        expect(parseTime('14')).toBeNull();
+        expect(parseTime('14.45')).toBeNull();
+    });
 });

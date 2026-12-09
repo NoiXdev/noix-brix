@@ -45,6 +45,7 @@ export function TimePickerView() {
     const [disabled, setDisabled] = useState('14:00');
     const [invalid, setInvalid] = useState('');
     const [fine, setFine] = useState('18:20');
+    const [benchStart, setBenchStart] = useState('');
 
     const [start, setStart] = useState('');
     const [finish, setFinish] = useState('');
@@ -95,6 +96,18 @@ export function TimePickerView() {
                             className="w-64"
                         />
                     </div>
+                    <p className="text-muted-foreground mt-4 text-xs">
+                        Typed on Enter or on leaving the field: <code>14:45</code>,{' '}
+                        <code>1445</code>, <code>14.45</code>, <code>14,45</code>, <code>19:7</code>{' '}
+                        and a bare hour, <code>14</code>. While typing, only a whole time commits.
+                    </p>
+                    <TimePicker
+                        value={benchStart}
+                        onValueChange={setBenchStart}
+                        label="Bench start"
+                        className="mt-2 w-64"
+                    />
+                    <p className="text-muted-foreground mt-2 text-xs">Value: {benchStart || '…'}</p>
                 </DemoBlock>
             }
             states={

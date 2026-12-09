@@ -43,6 +43,37 @@ export function parseTime(text: string): TimeParts | null {
     return { hour, minute };
 }
 
+// The forms a person types that the live reading leaves alone: a dot or a comma for the colon
+// (`14.45`, `14,45`, two minute digits), one minute digit after a colon (`19:7`), a bare hour.
+const DOTTED = /^(\d{1,2})[.,](\d{2})$/;
+const SHORT_MINUTE = /^(\d{1,2}):(\d)$/;
+const BARE_HOUR = /^(\d{1,2})$/;
+
+/**
+ * Reads a time as a person types it, for a commit on Enter or blur: everything `parseTime` reads,
+ * and `H.MM` / `HH.MM`, `H,MM` / `HH,MM`, `H:M` / `HH:M` and a bare hour `H` / `HH` (minute 0).
+ * `null` for anything else, an hour past 23, a minute past 59 and empty text included. A one-digit
+ * minute after a dot or a comma (`14.5`) is refused: it could be 14:05 or 14:50.
+ */
+export function parseTypedTime(text: string): TimeParts | null {
+    const strict = parseTime(text);
+    if (strict !== null) {
+        return strict;
+    }
+    const value = text.trim();
+    const match = DOTTED.exec(value) ?? SHORT_MINUTE.exec(value) ?? BARE_HOUR.exec(value);
+    if (!match) {
+        return null;
+    }
+    const hour = Number(match[1]);
+    const minute = match[2] === undefined ? 0 : Number(match[2]);
+    if (hour > 23 || minute > 59) {
+        return null;
+    }
+
+    return { hour, minute };
+}
+
 /** `{ hour: 9, minute: 5 }` as `'09:05'`. */
 export function formatTime(parts: TimeParts): string {
     return `${pad(parts.hour)}:${pad(parts.minute)}`;

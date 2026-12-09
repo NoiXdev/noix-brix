@@ -2,9 +2,9 @@
 import {
     formatTime,
     hourOptions,
-    isWholeTime,
     minuteOptions,
     parseTime,
+    parseTypedTime,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { computed, nextTick, ref, useAttrs, useId, useTemplateRef, watch } from 'vue';
@@ -13,6 +13,15 @@ import { cn } from '../../lib/cn';
 import { ClockIcon } from '../icon';
 import { Label } from '../label';
 import { PopoverPanel } from '../popover-panel';
+
+/**
+ * Whether Enter and blur read the forms people type (`14.45`, `14,45`, `19:7`, `14`) as well as a
+ * whole time. On by default (stage 3, decision O3); `false` here makes it opt-in again in one line.
+ */
+const READ_TYPED_TIMES = true;
+
+/** The time typed text holds on Enter or blur, or `null`. */
+const readTyped = (raw: string) => (READ_TYPED_TIMES ? parseTypedTime(raw) : parseTime(raw));
 
 /**
  * A time-of-day field: a text input that takes `hh:mm`, and a panel of two columns, hours on
@@ -26,8 +35,12 @@ import { PopoverPanel } from '../popover-panel';
  *
  * TYPING. A whole time (`14:45`, or `9:30`) commits as it is typed; anything shorter does not,
  * and the text is not rewritten under the fingers. Leaving the field with text that is not a
- * time puts the last committed one back: someone who typed `14:4` and tabbed away meant a
- * time, and clearing the field would be the harsher answer. Clearing the text empties the model.
+ * time puts the last committed one back: someone who typed `14:` and tabbed away meant a
+ * time, and clearing the field would be the harsher answer. On Enter and on leaving the field,
+ * and only then, the forms people type are read too (stage 3, on by default): a dot or a comma
+ * for the colon (`14.45`, `14,45`), one minute digit (`19:7`, 19:07) and a bare hour (`14`,
+ * 14:00); the field then shows the time as `HH:MM`. While the fingers move only a whole time
+ * commits, so `19:4` on the way to `19:45` reports nothing. Clearing the text empties the model.
  * A time typed without the colon (`1430`, as a numeric keypad produces it) commits live ONLY at
  * four digits. Three digits (`930`) are a time too, but `143` is also the start of `1430`, so
  * they are read on Enter or on leaving the field and never while the fingers are still moving.
@@ -228,17 +241,27 @@ function commitTyped(raw: string): void {
     }
 }
 
+/** Emits the time typed text holds on Enter or blur, and shows it as `HH:MM`; `false` for none. */
+function commitRead(raw: string): boolean {
+    const parsed = readTyped(raw);
+    if (parsed === null) {
+        return false;
+    }
+    if (formatTime(parsed) !== props.modelValue) {
+        emit('update:modelValue', formatTime(parsed));
+    }
+    typed.value = formatTime(parsed);
+    return true;
+}
+
 function onEnter(): void {
-    commitTyped(typed.value);
+    commitRead(typed.value);
 }
 
 function onBlur(): void {
-    if (typed.value.trim() === '' || !isWholeTime(typed.value)) {
+    if (typed.value.trim() === '' || !commitRead(typed.value)) {
         typed.value = value.value;
-        return;
     }
-    commitTyped(typed.value);
-    typed.value = formatTime(parseTime(typed.value)!);
 }
 
 // --- The panel. ---
