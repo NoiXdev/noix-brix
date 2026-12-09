@@ -128,7 +128,8 @@ peer that is not installed), the box stays empty and the failure is reported: pa
 `onLoadError={(error) => …}` to receive it, or leave it out and it goes to `console.error`. The
 Vue component emits `loadError` the same way. Nothing is retried. A React `onLoadError` that
 throws has what it threw logged with `console.error`; a Vue listener that throws reaches the
-application's error handler.
+application's error handler. A React `onLoadError` that returns a rejected promise is not
+caught: that stays an unhandled rejection.
 
 The rich editor is behind a path of its own too, for the same reason.
 

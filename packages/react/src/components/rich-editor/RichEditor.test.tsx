@@ -797,7 +797,7 @@ describe('RichEditor', () => {
             );
         });
 
-        it('says why the link button is disabled, and says nothing where it is enabled', () => {
+        it('describes why the link button is disabled, and describes nothing where it is enabled', () => {
             const { container, handle } = mountEditor({
                 value: '<pre><code>Rim tape</code></pre><p>Spoke key</p>',
             });
@@ -968,6 +968,9 @@ describe('RichEditor', () => {
         expect(markup).toContain('data-testid="rich-editor-toolbar"');
         expect(markup).not.toContain('contenteditable');
         // A button disabled because there is no editor yet does not say a link cannot go here.
-        expect(markup).not.toContain('title=');
+        const linkButton = /<button[^>]*data-testid="rich-editor-link"[^>]*>/.exec(markup);
+        expect(linkButton).not.toBeNull();
+        expect(linkButton![0]).toContain('disabled');
+        expect(linkButton![0]).not.toContain('title=');
     });
 });

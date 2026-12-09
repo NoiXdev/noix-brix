@@ -193,6 +193,7 @@ export function RichEditor({
     const active = useMemo(() => {
         // Read so the reading is taken again after a transaction, and when the editor arrives.
         void transactions;
+        const canLink = editor?.can().setMark('link') ?? false;
         return {
             bold: editor?.isActive('bold') ?? false,
             italic: editor?.isActive('italic') ?? false,
@@ -202,10 +203,11 @@ export function RichEditor({
             link: editor?.isActive('link') ?? false,
             // False where the mark cannot go at all: a code block, or a selection inside inline
             // code. A link there is refused whatever the target, so the button is not offered.
-            canLink: editor?.can().setMark('link') ?? false,
-            // The editor exists but cannot set a link here: the button says why. Not while the
-            // editor is merely not built yet, and never when the button is enabled.
-            linkUnavailable: editor != null && !editor.can().setMark('link'),
+            canLink,
+            // The editor exists but cannot set a link here: the button's accessible description
+            // says why (a pointer user sees nothing, a disabled button takes no pointer events).
+            // Not while the editor is merely not built yet, and never when enabled.
+            linkUnavailable: editor != null && !canLink,
         };
     }, [editor, transactions]);
 

@@ -353,6 +353,7 @@ are left as they are:
   error in the mounted hook and as an unhandled rejection in React. The item was the failed load,
   and the controller ruled this out of scope.
 - A listener that itself throws. In React the throw is caught and logged with `console.error`, once
+  (a listener that returns a rejected promise is not caught: that is still an unhandled rejection)
   (the load error itself went to the listener and is not logged; pinned in the suite). In Vue,
   probed: `emit` runs the listener through the application's error handler, so a throw reaches
   `app.config.errorHandler` once with the thrown value, and is neither an unhandled rejection nor
@@ -460,7 +461,9 @@ return the focus to the edit button"; in
 `apps/playground-react/src/views/NotificationListView.test.tsx`, "declares the three open states
 by name, and drives each open and shut", and the case of the same name in
 `ColourPickerView.test.tsx` beside it; the React playground's `IconPickerView.test.tsx`; and the
-Vue `CodeEditor` suite again (the colour case, fixed above). The suites named by file only were not recorded case by case. Treat
+Vue `CodeEditor` suite again (the colour case, fixed above). In a later full run under load,
+`apps/playground-react`'s `src/catalogue.test.ts` ("counts the same families as the catalogue
+does") timed out once at 5,112 ms and passed on the rerun. The suites named by file only were not recorded case by case. Treat
 a single red among them as a known hazard and rerun, and record the case if one recurs.
 
 **Repair:** for the cases above, catch each under a repeated run before guessing.
@@ -1741,7 +1744,7 @@ it, from the suite:
 - **The rich editor's `ref` reaches `{ editor }`, a getter whose value is `@tiptap/core`'s
   `Editor` or `null`** (`rich-editor/RichEditor.tsx:24-31` and `:183-191`). The Vue family exposes
   a ref holding `@tiptap/vue-3`'s `Editor`, a subclass of the same class, or `undefined` before
-  the mount (`packages/vue/src/components/rich-editor/RichEditor.vue:119` and `:274`). The type is
+  the mount (`packages/vue/src/components/rich-editor/RichEditor.vue:119` and `:276`). The type is
   importable only from `@tiptap/core`, a declared optional peer; the door re-exports it no more than
   the Vue door does.
 - **The comments family keeps its own state where the Vue family is controlled only.** The
@@ -1785,8 +1788,13 @@ it, from the suite:
   `can().setMark('link')` with the active states, after every transaction, and disable the
   button (the Button's own `disabled` treatment) while it is false; the button is also disabled
   until the editor exists. While the editor exists and cannot set a link, the button carries a
-  `title` with the `editorLinkUnavailable` label (its `aria-label` stays `editorLink`); it has no
-  title before the editor is built and none when it is enabled. A selection that spans a code block
+  `title` with the `editorLinkUnavailable` label, which is the button's accessible description for
+  assistive technology and nothing more: a pointer user sees no hint, because the Button class
+  string carries `disabled:pointer-events-none` (`packages/vue/src/components/button/index.ts:27`,
+  `packages/react/src/components/button/index.ts:26`) and a disabled button takes no pointer events.
+  Its `aria-label` stays `editorLink`; it has no title before the editor is built and none when it
+  is enabled. **Repair for a visible hint:** a wrapper element that takes the pointer, which was
+  ruled out. A selection that spans a code block
   and a paragraph was probed in both packages: `can().setMark('link')` is true there, and
   `setLink` with a good target returns true and links the words in the paragraph, leaving the code
   block's text bare. The button's state and the outcome of a good target therefore agree, and both

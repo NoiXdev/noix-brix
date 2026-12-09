@@ -385,8 +385,10 @@ export interface UiLabels {
     /** Shown under the link field when the editor refuses the target, such as a script URL. */
     editorLinkInvalid: string;
     /**
-     * The tooltip of the toolbar's link button while it is disabled because the selection is
-     * where a link cannot go (a code block, or inline code). Not shown before the editor exists.
+     * The accessible description of the toolbar's link button (its `title`, read by assistive
+     * technology) while it is disabled because the selection is where a link cannot go (a code
+     * block, or inline code). Not set before the editor exists. A pointer user sees no hint: a
+     * disabled button takes no pointer events.
      */
     editorLinkUnavailable: string;
     /**

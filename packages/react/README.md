@@ -251,7 +251,9 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   selected. A target the editor refuses (a script URL, say) keeps the dialog open with the field
   marked invalid and the `editorLinkInvalid` label under it. The button is disabled while the
   selection is where a link cannot go (a code block, or inline code) and follows the selection;
-  there it carries a `title` with the `editorLinkUnavailable` label.
+  there its `title` carries the `editorLinkUnavailable` label as an accessible description for
+  assistive technology (a pointer user sees no hint, because a disabled button takes no pointer
+  events). A `onLoadError` that returns a rejected promise is still an unhandled rejection.
   The `ref` reaches the running `editor` (the library's `Editor`, `null` until it is built in
   the effect after the mount), for a command the toolbar does not carry. With no document only
   the box, the toolbar and an empty host are drawn. Attributes and `className` land on the

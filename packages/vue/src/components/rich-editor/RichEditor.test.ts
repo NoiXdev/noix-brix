@@ -595,7 +595,7 @@ describe('RichEditor', () => {
             );
         });
 
-        it('says why the link button is disabled, and says nothing where it is enabled', async () => {
+        it('describes why the link button is disabled, and describes nothing where it is enabled', async () => {
             const wrapper = await mountEditor({
                 modelValue: '<pre><code>Rim tape</code></pre><p>Spoke key</p>',
             });
@@ -615,7 +615,7 @@ describe('RichEditor', () => {
             expect(tool(wrapper, 'link').attributes('title')).toBeUndefined();
         });
 
-        it('says nothing while the editor is not built yet', () => {
+        it('describes nothing while the editor is not built yet', () => {
             const wrapper = mount(RichEditor, {
                 props: { modelValue: '<p>Rim tape</p>' },
                 attachTo: document.body,
