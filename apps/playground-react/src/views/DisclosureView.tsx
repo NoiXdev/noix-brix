@@ -85,7 +85,7 @@ export function DisclosureView() {
                         <Disclosure
                             className="border-border border-t"
                             summary="Parts used"
-                            end={<Badge>3</Badge>}
+                            end={<Badge tone="neutral">3</Badge>}
                             defaultOpen
                         >
                             Chain, 11-speed · Brake pads, front · Inner tube 700c
@@ -113,7 +113,7 @@ export function DisclosureView() {
                     <pre className="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed">
                         <code>{`import { Badge, Disclosure } from '@noix-dev/brix-react';
 
-<Disclosure open={open} onOpenChange={setOpen} summary="Parts used" end={<Badge>3</Badge>}>
+<Disclosure open={open} onOpenChange={setOpen} summary="Parts used" end={<Badge tone="neutral">3</Badge>}>
   Chain, 11-speed · Brake pads, front
 </Disclosure>
 

@@ -75,7 +75,7 @@ const controlled = ref(false);
                         Leave with the neighbour at number 14 if nobody is in.
                     </Disclosure>
                     <Disclosure class="border-border border-t" summary="Parts used" open>
-                        <template #end><Badge>3</Badge></template>
+                        <template #end><Badge tone="neutral">3</Badge></template>
                         Chain, 11-speed · Brake pads, front · Inner tube 700c
                     </Disclosure>
                     <Disclosure class="border-border border-t" summary="Open questions">
@@ -96,7 +96,7 @@ const controlled = ref(false);
                 ><code>import { Badge, Disclosure } from '@noix-dev/brix-vue';
 
 &lt;Disclosure v-model:open="open" summary="Parts used"&gt;
-  &lt;template #end&gt;&lt;Badge&gt;3&lt;/Badge&gt;&lt;/template&gt;
+  &lt;template #end&gt;&lt;Badge tone="neutral"&gt;3&lt;/Badge&gt;&lt;/template&gt;
   Chain, 11-speed · Brake pads, front
 &lt;/Disclosure&gt;
 
