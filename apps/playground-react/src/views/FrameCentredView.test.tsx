@@ -42,6 +42,7 @@ describe('the frame centred page', () => {
         for (const [value, figure] of [
             ['narrow', '480px'],
             ['wide', '672px'],
+            ['page', '1024px'],
             ['default', '560px'],
         ]) {
             act(() => {

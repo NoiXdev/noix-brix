@@ -1,0 +1,41 @@
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import FrameCentredView from './FrameCentredView.vue';
+import FrameSidebarView from './FrameSidebarView.vue';
+
+enableAutoUnmount(afterEach);
+
+describe('the frame pages', () => {
+    it('switches the sidebar frame to document scroll and boxes the content', async () => {
+        const page = mount(FrameSidebarView, { attachTo: document.body });
+        await flushPromises();
+        const root = () => page.get('[data-slot="frame-sidebar"]');
+
+        expect(root().attributes('data-scroll')).toBeUndefined();
+        await page.get('#document-scroll').trigger('click');
+        expect(root().attributes('data-scroll')).toBe('document');
+        expect(page.get('[data-slot="frame-bar"]').classes()).toContain('sticky');
+        await page.get('#document-scroll').trigger('click');
+        expect(root().attributes('data-scroll')).toBeUndefined();
+
+        expect(page.find('[data-slot="frame-content-box"]').exists()).toBe(false);
+        const option = (label: string) =>
+            page
+                .get('[role="radiogroup"][aria-label="Content width"]')
+                .findAll('[role="radio"]')
+                .find((radio) => radio.text() === label)!;
+        await option('page').trigger('click');
+        expect(page.get('[data-slot="frame-content-box"]').classes()).toContain('max-w-[1024px]');
+        await option('boxed').trigger('click');
+        expect(page.get('[data-slot="frame-content-box"]').classes()).toContain('max-w-[1152px]');
+        await option('full').trigger('click');
+        expect(page.find('[data-slot="frame-content-box"]').exists()).toBe(false);
+    });
+
+    it('offers the centred frame its page width', async () => {
+        const page = mount(FrameCentredView, { attachTo: document.body });
+        await flushPromises();
+        await page.get('[data-testid="column-width-page"]').trigger('click');
+        expect(page.get('[data-slot="frame-content"]').classes()).toContain('max-w-[1024px]');
+    });
+});

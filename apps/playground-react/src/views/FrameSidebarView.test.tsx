@@ -139,4 +139,38 @@ describe('the frame sidebar page', () => {
             window.history.replaceState({}, '', '/');
         }
     });
+
+    it('switches the frame to document scroll and boxes the content', () => {
+        const { container } = render(<FrameSidebarView />);
+        const root = () => container.querySelector('[data-slot="frame-sidebar"]')!;
+
+        expect(root().hasAttribute('data-scroll')).toBe(false);
+        toggle(container, 'document-scroll');
+        expect(root().getAttribute('data-scroll')).toBe('document');
+        expect(container.querySelector(BAR)!.className).toContain('sticky');
+        toggle(container, 'document-scroll');
+        expect(root().hasAttribute('data-scroll')).toBe(false);
+
+        expect(container.querySelector('[data-slot="frame-content-box"]')).toBeNull();
+        // Read afresh each time: moving into or out of the box remounts the region's content.
+        const option = (label: string) =>
+            Array.from(
+                container
+                    .querySelector('[role="radiogroup"][aria-label="Content width"]')!
+                    .querySelectorAll<HTMLElement>('[role="radio"]'),
+            ).find((radio) => radio.textContent === label)!;
+        act(() => {
+            fireEvent.click(option('page'));
+        });
+        const box = () => container.querySelector('[data-slot="frame-content-box"]');
+        expect(box()!.className).toContain('max-w-[1024px]');
+        act(() => {
+            fireEvent.click(option('boxed'));
+        });
+        expect(box()!.className).toContain('max-w-[1152px]');
+        act(() => {
+            fireEvent.click(option('full'));
+        });
+        expect(box()).toBeNull();
+    });
 });

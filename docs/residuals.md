@@ -2580,3 +2580,18 @@ Object]`. A caller formats such a value first.
   timer after an arrow, so the flag cannot end with the task, and a change that arrives with
   neither (none is known today) would read as the last key's. Measured in jsdom only.
 - **`to` is a string.** A route object is the package-wide door's question (issues 43 and 49).
+
+## Frames: document scroll, the scroll reset and the content width
+
+- **The bar height is 0px without `ResizeObserver`.** In document mode the navigation region
+  sticks at `--brix-frame-bar-height`, which only the observer writes; where there is none the
+  classes' fallback, 0px, puts the column under the bar. **Repair:** read the bar's height once
+  on mount as well.
+- **The custom property is not a contract role, and nothing checks its spelling.** The classes
+  name `var(--brix-frame-bar-height,0px)` with a fallback; `portability.test.ts` collects only
+  `var(--x)` without one, so the name is outside the role check by its shape, not by an
+  exemption. A typo in one of the three places it is written would fall back to 0px silently.
+- **Moving between `full` and a box remounts the content.** `full` draws no box, so the region's
+  children change parents and lose their state; between `page` and `boxed` they stay mounted.
+- **Document mode is measured in jsdom only.** The sticky bar, the sticky column at the measured
+  height and the footer in the flow are class assertions; no browser has drawn them.

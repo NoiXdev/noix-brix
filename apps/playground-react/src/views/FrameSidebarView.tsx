@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, FrameSidebar, NavSidebar, Switch } from '@noix-dev/brix-react';
+import { Badge, FrameSidebar, NavSidebar, SegmentedChoice, Switch } from '@noix-dev/brix-react';
 import type { NavNode } from '@noix-dev/brix-react';
 import { basedNodes, followRow, hrefFor } from '../lib/navigation';
 import {
@@ -39,6 +39,10 @@ import { formatDate, formatMoney } from '../../../playground/src/lib/format';
  * THE FOOTER stays where it is while the content region scrolls: it is a row of the frame, not of
  * the content, so the one thing that moves under it is the list.
  *
+ * DOCUMENT SCROLL hands the scroll to the page around the frame: the bar sticks to the top and
+ * the column under it, at the height the frame measures off the bar. CONTENT WIDTH boxes the job
+ * list at 1024px (`page`) or 1152px (`boxed`) inside the region, whose scrollbar stays at its edge.
+ *
  * THE TEST IDS `frame-bar-content`, `job-row`, `part-row` and `last-line` are not referenced by
  * any test. They are the selectors the browser readings in `docs/design/README.md` were taken
  * on; keep them, and take a later re-measurement on the same ones.
@@ -64,6 +68,13 @@ const items: NavNode[] = basedNodes([
 ]);
 
 /** More rows than any window shows, so the content region has something to scroll. */
+type ContentWidth = 'full' | 'page' | 'boxed';
+const widths = [
+    { value: 'full', label: 'full' },
+    { value: 'page', label: 'page' },
+    { value: 'boxed', label: 'boxed' },
+];
+
 const rows = repairJobs.map((job) => ({
     job,
     customer: customerOf(job)?.name ?? 'Unknown customer',
@@ -73,10 +84,14 @@ export function FrameSidebarView() {
     const [showBar, setShowBar] = useState(true);
     const [showNav, setShowNav] = useState(true);
     const [showFooter, setShowFooter] = useState(true);
+    const [documentScroll, setDocumentScroll] = useState(false);
+    const [contentWidth, setContentWidth] = useState<ContentWidth>('full');
 
     return (
         <div className="min-h-0 flex-1" data-testid="frame-host">
             <FrameSidebar
+                scroll={documentScroll ? 'document' : 'region'}
+                contentWidth={contentWidth}
                 bar={
                     showBar ? (
                         <div
@@ -137,8 +152,25 @@ export function FrameSidebarView() {
                         />
                         Footer
                     </label>
+                    <label className="flex items-center gap-2">
+                        <Switch
+                            id="document-scroll"
+                            value={documentScroll}
+                            onValueChange={setDocumentScroll}
+                            size="sm"
+                        />
+                        Document scroll
+                    </label>
+                    <SegmentedChoice
+                        value={contentWidth}
+                        options={widths}
+                        groupLabel="Content width"
+                        onValueChange={(value) => setContentWidth(value as ContentWidth)}
+                    />
                     <span className="text-muted-foreground text-xs">
-                        Only this region scrolls. The bar, column and footer stay put.
+                        {documentScroll
+                            ? 'The page scrolls. The bar and the column stick; the footer follows the content.'
+                            : 'Only this region scrolls. The bar, column and footer stay put.'}
                     </span>
                 </div>
 

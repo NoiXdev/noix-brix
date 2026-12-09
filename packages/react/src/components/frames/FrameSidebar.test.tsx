@@ -1,5 +1,7 @@
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, render } from '@testing-library/react';
+import { createRef } from 'react';
+import type { ComponentProps } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FrameSidebar } from './FrameSidebar';
 
 afterEach(cleanup);
@@ -288,5 +290,118 @@ describe('FrameSidebar', () => {
         const root = container.firstElementChild!;
         expect(root.getAttribute('data-testid')).toBe('host');
         expect(root.getAttribute('data-slot')).toBe('frame-sidebar');
+    });
+    describe('scroll mode, the scroll reset and the content width', () => {
+        afterEach(() => vi.unstubAllGlobals());
+        const classes = (container: HTMLElement, selector: string) => [
+            ...el(container, selector).classList,
+        ];
+        const frame = (props: Partial<ComponentProps<typeof FrameSidebar>> = {}) => (
+            <FrameSidebar bar={<p>Bar</p>} nav={<p>Nav</p>} footer={<p>Footer</p>} {...props}>
+                <p>Content</p>
+            </FrameSidebar>
+        );
+
+        it("keeps today's frame without the new props", () => {
+            const { container } = render(frame());
+            expect(classes(container, ROOT)).toEqual([
+                'flex',
+                'h-full',
+                'flex-col',
+                'overflow-hidden',
+            ]);
+            expect(el(container, ROOT).hasAttribute('data-scroll')).toBe(false);
+            expect(el(container, ROOT).getAttribute('style')).toBeNull();
+            expect(classes(container, BAR)).toEqual(['shrink-0']);
+            expect(classes(container, NAV)).toEqual(['grid', 'shrink-0']);
+            expect(classes(container, CONTENT)).toContain('overflow-y-auto');
+            expect(container.querySelector('[data-slot="frame-content-box"]')).toBeNull();
+            expect(el(container, CONTENT).firstElementChild?.tagName).toBe('P');
+        });
+
+        it('scrolls the document in document mode', () => {
+            const { container } = render(frame({ scroll: 'document' }));
+            expect(el(container, ROOT).getAttribute('data-scroll')).toBe('document');
+            expect(classes(container, ROOT)).toEqual(['flex', 'min-h-svh', 'flex-col']);
+            expect(classes(container, CONTENT)).not.toContain('overflow-y-auto');
+            expect(classes(container, CONTENT)).toContain('min-w-0');
+            expect(classes(container, BAR)).toEqual(['sticky', 'top-0', 'z-30', 'shrink-0']);
+            expect(classes(container, NAV)).toEqual(
+                expect.arrayContaining([
+                    'sticky',
+                    'top-[var(--brix-frame-bar-height,0px)]',
+                    'h-[calc(100svh-var(--brix-frame-bar-height,0px))]',
+                    'self-start',
+                ]),
+            );
+            expect(el(container, ROOT).style.getPropertyValue('--brix-frame-bar-height')).toBe('');
+        });
+
+        it('writes the bar height', () => {
+            const observed: Element[] = [];
+            let report: ResizeObserverCallback = () => {};
+            vi.stubGlobal(
+                'ResizeObserver',
+                class {
+                    constructor(callback: ResizeObserverCallback) {
+                        report = callback;
+                    }
+                    observe(target: Element) {
+                        observed.push(target);
+                    }
+                    disconnect() {}
+                    unobserve() {}
+                },
+            );
+            const { container } = render(frame({ scroll: 'document', style: { color: 'red' } }));
+            expect(observed).toEqual([el(container, BAR)]);
+            act(() =>
+                report(
+                    [{ borderBoxSize: [{ blockSize: 52 }], contentRect: { height: 52 } }] as never,
+                    {} as ResizeObserver,
+                ),
+            );
+            const root = el(container, ROOT);
+            expect(root.style.getPropertyValue('--brix-frame-bar-height')).toBe('52px');
+            expect(root.style.color).toBe('red');
+        });
+
+        it('resets the region when scrollKey changes', () => {
+            const { container, rerender } = render(frame({ scrollKey: '/jobs' }));
+            const region = el(container, CONTENT);
+            region.scrollTop = 400;
+            rerender(frame({ scrollKey: '/jobs' }));
+            expect(region.scrollTop).toBe(400);
+            rerender(frame({ scrollKey: '/jobs/w-1042' }));
+            expect(region.scrollTop).toBe(0);
+        });
+
+        it('ignores scrollKey in document mode', () => {
+            const { container, rerender } = render(
+                frame({ scroll: 'document', scrollKey: '/jobs' }),
+            );
+            const region = el(container, CONTENT);
+            region.scrollTop = 400;
+            rerender(frame({ scroll: 'document', scrollKey: '/jobs/w-1042' }));
+            expect(region.scrollTop).toBe(400);
+        });
+
+        it('exposes the region', () => {
+            const contentRef = createRef<HTMLDivElement>();
+            const { container } = render(frame({ contentRef }));
+            expect(contentRef.current).toBe(el(container, CONTENT));
+        });
+
+        it.each([
+            ['page', 'max-w-[1024px]'],
+            ['boxed', 'max-w-[1152px]'],
+        ] as const)('boxes the content at %s', (contentWidth, figure) => {
+            const { container } = render(frame({ contentWidth }));
+            const box = container.querySelector('[data-slot="frame-content-box"]')!;
+            expect(box.parentElement).toBe(el(container, CONTENT));
+            expect([...box.classList]).toEqual(['mx-auto', 'w-full', figure]);
+            expect(box.textContent).toBe('Content');
+            expect(classes(container, CONTENT)).toContain('overflow-y-auto');
+        });
     });
 });

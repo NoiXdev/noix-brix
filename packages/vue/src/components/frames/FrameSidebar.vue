@@ -61,15 +61,43 @@
  * renders nothing. A caller who may have nothing to show puts the `v-if` on the
  * `<template #bar>`, `<template #nav>` or `<template #footer>` itself. The package imports no router; link-bearing
  * content arrives through the slots.
+ *
+ * A route change does not reset the content region by itself: the region is its own scroller, so
+ * the next page opens where the last one was scrolled to. Pass `scrollKey` (the route's path) and
+ * the region scrolls to the top whenever it changes; the component also exposes `content`, the
+ * region's element, and `scrollToTop()`.
+ *
+ * `scroll="document"` lets the window scroll instead, for a page that wants the browser's own
+ * scroll (its restoration, its find-in-page position). The root takes `min-h-svh` in place of
+ * `h-full overflow-hidden`, the content region drops its own scroll, the bar sticks to the top on
+ * the layer `FrameCentred`'s bar takes (`sticky top-0 z-30`), and the navigation region sticks
+ * under it at the height the bar leaves. The frame measures the bar with a `ResizeObserver` and
+ * writes its height to `--brix-frame-bar-height` on the root; with no observer the height reads
+ * 0px. The footer follows the content in the document flow. `scrollKey` does nothing in this
+ * mode: the window is the router's to scroll.
+ *
+ * `contentWidth` boxes the content inside the region: `page` at 1024px, `boxed` at 1152px, centred,
+ * so the scrollbar stays at the region's edge. `full`, the default, draws no extra element, so
+ * moving between `full` and a box remounts the content (its state with it); between the two
+ * boxes it stays mounted.
  */
 import type { HTMLAttributes } from 'vue';
-import { useSlots } from 'vue';
+import { computed, onBeforeUnmount, ref, useSlots, useTemplateRef, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 
-const props = defineProps<{
-    class?: HTMLAttributes['class'];
-}>();
+const props = withDefaults(
+    defineProps<{
+        class?: HTMLAttributes['class'];
+        /** `region` scrolls the content region inside the frame; `document` scrolls the window. */
+        scroll?: 'region' | 'document';
+        /** A value whose change scrolls the content region to the top, such as the route's path. */
+        scrollKey?: unknown;
+        /** `full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px. */
+        contentWidth?: 'full' | 'page' | 'boxed';
+    }>(),
+    { class: undefined, scroll: 'region', scrollKey: undefined, contentWidth: 'full' },
+);
 
 defineSlots<{
     /** The top bar, across the whole frame. Absent, the body takes the whole height. */
@@ -83,23 +111,95 @@ defineSlots<{
 }>();
 
 const slots = useSlots();
+const content = useTemplateRef<HTMLElement>('content');
+const bar = useTemplateRef<HTMLElement>('bar');
+const documentScroll = computed(() => props.scroll === 'document');
+
+/** Scrolls the content region to the top. Does nothing in document mode or without a region. */
+function scrollToTop(): void {
+    if (!documentScroll.value && content.value) content.value.scrollTop = 0;
+}
+watch(() => props.scrollKey, scrollToTop);
+
+/** Each box's maximum width, as a class: the figure stays readable off the rendered element. */
+const BOX_WIDTHS = { page: 'max-w-[1024px]', boxed: 'max-w-[1152px]' } as const;
+
+const barHeight = ref<number>();
+let observer: ResizeObserver | undefined;
+watch(
+    [documentScroll, bar],
+    ([measuring, element]) => {
+        observer?.disconnect();
+        observer = undefined;
+        barHeight.value = undefined;
+        if (!measuring || !element || typeof ResizeObserver === 'undefined') return;
+        observer = new ResizeObserver(([entry]) => {
+            if (!entry) return;
+            barHeight.value = entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height;
+        });
+        observer.observe(element);
+    },
+    { immediate: true, flush: 'post' },
+);
+onBeforeUnmount(() => observer?.disconnect());
+
+defineExpose({ content, scrollToTop });
 </script>
 
 <template>
-    <div data-slot="frame-sidebar" :class="cn('flex h-full flex-col overflow-hidden', props.class)">
-        <div v-if="hasContent(slots.bar)" data-slot="frame-bar" class="shrink-0">
+    <div
+        data-slot="frame-sidebar"
+        :data-scroll="documentScroll ? 'document' : undefined"
+        :class="
+            cn(
+                documentScroll ? 'flex min-h-svh flex-col' : 'flex h-full flex-col overflow-hidden',
+                props.class,
+            )
+        "
+        :style="
+            documentScroll && barHeight !== undefined
+                ? { '--brix-frame-bar-height': `${barHeight}px` }
+                : undefined
+        "
+    >
+        <div
+            v-if="hasContent(slots.bar)"
+            ref="bar"
+            data-slot="frame-bar"
+            :class="documentScroll ? 'sticky top-0 z-30 shrink-0' : 'shrink-0'"
+        >
             <slot name="bar" />
         </div>
         <div class="flex min-h-0 flex-1">
-            <div v-if="hasContent(slots.nav)" data-slot="frame-nav" class="grid shrink-0">
+            <div
+                v-if="hasContent(slots.nav)"
+                data-slot="frame-nav"
+                :class="
+                    documentScroll
+                        ? 'sticky top-[var(--brix-frame-bar-height,0px)] grid h-[calc(100svh-var(--brix-frame-bar-height,0px))] shrink-0 self-start'
+                        : 'grid shrink-0'
+                "
+            >
                 <slot name="nav" />
             </div>
             <div
                 v-if="hasContent(slots.default)"
+                ref="content"
                 data-slot="frame-content"
-                class="flex-1 overflow-y-auto px-5 pt-[18px] pb-6"
+                :class="
+                    documentScroll
+                        ? 'min-w-0 flex-1 px-5 pt-[18px] pb-6'
+                        : 'flex-1 overflow-y-auto px-5 pt-[18px] pb-6'
+                "
             >
-                <slot />
+                <div
+                    v-if="props.contentWidth !== 'full'"
+                    data-slot="frame-content-box"
+                    :class="cn('mx-auto w-full', BOX_WIDTHS[props.contentWidth])"
+                >
+                    <slot />
+                </div>
+                <slot v-else />
             </div>
         </div>
         <div

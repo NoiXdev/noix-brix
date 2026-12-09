@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Badge, FrameSidebar, NavSidebar, Switch } from '@noix-dev/brix-vue';
+import { Badge, FrameSidebar, NavSidebar, SegmentedChoice, Switch } from '@noix-dev/brix-vue';
 import type { NavNode } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import { customerOf, repairJobs, spareParts, stageLabels, stageTones } from '../fixtures/workshop';
@@ -28,6 +28,10 @@ import { formatDate, formatMoney } from '../lib/format';
  * THE FOOTER stays where it is while the content region scrolls: it is a row of the frame, not of
  * the content, so the one thing that moves under it is the list.
  *
+ * DOCUMENT SCROLL hands the scroll to the page around the frame: the bar sticks to the top and
+ * the column under it, at the height the frame measures off the bar. CONTENT WIDTH boxes the job
+ * list at 1024px (`page`) or 1152px (`boxed`) inside the region, whose scrollbar stays at its edge.
+ *
  * THE TEST IDS `frame-bar-content`, `job-row`, `part-row` and `last-line` are not referenced by
  * any test. They are the selectors the browser readings in `docs/design/README.md` were taken
  * on; keep them, and take a later re-measurement on the same ones.
@@ -35,6 +39,13 @@ import { formatDate, formatMoney } from '../lib/format';
 const showBar = ref(true);
 const showNav = ref(true);
 const showFooter = ref(true);
+const documentScroll = ref(false);
+const contentWidth = ref<'full' | 'page' | 'boxed'>('full');
+const widths = [
+    { value: 'full', label: 'full' },
+    { value: 'page', label: 'page' },
+    { value: 'boxed', label: 'boxed' },
+];
 
 const items: NavNode[] = [
     {
@@ -64,7 +75,10 @@ const rows = repairJobs.map((job) => ({
 
 <template>
     <div class="min-h-0 flex-1" data-testid="frame-host">
-        <FrameSidebar>
+        <FrameSidebar
+            :scroll="documentScroll ? 'document' : 'region'"
+            :content-width="contentWidth"
+        >
             <template v-if="showBar" #bar>
                 <div
                     class="bg-card border-border text-foreground flex h-[46px] items-center gap-3 border-b px-3.5 text-sm font-semibold"
@@ -97,8 +111,24 @@ const rows = repairJobs.map((job) => ({
                     <Switch id="show-footer" v-model="showFooter" size="sm" />
                     Footer
                 </label>
+                <label class="flex items-center gap-2">
+                    <Switch id="document-scroll" v-model="documentScroll" size="sm" />
+                    Document scroll
+                </label>
+                <SegmentedChoice
+                    :model-value="contentWidth"
+                    :options="widths"
+                    group-label="Content width"
+                    @update:model-value="
+                        (value: string) => (contentWidth = value as typeof contentWidth)
+                    "
+                />
                 <span class="text-muted-foreground text-xs">
-                    Only this region scrolls. The bar, column and footer stay put.
+                    {{
+                        documentScroll
+                            ? 'The page scrolls. The bar and the column stick; the footer follows the content.'
+                            : 'Only this region scrolls. The bar, column and footer stay put.'
+                    }}
                 </span>
             </div>
 

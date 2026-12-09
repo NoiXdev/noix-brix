@@ -25,7 +25,7 @@
             "type": "Width",
             "required": false,
             "default": "'default'",
-            "description": "Which step the column's maximum width takes. Absent, `default`, which is 560px. `wide` is deliberately past the comfortable reading measure.",
+            "description": "Which step the column's maximum width takes. Absent, `default`, which is 560px. `wide` is deliberately past the comfortable reading measure, and `page` (1024px) is the column of a public page, the same width `FrameSidebar`'s `contentWidth=\"page\"` boxes.",
             "kind": "prop",
             "source": "brix"
           }
@@ -57,7 +57,35 @@
         "peers": [],
         "description": "The sidebar frame: a top bar over a navigation column beside a scrolling content region.",
         "domTarget": null,
-        "props": [],
+        "props": [
+          {
+            "name": "scroll",
+            "type": "'region' | 'document'",
+            "required": false,
+            "default": "'region'",
+            "description": "`region` scrolls the content region inside the frame; `document` scrolls the window.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "scrollKey",
+            "type": "unknown",
+            "required": false,
+            "default": "undefined",
+            "description": "A value whose change scrolls the content region to the top, such as the route's path.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "contentWidth",
+            "type": "'full' | 'page' | 'boxed'",
+            "required": false,
+            "default": "'full'",
+            "description": "`full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
         "models": [],
         "events": [],
         "slots": [
@@ -82,7 +110,18 @@
             "description": "The footer, under the body and across the whole frame. Absent, no footer is drawn."
           }
         ],
-        "exposed": []
+        "exposed": [
+          {
+            "name": "content",
+            "type": "HTMLElement | null",
+            "description": ""
+          },
+          {
+            "name": "scrollToTop",
+            "type": "() => void",
+            "description": "Scrolls the content region to the top. Does nothing in document mode or without a region."
+          }
+        ]
       },
       {
         "name": "FrameSplit",
@@ -128,7 +167,7 @@
             "type": "Width",
             "required": false,
             "default": "'default'",
-            "description": "Which step the column's maximum width takes. Absent, `default`, which is 560px. `wide` is deliberately past the comfortable reading measure.",
+            "description": "Which step the column's maximum width takes. Absent, `default`, which is 560px. `wide` is deliberately past the comfortable reading measure, and `page` (1024px) is the column of a public page, the same width `FrameSidebar`'s `contentWidth=\"page\"` boxes.",
             "kind": "prop",
             "source": "brix"
           },
@@ -169,7 +208,7 @@
         "name": "FrameSidebar",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "The sidebar frame: a top bar over a navigation column beside a scrolling content region.",
+        "description": "",
         "domTarget": null,
         "props": [
           {
@@ -206,6 +245,42 @@
             "default": null,
             "description": "The footer, under the body and across the whole frame. Absent, no footer is drawn.",
             "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "scroll",
+            "type": "'region' | 'document'",
+            "required": false,
+            "default": "'region'",
+            "description": "`region` scrolls the content region inside the frame; `document` scrolls the window.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "scrollKey",
+            "type": "unknown",
+            "required": false,
+            "default": null,
+            "description": "A value whose change scrolls the content region to the top, such as the route's path.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "contentWidth",
+            "type": "'full' | 'page' | 'boxed'",
+            "required": false,
+            "default": "'full'",
+            "description": "`full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "contentRef",
+            "type": "Ref<HTMLDivElement | null>",
+            "required": false,
+            "default": null,
+            "description": "The content region's element. React's own `ref` on the frame is the root's, so the region takes a prop of its own; the Vue family exposes it as `content`.",
+            "kind": "prop",
             "source": "brix"
           }
         ],

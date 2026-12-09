@@ -1,5 +1,5 @@
-import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Comment, h } from 'vue';
 import FrameSidebar from './FrameSidebar.vue';
 
@@ -208,5 +208,128 @@ describe('FrameSidebar', () => {
         const root = wrapper.find(ROOT).element as HTMLElement;
         expect(root.className).toMatch(/(^|\s)bg-surface(\s|$)/);
         expect(root.className).toMatch(/(^|\s)h-full(\s|$)/);
+    });
+    describe('scroll mode, the scroll reset and the content width', () => {
+        afterEach(() => vi.unstubAllGlobals());
+        const classes = (wrapper: ReturnType<typeof full>, selector: string) => [
+            ...el(wrapper, selector).classList,
+        ];
+        const withProps = (props: Record<string, unknown>) =>
+            mount(FrameSidebar, {
+                props,
+                slots: {
+                    bar: () => h('p', 'Bar'),
+                    nav: () => h('p', 'Nav'),
+                    default: () => h('p', 'Content'),
+                    footer: () => h('p', 'Footer'),
+                },
+            });
+
+        it("keeps today's frame without the new props", () => {
+            const wrapper = full();
+            expect(classes(wrapper, ROOT)).toEqual([
+                'flex',
+                'h-full',
+                'flex-col',
+                'overflow-hidden',
+            ]);
+            expect(el(wrapper, ROOT).hasAttribute('data-scroll')).toBe(false);
+            expect(el(wrapper, ROOT).getAttribute('style')).toBeNull();
+            expect(classes(wrapper, BAR)).toEqual(['shrink-0']);
+            expect(classes(wrapper, NAV)).toEqual(['grid', 'shrink-0']);
+            expect(classes(wrapper, CONTENT)).toContain('overflow-y-auto');
+            expect(wrapper.find('[data-slot="frame-content-box"]').exists()).toBe(false);
+            expect(el(wrapper, CONTENT).firstElementChild?.tagName).toBe('P');
+        });
+
+        it('scrolls the document in document mode', () => {
+            const wrapper = withProps({ scroll: 'document' });
+            expect(el(wrapper, ROOT).getAttribute('data-scroll')).toBe('document');
+            expect(classes(wrapper, ROOT)).toEqual(['flex', 'min-h-svh', 'flex-col']);
+            expect(classes(wrapper, CONTENT)).not.toContain('overflow-y-auto');
+            expect(classes(wrapper, CONTENT)).toContain('min-w-0');
+            expect(classes(wrapper, BAR)).toEqual(['sticky', 'top-0', 'z-30', 'shrink-0']);
+            expect(classes(wrapper, NAV)).toEqual(
+                expect.arrayContaining([
+                    'sticky',
+                    'top-[var(--brix-frame-bar-height,0px)]',
+                    'h-[calc(100svh-var(--brix-frame-bar-height,0px))]',
+                    'self-start',
+                ]),
+            );
+            // Without an observer nothing is written, and the fallback in the classes is 0px.
+            expect(el(wrapper, ROOT).style.getPropertyValue('--brix-frame-bar-height')).toBe('');
+        });
+
+        it('writes the bar height', async () => {
+            const observed: Element[] = [];
+            let report: ResizeObserverCallback = () => {};
+            vi.stubGlobal(
+                'ResizeObserver',
+                class {
+                    constructor(callback: ResizeObserverCallback) {
+                        report = callback;
+                    }
+                    observe(target: Element) {
+                        observed.push(target);
+                    }
+                    disconnect() {}
+                    unobserve() {}
+                },
+            );
+            const wrapper = withProps({ scroll: 'document' });
+            await flushPromises();
+            expect(observed).toEqual([el(wrapper, BAR)]);
+            report(
+                [{ borderBoxSize: [{ blockSize: 52 }], contentRect: { height: 52 } }] as never,
+                {} as ResizeObserver,
+            );
+            await flushPromises();
+            expect(el(wrapper, ROOT).style.getPropertyValue('--brix-frame-bar-height')).toBe(
+                '52px',
+            );
+        });
+
+        it('resets the region when scrollKey changes', async () => {
+            const wrapper = withProps({ scrollKey: '/jobs' });
+            const region = el(wrapper, CONTENT);
+            region.scrollTop = 400;
+            await wrapper.setProps({ scrollKey: '/jobs' });
+            expect(region.scrollTop).toBe(400);
+            await wrapper.setProps({ scrollKey: '/jobs/w-1042' });
+            expect(region.scrollTop).toBe(0);
+        });
+
+        it('ignores scrollKey in document mode', async () => {
+            const wrapper = withProps({ scroll: 'document', scrollKey: '/jobs' });
+            const region = el(wrapper, CONTENT);
+            region.scrollTop = 400;
+            await wrapper.setProps({ scrollKey: '/jobs/w-1042' });
+            expect(region.scrollTop).toBe(400);
+        });
+
+        it('exposes the region', () => {
+            const wrapper = full();
+            const vm = wrapper.vm as unknown as {
+                content: HTMLElement | null;
+                scrollToTop(): void;
+            };
+            expect(vm.content).toBe(el(wrapper, CONTENT));
+            el(wrapper, CONTENT).scrollTop = 400;
+            vm.scrollToTop();
+            expect(el(wrapper, CONTENT).scrollTop).toBe(0);
+        });
+
+        it.each([
+            ['page', 'max-w-[1024px]'],
+            ['boxed', 'max-w-[1152px]'],
+        ] as const)('boxes the content at %s', (contentWidth, figure) => {
+            const wrapper = withProps({ contentWidth });
+            const box = wrapper.get('[data-slot="frame-content-box"]');
+            expect(box.element.parentElement).toBe(el(wrapper, CONTENT));
+            expect(box.classes()).toEqual(['mx-auto', 'w-full', figure]);
+            expect(box.text()).toBe('Content');
+            expect(classes(wrapper, CONTENT)).toContain('overflow-y-auto');
+        });
     });
 });

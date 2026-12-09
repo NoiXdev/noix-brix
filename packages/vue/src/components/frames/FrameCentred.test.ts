@@ -123,10 +123,21 @@ describe('FrameCentred', () => {
         expect(column.className).toMatch(/(^|\s)pb-6(\s|$)/);
     });
 
+    it('takes the page step, the column of a public page', () => {
+        const wrapper = mount(FrameCentred, {
+            props: { width: 'page' },
+            slots: { default: () => h('p', 'Content') },
+        });
+        const className = el(wrapper, COLUMN).className;
+        expect(className.match(/max-w-\[\d+px\]/g)).toEqual(['max-w-[1024px]']);
+        expect(className).toContain('mx-auto');
+    });
+
     it.each([
         ['narrow', '480px'],
         ['default', '560px'],
         ['wide', '672px'],
+        ['page', '1024px'],
     ] as const)('caps the column at the %s step, %s', (width, figure) => {
         // The owner approved these three figures on 2026-12-03 against
         // `docs/design/wave-3-centred-widths.html`; 560px also comes from the first record.

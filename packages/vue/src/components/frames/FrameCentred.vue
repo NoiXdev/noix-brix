@@ -36,7 +36,9 @@
  * page is rendering, and against the 60-to-75 band a reader is comfortable in, `narrow` and
  * `default` fall inside it and `wide` falls outside on purpose: `wide` is the step for a
  * two-column form, a table or a figure that needs the room, and prose set in it is harder to read
- * than prose in the other two. A consumer who puts prose there has chosen that. The counts
+ * than prose in the other two. `page`, 1024px, is a fourth step past them all: the column of a
+ * public page, past the reading measure on purpose, and the same word and width as
+ * `FrameSidebar`'s `contentWidth="page"`. A consumer who puts prose there has chosen that. The counts
  * themselves are not repeated here — they are a property of the font, since only `kingfisher`
  * names Figtree in `--font-sans` and a theme on the system stack fits more characters into the
  * same pixels, so the record measures them live and `docs/design/README.md` records the readings
@@ -76,7 +78,7 @@ import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 
 /** The named steps of the column's maximum width. `default` is the step the frame shipped with. */
-type Width = 'narrow' | 'default' | 'wide';
+type Width = 'narrow' | 'default' | 'wide' | 'page';
 
 /**
  * Each step's maximum width, as a class rather than a style binding: the figure stays visible in
@@ -86,6 +88,7 @@ const COLUMN_WIDTHS: Record<Width, string> = {
     narrow: 'max-w-[480px]',
     default: 'max-w-[560px]',
     wide: 'max-w-[672px]',
+    page: 'max-w-[1024px]',
 };
 
 const props = withDefaults(
@@ -95,7 +98,8 @@ const props = withDefaults(
 
         /**
          * Which step the column's maximum width takes. Absent, `default`, which is 560px.
-         * `wide` is deliberately past the comfortable reading measure.
+         * `wide` is deliberately past the comfortable reading measure, and `page` (1024px) is the
+         * column of a public page, the same width `FrameSidebar`'s `contentWidth="page"` boxes.
          */
         width?: Width;
     }>(),

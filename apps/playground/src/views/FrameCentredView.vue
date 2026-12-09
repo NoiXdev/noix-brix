@@ -13,8 +13,9 @@ import { repairJobs, stageLabels, stageTones } from '../fixtures/workshop';
  * thing this page is for, so the column is made longer than a window.
  *
  * THE TWO SWITCHES draw the frame with a region left out, and THE WIDTH CHOICE moves the column
- * between the three approved steps. All three controls live in the column, which is always drawn,
- * so they are still there when the region they control is gone.
+ * between the three approved steps and `page`, the column of a public page. All three controls
+ * live in the column, which is always drawn, so they are still there when the region they
+ * control is gone.
  *
  * THE STEPS ARE NAMED, NOT NUMBERED, in the choice. The pixel figure of each one lives in
  * `FrameCentred` and in the record it was approved from; repeating it in a label here would put
@@ -32,13 +33,14 @@ const widthOptions = [
     { value: 'narrow', label: 'narrow' },
     { value: 'default', label: 'default' },
     { value: 'wide', label: 'wide' },
+    { value: 'page', label: 'page' },
 ];
 
-const width = ref<'narrow' | 'default' | 'wide'>('default');
+const width = ref<'narrow' | 'default' | 'wide' | 'page'>('default');
 
 /** `SegmentedChoice` emits a bare string; narrowed rather than cast, so an unknown one is ignored. */
 function chooseWidth(value: string): void {
-    if (value === 'narrow' || value === 'default' || value === 'wide') {
+    if (value === 'narrow' || value === 'default' || value === 'wide' || value === 'page') {
         width.value = value;
     }
 }

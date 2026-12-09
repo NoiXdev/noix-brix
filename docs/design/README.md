@@ -703,6 +703,12 @@ here:
    `docs/decisions/0018-stacking-order.md` gives chrome a single rung, which is sound while one
    chrome exists and says nothing about two.
 
+`FrameSidebar`'s document mode (`scroll="document"`) draws no look of its own: its bar reuses the
+centred bar's `sticky top-0 z-30`, the same rung, and its navigation region sticks under it at
+`--brix-frame-bar-height`, which the frame measures off the bar. The boxes `contentWidth` draws
+(1024px and 1152px) and `FrameCentred`'s `page` step (1024px) are widths the spec fixed (67.3,
+67.4), not figures from a record; no approved mockup draws them.
+
 ## `wave-3-centred-widths.html` — the record the column's three steps were approved from
 
 `wave-3-layout.html` fixes one centred column width, 560px (`:522`, `.centred .main`), and contains
