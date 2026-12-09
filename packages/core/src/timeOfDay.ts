@@ -54,14 +54,21 @@ const BARE_HOUR = /^(\d{1,2})$/;
  * and `H.MM` / `HH.MM`, `H,MM` / `HH,MM`, `H:M` / `HH:M` and a bare hour `H` / `HH` (minute 0).
  * `null` for anything else, an hour past 23, a minute past 59 and empty text included. A one-digit
  * minute after a dot or a comma (`14.5`) is refused: it could be 14:05 or 14:50.
+ *
+ * `options.short: false` refuses the two short forms, the bare hour and the one-digit minute:
+ * each is also what is left of a whole time after a deleted character (`14:3` of `14:30`, `14` of
+ * `14:30`), so a caller reading text that was left behind rather than confirmed, such as on blur,
+ * reads only the whole forms and the dotted and comma ones.
  */
-export function parseTypedTime(text: string): TimeParts | null {
+export function parseTypedTime(text: string, options: { short?: boolean } = {}): TimeParts | null {
     const strict = parseTime(text);
     if (strict !== null) {
         return strict;
     }
     const value = text.trim();
-    const match = DOTTED.exec(value) ?? SHORT_MINUTE.exec(value) ?? BARE_HOUR.exec(value);
+    const short = options.short ?? true;
+    const match =
+        DOTTED.exec(value) ?? (short ? (SHORT_MINUTE.exec(value) ?? BARE_HOUR.exec(value)) : null);
     if (!match) {
         return null;
     }

@@ -15,13 +15,11 @@ import { Label } from '../label';
 import { PopoverPanel } from '../popover-panel';
 
 /**
- * Whether Enter and blur read the forms people type (`14.45`, `14,45`, `19:7`, `14`) as well as a
- * whole time. On by default (stage 3, decision O3); `false` here makes it opt-in again in one line.
+ * Whether Enter and blur read the forms people type as well as a whole time: on blur `14.45` and
+ * `14,45`, on Enter also `19:7` and `14`. On by default (stage 3, decision O3); `false` here
+ * makes it opt-in again in one line, and gives the old Enter and blur back exactly.
  */
 const READ_TYPED_TIMES = true;
-
-/** The time typed text holds on Enter or blur, or `null`. */
-const readTyped = (raw: string) => (READ_TYPED_TIMES ? parseTypedTime(raw) : parseTime(raw));
 
 /**
  * A time-of-day field: a text input that takes `hh:mm`, and a panel of two columns, hours on
@@ -35,12 +33,17 @@ const readTyped = (raw: string) => (READ_TYPED_TIMES ? parseTypedTime(raw) : par
  *
  * TYPING. A whole time (`14:45`, or `9:30`) commits as it is typed; anything shorter does not,
  * and the text is not rewritten under the fingers. Leaving the field with text that is not a
- * time puts the last committed one back: someone who typed `14:` and tabbed away meant a
- * time, and clearing the field would be the harsher answer. On Enter and on leaving the field,
- * and only then, the forms people type are read too (stage 3, on by default): a dot or a comma
- * for the colon (`14.45`, `14,45`), one minute digit (`19:7`, 19:07) and a bare hour (`14`,
- * 14:00); the field then shows the time as `HH:MM`. While the fingers move only a whole time
- * commits, so `19:4` on the way to `19:45` reports nothing. Clearing the text empties the model.
+ * time puts the last committed one back: someone who typed `14:4` and tabbed away meant a
+ * time, and clearing the field would be the harsher answer. More forms people type are read
+ * when the field is committed, never while the fingers move (stage 3, on by default). On leaving
+ * the field (Tab, a click elsewhere, a press on the clock button) a dot or a comma for the colon
+ * is read (`14.45`, `14,45`, two minute digits), and the field then shows `HH:MM`. On Enter, a
+ * deliberate act, the short forms are read as well: one minute digit (`19:7`, 19:07) and a bare
+ * hour (`14`, 14:00). Leaving the field never reads a short form, because each is also what is
+ * left of a whole time after a deleted character: `14:3` of `14:30` puts `14:30` back. A whole
+ * time on Enter is committed and left as typed, as before. While the fingers move only a whole
+ * time commits, so `19:4` on the way to `19:45` reports nothing. Clearing the text empties the
+ * model.
  * A time typed without the colon (`1430`, as a numeric keypad produces it) commits live ONLY at
  * four digits. Three digits (`930`) are a time too, but `143` is also the start of `1430`, so
  * they are read on Enter or on leaving the field and never while the fingers are still moving.
@@ -241,9 +244,12 @@ function commitTyped(raw: string): void {
     }
 }
 
-/** Emits the time typed text holds on Enter or blur, and shows it as `HH:MM`; `false` for none. */
-function commitRead(raw: string): boolean {
-    const parsed = readTyped(raw);
+/**
+ * Emits a time read from one of the typed forms and shows it as `HH:MM`; `false` for none.
+ * `short` reads the bare hour and the one-digit minute too, which only Enter does.
+ */
+function commitRead(raw: string, short: boolean): boolean {
+    const parsed = READ_TYPED_TIMES ? parseTypedTime(raw, { short }) : parseTime(raw);
     if (parsed === null) {
         return false;
     }
@@ -255,11 +261,16 @@ function commitRead(raw: string): boolean {
 }
 
 function onEnter(): void {
-    commitRead(typed.value);
+    // A whole time commits as it always did, and the text is left as typed.
+    if (!READ_TYPED_TIMES || parseTime(typed.value) !== null) {
+        commitTyped(typed.value);
+        return;
+    }
+    commitRead(typed.value, true);
 }
 
 function onBlur(): void {
-    if (typed.value.trim() === '' || !commitRead(typed.value)) {
+    if (typed.value.trim() === '' || !commitRead(typed.value, false)) {
         typed.value = value.value;
     }
 }

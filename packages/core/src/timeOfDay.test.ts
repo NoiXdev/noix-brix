@@ -139,6 +139,15 @@ describe('parseTypedTime', () => {
         }
     });
 
+    it('reads only whole forms with short: false', () => {
+        expect(parseTypedTime('14.45', { short: false })).toEqual({ hour: 14, minute: 45 });
+        expect(parseTypedTime('14,45', { short: false })).toEqual({ hour: 14, minute: 45 });
+        expect(parseTypedTime('14:45', { short: false })).toEqual({ hour: 14, minute: 45 });
+        for (const text of ['14', '1', '14:3', '19:7', '1:5']) {
+            expect(parseTypedTime(text, { short: false }), text).toBeNull();
+        }
+    });
+
     it('leaves the live reading strict', () => {
         expect(parseTime('19:7')).toBeNull();
         expect(parseTime('14')).toBeNull();

@@ -130,8 +130,7 @@ describe('TimePicker', () => {
 
         it('puts the last committed time back when the field is left unfinished', () => {
             const { emitted } = mountPicker({ value: '09:30' });
-            // `14:4` is read on blur now (14:04), so the unfinished text is one that is no time.
-            type('14:');
+            type('14:4');
             fireEvent.blur(input());
             expect(input().value).toBe('09:30');
             expect(emitted).toEqual([]);
@@ -848,11 +847,12 @@ describe('TimePicker', () => {
 
         it('treats half a time as not a time: kept while typing, put back on blur, never reported', () => {
             const { emitted } = mountPicker({ value: '' });
-            // `14:3` and `1:5` are read on Enter and blur now (14:03, 01:05): see the typed forms below.
-            for (const half of ['14:', ':30', '14:30:', '14:30:9']) {
+            for (const half of ['14:', '14:3', ':30', '1:5', '14:30:', '14:30:9']) {
                 type(half);
                 expect(input().value).toBe(half);
-                key(input(), 'Enter');
+                // Enter reads `14:3` and `1:5` (14:03, 01:05), a deliberate act: the typed forms
+                // below pin that. Leaving the field never does.
+                if (half !== '14:3' && half !== '1:5') key(input(), 'Enter');
                 fireEvent.blur(input());
                 expect(input().value).toBe('');
             }
@@ -1092,20 +1092,45 @@ describe('TimePicker typed forms on Enter and blur', () => {
         expect(input().value).toBe('14:45');
     });
 
-    it('reads a bare hour on blur', () => {
+    it('commits a dotted time with a comma on blur', () => {
+        const { emitted } = mountPicker({ value: '09:30' });
+        type('14,45');
+        fireEvent.blur(input());
+        expect(emitted).toEqual(['14:45']);
+    });
+
+    it('reads a bare hour on Enter', () => {
         const { emitted } = mountPicker({ value: '09:30' });
         type('14');
-        fireEvent.blur(input());
+        key(input(), 'Enter');
         expect(emitted).toEqual(['14:00']);
         expect(input().value).toBe('14:00');
     });
 
-    it('pads a one-digit minute on blur', () => {
+    it('pads a one-digit minute on Enter', () => {
         const { emitted } = mountPicker({ value: '09:30' });
         type('19:7');
-        fireEvent.blur(input());
+        key(input(), 'Enter');
         expect(emitted).toEqual(['19:07']);
         expect(input().value).toBe('19:07');
+    });
+
+    it('puts the old time back on blur for a bare hour or a one-digit minute', () => {
+        for (const text of ['14:3', '14', '1', '19:7', '1:5']) {
+            const { emitted, unmount } = mountPicker({ value: '14:30' });
+            type(text);
+            fireEvent.blur(input());
+            expect(emitted, text).toEqual([]);
+            expect(input().value, text).toBe('14:30');
+            unmount();
+        }
+    });
+
+    it('leaves a whole time as typed on Enter, as before', () => {
+        mountPicker({ value: '09:30' });
+        type('9:30');
+        key(input(), 'Enter');
+        expect(input().value).toBe('9:30');
     });
 
     it('does not commit 19:4 while typing 19:45', () => {

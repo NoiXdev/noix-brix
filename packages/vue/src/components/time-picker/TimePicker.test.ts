@@ -111,8 +111,7 @@ describe('TimePicker', () => {
 
         it('puts the last committed time back when the field is left unfinished', async () => {
             const wrapper = mountPicker({ modelValue: '09:30' });
-            // `14:4` is read on blur now (14:04), so the unfinished text is one that is no time.
-            await input(wrapper).setValue('14:');
+            await input(wrapper).setValue('14:4');
             await input(wrapper).trigger('blur');
             expect(input(wrapper).element.value).toBe('09:30');
             expect(wrapper.emitted('update:modelValue')).toBeUndefined();
@@ -619,20 +618,44 @@ describe('TimePicker typed forms on Enter and blur', () => {
         expect(input(wrapper).element.value).toBe('14:45');
     });
 
-    it('reads a bare hour on blur', async () => {
+    it('commits a dotted time with a comma on blur', async () => {
+        const wrapper = mountPicker({ modelValue: '09:30' });
+        await input(wrapper).setValue('14,45');
+        await input(wrapper).trigger('blur');
+        expect(wrapper.emitted('update:modelValue')).toEqual([['14:45']]);
+    });
+
+    it('reads a bare hour on Enter', async () => {
         const wrapper = mountPicker({ modelValue: '09:30' });
         await input(wrapper).setValue('14');
-        await input(wrapper).trigger('blur');
+        await input(wrapper).trigger('keydown', { key: 'Enter' });
         expect(wrapper.emitted('update:modelValue')).toEqual([['14:00']]);
         expect(input(wrapper).element.value).toBe('14:00');
     });
 
-    it('pads a one-digit minute on blur', async () => {
+    it('pads a one-digit minute on Enter', async () => {
         const wrapper = mountPicker({ modelValue: '09:30' });
         await input(wrapper).setValue('19:7');
-        await input(wrapper).trigger('blur');
+        await input(wrapper).trigger('keydown', { key: 'Enter' });
         expect(wrapper.emitted('update:modelValue')).toEqual([['19:07']]);
         expect(input(wrapper).element.value).toBe('19:07');
+    });
+
+    it('puts the old time back on blur for a bare hour or a one-digit minute', async () => {
+        for (const text of ['14:3', '14', '1', '19:7', '1:5']) {
+            const wrapper = mountPicker({ modelValue: '14:30' });
+            await input(wrapper).setValue(text);
+            await input(wrapper).trigger('blur');
+            expect(wrapper.emitted('update:modelValue'), text).toBeUndefined();
+            expect(input(wrapper).element.value, text).toBe('14:30');
+        }
+    });
+
+    it('leaves a whole time as typed on Enter, as before', async () => {
+        const wrapper = mountPicker({ modelValue: '09:30' });
+        await input(wrapper).setValue('9:30');
+        await input(wrapper).trigger('keydown', { key: 'Enter' });
+        expect(input(wrapper).element.value).toBe('9:30');
     });
 
     it('does not commit 19:4 while typing 19:45', async () => {
