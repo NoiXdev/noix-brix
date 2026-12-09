@@ -155,6 +155,28 @@ const KEBAB = ['M12 5h.01', 'M12 12h.01', 'M12 19h.01'];
 
         <template #usage>
             <DemoBlock
+                title="Named as a region"
+                note="With `region`, a card is a landmark named by its first title, which here is a
+                      real heading. Use it for the few cards a page is navigated by."
+            >
+                <div class="grid gap-4 sm:grid-cols-2" data-demo="region-cards">
+                    <Card region>
+                        <CardHeader>
+                            <CardTitle as="h3">Bench 1</CardTitle>
+                            <CardDescription>Wheels and brakes</CardDescription>
+                        </CardHeader>
+                        <CardContent>Two jobs waiting, one on the stand.</CardContent>
+                    </Card>
+                    <Card region>
+                        <CardHeader>
+                            <CardTitle as="h3">Bench 2</CardTitle>
+                            <CardDescription>Drivetrain</CardDescription>
+                        </CardHeader>
+                        <CardContent>One job waiting for a chain from the shelf.</CardContent>
+                    </Card>
+                </div>
+            </DemoBlock>
+            <DemoBlock
                 title="A figure card, and a list card"
                 note="The two shapes a card most often takes in a real application: one number with a
                       label, and a short list with a footer action."

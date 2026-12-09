@@ -1,5 +1,5 @@
 import { cleanup, render } from '@testing-library/react';
-import { createRef, type ComponentType } from 'react';
+import { createRef, StrictMode, type ComponentType } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Card } from './Card';
 import { CardAction } from './CardAction';
@@ -168,5 +168,151 @@ describe('Card', () => {
 
             expect(element).toBeTruthy();
         });
+    });
+});
+
+describe('Card, region', () => {
+    const roots = (): HTMLElement[] => [
+        ...(document.querySelectorAll('[data-slot="card"]') as NodeListOf<HTMLElement>),
+    ];
+    const titles = (el: ParentNode = document): HTMLElement[] => [
+        ...(el.querySelectorAll('[data-slot="card-title"]') as NodeListOf<HTMLElement>),
+    ];
+
+    it('changes nothing when no new prop is given', () => {
+        render(
+            <Card>
+                <CardTitle>Bench 2</CardTitle>
+            </Card>,
+        );
+        const [card] = roots();
+        expect(card!.hasAttribute('role')).toBe(false);
+        expect(card!.hasAttribute('aria-labelledby')).toBe(false);
+        expect(titles()[0]!.hasAttribute('id')).toBe(false);
+    });
+
+    it('is a region named by its title', () => {
+        render(
+            <Card region>
+                <CardTitle as="h3">Bench 2</CardTitle>
+            </Card>,
+        );
+        const [card] = roots();
+        const title = titles()[0]!;
+        expect(card!.getAttribute('role')).toBe('region');
+        expect(document.getElementById(card!.getAttribute('aria-labelledby')!)).toBe(title);
+        expect(title.tagName).toBe('H3');
+    });
+
+    it('writes no role or name while no title is mounted, and follows a title that comes and goes', () => {
+        const view = render(<Card region>{null}</Card>);
+        const [card] = roots();
+        expect(card!.hasAttribute('role')).toBe(false);
+        expect(card!.hasAttribute('aria-labelledby')).toBe(false);
+        view.rerender(
+            <Card region>
+                <CardTitle>Bench 2</CardTitle>
+            </Card>,
+        );
+        expect(card!.getAttribute('role')).toBe('region');
+        expect(document.getElementById(card!.getAttribute('aria-labelledby')!)?.textContent).toBe(
+            'Bench 2',
+        );
+        view.rerender(<Card region>{null}</Card>);
+        expect(card!.hasAttribute('role')).toBe(false);
+        expect(card!.hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('names the title by the id the consumer gives it', () => {
+        render(
+            <Card region>
+                <CardTitle id="bench-2-title">Bench 2</CardTitle>
+            </Card>,
+        );
+        expect(roots()[0]!.getAttribute('aria-labelledby')).toBe('bench-2-title');
+        expect(titles()[0]!.id).toBe('bench-2-title');
+    });
+
+    it("lets the consumer's own name win", () => {
+        const view = render(
+            <Card region aria-label="Bench two">
+                <CardTitle>Bench 2</CardTitle>
+            </Card>,
+        );
+        let card = roots()[0]!;
+        expect(card.getAttribute('role')).toBe('region');
+        expect(card.getAttribute('aria-label')).toBe('Bench two');
+        expect(card.hasAttribute('aria-labelledby')).toBe(false);
+        view.unmount();
+        render(
+            <Card region aria-labelledby="elsewhere">
+                <CardTitle>Bench 2</CardTitle>
+            </Card>,
+        );
+        card = roots()[0]!;
+        expect(card.getAttribute('role')).toBe('region');
+        expect(card.getAttribute('aria-labelledby')).toBe('elsewhere');
+    });
+
+    it('names the first of two titles only', () => {
+        render(
+            <Card region>
+                <CardTitle>Bench 2</CardTitle>
+                <CardTitle>Second title</CardTitle>
+            </Card>,
+        );
+        const [first, second] = titles();
+        expect(first!.id).not.toBe('');
+        expect(roots()[0]!.getAttribute('aria-labelledby')).toBe(first!.id);
+        expect(second!.hasAttribute('id')).toBe(false);
+    });
+
+    it('a nested root without region keeps its title', () => {
+        render(
+            <Card region>
+                <CardTitle>Outer</CardTitle>
+                <Card>
+                    <CardTitle>Inner</CardTitle>
+                </Card>
+            </Card>,
+        );
+        const [outer, inner] = roots();
+        const [outerTitle, innerTitle] = titles();
+        expect(outer!.getAttribute('aria-labelledby')).toBe(outerTitle!.id);
+        expect(inner!.hasAttribute('aria-labelledby')).toBe(false);
+        expect(inner!.hasAttribute('role')).toBe(false);
+        expect(innerTitle!.hasAttribute('id')).toBe(false);
+    });
+
+    it('turns off when region turns off', () => {
+        const view = render(
+            <Card region>
+                <CardTitle>Bench 2</CardTitle>
+            </Card>,
+        );
+        expect(roots()[0]!.getAttribute('role')).toBe('region');
+        view.rerender(
+            <Card>
+                <CardTitle>Bench 2</CardTitle>
+            </Card>,
+        );
+        expect(roots()[0]!.hasAttribute('role')).toBe(false);
+        expect(roots()[0]!.hasAttribute('aria-labelledby')).toBe(false);
+        expect(titles()[0]!.hasAttribute('id')).toBe(false);
+    });
+
+    it('keeps its name through a double mount under StrictMode', () => {
+        render(
+            <StrictMode>
+                <Card region>
+                    <CardTitle>Bench 2</CardTitle>
+                    <CardTitle>Second title</CardTitle>
+                </Card>
+            </StrictMode>,
+        );
+        const [first, second] = titles();
+        expect(roots()[0]!.getAttribute('role')).toBe('region');
+        expect(roots()[0]!.getAttribute('aria-labelledby')).toBe(first!.id);
+        expect(second!.hasAttribute('id')).toBe(false);
     });
 });

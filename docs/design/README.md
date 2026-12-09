@@ -548,6 +548,13 @@ big it is. `Section` is `Section`, `SectionHeader`, `SectionTitle`, `SectionDesc
     in the package to set `data-brix-accent`, so this capability arrives with it. The component's
     docblock and the page say so, and the page shows a primary button in each.
 
+**A card named as a region (stage 3), with no new look.** `Card` takes `region`: the root then
+carries `role="region"` and `aria-labelledby` naming its first `CardTitle` (the title's own `id`, or
+a generated one), through a context private to the family that every card provides, so a title in
+a nested card never names the outer one and a second title names nothing. With no title mounted
+the card writes nothing new; a consumer's `aria-label` or `aria-labelledby` wins over the title.
+Nothing is drawn differently.
+
 ## `wave-3-layout.html` — what the shipped `FrameSidebar` is measured to do
 
 This section carries the frame's measured behaviour. The places the two frames depart from the

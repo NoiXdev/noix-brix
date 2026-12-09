@@ -28,6 +28,15 @@
             "description": "`sm` tightens the card's spacing and pulls its title down to a smaller size.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "region",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Makes the card a region named by its title.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -190,6 +199,15 @@
             "required": false,
             "default": "'default'",
             "description": "`sm` tightens the card's spacing and pulls its title down to a smaller size.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "region",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Makes the card a region named by its title.",
             "kind": "prop",
             "source": "brix"
           }

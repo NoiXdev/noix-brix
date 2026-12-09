@@ -1,5 +1,6 @@
-import type { ComponentProps } from 'react';
+import { use, useLayoutEffect, useState, type ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
+import { CardRegionContext } from './cardRegion';
 import { cardTitleVariants, type CardTitleVariants } from './index';
 
 export type CardTitleProps = ComponentProps<'div'> & {
@@ -21,6 +22,10 @@ export type CardTitleProps = ComponentProps<'div'> & {
 
 /**
  * The heading of a card. Pass `as` to draw it as a heading element (`h1` to `h6`); the default is a `div`.
+ *
+ * The first title in a card names it when the card is a `region`: it renders its own `id`, or a
+ * generated one when you give none, and the card points `aria-labelledby` at it. A second title
+ * in the same card names nothing. A real heading level suits a title that names a region.
  */
 export function CardTitle({
     size = 'auto',
@@ -29,9 +34,22 @@ export function CardTitle({
     children,
     ...rest
 }: CardTitleProps) {
+    const region = use(CardRegionContext);
+    const ownId = typeof rest.id === 'string' && rest.id !== '' ? rest.id : undefined;
+    const [token] = useState(() => ({}));
+    const holds = region?.holder === token;
+    // The first title to mount in a card claims its name, before paint, with the id it renders.
+    const claim = region?.claim;
+    const regionId = region?.id;
+    useLayoutEffect(() => {
+        if (!claim || !regionId) return;
+        const release = claim(token, ownId ?? regionId);
+        return () => release?.();
+    }, [claim, regionId, ownId, token]);
     return (
         <Tag
             {...rest}
+            id={ownId ?? (holds && region?.active ? region.id : undefined)}
             data-slot="card-title"
             data-size={size}
             className={cn(cardTitleVariants({ size }), className)}

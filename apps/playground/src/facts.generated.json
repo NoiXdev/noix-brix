@@ -88,9 +88,9 @@
   "card": {
     "composes": {},
     "deps": ["class-variance-authority"],
-    "files": 9,
+    "files": 10,
     "fixed": 0,
-    "lines": 382,
+    "lines": 650,
     "roles": 5,
     "source": "brix",
     "tests": 1

@@ -1,16 +1,45 @@
-import type { ComponentProps } from 'react';
+import { useId, type ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
+import { CardRegionContext, useCardRegion } from './cardRegion';
 
 export type CardProps = ComponentProps<'div'> & {
     /** `sm` tightens the card's spacing and pulls its title down to a smaller size. */
     size?: 'default' | 'sm';
+    /** Makes the card a region named by its title. */
+    region?: boolean;
 };
 
-/** A surface that groups related content, made of a header, content and a footer. */
-export function Card({ size = 'default', className, children, ...rest }: CardProps) {
-    return (
+/** Whether a name the consumer gave says anything. */
+const says = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
+
+/**
+ * A surface that groups related content, made of a header, content and a footer.
+ *
+ * A NAMED REGION. `region` makes the card a landmark a screen reader lists under its title's
+ * words: the root takes `role="region"` and `aria-labelledby` naming the first `CardTitle`
+ * inside it (the title's own `id` when it has one, a generated one otherwise). A region with no
+ * name is not a landmark, so while no title is mounted the card writes nothing new, and a title
+ * that mounts later turns it on. Your own `aria-label` or `aria-labelledby` on the card wins: the
+ * card then writes `role="region"` and no name of its own. A nested card is its own root, so a
+ * title inside it never names the outer card. Every landmark is one more stop in a reader's list,
+ * so use `region` for the few cards a page is navigated by, and give the title a real heading
+ * level (`as`).
+ */
+export function Card({
+    size = 'default',
+    region = false,
+    className,
+    children,
+    ...rest
+}: CardProps) {
+    // Every card provides it, so a title inside a nested card never claims the outer one's name.
+    const [named, claimed] = useCardRegion(useId(), region);
+    const ownName = says(rest['aria-label']) || says(rest['aria-labelledby']);
+    const content = (
         <div
             {...rest}
+            role={region && (ownName || claimed) ? 'region' : rest.role}
+            aria-labelledby={region && !ownName && claimed ? claimed : rest['aria-labelledby']}
             data-slot="card"
             data-size={size}
             className={cn(
@@ -21,4 +50,5 @@ export function Card({ size = 'default', className, children, ...rest }: CardPro
             {children}
         </div>
     );
+    return <CardRegionContext value={named}>{content}</CardRegionContext>;
 }

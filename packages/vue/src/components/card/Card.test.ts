@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import Card from './Card.vue';
 import CardAction from './CardAction.vue';
 import CardContent from './CardContent.vue';
@@ -129,5 +130,162 @@ describe('Card', () => {
 
             expect(props).toBeTruthy();
         });
+    });
+});
+
+describe('Card, region', () => {
+    const roots = (el: Element): HTMLElement[] => [
+        ...(el.querySelectorAll('[data-slot="card"]') as NodeListOf<HTMLElement>),
+    ];
+    const titles = (el: Element): HTMLElement[] => [
+        ...(el.querySelectorAll('[data-slot="card-title"]') as NodeListOf<HTMLElement>),
+    ];
+
+    /** One card, with a title when `title` is given. */
+    async function mountCard(
+        props: Record<string, unknown>,
+        title?: Record<string, unknown> & { text?: string },
+    ) {
+        const { text = 'Bench 2', ...titleProps } = title ?? {};
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(Card, props, () => [
+                        title ? h(CardTitle, titleProps, () => text) : null,
+                        h(CardContent, () => 'Two jobs waiting'),
+                    ]),
+            }),
+            { attachTo: document.body },
+        );
+        await nextTick();
+        return wrapper;
+    }
+
+    it('changes nothing when no new prop is given', async () => {
+        const wrapper = await mountCard({}, {});
+        const [card] = roots(wrapper.element.parentElement!);
+        expect(card!.hasAttribute('role')).toBe(false);
+        expect(card!.hasAttribute('aria-labelledby')).toBe(false);
+        expect(titles(card!)[0]!.hasAttribute('id')).toBe(false);
+        wrapper.unmount();
+    });
+
+    it('is a region named by its title', async () => {
+        const wrapper = await mountCard({ region: true }, { as: 'h3' });
+        const card = wrapper.element as HTMLElement;
+        const title = titles(card)[0]!;
+        expect(card.getAttribute('role')).toBe('region');
+        expect(document.getElementById(card.getAttribute('aria-labelledby')!)).toBe(title);
+        expect(title.tagName).toBe('H3');
+        wrapper.unmount();
+    });
+
+    it('writes no role or name while no title is mounted, and follows a title that comes and goes', async () => {
+        const shown = ref(false);
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(Card, { region: true }, () => [
+                        shown.value ? h(CardTitle, () => 'Bench 2') : null,
+                    ]),
+            }),
+            { attachTo: document.body },
+        );
+        const card = wrapper.element as HTMLElement;
+        expect(card.hasAttribute('role')).toBe(false);
+        expect(card.hasAttribute('aria-labelledby')).toBe(false);
+        shown.value = true;
+        await nextTick();
+        expect(card.getAttribute('role')).toBe('region');
+        expect(document.getElementById(card.getAttribute('aria-labelledby')!)?.textContent).toBe(
+            'Bench 2',
+        );
+        shown.value = false;
+        await nextTick();
+        expect(card.hasAttribute('role')).toBe(false);
+        expect(card.hasAttribute('aria-labelledby')).toBe(false);
+        wrapper.unmount();
+    });
+
+    it('names the title by the id the consumer gives it', async () => {
+        const wrapper = await mountCard({ region: true }, { id: 'bench-2-title' });
+        const card = wrapper.element as HTMLElement;
+        expect(card.getAttribute('aria-labelledby')).toBe('bench-2-title');
+        expect(titles(card)[0]!.id).toBe('bench-2-title');
+        wrapper.unmount();
+    });
+
+    it("lets the consumer's own name win", async () => {
+        const labelled = await mountCard({ region: true, 'aria-label': 'Bench two' }, {});
+        const card = labelled.element as HTMLElement;
+        expect(card.getAttribute('role')).toBe('region');
+        expect(card.getAttribute('aria-label')).toBe('Bench two');
+        expect(card.hasAttribute('aria-labelledby')).toBe(false);
+        labelled.unmount();
+        const pointed = await mountCard({ region: true, 'aria-labelledby': 'elsewhere' }, {});
+        expect(pointed.element.getAttribute('role')).toBe('region');
+        expect(pointed.element.getAttribute('aria-labelledby')).toBe('elsewhere');
+        pointed.unmount();
+    });
+
+    it('names the first of two titles only', async () => {
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(Card, { region: true }, () => [
+                        h(CardTitle, () => 'Bench 2'),
+                        h(CardTitle, () => 'Second title'),
+                    ]),
+            }),
+            { attachTo: document.body },
+        );
+        await nextTick();
+        const card = wrapper.element as HTMLElement;
+        const [first, second] = titles(card);
+        expect(card.getAttribute('aria-labelledby')).toBe(first!.id);
+        expect(first!.id).not.toBe('');
+        expect(second!.hasAttribute('id')).toBe(false);
+        wrapper.unmount();
+    });
+
+    it('a nested root without region keeps its title', async () => {
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(Card, { region: true }, () => [
+                        h(CardTitle, () => 'Outer'),
+                        h(Card, () => [h(CardTitle, () => 'Inner')]),
+                    ]),
+            }),
+            { attachTo: document.body },
+        );
+        await nextTick();
+        const [outer, inner] = roots(wrapper.element.parentElement!);
+        const [outerTitle, innerTitle] = titles(outer!);
+        expect(outer!.getAttribute('aria-labelledby')).toBe(outerTitle!.id);
+        expect(outerTitle!.textContent).toBe('Outer');
+        expect(inner!.hasAttribute('aria-labelledby')).toBe(false);
+        expect(inner!.hasAttribute('role')).toBe(false);
+        expect(innerTitle!.hasAttribute('id')).toBe(false);
+        wrapper.unmount();
+    });
+
+    it('turns off when region turns off', async () => {
+        const on = ref(true);
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(Card, { region: on.value }, () => [h(CardTitle, () => 'Bench 2')]),
+            }),
+            { attachTo: document.body },
+        );
+        await nextTick();
+        const card = wrapper.element as HTMLElement;
+        expect(card.getAttribute('role')).toBe('region');
+        on.value = false;
+        await nextTick();
+        expect(card.hasAttribute('role')).toBe(false);
+        expect(card.hasAttribute('aria-labelledby')).toBe(false);
+        wrapper.unmount();
     });
 });

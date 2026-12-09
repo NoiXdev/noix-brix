@@ -36,4 +36,17 @@ describe('the card page', () => {
         expect(input).not.toBeNull();
         expect(field!.querySelector('label')!.htmlFor).toBe(input.id);
     });
+
+    it('names the two bench cards as regions by their headings', () => {
+        const { container } = render(<CardView />);
+        const cards = [
+            ...container.querySelectorAll('[data-demo="region-cards"] [data-slot="card"]'),
+        ];
+        expect(cards).toHaveLength(2);
+        const names = cards.map((card) => {
+            expect(card.getAttribute('role')).toBe('region');
+            return document.getElementById(card.getAttribute('aria-labelledby')!)?.textContent;
+        });
+        expect(names).toEqual(['Bench 1', 'Bench 2']);
+    });
 });
