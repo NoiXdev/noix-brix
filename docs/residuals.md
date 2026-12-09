@@ -1705,9 +1705,9 @@ it, from the suite:
 - **`value` is optional on both editors and on the composer, where the Vue `modelValue` is
   required.** That is the fixed prop translation: give `value` and the parent owns the text, leave
   it out and the component keeps its own from `defaultValue`
-  (`packages/react/src/components/code-editor/CodeEditor.tsx:106-111`,
-  `rich-editor/useEditorInstance.ts:81`, `comments/CommentComposer.tsx:136-141`; pinned at
-  `CodeEditor.test.tsx:261`, `RichEditor.test.tsx:277` and `CommentComposer.test.tsx:804`).
+  (`packages/react/src/components/code-editor/CodeEditor.tsx:115-120`,
+  `rich-editor/useEditorInstance.ts:81`, `comments/CommentComposer.tsx:141-146`; pinned at
+  `CodeEditor.test.tsx:265`, `RichEditor.test.tsx:277` and `CommentComposer.test.tsx:851`).
 - **A parent that stops giving `value` leaves the text as it is, on both editors and the composer.**
   The Vue `modelValue` is required (`string`) on all three, so the case does not arise under its
   types; given `undefined` anyway, the Vue code editor empties its document (`value ?? ''`,
@@ -1715,16 +1715,16 @@ it, from the suite:
   Here the rich editor stops re-seeding (`rich-editor/useEditorInstance.ts:111-114`, pinned at
   `RichEditor.test.tsx:462`), and the code editor and the composer pass `keepOnRelease` to
   `lib/useControllableState.ts`, whose own copy follows the parent's value while it is given
-  (`useControllableState.ts:39-42`; `CodeEditor.tsx:106-111`, `CommentComposer.tsx:136-141`). At the
+  (`useControllableState.ts:39-42`; `CodeEditor.tsx:115-120`, `CommentComposer.tsx:141-146`). At the
   withdrawing commit the value is the one last given, so nothing is re-seeded or reported; an edit
   after it is the component's own and is reported once, and a later string is a value from outside
-  again (pinned at `CodeEditor.test.tsx:397`, `:417`, `:436` and `:453`, and at
-  `CommentComposer.test.tsx:869`, `:885`, `:902` and `:913`). The option is off for every other
+  again (pinned at `CodeEditor.test.tsx:401`, `:421`, `:440` and `:457`, and at
+  `CommentComposer.test.tsx:914`, `:930`, `:947` and `:958`). The option is off for every other
   caller of the hook, whose suite pins the default.
 - **The two editors tell their own edit from an outside value differently, each as its Vue twin
   does.** The code editor reports an outside value it applies, and a parent's changed answer to
-  an edit (a trim) does not re-seed the document (`useEditorView.ts:198-203` and `:252-264`,
-  pinned at `CodeEditor.test.tsx:287`, `:325`, `:351` and `:369`). The rich editor reports neither,
+  an edit (a trim) does not re-seed the document (`useEditorView.ts:200-205` and `:263-275`,
+  pinned at `CodeEditor.test.tsx:291`, `:329`, `:355` and `:373`). The rich editor reports neither,
   and a changed answer does re-seed the document, the Vue family's deliberate choice
   (`useEditorInstance.ts:107-116`, pinned at `RichEditor.test.tsx:319` and `:339`). The code
   editor's mark is what differs from Vue: the Vue flag is cleared on the next microtask, which a
@@ -1733,13 +1733,13 @@ it, from the suite:
 - **The rich editor's `ref` reaches `{ editor }`, a getter whose value is `@tiptap/core`'s
   `Editor` or `null`** (`rich-editor/RichEditor.tsx:24-31` and `:183-191`). The Vue family exposes
   a ref holding `@tiptap/vue-3`'s `Editor`, a subclass of the same class, or `undefined` before
-  the mount (`packages/vue/src/components/rich-editor/RichEditor.vue:119` and `:262`). The type is
+  the mount (`packages/vue/src/components/rich-editor/RichEditor.vue:119` and `:271`). The type is
   importable only from `@tiptap/core`, a declared optional peer; the door re-exports it no more than
   the Vue door does.
 - **The comments family keeps its own state where the Vue family is controlled only.** The
   thread's filter (`comments/CommentThread.tsx:106-110`, pinned at `CommentThread.test.tsx:336`)
-  and the composer's draft and level (`CommentComposer.tsx:136-149`, pinned at
-  `CommentComposer.test.tsx:804` and `:298`) are held when the parent gives none, from
+  and the composer's draft and level (`CommentComposer.tsx:141-154`, pinned at
+  `CommentComposer.test.tsx:851` and `:345`) are held when the parent gives none, from
   `defaultFilterLevel`, `defaultValue` and `defaultLevel`.
 - **`CommentMessage`'s body slot is the node prop `bodySlot`**, because `body` is already the HTML
   prop (`comments/CommentMessage.tsx:56`, docblock at `:138-141`); `children` is the same place
@@ -1760,12 +1760,25 @@ it, from the suite:
   alone: an effect still pending from a parent's late write-back would otherwise open the latch
   for a second press (pinned at `:207`). The docblock's claim that the Vue `watch` has no such
   window (`CommentComposer.tsx:231-232`) is not probed. As in Vue (probed), the composer clears
-  nothing and moves no focus after a send (pinned at `:741`).
+  nothing and moves no focus after a send (pinned at `:787`).
 - **The composer's writing area is named by `contentAttributes`, not by the library.** Both
   composers pass `role="textbox"`, `aria-multiline="true"` and `aria-label` (`bodyLabel`, else the
   contract's `commentsBody`) to `RichEditor`, so the name does not depend on what the editor
-  library writes on its editable element. The library's own defaults were not probed. Pinned in
-  both composer suites under "the writing area".
+  library writes on its editable element. Probed (`@tiptap/core` 3.35.1, a `RichEditor` given no
+  `contentAttributes`): the library writes `role="textbox"` and `contenteditable` itself, and no
+  `aria-multiline` and no name. The explicit `role` is therefore redundant and harmless;
+  `aria-multiline` and `aria-label` are what the composer adds. Pinned in both composer suites
+  under "the writing area".
+- **The rich editor's link button is disabled where the link mark cannot go, and that reading is
+  the mark's only.** Probed in the Vue package: with the selection inside a code block or inside
+  inline code, `chain().setLink({ href }).run()` returns false for a target the extension accepts
+  (and `can().setMark('link')` is false there), so the dialog would have said the target is not
+  allowed for every target and only Cancel left it. Both toolbars therefore read
+  `can().setMark('link')` with the active states, after every transaction, and disable the
+  button (the Button's own `disabled` treatment) while it is false; the button is also disabled
+  until the editor exists. A selection that spans a code block and a paragraph was not probed.
+  `setLink` still returns false for both reasons, so a caller that reaches it another way gets the
+  dialog's message. **Repair:** a message of its own for the second reason, if a caller needs one.
 - **The chart draws the canvas `vue-chartjs` draws**, an image role with no name and an empty
   fallback paragraph (probed; `chart/BarChart.tsx:128-134`, pinned at `BarChart.test.tsx:248`),
   and **a role no theme declares throws from the render** (`BarChart.tsx:64-76`, pinned at
@@ -1778,11 +1791,11 @@ it, from the suite:
 
 - **A `CodeEditor` outside value that lands in the same commit as an edit's answer is skipped.**
   The commit that clears the edit's mark records whatever `value` it carries as applied and leaves
-  the document alone (`useEditorView.ts:258-260`), so a parent that batches its answer with a
+  the document alone (`useEditorView.ts:269-271`), so a parent that batches its answer with a
   different value of its own (a reset in the same handler) leaves the editor and the parent apart.
   **Repair:** none known. Comparing the value with the text the edit reported and re-seeding when
   they differ would also re-seed a parent's changed answer to the edit (a trim, an upper-casing),
-  which must not happen (pinned at `CodeEditor.test.tsx:287`): within one commit the two arrive as
+  which must not happen (pinned at `CodeEditor.test.tsx:291`): within one commit the two arrive as
   one value and cannot be told apart. They can only when the parent's own value lands in a later
   commit.
 - **An uncontrolled `RichEditor` is rebuilt from `defaultValue` when its build effect runs
@@ -1819,16 +1832,16 @@ it, from the suite:
   installs the one it needs before its cases and removes it after (`CommentsView.test.tsx:33-42`).
   Harmless
   while each file runs in its own environment. **Repair:** the comments suite's form.
-- **The API data names two handle types no door exports.** `docs/api/code-editor.json:192` and
+- **The API data names two handle types no door exports.** `docs/api/code-editor.json:207` and
   `docs/api/rich-editor.json:199` type the `ref` as `Ref<CodeEditorHandle>` and
   `Ref<RichEditorHandle>`, names a reader cannot import. **Repair:** have `pnpm api` write the
   handle's shape, or `ComponentProps<typeof X>['ref']`, for an unexported interface.
-- **Three waits sleep a fixed time.** The latch case above (`CommentComposer.test.tsx:160`), the
+- **Three waits sleep a fixed time.** The latch case above (`CommentComposer.test.tsx:207`), the
   rich editor suite's `settle` (`RichEditor.test.tsx:58`, 15 ms, for the link dialog's focus
   return) and the rich editor page's wait for the same return (`RichEditorView.test.tsx:107`,
   50 ms) wait on a real timer rather than on a condition, which a loaded run can outlast.
   **Repair:** poll for the condition, as the code editor suite's `flush` does
-  (`CodeEditor.test.tsx:65`).
+  (`CodeEditor.test.tsx:69`).
 
 ### What the date doors slice left open
 
