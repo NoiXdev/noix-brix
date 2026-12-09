@@ -4,7 +4,7 @@ import { DateRangePicker } from '@noix-dev/brix-vue/date-range-picker';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
-import { closeCalendar, dayButton, inPanel, openCalendar, panel } from '../lib/calendarDrive';
+import { closeCalendar, inPanel, openCalendar, panel } from '../lib/calendarDrive';
 import type { OpenState } from '../lib/measureContrast';
 
 const emptyFrom = ref('');
@@ -52,7 +52,9 @@ const openStates: OpenState[] = [
         name: 'the calendar open, the start picked and the end to come',
         open: async () => {
             await openCalendar('date-range-step');
-            dayButton('2026-11-10').click();
+            // Any day of the month on show: the empty field opens on today's month, so a fixed
+            // date would be missing from the panel whenever today is in another month.
+            inPanel('[data-date]:not([disabled])', 'a day of the shown month').click();
             await new Promise((resolve) => setTimeout(resolve, 32));
             // A start, not a commit: no day lies inside a range, and the panel's hint line is
             // asking for the end, which is what this state is named after.
