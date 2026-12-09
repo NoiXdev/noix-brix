@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as barrel from '../../index';
 import { UiLabelsProvider } from '../../labels';
+import { FormField } from '../form-field';
 import { PinField } from './PinField';
 import type { PinFieldProps } from './PinField';
 
@@ -961,6 +962,84 @@ describe('PinField, autocomplete and the single input', () => {
         const { root, heard } = mountPin({ variant: 'single', value: 'abc' });
         fireEvent.keyDown(single(root), { key: 'Backspace' });
         expect(heard.updates).toEqual(['']);
+    });
+
+    it('fits the row to its boxes and gives the input a 16px font', () => {
+        const { root } = mountPin({ variant: 'single' });
+        // The row would stretch to its column, and the input lying over it with it.
+        expect(single(root).parentElement!.classList).toContain('w-fit');
+        // Under 16px a phone zooms the page when the input takes the focus.
+        expect(single(root).classList).toContain('text-base');
+    });
+
+    it('filters a paste to digits before it cuts it to length', () => {
+        const { root, heard } = mountPin({ variant: 'single' });
+        const kept = fireEvent.paste(single(root), {
+            clipboardData: { getData: () => '123 456' },
+        });
+        expect(kept).toBe(false);
+        expect(heard.updates).toEqual(['123456']);
+        expect(heard.completes).toEqual(['123456']);
+        expect(single(root).value).toBe('123456');
+    });
+
+    it('appends a pasted code to the digits already typed', () => {
+        const { root, heard } = mountPin({ variant: 'single', length: 4, value: '4' });
+        fireEvent.paste(single(root), { clipboardData: { getData: () => '8-21 7' } });
+        expect(heard.updates).toEqual(['4821']);
+        expect(heard.completes).toEqual(['4821']);
+    });
+
+    it('is named by the FormField around it', () => {
+        render(
+            <FormField label="Bench lock PIN">
+                {({ id, describedBy }) => (
+                    // Unmasked, so the input has the textbox role a password input lacks.
+                    <PinField
+                        variant="single"
+                        masked={false}
+                        id={id}
+                        aria-describedby={describedBy}
+                    />
+                )}
+            </FormField>,
+        );
+        const input = screen.getByRole('textbox', { name: 'Bench lock PIN' });
+        expect(input.hasAttribute('aria-label')).toBe(false);
+    });
+
+    it("takes a consumer's aria-label or aria-labelledby over its own", () => {
+        const named = mountPin({ variant: 'single', 'aria-label': 'Door code' });
+        expect(single(named.root).getAttribute('aria-label')).toBe('Door code');
+        cleanup();
+        const labelled = mountPin({
+            variant: 'single',
+            label: 'Bench lock PIN',
+            'aria-label': 'Door code',
+        });
+        expect(single(labelled.root).getAttribute('aria-label')).toBe('Door code');
+        cleanup();
+        const pointed = mountPin({ variant: 'single', 'aria-labelledby': 'door-title' });
+        expect(single(pointed.root).hasAttribute('aria-label')).toBe(false);
+        expect(single(pointed.root).getAttribute('aria-labelledby')).toBe('door-title');
+    });
+
+    it.each([
+        ['a press', (input: HTMLInputElement) => fireEvent.click(input)],
+        ['an arrow', (input: HTMLInputElement) => fireEvent.keyUp(input, { key: 'ArrowLeft' })],
+        ['Home', (input: HTMLInputElement) => fireEvent.keyUp(input, { key: 'Home' })],
+        ['a selection', (input: HTMLInputElement) => fireEvent.select(input)],
+    ])('puts the caret back at the end after %s', (_, move) => {
+        const { root, heard } = mountPin({ variant: 'single', length: 4, value: '12' });
+        const input = single(root);
+        input.focus();
+        input.setSelectionRange(0, 0);
+        move(input);
+        expect(input.selectionStart).toBe(2);
+        // The next digit lands where the caret is, as a browser would put it.
+        const at = input.selectionStart ?? 0;
+        fill(root, input.value.slice(0, at) + '3' + input.value.slice(at));
+        expect(heard.updates).toEqual(['123']);
     });
 
     it("runs a consumer's handler first and its own after it", () => {

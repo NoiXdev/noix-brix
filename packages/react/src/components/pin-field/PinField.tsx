@@ -6,6 +6,8 @@ import type {
     FormEvent,
     InputHTMLAttributes,
     KeyboardEvent,
+    MouseEvent,
+    SyntheticEvent,
 } from 'react';
 import { formatLabel } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
@@ -138,14 +140,17 @@ export type PinFieldProps = Omit<
  * (`maxlength` the length, `inputmode="numeric"`, a password input when masked) lying over the
  * row, transparent, before the boxes, which are then `aria-hidden` spans drawn from the value in
  * the interactive box look. To assistive technology and to a password manager it is one field:
- * named by `label` through `<label htmlFor>`, or by `pinFieldGroup` without one, with no group.
- * Props that are not the field's own (`id`, `name`, `aria-*`, `data-*`, handlers) land on that
- * input, a consumer's handler running before the field's own, so a `FormField` names it; the ref
- * lands on the row. The box where the next digit lands (the first empty one, or the last) draws
- * the focus ring while the input matches `:focus-visible`, and the caret is kept at the end.
- * Typing, a paste and an autofill all arrive as input: digits are kept, anything else is put
- * back, and `onComplete` fires when what a person did makes a whole code, never for a value set
- * from outside. Backspace takes the last digit, and in an empty input puts right a stored value
+ * named by `label` through `<label htmlFor>`, or by `pinFieldGroup` when nothing else names it,
+ * with no group. Props that are not the field's own (`id`, `name`, `aria-*`, `data-*`, handlers)
+ * land on that input, a consumer's handler running before the field's own, so a `FormField` names
+ * it; a consumer's `aria-label` wins, and an `aria-labelledby` or an `id` stands the contract's
+ * name down; the ref lands on the row. The box where the next digit lands (the first empty one,
+ * or the last) draws the focus ring while the input matches `:focus-visible`, and the caret is
+ * kept at the end (on focus, a press, a released key, a selection and after every input), so the
+ * next digit always appends. Typing and an autofill arrive as input; a paste is cancelled and its
+ * digits, filtered first and cut to the length after, are appended, so `123 456` fills six boxes.
+ * Digits are kept, anything else is put back, and `onComplete` fires when what a person did makes
+ * a whole code, never for a value set from outside. Backspace takes the last digit, and in an empty input puts right a stored value
  * that draws as nothing. Whether a given password manager offers to fill it has not been
  * verified.
  *
@@ -363,10 +368,65 @@ export function PinField({
         }
     }
 
+    /**
+     * A paste is cancelled and its digits appended, filtered first and cut to the length after:
+     * the browser would cut it to `maxLength` before the input event, separators counted, so
+     * `123 456` would arrive as five digits.
+     */
+    function onSinglePaste(event: ClipboardEvent<HTMLInputElement>): void {
+        consumer.onPaste?.(event);
+        if (disabled) {
+            return;
+        }
+        event.preventDefault();
+        const input = event.currentTarget;
+        const pasted = onlyDigits(event.clipboardData.getData('text'));
+        const next = (digits + pasted).slice(0, length);
+        input.value = next;
+        if (pasted !== '' && next !== stored && next !== digits) {
+            setModel(next);
+            if (next.length === length) {
+                onComplete?.(next);
+            }
+        }
+        caretToEnd(input);
+    }
+
     function onSingleFocus(event: FocusEvent<HTMLInputElement>): void {
         consumer.onFocus?.(event);
         caretToEnd(event.currentTarget);
     }
+
+    /*
+     * A press, a released key (an arrow, Home, a Shift selection) and a selection put the caret
+     * back at the end as focus does. The caret is invisible, so the next digit must always
+     * append; a press places the caret after the focus event, and an arrow fires no focus at all.
+     */
+    function onSingleClick(event: MouseEvent<HTMLInputElement>): void {
+        consumer.onClick?.(event);
+        caretToEnd(event.currentTarget);
+    }
+
+    function onSingleKeyUp(event: KeyboardEvent<HTMLInputElement>): void {
+        consumer.onKeyUp?.(event);
+        caretToEnd(event.currentTarget);
+    }
+
+    function onSingleSelect(event: SyntheticEvent<HTMLInputElement>): void {
+        consumer.onSelect?.(event);
+        caretToEnd(event.currentTarget);
+    }
+
+    /**
+     * The input's own name, `pinFieldGroup`, is a fallback: a consumer's `aria-label` wins, and an
+     * `aria-labelledby`, an `id` (which a `FormField`'s `<label htmlFor>` points at) or the
+     * `label` prop names it instead.
+     */
+    const singleAriaLabel =
+        consumer['aria-label'] ??
+        (label || consumer['aria-labelledby'] !== undefined || consumer.id !== undefined
+            ? undefined
+            : text.pinFieldGroup);
 
     useEffect(() => {
         if (interactive && autofocus && !disabled) {
@@ -398,7 +458,7 @@ export function PinField({
     const BOX_SINGLE_CURRENT =
         'peer-focus-visible:border-ring peer-focus-visible:ring-ring peer-focus-visible:ring-offset-background peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2';
     const BOX_SINGLE_INPUT =
-        'peer absolute inset-0 size-full cursor-text opacity-0 caret-transparent outline-none';
+        'peer absolute inset-0 size-full cursor-text text-base opacity-0 caret-transparent outline-none';
     /** Kept apart from the input's `opacity-0`, which hides it and is not a disabled fade. */
     const BOX_SINGLE_INPUT_DISABLED = 'disabled:cursor-not-allowed';
 
@@ -412,7 +472,7 @@ export function PinField({
                 </Label>
             ) : null}
             {isSingle ? (
-                <div ref={rowRef} className="relative flex gap-2">
+                <div ref={rowRef} className="relative flex w-fit gap-2">
                     <input
                         {...consumer}
                         ref={singleInput}
@@ -425,7 +485,7 @@ export function PinField({
                         spellCheck={false}
                         value={digits}
                         disabled={disabled}
-                        aria-label={label ? undefined : text.pinFieldGroup}
+                        aria-label={singleAriaLabel}
                         className={cn(BOX_SINGLE_INPUT, BOX_SINGLE_INPUT_DISABLED)}
                         // `input`, not `change`, as the boxes do: a refused character is put back
                         // without a render. `onChange` only hands the event to a consumer's own,
@@ -433,7 +493,11 @@ export function PinField({
                         onChange={(event) => consumer.onChange?.(event)}
                         onInput={onSingleInput}
                         onKeyDown={onSingleKeyDown}
+                        onPaste={onSinglePaste}
                         onFocus={onSingleFocus}
+                        onClick={onSingleClick}
+                        onKeyUp={onSingleKeyUp}
+                        onSelect={onSingleSelect}
                     />
                     {places.map((index) => (
                         <span

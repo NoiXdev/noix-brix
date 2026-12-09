@@ -82,13 +82,17 @@ import { Label } from '../label';
  * (`maxlength` the length, `inputmode="numeric"`, a password input when masked) lying over the
  * row, transparent, before the boxes, which are then `aria-hidden` spans drawn from the value in
  * the interactive box look. To assistive technology and to a password manager it is one field:
- * named by `label` through `<label for>`, or by `pinFieldGroup` without one, with no group.
- * Attributes (`id`, `name`, `aria-*`, `data-*`) land on that input, so a `FormField` names it. The
- * box where the next digit lands (the first empty one, or the last) draws the focus ring while
- * the input matches `:focus-visible`, and the caret is kept at the end. Typing, a paste and an
- * autofill all arrive as input: digits are kept, anything else is put back, and `complete` fires
- * when what a person did makes a whole code, never for a value set from outside. Backspace takes
- * the last digit, and in an empty input puts right a stored value that draws as nothing.
+ * named by `label` through `<label for>`, or by `pinFieldGroup` when nothing else names it, with
+ * no group. Attributes (`id`, `name`, `aria-*`, `data-*`) land on that input, so a `FormField`
+ * names it; a consumer's `aria-label` wins, and an `aria-labelledby` or an `id` stands the
+ * contract's name down. The box where the next digit lands (the first empty one, or the last)
+ * draws the focus ring while the input matches `:focus-visible`, and the caret is kept at the
+ * end (on focus, a press, a released key, a selection and after every input), so the next digit
+ * always appends. Typing and an autofill arrive as input; a paste is cancelled and its digits,
+ * filtered first and cut to the length after, are appended, so `123 456` fills six boxes. Digits
+ * are kept, anything else is put back, and `complete` fires when what a person did makes a whole
+ * code, never for a value set from outside. Backspace takes the last digit, and in an empty
+ * input puts right a stored value that draws as nothing.
  * Whether a given password manager offers to fill it has not been verified.
  *
  * WORDING comes from the labels contract (`pinFieldGroup`, `pinFieldDigit`, `pinFieldFilled`);
@@ -357,25 +361,71 @@ function onSingleKeydown(event: KeyboardEvent): void {
     }
 }
 
-function onSingleFocus(event: FocusEvent): void {
+/**
+ * A paste is cancelled and its digits appended, filtered first and cut to the length after:
+ * the browser would cut it to `maxlength` before the input event, separators counted, so
+ * `123 456` would arrive as five digits.
+ */
+function onSinglePaste(event: ClipboardEvent): void {
+    if (props.disabled) {
+        return;
+    }
+    event.preventDefault();
+    const input = event.target as HTMLInputElement;
+    const pasted = onlyDigits(event.clipboardData?.getData('text') ?? '');
+    const next = (digits.value + pasted).slice(0, props.length);
+    input.value = next;
+    if (pasted !== '' && next !== stored.value && next !== digits.value) {
+        emit('update:modelValue', next);
+        if (next.length === props.length) {
+            emit('complete', next);
+        }
+    }
+    caretToEnd(input);
+}
+
+/**
+ * Focus, a press, a released key (an arrow, Home, a Shift selection) and a selection all put the
+ * caret back at the end. The caret is invisible, so the next digit must always append; a press
+ * places the caret after the focus event, and an arrow fires no focus at all.
+ */
+function onSingleCaret(event: Event): void {
     caretToEnd(event.target as HTMLInputElement);
 }
 
 /**
- * The one input's attributes, a consumer's listeners included: its own `input`, `keydown` and
- * `focus` run after a consumer's on the same event. A function rather than a `computed`, so a
+ * The input's own name, `pinFieldGroup`, is a fallback: a consumer's `aria-label` wins, and an
+ * `aria-labelledby`, an `id` (which a `FormField`'s `<label for>` points at) or the `label` prop
+ * names it instead.
+ */
+const singleAriaLabel = computed(() => {
+    const given = attrs['aria-label'] as string | undefined;
+    if (given !== undefined) {
+        return given;
+    }
+    const named = props.label || attrs['aria-labelledby'] !== undefined || attrs.id !== undefined;
+    return named ? undefined : text.value.pinFieldGroup;
+});
+
+/**
+ * The one input's attributes, a consumer's listeners included: its own `input`, `keydown`,
+ * `paste`, `focus`, `click`, `keyup` and `select` run after a consumer's on the same event. A function rather than a `computed`, so a
  * listener a consumer adds later is seen.
  */
 function singleAttrs(): Record<string, unknown> {
     return consumerFirst(groupAttrs.value, {
         onInput: onSingleInput as Listener,
         onKeydown: onSingleKeydown as Listener,
-        onFocus: onSingleFocus as Listener,
+        onPaste: onSinglePaste as Listener,
+        onFocus: onSingleCaret as Listener,
+        onClick: onSingleCaret as Listener,
+        onKeyup: onSingleCaret as Listener,
+        onSelect: onSingleCaret as Listener,
     });
 }
 
 const BOX_SINGLE_INPUT =
-    'peer absolute inset-0 size-full cursor-text opacity-0 caret-transparent outline-none';
+    'peer absolute inset-0 size-full cursor-text text-base opacity-0 caret-transparent outline-none';
 /** Kept apart from the input's `opacity-0`, which hides it and is not a disabled fade. */
 const BOX_SINGLE_INPUT_DISABLED = 'disabled:cursor-not-allowed';
 
@@ -407,7 +457,7 @@ const BOX_SINGLE_CURRENT =
         <Label v-if="props.label" :id="labelId" :for="isSingle ? singleId : undefined">{{
             props.label
         }}</Label>
-        <div v-if="isSingle" class="relative flex gap-2">
+        <div v-if="isSingle" class="relative flex w-fit gap-2">
             <input
                 v-bind="singleAttrs()"
                 :id="singleId"
@@ -419,7 +469,7 @@ const BOX_SINGLE_CURRENT =
                 spellcheck="false"
                 :value="digits"
                 :disabled="props.disabled"
-                :aria-label="props.label ? undefined : text.pinFieldGroup"
+                :aria-label="singleAriaLabel"
                 :class="cn(BOX_SINGLE_INPUT, BOX_SINGLE_INPUT_DISABLED)"
             />
             <span

@@ -4,6 +4,7 @@ import type { VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h } from 'vue';
 import * as barrel from '../../index';
+import { FormField } from '../form-field';
 import PinField from './PinField.vue';
 
 const mounted: VueWrapper[] = [];
@@ -862,5 +863,98 @@ describe('PinField, autocomplete and the single input', () => {
         await settle();
         await single(wrapper).trigger('keydown', { key: 'Backspace' });
         expect(heard.updates).toEqual(['']);
+    });
+
+    it('fits the row to its boxes and gives the input a 16px font', async () => {
+        const { wrapper } = await mountPin({ variant: 'single' });
+        // The row would stretch to its column, and the input lying over it with it.
+        expect(single(wrapper).element.parentElement!.classList).toContain('w-fit');
+        // Under 16px a phone zooms the page when the input takes the focus.
+        expect(single(wrapper).classes()).toContain('text-base');
+    });
+
+    it('filters a paste to digits before it cuts it to length', async () => {
+        const { wrapper, heard } = await mountPin({ variant: 'single' });
+        const event = new Event('paste', { bubbles: true, cancelable: true });
+        Object.assign(event, { clipboardData: { getData: () => '123 456' } });
+        single(wrapper).element.dispatchEvent(event);
+        await flushPromises();
+        expect(event.defaultPrevented).toBe(true);
+        expect(heard.updates).toEqual(['123456']);
+        expect(heard.completes).toEqual(['123456']);
+        expect(single(wrapper).element.value).toBe('123456');
+    });
+
+    it('appends a pasted code to the digits already typed', async () => {
+        const { wrapper, heard } = await mountPin({
+            variant: 'single',
+            length: 4,
+            modelValue: '4',
+        });
+        await single(wrapper).trigger('paste', { clipboardData: { getData: () => '8-21 7' } });
+        await flushPromises();
+        expect(heard.updates).toEqual(['4821']);
+        expect(heard.completes).toEqual(['4821']);
+    });
+
+    it('is named by the FormField around it', async () => {
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(
+                        FormField,
+                        { label: 'Bench lock PIN' },
+                        {
+                            default: ({ id, describedBy }: { id: string; describedBy?: string }) =>
+                                h(PinField, {
+                                    variant: 'single',
+                                    id,
+                                    'aria-describedby': describedBy,
+                                }),
+                        },
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await settle();
+        const input = single(wrapper);
+        expect(wrapper.get('label').attributes('for')).toBe(input.attributes('id'));
+        expect(input.attributes('aria-label')).toBeUndefined();
+    });
+
+    it("takes a consumer's aria-label or aria-labelledby over its own", async () => {
+        const named = await mountPin({ variant: 'single' }, { 'aria-label': 'Door code' });
+        expect(single(named.wrapper).attributes('aria-label')).toBe('Door code');
+        const labelled = await mountPin(
+            { variant: 'single', label: 'Bench lock PIN' },
+            { 'aria-label': 'Door code' },
+        );
+        expect(single(labelled.wrapper).attributes('aria-label')).toBe('Door code');
+        const pointed = await mountPin({ variant: 'single' }, { 'aria-labelledby': 'door-title' });
+        expect(single(pointed.wrapper).attributes('aria-label')).toBeUndefined();
+        expect(single(pointed.wrapper).attributes('aria-labelledby')).toBe('door-title');
+    });
+
+    it.each([
+        ['a press', 'click', {}],
+        ['an arrow', 'keyup', { key: 'ArrowLeft' }],
+        ['Home', 'keyup', { key: 'Home' }],
+        ['a selection', 'select', {}],
+    ])('puts the caret back at the end after %s', async (_, event, init) => {
+        const { wrapper, heard } = await mountPin({
+            variant: 'single',
+            length: 4,
+            modelValue: '12',
+        });
+        const input = single(wrapper).element;
+        input.focus();
+        input.setSelectionRange(0, 0);
+        await single(wrapper).trigger(event, init);
+        expect(input.selectionStart).toBe(2);
+        // The next digit lands where the caret is, as a browser would put it.
+        const at = input.selectionStart ?? 0;
+        await fill(wrapper, input.value.slice(0, at) + '3' + input.value.slice(at));
+        expect(heard.updates).toEqual(['123']);
     });
 });
