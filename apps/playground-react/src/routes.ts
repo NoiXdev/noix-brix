@@ -43,6 +43,7 @@ import { PopoverPanelView } from './views/PopoverPanelView';
 import { RatingView } from './views/RatingView';
 import { RecordAvatarView } from './views/RecordAvatarView';
 import { CalloutView } from './views/CalloutView';
+import { EmptyStateView } from './views/EmptyStateView';
 import { RelativeTimeView } from './views/RelativeTimeView';
 import { ResultWindowView } from './views/ResultWindowView';
 import { RichEditorView } from './views/RichEditorView';
@@ -130,6 +131,7 @@ export const routes: FamilyRoute[] = [
     { path: '/popover-panel', family: 'popover-panel', view: PopoverPanelView },
     { path: '/rating', family: 'rating', view: RatingView },
     { path: '/record-avatar', family: 'record-avatar', view: RecordAvatarView },
+    { path: '/empty-state', family: 'empty-state', view: EmptyStateView },
     { path: '/relative-time', family: 'relative-time', view: RelativeTimeView },
     { path: '/result-window', family: 'result-window', view: ResultWindowView },
     { path: '/rich-editor', family: 'rich-editor', view: RichEditorView },

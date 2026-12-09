@@ -205,6 +205,12 @@ export const routes = [
         component: () => import('./views/CalloutView.vue'),
     },
     {
+        path: '/empty-state',
+        name: 'empty-state',
+        meta: { nav: 'Empty state' },
+        component: () => import('./views/EmptyStateView.vue'),
+    },
+    {
         path: '/relative-time',
         name: 'relative-time',
         meta: { nav: 'Relative time' },

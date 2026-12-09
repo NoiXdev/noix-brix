@@ -1,0 +1,286 @@
+import { mount } from '@vue/test-utils';
+import { createCommentVNode, defineComponent, h, nextTick, ref } from 'vue';
+import { describe, expect, it, vi } from 'vitest';
+import { provideUiLabels } from '../../labels';
+import { stateToneClasses } from '../badge';
+import EmptyState from './EmptyState.vue';
+
+const VARIANTS = ['empty', 'no-results', 'error', 'no-access', 'not-found'] as const;
+
+const part = (wrapper: ReturnType<typeof mount>, name: string) =>
+    wrapper.find(`[data-slot="empty-state-${name}"]`);
+
+/** The path data of the glyph, which is what tells one variant's drawing from another. */
+const glyph = (wrapper: ReturnType<typeof mount>) =>
+    part(wrapper, 'tile')
+        .findAll('path, circle, polyline, rect')
+        .map((el) => el.attributes('d') ?? el.attributes('points') ?? el.attributes('r') ?? '')
+        .join('|');
+
+describe('EmptyState', () => {
+    it("draws each variant's glyph, words and tile", () => {
+        const words = {
+            empty: ['Nothing here yet', 'Entries appear here as soon as they are added.'],
+            'no-results': ['Nothing matches', 'Nothing matches the current filters.'],
+            error: [
+                'This could not be loaded',
+                'Something went wrong. Nothing that was open has changed.',
+            ],
+            'no-access': ['No access', 'Ask whoever manages it to share it.'],
+            'not-found': ['Not found', 'It may have been moved or deleted.'],
+        } as const;
+        const glyphs = new Set<string>();
+        for (const variant of VARIANTS) {
+            const wrapper = mount(EmptyState, { props: { variant } });
+            expect(wrapper.attributes('data-variant')).toBe(variant);
+            expect(part(wrapper, 'title').text()).toBe(words[variant][0]);
+            expect(part(wrapper, 'description').text()).toBe(words[variant][1]);
+            glyphs.add(glyph(wrapper));
+            const tile = part(wrapper, 'tile').classes();
+            if (variant === 'error') {
+                expect(tile).toEqual(expect.arrayContaining(stateToneClasses.danger.split(' ')));
+            } else {
+                expect(tile).toEqual(expect.arrayContaining(['bg-muted', 'text-muted-foreground']));
+            }
+        }
+        // search is shared by no-results and not-found
+        expect(glyphs.size).toBe(4);
+        expect(glyph(mount(EmptyState, { props: { variant: 'no-results' } }))).toBe(
+            glyph(mount(EmptyState, { props: { variant: 'not-found' } })),
+        );
+    });
+
+    it('defaults to the empty variant at block size', () => {
+        const wrapper = mount(EmptyState);
+        expect(wrapper.attributes('data-variant')).toBe('empty');
+        expect(wrapper.attributes('data-size')).toBe('block');
+        expect(wrapper.attributes('data-slot')).toBe('empty-state');
+        expect(wrapper.classes()).toEqual(
+            expect.arrayContaining(['grid', 'justify-items-center', 'gap-1.5', 'text-center']),
+        );
+    });
+
+    it('takes its words from the label contract', () => {
+        const Host = defineComponent({
+            setup() {
+                provideUiLabels({
+                    emptyStateEmptyTitle: 'Noch nichts vorhanden',
+                    emptyStateEmptyText: 'Einträge erscheinen hier.',
+                    emptyStateResetFilters: 'Filter zurücksetzen',
+                    emptyStateNoResultsTitle: 'Keine Treffer',
+                });
+                return () => [
+                    h(EmptyState, { class: 'a' }),
+                    h(EmptyState, { class: 'b', variant: 'no-results', onReset: () => {} }),
+                ];
+            },
+        });
+        const wrapper = mount(Host);
+        const first = wrapper.find('.a');
+        expect(first.find('[data-slot="empty-state-title"]').text()).toBe('Noch nichts vorhanden');
+        expect(first.find('[data-slot="empty-state-description"]').text()).toBe(
+            'Einträge erscheinen hier.',
+        );
+        const second = wrapper.find('.b');
+        expect(second.find('[data-slot="empty-state-title"]').text()).toBe('Keine Treffer');
+        expect(second.find('button').text()).toBe('Filter zurücksetzen');
+    });
+
+    it('overrides the title and the description', () => {
+        const props = mount(EmptyState, {
+            props: { title: 'No jobs yet', description: 'Jobs appear here.' },
+        });
+        expect(part(props, 'title').text()).toBe('No jobs yet');
+        expect(part(props, 'description').text()).toBe('Jobs appear here.');
+        const slots = mount(EmptyState, {
+            props: { title: 'From the prop' },
+            slots: { title: 'From the slot', description: '<i>Rich</i> words' },
+        });
+        expect(part(slots, 'title').text()).toBe('From the slot');
+        expect(part(slots, 'description').html()).toContain('<i>Rich</i>');
+    });
+
+    it('falls back to the variant when a slot or a prop holds nothing', () => {
+        const wrapper = mount(EmptyState, {
+            props: { title: '  ' },
+            slots: {
+                title: () => createCommentVNode('nothing'),
+                description: () => ' ',
+                icon: () => createCommentVNode('nothing'),
+            },
+        });
+        expect(part(wrapper, 'title').text()).toBe('Nothing here yet');
+        expect(part(wrapper, 'description').text()).toBe(
+            'Entries appear here as soon as they are added.',
+        );
+        expect(part(wrapper, 'tile').find('svg').exists()).toBe(true);
+    });
+
+    it('replaces the glyph from the icon slot', () => {
+        const wrapper = mount(EmptyState, { slots: { icon: '<i data-testid="mine">!</i>' } });
+        expect(part(wrapper, 'tile').find('[data-testid="mine"]').exists()).toBe(true);
+        expect(part(wrapper, 'tile').find('svg').exists()).toBe(false);
+    });
+
+    it('draws the title as a real heading', () => {
+        const block = mount(EmptyState);
+        expect(part(block, 'title').element.tagName).toBe('H3');
+        const page = mount(EmptyState, { props: { size: 'page' } });
+        expect(part(page, 'title').element.tagName).toBe('H1');
+        const named = mount(EmptyState, { props: { size: 'page', titleAs: 'h2' } });
+        expect(part(named, 'title').element.tagName).toBe('H2');
+        expect(part(named, 'title').classes()).toEqual(part(page, 'title').classes());
+        const asDiv = mount(EmptyState, { props: { titleAs: 'div' } });
+        expect(part(asDiv, 'title').element.tagName).toBe('DIV');
+    });
+
+    it('draws reset only for no-results with a handler', async () => {
+        const reset = vi.fn();
+        const withHandler = mount(EmptyState, {
+            props: { variant: 'no-results', onReset: reset },
+        });
+        const buttons = withHandler.findAll('button');
+        expect(buttons).toHaveLength(1);
+        expect(buttons[0]!.text()).toBe('Reset filters');
+        await buttons[0]!.trigger('click');
+        expect(reset).toHaveBeenCalledTimes(1);
+        expect(withHandler.emitted('reset')).toHaveLength(1);
+
+        expect(
+            mount(EmptyState, { props: { variant: 'no-results' } })
+                .find('button')
+                .exists(),
+        ).toBe(false);
+        for (const variant of ['empty', 'error', 'no-access', 'not-found'] as const) {
+            expect(
+                mount(EmptyState, { props: { variant, onReset: reset } })
+                    .find('button')
+                    .exists(),
+            ).toBe(false);
+        }
+    });
+
+    it('reads a listener at each render, and Vue does not render for a listener alone', async () => {
+        // A declared emit is left out of the props Vue compares, so a handler that arrives or
+        // goes shows at the next render, which any other change brings.
+        const given = ref(false);
+        const words = ref('One');
+        const Host = defineComponent({
+            render: () =>
+                h(EmptyState, {
+                    variant: 'no-results',
+                    description: words.value,
+                    onReset: given.value ? () => {} : undefined,
+                }),
+        });
+        const wrapper = mount(Host);
+        expect(wrapper.find('button').exists()).toBe(false);
+        given.value = true;
+        words.value = 'Two';
+        await nextTick();
+        expect(wrapper.find('button').exists()).toBe(true);
+        given.value = false;
+        words.value = 'Three';
+        await nextTick();
+        expect(wrapper.find('button').exists()).toBe(false);
+    });
+
+    it('draws retry only for error with a handler', async () => {
+        const retry = vi.fn();
+        const wrapper = mount(EmptyState, { props: { variant: 'error', onRetry: retry } });
+        const buttons = wrapper.findAll('button');
+        expect(buttons).toHaveLength(1);
+        expect(buttons[0]!.text()).toBe('Try again');
+        expect(buttons[0]!.find('svg').exists()).toBe(true);
+        await buttons[0]!.trigger('click');
+        expect(retry).toHaveBeenCalledTimes(1);
+
+        expect(
+            mount(EmptyState, { props: { variant: 'error' } })
+                .find('button')
+                .exists(),
+        ).toBe(false);
+        for (const variant of ['empty', 'no-results', 'no-access', 'not-found'] as const) {
+            expect(
+                mount(EmptyState, { props: { variant, onRetry: retry } })
+                    .find('button')
+                    .exists(),
+            ).toBe(false);
+        }
+    });
+
+    it("places the caller's actions after the built-in one", () => {
+        const wrapper = mount(EmptyState, {
+            props: { variant: 'error', onRetry: () => {} },
+            slots: { actions: '<a href="#back">Back to jobs</a>' },
+        });
+        const row = part(wrapper, 'actions');
+        expect(row.classes()).toEqual(
+            expect.arrayContaining(['mt-2.5', 'flex', 'flex-wrap', 'justify-center', 'gap-2']),
+        );
+        const children = [...row.element.children].map((el) => el.tagName);
+        expect(children).toEqual(['BUTTON', 'A']);
+    });
+
+    it('draws no actions row when empty', () => {
+        expect(part(mount(EmptyState), 'actions').exists()).toBe(false);
+        const nothing = mount(EmptyState, {
+            slots: { actions: () => [createCommentVNode('v-if'), ' '] },
+        });
+        expect(part(nothing, 'actions').exists()).toBe(false);
+        // a handler for the wrong variant draws nothing either
+        expect(part(mount(EmptyState, { props: { onRetry: () => {} } }), 'actions').exists()).toBe(
+            false,
+        );
+    });
+
+    it('uses the page size', () => {
+        const wrapper = mount(EmptyState, {
+            props: { size: 'page', variant: 'error', onRetry: () => {} },
+        });
+        expect(wrapper.attributes('data-size')).toBe('page');
+        expect(wrapper.classes()).toContain('py-[72px]');
+        expect(part(wrapper, 'tile').classes()).toEqual(
+            expect.arrayContaining(['size-14', 'rounded-2xl', '[&_svg]:size-[26px]']),
+        );
+        expect(part(wrapper, 'title').classes()).toContain('text-xl');
+        expect(part(wrapper, 'description').classes()).toContain('text-sm');
+        const button = wrapper.find('button');
+        expect(button.classes()).toContain('bg-primary');
+        expect(button.classes()).not.toContain('h-7');
+
+        const block = mount(EmptyState, { props: { variant: 'error', onRetry: () => {} } });
+        expect(block.classes()).toContain('py-8');
+        expect(part(block, 'tile').classes()).toEqual(
+            expect.arrayContaining(['size-11', 'rounded-xl', '[&_svg]:size-5']),
+        );
+        expect(part(block, 'title').classes()).toContain('text-[15px]');
+        expect(block.find('button').classes()).toContain('h-7');
+        expect(block.find('button').classes()).not.toContain('bg-primary');
+    });
+
+    it('wraps a long title inside the block', () => {
+        const wrapper = mount(EmptyState, { props: { title: 'x'.repeat(200) } });
+        expect(part(wrapper, 'title').classes()).toContain('[overflow-wrap:anywhere]');
+        expect(part(wrapper, 'description').classes()).toEqual(
+            expect.arrayContaining(['max-w-[44ch]', '[overflow-wrap:anywhere]']),
+        );
+    });
+
+    it('has no role and no live region', () => {
+        const wrapper = mount(EmptyState, { props: { variant: 'error', onRetry: () => {} } });
+        expect(wrapper.attributes('role')).toBeUndefined();
+        expect(wrapper.find('[role]').exists()).toBe(false);
+        expect(wrapper.find('[aria-live]').exists()).toBe(false);
+    });
+
+    it("merges the caller's class and keeps its attributes", () => {
+        const wrapper = mount(EmptyState, {
+            attrs: { class: 'py-2', 'data-testid': 'mine', role: 'status' },
+        });
+        expect(wrapper.classes()).toContain('py-2');
+        expect(wrapper.classes()).not.toContain('py-8');
+        expect(wrapper.attributes('data-testid')).toBe('mine');
+        expect(wrapper.attributes('role')).toBe('status');
+    });
+});

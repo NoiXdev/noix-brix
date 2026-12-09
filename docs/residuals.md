@@ -2161,3 +2161,25 @@ Listed only so this file is not read as the whole picture.
   screen reader was tried.
 - **The `?dev` instrument was not run** on the two pages, and nothing was seen in a browser: the
   suites run under jsdom.
+
+## Empty state: grounds nothing measures, and what the family does not do
+
+- **The resting tile's glyph.** `--muted-foreground` on `--muted`, a graphic held to 3:1 and not
+  a `contract.json` entry. Re-derived with the colour maths in three themes and both modes it
+  reads 4.34 at worst (kingfisher light; the mockup wrote 4.35), 5.83 kingfisher dark, 5.13 and
+  6.21 graphite, 5.09 and 6.56 noix. It is the pairing of the badge's parked `neutral` tone, drawn
+  here as a graphic only. The description's ink is `--muted-foreground` on `--card` and on
+  `--background`, both enforced entries.
+- **The skeleton against the page.** The contract records `--muted` against `--card` only. Against
+  `--background` it reads 1.09 to 1.31 (1.09 in every light mode, 1.26 to 1.31 in dark), the same
+  faint tint by design; a skeleton on the page is not held to a figure.
+- **The end of loading is not announced.** The group announces its label once, politely, when it
+  mounts; the caller replaces the group with what arrived and nothing says so. Not tried in a
+  screen reader.
+- **Focus is not moved to a page-size title.** When a state replaces a page the title is the
+  heading to land on, and the family does not put focus there: the page owns navigation.
+- **A Vue listener that comes late.** The built-in reset and retry buttons are drawn from the
+  listener on the component's own vnode; a listener that arrives or goes without any other change
+  to the props is seen at the next render.
+- **The `?dev` instrument was not run** on the two pages, and nothing was seen in a browser: the
+  suites run under jsdom.

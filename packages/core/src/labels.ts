@@ -105,6 +105,19 @@ export interface UiLabels {
     commentsSending: string;
     /** The accessible name of the composer's writing area. */
     commentsBody: string;
+    emptyStateEmptyTitle: string;
+    emptyStateEmptyText: string;
+    emptyStateNoResultsTitle: string;
+    emptyStateNoResultsText: string;
+    emptyStateResetFilters: string;
+    emptyStateErrorTitle: string;
+    emptyStateErrorText: string;
+    emptyStateRetry: string;
+    emptyStateNoAccessTitle: string;
+    emptyStateNoAccessText: string;
+    emptyStateNotFoundTitle: string;
+    emptyStateNotFoundText: string;
+    skeletonLoading: string;
     updateTitle: string;
     updateText: string;
     updateReload: string;
@@ -454,6 +467,19 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     commentsSend: 'Send',
     commentsSending: 'Sending…',
     commentsBody: 'Comment',
+    emptyStateEmptyTitle: 'Nothing here yet',
+    emptyStateEmptyText: 'Entries appear here as soon as they are added.',
+    emptyStateNoResultsTitle: 'Nothing matches',
+    emptyStateNoResultsText: 'Nothing matches the current filters.',
+    emptyStateResetFilters: 'Reset filters',
+    emptyStateErrorTitle: 'This could not be loaded',
+    emptyStateErrorText: 'Something went wrong. Nothing that was open has changed.',
+    emptyStateRetry: 'Try again',
+    emptyStateNoAccessTitle: 'No access',
+    emptyStateNoAccessText: 'Ask whoever manages it to share it.',
+    emptyStateNotFoundTitle: 'Not found',
+    emptyStateNotFoundText: 'It may have been moved or deleted.',
+    skeletonLoading: 'Loading…',
     updateTitle: 'New version available',
     updateText: 'Reload to use it.',
     updateReload: 'Reload',

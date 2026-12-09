@@ -1,0 +1,345 @@
+{
+  "schema": 1,
+  "family": "empty-state",
+  "title": "Empty state",
+  "group": "Display",
+  "summary": "A block for \"there is nothing to show here\", in two sizes and five variants whose glyph, words and tone come with the variant: `empty`, `no-results`, `error`, `no-access` and `not-found`.",
+  "playground": {
+    "vue": "/empty-state",
+    "react": "/empty-state"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "EmptyState",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A block for \"there is nothing to show here\", in two sizes and five variants whose glyph, words and tone come with the variant: `empty`, `no-results`, `error`, `no-access` and `not-found`. The glyph sits in a tile (`--muted-foreground` on `--muted`, a graphic held to 3:1; the error's tile takes the danger tone), under a title that is a real heading and a description in `--muted-foreground`. Loading is not a variant: it is `Skeleton`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "variant",
+            "type": "'empty' | 'no-results' | 'error' | 'no-access' | 'not-found'",
+            "required": false,
+            "default": "'empty'",
+            "description": "Which state this is: it picks the glyph, the words, the tone and the built-in action.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'block' | 'page'",
+            "required": false,
+            "default": "'block'",
+            "description": "`block` is for a card or a table body, `page` for a whole page area.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The title, in place of the variant's words. The `title` slot wins over it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "titleAs",
+            "type": "'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "undefined",
+            "description": "The element the title is drawn as; `h3` at `block`, `h1` at `page`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "description",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The description, in place of the variant's words. The error's message goes here.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "reset",
+            "payload": "",
+            "description": "The reader pressed \"Reset filters\" (drawn for `no-results` when something listens).",
+            "source": "brix"
+          },
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "The reader pressed \"Try again\" (drawn for `error` when something listens).",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "icon",
+            "props": "",
+            "description": "The glyph in the tile, in place of the variant's own."
+          },
+          {
+            "name": "title",
+            "props": "",
+            "description": "The title, in place of the `title` prop and the variant's words."
+          },
+          {
+            "name": "description",
+            "props": "",
+            "description": "The description, in place of the prop and the variant's words."
+          },
+          {
+            "name": "actions",
+            "props": "",
+            "description": "The caller's buttons or links, after the built-in one."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "Skeleton",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A placeholder in the shape of what is on its way: `line` (the default) is a bar of text, `block` a panel, `circle` an avatar. It is `--muted` on its host and pulses while motion is allowed (`motion-safe:`, so nothing moves under reduced motion). The tint is deliberately faint, 1.09 to 1.18 against a card: the shape and the pulse say a value is coming, and the pairing is a recorded, unenforced entry in the contract.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "shape",
+            "type": "'line' | 'block' | 'circle'",
+            "required": false,
+            "default": "'line'",
+            "description": "`line` is a bar of text, `block` a panel, `circle` an avatar.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "lines",
+            "type": "number",
+            "required": false,
+            "default": "1",
+            "description": "How many lines a `line` draws. Ignored by the other shapes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "width",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "A CSS length for the root's width. Unset, the root is as wide as its host.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SkeletonGroup",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The one announcement for a set of skeletons. The skeletons are hidden from assistive technology, so the group holds a visually hidden `role=\"status\"` line and marks itself `aria-busy`. The line is EMPTY at mount and takes its words one tick later: a live region that is already on the page when its text arrives is announced, politely and once, where one inserted already filled is announced unreliably. Not tried in a screen reader.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What is loading, as words. Unset, the label contract's `skeletonLoading`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The skeletons."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { Card, CardContent, EmptyState } from '@noix-dev/brix-vue';\n\nfunction resetFilters(): void {\n    // clear the page's filters\n}\n</script>\n\n<template>\n    <Card>\n        <CardContent>\n            <EmptyState\n                variant=\"no-results\"\n                title=\"No jobs match\"\n                description='Nothing matches \"derailleur\" with the status Ready.'\n                @reset=\"resetFilters\"\n            />\n        </CardContent>\n    </Card>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "EmptyState",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A block for \"there is nothing to show here\", in two sizes and five variants whose glyph, words and tone come with the variant: `empty`, `no-results`, `error`, `no-access` and `not-found`. The glyph sits in a tile (`--muted-foreground` on `--muted`, a graphic held to 3:1; the error's tile takes the danger tone), under a title that is a real heading and a description in `--muted-foreground`. Loading is not a variant: it is `Skeleton`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "variant",
+            "type": "'empty' | 'no-results' | 'error' | 'no-access' | 'not-found'",
+            "required": false,
+            "default": "'empty'",
+            "description": "Which state this is: it picks the glyph, the words, the tone and the built-in action.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "'block' | 'page'",
+            "required": false,
+            "default": "'block'",
+            "description": "`block` is for a card or a table body, `page` for a whole page area.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "title",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The title, in place of the variant's words.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "titleAs",
+            "type": "'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": null,
+            "description": "The element the title is drawn as; `h3` at `block`, `h1` at `page`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "description",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The description, in place of the variant's words. The error's message goes here.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "icon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph in the tile, in place of the variant's own.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The caller's buttons or links, after the built-in one.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "onReset",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The reader pressed \"Reset filters\" (drawn for `no-results` when a handler is given).",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRetry",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The reader pressed \"Try again\" (drawn for `error` when a handler is given).",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "Skeleton",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A placeholder in the shape of what is on its way: `line` (the default) is a bar of text, `block` a panel, `circle` an avatar. It is `--muted` on its host and pulses while motion is allowed (`motion-safe:`, so nothing moves under reduced motion). The tint is deliberately faint, 1.09 to 1.18 against a card: the shape and the pulse say a value is coming, and the pairing is a recorded, unenforced entry in the contract.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "shape",
+            "type": "'line' | 'block' | 'circle'",
+            "required": false,
+            "default": "'line'",
+            "description": "`line` is a bar of text, `block` a panel, `circle` an avatar.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "lines",
+            "type": "number",
+            "required": false,
+            "default": "1",
+            "description": "How many lines a `line` draws. Ignored by the other shapes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "width",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "A CSS length for the root's width. Unset, the root is as wide as its host.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "SkeletonGroup",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The one announcement for a set of skeletons. The skeletons are hidden from assistive technology, so the group holds a visually hidden `role=\"status\"` line and marks itself `aria-busy`. The line is EMPTY at mount and takes its words one tick later: a live region that is already on the page when its text arrives is announced, politely and once, where one inserted already filled is announced unreliably. Not tried in a screen reader.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What is loading, as words. Unset, the label contract's `skeletonLoading`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { Card, CardContent, EmptyState } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <Card>\n            <CardContent>\n                <EmptyState\n                    variant=\"no-results\"\n                    title=\"No jobs match\"\n                    description='Nothing matches \"derailleur\" with the status Ready.'\n                    onReset={() => {\n                        // clear the page's filters\n                    }}\n                />\n            </CardContent>\n        </Card>\n    );\n}\n"
+  }
+}

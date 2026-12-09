@@ -145,6 +145,11 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   in two shapes, a rounded `inline` box and a full-width `banner` strip. Glyph, `title`, body,
   `actions` and a `dismissible` control are each optional; the family has no role of its own and
   holds no dismissed state, so a live region and `onDismiss` are the caller's.
+- `EmptyState`, `Skeleton`, `SkeletonGroup`: the block for "there is nothing to show here" in five
+  variants (`empty`, `no-results`, `error`, `no-access`, `not-found`) and two sizes (`block`,
+  `page`), with the glyph, the words and the tone of each; "Reset filters" and "Try again" are
+  drawn when `onReset` or `onRetry` is given. Loading is a `Skeleton` (a line, a block or a circle,
+  hidden from assistive technology) and one `SkeletonGroup` announces it once.
 - `RelativeTime`: a moment worded against the clock in a `<time>` element ("5 min. ago",
   "yesterday", "in 2 hr."), kept current on one timer shared by every instance. The wording is the
   browser's (`Intl`), the exact time is in a tooltip and is the element's description, and

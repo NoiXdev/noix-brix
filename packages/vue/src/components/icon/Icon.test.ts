@@ -30,6 +30,8 @@ import ListOrderedIcon from './ListOrderedIcon.vue';
 import LinkIcon from './LinkIcon.vue';
 import LoaderCircleIcon from './LoaderCircleIcon.vue';
 import InfoIcon from './InfoIcon.vue';
+import InboxIcon from './InboxIcon.vue';
+import LockIcon from './LockIcon.vue';
 import CircleCheckIcon from './CircleCheckIcon.vue';
 import FileTextIcon from './FileTextIcon.vue';
 
@@ -64,6 +66,8 @@ const ICONS = [
     ['BellIcon', BellIcon],
     ['LoaderCircleIcon', LoaderCircleIcon],
     ['InfoIcon', InfoIcon],
+    ['InboxIcon', InboxIcon],
+    ['LockIcon', LockIcon],
     ['CircleCheckIcon', CircleCheckIcon],
     ['FileTextIcon', FileTextIcon],
 ] as const;

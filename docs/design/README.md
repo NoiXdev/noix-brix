@@ -2062,3 +2062,40 @@ banner). The colour is the badge's: the root takes `stateToneClasses[tone]` and
   caller.
 
 **Not measured:** the `?dev` instrument was not run on the two pages; see `docs/residuals.md`.
+
+## Empty state (`stage-2a-feedback.html`, "EmptyState and the page states")
+
+Shipped in both packages as `empty-state`: `EmptyState`, `Skeleton` and `SkeletonGroup`. The
+approved shape is alternative A, the glyph in a tile, and decision 1, one component with a
+`variant` prop (`empty`, `no-results`, `error`, `no-access`, `not-found`) that picks the glyph, the
+words and the tile's tone; decision 2, loading is a skeleton and nothing spins. Two sizes, `block`
+(a card or a table body) and `page` (a whole page area, `py-[72px]`, a 56px tile, a 20px title,
+solid built-in buttons). The title is a real heading: `h3` at `block`, `h1` at `page`, `titleAs`
+names another level and the classes do not follow it (decision 5). The error's tile takes
+`stateToneClasses.danger`; every other tile is `--muted-foreground` on `--muted`. The words are the
+label contract's, thirteen new keys (`emptyState*` and `skeletonLoading`) in both catalogues. The
+icon door gains `InboxIcon` and `LockIcon`; `SearchIcon`, `CircleAlertIcon` and `RotateCcwIcon`
+were there.
+
+**Where it departs from the mockup.**
+
+- **The variant's default words are generic** ("Nothing here yet") where the mockup writes the
+  page's own ("No jobs yet"); a page supplies its own through `title` and `description`, and an
+  override that holds nothing (an empty string, whitespace, a slot of comments) falls back to the
+  variant's words, in both packages.
+- **The built-in action is drawn only with a handler.** "Reset filters" needs `reset` listened for
+  and "Try again" needs `retry`; the mockup draws them always. Vue reads the listener from the
+  component's own vnode props, so a listener that arrives or goes after the first render shows at
+  the next render and not before: Vue leaves a declared emit out of what it compares to decide
+  that a render is due.
+- **The announcement is a hidden status line inside an `aria-busy` group**, not the mockup's
+  `aria-label` on the status region: a region's label is not reliably announced. The line is
+  empty at mount and written one tick later.
+- **A skeleton line is one line box tall** (`h-[1lh]`) around the 10px bar, so a skeleton in a
+  table cell takes the height its text will; the mockup draws the bare bar.
+- **The shapes `block` and `circle` come from the issue**; no mockup draws them. The nearest shape
+  is the bar's ground and radius family (`bg-muted`, a radius from the card's scale).
+- **No role and no live region on `EmptyState`**, and no focus move to a page-size title: a state
+  that replaces a page is the caller's to announce.
+
+**Not measured:** the `?dev` instrument was not run on the two pages; see `docs/residuals.md`.

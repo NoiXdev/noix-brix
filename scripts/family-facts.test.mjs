@@ -65,6 +65,7 @@ describe('familyFacts, over the real tree', () => {
             'date-time-picker',
             'dialog',
             'dropdown',
+            'empty-state',
             'file-preview',
             'file-upload',
             'filter-check-menu',

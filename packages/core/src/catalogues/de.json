@@ -216,5 +216,18 @@
   "commentsNoEscalation": "Eine Antwort kann nicht weiter reichen als der Kommentar, auf den sie antwortet.",
   "commentsSend": "Senden",
   "commentsSending": "Wird gesendet…",
-  "commentsBody": "Kommentar"
+  "commentsBody": "Kommentar",
+  "emptyStateEmptyTitle": "Noch nichts vorhanden",
+  "emptyStateEmptyText": "Einträge erscheinen hier, sobald sie angelegt sind.",
+  "emptyStateNoResultsTitle": "Keine Treffer",
+  "emptyStateNoResultsText": "Nichts passt zu den gesetzten Filtern.",
+  "emptyStateResetFilters": "Filter zurücksetzen",
+  "emptyStateErrorTitle": "Das konnte nicht geladen werden",
+  "emptyStateErrorText": "Etwas ist schiefgegangen. Geöffnete Inhalte sind unverändert.",
+  "emptyStateRetry": "Erneut versuchen",
+  "emptyStateNoAccessTitle": "Kein Zugriff",
+  "emptyStateNoAccessText": "Die verantwortliche Person kann den Zugriff freigeben.",
+  "emptyStateNotFoundTitle": "Nicht gefunden",
+  "emptyStateNotFoundText": "Möglicherweise wurde es verschoben oder gelöscht.",
+  "skeletonLoading": "Wird geladen…"
 }

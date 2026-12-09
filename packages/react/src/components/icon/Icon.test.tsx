@@ -14,12 +14,14 @@ import { ClockIcon } from './ClockIcon';
 import { Columns3Icon } from './Columns3Icon';
 import { FileTextIcon } from './FileTextIcon';
 import { FlipHorizontalIcon } from './FlipHorizontalIcon';
+import { InboxIcon } from './InboxIcon';
 import { InfoIcon } from './InfoIcon';
 import { ItalicIcon } from './ItalicIcon';
 import { LinkIcon } from './LinkIcon';
 import { ListIcon } from './ListIcon';
 import { ListOrderedIcon } from './ListOrderedIcon';
 import { LoaderCircleIcon } from './LoaderCircleIcon';
+import { LockIcon } from './LockIcon';
 import { PenLineIcon } from './PenLineIcon';
 import { PlusIcon } from './PlusIcon';
 import { RotateCcwIcon } from './RotateCcwIcon';
@@ -49,6 +51,8 @@ const ICONS = [
     ['FileTextIcon', FileTextIcon],
     ['FlipHorizontalIcon', FlipHorizontalIcon],
     ['InfoIcon', InfoIcon],
+    ['InboxIcon', InboxIcon],
+    ['LockIcon', LockIcon],
     ['ItalicIcon', ItalicIcon],
     ['LinkIcon', LinkIcon],
     ['ListIcon', ListIcon],
