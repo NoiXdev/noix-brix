@@ -219,3 +219,39 @@ build even with the module-graph check taken out, because the family imports the
 optional peer. The graph check failed as well and named the modules. No such run was made for the
 chart or the code editor, so for those two the argument is still reasoning; the graph check's
 pattern names their families and libraries all the same.
+
+## Amendment (2026-12-09): the date doors, and a React consumer has none of their libraries
+
+This supersedes one sentence of the amendment above, "only the three date doors are not ported": the
+React package now takes those three as well, under their Vue names, and every Vue door has its React
+twin. `@noix-dev/brix-react/date-picker` exports `DatePicker`, `UntilDatePicker`,
+`provideDateFieldGuard` and the type `DateFieldGuard`; `@noix-dev/brix-react/date-range-picker`
+exports `DateRangePicker`; `@noix-dev/brix-react/date-time-picker` exports `DateTimePicker`. None of
+those names is in the React barrel, and `packages/react/src/entry.test.ts` pins each door and the
+barrel's keys. The list of React doors is still read from `packages/react/package.json`'s `exports`
+map, and the Vue package's list above is unchanged.
+
+**The three carry three libraries, not one.** The React calendar is built on React Aria's hooks (ADR
+0026), so the doors carry `react-aria` (`^3.54.0`), `react-stately` (`^3.52.0`) and
+`@internationalized/date` (`^3.12.4`, the Vue package's range), each declared in the same three
+places as the cropper. Only `components/date-picker/CalendarPanel.tsx` imports them; the range and
+the date-and-time pickers reach them only through `../date-picker`, which is why they are doors for
+what they import as much as for a library, as the Vue two are. The React and the Vue peers therefore
+differ in four names now, not the two the amendment above counts: `react-aria` and `react-stately`
+have no Vue counterpart.
+
+**A React consumer has none of them by default**, which is the opposite of the Vue half and the
+reason the original argument of this decision holds here where the note "Measured afterwards" found
+it false for Vue. `reka-ui` depends on the date library, so every Vue consumer has it installed;
+`radix-ui` does not, and nothing else in a React consumer's tree brings any of the three. The
+proof's bare React application asserts all three absent, with the whole `@internationalized` scope.
+
+**Measured for these doors.** Exporting `DatePicker`, and then `DateRangePicker`, from the React
+barrel on purpose failed the bare build on its own, as the rich editor's does and unlike the
+cropper's: the calendar imports named bindings statically (`parseDate` first) and Rollup refuses a
+named import from the stand-in for an absent optional peer. The module-graph check failed with it
+and named the family's modules and four stand-ins (`@internationalized/date`,
+`react-aria/I18nProvider`, `react-aria/useCalendar`, `react-stately/useCalendarState`);
+`DateRangePicker` was caught through `../date-picker`. No such run was made for `DateTimePicker`,
+which reaches the libraries the same way. The record of both runs is the header comment of
+`scripts/tarball-proof.sh`.

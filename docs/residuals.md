@@ -357,43 +357,52 @@ are checked in `scripts/derived-numbers-check.mjs`.
 
 ### The tarball proof's own minors
 
-Seven small faults in `scripts/tarball-proof.sh`, none of which makes a passing run wrong today:
+Eight small faults in `scripts/tarball-proof.sh`, none of which makes a passing run wrong today:
 
-- **`assert_tarball_pins` leaves `pkg` global.** Its `local` line (`:179`) names `dir`, `used`,
-  `entry` and `found`, and the loop variable `pkg` (`:183`) is not among them, so the function
+- **`assert_tarball_pins` leaves `pkg` global.** Its `local` line (`:199`) names `dir`, `used`,
+  `entry` and `found`, and the loop variable `pkg` (`:203`) is not among them, so the function
   overwrites any `pkg` of its caller.
 - **The version check needs the root `packageManager` to be exactly `pnpm@x.y.z`.** It compares
-  `pnpm@` and the output of `pnpm --version` with that value as a string (`:181-182`), so a
+  `pnpm@` and the output of `pnpm --version` with that value as a string (`:201-202`), so a
   value with a hash suffix (`pnpm@10.34.3+sha512...`) fails every application with a message that
   blames the machine's pnpm rather than the manifest's spelling.
 - **The tokens-only and the core-only applications get no pnpm version check.** Both name the
   pinned `packageManager`, but `assert_tarball_pins` runs only after the four installs that carry
-  overrides (`:488`, `:789`, `:1153`, `:1510`), so a pnpm that ignored the field there goes
+  overrides (`:508`, `:809`, `:1191`, `:1600`), so a pnpm that ignored the field there goes
   unnoticed.
-- **The React barrel regression was measured with `ImageCropDialog`, `RichEditor` and
-  `CommentComposer` only.** Exporting `ImageUpload`, `BarChart`, `StackedBarChart` or `CodeEditor`
-  from the barrel, or re-exporting a library's name directly, was not tried; the graph check's
-  pattern names every door family and library (`:1471-1485` describes it, `:1569-1571` is the
-  pattern), so each should fail the same way, which is reasoning and not a measurement. The code
-  editor is the one worth running: it imports its library inside an effect, and the claim that a
-  dynamically imported module is in the graph like any other (`:1567-1568`) is the comment's, not
-  a measured failure.
+- **The React barrel regression was measured with `ImageCropDialog`, `RichEditor`,
+  `CommentComposer`, `DatePicker` and `DateRangePicker` only.** Exporting `ImageUpload`,
+  `BarChart`, `StackedBarChart`, `CodeEditor` or `DateTimePicker` from the barrel, or re-exporting
+  a library's name directly, was not tried; the graph check's patterns name every door family and
+  library (`:1554-1572` describes them, `:1664-1666` and `:1677-1679` are the two patterns that
+  hold the chart, editor and date doors), so each should fail the same way, which is reasoning and
+  not a measurement. The code editor is the one worth running: it imports its library inside an
+  effect, and the claim that a dynamically imported module is in the graph like any other
+  (`:1662-1663`) is the comment's, not a measured failure.
 - **A renamed `<cropper-shade>` would fail with a message naming the wrong cause.** The library
-  witness is an element name in `cropperjs`'s default template (`:1312`); if a release renamed it,
-  the bundle check (`:1329-1330`) would report that the library did not reach the bundle through
-  its door. The nine chart and editor witnesses (`:1370-1380`) share the shape.
+  witness is an element name in `cropperjs`'s default template (`:1369`); if a release renamed it,
+  the bundle check (`:1386-1387`) would report that the library did not reach the bundle through
+  its door. The twelve chart, editor and date witnesses (`:1450-1463`) share the shape.
+- **`react-stately`'s witness is a shape the minifier writes, not a string the library writes.**
+  The calendar state writes no string of its own, so the witness is `selectFocusedDate(){`
+  (`:1461`), the method shorthand a minified definition takes where `react-aria` only calls it
+  (`:1445-1449` say why). A minifier that spelled a definition otherwise would fail the line with
+  "the react bundle has no react-stately", which is the wrong cause, as above.
+- **`DatePicker`'s family witness is the shared field's.** `date-field-sheet` (`:1416`) is the
+  sheet's `data-testid` in `components/date-picker/DateField.tsx`, which all three date families
+  draw, because `DatePicker.tsx` writes no string of its own; with the range or the date-and-time
+  picker rendered, the witness is in the bundle whether or not `DatePicker` is. A door that lost
+  `DatePicker` would still fail, at the application's import.
 - **Nothing proves the React bundle's Vue line can fire.** It now reads names only a Vue runtime
-  writes (`:1402-1410`), and the script never runs the same expression over the Vue application's
+  writes (`:1485-1493`), and the script never runs the same expression over the Vue application's
   own bundle, where it must match; a runtime release that renamed all four would leave the line
   green against any bundle.
-- **The header still says the React bundle holds no `vue`.** `:106` describes the bare
-  case-insensitive word the line used to read, not the runtime names it reads now.
 
 **Repair:** `local pkg`; compare against the version with any `+` suffix cut off; call the version
 half of the check after the two plain installs; one regression run per door and one with a
 direct re-export; a witness check that names the template when it fails; the Vue-runtime
 expression asserted to match the Vue application's bundle before it is trusted on the React one;
-the header line reworded.
+a witness for `react-stately` taken from the library's text if a release ever gives it one.
 
 ### A playground measurement hangs against a hidden pane
 
@@ -664,7 +673,12 @@ comment doors slice: `build(parity): read a class property in a vue script`, `fe
 BarChart and StackedBarChart`, `feat(react): add CodeEditor`, `feat(react): add RichEditor`,
 `feat(react): add the comments family`, `test(proof): open the React package's chart, editor and
 comment doors`, `docs(vue): show isBlankBody in the comments example` and the records commit
-`docs: record the React package's chart, editor and comment doors`.
+`docs: record the React package's chart, editor and comment doors`, then the date doors slice:
+`feat(react): add DatePicker`, `feat(react): add DateRangePicker`, `fix(react): close the date
+field once on Escape`, `fix(react): drop the range picker's second copy of its pending start`,
+`fix(playground): pick a day the range calendar shows`, `feat(react): add DateTimePicker`,
+`test(proof): open the React package's date doors` and the records commit `docs: record the React
+package's date doors`.
 Every anchor in this section was verified against the tree on 2026-12-07 after the
 owner-decisions plan, and every one into a file the navigation and data table slice changed was
 verified again after that slice. On 2026-12-08, after the cropper doors slice, every anchor was
@@ -673,6 +687,10 @@ Vue handler order and this slice had moved were moved with the code. After the c
 comment doors slice, every anchor into a file it changed was re-read: those into
 `scripts/tarball-proof.sh` and `apps/playground-react/src/routes.ts` were moved with the code, and
 those into `packages/react/src/index.ts` still held; the sections above keep their own date.
+After the date doors slice, on 2026-12-09, every anchor into a file it changed was re-read: those
+into `scripts/tarball-proof.sh` and `apps/playground-react/src/routes.ts`, in this section and in
+"The tarball proof's own minors" above, were moved with the code, and an entry of the latter whose
+fault had already been repaired was removed.
 
 ### Server rendering is not promised
 
@@ -727,7 +745,9 @@ exists. The React walk's driving is exercised by a test page
 open states (`views/AddressFieldView.tsx:21`, `views/AppearanceView.tsx:67`,
 `views/AutofillView.tsx:60`, `views/ColourPickerView.tsx:25`, `views/ComboboxView.tsx:67`,
 `views/ConfirmDialogView.tsx:52`, `views/DataTableView.tsx:267`, `views/DialogView.tsx:105`,
-`views/DropdownView.tsx:73`, `views/FileUploadView.tsx:31`, `views/FilterMenuView.tsx:99`,
+`views/DatePickerView.tsx:23`, `views/DateRangePickerView.tsx:43`,
+`views/DateTimePickerView.tsx:31`, `views/DropdownView.tsx:73`,
+`views/FileUploadView.tsx:31`, `views/FilterMenuView.tsx:99`,
 `views/IconPickerView.tsx:25`, `views/MenuView.tsx:114`, `views/NavView.tsx:150`,
 `views/NotificationListView.tsx:61`, `views/PaginationView.tsx:89`,
 `views/PopoverPanelView.tsx:14`, `views/ResultWindowView.tsx:137`, `views/RowActionsView.tsx:153`,
@@ -737,11 +757,6 @@ open states (`views/AddressFieldView.tsx:21`, `views/AppearanceView.tsx:67`,
 
 **Repair:** none planned for hover, which needs real pointer input. For focus, a walk step that
 presses Tab in a document that has focus, which a hidden browser pane does not give.
-
-### Families still to port
-
-`pnpm parity:check` prints how many of the Vue families are ported and names the rest. Nothing
-else records the list, on purpose.
 
 ### Smaller things the slice knowingly deferred
 
@@ -892,14 +907,14 @@ else records the list, on purpose.
   `scripts/component-test-check.mjs:114`: several components in one file need one suite
   between them. **Repair:** `react/no-multi-comp` for `packages/react`.
 - **The React proof application is plain `.jsx`.**
-  `scripts/tarball-proof.sh:1004` (the comment above the `main.jsx` it writes), on purpose, so the shipped `.tsx` is the only TypeScript in
+  `scripts/tarball-proof.sh:1031` (the comment above the `main.jsx` it writes), on purpose, so the shipped `.tsx` is the only TypeScript in
   it; but nothing type-checks that `.tsx` under a consumer's tsconfig. **Repair:** a `.tsx` entry
   and a `tsc --noEmit` step in the proof application.
 - **The framework-free proof application carries no `pnpm.overrides`.**
-  The `package.json` it writes (`scripts/tarball-proof.sh:1423-1437`) has no `pnpm` block, where
-  the Vue and the React application pin core and tokens to the tarballs (`:294` and `:961`), and
+  The `package.json` it writes (`scripts/tarball-proof.sh:1506-1520`) has no `pnpm` block, where
+  the Vue and the React application pin core and tokens to the tarballs (`:314` and `:984`), and
   their bare copies keep those pins. Those four also assert, after the install, that the pinned
-  pnpm ran and that core and tokens came from the tarballs (`assert_tarball_pins`, `:178`); this
+  pnpm ran and that core and tokens came from the tarballs (`assert_tarball_pins`, `:198`); this
   one is not asserted, having no pins to check. Fine while core has no dependencies.
   **Repair:** add the pins and the assertion the day it gains one.
 - **The keycap page's test does not assert the family it names.**
@@ -948,16 +963,16 @@ else records the list, on purpose.
   region and its grid column. The Vue helper has the same limit. **Repair:** none without
   rendering; a caller decides before the element exists (`bar={hasBar ? <Bar /> : null}`).
 - **The frame pages carry no instrument, in either playground.** `/frame-sidebar` and
-  `/frame-centred` are family-less bleed pages (`apps/playground-react/src/routes.ts:105-106`,
+  `/frame-centred` are family-less bleed pages (`apps/playground-react/src/routes.ts:111-112`,
   `apps/playground/src/routes.ts:376` and `:382`), so no `FamilyPage` mounts and no contrast walk
-  reads them; `/frames` (`routes.ts:107`) is the page that does. The two playgrounds agree.
+  reads them; `/frames` (`routes.ts:113`) is the page that does. The two playgrounds agree.
   **Repair:** a reading wrapper that walks a page without a family, or a family entry per frame
   page.
 - **Two rows of the React frame sidebar lead to the start page.** The stand-in is gone: the page
   draws the ported `NavSidebar` and routes through `onNavigate`. Its `Jobs table` and `Job record`
   rows go to `/jobs` and `/jobs/w-1042` (`apps/playground-react/src/views/FrameSidebarView.tsx:51`
   and `:52`), which the React router does not have, so they land on the start page
-  (`apps/playground-react/src/routes.ts:73`); the Vue playground has both pages
+  (`apps/playground-react/src/routes.ts:76`); the Vue playground has both pages
   (`apps/playground/src/routes.ts:394` and `:400`). The rows of the navigation page go to
   addresses neither playground has (`/overview` and the rest, `views/NavView.tsx:82`), and both
   send those to the start page (`apps/playground/src/routes.ts:418-420`). **Repair:** port the two
@@ -1789,6 +1804,114 @@ it, from the suite:
   50 ms) wait on a real timer rather than on a condition, which a loaded run can outlast.
   **Repair:** poll for the condition, as the code editor suite's `flush` does
   (`CodeEditor.test.tsx:65`).
+
+### What the date doors slice left open
+
+The slice put `DatePicker`, `UntilDatePicker`, `provideDateFieldGuard`, `DateRangePicker` and
+`DateTimePicker` behind the React package's three date doors (ADR 0014's amendment of 2026-12-09),
+on a calendar built on React Aria's hooks (ADR 0026, which also holds the rulings that settled the
+hooks' keys, the Gregorian calendar, Monday first, the range state and the neighbouring days, and
+the package set's install and bundle weight). With it every Vue family is ported: `pnpm
+parity:check` prints `ported 57 of 57`. A Vue behaviour marked "probed" was settled by mounting the
+Vue family outside the repository; one read from the code says so.
+
+**Deliberate differences from the Vue families**, each read from the code and, where a case pins it,
+from the suite:
+
+- **`provideDateFieldGuard` is a hook under its Vue name, and the guard carries a `Provider`.** It
+  holds the guard in `useState` and returns the same guard and the same `Provider` on every render
+  (`packages/react/src/components/date-picker/dateFieldGuard.tsx:63-66`, pinned at
+  `dateFieldGuard.test.tsx:254`); the host renders `Provider` around its fields
+  (`dateFieldGuard.tsx:82`), because a React context needs a provider in the tree where Vue's
+  `provide` needs none. The hooks lint rule does not see a name without `use`: it does not flag a
+  conditional call (probed by linting a component that calls it inside an `if`, where the same call
+  to a `use…` function was flagged), and the one `eslint-disable` on `:64` is what lets the function
+  call `useState`. The README asks for an unconditional call. **Repair:** none while parity holds
+  the export names; a `use…` alias would be a name the Vue package does not have.
+- **Three keyboard differences come from the hooks and are kept** (ADR 0026), each pinned by a case
+  named `DIFFERENCE`: an arrow that would cross `min` or `max` lands on the bound, where the Vue
+  panel stays put (`CalendarPanel.test.tsx:524`); a stored value outside the bounds opens on the
+  nearest allowed month, where the Vue panel shows the stored month (`:535`), and the paging buttons
+  and the selects cannot show a month wholly outside the bounds either (read from the state, which
+  keeps its focused date inside them; no case of its own); ArrowLeft and ArrowRight follow the
+  direction of the document language, where the Vue panel is left-to-right unless configured
+  (`:262`). **Repair:** intercepting the arrows in the panel's capture handler, which would take
+  over the part of the keyboard the library is taken for.
+- **The library announces on its own, in its own wording.** After the family's month buttons or
+  selects change the month, `react-aria` announces the month or months on show assertively, two
+  months joined by its own word for "to" ("Dezember 2026 bis Januar 2027"), and it holds no label
+  key for that (probed). Its source also announces a selected date politely in its own wording; that
+  one did not fire in the probe and is read from the source only. The Vue panel announces neither
+  (probed). There is no option to turn either off. The panel's docblock states both
+  (`packages/react/src/components/date-picker/CalendarPanel.tsx:166-170`), and says more than was
+  measured: "read politely when it changes while the panel is open" is the source's, not a reading,
+  and "for the life of the page" was seen only past the roughly seven seconds after which the
+  library clears its messages. **Repair:** none in the hooks; the docblock's two phrases softened to
+  what was measured.
+- **The announcer element stays in `document.body`.** `div[data-live-announcer]`, holding an
+  assertive and a polite `role="log"`, is added on the first announcement and is still there after
+  the last calendar unmounts (probed; the messages were cleared, the element was not). The Vue panel
+  leaves the body as it found it. **Repair:** none offered by the library.
+- **The roles are the library's.** The calendar is an `application` and each month a `grid` named by
+  the hook ("Calendar, November 2026"), where reka names its root and draws each month as an
+  unnamed `application` table (probed in both, the React side before the family wrote the root's
+  name; the family now names the root in reka's wording, `CalendarPanel.tsx:342`). What a user
+  hears as a day's or the calendar's name is the family's.
+- **A time waiting for a day is dropped when the parent sets another value, and when the guard's
+  `reset()` runs.** `DateTimePicker`'s render-time re-seed and its `seed()` both clear the waiting
+  time (`packages/react/src/components/date-time-picker/DateTimePicker.tsx:153` and `:140`); the Vue
+  `seed()` leaves it (probed for a parent's value: Vue keeps 14:15 pressed and the next day click
+  commits it and closes, where React marks the new value's time and stays open, pinned at
+  `DateTimePicker.test.tsx:712`). The `reset()` half is read from the code; no case pins it, and it
+  was not probed in Vue. **Repair:** keep the waiting time in both, or drop it in the Vue family
+  too; either is the owner's call.
+
+**Open items:**
+
+- **`DateField` asks its owner to change the open state only when that state changes.** It remembers
+  the state it last asked for (`packages/react/src/components/date-picker/DateField.tsx:190`) and
+  skips a request that repeats it (`:195-199`), because one Escape in the input reaches the layer's
+  document listener and then the field's keydown with no render between them (pinned by "DateField
+  closes once", `DateField.test.tsx:527`). An owner that refused a close and did not re-render would
+  leave the remembered state stale, so its next identical request would be swallowed. Not reachable
+  today: the field is private, and all three owners hold `open` in state and apply every request.
+  **Repair:** re-read the remembered state from `open` when an owner declines, if a fourth owner
+  ever does.
+- **Under a language whose default calendar is not the Gregorian one, the names follow that
+  calendar.** The month select, the two-month titles, the calendar's name and a day's name are
+  formatted without a `calendar` option (`CalendarPanel.tsx:109-123`), so a runtime that resolves
+  the document language to another calendar names Gregorian dates by that calendar's months, while
+  the grid is Gregorian by ruling. Which runtimes do that for `ar-SA` was not checked; the Node the
+  suites run on resolves it to `gregory`, so the suite's `ar-SA` case cannot see it. The Vue panel's
+  own formatters pass no `calendar` either
+  (`packages/vue/src/components/date-picker/CalendarPanel.vue:109`, `:116` and `:131`). Read from
+  the code; not probed in a browser. **Repair:** `calendar: 'gregory'` on those formatters, in both
+  packages.
+- **`react-stately` can be installed twice.** `react-aria` 3.54.0 pins `react-stately` at exactly
+  3.52.0, while the package declares the peer as `^3.52.0`, so a `react-stately` release that
+  `react-aria` has not yet pinned gives a consumer two copies. Whether two copies break the calendar
+  was not measured. The proof asserts one copy of it and of `@internationalized/date`
+  (`scripts/tarball-proof.sh:1205-1222`), so an outside release that parts from the pin reddens
+  `pnpm proof` with no change in this repository, on purpose. **Repair:** an exact peer range, or
+  the owner's acceptance of the split.
+- **The date-range page's second declared state is run in another month by the React page suite
+  only.** It used to click a fixed day, and threw in both playgrounds once the month on show was not
+  that day's; both pages now click any enabled day of the month on show
+  (`apps/playground/src/views/DateRangePickerView.vue:57`,
+  `apps/playground-react/src/views/DateRangePickerView.tsx:59`). The React suite drives the state on
+  today's clock and with the clock in two months no fixture date is in
+  (`apps/playground-react/src/views/DateRangePickerView.test.tsx:90`); the Vue page has no suite,
+  and its repair rests on a probe and a browser walk of the page. **Repair:** a Vue page suite.
+- **The dimmed days of the calendar read under 4.5:1, in both packages.** The browser walk of the
+  three React date pages with `?dev`, in all six theme and mode pairs (2026-12-09), found nothing
+  under 4.5 but those days, and the Vue date and date-and-time pages, walked in kingfisher light,
+  show the same findings with the same counts. Computed with `packages/tokens/src/contrast.ts` over
+  `--popover`: a day of a neighbouring month, `text-muted-foreground/60`, reads 2.30 (kingfisher
+  light, the lowest) to 3.58 (noix dark); a day outside `min` or `max`, `text-muted-foreground/50`
+  with a line through it, 1.96 to 2.92. The second is a disabled control. The first is not: a
+  pointer can pick it (ADR 0026). Both are the Vue family's pairings, copied with its strings, and
+  they are not among the six pairings `CLAUDE.md` lists under invariant 3. **Repair:** a palette or
+  a string decision for both packages, with the owner, beside those six.
 
 ## Recorded elsewhere
 

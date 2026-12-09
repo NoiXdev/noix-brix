@@ -791,33 +791,44 @@ once listed here as planned — `rich-editor`, `code-editor`, `chart` — have a
 `comment-composer` with them.
 
 **The React package takes the same doors under the same names** (ADR 0014's two amendments of
-2026-12-08), and which of its families are doors is read from `packages/react/package.json`'s
-`exports` map, never from a count written here. Today that map names `image-crop-dialog` and
-`image-upload` (`cropperjs`, `^2.3.1`), `chart` (`chart.js`, `^4.6.1`), `code-editor` (`codemirror`,
-`@codemirror/state`, `@codemirror/view`, `@codemirror/language` and `@lezer/highlight`),
-`rich-editor` (`@tiptap/core`, `@tiptap/starter-kit` and `@tiptap/extension-link`, each
-`^3.35.1`) and `comment-composer`, every library declared in the same three places as in the Vue
-package and, where the Vue package declares it too, at the same range. Two of them carry no library
-of their own and are doors for what they import: `ImageUpload` imports the crop dialog, and
-`CommentComposer` imports the rich editor. The React families drive their libraries with no
-wrapping package, so the React peers differ from the Vue ones in two names: nothing stands for
-`vue-chartjs`, and `@tiptap/core` is declared where the Vue package declares `@tiptap/vue-3`.
+2026-12-08 and its amendment of 2026-12-09), and which of its families are doors is read from
+`packages/react/package.json`'s `exports` map, never from a count written here. Today that map
+names `image-crop-dialog` and `image-upload` (`cropperjs`, `^2.3.1`), `chart` (`chart.js`,
+`^4.6.1`), `code-editor` (`codemirror`, `@codemirror/state`, `@codemirror/view`,
+`@codemirror/language` and `@lezer/highlight`), `rich-editor` (`@tiptap/core`, `@tiptap/starter-kit`
+and `@tiptap/extension-link`, each `^3.35.1`), `comment-composer`, and `date-picker`,
+`date-range-picker` and `date-time-picker` (`react-aria`, `^3.54.0`, `react-stately`, `^3.52.0`,
+and `@internationalized/date`, `^3.12.4`; ADR 0026), every library declared in the same three
+places as in the Vue package and, where the Vue package declares it too, at the same range. Two of
+them carry no library of their own and are doors for what they import: `ImageUpload` imports the
+crop dialog, and `CommentComposer` imports the rich editor; the range and the date-and-time picker
+reach their libraries only through `../date-picker`, as in Vue. The React families drive their
+libraries with no wrapping package, so nothing stands for `vue-chartjs` and `@tiptap/core` is
+declared where the Vue package declares `@tiptap/vue-3`; and the date doors declare `react-aria`
+and `react-stately`, which the Vue ones do not, because the React calendar is React Aria's where
+the Vue one is `reka-ui`'s. A React consumer has none of the three date libraries unless they
+install them (`radix-ui` brings none, where `reka-ui` brings the date library to every Vue one).
 **No module of `@noix-dev/brix-react` outside a door family's directory imports that family's
 library**: `chart.js` only under `components/chart/`, the CodeMirror and Lezer packages only under
 `components/code-editor/`, tiptap only under `components/rich-editor/`, `cropperjs` only under
-`components/image-crop-dialog/`, and of the comments directory only `CommentComposer.tsx` imports
-the rich editor. The proof holds it the same two ways: its React application, with all ten
-libraries, renders every door, and asserts a bundle witness for each family (written in exactly
-one shipped file) and for each library (written in no file of `packages/react/src`); a bare React
-application without any of them builds against the barrel, the install and the module graph
-proved separately (regression-checked by exporting `ImageCropDialog`, then `RichEditor`, then
-`CommentComposer` from the React barrel on purpose: the cropper's bundle was byte for byte the
-clean one and only the graph check failed; for the two that reach tiptap the graph check failed
-too, and the build failed without it, because Rollup refuses the named `Editor` import from the
-stand-in Vite puts in place of an absent optional peer; no such run was made for the chart or the
-code editor, which `docs/residuals.md` records). That React bundle's Vue line reads names only a
-Vue runtime writes (`__vue_app__`, `__v_isRef`, `__v_isReactive`, `__VUE_`), because the minifier
-gave two of the rich editor library's functions that bare word as their name (measured). Every
+`components/image-crop-dialog/`, the three date libraries only in
+`components/date-picker/CalendarPanel.tsx`, and of the comments directory only
+`CommentComposer.tsx` imports the rich editor. The proof holds it the same two ways: its React
+application, with all thirteen libraries, renders every door, and asserts a bundle witness for
+each family (written in exactly one shipped file) and for each library (written in no file of
+`packages/react/src`), and one installed copy each of `@internationalized/date` and
+`react-stately`; a bare React application without any of them builds against the barrel, the
+install and the module graph proved separately (regression-checked by exporting `ImageCropDialog`,
+then `RichEditor`, then `CommentComposer`, then `DatePicker`, then `DateRangePicker` from the React
+barrel on purpose: the cropper's bundle was byte for byte the clean one and only the graph check
+failed; for the two that reach tiptap the graph check failed too, and the build failed without
+it, because Rollup refuses the named `Editor` import from the stand-in Vite puts in place of an
+absent optional peer; for the two date families both failed in one run, Rollup refusing the named
+`parseDate` import the same way; no such run was made for the chart, the code editor or
+`DateTimePicker`, which `docs/residuals.md` records). That React bundle's Vue line reads names
+only a Vue runtime writes (`__vue_app__`, `__v_isRef`, `__v_isReactive`, `__VUE_`), because the
+minifier gave two of the rich editor library's functions that bare word as their name (measured).
+Every
 throwaway application names the root `packageManager`, and after each install that carries the
 tarball overrides the proof asserts that pnpm version and that core and
 tokens came from the tarballs: measured, without the pin a newer pnpm on the same machine ignored
@@ -1043,12 +1054,15 @@ outside its start edge; its figures, against the column and against a filled row
 invariant 3 above. Earlier revisions of this section counted five kinds, twenty-eight and
 thirty-eight, and had missed it.
 
-**The React package draws the same kinds from the same class strings, except the first**, whose
-date families are not ported. `grep -rn ring-inset packages/react/src` prints **forty** lines:
-**twenty-one** declarations (the second kind's five, the third kind's thirteen, and one each of
-the fourth, fifth and sixth), **three** comments in production source (`menuClasses.ts`'s note,
-the sort head's deviation comment and a docblock in `AutoFillDialog.tsx`) and **sixteen** lines
-in the suites. The counts above are the Vue package's; do not fold these into them.
+**The React package draws the same kinds from the same class strings**, the first included now
+that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
+on a selected day, a selected time row and a pressed open-end button.
+`grep -rn ring-inset packages/react/src` prints **forty-eight** lines: **twenty-nine**
+declarations (the first kind's eight, in the same five files as the Vue package's, the second
+kind's five, the third kind's thirteen, and one each of the fourth, fifth and sixth), **three**
+comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
+docblock in `AutoFillDialog.tsx`) and **sixteen** lines in the suites. The counts above are the
+Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot
 rather than a figure: **a highlighted row is only on the page while something highlights it**,
@@ -1258,8 +1272,9 @@ same hole from the other side: with it off there is no walk whose result could g
 
 ## For React contributors
 
-`packages/react` ports the Vue families one at a time; `pnpm parity:check` says which are done
-and fails on a ported family that differs from its Vue original, in what a port cannot change: every
+`packages/react` ported the Vue families one at a time; `pnpm parity:check` says how many are
+done and names any still missing, which since the date doors slice is none, and it fails on a
+ported family that differs from its Vue original, in what a port cannot change: every
 utility as written, the `data-slot` values and the exported names. What is not visible from the
 code:
 
@@ -1294,7 +1309,9 @@ code:
   consumer's `onMouseDown` already prevented the default). In the families that wrap
   `radix-ui` (ADR 0023: seven, and `nav`, whose flyout panel is an eighth importer and is
   private, so no consumer prop reaches its library part and what follows has nothing to act on
-  there) a consumer handler that calls `preventDefault()` **does** veto the
+  there, and `date-picker`, the ninth, whose `DateField.tsx` is private too: a picker's other
+  props land on the field's text input, where a consumer's handlers run first and veto nothing) a
+  consumer handler that calls `preventDefault()` **does** veto the
   part's own, because that is the library's contract and it is kept; each of those suites pins
   the order and the veto. It does not reach the dialog's focus loop: a `preventDefault()` in an
   `onKeyDown` given to `DialogSurface` leaves Tab cycling inside the panel (probed;
@@ -1336,7 +1353,8 @@ code:
 - **A shell that portals ends React's dispatch at its portal.** React events follow the
   component tree, so the outermost element each shell renders in its portal (the popover panel,
   the dialog's scrim and panel, the menu panel and sub-panel, the select list, the toast viewport,
-  `RowActions`' cursor anchor, the navigation flyout panel) spreads `portalBoundaryProps` from
+  `RowActions`' cursor anchor, the navigation flyout panel, the date field's popover and its
+  sheet's scrim and panel) spreads `portalBoundaryProps` from
   `lib/portalBoundary.ts` after the consumer's props: a press, a key or any other event React
   bubbles from inside reaches no handler above the family, as a Vue family's teleported content
   reaches none, while a handler given to that element still runs first and the native event
@@ -1398,6 +1416,29 @@ code:
   parent that stops giving it leaves the text as it is, on all three: the code editor and the
   composer take `keepOnRelease` from `lib/useControllableState.ts` for it, and the rich editor
   stops re-seeding (`docs/residuals.md`).
+- **The date families' calendar is React Aria's hooks, and its wording is the label contract's**
+  (ADR 0026). `components/date-picker/CalendarPanel.tsx` is the one file that imports
+  `react-aria`, `react-stately` or `@internationalized/date`, the first two by subpath only, and
+  calls the hooks in render: there is no instance to build, so no lifetime hook either. The hooks
+  replace exactly what `reka-ui` supplies in Vue (the grid, its roving tab stop, its arrow, Enter,
+  Space and plain page keys); everything the Vue panel draws itself is drawn here from the same
+  strings, and the hooks' props are spread first, so the family's own attributes win. No word of
+  the library's reaches a name: the month buttons are the family's, and the calendar's name and
+  each day's name are written over the hooks'. What the library announces on its own, in its own
+  wording and through a live region it leaves in `document.body`, cannot be turned off, and is in
+  `docs/residuals.md`. A family that needs a behaviour the hooks do not give draws it itself, as
+  the range picker does its whole range (the panel gives the state `null`) and the panel does Home, End
+  and Shift with a page key, in one capture-phase handler.
+- **`provideDateFieldGuard` is a hook under its Vue name, and the package writes its own small
+  hooks.** `provideDateFieldGuard` keeps its Vue name, because `parity:check` holds the export
+  names, and is a hook: it holds the guard in `useState`, returns the same guard on every render,
+  and the guard carries `Provider`, which the host renders around its fields, because a React
+  context needs a provider in the tree. The
+  hooks lint rule does not see a name without `use`, so it neither flags a conditional call nor
+  lets the function call `useState` without the one `eslint-disable` it carries; call it
+  unconditionally. `lib/useMediaQuery.ts` stands for `@vueuse/core`'s `useMediaQuery`, which the
+  Vue date families use for their small-screen sheet: private, over `useSyncExternalStore`, and
+  `false` on the server and wherever `window.matchMedia` does not exist, jsdom included.
 - **A lowercase Vue module beside a component of the same name is renamed on the React side.**
   The Vue `dropdown/dropdown.ts` and `row-actions/rowActions.ts` sit beside `Dropdown.vue` and
   `RowActions.vue`, which the extension keeps apart. Beside `Dropdown.tsx` they would not be: on a

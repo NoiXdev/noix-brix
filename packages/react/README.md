@@ -3,8 +3,8 @@
 React components built on the Brix token contract. Shipped as source, with their Tailwind
 source declaration.
 
-**This package is incomplete.** It carries its helpers, the label provider, the toast hook and
-the component families listed below; the rest follow as they land.
+It carries its helpers, the label provider, the toast hook and the component families listed
+below, which are every family of `@noix-dev/brix-vue`.
 
 ## Install
 
@@ -260,7 +260,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   button (`openEnd`, `defaultOpenEnd` and `onOpenEndChange`, `openEndLabel`): pressed, the date
   is emptied and the field shows the `dateToday` label. `provideDateFieldGuard()` is a hook that
   makes a guard for a form: call it at the top of the component that holds the form, as
-  `const dateFields = provideDateFieldGuard();`, and render the fields inside
+  `const dateFields = provideDateFieldGuard();`, unconditionally like any hook (the hooks lint
+  rule does not know the name, so it will not warn), and render the fields inside
   `dateFields.Provider`; the guard and its `Provider` stay the same across renders. `ensureValid()` is `false`, with the first invalid field focused, while any field
   below it shows an error, and `reset()` puts each field's value back. Attributes and the `ref`
   land on the input, `className` and `style` on the outer element.

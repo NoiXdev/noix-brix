@@ -24,7 +24,7 @@ pick a theme, and build screens on the same tokens everywhere.
 | `@noix-dev/brix-tokens` | The token contract, light and dark modes, density rules, themes, the Tailwind wiring, and a check for your own theme |
 | `@noix-dev/brix-core`   | Framework-free TypeScript: applies a theme, a colour mode and the two density axes, and defines the label contract   |
 | `@noix-dev/brix-vue`    | Vue 3 components built on the tokens                                                                                 |
-| `@noix-dev/brix-react`  | React 19 components built on the tokens. Incomplete: the label provider, its hooks and the families its README lists |
+| `@noix-dev/brix-react`  | React 19 components built on the tokens: the same families as the Vue package                                        |
 
 ## Requirements
 

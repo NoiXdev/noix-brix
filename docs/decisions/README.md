@@ -34,6 +34,7 @@ The repository's own files are the long version. These say _why_.
 | [0023](0023-react-primitives-are-radix.md)          | The React package's headless primitives are `radix-ui`, a dependency                 |
 | [0024](0024-react-portals-stop-events.md)           | The React shells stop React's dispatch of an event at their portal                   |
 | [0025](0025-vue-handlers-run-consumer-first.md)     | A Vue consumer's handler runs before the part's own, on one element                  |
+| [0026](0026-react-calendar-is-react-aria.md)        | The React calendar is built on React Aria's hooks, three optional peers              |
 
 Adding one: next number, same four sections, a row here. Superseding one: leave the file,
 add a line at its top pointing at the new number. The numbers are stable; the files are not

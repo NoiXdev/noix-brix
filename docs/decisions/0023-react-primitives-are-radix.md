@@ -509,3 +509,36 @@ Not checked in a browser, and still resting on jsdom and the source:
 - an outside press and a press on a trigger row with real pointer events, and a press with a
   button other than the primary on a link (`isTrusted` changes when the deferred dismissal runs,
   read in `@radix-ui/react-dismissable-layer` 1.2.2).
+
+## Amendment (2026-12-09): the ninth family, the date field
+
+`date-picker` is the ninth family allowed to import `radix-ui`, and only in
+`components/date-picker/DateField.tsx`, the private field all three date families draw: it takes the
+library's `Popover` parts for the calendar's layer and, below the picker's breakpoint, its `Dialog`
+parts for a bottom sheet. The list in `src/primitives.test.ts` names the directory, so, as for
+`nav`, the rule cannot see which file in it imports the library; a case there does name
+`date-range-picker/DateRangePicker.tsx` importing it as a finding, and the range and the
+date-and-time picker directories' own door cases in `src/entry.test.ts` hold that they name neither
+`radix-ui` nor an `@radix-ui/*` package. The calendar itself is not Radix's, which has none: it is
+decided in ADR 0026.
+
+**Why not `PopoverPanel` or `Dialog`.** The Vue field imports its engine's popover and dialog
+directly rather than composing the brix families, and the React field does the same, for the reason
+the Vue one does. `PopoverPanel` makes one element both the anchor and the trigger and brings its
+own panel string (`max-h`, `overflow-y-auto`, another shadow, `data-slot="popover-panel"`), while
+the field anchors the popover on its whole box, triggers it from the calendar button alone and draws
+its own panel; composing it would render utilities the Vue field does not have (a constant from
+another directory is one `pnpm parity:check` does not follow, so the check would not even see them).
+So the field holds `Popover.Root`, `Anchor`, `Trigger`, `Portal` and `Content`, and `Dialog.Root`,
+`Portal`, `Overlay`, `Content` and `Title`, and each layer's outermost element in the portal spreads
+`portalBoundaryProps` (ADR 0024).
+
+**No consumer prop reaches a library part.** The field is private, and what a picker hands it lands
+on the inner text input: everything but `className` and `style`, spread before the field's own
+attributes. A consumer's `onChange`, `onKeyDown` and `onBlur` run first and nothing they do vetoes
+the field's own work, so the library's veto contract that the seven primitive families keep has
+nothing to act on here, as in `nav`'s flyout. Two things the field does with the library are its
+own: it asks its owner to change the open state only when that state changes, because one Escape in
+the input reaches the layer's document listener and then the field's keydown with no render between
+them (a range picker would otherwise commit a waiting start twice); and it does not read
+`defaultPrevented` for that, which would let a consumer's handler veto the field's close.

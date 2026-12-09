@@ -55,9 +55,9 @@ catalogue:
 
 ## Use the components from React
 
-`@noix-dev/brix-react` is **incomplete**. It holds the label provider and its hooks and the
-component families listed in [`packages/react/README.md`](../packages/react/README.md); the rest
-follow as they land.
+`@noix-dev/brix-react` holds the label provider and its hooks and the component families listed
+in [`packages/react/README.md`](../packages/react/README.md), which are every family of
+`@noix-dev/brix-vue`.
 
 ```tsx
 import { Badge, UiLabelsProvider, useToasts, useUiLabels } from '@noix-dev/brix-react';
