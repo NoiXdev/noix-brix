@@ -2183,3 +2183,22 @@ Listed only so this file is not read as the whole picture.
   to the props is seen at the next render.
 - **The `?dev` instrument was not run** on the two pages, and nothing was seen in a browser: the
   suites run under jsdom.
+
+## Disclosure: a badge on a hovered row, and a ring at the edge
+
+- **A toned badge in `end` on the hovered row's `--muted`.** The row's hover fill is `--muted`,
+  and a `warning`, `success`, `danger` or `info` badge drawn there sits on a ground no pair
+  measures for any tone (the contract measures each tone over the page, a card and a popover).
+  The neutral badge is `--muted` itself, so on the hovered row it loses its own ground and reads
+  as text on the row. Re-derived with the colour maths: the tone inks over a 10% wash of the role
+  over `--muted` instead of over the page were not added to the contract; decision 6 of the
+  mockup leaves it, and a page that puts a toned badge in a row accepts it.
+- **The outset focus ring is clipped by a host with `overflow: hidden`** when the row is flush
+  with that host's edge. `Card` is such a host: the ring and its 2px gap need 4px on every side,
+  and a disclosure that is the first or last child of a card with no padding loses the part of the
+  ring outside the card. The family keeps the outset recipe; the page gives the card padding, as
+  the playground's does (`py-1`).
+- **A closed panel is not searchable.** Find-in-page does not reach it, because it is not in the
+  document (decision 1).
+- **The `?dev` instrument was not run** on the two pages, and nothing was seen in a browser: the
+  suites run under jsdom.

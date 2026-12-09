@@ -145,6 +145,10 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   in two shapes, a rounded `inline` box and a full-width `banner` strip. Glyph, `title`, body,
   `actions` and a `dismissible` control are each optional; the family has no role of its own and
   holds no dismissed state, so a live region and `onDismiss` are the caller's.
+- `Disclosure`: a row that opens a panel below it. A `button` with `aria-expanded` and a panel
+  drawn only while open, a caret that leads the row, an `end` for a count or a badge, `titleAs` to
+  wrap the button in a heading, and `open`, `defaultOpen` and `onOpenChange`. When the panel closes
+  around the focus, the focus goes to the row.
 - `EmptyState`, `Skeleton`, `SkeletonGroup`: the block for "there is nothing to show here" in five
   variants (`empty`, `no-results`, `error`, `no-access`, `not-found`) and two sizes (`block`,
   `page`), with the glyph, the words and the tone of each; "Reset filters" and "Try again" are

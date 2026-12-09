@@ -38,6 +38,7 @@ describe('the root barrel', () => {
             'DataTable',
             'Dialog',
             'DialogSurface',
+            'Disclosure',
             'Dropdown',
             'EmptyState',
             'ExpandCaret',

@@ -1,0 +1,186 @@
+{
+  "schema": 1,
+  "family": "disclosure",
+  "title": "Disclosure",
+  "group": "Structure & overlays",
+  "summary": "A row that opens a panel below it.",
+  "playground": {
+    "vue": "/disclosure",
+    "react": "/disclosure"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Disclosure",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A row that opens a panel below it. The row is a `button` with `aria-expanded`, the panel is drawn by this family and exists only while it is open: nothing in a shut panel is a tab stop, and find-in-page does not reach it. It is not a `details` element, because the open state has to be controlled. No engine is behind it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "summary",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The row's label. The `summary` slot wins over it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "titleAs",
+            "type": "'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'div'",
+            "description": "The element that wraps the button.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Disable the button. An open panel stays open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether the panel is open.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:open"],
+        "events": [
+          {
+            "name": "update:open",
+            "payload": "value: boolean",
+            "description": "Emitted with the new value when `open` changes.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "summary",
+            "props": "",
+            "description": "The row's words, in place of the `summary` prop."
+          },
+          {
+            "name": "end",
+            "props": "",
+            "description": "A count or a badge at the end of the row."
+          },
+          {
+            "name": "default",
+            "props": "",
+            "description": "The panel, drawn only while open."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { Badge, Disclosure } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <Disclosure summary=\"Parts used\">\n        <template #end><Badge>3</Badge></template>\n        Chain, 11-speed · Brake pads, front · Inner tube 700c\n    </Disclosure>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Disclosure",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A row that opens a panel below it. The row is a `button` with `aria-expanded`, the panel is drawn by this family and exists only while it is open: nothing in a shut panel is a tab stop, and find-in-page does not reach it. It is not a `details` element, because the open state has to be controlled. No engine is behind it.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "open",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the panel is open. With it the caller owns the state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultOpen",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The starting state while `open` is not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onOpenChange",
+            "type": "(open: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "The reader asked for the panel to open or shut.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "summary",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The row's label.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "end",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A count or a badge at the end of the row.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "titleAs",
+            "type": "'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'div'",
+            "description": "The element that wraps the button.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Disable the button. An open panel stays open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The panel, drawn only while open.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { Badge, Disclosure } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <Disclosure summary=\"Parts used\" end={<Badge>3</Badge>}>\n            Chain, 11-speed · Brake pads, front · Inner tube 700c\n        </Disclosure>\n    );\n}\n"
+  }
+}

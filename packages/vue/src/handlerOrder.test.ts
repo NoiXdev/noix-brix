@@ -54,6 +54,7 @@ import Textarea from './components/textarea/Textarea.vue';
 import LimitedTextarea from './components/textarea/LimitedTextarea.vue';
 import AddressField from './components/address-field/AddressField.vue';
 import Callout from './components/callout/Callout.vue';
+import Disclosure from './components/disclosure/Disclosure.vue';
 import EmptyState from './components/empty-state/EmptyState.vue';
 import Pagination from './components/pagination/Pagination.vue';
 import Dropdown from './components/dropdown/Dropdown.vue';
@@ -1261,6 +1262,13 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'disclosure',
+        part: "the summary button's click",
+        mount: () => h(Disclosure, { summary: 'Parts used', ...on('click') }),
+        acting: (root) => $(root, '[data-slot="disclosure-trigger"]'),
+        event: 'click',
+    },
+    {
         family: 'empty-state',
         part: "the retry button's click",
         mount: () => h(EmptyState, { variant: 'error', onRetry: () => {}, ...on('click') }),
@@ -1377,6 +1385,7 @@ async function landing(
 const ANCESTOR: Record<string, string> = {
     'address-field': 'The edit button acts; a consumer listener lands on the root grid around it.',
     callout: 'The dismiss control acts; a consumer listener lands on the callout around it.',
+    disclosure: 'The summary button acts; a consumer listener lands on the root around it.',
     'empty-state':
         'The built-in reset and retry buttons act; a consumer listener lands on the block around them.',
     chart: "The canvas takes the chart library's listeners; a consumer listener lands on the wrapping div.",
@@ -1768,6 +1777,7 @@ describe('the families', () => {
             'code-editor',
             'comments',
             'data-table',
+            'disclosure',
             'empty-state',
             'image-upload',
             'nav',

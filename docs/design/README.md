@@ -2099,3 +2099,37 @@ were there.
   that replaces a page is the caller's to announce.
 
 **Not measured:** the `?dev` instrument was not run on the two pages; see `docs/residuals.md`.
+
+## Disclosure (`stage-2a-feedback.html`, "Disclosure")
+
+Shipped in both packages as `disclosure`: `Disclosure`. The approved shape is alternative A, the
+caret first, with decision 1 (a `button` with `aria-expanded` and a panel the family renders, not
+a `details` element) and decision 2 (drawn by the package itself, no engine and no new importer of
+either library). The caret is the shared `CaretGlyph`, pointing down at 15px and half opacity,
+stroke width 2.5, and turned a quarter back while the panel is shut. The panel's text starts under
+the label (`ps-[33px]`). The row's hover fill is `--muted` under `--foreground`, which is the
+enforced pair of the neutral tone; the panel's ink is `--muted-foreground` on `--card` and on
+`--background`, both enforced entries.
+
+**Where it departs from the mockup.**
+
+- **The mockup's `level` prop is `titleAs`**, the spec's heading rule, and its default `div` wraps
+  the button where the mockup drew a bare button. A heading level wraps the button, so the button
+  is inside the heading.
+- **The caret turns under `motion-safe:`**; the navigation group's turn is not conditioned. The
+  issue asks for reduced motion, and `parity:check` does not follow `../nav`'s constants, so the
+  strings are written here and the family imports nothing from `nav`.
+- **`aria-controls` is present only while the panel is open**, the rule the navigation chain's
+  triggers follow: a trigger names its panel while that panel exists.
+- **A shut panel is not in the document**, so find-in-page does not reach it. That is decision 1's
+  known cost, and the reason nothing in a shut panel is a tab stop.
+- **Focus returns to the row when the panel closes around it**, whatever the cause. The mockup
+  does not draw it. The containment is read before the panel leaves the document: in Vue by a
+  `pre` watcher on the model, in React by the cleanup of the panel's ref callback, which runs
+  before its node is removed. A close while the focus is elsewhere moves nothing.
+- **The row rule between disclosures in a list is the page's**, not the family's; the mockup's
+  `dsl` rule is drawn on the demo page with `border-t border-border`.
+- **No height animation**: the panel appears, as the table's expanded row does.
+
+**Not measured:** the `?dev` instrument was not run on the two pages, and nothing was seen in a
+browser; see `docs/residuals.md`.

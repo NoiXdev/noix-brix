@@ -59,6 +59,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/rating', family: 'rating' },
     { path: '/record-avatar', family: 'record-avatar' },
     { path: '/empty-state', family: 'empty-state' },
+    { path: '/disclosure', family: 'disclosure' },
     { path: '/relative-time', family: 'relative-time' },
     { path: '/result-window', family: 'result-window' },
     { path: '/rich-editor', family: 'rich-editor' },

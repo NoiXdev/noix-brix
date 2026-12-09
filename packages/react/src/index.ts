@@ -43,6 +43,7 @@ export type { SegmentedOption } from './components/segmented-choice';
 export { Rating } from './components/rating';
 export { RelativeTime } from './components/relative-time';
 export { EmptyState, Skeleton, SkeletonGroup } from './components/empty-state';
+export { Disclosure } from './components/disclosure';
 export { Checkbox } from './components/checkbox';
 export { Switch } from './components/switch';
 export { Tabs } from './components/tabs';

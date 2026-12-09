@@ -237,6 +237,16 @@
     "source": "brix",
     "tests": 1
   },
+  "disclosure": {
+    "composes": {},
+    "deps": [],
+    "files": 3,
+    "fixed": 0,
+    "lines": 408,
+    "roles": 5,
+    "source": "brix",
+    "tests": 1
+  },
   "dropdown": {
     "composes": {},
     "deps": [],

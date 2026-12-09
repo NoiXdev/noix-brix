@@ -205,6 +205,12 @@ export const routes = [
         component: () => import('./views/CalloutView.vue'),
     },
     {
+        path: '/disclosure',
+        name: 'disclosure',
+        meta: { nav: 'Disclosure' },
+        component: () => import('./views/DisclosureView.vue'),
+    },
+    {
         path: '/empty-state',
         name: 'empty-state',
         meta: { nav: 'Empty state' },
