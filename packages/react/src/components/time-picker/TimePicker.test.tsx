@@ -845,7 +845,7 @@ describe('TimePicker', () => {
             expect(emitted).toEqual([]);
         });
 
-        it('treats half a time as not a time: kept while typing, put back on blur, never reported', () => {
+        it('treats half a time as not a time: kept while typing, put back on blur, never reported on leaving', () => {
             const { emitted } = mountPicker({ value: '' });
             for (const half of ['14:', '14:3', ':30', '1:5', '14:30:', '14:30:9']) {
                 type(half);
