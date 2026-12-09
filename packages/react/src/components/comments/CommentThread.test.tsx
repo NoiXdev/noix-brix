@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { CommentThread } from './CommentThread';
 import { toneInk, type CommentLevel } from './commentLevels';
-import type { CommentNode } from './commentNode';
+import type { CommentEvent, CommentNode, CommentThreadEntry } from './commentNode';
 
 /**
  * The Vue suite's cases, case for case. The filter's model is `filterLevel`,
@@ -538,5 +538,108 @@ describe('CommentThread', () => {
 
         expect(all(root, '[data-slot="comment-message"]')).toHaveLength(3);
         expect(root.querySelectorAll('[role="status"]')).toHaveLength(1);
+    });
+});
+
+describe('CommentThread: events', () => {
+    const EVENT: CommentEvent = {
+        kind: 'event',
+        id: 'e1',
+        actor: 'Jonas Brandt',
+        text: 'changed the status',
+        datetime: '2026-12-12T10:40:00Z',
+        timestamp: '10:40',
+        tone: 'info',
+    };
+    const MIXED: CommentThreadEntry[] = [COMMENTS[0]!, EVENT, COMMENTS[1]!];
+
+    it('draws an event as a list item in its place, with an aria-hidden marker and a time', () => {
+        const root = at({ comments: MIXED });
+        const items = get(root, '[data-slot="comment-thread-list"]').children;
+        expect(items).toHaveLength(3);
+        const event = items[1]!;
+        expect(event.tagName).toBe('LI');
+        expect(event.getAttribute('data-slot')).toBe('comment-thread-event');
+        expect(get(event, '[data-slot="comment-event-marker"]').getAttribute('aria-hidden')).toBe(
+            'true',
+        );
+        expect(get(event, 'time').getAttribute('dateTime')).toBe('2026-12-12T10:40:00Z');
+        expect(event.querySelector('[tabindex]')).toBeNull();
+        expect(event.querySelector('[role]')).toBeNull();
+        expect(event.textContent).toContain('Jonas Brandt');
+        expect(event.textContent).toContain('changed the status');
+    });
+
+    it('draws the tone marker in the tone, neutral when none is given', () => {
+        const root = at({ comments: [EVENT, { kind: 'event', id: 'e2', text: 'Quote sent' }] });
+        const marks = [...root.querySelectorAll('[data-slot="comment-event-marker"] > span')];
+        expect([...marks[0]!.classList]).toEqual(
+            expect.arrayContaining(['size-6', 'bg-primary/10', 'text-primary-on-wash']),
+        );
+        expect([...marks[1]!.classList]).toEqual(
+            expect.arrayContaining(['bg-muted', 'text-foreground']),
+        );
+    });
+
+    it('lets the event render prop replace the whole item, and renderEventIcon the dot', () => {
+        const replaced = at({ comments: MIXED, event: ({ event }) => <b>custom {event.id}</b> });
+        const item = get(replaced, '[data-slot="comment-thread-event"]');
+        expect(item.textContent).toBe('custom e1');
+        expect(item.querySelector('[data-slot="comment-event-marker"]')).toBeNull();
+        cleanup();
+        const icon = at({
+            comments: MIXED,
+            renderEventIcon: (event) => <svg id={`i-${event.id}`} />,
+        });
+        expect(icon.querySelector('[data-slot="comment-event-marker"] svg#i-e1')).not.toBeNull();
+    });
+
+    it('hides an event of a filtered level only with filterEvents', () => {
+        const tagged: CommentEvent = { ...EVENT, levelKey: 'private' };
+        const untagged: CommentEvent = { kind: 'event', id: 'e2', text: 'Quote sent' };
+        const comments = [COMMENTS[0]!, tagged, untagged, COMMENTS[1]!];
+        const count = (props: Props): number => {
+            const root = at({ comments, levels: LEVELS, filterLevel: 'shared', ...props });
+            const found = root.querySelectorAll('[data-slot="comment-thread-event"]').length;
+            cleanup();
+            return found;
+        };
+        expect(count({})).toBe(2);
+        expect(count({ filterEvents: true })).toBe(1);
+        expect(count({ filterEvents: true, filterLevel: 'private' })).toBe(2);
+    });
+
+    it('skips an answer that is an event', () => {
+        const root = at({
+            comments: [
+                { ...COMMENTS[1]!, answers: [EVENT as unknown as CommentNode, COMMENTS[0]!] },
+            ],
+        });
+        expect(root.querySelectorAll('[data-slot="comment-answers"] > li')).toHaveLength(1);
+        expect(root.querySelector('[data-slot="comment-thread-event"]')).toBeNull();
+    });
+
+    it('counts comments only in its wording, and draws the list for events alone', () => {
+        const alone = at({ comments: [EVENT] });
+        expect(alone.querySelector('[data-slot="comment-thread-event"]')).not.toBeNull();
+        expect(get(alone, '[data-slot="comment-thread-empty"]').getAttribute('data-state')).toBe(
+            'empty',
+        );
+        cleanup();
+        const filtered = at({
+            comments: [COMMENTS[1]!, EVENT],
+            levels: LEVELS,
+            filterLevel: 'public',
+        });
+        expect(get(filtered, '[data-slot="comment-thread-empty"]').getAttribute('data-state')).toBe(
+            'filtered',
+        );
+        expect(filtered.querySelector('[data-slot="comment-thread-event"]')).not.toBeNull();
+    });
+
+    it('draws a thread of comments only exactly as before', () => {
+        const root = at();
+        expect(root.querySelector('[data-slot="comment-thread-event"]')).toBeNull();
+        expect(root.querySelectorAll('[data-slot="comment-thread-list"] > li')).toHaveLength(2);
     });
 });

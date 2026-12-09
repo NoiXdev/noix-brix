@@ -9,7 +9,9 @@
 // stays in the barrel. Nothing exported here imports the composer.
 export { CommentMessage } from './CommentMessage';
 export { CommentThread } from './CommentThread';
-export type { CommentNode } from './commentNode';
+export { CommentAttachments } from './CommentAttachments';
+export { CommentAttachment } from './CommentAttachment';
+export type { CommentEvent, CommentNode, CommentThreadEntry } from './commentNode';
 export {
     levelByKey,
     levelOptions,

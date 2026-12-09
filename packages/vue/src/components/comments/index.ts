@@ -19,7 +19,9 @@
 // the cropper dialog while `FileUpload` stays in the barrel.
 export { default as CommentMessage } from './CommentMessage.vue';
 export { default as CommentThread } from './CommentThread.vue';
-export type { CommentNode } from './commentNode';
+export { default as CommentAttachments } from './CommentAttachments.vue';
+export { default as CommentAttachment } from './CommentAttachment.vue';
+export type { CommentEvent, CommentNode, CommentThreadEntry } from './commentNode';
 export {
     levelByKey,
     levelOptions,

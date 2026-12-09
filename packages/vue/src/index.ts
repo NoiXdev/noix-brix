@@ -240,6 +240,8 @@ export type { UserMenuItem } from './components/user-menu';
 // door in it, comments included — which is the gate doing its job, since a barrel that mentions
 // a door is one edit away from exporting it.
 export {
+    CommentAttachment,
+    CommentAttachments,
     CommentMessage,
     CommentThread,
     isBlankBody,
@@ -249,7 +251,12 @@ export {
     narrowestLevel,
     toneInk,
 } from './components/comments';
-export type { CommentLevel, CommentNode } from './components/comments';
+export type {
+    CommentEvent,
+    CommentLevel,
+    CommentNode,
+    CommentThreadEntry,
+} from './components/comments';
 export { NotificationList } from './components/notification-list';
 export type { Notification, NotificationFilter } from './components/notification-list';
 export { ResultWindow } from './components/result-window';

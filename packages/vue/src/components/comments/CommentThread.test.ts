@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { defineComponent, h } from 'vue';
 import CommentThread from './CommentThread.vue';
 import { toneInk, type CommentLevel } from './commentLevels';
-import type { CommentNode } from './commentNode';
+import type { CommentEvent, CommentNode, CommentThreadEntry } from './commentNode';
 
 const LEVELS: CommentLevel[] = [
     { key: 'private', label: 'My team only', reach: 0 },
@@ -511,5 +511,112 @@ describe('CommentThread', () => {
 
         expect(root.classes()).toContain('gap-8');
         expect(root.classes()).not.toContain('gap-3');
+    });
+});
+
+describe('CommentThread: events', () => {
+    const EVENT: CommentEvent = {
+        kind: 'event',
+        id: 'e1',
+        actor: 'Jonas Brandt',
+        text: 'changed the status',
+        datetime: '2026-12-12T10:40:00Z',
+        timestamp: '10:40',
+        tone: 'info',
+    };
+    const MIXED: CommentThreadEntry[] = [COMMENTS[0]!, EVENT, COMMENTS[1]!];
+    const events = (props: Record<string, unknown>, slots: Record<string, unknown> = {}) =>
+        mount(CommentThread, { props: { comments: MIXED, ...props }, slots: slots as never });
+
+    it('draws an event as a list item in its place, with an aria-hidden marker and a time', () => {
+        const wrapper = events({});
+        const items = wrapper.get('[data-slot="comment-thread-list"]').element.children;
+        expect(items).toHaveLength(3);
+        const event = items[1]!;
+        expect(event.tagName).toBe('LI');
+        expect(event.getAttribute('data-slot')).toBe('comment-thread-event');
+        expect(
+            event.querySelector('[data-slot="comment-event-marker"]')!.getAttribute('aria-hidden'),
+        ).toBe('true');
+        expect(event.querySelector('time')!.getAttribute('datetime')).toBe('2026-12-12T10:40:00Z');
+        expect(event.querySelector('[tabindex]')).toBeNull();
+        expect(event.querySelector('[role]')).toBeNull();
+        expect(event.textContent).toContain('Jonas Brandt');
+        expect(event.textContent).toContain('changed the status');
+    });
+
+    it('draws the tone marker in the tone, neutral when none is given', () => {
+        const wrapper = events({
+            comments: [EVENT, { kind: 'event', id: 'e2', text: 'Quote sent' }],
+        });
+        const marks = wrapper.findAll('[data-slot="comment-event-marker"] > span');
+        expect(marks[0]!.classes()).toEqual(
+            expect.arrayContaining(['size-6', 'bg-primary/10', 'text-primary-on-wash']),
+        );
+        expect(marks[1]!.classes()).toEqual(
+            expect.arrayContaining(['bg-muted', 'text-foreground']),
+        );
+    });
+
+    it('lets the event slot replace the whole item, and the icon slot the dot', () => {
+        const replaced = events(
+            {},
+            { event: ({ event }: { event: CommentEvent }) => h('b', `custom ${event.id}`) },
+        );
+        const item = replaced.get('[data-slot="comment-thread-event"]');
+        expect(item.text()).toBe('custom e1');
+        expect(item.find('[data-slot="comment-event-marker"]').exists()).toBe(false);
+
+        const icon = events(
+            {},
+            {
+                'event-icon': ({ event }: { event: CommentEvent }) =>
+                    h('svg', { id: `i-${event.id}` }),
+            },
+        );
+        expect(icon.find('[data-slot="comment-event-marker"] svg#i-e1').exists()).toBe(true);
+    });
+
+    it('hides an event of a filtered level only with filterEvents', () => {
+        const tagged: CommentEvent = { ...EVENT, levelKey: 'private' };
+        const untagged: CommentEvent = { kind: 'event', id: 'e2', text: 'Quote sent' };
+        const comments = [COMMENTS[0]!, tagged, untagged, COMMENTS[1]!];
+        const count = (props: Record<string, unknown>) =>
+            mount(CommentThread, {
+                props: { comments, levels: LEVELS, filterLevel: 'shared', ...props },
+            }).findAll('[data-slot="comment-thread-event"]').length;
+        expect(count({})).toBe(2);
+        expect(count({ filterEvents: true })).toBe(1);
+        expect(count({ filterEvents: true, filterLevel: 'private' })).toBe(2);
+    });
+
+    it('skips an answer that is an event', () => {
+        const comments = [
+            { ...COMMENTS[1]!, answers: [EVENT as unknown as CommentNode, COMMENTS[0]!] },
+        ];
+        const wrapper = mount(CommentThread, { props: { comments } });
+        expect(wrapper.findAll('[data-slot="comment-answers"] > li')).toHaveLength(1);
+        expect(wrapper.find('[data-slot="comment-thread-event"]').exists()).toBe(false);
+    });
+
+    it('counts comments only in its wording, and draws the list for events alone', () => {
+        const alone = mount(CommentThread, { props: { comments: [EVENT] } });
+        expect(alone.find('[data-slot="comment-thread-event"]').exists()).toBe(true);
+        expect(alone.get('[data-slot="comment-thread-empty"]').attributes('data-state')).toBe(
+            'empty',
+        );
+        const filtered = mount(CommentThread, {
+            props: { comments: [COMMENTS[1]!, EVENT], levels: LEVELS, filterLevel: 'public' },
+        });
+        expect(filtered.get('[data-slot="comment-thread-empty"]').attributes('data-state')).toBe(
+            'filtered',
+        );
+        expect(filtered.find('[data-slot="comment-thread-event"]').exists()).toBe(true);
+    });
+
+    it('draws a thread of comments only exactly as before', () => {
+        const wrapper = mount(CommentThread, { props: { comments: COMMENTS } });
+        expect(wrapper.find('[data-slot="comment-thread-event"]').exists()).toBe(false);
+        expect(wrapper.findAll('[data-slot="comment-thread-list"] > li')).toHaveLength(2);
     });
 });

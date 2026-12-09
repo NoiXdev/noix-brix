@@ -3,9 +3,15 @@ import { useUiLabels } from '../../labels';
 import { computed } from 'vue';
 import { cn } from '../../lib/cn';
 import { SegmentedChoice, type SegmentedOption } from '../segmented-choice';
+import CommentEventRow from './CommentEventRow.vue';
 import CommentMessage from './CommentMessage.vue';
 import { levelByKey, type CommentLevel } from './commentLevels';
-import type { CommentNode } from './commentNode';
+import {
+    isCommentEvent,
+    type CommentEvent,
+    type CommentNode,
+    type CommentThreadEntry,
+} from './commentNode';
 
 /**
  * A conversation: comments in order, one level of answers under each, and — where there is more
@@ -27,6 +33,15 @@ import type { CommentNode } from './commentNode';
  * nothing, the line still reads "loading": while a fetch is in flight it is not yet true that
  * nothing matches, so that is the honest answer and not a wording bug.
  *
+ * **EVENTS SIT BETWEEN THE COMMENTS.** An entry with `kind: 'event'` is drawn in its place as an
+ * event row: a tone marker in the avatar's column, the actor, the text and the time, with no
+ * answers and no tab stop. An answer that is an event is skipped. The level filter leaves events
+ * alone unless `filterEvents` is set, and the status line still talks about comments: an event
+ * shown beside "No comments yet" does not change the words.
+ *
+ * @slot event { event: CommentEvent } - Replaces an event's whole item, for a state change drawn
+ * with badges, say.
+ * @slot event-icon { event: CommentEvent } - What an event's marker draws; a dot when not given.
  * @slot meta { comment: CommentNode; answer: boolean } - Passed to each comment's `meta` slot,
  * with the comment and whether it is an answer.
  * @slot body { comment: CommentNode; answer: boolean } - Replaces each comment's rendered body,
@@ -39,8 +54,16 @@ import type { CommentNode } from './commentNode';
  */
 const props = withDefaults(
     defineProps<{
-        /** The top-level comments in order, each carrying its answers. */
-        comments: readonly CommentNode[];
+        /**
+         * The top-level comments in order, each carrying its answers, with any events between
+         * them where they happened.
+         */
+        comments: readonly CommentThreadEntry[];
+        /**
+         * The level filter hides an event whose `levelKey` names a declared level, like a
+         * top-level comment. Off: every event is shown whatever the filter.
+         */
+        filterEvents?: boolean;
         /** The levels a comment's `levelKey` is resolved against. */
         levels?: readonly CommentLevel[];
         /**
@@ -71,7 +94,7 @@ const props = withDefaults(
         filterLabel?: string;
         class?: string;
     }>(),
-    { density: 'card', filterLevel: '' },
+    { density: 'card', filterLevel: '', filterEvents: false },
 );
 
 const emit = defineEmits<{
@@ -121,11 +144,44 @@ const activeFilter = computed(() =>
         : '',
 );
 
-/** Top-level comments only. Their answers travel with them, whatever level each answer carries. */
-const shown = computed(() =>
-    activeFilter.value === ''
-        ? props.comments
-        : props.comments.filter((comment) => comment.levelKey === activeFilter.value),
+/**
+ * Top-level comments only, and events. A comment's answers travel with it, whatever level each
+ * answer carries. An event is hidden only with `filterEvents`, and only when its key names a
+ * declared level: a key nobody can choose hides nothing.
+ */
+const shown = computed(() => {
+    const filter = activeFilter.value;
+    if (filter === '') {
+        return props.comments;
+    }
+    return props.comments.filter((entry) => {
+        if (!isCommentEvent(entry)) {
+            return entry.levelKey === filter;
+        }
+        return (
+            !props.filterEvents ||
+            levelByKey(props.levels ?? [], entry.levelKey) === undefined ||
+            entry.levelKey === filter
+        );
+    });
+});
+
+/** The comments among the entries, which the status line counts. */
+const commentCount = (entries: readonly CommentThreadEntry[]): number =>
+    entries.filter((entry) => !isCommentEvent(entry)).length;
+
+/** An answer that is an event has nowhere to go: it is skipped. */
+const answersOf = (comment: CommentNode): CommentNode[] =>
+    (comment.answers ?? []).filter((answer) => !isCommentEvent(answer as CommentThreadEntry));
+
+/** One row per entry shown, a comment or an event, keyed by its id. */
+const rows = computed(() =>
+    shown.value.map(
+        (entry): { key: string | number; comment?: CommentNode; event?: CommentEvent } =>
+            isCommentEvent(entry)
+                ? { key: entry.id, event: entry }
+                : { key: entry.id, comment: entry },
+    ),
 );
 
 /**
@@ -137,10 +193,10 @@ const state = computed<'loading' | 'empty' | 'filtered' | 'ready'>(() => {
     if (props.loading === true) {
         return 'loading';
     }
-    if (shown.value.length > 0) {
+    if (commentCount(shown.value) > 0) {
         return 'ready';
     }
-    return props.comments.length === 0 ? 'empty' : 'filtered';
+    return commentCount(props.comments) === 0 ? 'empty' : 'filtered';
 });
 
 const statusText = computed(() => {
@@ -179,23 +235,33 @@ const gap = computed(() => (props.density === 'row' ? 'gap-2.5' : 'gap-3.5'));
         />
 
         <ul v-if="shown.length > 0" data-slot="comment-thread-list" :class="cn('grid', gap)">
-            <li v-for="comment in shown" :key="comment.id">
-                <CommentMessage
-                    :author="comment.author"
-                    :initials="comment.initials"
-                    :avatar-src="comment.avatarSrc"
-                    :body="comment.body"
-                    :timestamp="comment.timestamp"
-                    :datetime="comment.datetime"
-                    :role="comment.role"
-                    :role-tone="comment.roleTone"
-                    :unread="comment.unread"
-                    :level="levelFor(comment)"
-                    :levels="props.levels"
-                    :density="props.density"
-                    :answer="false"
-                >
-                    <!--
+            <template v-for="{ key, comment, event } in rows" :key="key">
+                <li v-if="event !== undefined" data-slot="comment-thread-event">
+                    <slot name="event" :event="event">
+                        <CommentEventRow :event="event">
+                            <template v-if="$slots['event-icon']" #icon>
+                                <slot name="event-icon" :event="event" />
+                            </template>
+                        </CommentEventRow>
+                    </slot>
+                </li>
+                <li v-else-if="comment !== undefined">
+                    <CommentMessage
+                        :author="comment.author"
+                        :initials="comment.initials"
+                        :avatar-src="comment.avatarSrc"
+                        :body="comment.body"
+                        :timestamp="comment.timestamp"
+                        :datetime="comment.datetime"
+                        :role="comment.role"
+                        :role-tone="comment.roleTone"
+                        :unread="comment.unread"
+                        :level="levelFor(comment)"
+                        :levels="props.levels"
+                        :density="props.density"
+                        :answer="false"
+                    >
+                        <!--
                         Each forwarding template is conditional on the consumer having given that
                         slot. `CommentMessage` asks `$slots.body` to decide between a slotted body
                         and the rendered one, and asks `$slots.actions` before drawing a row at
@@ -203,61 +269,59 @@ const gap = computed(() => (props.density === 'row' ? 'gap-2.5' : 'gap-3.5'));
                         silently drop every rendered body and leave an empty row under each
                         message.
                     -->
-                    <template v-if="$slots.meta" #meta>
-                        <slot name="meta" :comment="comment" :answer="false" />
-                    </template>
-                    <template v-if="$slots.body" #body>
-                        <slot name="body" :comment="comment" :answer="false" />
-                    </template>
-                    <template v-if="$slots.attachments" #attachments>
-                        <slot name="attachments" :comment="comment" :answer="false" />
-                    </template>
-                    <template v-if="$slots.actions" #actions>
-                        <slot name="actions" :comment="comment" :answer="false" />
-                    </template>
+                        <template v-if="$slots.meta" #meta>
+                            <slot name="meta" :comment="comment" :answer="false" />
+                        </template>
+                        <template v-if="$slots.body" #body>
+                            <slot name="body" :comment="comment" :answer="false" />
+                        </template>
+                        <template v-if="$slots.attachments" #attachments>
+                            <slot name="attachments" :comment="comment" :answer="false" />
+                        </template>
+                        <template v-if="$slots.actions" #actions>
+                            <slot name="actions" :comment="comment" :answer="false" />
+                        </template>
 
-                    <template
-                        v-if="comment.answers !== undefined && comment.answers.length > 0"
-                        #answers
-                    >
-                        <li v-for="answer in comment.answers" :key="answer.id">
-                            <!--
+                        <template v-if="answersOf(comment).length > 0" #answers>
+                            <li v-for="answer in answersOf(comment)" :key="answer.id">
+                                <!--
                                 One level, and the nesting is structural rather than a depth
                                 counter: an answer's own `answers` have nowhere to go here, so a
                                 second level cannot appear by accident.
                             -->
-                            <CommentMessage
-                                :author="answer.author"
-                                :initials="answer.initials"
-                                :avatar-src="answer.avatarSrc"
-                                :body="answer.body"
-                                :timestamp="answer.timestamp"
-                                :datetime="answer.datetime"
-                                :role="answer.role"
-                                :role-tone="answer.roleTone"
-                                :unread="answer.unread"
-                                :level="levelFor(answer)"
-                                :levels="props.levels"
-                                :density="props.density"
-                                :answer="true"
-                            >
-                                <template v-if="$slots.meta" #meta>
-                                    <slot name="meta" :comment="answer" :answer="true" />
-                                </template>
-                                <template v-if="$slots.body" #body>
-                                    <slot name="body" :comment="answer" :answer="true" />
-                                </template>
-                                <template v-if="$slots.attachments" #attachments>
-                                    <slot name="attachments" :comment="answer" :answer="true" />
-                                </template>
-                                <template v-if="$slots.actions" #actions>
-                                    <slot name="actions" :comment="answer" :answer="true" />
-                                </template>
-                            </CommentMessage>
-                        </li>
-                    </template>
-                </CommentMessage>
-            </li>
+                                <CommentMessage
+                                    :author="answer.author"
+                                    :initials="answer.initials"
+                                    :avatar-src="answer.avatarSrc"
+                                    :body="answer.body"
+                                    :timestamp="answer.timestamp"
+                                    :datetime="answer.datetime"
+                                    :role="answer.role"
+                                    :role-tone="answer.roleTone"
+                                    :unread="answer.unread"
+                                    :level="levelFor(answer)"
+                                    :levels="props.levels"
+                                    :density="props.density"
+                                    :answer="true"
+                                >
+                                    <template v-if="$slots.meta" #meta>
+                                        <slot name="meta" :comment="answer" :answer="true" />
+                                    </template>
+                                    <template v-if="$slots.body" #body>
+                                        <slot name="body" :comment="answer" :answer="true" />
+                                    </template>
+                                    <template v-if="$slots.attachments" #attachments>
+                                        <slot name="attachments" :comment="answer" :answer="true" />
+                                    </template>
+                                    <template v-if="$slots.actions" #actions>
+                                        <slot name="actions" :comment="answer" :answer="true" />
+                                    </template>
+                                </CommentMessage>
+                            </li>
+                        </template>
+                    </CommentMessage>
+                </li>
+            </template>
         </ul>
 
         <!--

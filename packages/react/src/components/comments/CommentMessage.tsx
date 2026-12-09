@@ -71,13 +71,15 @@ type CommentMessageProps = Omit<ComponentProps<'div'>, 'children' | 'role'> & {
  * paragraph gap of 6px at the card density — the record draws 5px at the row density, which
  * `docs/design/README.md` carries as a deviation — lists indented one step with their own
  * markers, and links in
- * `--primary-on-wash`, which is the gated pair for ink on a wash of the primary.
+ * `--primary-on-wash`, which is the gated pair for ink on a wash of the primary. A mention
+ * (`span[data-type="mention"]`) wears the rich editor's mention utilities, restated, so a
+ * composer's text reads the same after it is sent.
  *
  * It is a constant rather than an attribute string, as in the Vue family, where it keeps the
  * start tag of the element that carries the markup short.
  */
 const BODY_CLASS =
-    'text-foreground [&_a]:text-primary-on-wash break-words [&_a]:font-semibold [&_a]:underline [&_ol]:my-1 [&_ol]:list-decimal [&_ol]:ps-[18px] [&_p]:mb-1.5 [&_p:last-child]:mb-0 [&_ul]:my-1 [&_ul]:list-disc [&_ul]:ps-[18px]';
+    'text-foreground [&_a]:text-primary-on-wash break-words [&_a]:font-semibold [&_a]:underline [&_ol]:my-1 [&_ol]:list-decimal [&_ol]:ps-[18px] [&_p]:mb-1.5 [&_p:last-child]:mb-0 [&_ul]:my-1 [&_ul]:list-disc [&_ul]:ps-[18px] [&_[data-type=mention]]:bg-primary/10 [&_[data-type=mention]]:text-primary-on-wash [&_[data-type=mention]]:rounded-md [&_[data-type=mention]]:px-1.5 [&_[data-type=mention]]:py-px [&_[data-type=mention]]:font-semibold [&_[data-type=mention]]:whitespace-nowrap';
 
 /**
  * The timestamp's own classes, one constant for both branches. They were written out twice, once

@@ -113,4 +113,14 @@ describe('the comments page', () => {
         expect(states).toContain('empty');
         expect(states).toContain('filtered');
     });
+
+    it('draws events between the comments and the attachment boxes', async () => {
+        const view = await page();
+        expect(view.findAll('[data-slot="comment-thread-event"]').length).toBeGreaterThanOrEqual(4);
+        const links = view.findAll('[data-slot="comment-attachment"] a');
+        expect(links.map((link) => link.attributes('aria-label'))).toEqual([
+            'rear-hub-crack.jpg, 1.2 MB',
+            'quote-freehub.pdf, 84 kB',
+        ]);
+    });
 });

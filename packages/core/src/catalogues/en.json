@@ -234,6 +234,8 @@
   "codeEditorWarning": "warning",
   "codeEditorHint": "hint",
   "codeEditorTabHintShort": "{tab} indents · {esc} then {tab} leaves",
+  "commentAttachments": "Attachments",
+  "commentAttachmentName": "{name}, {size}",
   "tableEmpty": "No entries",
   "tableExpandRow": "Expand",
   "tableCollapseRow": "Collapse",

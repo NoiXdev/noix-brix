@@ -3,13 +3,31 @@ import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
 import { SegmentedChoice, type SegmentedOption } from '../segmented-choice';
+import { CommentEventRow } from './CommentEventRow';
 import { CommentMessage } from './CommentMessage';
 import { levelByKey, type CommentLevel } from './commentLevels';
-import type { CommentNode } from './commentNode';
+import {
+    isCommentEvent,
+    type CommentEvent,
+    type CommentNode,
+    type CommentThreadEntry,
+} from './commentNode';
 
 type CommentThreadProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue'> & {
-    /** The top-level comments in order, each carrying its answers. */
-    comments: readonly CommentNode[];
+    /**
+     * The top-level comments in order, each carrying its answers, with any events between them
+     * where they happened.
+     */
+    comments: readonly CommentThreadEntry[];
+    /**
+     * The level filter hides an event whose `levelKey` names a declared level, like a top-level
+     * comment. Off: every event is shown whatever the filter.
+     */
+    filterEvents?: boolean;
+    /** Replaces an event's whole item, for a state change drawn with badges, say. */
+    event?: (context: { event: CommentEvent }) => ReactNode;
+    /** What an event's marker draws; a dot when not given. */
+    renderEventIcon?: (event: CommentEvent) => ReactNode;
     /** The levels a comment's `levelKey` is resolved against. */
     levels?: readonly CommentLevel[];
     /**
@@ -80,6 +98,12 @@ type CommentThreadProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue
  * nothing, the line still reads "loading": while a fetch is in flight it is not yet true that
  * nothing matches, so that is the honest answer and not a wording bug.
  *
+ * **EVENTS SIT BETWEEN THE COMMENTS.** An entry with `kind: 'event'` is drawn in its place as an
+ * event row: a tone marker in the avatar's column, the actor, the text and the time, with no
+ * answers and no tab stop. An answer that is an event is skipped. The level filter leaves events
+ * alone unless `filterEvents` is set, and the status line still talks about comments: an event
+ * shown beside "No comments yet" does not change the words.
+ *
  * The render props `meta`, `bodySlot`, `attachments` and `actions` are the Vue family's scoped
  * slots (`bodySlot` is the `body` slot, renamed because `body` is the HTML string). Each is handed
  * on only when it is given, so a thread with no `bodySlot` leaves every rendered body in place. One
@@ -101,6 +125,9 @@ export function CommentThread({
     emptyFilteredLabel,
     allLevelsLabel,
     filterLabel,
+    filterEvents = false,
+    event: eventSlot,
+    renderEventIcon,
     meta,
     bodySlot,
     actions,
@@ -152,11 +179,25 @@ export function CommentThread({
      */
     const activeFilter = showFilter && levelByKey(levels ?? [], filter) !== undefined ? filter : '';
 
-    /** Top-level comments only. Their answers travel with them, whatever level each carries. */
+    /**
+     * Top-level comments only, and events. A comment's answers travel with it, whatever level
+     * each carries. An event is hidden only with `filterEvents`, and only when its key names a
+     * declared level: a key nobody can choose hides nothing.
+     */
     const shown =
         activeFilter === ''
             ? comments
-            : comments.filter((comment) => comment.levelKey === activeFilter);
+            : comments.filter((entry) =>
+                  isCommentEvent(entry)
+                      ? !filterEvents ||
+                        levelByKey(levels ?? [], entry.levelKey) === undefined ||
+                        entry.levelKey === activeFilter
+                      : entry.levelKey === activeFilter,
+              );
+
+    /** The comments among the entries, which the status line counts. */
+    const commentCount = (entries: readonly CommentThreadEntry[]): number =>
+        entries.filter((entry) => !isCommentEvent(entry)).length;
 
     /**
      * Loading first, then "none at all", then "none at this level". The middle one is the honest
@@ -166,9 +207,9 @@ export function CommentThread({
     const state: 'loading' | 'empty' | 'filtered' | 'ready' =
         loading === true
             ? 'loading'
-            : shown.length > 0
+            : commentCount(shown) > 0
               ? 'ready'
-              : comments.length === 0
+              : commentCount(comments) === 0
                 ? 'empty'
                 : 'filtered';
 
@@ -231,22 +272,45 @@ export function CommentThread({
 
             {shown.length > 0 ? (
                 <ul data-slot="comment-thread-list" className={cn('grid', gap)}>
-                    {shown.map((comment) => (
-                        <li key={comment.id}>
-                            {message(
-                                comment,
-                                false,
-                                comment.answers !== undefined && comment.answers.length > 0
-                                    ? // One level, and the nesting is structural rather than a
-                                      // depth counter: an answer's own `answers` have nowhere to
-                                      // go here, so a second level cannot appear by accident.
-                                      comment.answers.map((answer) => (
-                                          <li key={answer.id}>{message(answer, true)}</li>
-                                      ))
-                                    : undefined,
-                            )}
-                        </li>
-                    ))}
+                    {shown.map((entry) => {
+                        if (isCommentEvent(entry)) {
+                            return (
+                                <li key={entry.id} data-slot="comment-thread-event">
+                                    {eventSlot ? (
+                                        eventSlot({ event: entry })
+                                    ) : (
+                                        <CommentEventRow
+                                            event={entry}
+                                            icon={
+                                                renderEventIcon ? renderEventIcon(entry) : undefined
+                                            }
+                                        />
+                                    )}
+                                </li>
+                            );
+                        }
+                        // An answer that is an event has nowhere to go: it is skipped.
+                        const answers = (entry.answers ?? []).filter(
+                            (answer) => !isCommentEvent(answer as CommentThreadEntry),
+                        );
+                        return (
+                            <li key={entry.id}>
+                                {message(
+                                    entry,
+                                    false,
+                                    answers.length > 0
+                                        ? // One level, and the nesting is structural rather than
+                                          // a depth counter: an answer's own `answers` have
+                                          // nowhere to go here, so a second level cannot appear
+                                          // by accident.
+                                          answers.map((answer) => (
+                                              <li key={answer.id}>{message(answer, true)}</li>
+                                          ))
+                                        : undefined,
+                                )}
+                            </li>
+                        );
+                    })}
                 </ul>
             ) : null}
 

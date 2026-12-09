@@ -234,6 +234,8 @@
   "codeEditorWarning": "Warnung",
   "codeEditorHint": "Hinweis",
   "codeEditorTabHintShort": "{tab} rückt ein · {esc}, dann {tab} verlässt",
+  "commentAttachments": "Anhänge",
+  "commentAttachmentName": "{name}, {size}",
   "tableEmpty": "Keine Einträge",
   "tableExpandRow": "Aufklappen",
   "tableCollapseRow": "Zuklappen",

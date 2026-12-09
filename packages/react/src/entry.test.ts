@@ -36,6 +36,8 @@ describe('the root barrel', () => {
             'ColourPicker',
             'ColumnMenu',
             'Combobox',
+            'CommentAttachment',
+            'CommentAttachments',
             'CommentMessage',
             'CommentThread',
             'ConfirmDialog',
@@ -591,6 +593,8 @@ describe('the comment composer door', () => {
 
     it('leaves the message, the thread and the helpers in the root barrel', () => {
         for (const name of [
+            'CommentAttachment',
+            'CommentAttachments',
             'CommentMessage',
             'CommentThread',
             'isBlankBody',

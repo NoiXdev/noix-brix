@@ -30,6 +30,7 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     repeatableRowsViewText: 'The view switch\'s "Text" is the same word in German and English.',
     keyValueRowsKey: 'The column heading "Name" is the same word in German and English.',
     formFieldOptional: 'The word "(optional)" is spelled the same in German and English.',
+    commentAttachmentName: 'An attachment link\'s "{name}, {size}" holds no word to translate.',
 };
 
 const placeholders = (text: string): string[] => (text.match(/\{\w+\}/g) ?? []).sort();

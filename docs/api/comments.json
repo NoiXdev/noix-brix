@@ -22,6 +22,92 @@
     ],
     "components": [
       {
+        "name": "CommentAttachment",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "One file a message carries, as a box: a 1px `--border` edge, a 28px picture (`previewUrl`) or a 16px file glyph in `--muted-foreground`, the name as a link in `--primary-on-wash`, cut when it is long, and the size in 11px muted. An item of `CommentAttachments`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "name",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The file's name, shown and read.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "href",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Where the file is opened or downloaded.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The file's size in bytes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "previewUrl",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "A picture of the file, drawn at 28px; null or not given draws the file glyph.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "type",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The file's media type, given to the link as its `type`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "CommentAttachments",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The attachments of one message, as a list of `CommentAttachment` boxes that wrap. It goes into a message's `attachments` slot, which places what it is given; the list is named by the label contract's `commentAttachments`, or by `label`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The list's accessible name; the contract's `commentAttachments` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The `CommentAttachment` items."
+          }
+        ],
+        "exposed": []
+      },
+      {
         "name": "CommentMessage",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
@@ -200,10 +286,19 @@
         "props": [
           {
             "name": "comments",
-            "type": "readonly CommentNode[]",
+            "type": "readonly CommentThreadEntry[]",
             "required": true,
             "default": null,
-            "description": "The top-level comments in order, each carrying its answers.",
+            "description": "The top-level comments in order, each carrying its answers, with any events between them where they happened.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "filterEvents",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The level filter hides an event whose `levelKey` names a declared level, like a top-level comment. Off: every event is shown whatever the filter.",
             "kind": "prop",
             "source": "brix"
           },
@@ -299,6 +394,16 @@
           }
         ],
         "slots": [
+          {
+            "name": "event",
+            "props": "{ event: CommentEvent; }",
+            "description": "Replaces an event's whole item, for a state change drawn with badges, say."
+          },
+          {
+            "name": "event-icon",
+            "props": "{ event: CommentEvent; }",
+            "description": "What an event's marker draws; a dot when not given."
+          },
           {
             "name": "meta",
             "props": "{ comment: CommentNode; answer: boolean; }",
@@ -473,7 +578,7 @@
         "exposed": []
       }
     ],
-    "types": ["CommentLevel", "CommentNode"],
+    "types": ["CommentEvent", "CommentLevel", "CommentNode", "CommentThreadEntry"],
     "example": "<script setup lang=\"ts\">\nimport {\n    Button,\n    CommentMessage,\n    CommentThread,\n    isBlankBody,\n    type CommentNode,\n} from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst comments = ref<CommentNode[]>([\n    {\n        id: 1,\n        author: 'Mara Quist',\n        body: '<p>The rear wheel runs out of true.</p>',\n        timestamp: 'Today, 9:12',\n        answers: [{ id: 2, author: 'Tom Lind', body: '<p>Trued, ready for pickup.</p>' }],\n    },\n]);\n// The draft as an editor reports it: `<p></p>` is what an untouched one holds.\nconst draft = ref('<p>Brake pads ordered.</p>');\n\nfunction post(): void {\n    if (isBlankBody(draft.value)) return;\n    comments.value.push({ id: comments.value.length + 1, author: 'Ines Roos', body: draft.value });\n    draft.value = '<p></p>';\n}\n</script>\n\n<template>\n    <CommentThread :comments=\"comments\" />\n    <CommentMessage v-if=\"!isBlankBody(draft)\" author=\"Ines Roos\" :body=\"draft\" />\n    <Button :disabled=\"isBlankBody(draft)\" @click=\"post\">Post note</Button>\n</template>\n"
   },
   "react": {
@@ -489,6 +594,86 @@
       "@tiptap/starter-kit"
     ],
     "components": [
+      {
+        "name": "CommentAttachment",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "One file a message carries, as a box: a 1px `--border` edge, a 28px picture (`previewUrl`) or a 16px file glyph in `--muted-foreground`, the name as a link in `--primary-on-wash`, cut when it is long, and the size in 11px muted. An item of `CommentAttachments`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "name",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The file's name, shown and read.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "href",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "Where the file is opened or downloaded.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The file's size in bytes.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "previewUrl",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "A picture of the file, drawn at 28px; null or not given draws the file glyph.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "type",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The file's media type, given to the link as its `type`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "CommentAttachments",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The attachments of one message, as a list of `CommentAttachment` boxes that wrap. It goes into a message's `attachments`, which places what it is given; the list is named by the label contract's `commentAttachments`, or by `label`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The list's accessible name; the contract's `commentAttachments` when not given.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
       {
         "name": "CommentMessage",
         "importPath": "@noix-dev/brix-react",
@@ -691,11 +876,38 @@
         "props": [
           {
             "name": "comments",
-            "type": "readonly CommentNode[]",
+            "type": "readonly CommentThreadEntry[]",
             "required": true,
             "default": null,
-            "description": "The top-level comments in order, each carrying its answers.",
+            "description": "The top-level comments in order, each carrying its answers, with any events between them where they happened.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "filterEvents",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "The level filter hides an event whose `levelKey` names a declared level, like a top-level comment. Off: every event is shown whatever the filter.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "event",
+            "type": "(context: { event: CommentEvent }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces an event's whole item, for a state change drawn with badges, say.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "renderEventIcon",
+            "type": "(event: CommentEvent) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "What an event's marker draws; a dot when not given.",
+            "kind": "render",
             "source": "brix"
           },
           {
@@ -1023,7 +1235,7 @@
         "exposed": []
       }
     ],
-    "types": ["CommentLevel", "CommentNode"],
+    "types": ["CommentEvent", "CommentLevel", "CommentNode", "CommentThreadEntry"],
     "example": "import {\n    Button,\n    CommentMessage,\n    CommentThread,\n    isBlankBody,\n    type CommentNode,\n} from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst start: CommentNode[] = [\n    {\n        id: 1,\n        author: 'Mara Quist',\n        body: '<p>The rear wheel runs out of true.</p>',\n        timestamp: 'Today, 9:12',\n        answers: [{ id: 2, author: 'Tom Lind', body: '<p>Trued, ready for pickup.</p>' }],\n    },\n];\n\nexport function Example() {\n    const [comments, setComments] = useState(start);\n    // The draft as an editor reports it: `<p></p>` is what an untouched one holds.\n    const [draft, setDraft] = useState('<p>Brake pads ordered.</p>');\n    const post = () => {\n        if (isBlankBody(draft)) return;\n        setComments([...comments, { id: comments.length + 1, author: 'Ines Roos', body: draft }]);\n        setDraft('<p></p>');\n    };\n    return (\n        <>\n            <CommentThread comments={comments} />\n            {isBlankBody(draft) ? null : <CommentMessage author=\"Ines Roos\" body={draft} />}\n            <Button disabled={isBlankBody(draft)} onClick={post}>\n                Post note\n            </Button>\n        </>\n    );\n}\n"
   }
 }

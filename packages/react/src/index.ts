@@ -131,6 +131,8 @@ export type { FilterCheckOption } from './components/filter-check-menu';
 // carries the reason; it is not repeated here, because `entry.test.ts` reads this file as text
 // and refuses the name of any door in it.
 export {
+    CommentAttachment,
+    CommentAttachments,
     CommentMessage,
     CommentThread,
     isBlankBody,
@@ -140,7 +142,12 @@ export {
     narrowestLevel,
     toneInk,
 } from './components/comments';
-export type { CommentLevel, CommentNode } from './components/comments';
+export type {
+    CommentEvent,
+    CommentLevel,
+    CommentNode,
+    CommentThreadEntry,
+} from './components/comments';
 export { NotificationList } from './components/notification-list';
 export type { Notification, NotificationFilter } from './components/notification-list';
 export { AutoFillDialog } from './components/autofill';

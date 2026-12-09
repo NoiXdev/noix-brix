@@ -127,7 +127,9 @@ const small = computed(() => props.density === 'row' || props.answer === true);
  * paragraph gap of 6px at the card density — the record draws 5px at the row density, which
  * `docs/design/README.md` carries as a deviation — lists indented one step with their own
  * markers, and links in
- * `--primary-on-wash`, which is the gated pair for ink on a wash of the primary.
+ * `--primary-on-wash`, which is the gated pair for ink on a wash of the primary. A mention
+ * (`span[data-type="mention"]`) wears the rich editor's mention utilities, restated, so a
+ * composer's text reads the same after it is sent.
  *
  * It is a constant in the script, not a class string in the template, to keep this element's
  * start tag short: it already carries `v-html` and sits inside an eslint block suppression, and a
@@ -138,7 +140,7 @@ const small = computed(() => props.density === 'row' || props.answer === true);
  * anywhere, and its own reason is that its class string goes to an element the library owns.)
  */
 const BODY_CLASS =
-    'text-foreground [&_a]:text-primary-on-wash break-words [&_a]:font-semibold [&_a]:underline [&_ol]:my-1 [&_ol]:list-decimal [&_ol]:ps-[18px] [&_p]:mb-1.5 [&_p:last-child]:mb-0 [&_ul]:my-1 [&_ul]:list-disc [&_ul]:ps-[18px]';
+    'text-foreground [&_a]:text-primary-on-wash break-words [&_a]:font-semibold [&_a]:underline [&_ol]:my-1 [&_ol]:list-decimal [&_ol]:ps-[18px] [&_p]:mb-1.5 [&_p:last-child]:mb-0 [&_ul]:my-1 [&_ul]:list-disc [&_ul]:ps-[18px] [&_[data-type=mention]]:bg-primary/10 [&_[data-type=mention]]:text-primary-on-wash [&_[data-type=mention]]:rounded-md [&_[data-type=mention]]:px-1.5 [&_[data-type=mention]]:py-px [&_[data-type=mention]]:font-semibold [&_[data-type=mention]]:whitespace-nowrap';
 
 /**
  * The timestamp's own classes, one constant for both branches. They were written out twice, once

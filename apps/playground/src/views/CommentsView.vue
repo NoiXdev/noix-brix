@@ -1,5 +1,15 @@
 <script setup lang="ts">
-import { CommentMessage, CommentThread, FilePreview, type CommentNode } from '@noix-dev/brix-vue';
+import {
+    Badge,
+    CommentAttachment,
+    CommentAttachments,
+    CommentMessage,
+    CommentThread,
+    FilePreview,
+    type CommentEvent,
+    type CommentNode,
+    type CommentThreadEntry,
+} from '@noix-dev/brix-vue';
 import { CommentComposer } from '@noix-dev/brix-vue/comment-composer';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
@@ -34,6 +44,47 @@ const attachedThread: CommentNode[] = [
         answers: [{ id: 'answer', author: 'Mara Linden', body: '<p>Order a cassette too.</p>' }],
     },
 ];
+/** A job's thread with what happened between the comments: a status change, a person, a quote. */
+const eventThread: CommentThreadEntry[] = [
+    {
+        id: 'c1',
+        author: 'Mara Linden',
+        timestamp: '09:12',
+        body: '<p>The rear hub still clicks after the bearing swap.</p>',
+    },
+    {
+        kind: 'event',
+        id: 'status',
+        actor: 'Jonas Brandt',
+        text: 'changed the status',
+        timestamp: '10:40',
+        datetime: '2026-12-09T10:40',
+        tone: 'warning',
+    },
+    {
+        id: 'c2',
+        author: 'Jonas Brandt',
+        timestamp: '10:42',
+        body: '<p>Freehub ordered, it comes on Wednesday.</p>',
+    },
+    {
+        kind: 'event',
+        id: 'added',
+        actor: 'Front desk',
+        text: 'added Hannah Voss to the job',
+        timestamp: '11:05',
+        datetime: '2026-12-09T11:05',
+    },
+    {
+        kind: 'event',
+        id: 'quote',
+        text: 'Quote accepted by the customer',
+        timestamp: '11:30',
+        datetime: '2026-12-09T11:30',
+        tone: 'success',
+    },
+];
+
 /** The photos per comment id: a comment that is not in it carries none. */
 const photos: Record<string, string[]> = { photo: ['A photo of the worn chain'] };
 
@@ -185,6 +236,90 @@ function onSubmit(payload: { body: string; level: string | undefined }): void {
                         />
                     </template>
                 </CommentThread>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Events in a thread"
+                note="An entry with `kind: 'event'` is drawn where it happened: a marker in the
+                      tone, in the avatar's column, the actor, the text and the time. It has no
+                      answers and no tab stop. The `event-icon` slot draws the marker's glyph, and
+                      the `event` slot replaces a row, here for the status change with two badges."
+            >
+                <CommentThread :comments="eventThread">
+                    <template #event-icon="{ event }">
+                        <svg
+                            v-if="event.tone === 'success'"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.5"
+                        >
+                            <path d="M5 12l5 5 9-10" />
+                        </svg>
+                        <svg
+                            v-else-if="event.tone === 'warning'"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.5"
+                        >
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M12 7v5l3 2" />
+                        </svg>
+                    </template>
+                </CommentThread>
+            </DemoBlock>
+
+            <DemoBlock
+                title="A status change through the event slot"
+                note="A state change is the caller's content, not a field: the slot draws the badges
+                      and the arrow, with a hidden 'to' so it reads as a sentence."
+            >
+                <CommentThread :comments="eventThread.slice(0, 2)">
+                    <template #event="{ event }">
+                        <div class="flex items-center gap-3 text-[12.5px]">
+                            <span class="w-[34px] shrink-0" />
+                            <span class="flex flex-wrap items-center gap-1.5">
+                                <b class="font-semibold">{{ (event as CommentEvent).actor }}</b>
+                                {{ event.text }}
+                                <Badge tone="neutral">On the bench</Badge>
+                                <span aria-hidden="true">→</span>
+                                <span class="sr-only">to</span>
+                                <Badge tone="warning">Waiting for parts</Badge>
+                            </span>
+                        </div>
+                    </template>
+                </CommentThread>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Attachment boxes"
+                note="`CommentAttachments` and `CommentAttachment` are the family's own row for the
+                      slot: a box per file with a 28px picture or a file glyph, the name as a link
+                      named with its size, and the size. Boxes wrap and a long name is cut."
+            >
+                <CommentMessage
+                    author="Mara Linden"
+                    timestamp="09:12"
+                    body="<p>Photos of the hub and the quote from the supplier.</p>"
+                >
+                    <template #attachments>
+                        <CommentAttachments>
+                            <CommentAttachment
+                                name="rear-hub-crack.jpg"
+                                href="#rear-hub-crack"
+                                :size="1_200_000"
+                                :preview-url="portrait"
+                            />
+                            <CommentAttachment
+                                name="quote-freehub.pdf"
+                                href="#quote-freehub"
+                                :size="84_000"
+                                type="application/pdf"
+                            />
+                        </CommentAttachments>
+                    </template>
+                </CommentMessage>
             </DemoBlock>
         </template>
 

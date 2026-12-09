@@ -1,0 +1,111 @@
+import { formatBytes, formatLabel } from '@noix-dev/brix-core';
+import { type ComponentProps, useEffect } from 'react';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import { FileTextIcon } from '../icon';
+import { isAttachmentHref, isAttachmentPreview } from './attachmentUrl';
+
+type CommentAttachmentProps = Omit<ComponentProps<'li'>, 'children'> & {
+    /** The file's name, shown and read. */
+    name: string;
+    /** Where the file is opened or downloaded. */
+    href: string;
+    /** The file's size in bytes. */
+    size?: number;
+    /** A picture of the file, drawn at 28px; null or not given draws the file glyph. */
+    previewUrl?: string | null;
+    /** The file's media type, given to the link as its `type`. */
+    type?: string;
+};
+
+const NAME_CLASS = 'min-w-0 truncate font-semibold';
+
+/**
+ * One file a message carries, as a box: a 1px `--border` edge, a 28px picture (`previewUrl`) or a
+ * 16px file glyph in `--muted-foreground`, the name as a link in `--primary-on-wash`, cut when it
+ * is long, and the size in 11px muted. An item of `CommentAttachments`.
+ *
+ * **The link is named with the size**, by the label contract's `commentAttachmentName` ("{name},
+ * {size}"), so a reader hears how large a file is before opening it. The size is formatted in
+ * decimal units (`formatBytes`).
+ *
+ * **Only a safe address is drawn.** `href` is drawn as a link when it is `http:`, `https:` or a
+ * relative path, and `previewUrl` as a picture when it is one of those, `blob:` or a
+ * `data:image/` value; anything else is not drawn (the name stays as text, the glyph replaces the
+ * picture) and a development warning names it.
+ *
+ * Attributes and `className` land on the item.
+ */
+export function CommentAttachment({
+    name,
+    href,
+    size,
+    previewUrl,
+    type,
+    className,
+    ...rest
+}: CommentAttachmentProps) {
+    const labels = useUiLabels();
+    const safeHref = isAttachmentHref(href);
+    const given = previewUrl !== undefined && previewUrl !== null && previewUrl !== '';
+    const preview = given && isAttachmentPreview(previewUrl) ? previewUrl : undefined;
+    const sizeText = size === undefined ? undefined : formatBytes(size);
+    const linkName =
+        sizeText === undefined
+            ? name
+            : formatLabel(labels.commentAttachmentName, { name, size: sizeText });
+
+    useEffect(() => {
+        if (process.env.NODE_ENV === 'production') return;
+        if (!safeHref) {
+            console.warn(`[brix] CommentAttachment: "${href}" is not drawn as a link.`);
+        }
+        if (given && preview === undefined) {
+            console.warn(`[brix] CommentAttachment: "${previewUrl}" is not drawn as a picture.`);
+        }
+    }, [safeHref, href, given, preview, previewUrl]);
+
+    return (
+        <li
+            {...rest}
+            data-slot="comment-attachment"
+            className={cn(
+                'border-border flex max-w-[280px] items-center gap-2 rounded-lg border py-1.5 ps-2 pe-2.5 text-[12.5px]',
+                className,
+            )}
+        >
+            {preview !== undefined ? (
+                <img
+                    src={preview}
+                    alt=""
+                    className="bg-muted -my-0.5 size-7 shrink-0 rounded object-cover"
+                />
+            ) : (
+                <FileTextIcon
+                    className="text-muted-foreground size-4 shrink-0"
+                    aria-hidden="true"
+                />
+            )}
+            {safeHref ? (
+                <a
+                    href={href}
+                    type={type}
+                    aria-label={linkName}
+                    className={cn(
+                        NAME_CLASS,
+                        'text-primary-on-wash focus-visible:ring-ring focus-visible:ring-offset-background rounded-[3px] underline underline-offset-3 outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+                    )}
+                >
+                    {name}
+                </a>
+            ) : (
+                <span className={cn(NAME_CLASS, 'text-foreground')}>{name}</span>
+            )}
+            {sizeText !== undefined ? (
+                <span className="text-muted-foreground shrink-0 text-[11px] tabular-nums">
+                    {sizeText}
+                </span>
+            ) : null}
+        </li>
+    );
+}

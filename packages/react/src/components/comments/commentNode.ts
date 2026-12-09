@@ -1,4 +1,4 @@
-import type { Tone } from '../badge';
+import type { StateTone, Tone } from '../badge';
 
 /**
  * One comment as a consumer hands it over, with at most one level of answers.
@@ -8,6 +8,8 @@ import type { Tone } from '../badge';
  * there is no `canEdit`, no `masked` and no `page` here.
  */
 export interface CommentNode {
+    /** What separates a comment from an event in a thread's list; a comment may leave it out. */
+    kind?: 'comment';
     id: string | number;
     author: string;
     initials?: string;
@@ -32,4 +34,39 @@ export interface CommentNode {
      * implementations this family replaces draws a second level and the suite pins that.
      */
     answers?: CommentNode[];
+}
+
+/**
+ * Something that happened, drawn in a thread's list where the caller puts it: a status that
+ * changed, a person added, a quote accepted. It has no answers and nothing to do.
+ */
+export interface CommentEvent {
+    kind: 'event';
+    /** Keys its item; a comment and an event sharing an id is the caller's error. */
+    id: string | number;
+    /** What happened, after the actor: "changed the status". */
+    text: string;
+    /** Who did it, drawn at weight 600 before the text. */
+    actor?: string;
+    /** Already formatted, by the consumer. */
+    timestamp?: string;
+    /** The machine value for `<time datetime>`. */
+    datetime?: string;
+    /**
+     * A level key. With the thread's `filterEvents`, an event whose key names a declared level is
+     * hidden by the level filter like a top-level comment; without a key it is always shown.
+     */
+    levelKey?: string;
+    /** The marker's tone, one of the semantic tones; `neutral` when not given. */
+    tone?: StateTone;
+}
+
+/** One entry of a thread's list: a comment or an event. */
+export type CommentThreadEntry = CommentNode | CommentEvent;
+
+/** True for an entry that is an event. */
+export function isCommentEvent(
+    entry: CommentThreadEntry | null | undefined,
+): entry is CommentEvent {
+    return entry?.kind === 'event';
 }
