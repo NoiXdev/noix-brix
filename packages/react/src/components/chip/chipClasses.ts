@@ -29,3 +29,6 @@ export const CHIP_REMOVE =
     '-me-[5px] grid size-4 shrink-0 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed';
 export const CHIP_REMOVE_ICON = 'size-[11px]';
 export const CHIP_LOCKED_REASON = 'sr-only';
+
+/** The row a set of chips sits in. */
+export const CHIP_GROUP = 'flex flex-wrap items-center gap-2';

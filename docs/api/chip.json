@@ -125,10 +125,38 @@
           }
         ],
         "exposed": []
+      },
+      {
+        "name": "ChipGroup",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "The row a set of chips sits in, named as one group: a `div` with `role=\"group\"`, drawn as the chip row (`flex flex-wrap items-center gap-2`). `class` goes through `cn`, so a gap of your own replaces its gap.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The group's name, written as `aria-label`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The chips, as direct children."
+          }
+        ],
+        "exposed": []
       }
     ],
     "types": [],
-    "example": "<script setup lang=\"ts\">\nimport { Chip } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst bikes = ref(['road bike']);\nconst repairs = ref(false);\n</script>\n\n<template>\n    <Chip label=\"In workshop\" tone=\"info\" :count=\"12\" />\n    <Chip\n        v-for=\"bike in bikes\"\n        :key=\"bike\"\n        :label=\"bike\"\n        kind=\"removable\"\n        @remove=\"bikes = bikes.filter((b) => b !== bike)\"\n    />\n    <Chip v-model:pressed=\"repairs\" label=\"Repairs\" kind=\"toggle\" :count=\"41\" />\n</template>\n"
+    "example": "<script setup lang=\"ts\">\nimport { Chip, ChipGroup } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst bikes = ref(['road bike']);\nconst repairs = ref(false);\n</script>\n\n<template>\n    <Chip label=\"In workshop\" tone=\"info\" :count=\"12\" />\n    <Chip\n        v-for=\"bike in bikes\"\n        :key=\"bike\"\n        :label=\"bike\"\n        kind=\"removable\"\n        @remove=\"bikes = bikes.filter((b) => b !== bike)\"\n    />\n    <ChipGroup label=\"Job type\">\n        <Chip v-model:pressed=\"repairs\" label=\"Repairs\" kind=\"toggle\" :count=\"41\" />\n    </ChipGroup>\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -264,9 +292,31 @@
         "events": [],
         "slots": [],
         "exposed": []
+      },
+      {
+        "name": "ChipGroup",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "The row a set of chips sits in, named as one group: a `div` with `role=\"group\"`, drawn as the chip row (`flex flex-wrap items-center gap-2`). `className` goes through `cn`, so a gap of your own replaces its gap.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The group's name, written as `aria-label`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
       }
     ],
     "types": [],
-    "example": "import { useState } from 'react';\nimport { Chip } from '@noix-dev/brix-react';\n\nexport function Example() {\n    const [bikes, setBikes] = useState(['road bike']);\n\n    return (\n        <>\n            <Chip label=\"In workshop\" tone=\"info\" count={12} />\n            {bikes.map((bike) => (\n                <Chip\n                    key={bike}\n                    label={bike}\n                    kind=\"removable\"\n                    onRemove={() => setBikes(bikes.filter((b) => b !== bike))}\n                />\n            ))}\n            <Chip label=\"Repairs\" kind=\"toggle\" count={41} defaultPressed={false} />\n        </>\n    );\n}\n"
+    "example": "import { useState } from 'react';\nimport { Chip, ChipGroup } from '@noix-dev/brix-react';\n\nexport function Example() {\n    const [bikes, setBikes] = useState(['road bike']);\n\n    return (\n        <>\n            <Chip label=\"In workshop\" tone=\"info\" count={12} />\n            {bikes.map((bike) => (\n                <Chip\n                    key={bike}\n                    label={bike}\n                    kind=\"removable\"\n                    onRemove={() => setBikes(bikes.filter((b) => b !== bike))}\n                />\n            ))}\n            <ChipGroup label=\"Job type\">\n                <Chip label=\"Repairs\" kind=\"toggle\" count={41} defaultPressed={false} />\n            </ChipGroup>\n        </>\n    );\n}\n"
   }
 }

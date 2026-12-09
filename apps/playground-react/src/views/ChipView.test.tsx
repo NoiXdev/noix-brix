@@ -41,4 +41,12 @@ describe('the chip page', () => {
         expect(filter('All').getAttribute('aria-pressed')).toBe('false');
         expect(filter('Returns').disabled).toBe(true);
     });
+
+    it('draws the filters in a chip group named for the job type', () => {
+        const { container } = render(<ChipView />);
+        const group = container.querySelector('[data-slot="chip-group"]')!;
+        expect(group.getAttribute('role')).toBe('group');
+        expect(group.getAttribute('aria-label')).toBe('Job type');
+        expect(group.querySelectorAll('[data-kind="toggle"]').length).toBeGreaterThan(1);
+    });
 });

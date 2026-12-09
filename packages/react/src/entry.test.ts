@@ -28,6 +28,7 @@ describe('the root barrel', () => {
             'ChangeDiff',
             'Checkbox',
             'Chip',
+            'ChipGroup',
             'ChoiceCards',
             'CodeSnippet',
             'ColourPicker',

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Chip } from '@noix-dev/brix-react';
+import { Chip, ChipGroup } from '@noix-dev/brix-react';
 
 export function Example() {
     const [bikes, setBikes] = useState(['road bike']);
@@ -15,7 +15,9 @@ export function Example() {
                     onRemove={() => setBikes(bikes.filter((b) => b !== bike))}
                 />
             ))}
-            <Chip label="Repairs" kind="toggle" count={41} defaultPressed={false} />
+            <ChipGroup label="Job type">
+                <Chip label="Repairs" kind="toggle" count={41} defaultPressed={false} />
+            </ChipGroup>
         </>
     );
 }

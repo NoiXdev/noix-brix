@@ -2566,6 +2566,12 @@ identifies the control.
 under the 24px a pointer target should have (decision 3 of the mockup, kept): the chip's own
 height and the gap to the next chip make up for it.
 
+**`ChipGroup` (stage 3), with no new look.** A named `role="group"` around a set of chips, drawn
+as exactly the row the chip pages already drew by hand (`flex flex-wrap items-center gap-2`,
+`CHIP_GROUP`). `label` is its `aria-label`; it holds no state and no keyboard model, and its chips
+are its direct children so that the focus hand-off on removal still finds them. The playground's
+toggle row and both examples use it.
+
 ## Copy (`stage-2b-values.html`, "CopyButton and CopyField")
 
 Shipped in both packages as one family, `copy`, with `CopyButton`, `CopyField` and `CodeSnippet`

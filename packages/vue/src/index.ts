@@ -37,7 +37,7 @@ export {
 } from './components/card';
 export { Callout } from './components/callout';
 export { Checkbox } from './components/checkbox';
-export { Chip } from './components/chip';
+export { Chip, ChipGroup } from './components/chip';
 export { ColourPicker } from './components/colour-picker';
 export { Combobox } from './components/combobox';
 export { ConfirmDialog } from './components/confirm-dialog';

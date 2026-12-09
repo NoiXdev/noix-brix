@@ -7,6 +7,7 @@ import {
     CardHeader,
     CardTitle,
     Chip,
+    ChipGroup,
     FormField,
     Input,
 } from '@noix-dev/brix-vue';
@@ -128,7 +129,7 @@ const GLYPH = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
                       filled with the primary colour, and the focus ring keeps its gap in both
                       states. `Returns` has nothing in it and is disabled."
             >
-                <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Job type">
+                <ChipGroup label="Job type">
                     <Chip
                         v-for="f in filters"
                         :key="f.key"
@@ -139,7 +140,7 @@ const GLYPH = 'M12 7a5 5 0 1 0 0 10 5 5 0 1 0 0-10';
                         :pressed="chosen === f.key"
                         @update:pressed="chosen = f.key"
                     />
-                </div>
+                </ChipGroup>
             </DemoBlock>
         </template>
 

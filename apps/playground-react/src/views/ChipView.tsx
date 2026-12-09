@@ -6,6 +6,7 @@ import {
     CardHeader,
     CardTitle,
     Chip,
+    ChipGroup,
     FormField,
     Input,
     type StateTone,
@@ -135,11 +136,7 @@ export function ChipView() {
                       filled with the primary colour, and the focus ring keeps its gap in both
                       states. `Returns` has nothing in it and is disabled."
                     >
-                        <div
-                            className="flex flex-wrap items-center gap-2"
-                            role="group"
-                            aria-label="Job type"
-                        >
+                        <ChipGroup label="Job type">
                             {filters.map((f) => (
                                 <Chip
                                     key={f.key}
@@ -151,7 +148,7 @@ export function ChipView() {
                                     onPressedChange={() => setChosen(f.key)}
                                 />
                             ))}
-                        </div>
+                        </ChipGroup>
                     </DemoBlock>
                 </>
             }
