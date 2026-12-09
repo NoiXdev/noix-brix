@@ -163,6 +163,16 @@ describe('ui labels', () => {
         expect(de.uploadDone).toBe('Hochgeladen');
     });
 
+    // Stage 3d: the time picker's footer.
+    it("words the time picker's Clear as the calendar's, and its Done", async () => {
+        expect(DEFAULT_UI_LABELS.timePickerClear).toBe(DEFAULT_UI_LABELS.dateClear);
+        expect(DEFAULT_UI_LABELS.timePickerDone).toBe('Done');
+        const de = (await import('./catalogues/de.json')).default as Record<string, string>;
+        expect(de.timePickerClear).toBe(de.dateClear);
+        expect(de.timePickerClear).toBe('Leeren');
+        expect(de.timePickerDone).toBe('Fertig');
+    });
+
     // This case asserts only what nothing else can, and the rest is deliberately left to the
     // generic cases in `catalogues.test.ts`, which are stronger because they cover every key:
     // "covers every contract key in both languages" (presence), "mirrors the English defaults

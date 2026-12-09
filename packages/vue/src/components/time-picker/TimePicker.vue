@@ -96,8 +96,20 @@ const READ_TYPED_TIMES = true;
  * (`PinField` quotes 18.16 and 14.50 for the first two, read through a canvas; the maths and the
  * canvas differ in the second decimal and agree on every conclusion.)
  *
+ * THE FOOTER is opt-in (`footer`, stage 3d): a rule, then Clear at the start and Done at the end,
+ * in the calendar footer's own button string. Clear empties the field (`''`, the field's own empty
+ * value), closes the panel and puts focus in the input; a required field draws no Clear. Done
+ * closes the panel and puts focus in the input, and commits nothing, because a pick already has.
+ * Both are tab stops after the columns' one, so Tab from a column reaches Clear and then Done, and
+ * the engine's loop takes Tab only on the last of them. Without `footer` the panel is the two
+ * columns alone, as before. Clear rests in `--muted-foreground` on `--popover` and takes
+ * `--foreground` on its 10% `--primary` hover; Done is `--primary`, plain and on that hover: all
+ * four are enforced pairs. The buttons keep the calendar footer's inset ring, because the panel's
+ * other controls draw it (the third kind of inset ring in the recipe).
+ *
  * WORDING comes from the labels contract (`timePickerHour`, `timePickerMinute`,
- * `timePickerChoose`); `labels` overrides member by member and the rest keep the contract's.
+ * `timePickerChoose`, `timePickerClear`, `timePickerDone`); `labels` overrides member by member
+ * and the rest keep the contract's.
  *
  * Attributes (`id`, `name`, `data-testid`, `aria-*`) land on the input; `class` and `style` on
  * the outer element. The outer element, its label and the field box carry the `form-field`,
@@ -113,6 +125,8 @@ interface TimePickerLabels {
     timePickerHour: string;
     timePickerMinute: string;
     timePickerChoose: string;
+    timePickerClear: string;
+    timePickerDone: string;
 }
 
 const props = withDefaults(
@@ -133,8 +147,10 @@ const props = withDefaults(
         hint?: string;
         /** The raster of the minute column. */
         minuteStep?: number;
-        /** Overrides the three words below member by member; the rest keep the contract's. */
+        /** Overrides the five words below member by member; the rest keep the contract's. */
         labels?: Partial<TimePickerLabels>;
+        /** Draws Clear and Done under the columns. Clear is left out on a required field. */
+        footer?: boolean;
         class?: HTMLAttributes['class'];
     }>(),
     {
@@ -147,6 +163,7 @@ const props = withDefaults(
         hint: undefined,
         minuteStep: 15,
         labels: undefined,
+        footer: false,
         class: undefined,
     },
 );
@@ -163,6 +180,8 @@ const text = computed<TimePickerLabels>(() => ({
     timePickerHour: contract.value.timePickerHour,
     timePickerMinute: contract.value.timePickerMinute,
     timePickerChoose: contract.value.timePickerChoose,
+    timePickerClear: contract.value.timePickerClear,
+    timePickerDone: contract.value.timePickerDone,
     // Members given as `undefined` are dropped, not spread: they would blank the contract's word.
     ...Object.fromEntries(Object.entries(props.labels ?? {}).filter(([, v]) => v !== undefined)),
 }));
@@ -368,6 +387,42 @@ function pickMinute(minute: string): void {
     stop.value = { column: 'minute', value: minute };
 }
 
+// --- The footer. ---
+
+const inputEl = useTemplateRef<HTMLInputElement>('inputEl');
+/** Set by Clear and Done: the panel's closing focus goes to the input, not to the clock button. */
+let toInput = false;
+
+watch(open, (isOpen) => {
+    if (isOpen) {
+        toInput = false;
+    }
+});
+
+async function closeToInput(): Promise<void> {
+    toInput = true;
+    open.value = false;
+    await nextTick();
+    inputEl.value?.focus();
+}
+
+/** The engine would hand focus back to the trigger; after Clear or Done it stays in the input. */
+function onCloseAutoFocus(event: Event): void {
+    if (toInput) {
+        toInput = false;
+        event.preventDefault();
+        inputEl.value?.focus();
+    }
+}
+
+function clearFromFooter(): void {
+    typed.value = '';
+    if (props.modelValue !== '') {
+        emit('update:modelValue', '');
+    }
+    void closeToInput();
+}
+
 function target(event: KeyboardEvent, index: number, length: number): number | null {
     switch (event.key) {
         case 'ArrowUp':
@@ -422,6 +477,10 @@ const describedBy = computed(
             .join(' ') || undefined,
 );
 
+/** The calendar footer's button string, restated (`date-picker/CalendarPanel.vue`). */
+const FOOTER_BUTTON =
+    'hover:bg-primary/10 rounded-md px-1.5 py-1 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50';
+
 const OPTION =
     'text-foreground hover:bg-muted aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:hover:bg-primary block w-full rounded-[calc(var(--radius)-6px)] px-2 py-[5px] text-left text-sm tabular-nums transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-selected:font-semibold';
 </script>
@@ -451,6 +510,7 @@ const OPTION =
             <input
                 v-bind="inputAttrs"
                 :id="fieldId"
+                ref="inputEl"
                 type="text"
                 inputmode="numeric"
                 autocomplete="off"
@@ -465,7 +525,12 @@ const OPTION =
                 @keydown.enter="onEnter"
                 @blur="onBlur"
             />
-            <PopoverPanel v-model:open="open" :disabled="props.disabled" align="end">
+            <PopoverPanel
+                v-model:open="open"
+                :disabled="props.disabled"
+                align="end"
+                @close-auto-focus="onCloseAutoFocus"
+            >
                 <template #trigger>
                     <!--
                         An inset focus ring, and why: the field box draws its own outset focus ring
@@ -549,6 +614,29 @@ const OPTION =
                                 </button>
                             </div>
                         </div>
+                    </div>
+                    <div
+                        v-for="(on, at) in props.footer ? [true] : []"
+                        :key="at"
+                        class="border-border mt-2 flex items-center justify-between border-t pt-2"
+                    >
+                        <button
+                            v-if="on && !props.required"
+                            type="button"
+                            :class="
+                                cn(FOOTER_BUTTON, 'text-muted-foreground hover:text-foreground')
+                            "
+                            @click="clearFromFooter"
+                        >
+                            {{ text.timePickerClear }}
+                        </button>
+                        <button
+                            type="button"
+                            :class="cn(FOOTER_BUTTON, 'text-primary ms-auto')"
+                            @click="closeToInput"
+                        >
+                            {{ text.timePickerDone }}
+                        </button>
                     </div>
                 </template>
             </PopoverPanel>

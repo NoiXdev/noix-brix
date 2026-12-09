@@ -144,6 +144,8 @@
   "timePickerHour": "Stunde",
   "timePickerMinute": "Minute",
   "timePickerChoose": "Uhrzeit wählen",
+  "timePickerClear": "Leeren",
+  "timePickerDone": "Fertig",
   "colourPickerChoose": "Farbe wählen",
   "colourPickerNone": "Keine Farbe",
   "colourPickerCustom": "Eigene Farbe",

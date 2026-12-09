@@ -33,6 +33,8 @@ interface TimePickerLabels {
     timePickerHour: string;
     timePickerMinute: string;
     timePickerChoose: string;
+    timePickerClear: string;
+    timePickerDone: string;
 }
 
 export type TimePickerProps = Omit<
@@ -53,8 +55,10 @@ export type TimePickerProps = Omit<
     hint?: string;
     /** The raster of the minute column. */
     minuteStep?: number;
-    /** Overrides the three words below member by member; the rest keep the contract's. */
+    /** Overrides the five words below member by member; the rest keep the contract's. */
     labels?: Partial<TimePickerLabels>;
+    /** Draws Clear and Done under the columns. Clear is left out on a required field. */
+    footer?: boolean;
     /** Lands on the outer element. */
     className?: string;
     /** Lands on the outer element. */
@@ -73,6 +77,10 @@ type Column = 'hour' | 'minute';
 const FALLBACK_HOUR = '08';
 /** Up and Down by this many rows is about what a column shows at once. */
 const PAGE = 6;
+
+/** The calendar footer's button string, restated (`date-picker/CalendarPanel.tsx`). */
+const FOOTER_BUTTON =
+    'hover:bg-primary/10 rounded-md px-1.5 py-1 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:pointer-events-none disabled:opacity-50';
 
 const OPTION =
     'text-foreground hover:bg-muted aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:hover:bg-primary block w-full rounded-[calc(var(--radius)-6px)] px-2 py-[5px] text-left text-sm tabular-nums transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-selected:font-semibold';
@@ -182,8 +190,20 @@ const HOURS = hourOptions();
  * (`PinField` quotes 18.16 and 14.50 for the first two, read through a canvas; the maths and the
  * canvas differ in the second decimal and agree on every conclusion.)
  *
+ * THE FOOTER is opt-in (`footer`, stage 3d): a rule, then Clear at the start and Done at the end,
+ * in the calendar footer's own button string. Clear empties the field (`''`, the field's own empty
+ * value), closes the panel and puts focus in the input; a required field draws no Clear. Done
+ * closes the panel and puts focus in the input, and commits nothing, because a pick already has.
+ * Both are tab stops after the columns' one, so Tab from a column reaches Clear and then Done, and
+ * the engine's loop takes Tab only on the last of them. Without `footer` the panel is the two
+ * columns alone, as before. Clear rests in `--muted-foreground` on `--popover` and takes
+ * `--foreground` on its 10% `--primary` hover; Done is `--primary`, plain and on that hover: all
+ * four are enforced pairs. The buttons keep the calendar footer's inset ring, because the panel's
+ * other controls draw it (the third kind of inset ring in the recipe).
+ *
  * WORDING comes from the labels contract (`timePickerHour`, `timePickerMinute`,
- * `timePickerChoose`); `labels` overrides member by member and the rest keep the contract's.
+ * `timePickerChoose`, `timePickerClear`, `timePickerDone`); `labels` overrides member by member
+ * and the rest keep the contract's.
  *
  * Attributes (`id`, `name`, `data-testid`, `aria-*`, handlers, the ref) land on the input;
  * `className` and `style` on the outer element. The input's own `type`, `inputMode`,
@@ -210,6 +230,7 @@ export function TimePicker({
     hint,
     minuteStep = 15,
     labels,
+    footer = false,
     className,
     style,
     clockIcon,
@@ -226,6 +247,8 @@ export function TimePicker({
         timePickerHour: contract.timePickerHour,
         timePickerMinute: contract.timePickerMinute,
         timePickerChoose: contract.timePickerChoose,
+        timePickerClear: contract.timePickerClear,
+        timePickerDone: contract.timePickerDone,
         // Members given as `undefined` are dropped, not spread: they would blank the contract's word.
         ...(Object.fromEntries(
             Object.entries(labels ?? {}).filter(([, v]) => v !== undefined),
@@ -387,7 +410,36 @@ export function TimePicker({
     /** Whether this opening has been centred yet: the lists may mount after `open` turns true. */
     const centred = useRef(false);
 
+    // --- The footer. ---
+
+    /** The field box: the input inside it is focused after Clear and Done (the ref is the caller's). */
+    const fieldBox = useRef<HTMLDivElement>(null);
+    /** Set by Clear and Done: the panel's closing focus goes to the input, not to the clock button. */
+    const toInput = useRef(false);
+    const focusInput = (): void => fieldBox.current?.querySelector('input')?.focus();
+
+    function closeToInput(): void {
+        toInput.current = true;
+        changeOpen(false);
+        focusInput();
+    }
+
+    /** The engine would hand focus back to the trigger; after Clear or Done it stays in the input. */
+    function onCloseAutoFocus(event: Event): void {
+        if (!toInput.current) return;
+        toInput.current = false;
+        event.preventDefault();
+        focusInput();
+    }
+
+    function clearFromFooter(): void {
+        setTyped('');
+        if (stored !== '') emit('');
+        closeToInput();
+    }
+
     function changeOpen(next: boolean): void {
+        if (next) toInput.current = false;
         centred.current = false;
         if (next) setStop({ column: 'hour', value: chosenHour ?? FALLBACK_HOUR });
         setOpen(next);
@@ -462,6 +514,7 @@ export function TimePicker({
             ) : null}
             {/* The field box is the `input` slot: it is what a page's density settings size. */}
             <div
+                ref={fieldBox}
                 data-slot="input"
                 className={cn(
                     'border-muted-foreground dark:bg-input/30 relative flex h-9 w-full min-w-0 items-center rounded-lg border bg-transparent transition-colors',
@@ -492,6 +545,7 @@ export function TimePicker({
                     onOpenChange={changeOpen}
                     disabled={disabled}
                     align="end"
+                    onCloseAutoFocus={onCloseAutoFocus}
                     trigger={
                         /*
                          * An inset focus ring, and why: the field box draws its own outset focus ring
@@ -510,81 +564,107 @@ export function TimePicker({
                         </button>
                     }
                     panel={
-                        <div className="flex w-44 gap-2">
-                            <div className="flex min-w-0 flex-1 flex-col">
-                                <p
-                                    id={hourHeadingId}
-                                    className="text-muted-foreground mb-1 px-1 text-xs font-medium"
-                                >
-                                    {text.timePickerHour}
-                                </p>
-                                <div
-                                    ref={setHourList}
-                                    role="listbox"
-                                    aria-labelledby={hourHeadingId}
-                                    className="relative flex max-h-44 flex-col gap-0.5 overflow-auto pr-0.5"
-                                >
-                                    {HOURS.map((hour) => (
-                                        <button
-                                            key={hour}
-                                            type="button"
-                                            role="option"
-                                            data-value={hour}
-                                            aria-selected={chosenHour === hour}
-                                            tabIndex={
-                                                tabStop.column === 'hour' && tabStop.value === hour
-                                                    ? 0
-                                                    : -1
-                                            }
-                                            className={OPTION}
-                                            onClick={() => pickHour(hour)}
-                                            onKeyDown={(event) =>
-                                                onOptionKeyDown(event, 'hour', hour)
-                                            }
-                                        >
-                                            {hour}
-                                        </button>
-                                    ))}
+                        <>
+                            <div className="flex w-44 gap-2">
+                                <div className="flex min-w-0 flex-1 flex-col">
+                                    <p
+                                        id={hourHeadingId}
+                                        className="text-muted-foreground mb-1 px-1 text-xs font-medium"
+                                    >
+                                        {text.timePickerHour}
+                                    </p>
+                                    <div
+                                        ref={setHourList}
+                                        role="listbox"
+                                        aria-labelledby={hourHeadingId}
+                                        className="relative flex max-h-44 flex-col gap-0.5 overflow-auto pr-0.5"
+                                    >
+                                        {HOURS.map((hour) => (
+                                            <button
+                                                key={hour}
+                                                type="button"
+                                                role="option"
+                                                data-value={hour}
+                                                aria-selected={chosenHour === hour}
+                                                tabIndex={
+                                                    tabStop.column === 'hour' &&
+                                                    tabStop.value === hour
+                                                        ? 0
+                                                        : -1
+                                                }
+                                                className={OPTION}
+                                                onClick={() => pickHour(hour)}
+                                                onKeyDown={(event) =>
+                                                    onOptionKeyDown(event, 'hour', hour)
+                                                }
+                                            >
+                                                {hour}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                                <div className="flex min-w-0 flex-1 flex-col">
+                                    <p
+                                        id={minuteHeadingId}
+                                        className="text-muted-foreground mb-1 px-1 text-xs font-medium"
+                                    >
+                                        {text.timePickerMinute}
+                                    </p>
+                                    <div
+                                        ref={setMinuteList}
+                                        role="listbox"
+                                        aria-labelledby={minuteHeadingId}
+                                        className="relative flex max-h-44 flex-col gap-0.5 overflow-auto pr-0.5"
+                                    >
+                                        {minutes.map((minute) => (
+                                            <button
+                                                key={minute}
+                                                type="button"
+                                                role="option"
+                                                data-value={minute}
+                                                aria-selected={chosenMinute === minute}
+                                                tabIndex={
+                                                    tabStop.column === 'minute' &&
+                                                    tabStop.value === minute
+                                                        ? 0
+                                                        : -1
+                                                }
+                                                className={OPTION}
+                                                onClick={() => pickMinute(minute)}
+                                                onKeyDown={(event) =>
+                                                    onOptionKeyDown(event, 'minute', minute)
+                                                }
+                                            >
+                                                {minute}
+                                            </button>
+                                        ))}
+                                    </div>
                                 </div>
                             </div>
-                            <div className="flex min-w-0 flex-1 flex-col">
-                                <p
-                                    id={minuteHeadingId}
-                                    className="text-muted-foreground mb-1 px-1 text-xs font-medium"
-                                >
-                                    {text.timePickerMinute}
-                                </p>
-                                <div
-                                    ref={setMinuteList}
-                                    role="listbox"
-                                    aria-labelledby={minuteHeadingId}
-                                    className="relative flex max-h-44 flex-col gap-0.5 overflow-auto pr-0.5"
-                                >
-                                    {minutes.map((minute) => (
+                            {footer ? (
+                                <div className="border-border mt-2 flex items-center justify-between border-t pt-2">
+                                    {required ? null : (
                                         <button
-                                            key={minute}
                                             type="button"
-                                            role="option"
-                                            data-value={minute}
-                                            aria-selected={chosenMinute === minute}
-                                            tabIndex={
-                                                tabStop.column === 'minute' &&
-                                                tabStop.value === minute
-                                                    ? 0
-                                                    : -1
-                                            }
-                                            className={OPTION}
-                                            onClick={() => pickMinute(minute)}
-                                            onKeyDown={(event) =>
-                                                onOptionKeyDown(event, 'minute', minute)
-                                            }
+                                            className={cn(
+                                                FOOTER_BUTTON,
+                                                'text-muted-foreground hover:text-foreground',
+                                            )}
+                                            onClick={clearFromFooter}
                                         >
-                                            {minute}
+                                            {text.timePickerClear}
                                         </button>
-                                    ))}
+                                    )}
+                                    <button
+                                        type="button"
+                                        className={cn(FOOTER_BUTTON, 'text-primary ms-auto')}
+                                        onClick={closeToInput}
+                                    >
+                                        {text.timePickerDone}
+                                    </button>
                                 </div>
-                            </div>
-                        </div>
+                            ) : null}
+                        </>
                     }
                 />
             </div>

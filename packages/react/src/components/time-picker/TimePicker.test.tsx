@@ -1151,4 +1151,87 @@ describe('TimePicker typed forms on Enter and blur', () => {
         key(input(), 'Enter');
         expect(emitted).toEqual([]);
     });
+    // Stage 3d: Clear and Done, opt-in with `footer`.
+    describe('the footer', () => {
+        const button = (words: string) =>
+            [...panel()!.querySelectorAll<HTMLButtonElement>('button')].find(
+                (b) => b.textContent?.trim() === words,
+            );
+
+        it('draws no footer without the prop, and the panel it drew', async () => {
+            mountPicker({ value: '14:30' });
+            await open();
+            expect(panel()!.querySelectorAll('button:not([role="option"])')).toHaveLength(0);
+            expect(panel()!.innerHTML.slice(-600)).toMatchInlineSnapshot(
+                `"olors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-selected:font-semibold">30</button><button type="button" role="option" data-value="45" aria-selected="false" tabindex="-1" class="text-foreground hover:bg-muted aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:hover:bg-primary block w-full rounded-[calc(var(--radius)-6px)] px-2 py-[5px] text-left text-sm tabular-nums transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-selected:font-semibold">45</button></div></div></div>"`,
+            );
+        });
+
+        it('empties the field with Clear, closes the panel and focuses the input', async () => {
+            const { emitted } = mountPicker({ footer: true, value: '14:30' });
+            await open();
+            fireEvent.click(button('Clear')!);
+            await settle();
+            expect(emitted.at(-1)).toBe('');
+            expect(panel()).toBeNull();
+            expect(document.activeElement).toBe(input());
+        });
+
+        it('closes with Done, focuses the input and reports nothing', async () => {
+            const { emitted } = mountPicker({ footer: true, value: '14:30' });
+            await open();
+            fireEvent.click(button('Done')!);
+            await settle();
+            expect(emitted).toEqual([]);
+            expect(panel()).toBeNull();
+            expect(document.activeElement).toBe(input());
+        });
+
+        it('draws no Clear on a required field, and still draws Done', async () => {
+            mountPicker({ footer: true, required: true, value: '14:30' });
+            await open();
+            expect(button('Clear')).toBeUndefined();
+            expect(button('Done')).toBeDefined();
+        });
+
+        it('puts Clear and Done after the columns in the tab order', async () => {
+            mountPicker({ footer: true, value: '14:30' });
+            await open();
+            const tabbable = [...panel()!.querySelectorAll<HTMLElement>('button')].filter(
+                (b) => b.tabIndex === 0,
+            );
+            expect(tabbable.map((b) => b.textContent?.trim())).toEqual(['14', 'Clear', 'Done']);
+            // The engine's loop takes Tab on the last stop only now: from the column it is the
+            // browser's own move to Clear.
+            tabbable[0]!.focus();
+            expect(key(tabbable[0]!, 'Tab')).toBe(true);
+            tabbable[2]!.focus();
+            expect(key(tabbable[2]!, 'Tab')).toBe(false);
+            expect(document.activeElement).toBe(tabbable[0]);
+        });
+
+        it("draws Done in the primary ink and Clear's darkening on hover", async () => {
+            mountPicker({ footer: true, value: '14:30' });
+            await open();
+            expect(button('Done')!.className).toContain('text-primary');
+            expect(button('Clear')!.className).toContain('text-muted-foreground');
+            expect(button('Clear')!.className).toContain('hover:text-foreground');
+            expect(button('Clear')!.className).toContain('focus-visible:ring-inset');
+            expect(button('Clear')!.type).toBe('button');
+        });
+
+        it('words the footer in German', async () => {
+            const de = (await import('@noix-dev/brix-core/catalogues/de.json')).default;
+            render(
+                <UiLabelsProvider labels={de}>
+                    <TimePicker footer value="14:30" />
+                </UiLabelsProvider>,
+            );
+            await open();
+            const words = [...panel()!.querySelectorAll('button:not([role="option"])')].map((b) =>
+                b.textContent?.trim(),
+            );
+            expect(words).toEqual(['Leeren', 'Fertig']);
+        });
+    });
 });

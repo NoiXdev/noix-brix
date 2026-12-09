@@ -592,6 +592,10 @@ export interface UiLabels {
      * trigger, so it has to read as a purpose ("Choose a time") and not as an action ("Open").
      */
     timePickerChoose: string;
+    /** The time picker footer's Clear, which empties the field. The words of `dateClear`. */
+    timePickerClear: string;
+    /** The time picker footer's Done, which closes the panel; a pick has already committed. */
+    timePickerDone: string;
     /**
      * The colour picker's trigger name. It is also the panel's name, which reka-ui takes from the
      * trigger, so it reads as a purpose ("Choose a colour") and not as an action ("Open").
@@ -1172,6 +1176,8 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     timePickerHour: 'Hour',
     timePickerMinute: 'Minute',
     timePickerChoose: 'Choose a time',
+    timePickerClear: 'Clear',
+    timePickerDone: 'Done',
     colourPickerChoose: 'Choose a colour',
     colourPickerNone: 'No colour',
     colourPickerCustom: 'Custom colour',

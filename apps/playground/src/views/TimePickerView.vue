@@ -18,6 +18,8 @@ const start = ref('');
 const finish = ref('');
 const saved = ref('none yet');
 const benchStart = ref('');
+const collection = ref('16:30');
+const dropOff = ref('08:15');
 
 /**
  * What the page hands the contrast instrument on top of the resting page. The panel is
@@ -30,7 +32,8 @@ const benchStart = ref('');
  *
  * Each opens by a click on the field's own button, found by the field's label, and throws
  * when the panel does not appear or already stood open. The hover wash on a row is a CSS
- * `:hover` and cannot be set from a script: that figure is recorded in `TimePicker.vue`.
+ * `:hover` and cannot be set from a script: that figure is recorded in `TimePicker.vue`. The
+ * footer's Clear and Done are not an open state of their own; `theme:check` holds their four pairs.
  */
 const openStates: OpenState[] = [
     {
@@ -84,6 +87,20 @@ const openStates: OpenState[] = [
                 </p>
                 <TimePicker v-model="benchStart" label="Bench start" class="mt-2 w-64" />
                 <p class="text-muted-foreground mt-2 text-xs">Model: {{ benchStart || '…' }}</p>
+            </DemoBlock>
+            <DemoBlock
+                title="Clear and Done"
+                note="`footer` adds a row under the columns. Clear empties the field and Done
+                      closes the panel, and both put focus back in the input. A pick has already
+                      committed, so Done commits nothing. A required field draws no Clear."
+            >
+                <div class="grid max-w-xl gap-4" data-testid="time-picker-footer">
+                    <TimePicker v-model="collection" label="Collection" footer class="w-64" />
+                    <TimePicker v-model="dropOff" label="Drop-off" footer required class="w-64" />
+                </div>
+                <p class="text-muted-foreground mt-2 text-xs">
+                    Collection: {{ collection || '…' }} · Drop-off: {{ dropOff || '…' }}
+                </p>
             </DemoBlock>
         </template>
 

@@ -97,7 +97,16 @@
             "type": "Partial<TimePickerLabels>",
             "required": false,
             "default": "undefined",
-            "description": "Overrides the three words below member by member; the rest keep the contract's.",
+            "description": "Overrides the five words below member by member; the rest keep the contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "footer",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws Clear and Done under the columns. Clear is left out on a required field.",
             "kind": "prop",
             "source": "brix"
           }
@@ -204,7 +213,16 @@
             "type": "Partial<TimePickerLabels>",
             "required": false,
             "default": null,
-            "description": "Overrides the three words below member by member; the rest keep the contract's.",
+            "description": "Overrides the five words below member by member; the rest keep the contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "footer",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws Clear and Done under the columns. Clear is left out on a required field.",
             "kind": "prop",
             "source": "brix"
           },

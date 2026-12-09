@@ -102,4 +102,33 @@ describe('the time picker page', () => {
         fireEvent.submit(container.querySelector('form')!);
         expect(container.textContent).toContain('Last action: Saved');
     });
+
+    // Stage 3d: the footer, on the Collection field and on a required one.
+    it('clears the collection time from the footer, and draws no Clear on the required field', async () => {
+        const { container } = render(<TimePickerView />);
+        expect(container.textContent).toContain('Collection: 16:30');
+        const open = async (label: string) => {
+            const trigger = triggers(container).find((b) =>
+                b.getAttribute('aria-label')?.endsWith(`, ${label}`),
+            )!;
+            await act(async () => {
+                fireEvent.click(trigger);
+                await new Promise((resolve) => setTimeout(resolve, 20));
+            });
+            return [...panel()!.querySelectorAll('button:not([role="option"])')];
+        };
+        expect((await open('Drop-off')).map((b) => b.textContent)).toEqual(['Done']);
+        await act(async () => {
+            fireEvent.click(panel()!.querySelector('button:not([role="option"])')!);
+            await new Promise((resolve) => setTimeout(resolve, 20));
+        });
+        const footer = await open('Collection');
+        expect(footer.map((b) => b.textContent)).toEqual(['Clear', 'Done']);
+        await act(async () => {
+            fireEvent.click(footer[0]!);
+            await new Promise((resolve) => setTimeout(resolve, 20));
+        });
+        expect(container.textContent).toContain('Collection: …');
+        expect(panel()).toBeNull();
+    });
 });

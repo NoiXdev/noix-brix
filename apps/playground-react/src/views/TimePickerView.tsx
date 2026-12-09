@@ -16,7 +16,8 @@ import { closePicker, inside, openPicker } from '../../../playground/src/lib/pop
  *
  * Each opens by a click on the field's own button, found by the field's label, and throws
  * when the panel does not appear or already stood open. The hover wash on a row is a CSS
- * `:hover` and cannot be set from a script: that figure is recorded in `TimePicker.tsx`.
+ * `:hover` and cannot be set from a script: that figure is recorded in `TimePicker.tsx`. The
+ * footer's Clear and Done are not an open state of their own; `theme:check` holds their four pairs.
  */
 const openStates: OpenState[] = [
     {
@@ -46,6 +47,8 @@ export function TimePickerView() {
     const [invalid, setInvalid] = useState('');
     const [fine, setFine] = useState('18:20');
     const [benchStart, setBenchStart] = useState('');
+    const [collection, setCollection] = useState('16:30');
+    const [dropOff, setDropOff] = useState('08:15');
 
     const [start, setStart] = useState('');
     const [finish, setFinish] = useState('');
@@ -62,53 +65,85 @@ export function TimePickerView() {
               empty string when there is none. A stored minute the step does not produce is kept
               and shown, so the field never rewrites a time it was given."
             variants={
-                <DemoBlock
-                    title="Empty, chosen, and a minute off the raster"
-                    note="The minute column offers every `minuteStep` minutes, quarter hours by
+                <>
+                    <DemoBlock
+                        title="Empty, chosen, and a minute off the raster"
+                        note="The minute column offers every `minuteStep` minutes, quarter hours by
                       default. A stored `09:07` is not on that raster, so the column gains an
                       entry for it rather than snapping the value to a neighbour. Each field
                       carries its own `label`, which is also what its button is named by."
-                >
-                    <div className="grid max-w-xl gap-4">
+                    >
+                        <div className="grid max-w-xl gap-4">
+                            <TimePicker
+                                value={empty}
+                                onValueChange={setEmpty}
+                                label="Departure"
+                                className="w-64"
+                            />
+                            <TimePicker
+                                value={chosen}
+                                onValueChange={setChosen}
+                                label="Arrival"
+                                className="w-64"
+                            />
+                            <TimePicker
+                                value={off}
+                                onValueChange={setOff}
+                                label="Pickup"
+                                className="w-64"
+                            />
+                            <TimePicker
+                                value={fine}
+                                onValueChange={setFine}
+                                label="Reminder"
+                                minuteStep={5}
+                                className="w-64"
+                            />
+                        </div>
+                        <p className="text-muted-foreground mt-4 text-xs">
+                            Read on Enter or on leaving the field: <code>14:45</code>,{' '}
+                            <code>1445</code>, <code>14.45</code>, <code>14,45</code>. On Enter
+                            only: <code>19:7</code> and a bare hour, <code>14</code>. While typing,
+                            only a whole time commits.
+                        </p>
                         <TimePicker
-                            value={empty}
-                            onValueChange={setEmpty}
-                            label="Departure"
-                            className="w-64"
+                            value={benchStart}
+                            onValueChange={setBenchStart}
+                            label="Bench start"
+                            className="mt-2 w-64"
                         />
-                        <TimePicker
-                            value={chosen}
-                            onValueChange={setChosen}
-                            label="Arrival"
-                            className="w-64"
-                        />
-                        <TimePicker
-                            value={off}
-                            onValueChange={setOff}
-                            label="Pickup"
-                            className="w-64"
-                        />
-                        <TimePicker
-                            value={fine}
-                            onValueChange={setFine}
-                            label="Reminder"
-                            minuteStep={5}
-                            className="w-64"
-                        />
-                    </div>
-                    <p className="text-muted-foreground mt-4 text-xs">
-                        Read on Enter or on leaving the field: <code>14:45</code>, <code>1445</code>
-                        , <code>14.45</code>, <code>14,45</code>. On Enter only: <code>19:7</code>{' '}
-                        and a bare hour, <code>14</code>. While typing, only a whole time commits.
-                    </p>
-                    <TimePicker
-                        value={benchStart}
-                        onValueChange={setBenchStart}
-                        label="Bench start"
-                        className="mt-2 w-64"
-                    />
-                    <p className="text-muted-foreground mt-2 text-xs">Value: {benchStart || '…'}</p>
-                </DemoBlock>
+                        <p className="text-muted-foreground mt-2 text-xs">
+                            Value: {benchStart || '…'}
+                        </p>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Clear and Done"
+                        note="`footer` adds a row under the columns. Clear empties the field and Done
+                          closes the panel, and both put focus back in the input. A pick has already
+                          committed, so Done commits nothing. A required field draws no Clear."
+                    >
+                        <div className="grid max-w-xl gap-4" data-testid="time-picker-footer">
+                            <TimePicker
+                                value={collection}
+                                onValueChange={setCollection}
+                                label="Collection"
+                                footer
+                                className="w-64"
+                            />
+                            <TimePicker
+                                value={dropOff}
+                                onValueChange={setDropOff}
+                                label="Drop-off"
+                                footer
+                                required
+                                className="w-64"
+                            />
+                        </div>
+                        <p className="text-muted-foreground mt-2 text-xs">
+                            Collection: {collection || '…'} · Drop-off: {dropOff || '…'}
+                        </p>
+                    </DemoBlock>
+                </>
             }
             states={
                 <DemoBlock

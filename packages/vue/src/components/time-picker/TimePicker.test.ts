@@ -678,4 +678,102 @@ describe('TimePicker typed forms on Enter and blur', () => {
         await input(wrapper).trigger('keydown', { key: 'Enter' });
         expect(wrapper.emitted('update:modelValue')).toBeUndefined();
     });
+    // Stage 3d: Clear and Done, opt-in with `footer`.
+    describe('the footer', () => {
+        const clear = () =>
+            [...panel()!.querySelectorAll<HTMLButtonElement>('button')].find(
+                (b) => b.textContent?.trim() === 'Clear',
+            );
+        const done = () =>
+            [...panel()!.querySelectorAll<HTMLButtonElement>('button')].find(
+                (b) => b.textContent?.trim() === 'Done',
+            );
+
+        it('draws no footer without the prop', async () => {
+            mountPicker({ modelValue: '14:30' });
+            await open();
+            expect(clear()).toBeUndefined();
+            expect(done()).toBeUndefined();
+            expect(panel()!.querySelectorAll('button:not([role="option"])')).toHaveLength(0);
+        });
+
+        it('draws the panel it drew without the prop', async () => {
+            mountPicker({ modelValue: '14:30' });
+            await open();
+            const html = panel()!.innerHTML;
+            expect(html.length).toBeGreaterThan(0);
+            expect(html.replace(/>\s*(\d\d)\s*</g, '>$1<').slice(-600)).toMatchInlineSnapshot(
+                `"olors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-selected:font-semibold">30</button><button type="button" role="option" data-value="45" aria-selected="false" tabindex="-1" class="text-foreground hover:bg-muted aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:hover:bg-primary block w-full rounded-[calc(var(--radius)-6px)] px-2 py-[5px] text-left text-sm tabular-nums transition-colors outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset aria-selected:font-semibold">45</button></div></div></div>"`,
+            );
+        });
+
+        it('empties the field with Clear, closes the panel and focuses the input', async () => {
+            const wrapper = mountPicker({ footer: true, modelValue: '14:30' });
+            await open();
+            clear()!.click();
+            await flushPromises();
+            expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual(['']);
+            expect(panel()).toBeNull();
+            expect(document.activeElement).toBe(input(wrapper).element);
+        });
+
+        it('closes with Done, focuses the input and emits nothing', async () => {
+            const wrapper = mountPicker({ footer: true, modelValue: '14:30' });
+            await open();
+            done()!.click();
+            await flushPromises();
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            expect(panel()).toBeNull();
+            expect(document.activeElement).toBe(input(wrapper).element);
+        });
+
+        it('draws no Clear on a required field, and still draws Done', async () => {
+            mountPicker({ footer: true, required: true, modelValue: '14:30' });
+            await open();
+            expect(clear()).toBeUndefined();
+            expect(done()).toBeDefined();
+        });
+
+        it('puts Clear and Done after the columns in the tab order', async () => {
+            mountPicker({ footer: true, modelValue: '14:30' });
+            await open();
+            const stops = [...panel()!.querySelectorAll<HTMLElement>('button')].filter(
+                (b) => b.tabIndex === 0,
+            );
+            expect(stops.map((b) => b.textContent?.trim())).toEqual(['14', 'Clear', 'Done']);
+            // The engine's loop takes Tab on the last stop only now: from the column it is the
+            // browser's own move to Clear.
+            stops[0]!.focus();
+            expect(tab(stops[0]!, false)).toBe(true);
+            stops[2]!.focus();
+            expect(tab(stops[2]!, false)).toBe(false);
+            expect(document.activeElement).toBe(stops[0]);
+        });
+
+        it("draws Done in the primary ink and Clear's darkening on hover", async () => {
+            mountPicker({ footer: true, modelValue: '14:30' });
+            await open();
+            expect(done()!.className).toContain('text-primary');
+            expect(clear()!.className).toContain('text-muted-foreground');
+            expect(clear()!.className).toContain('hover:text-foreground');
+            expect(clear()!.className).toContain('focus-visible:ring-inset');
+            expect(clear()!.type).toBe('button');
+        });
+
+        it('words the footer in German', async () => {
+            const de = (await import('@noix-dev/brix-core/catalogues/de.json')).default;
+            const Host = defineComponent({
+                setup() {
+                    provideUiLabels(de);
+                    return () => h(TimePicker, { footer: true, modelValue: '14:30' });
+                },
+            });
+            mounted.push(mount(Host, { attachTo: document.body }));
+            await open();
+            const words = [...panel()!.querySelectorAll('button:not([role="option"])')].map((b) =>
+                b.textContent?.trim(),
+            );
+            expect(words).toEqual(['Leeren', 'Fertig']);
+        });
+    });
 });
