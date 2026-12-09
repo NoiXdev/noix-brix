@@ -60,9 +60,9 @@ stays `div` by the owner's decision, because a changed default alters the render
 every existing application. A page that sets nothing therefore still has no heading outline, and
 a screen reader's heading navigation finds nothing on it; each page has to choose its levels.
 
-A card with `region` is a landmark, and many of them make a reader's landmark list long; the
-docblock says to use it for the few cards a page is navigated by, and nothing enforces it. A
-consumer `role` on a region card is overwritten by `region` in React (the family's state
+A card or a section with `region` is a landmark, and many of them make a reader's landmark list
+long; the docblocks say to use it for the few a page is navigated by, and nothing enforces it. A
+consumer `role` on a region card or section is overwritten by `region` in React (the family's state
 attributes follow the consumer's props) and wins in Vue (a fallthrough attribute lands last);
 recorded, not changed.
 

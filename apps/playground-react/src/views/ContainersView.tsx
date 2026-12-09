@@ -110,6 +110,19 @@ export function ContainersView() {
                     </DemoBlock>
 
                     <DemoBlock
+                        title="Named as a region"
+                        note="With `region`, a section is a landmark named by its first title, here a real
+                      `h2`. Use it for the few sections a page is navigated by."
+                    >
+                        <Section data-testid="section-region" region className="max-w-xl">
+                            <SectionHeader>
+                                <SectionTitle as="h2">Parts on the shelf</SectionTitle>
+                            </SectionHeader>
+                            <SectionContent>Brake pads, inner tubes and two chains.</SectionContent>
+                        </Section>
+                    </DemoBlock>
+
+                    <DemoBlock
                         title="A section with no header at all"
                         note="A headerless section keeps its own top padding. When a direct-child
                       header is present it supplies the top instead, so Card's figures hold

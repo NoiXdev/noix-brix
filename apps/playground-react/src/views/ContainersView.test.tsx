@@ -67,4 +67,13 @@ describe('the containers page', () => {
         }
         expect((container.textContent ?? '').replace(/\s+/g, ' ')).toContain('--primary');
     });
+
+    it('names the section on the shelf as a region by its heading', () => {
+        const { container } = render(<ContainersView />);
+        const section = byId(container, 'section-region');
+        expect(section.getAttribute('role')).toBe('region');
+        const title = document.getElementById(section.getAttribute('aria-labelledby')!);
+        expect(title?.tagName).toBe('H2');
+        expect(title?.textContent).toBe('Parts on the shelf');
+    });
 });

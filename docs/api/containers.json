@@ -46,6 +46,15 @@
             "description": "A colour accent by name, set as `data-brix-accent`: it draws a bar on the header and rebinds the theme's brand colours inside the section.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "region",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Makes the section a region named by its title.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -193,6 +202,15 @@
             "required": false,
             "default": null,
             "description": "A colour accent by name, set as `data-brix-accent`: it draws a bar on the header and rebinds the theme's brand colours inside the section.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "region",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Makes the section a region named by its title.",
             "kind": "prop",
             "source": "brix"
           }

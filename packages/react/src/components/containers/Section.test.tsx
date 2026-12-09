@@ -1,4 +1,6 @@
-import { createRef } from 'react';
+import { createRef, StrictMode } from 'react';
+import { Card } from '../card/Card';
+import { CardTitle } from '../card/CardTitle';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Section } from './Section';
@@ -339,5 +341,181 @@ describe('Section', () => {
 
             expect(element).toBeTruthy();
         });
+    });
+});
+
+describe('Section, region', () => {
+    const roots = (): HTMLElement[] => [
+        ...(document.querySelectorAll('[data-slot="section"]') as NodeListOf<HTMLElement>),
+    ];
+    const titles = (): HTMLElement[] => [
+        ...(document.querySelectorAll('[data-slot="section-title"]') as NodeListOf<HTMLElement>),
+    ];
+
+    it('changes nothing when no new prop is given', () => {
+        render(
+            <Section>
+                <SectionHeader>
+                    <SectionTitle>Jobs</SectionTitle>
+                </SectionHeader>
+            </Section>,
+        );
+        expect(roots()[0]!.hasAttribute('role')).toBe(false);
+        expect(roots()[0]!.hasAttribute('aria-labelledby')).toBe(false);
+        expect(titles()[0]!.hasAttribute('id')).toBe(false);
+    });
+
+    it('is a region named by its title', () => {
+        render(
+            <Section region>
+                <SectionHeader>
+                    <SectionTitle as="h2">Jobs</SectionTitle>
+                </SectionHeader>
+            </Section>,
+        );
+        const section = roots()[0]!;
+        expect(section.getAttribute('role')).toBe('region');
+        expect(document.getElementById(section.getAttribute('aria-labelledby')!)).toBe(titles()[0]);
+        expect(titles()[0]!.tagName).toBe('H2');
+    });
+
+    it('writes no role or name while no title is mounted, and follows a title that comes and goes', () => {
+        const view = render(<Section region>{null}</Section>);
+        expect(roots()[0]!.hasAttribute('role')).toBe(false);
+        view.rerender(
+            <Section region>
+                <SectionHeader>
+                    <SectionTitle>Jobs</SectionTitle>
+                </SectionHeader>
+            </Section>,
+        );
+        const section = roots()[0]!;
+        expect(section.getAttribute('role')).toBe('region');
+        expect(document.getElementById(section.getAttribute('aria-labelledby')!)?.textContent).toBe(
+            'Jobs',
+        );
+        view.rerender(<Section region>{null}</Section>);
+        expect(section.hasAttribute('role')).toBe(false);
+        expect(section.hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('names the title by the id the consumer gives it', () => {
+        render(
+            <Section region>
+                <SectionHeader>
+                    <SectionTitle id="jobs-title">Jobs</SectionTitle>
+                </SectionHeader>
+            </Section>,
+        );
+        expect(roots()[0]!.getAttribute('aria-labelledby')).toBe('jobs-title');
+    });
+
+    it("lets the consumer's own name win", () => {
+        render(
+            <Section region aria-label="Open jobs">
+                <SectionHeader>
+                    <SectionTitle>Jobs</SectionTitle>
+                </SectionHeader>
+            </Section>,
+        );
+        expect(roots()[0]!.getAttribute('role')).toBe('region');
+        expect(roots()[0]!.hasAttribute('aria-labelledby')).toBe(false);
+    });
+
+    it('names the first of two titles only', () => {
+        render(
+            <Section region>
+                <SectionHeader>
+                    <SectionTitle>Jobs</SectionTitle>
+                    <SectionTitle>Second title</SectionTitle>
+                </SectionHeader>
+            </Section>,
+        );
+        const [first, second] = titles();
+        expect(roots()[0]!.getAttribute('aria-labelledby')).toBe(first!.id);
+        expect(second!.hasAttribute('id')).toBe(false);
+    });
+
+    it('a nested root without region keeps its title', () => {
+        render(
+            <Section region>
+                <SectionHeader>
+                    <SectionTitle>Outer</SectionTitle>
+                </SectionHeader>
+                <SectionContent>
+                    <Section>
+                        <SectionHeader>
+                            <SectionTitle>Inner</SectionTitle>
+                        </SectionHeader>
+                    </Section>
+                </SectionContent>
+            </Section>,
+        );
+        const [outer, inner] = roots();
+        const [outerTitle, innerTitle] = titles();
+        expect(outer!.getAttribute('aria-labelledby')).toBe(outerTitle!.id);
+        expect(inner!.hasAttribute('aria-labelledby')).toBe(false);
+        expect(innerTitle!.hasAttribute('id')).toBe(false);
+    });
+
+    it("a card's title never names the section", () => {
+        render(
+            <Section region>
+                <SectionHeader>
+                    <SectionTitle>Jobs</SectionTitle>
+                </SectionHeader>
+                <SectionContent>
+                    <Card>
+                        <CardTitle>Bench 2</CardTitle>
+                    </Card>
+                </SectionContent>
+            </Section>,
+        );
+        const section = roots()[0]!;
+        expect(document.getElementById(section.getAttribute('aria-labelledby')!)?.textContent).toBe(
+            'Jobs',
+        );
+    });
+
+    it('keeps the accent and its bar with region on', () => {
+        render(
+            <Section region accent="amber">
+                <SectionHeader>
+                    <SectionTitle>Jobs</SectionTitle>
+                </SectionHeader>
+            </Section>,
+        );
+        expect(roots()[0]!.getAttribute('data-brix-accent')).toBe('amber');
+        expect(roots()[0]!.getAttribute('role')).toBe('region');
+    });
+
+    it('turns off when region turns off', () => {
+        const parts = (
+            <SectionHeader>
+                <SectionTitle>Jobs</SectionTitle>
+            </SectionHeader>
+        );
+        const view = render(<Section region>{parts}</Section>);
+        expect(roots()[0]!.getAttribute('role')).toBe('region');
+        view.rerender(<Section>{parts}</Section>);
+        expect(roots()[0]!.hasAttribute('role')).toBe(false);
+        expect(roots()[0]!.hasAttribute('aria-labelledby')).toBe(false);
+        expect(titles()[0]!.hasAttribute('id')).toBe(false);
+    });
+
+    it('keeps its name through a double mount under StrictMode', () => {
+        render(
+            <StrictMode>
+                <Section region>
+                    <SectionHeader>
+                        <SectionTitle>Jobs</SectionTitle>
+                        <SectionTitle>Second title</SectionTitle>
+                    </SectionHeader>
+                </Section>
+            </StrictMode>,
+        );
+        const [first, second] = titles();
+        expect(roots()[0]!.getAttribute('aria-labelledby')).toBe(first!.id);
+        expect(second!.hasAttribute('id')).toBe(false);
     });
 });

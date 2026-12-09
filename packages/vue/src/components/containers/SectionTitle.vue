@@ -1,9 +1,16 @@
 <script setup lang="ts">
+import { inject, onBeforeUnmount, onMounted, onUpdated, ref, useAttrs } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
+import { sectionRegionKey } from './sectionRegion';
 
 /**
  * The heading of a section. Pass `as` to draw it as a heading element (`h1` to `h6`); the default is a `div`.
+ *
+ * The first title in a section names it when the section is a `region`: it renders its own `id`,
+ * or a generated one when you give none, and the section points `aria-labelledby` at it. A second
+ * title in the same section names nothing. A real heading level suits a title that names a
+ * region.
  *
  * @slot default - - The title text.
  */
@@ -19,11 +26,41 @@ const props = withDefaults(
     }>(),
     { class: undefined, as: 'div' },
 );
+
+const attrs = useAttrs();
+const region = inject(sectionRegionKey, null);
+/** The consumer's own id, if any. */
+const ownId = (): string | undefined =>
+    typeof attrs.id === 'string' && attrs.id !== '' ? attrs.id : undefined;
+
+// The first title to mount in a section claims its name, with the id it renders.
+const holds = ref(false);
+let claimedWith: string | undefined;
+let release: (() => void) | null = null;
+function claim(): void {
+    if (!region) return;
+    claimedWith = ownId() ?? region.id;
+    release = region.claim(claimedWith);
+    holds.value = release !== null;
+}
+// Claimed once mounted, so that the section, rendered already, updates to point at it.
+onMounted(claim);
+onUpdated(() => {
+    // A title that holds the claim and changes its id claims again with the new one.
+    if (!holds.value || (ownId() ?? region!.id) === claimedWith) return;
+    release?.();
+    claim();
+});
+onBeforeUnmount(() => {
+    release?.();
+    release = null;
+});
 </script>
 
 <template>
     <component
         :is="props.as"
+        :id="ownId() ?? (holds && region!.active.value ? region!.id : undefined)"
         data-slot="section-title"
         :class="cn('font-heading text-base leading-snug font-medium', props.class)"
     >

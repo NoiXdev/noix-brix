@@ -204,9 +204,9 @@
   "containers": {
     "composes": {},
     "deps": [],
-    "files": 10,
+    "files": 11,
     "fixed": 0,
-    "lines": 612,
+    "lines": 873,
     "roles": 8,
     "source": "brix",
     "tests": 2

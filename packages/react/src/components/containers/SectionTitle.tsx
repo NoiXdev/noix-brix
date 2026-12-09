@@ -1,5 +1,6 @@
-import type { ComponentProps } from 'react';
+import { use, useLayoutEffect, useState, type ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
+import { SectionRegionContext } from './sectionRegion';
 
 export type SectionTitleProps = ComponentProps<'div'> & {
     /**
@@ -12,11 +13,29 @@ export type SectionTitleProps = ComponentProps<'div'> & {
 
 /**
  * The heading of a section. Pass `as` to draw it as a heading element (`h1` to `h6`); the default is a `div`.
+ *
+ * The first title in a section names it when the section is a `region`: it renders its own `id`,
+ * or a generated one when you give none, and the section points `aria-labelledby` at it. A second
+ * title in the same section names nothing. A real heading level suits a title that names a
+ * region.
  */
 export function SectionTitle({ as: Tag = 'div', className, children, ...rest }: SectionTitleProps) {
+    const region = use(SectionRegionContext);
+    const ownId = typeof rest.id === 'string' && rest.id !== '' ? rest.id : undefined;
+    const [token] = useState(() => ({}));
+    const holds = region?.holder === token;
+    const claim = region?.claim;
+    const regionId = region?.id;
+    // The first title to mount in a section claims its name, before paint, with the id it renders.
+    useLayoutEffect(() => {
+        if (!claim || !regionId) return;
+        const release = claim(token, ownId ?? regionId);
+        return () => release?.();
+    }, [claim, regionId, ownId, token]);
     return (
         <Tag
             {...rest}
+            id={ownId ?? (holds && region?.active ? region.id : undefined)}
             data-slot="section-title"
             className={cn('font-heading text-base leading-snug font-medium', className)}
         >

@@ -1,5 +1,8 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
+import { defineComponent, h, nextTick, ref, type VNodeChild } from 'vue';
+import Card from '../card/Card.vue';
+import CardTitle from '../card/CardTitle.vue';
 import Section from './Section.vue';
 import SectionAction from './SectionAction.vue';
 import SectionContent from './SectionContent.vue';
@@ -276,5 +279,153 @@ describe('Section', () => {
 
             expect(props).toBeTruthy();
         });
+    });
+});
+
+describe('Section, region', () => {
+    const roots = (): HTMLElement[] => [
+        ...(document.querySelectorAll('[data-slot="section"]') as NodeListOf<HTMLElement>),
+    ];
+    const titles = (el: ParentNode = document): HTMLElement[] => [
+        ...(el.querySelectorAll('[data-slot="section-title"]') as NodeListOf<HTMLElement>),
+    ];
+    /** A section with its title inside `SectionHeader`, as the family is composed. */
+    const header = (title: Record<string, unknown> = {}, text = 'Jobs'): VNodeChild =>
+        h(SectionHeader, () => [h(SectionTitle, title, () => text)]);
+
+    async function mountSection(render: () => VNodeChild) {
+        const wrapper = mount(defineComponent({ setup: () => render }), {
+            attachTo: document.body,
+        });
+        await nextTick();
+        return wrapper;
+    }
+
+    it('changes nothing when no new prop is given', async () => {
+        const wrapper = await mountSection(() => h(Section, () => [header()]));
+        const [section] = roots();
+        expect(section!.hasAttribute('role')).toBe(false);
+        expect(section!.hasAttribute('aria-labelledby')).toBe(false);
+        expect(titles()[0]!.hasAttribute('id')).toBe(false);
+        wrapper.unmount();
+    });
+
+    it('is a region named by its title', async () => {
+        const wrapper = await mountSection(() =>
+            h(Section, { region: true }, () => [header({ as: 'h2' })]),
+        );
+        const [section] = roots();
+        expect(section!.getAttribute('role')).toBe('region');
+        expect(document.getElementById(section!.getAttribute('aria-labelledby')!)).toBe(
+            titles()[0],
+        );
+        expect(titles()[0]!.tagName).toBe('H2');
+        wrapper.unmount();
+    });
+
+    it('writes no role or name while no title is mounted, and follows a title that comes and goes', async () => {
+        const shown = ref(false);
+        const wrapper = await mountSection(() =>
+            h(Section, { region: true }, () => [shown.value ? header() : null]),
+        );
+        const [section] = roots();
+        expect(section!.hasAttribute('role')).toBe(false);
+        shown.value = true;
+        await nextTick();
+        expect(section!.getAttribute('role')).toBe('region');
+        expect(
+            document.getElementById(section!.getAttribute('aria-labelledby')!)?.textContent,
+        ).toBe('Jobs');
+        shown.value = false;
+        await nextTick();
+        expect(section!.hasAttribute('role')).toBe(false);
+        expect(section!.hasAttribute('aria-labelledby')).toBe(false);
+        wrapper.unmount();
+    });
+
+    it('names the title by the id the consumer gives it', async () => {
+        const wrapper = await mountSection(() =>
+            h(Section, { region: true }, () => [header({ id: 'jobs-title' })]),
+        );
+        expect(roots()[0]!.getAttribute('aria-labelledby')).toBe('jobs-title');
+        wrapper.unmount();
+    });
+
+    it("lets the consumer's own name win", async () => {
+        const wrapper = await mountSection(() =>
+            h(Section, { region: true, 'aria-label': 'Open jobs' }, () => [header()]),
+        );
+        const [section] = roots();
+        expect(section!.getAttribute('role')).toBe('region');
+        expect(section!.hasAttribute('aria-labelledby')).toBe(false);
+        wrapper.unmount();
+    });
+
+    it('names the first of two titles only', async () => {
+        const wrapper = await mountSection(() =>
+            h(Section, { region: true }, () => [
+                h(SectionHeader, () => [
+                    h(SectionTitle, () => 'Jobs'),
+                    h(SectionTitle, () => 'Second title'),
+                ]),
+            ]),
+        );
+        const [first, second] = titles();
+        expect(roots()[0]!.getAttribute('aria-labelledby')).toBe(first!.id);
+        expect(second!.hasAttribute('id')).toBe(false);
+        wrapper.unmount();
+    });
+
+    it('a nested root without region keeps its title', async () => {
+        const wrapper = await mountSection(() =>
+            h(Section, { region: true }, () => [
+                header({}, 'Outer'),
+                h(SectionContent, () => [h(Section, () => [header({}, 'Inner')])]),
+            ]),
+        );
+        const [outer, inner] = roots();
+        const [outerTitle, innerTitle] = titles();
+        expect(outer!.getAttribute('aria-labelledby')).toBe(outerTitle!.id);
+        expect(inner!.hasAttribute('aria-labelledby')).toBe(false);
+        expect(innerTitle!.hasAttribute('id')).toBe(false);
+        wrapper.unmount();
+    });
+
+    it("a card's title never names the section", async () => {
+        const wrapper = await mountSection(() =>
+            h(Section, { region: true }, () => [
+                header(),
+                h(SectionContent, () => [h(Card, () => [h(CardTitle, () => 'Bench 2')])]),
+            ]),
+        );
+        const [section] = roots();
+        expect(
+            document.getElementById(section!.getAttribute('aria-labelledby')!)?.textContent,
+        ).toBe('Jobs');
+        wrapper.unmount();
+    });
+
+    it('keeps the accent and its bar with region on', async () => {
+        const wrapper = await mountSection(() =>
+            h(Section, { region: true, accent: 'amber' }, () => [header()]),
+        );
+        const [section] = roots();
+        expect(section!.getAttribute('data-brix-accent')).toBe('amber');
+        expect(section!.getAttribute('role')).toBe('region');
+        wrapper.unmount();
+    });
+
+    it('turns off when region turns off', async () => {
+        const on = ref(true);
+        const wrapper = await mountSection(() =>
+            h(Section, { region: on.value }, () => [header()]),
+        );
+        expect(roots()[0]!.getAttribute('role')).toBe('region');
+        on.value = false;
+        await nextTick();
+        expect(roots()[0]!.hasAttribute('role')).toBe(false);
+        expect(roots()[0]!.hasAttribute('aria-labelledby')).toBe(false);
+        expect(titles()[0]!.hasAttribute('id')).toBe(false);
+        wrapper.unmount();
     });
 });

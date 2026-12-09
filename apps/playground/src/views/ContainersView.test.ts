@@ -69,4 +69,14 @@ describe('the containers page', () => {
         }
         expect(page.text().replace(/\s+/g, ' ')).toContain('--primary');
     });
+
+    it('names the section on the shelf as a region by its heading', async () => {
+        const page = await mountPage();
+        await flushPromises();
+        const section = page.get('[data-testid="section-region"]').element;
+        expect(section.getAttribute('role')).toBe('region');
+        const title = document.getElementById(section.getAttribute('aria-labelledby')!);
+        expect(title?.tagName).toBe('H2');
+        expect(title?.textContent).toBe('Parts on the shelf');
+    });
 });

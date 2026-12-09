@@ -63,11 +63,23 @@
  * `status-band`, `record-fields` and `collab-block` stay the application's markup (wave 2), and a
  * container claiming one would change the density axis of every consuming page.
  *
+ * A NAMED REGION. `region` makes the section a landmark a screen reader lists under its title's
+ * words: the root takes `role="region"` and `aria-labelledby` naming the first `SectionTitle`
+ * inside it (the title's own `id` when it has one, a generated one otherwise). A region with no
+ * name is not a landmark, so while no title is mounted the section writes nothing new, and a
+ * title that mounts later turns it on. Your own `aria-label` or `aria-labelledby` on the section
+ * wins: it then writes `role="region"` and no name of its own. A nested section is its own root,
+ * so a title inside it never names the outer one, and a `CardTitle` never names a section. Use
+ * `region` for the few sections a page is navigated by, and give the title a real heading level
+ * (`as`). The accent is unchanged by it.
+ *
  * @slot default - - The section's parts: a `SectionHeader` as a direct child, then a
  * `SectionContent`.
  */
+import { computed, provide, useAttrs, useId } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
+import { createSectionRegion, sectionRegionKey } from './sectionRegion';
 
 const props = defineProps<{
     class?: HTMLAttributes['class'];
@@ -76,13 +88,34 @@ const props = defineProps<{
      * the theme's brand colours inside the section.
      */
     accent?: string;
+    /** Makes the section a region named by its title. */
+    region?: boolean;
 }>();
+
+const attrs = useAttrs();
+const named = createSectionRegion(
+    useId(),
+    computed(() => props.region),
+);
+// Every section provides it, so a title inside a nested section never claims the outer name.
+provide(sectionRegionKey, named);
+
+/** Whether the consumer named the section itself. */
+function ownName(): boolean {
+    const label = attrs['aria-label'] ?? attrs.ariaLabel;
+    const labelled = attrs['aria-labelledby'] ?? attrs.ariaLabelledby;
+    return [label, labelled].some((value) => typeof value === 'string' && value.trim() !== '');
+}
 </script>
 
 <template>
     <div
         data-slot="section"
         :data-brix-accent="props.accent?.trim() || undefined"
+        :role="props.region && (ownName() || named.claimed.value) ? 'region' : undefined"
+        :aria-labelledby="
+            props.region && !ownName() && named.claimed.value ? named.claimed.value : undefined
+        "
         :class="
             cn(
                 'border-border bg-card text-card-foreground flex flex-col gap-4 overflow-hidden rounded-xl border py-4 text-sm has-[>[data-slot=section-header]]:pt-0',

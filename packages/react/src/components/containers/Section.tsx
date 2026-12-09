@@ -1,5 +1,6 @@
-import type { ComponentProps } from 'react';
+import { useId, type ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
+import { SectionRegionContext, useSectionRegion } from './sectionRegion';
 
 export type SectionProps = ComponentProps<'div'> & {
     /**
@@ -7,7 +8,12 @@ export type SectionProps = ComponentProps<'div'> & {
      * the theme's brand colours inside the section.
      */
     accent?: string;
+    /** Makes the section a region named by its title. */
+    region?: boolean;
 };
+
+/** Whether a name the consumer gave says anything. */
+const says = (value: unknown): boolean => typeof value === 'string' && value.trim() !== '';
 
 /**
  * The container a page is made of: a bordered, rounded surface with a header (title, optional
@@ -72,11 +78,26 @@ export type SectionProps = ComponentProps<'div'> & {
  * `data-slot="section"` is deliberate. `form-section`, `page-head`, `page-identity`,
  * `status-band`, `record-fields` and `collab-block` stay the application's markup (wave 2), and a
  * container claiming one would change the density axis of every consuming page.
+ *
+ * A NAMED REGION. `region` makes the section a landmark a screen reader lists under its title's
+ * words: the root takes `role="region"` and `aria-labelledby` naming the first `SectionTitle`
+ * inside it (the title's own `id` when it has one, a generated one otherwise). A region with no
+ * name is not a landmark, so while no title is mounted the section writes nothing new, and a
+ * title that mounts later turns it on. Your own `aria-label` or `aria-labelledby` on the section
+ * wins: it then writes `role="region"` and no name of its own. A nested section is its own root,
+ * so a title inside it never names the outer one, and a `CardTitle` never names a section. Use
+ * `region` for the few sections a page is navigated by, and give the title a real heading level
+ * (`as`). The accent is unchanged by it.
  */
-export function Section({ accent, className, children, ...rest }: SectionProps) {
-    return (
+export function Section({ accent, region = false, className, children, ...rest }: SectionProps) {
+    // Every section provides it, so a title inside a nested section never claims the outer name.
+    const [named, claimed] = useSectionRegion(useId(), region);
+    const ownName = says(rest['aria-label']) || says(rest['aria-labelledby']);
+    const content = (
         <div
             {...rest}
+            role={region && (ownName || claimed) ? 'region' : rest.role}
+            aria-labelledby={region && !ownName && claimed ? claimed : rest['aria-labelledby']}
             data-slot="section"
             data-brix-accent={accent?.trim() || undefined}
             className={cn(
@@ -87,4 +108,5 @@ export function Section({ accent, className, children, ...rest }: SectionProps) 
             {children}
         </div>
     );
+    return <SectionRegionContext value={named}>{content}</SectionRegionContext>;
 }

@@ -555,6 +555,11 @@ a nested card never names the outer one and a second title names nothing. With n
 the card writes nothing new; a consumer's `aria-label` or `aria-labelledby` wins over the title.
 Nothing is drawn differently.
 
+**A section named as a region (stage 3), the same way.** `Section` takes `region` with the card's
+rules, through its own private context: the first `SectionTitle` names it, a nested section keeps
+its own title, and a `CardTitle` inside the section never names it. The accent and its bar are
+unchanged by it.
+
 ## `wave-3-layout.html` — what the shipped `FrameSidebar` is measured to do
 
 This section carries the frame's measured behaviour. The places the two frames depart from the
