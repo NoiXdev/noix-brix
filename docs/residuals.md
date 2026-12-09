@@ -2491,6 +2491,12 @@ Listed only so this file is not read as the whole picture.
   `detail` slot (Vue) or a non-string `detail` (React) is left out of it and the age of a value is
   not heard unless the caller gives the tile its own `aria-label`; nothing checks that one was
   given.
+- **React `detail` widened from `string` to `ReactNode`.** A type-only break for code that reads
+  the prop's type back (`ComponentProps<typeof StatTile>['detail']` assigned to a `string`); every
+  existing call still compiles. It belongs in the changelog of the release that carries it.
+- **An empty string as `value` draws an empty value.** `value=""` is neither `null` nor
+  `undefined`, so it draws neither the dash nor `noValueLabel`, and `NaN` prints `NaN`. Only `0`
+  is pinned (it draws `0`). As before this work; recorded, not changed.
 
 ## Timer chip: what the work did not see
 

@@ -140,6 +140,10 @@ const TREND_ICONS = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: Minu
  * detail is left out of it: give the tile your own `aria-label` when the age must be heard.
  * Inside a link or a button a `RelativeTime` must be `focusable={false}`, because a tab stop
  * inside a control is not allowed.
+ * The prop's type widened from `string` to `ReactNode` for this: every call that compiled still
+ * does, but code that reads the type back and assigns it to a `string`
+ * (`ComponentProps<typeof StatTile>['detail']`) no longer compiles. The Vue family takes a node
+ * through its `detail` slot and keeps the prop a string.
  *
  * SIZE. `tile` (default) is the card. `summary` draws no card: a cell of a `StatSummary`, with a
  * 16px value. It draws no chart.
