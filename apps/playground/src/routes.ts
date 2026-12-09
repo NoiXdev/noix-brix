@@ -139,6 +139,18 @@ export const routes = [
         component: () => import('./views/RepeatableRowsView.vue'),
     },
     {
+        path: '/duration-field',
+        name: 'duration-field',
+        meta: { nav: 'Duration field' },
+        component: () => import('./views/DurationFieldView.vue'),
+    },
+    {
+        path: '/money-field',
+        name: 'money-field',
+        meta: { nav: 'Money field' },
+        component: () => import('./views/MoneyFieldView.vue'),
+    },
+    {
         path: '/checkbox',
         name: 'checkbox',
         meta: { nav: 'Checkbox' },

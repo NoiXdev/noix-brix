@@ -229,6 +229,12 @@ describe('package exports', () => {
         expect(typeof barrel.dateInvalidFor).toBe('function');
     });
 
+    it('offers the duration reading and writing from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(barrel.parseDuration('1:30')).toEqual({ kind: 'minutes', minutes: 90 });
+        expect(barrel.formatDuration(90)).toBe('1:30');
+    });
+
     it('offers the typed time reading from the barrel', async () => {
         const barrel = await import('./index');
         expect(barrel.parseTypedTime('14.45')).toEqual({ hour: 14, minute: 45 });

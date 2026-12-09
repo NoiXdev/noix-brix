@@ -276,6 +276,27 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.diffViewBoth).toBe('old and new');
     });
 
+    it('ships the duration field wording, with its figures as templates', () => {
+        expect(DEFAULT_UI_LABELS.durationFieldUnit).toBe('hours and minutes');
+        expect(DEFAULT_UI_LABELS.durationFieldUnitShort).toBe('h');
+        expect(DEFAULT_UI_LABELS.durationFieldReading).toBe('= {duration} h');
+        expect(DEFAULT_UI_LABELS.durationFieldRounded).toBe(
+            'Rounded up to the next {step} minutes (typed {typed}).',
+        );
+        expect(DEFAULT_UI_LABELS.durationFieldAtMost).toBe('At most {max} h.');
+        expect(DEFAULT_UI_LABELS.durationFieldAtLeast).toBe('At least {min} h.');
+        expect(DEFAULT_UI_LABELS.durationFieldUnreadable).toBe(
+            'Type a duration such as 1:30, 1,5 or 90m.',
+        );
+    });
+
+    it('ships the money field wording, with the amount and the example as templates', () => {
+        expect(DEFAULT_UI_LABELS.moneyFieldNegative).toBe('The amount cannot be negative.');
+        expect(DEFAULT_UI_LABELS.moneyFieldAtMost).toBe('At most {amount}.');
+        expect(DEFAULT_UI_LABELS.moneyFieldAtLeast).toBe('At least {amount}.');
+        expect(DEFAULT_UI_LABELS.moneyFieldUnreadable).toBe('Type an amount such as {example}.');
+    });
+
     it('ships the copy wording, with the shortcut as a template where it is named', () => {
         expect(DEFAULT_UI_LABELS.copy).toBe('Copy');
         expect(DEFAULT_UI_LABELS.copyCode).toBe('Copy the code');

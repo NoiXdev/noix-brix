@@ -54,6 +54,8 @@ export const catalogue: CatalogueGroup[] = [
             shipped('File preview', 'file-preview'),
             shipped('Form field', 'form-field'),
             shipped('Repeatable rows', 'repeatable-rows'),
+            shipped('Duration field', 'duration-field'),
+            shipped('Money field', 'money-field'),
         ],
     },
     {

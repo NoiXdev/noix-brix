@@ -73,6 +73,7 @@ describe('familyFacts, over the real tree', () => {
             'diff-view',
             'disclosure',
             'dropdown',
+            'duration-field',
             'empty-state',
             'file-preview',
             'file-upload',

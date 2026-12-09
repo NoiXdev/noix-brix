@@ -1740,6 +1740,29 @@
         ]
       },
       {
+        "id": "duration",
+        "title": "Duration",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "formatDuration",
+            "kind": "function",
+            "signature": "(minutes: number) => string",
+            "value": null,
+            "description": "Writes whole minutes as `h:mm`: `formatDuration(45)` is `'0:45'`, `formatDuration(1575)` is `'26:15'`. The same in every language. Throws a `RangeError` for anything but a whole number of minutes from 0 up to `Number.MAX_SAFE_INTEGER`, which `parseDuration` never returns."
+          },
+          {
+            "name": "parseDuration",
+            "kind": "function",
+            "signature": "(text: string) => DurationReading",
+            "value": null,
+            "description": "Reads a duration. The forms, with surrounding space ignored and the units in any case:"
+          }
+        ],
+        "types": ["DurationReading"]
+      },
+      {
         "id": "file-type",
         "title": "File type",
         "family": null,
@@ -2046,6 +2069,50 @@
           }
         ],
         "types": ["LogLine", "LogPiece", "LogTime", "LogTone"]
+      },
+      {
+        "id": "money",
+        "title": "Money",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "formatMoney",
+            "kind": "function",
+            "signature": "(minor: number, o: MoneyFormat) => FormattedMoney",
+            "value": null,
+            "description": "Writes an amount of minor units as the locale writes it, with the currency's mark apart, so a field can draw the mark as an adornment on the side the locale puts it: de-DE writes `1.234,50` with `€` at the end, en-GB `1,234.50` with `£` at the start. A negative takes a true minus sign (U+2212). The digits are exact for every safe integer: the amount is handed to `Intl` as a decimal string, never divided as a float, with exactly `moneyFractionDigits` minor digits. The digits are the locale's numbering system (`١٬٢٣٤٫٥٠` in ar-EG), which `parseMoney` reads. Throws a `RangeError` for anything but a safe integer, and for a currency `Intl` refuses."
+          },
+          {
+            "name": "formatMoneyAmount",
+            "kind": "function",
+            "signature": "(minor: number, o: MoneyFormat) => string",
+            "value": null,
+            "description": "An amount as the locale writes it whole, the currency's mark included and on its side: `formatMoneyAmount(50000, { locale: 'de-DE', currency: 'EUR' })` is `'500,00 €'`. The digits and the minus sign are `formatMoney`'s; the spacing between the number and the mark is the locale's."
+          },
+          {
+            "name": "moneyCurrencyName",
+            "kind": "function",
+            "signature": "(o: MoneyFormat) => string",
+            "value": null,
+            "description": "The currency's name in the locale's language, from `Intl.DisplayNames` (`'Euro'` for `EUR` in `en`, `'Euro'` in `de`), or the code itself where the runtime has no name for it."
+          },
+          {
+            "name": "moneyFractionDigits",
+            "kind": "function",
+            "signature": "(o: MoneyFormat) => number",
+            "value": null,
+            "description": "How many minor digits the integer carries: `fractionDigits` when given, else the currency's ISO 4217 minor unit (2 for euros, 0 for yen, 3 for dinars, 4 for CLF; 2 for HUF, where `Intl` says 0). Throws a `RangeError` for a `fractionDigits` that is not a whole number from 0 to 20."
+          },
+          {
+            "name": "parseMoney",
+            "kind": "function",
+            "signature": "(text: string, o: MoneyFormat & { allowNegative?: boolean; }) => MoneyReading",
+            "value": null,
+            "description": "Reads an amount typed in any common way into minor units. The rule, in one paragraph: the last `.` or `,` is the decimal mark when one up to the currency's minor digits follow it, every other `.`, `,`, space and apostrophe is grouping, and grouping has to look like grouping (one kind of `.` or `,`, a last group of three, groups of two or three before it, a first group of one to three not starting with 0) — with ONE exception, where the text alone cannot tell a grouped thousand from three decimals: a single `.` or `,` followed by exactly three digits (`1,234`, `1.234`). There the locale breaks the tie. Its grouping mark is read as grouping (`1.234` in de is 1234), its decimal mark as the decimal (`1,234` in de is refused for euros, which have two digits, and read as 1.234 for dinars, which have three), and a mark that is neither, or a locale `Intl` has no data for, is `unreadable` (`1.234` in fr). So `1.234,50` and `1234.5` are 1234.50 euros in every locale, and `1,234` is 1234 euros in en and refused in de."
+          }
+        ],
+        "types": ["FormattedMoney", "MoneyFormat", "MoneyReading"]
       },
       {
         "id": "option-list",

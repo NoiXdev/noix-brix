@@ -1,0 +1,185 @@
+{
+  "schema": 1,
+  "family": "duration-field",
+  "title": "Duration field",
+  "group": "Controls",
+  "summary": "A text field for a duration in hours and minutes.",
+  "playground": {
+    "vue": "/duration-field",
+    "react": "/duration-field"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "DurationField",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A text field for a duration in hours and minutes. Its value is whole minutes, or `null` while it is empty (never 0). It reads what people type in the forms core's `parseDuration` lists (`1:30`, `1,5`, `1.5`, `90m`, `1h 30m`; `1.30` is 78 minutes, because only a colon separates hours from minutes) and writes `h:mm` on blur and on Enter. Hours past 24 stay hours.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "number | null",
+            "required": false,
+            "default": "undefined",
+            "description": "The duration in whole minutes, `null` when empty. Leave it out and the field keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "min",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The shortest duration taken, in minutes; a shorter one is refused.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The longest duration taken, in minutes; a longer one is refused.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "step",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "Rounds a reading up to the next multiple of this many minutes, and says so.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "placeholder",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Shown while the field is empty.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Greys the field out.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "value: number | null",
+            "description": "Called with the minutes, or `null`, when a blur or Enter writes a new duration.",
+            "source": "brix"
+          },
+          {
+            "name": "refusal-change",
+            "payload": "message: string | null",
+            "description": "Called with a refusal's message, and with `null` when the next keystroke clears it.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { DurationField, FormField } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst minutes = ref<number | null>(90);\nconst refusal = ref<string | null>(null);\n</script>\n\n<template>\n    <FormField v-slot=\"{ attrs }\" label=\"Labour time\" :error=\"refusal ?? undefined\">\n        <DurationField\n            v-bind=\"attrs\"\n            v-model=\"minutes\"\n            :max=\"720\"\n            @refusal-change=\"refusal = $event\"\n        />\n    </FormField>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "DurationField",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A text field for a duration in hours and minutes. Its value is whole minutes, or `null` while it is empty (never 0). It reads what people type in the forms core's `parseDuration` lists (`1:30`, `1,5`, `1.5`, `90m`, `1h 30m`; `1.30` is 78 minutes, because only a colon separates hours from minutes) and writes `h:mm` on blur and on Enter. Hours past 24 stay hours.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "number | null",
+            "required": false,
+            "default": null,
+            "description": "The duration in whole minutes, `null` when empty. Give it and the caller owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "number | null",
+            "required": false,
+            "default": "null",
+            "description": "The minutes the field starts with while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: number | null) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the minutes, or `null`, when a blur or Enter writes a new duration.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "onRefusalChange",
+            "type": "(message: string | null) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with a refusal's message, and with `null` when the next keystroke clears it.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "min",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The shortest duration taken, in minutes; a shorter one is refused.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The longest duration taken, in minutes; a longer one is refused.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "step",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "Rounds a reading up to the next multiple of this many minutes, and says so.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { DurationField, FormField } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [minutes, setMinutes] = useState<number | null>(90);\n    const [refusal, setRefusal] = useState<string | null>(null);\n    return (\n        <FormField label=\"Labour time\" error={refusal ?? undefined}>\n            {(field) => (\n                <DurationField\n                    {...field.attrs}\n                    value={minutes}\n                    onValueChange={setMinutes}\n                    max={720}\n                    onRefusalChange={setRefusal}\n                />\n            )}\n        </FormField>\n    );\n}\n"
+  }
+}

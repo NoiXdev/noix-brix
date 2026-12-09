@@ -103,7 +103,7 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **four** kinds of entry — **67**
+theme, in light and under both dark preludes. It holds **four** kinds of entry — **69**
 `pairs`, ink on a ground at 4.5:1, **58** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
@@ -456,13 +456,27 @@ field-edge entry, the forty-sixth of `indicators`, enforced at 3:1 and reading 4
 and the picked-up row's 2px `--primary` edge is the entry against a card or a popover that already
 holds; those entries name the family as a site.
 
-**Two pairs arrived with the board**, the sixty-second and sixty-third and last of `pairs`, both
+**Two pairs arrived with the board**, the sixty-second and sixty-third of `pairs`, both
 on a column's tray, a 40% `--muted` wash over the page, and both enforced at 4.5:1: the refusal line,
 `--destructive`, which reads 4.74 at worst (kingfisher light), and the over-limit line,
 `--warning-on-wash`, which reads 7.67 at worst (noix light). Three of the board's grounds are not
 entries, because the gate has no shape for them: the over-limit count is a wash over a wash, and the
 tray's warning edge and a card's ring are read against the tray, which an indicator's bare
 `against` cannot name (`docs/residuals.md`).
+
+**Four pairs arrived with the file and time additions**, the sixty-fourth to the sixty-seventh of
+`pairs`, all enforced at 4.5:1: the dropzone's headline, `--foreground` on a 50% `--muted` wash
+over the page (13.79 at worst, graphite dark), which a rich editor's table head shares; the
+calendar's and the time picker's Clear under the pointer, `--foreground` on a 10% `--primary` wash
+over `--popover`; and the time picker's Done and the calendar's Today, `--primary` plain on
+`--popover` and on that 10% hover wash over it. Figures are the gate's own, pair path.
+
+**Two pairs arrived with the duration field**, the sixty-eighth and sixty-ninth and last of `pairs`,
+both enforced at 4.5:1: the unit beside a field box's text, and the placeholder of every field, are
+`--muted-foreground` on the field's ground, which is transparent in light (`mix` 0, `modes.light`)
+and a 30% wash of `--input` in dark, over the page (4.73 7.04 5.60 6.95 5.54 7.23 in house order)
+and over a card (4.73 6.14 5.60 6.46 5.54 6.65), kingfisher light the thinnest. Figures are the
+gate's own, pair path, in all three themes and both dark preludes.
 
 #### Six pairings this system draws that nothing measures
 
@@ -632,7 +646,7 @@ chosen row carries the same 2.90 (`--ring` against `--accent`, recorded) and tra
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 67 pairings
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 69 pairings
 over nineteen inks (`--primary-on-wash` nine times — on its own 10% wash over `--background`, over
 `--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
@@ -642,11 +656,11 @@ change diff's Show more button sit, plain on the page, where that button also si
 resting row's label and a hovered row's where the theme leaves that ink unchanged,
 `--sidebar-accent-foreground` once, a hovered row's label where the theme re-inks it, plus
 `--card-foreground` once, the stat tile's value on `--card`, `--primary-foreground`, `--warning-foreground`, `--success-on-wash` three times, over the page, over a card and over a popover, `--success-foreground`,
-`--muted-foreground`, whose nine entries are the idle chip's resting ink over a sidebar,
+`--muted-foreground`, whose eleven entries are the idle chip's resting ink over a sidebar,
 recorded at 4.46 rather than enforced, a navigation section heading on the column itself, plain on the
 page, on a card and on a popover, the paused timer chip's ink on a 40% wash of `--muted` over the page and over a
 card, and a target or chosen table row's secondary text, or a flat tree row's path on a hovered
-row, on a 50% wash over the same two (the dropzone's hint on the one over the page), `--foreground` eight times, on `--muted`, on `--background`, on a card, on `--accent`, the paused
+row, on a 50% wash over the same two (the dropzone's hint on the one over the page), and a field box's unit and placeholder on the field's ground over the page and over a card, `--foreground` eight times, on `--muted`, on `--background`, on a card, on `--accent`, the paused
 chip's time and the copy field's value on the same two 40% washes, the dropzone's headline on the 50% one over the page, and the calendar's and the time picker's Clear on the 10% `--primary` hover wash over a popover, `--code-foreground` six times, on
 `--code-surface`, on a 10% wash of `--destructive` and of `--success` over it, where a diff
 marks a line, on an 8% band of itself, where a diff folds a run and a log draws a heading, and on
@@ -655,7 +669,7 @@ a 20% and a 30% wash of `--syntax-attribute`, where a log marks a search hit and
 latest pill on a fill of the code ink, `--accent-foreground` once, on `--accent`, `--background` twice, on `--foreground` and on a solid `--destructive` count,
 `--primary` four times, a link on the page and on a card, and the time picker's Done and the calendar's Today plain on `--popover` and on their 10% hover wash over it,
 `--destructive` five times, over the page, a card, a popover, the column and a board's tray, and
-`--destructive-on-wash`, which carries six of the 67: the resting wash over the page, over a card and over a
+`--destructive-on-wash`, which carries six of the 69: the resting wash over the page, over a card and over a
 popover, the hover wash over the page and over a card, and an 8% wash over a card), but the system still draws four more
 that it does not, and one hover state that fails, because no component names the new ink yet
 (the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
@@ -740,7 +754,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 67 entries and a gate that is
+Knowing this is the difference between a gate with 69 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 
@@ -1404,7 +1418,17 @@ aria-expanded:ring-1` — a 1px ring with no offset. It is **not** a focus indic
 less is a variant that reads as a different kind of unavailable. What fades is the control, not
 the words that explain it: the reason a disabled option gives stays at full strength in
 `RadioGroup` and `ChoiceCards`, and so does a list option's description, which is read text
-rather than part of the control (a card's description fades with its card).
+rather than part of the control (a card's description fades with its card). `FormField`'s hint,
+note and error stay at full strength while its label fades, and so does `SwitchField`'s
+`disabledReason`.
+
+**A control disabled with a reason stays focusable, and its fade never halves its focus ring.**
+`SwitchField` with `disabledReason` (which wins over `disabled` beside it) is `aria-disabled`
+rather than natively disabled, so a keyboard user reaches the switch and hears the reason. Its
+half is the same 50%, put on the track's colour and the thumb (`SWITCH_FIELD_FADED`), not on the
+button as `opacity-50`, because element opacity fades the ring the button draws, and a halved ring
+is not an indicator (above). The split button's arrow while loading has the same shape and still
+fades the button whole; it is left for the owner (`docs/residuals.md`).
 
 `loading` and busy are the named exception: a busy control is working, not unavailable, so it stays
 at full strength with `aria-disabled` and ignores its presses and the keys that would start one

@@ -136,6 +136,7 @@ export { MorphSelect } from './components/morph-select';
 export { NavGroup, NavItem, NavSection, NavSidebar, type NavNode } from './components/nav';
 export { Pagination } from './components/pagination';
 export { PinField } from './components/pin-field';
+export { DurationField } from './components/duration-field';
 export { PopoverPanel } from './components/popover-panel';
 export { Rating } from './components/rating';
 export { RelativeTime } from './components/relative-time';

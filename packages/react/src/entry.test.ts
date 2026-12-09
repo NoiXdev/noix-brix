@@ -51,6 +51,7 @@ describe('the root barrel', () => {
             'DiffView',
             'Disclosure',
             'Dropdown',
+            'DurationField',
             'EmptyState',
             'ExpandCaret',
             'FilePreview',

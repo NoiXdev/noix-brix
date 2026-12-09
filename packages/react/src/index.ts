@@ -181,6 +181,7 @@ export {
     menuLabelClass,
 } from './components/menu';
 export { PinField } from './components/pin-field';
+export { DurationField } from './components/duration-field';
 export { Combobox } from './components/combobox';
 export { CodeSnippet, CopyButton, CopyField } from './components/copy';
 export { SearchSelect } from './components/search-select';

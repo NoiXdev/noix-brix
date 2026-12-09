@@ -56,6 +56,7 @@ import { NavView } from './views/NavView';
 import { NotificationListView } from './views/NotificationListView';
 import { PaginationView } from './views/PaginationView';
 import { PinFieldView } from './views/PinFieldView';
+import { DurationFieldView } from './views/DurationFieldView';
 import { PopoverPanelView } from './views/PopoverPanelView';
 import { RatingView } from './views/RatingView';
 import { RecordAvatarView } from './views/RecordAvatarView';
@@ -172,6 +173,7 @@ export const routes: FamilyRoute[] = [
     { path: '/notification-list', family: 'notification-list', view: NotificationListView },
     { path: '/pagination', family: 'pagination', view: PaginationView },
     { path: '/pin-field', family: 'pin-field', view: PinFieldView },
+    { path: '/duration-field', family: 'duration-field', view: DurationFieldView },
     { path: '/popover-panel', family: 'popover-panel', view: PopoverPanelView },
     { path: '/rating', family: 'rating', view: RatingView },
     { path: '/record-avatar', family: 'record-avatar', view: RecordAvatarView },

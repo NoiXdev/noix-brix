@@ -1,0 +1,303 @@
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { afterEach, describe, expect, it } from 'vitest';
+import { defineComponent, h, ref } from 'vue';
+import * as barrel from '../../index';
+import { provideUiLabels } from '../../labels';
+import { FormField } from '../form-field';
+import DurationField from './DurationField.vue';
+
+const mounted: VueWrapper[] = [];
+
+afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    document.body.innerHTML = '';
+});
+
+/** Vue drops a synthetic event dispatched in the render's own tick: wait real time first. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
+
+interface Heard {
+    values: (number | null)[];
+    refusals: (string | null)[];
+}
+
+async function mountField(props: Record<string, unknown> = {}) {
+    const heard: Heard = { values: [], refusals: [] };
+    const wrapper = mount(DurationField, {
+        props: {
+            'onUpdate:modelValue': (value: number | null) => heard.values.push(value),
+            'onRefusal-change': (message: string | null) => heard.refusals.push(message),
+            ...props,
+        },
+        attachTo: document.body,
+    });
+    mounted.push(wrapper);
+    await settle();
+    return { wrapper, heard, input: wrapper.get<HTMLInputElement>('input') };
+}
+
+async function type(input: ReturnType<VueWrapper['get']>, text: string) {
+    await input.trigger('focus');
+    await input.setValue(text);
+    await flushPromises();
+}
+
+async function blur(input: ReturnType<VueWrapper['get']>) {
+    await input.trigger('blur');
+    await flushPromises();
+}
+
+const unit = (wrapper: VueWrapper) => wrapper.get('[data-slot="duration-field-unit"]');
+const box = (wrapper: VueWrapper) => wrapper.get('[data-slot="input"]');
+
+describe('DurationField', () => {
+    it('is on the root barrel', () => {
+        expect(barrel.DurationField).toBe(DurationField);
+    });
+
+    it('is a text input', async () => {
+        const { input } = await mountField();
+        expect(input.attributes('type')).toBe('text');
+        expect(input.attributes('inputmode')).toBe('text');
+        expect(input.attributes('role')).toBeUndefined();
+        expect(input.attributes('data-slot')).toBe('duration-field-input');
+    });
+
+    it('writes its value as h:mm', async () => {
+        const { input } = await mountField({ modelValue: 45 });
+        expect(input.element.value).toBe('0:45');
+    });
+
+    it('normalises on blur', async () => {
+        const { wrapper, input, heard } = await mountField({ modelValue: null });
+        await type(input, '90m');
+        expect(heard.values).toEqual([]);
+        await blur(input);
+        expect(input.element.value).toBe('1:30');
+        expect(heard.values).toEqual([90]);
+        expect(wrapper.emitted('refusal-change')).toBeUndefined();
+    });
+
+    it('normalises on Enter', async () => {
+        const { input, heard } = await mountField();
+        await type(input, '1,5');
+        await input.trigger('keydown', { key: 'Enter' });
+        await flushPromises();
+        expect(input.element.value).toBe('1:30');
+        expect(heard.values).toEqual([90]);
+    });
+
+    it('shows the unit at rest', async () => {
+        const { wrapper } = await mountField({ modelValue: 90 });
+        expect(unit(wrapper).text()).toBe('h');
+        expect(unit(wrapper).attributes('aria-hidden')).toBe('true');
+    });
+
+    it('shows the reading while typing', async () => {
+        const { wrapper, input } = await mountField();
+        await type(input, '90m');
+        expect(unit(wrapper).text()).toBe('= 1:30 h');
+        expect(unit(wrapper).attributes('aria-hidden')).toBe('true');
+        await type(input, '1:30');
+        expect(unit(wrapper).text()).toBe('h');
+        await type(input, '1h 75');
+        expect(unit(wrapper).text()).toBe('h');
+        await blur(input);
+        expect(unit(wrapper).text()).toBe('h');
+    });
+
+    it('keeps refused text: unreadable', async () => {
+        const { wrapper, input, heard } = await mountField({ modelValue: 30 });
+        await type(input, '1h 75');
+        await blur(input);
+        expect(input.element.value).toBe('1h 75');
+        expect(heard.values).toEqual([]);
+        expect(heard.refusals).toEqual(['Type a duration such as 1:30, 1,5 or 90m.']);
+        expect(input.attributes('aria-invalid')).toBe('true');
+        expect(box(wrapper).attributes('aria-invalid')).toBe('true');
+        await type(input, '1h 7');
+        expect(heard.refusals).toEqual(['Type a duration such as 1:30, 1,5 or 90m.', null]);
+        expect(input.attributes('aria-invalid')).toBeUndefined();
+    });
+
+    it('keeps refused text: over max and under min', async () => {
+        const { input, heard } = await mountField({ modelValue: 30, max: 720, min: 15 });
+        await type(input, '14:00');
+        await blur(input);
+        expect(input.element.value).toBe('14:00');
+        expect(heard.refusals).toEqual(['At most 12:00 h.']);
+        await type(input, '0:10');
+        await blur(input);
+        expect(heard.refusals).toEqual(['At most 12:00 h.', null, 'At least 0:15 h.']);
+        expect(heard.values).toEqual([]);
+    });
+
+    it('says the rounding', async () => {
+        const { wrapper, input, heard } = await mountField({ step: 15 });
+        await type(input, '0:38');
+        await blur(input);
+        expect(input.element.value).toBe('0:45');
+        expect(heard.values).toEqual([45]);
+        const status = wrapper.get('[data-slot="duration-field-status"]');
+        expect(status.text()).toBe('Rounded up to the next 15 minutes (typed 0:38).');
+        expect(input.attributes('aria-describedby')?.split(' ')).toContain(status.attributes('id'));
+        await type(input, '0:4');
+        expect(wrapper.find('[data-slot="duration-field-status"]').exists()).toBe(false);
+    });
+
+    it('draws no status when the step leaves the reading as it is', async () => {
+        const { wrapper, input } = await mountField({ step: 15 });
+        await type(input, '0:45');
+        await blur(input);
+        expect(wrapper.find('[data-slot="duration-field-status"]').exists()).toBe(false);
+    });
+
+    it('empties to null', async () => {
+        const { input, heard } = await mountField({ modelValue: 90 });
+        await type(input, '  ');
+        await blur(input);
+        expect(input.element.value).toBe('');
+        expect(heard.values).toEqual([null]);
+    });
+
+    it('keeps its own value when uncontrolled', async () => {
+        const { input, heard } = await mountField();
+        await type(input, '2');
+        await blur(input);
+        expect(input.element.value).toBe('2:00');
+        expect(heard.values).toEqual([120]);
+    });
+
+    it('follows a new value from the parent while not focused', async () => {
+        const { wrapper, input } = await mountField({ modelValue: 30 });
+        await wrapper.setProps({ modelValue: 75 });
+        expect(input.element.value).toBe('1:15');
+        await wrapper.setProps({ modelValue: null });
+        expect(input.element.value).toBe('');
+    });
+
+    it('names the unit, appended to a form field label', async () => {
+        const Host = defineComponent(
+            () => () =>
+                h(
+                    FormField,
+                    { label: 'Labour time' },
+                    {
+                        default: ({ attrs }: { attrs: Record<string, unknown> }) =>
+                            h(DurationField, { ...attrs, modelValue: 90 }),
+                    },
+                ),
+        );
+        const wrapper = mount(Host, { attachTo: document.body });
+        mounted.push(wrapper);
+        const input = wrapper.get('input');
+        // The name is the referenced nodes' text, joined by a space (accname 2.F.iii).
+        const ids = input.attributes('aria-labelledby')!.split(' ');
+        const name = ids.map((id) => document.getElementById(id)?.textContent?.trim()).join(' ');
+        expect(name).toBe('Labour time hours and minutes');
+        expect(input.attributes('aria-describedby')).toBeUndefined();
+    });
+
+    it('names the unit in the description without a labelledby', async () => {
+        const { input } = await mountField({ 'aria-label': 'Labour time' });
+        const described = input.attributes('aria-describedby')!.split(' ');
+        const words = described.map((id) => document.getElementById(id)?.textContent).join(' ');
+        expect(words).toBe('hours and minutes');
+        expect(input.attributes('aria-labelledby')).toBeUndefined();
+    });
+
+    it('binds a form field’s attrs', async () => {
+        const Host = defineComponent(
+            () => () =>
+                h(
+                    FormField,
+                    { label: 'Labour time', hint: 'Up to twelve hours.', error: 'Too long.' },
+                    {
+                        default: ({ attrs }: { attrs: Record<string, unknown> }) =>
+                            h(DurationField, { ...attrs, modelValue: 90 }),
+                    },
+                ),
+        );
+        const wrapper = mount(Host, { attachTo: document.body });
+        mounted.push(wrapper);
+        const input = wrapper.get('input');
+        expect(input.attributes('aria-invalid')).toBe('true');
+        expect(wrapper.get('[data-slot="input"]').attributes('aria-invalid')).toBe('true');
+        const described = input.attributes('aria-describedby')!.split(' ');
+        expect(described.map((id) => document.getElementById(id)?.textContent)).toEqual([
+            'Up to twelve hours.',
+            'Too long.',
+        ]);
+        expect(input.attributes('id')).toBe(wrapper.get('label').attributes('for'));
+    });
+
+    it('takes a disabled state and fades the box', async () => {
+        const { wrapper, input } = await mountField({ disabled: true });
+        expect(input.attributes('disabled')).toBeDefined();
+        expect(box(wrapper).classes()).toContain('has-[input:disabled]:opacity-50');
+    });
+
+    it('lands class and style on the root and other attributes on the input', async () => {
+        const { wrapper, input } = await mountField({
+            class: 'max-w-40',
+            style: 'margin: 1px',
+            id: 'labour',
+            name: 'labour',
+        });
+        expect(wrapper.attributes('data-slot')).toBe('duration-field');
+        expect(wrapper.classes()).toContain('max-w-40');
+        expect(wrapper.attributes('style')).toContain('margin: 1px');
+        expect(input.attributes('id')).toBe('labour');
+        expect(input.attributes('name')).toBe('labour');
+        expect(input.classes()).not.toContain('max-w-40');
+    });
+
+    it('runs a consumer listener before its own', async () => {
+        const seen: (number | null)[][] = [];
+        const heard: (number | null)[] = [];
+        const wrapper = mount(DurationField, {
+            props: {
+                'onUpdate:modelValue': (value: number | null) => heard.push(value),
+                onBlur: () => seen.push([...heard]),
+            },
+            attachTo: document.body,
+        });
+        mounted.push(wrapper);
+        await settle();
+        const input = wrapper.get('input');
+        await type(input, '1:30');
+        await blur(input);
+        expect(seen).toEqual([[]]);
+        expect(heard).toEqual([90]);
+    });
+
+    it('takes its wording from the label contract', async () => {
+        const Host = defineComponent(() => {
+            provideUiLabels({
+                durationFieldUnitShort: 'Std.',
+                durationFieldReading: '= {duration} Std.',
+            });
+            const value = ref<number | null>(30);
+            return () =>
+                h(DurationField, {
+                    modelValue: value.value,
+                    'onUpdate:modelValue': (next: number | null) => (value.value = next),
+                });
+        });
+        const wrapper = mount(Host, { attachTo: document.body });
+        mounted.push(wrapper);
+        await settle();
+        expect(wrapper.get('[data-slot="duration-field-unit"]').text()).toBe('Std.');
+        const input = wrapper.get('input');
+        await type(input, '1,5');
+        expect(wrapper.get('[data-slot="duration-field-unit"]').text()).toBe('= 1:30 Std.');
+    });
+
+    it('draws the field box in tabular figures, the text at the end', async () => {
+        const { wrapper, input } = await mountField();
+        expect(box(wrapper).classes()).toEqual(
+            expect.arrayContaining(['tabular-nums', 'focus-within:ring-2']),
+        );
+        expect(input.classes()).toContain('text-end');
+    });
+});

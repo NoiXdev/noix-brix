@@ -72,6 +72,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/notification-list', family: 'notification-list' },
     { path: '/pagination', family: 'pagination' },
     { path: '/pin-field', family: 'pin-field' },
+    { path: '/duration-field', family: 'duration-field' },
     { path: '/popover-panel', family: 'popover-panel' },
     { path: '/rating', family: 'rating' },
     { path: '/record-avatar', family: 'record-avatar' },

@@ -815,6 +815,32 @@
       "mix": 0.1,
       "min": 4.5,
       "site": "time-picker/TimePicker.vue — the footer's Done under the pointer, on the footer button's 10% --primary hover wash; and date-picker/CalendarPanel.vue — the calendar's Today on the same hover"
+    },
+    {
+      "text": "--muted-foreground",
+      "on": "--input",
+      "over": "--background",
+      "mix": 0.3,
+      "modes": {
+        "light": {
+          "mix": 0
+        }
+      },
+      "min": 4.5,
+      "site": "duration-field/DurationField.vue, money-field/MoneyField.vue, input/Input.vue — the unit or mark beside the text and every field box's placeholder, over the page on the field's ground: transparent in light, a 30% wash of --input in dark"
+    },
+    {
+      "text": "--muted-foreground",
+      "on": "--input",
+      "over": "--card",
+      "mix": 0.3,
+      "modes": {
+        "light": {
+          "mix": 0
+        }
+      },
+      "min": 4.5,
+      "site": "duration-field/DurationField.vue, money-field/MoneyField.vue, input/Input.vue — the unit or mark beside the text and every field box's placeholder, over a card on the field's ground: transparent in light, a 30% wash of --input in dark"
     }
   ],
   "indicators": [

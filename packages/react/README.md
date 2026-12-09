@@ -592,6 +592,12 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   the digits as a string, and `onComplete` fires when a person finishes a code, by typing or by
   a paste. Typing, a paste across the boxes, Backspace and the arrow keys work as you expect;
   `interactive={false}` draws the same boxes as a readout, and `masked` hides the digits.
+- `DurationField`: a text field for hours and minutes. `value` is whole minutes or `null`, with
+  `defaultValue` and `onValueChange`. It reads `1:30`, `1,5`, `1.5`, `90m` and `1h 30m` and writes
+  `h:mm` on blur and on Enter; `min`, `max` and `step` are minutes, and a rounding by `step` is
+  said under the box. Text it cannot read, and a value out of range, stays as typed and is reported
+  through `onRefusalChange`, for a `FormField`'s `error`. Core's `parseDuration` and
+  `formatDuration` read and write the same forms.
 - `Combobox`: a text field that searches a list and picks one entry from it. `value` is the chosen
   id or `null`, with `defaultValue` and `onValueChange`; `onSearch` reports what was typed after a
   quarter of a second, and `options` is whatever you answer with. The arrow keys, Home, End,
