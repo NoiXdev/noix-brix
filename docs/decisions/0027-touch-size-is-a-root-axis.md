@@ -41,9 +41,10 @@ A third appearance axis, `data-brix-control-size`, with two values: `normal` and
   choice removes a kiosk's hand-written attribute on every later load of that browser profile,
   until the key is cleared; core's README says so beside the function.
 - **The rules live in `packages/tokens/src/control-size.css`**, imported by the tokens entry as
-  `density.css` is, and select parts by their `data-slot` (and, where density does the same, a
-  structural step from a slot: `> button`, `> div`). The families' own class strings are not
-  touched, in either package.
+  `density.css` is, and select parts by their `data-slot`, or by a structural step from a slot
+  where a part has none (`> button`, `> div`, `> [role='group'] >`; the stylesheet's header has
+  the list). The families' own class strings are not touched, in either package; a part that had
+  no slot was given one, with the same value in both packages, and nothing else.
 - **The rules are unlayered**, for the reason `density.css` gives: the parts carry Tailwind
   utilities (`h-8`, `text-sm`, `px-2.5`), the utilities layer outranks every layer a rule could
   sit in, and only an unlayered rule beats them, without `!important`. No `!important` is used.
@@ -59,8 +60,10 @@ The size is only as complete as the slots are. A part with no `data-slot`, and n
 ancestor a structural step can start from, is out of reach of the stylesheet; those parts are
 listed in `docs/residuals.md` as needing a slot, and each one is a change to that family's own
 markup in both packages. A reach suite in each package (`controlSize.test.ts`) renders the
-reached parts and asserts the selectors land on the control and on nothing beside it, so a slot
-renamed or a wrapper added fails there rather than silently dropping the size.
+reached parts and asserts which declarations land on each, and on the neighbours a selector
+could also catch (the search select's clear button, a time picker's clock button, a split
+button's two parts), so a slot renamed or a wrapper added fails there rather than silently
+dropping the size. It does not prove that nothing else anywhere is reached.
 
 Two cascade facts follow from being unlayered. A consumer's own utility on a reached part (say
 `h-10` on a `Button`) does not win under the touch size, as it does not win under a density; the

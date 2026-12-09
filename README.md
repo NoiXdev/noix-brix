@@ -19,12 +19,12 @@ pick a theme, and build screens on the same tokens everywhere.
   `VITE_REACT_URL`; unset, they derive from the hostname and the other dev port. Each family
   page links to its page in the component reference; `VITE_DOCS_URL` moves it.
 
-| Package                 | What it is                                                                                                           |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `@noix-dev/brix-tokens` | The token contract, light and dark modes, density rules, themes, the Tailwind wiring, and a check for your own theme |
-| `@noix-dev/brix-core`   | Framework-free TypeScript: applies a theme, a colour mode and the two density axes, and defines the label contract   |
-| `@noix-dev/brix-vue`    | Vue 3 components built on the tokens                                                                                 |
-| `@noix-dev/brix-react`  | React 19 components built on the tokens: the same families as the Vue package                                        |
+| Package                 | What it is                                                                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `@noix-dev/brix-tokens` | The token contract, light and dark modes, density rules, the touch size, themes, the Tailwind wiring, and a check for your own theme |
+| `@noix-dev/brix-core`   | Framework-free TypeScript: applies a theme, a colour mode, the two density axes and the touch size, and defines the label contract   |
+| `@noix-dev/brix-vue`    | Vue 3 components built on the tokens                                                                                                 |
+| `@noix-dev/brix-react`  | React 19 components built on the tokens: the same families as the Vue package                                                        |
 
 ## Requirements
 

@@ -4,8 +4,8 @@ The framework-free half of Brix, a small design system for Tailwind CSS 4
 applications. Eight things, no dependencies:
 
 - **Appearance.** Applies the four choices a user makes about how an interface
-  looks — the named theme, the colour mode, and the two density axes — to
-  `document.documentElement`, and remembers each one in `localStorage`, or in the
+  looks — the named theme, the colour mode, and the two density axes — and the control size an
+  application sets for its device, to `document.documentElement`, and remembers each one in `localStorage`, or in the
   storage `setAppearanceStorage` names (`cookieStorage` is one; a value written in a page load
   is answered from that write, so a storage that reads back late shows no stale choice).
   `appearanceBootScript` returns an inline script for the document's head that applies them before first paint.
@@ -77,7 +77,15 @@ applyTableDensity('compact', 'myapp.tableDensity'); // normal | compact | dense
 A screen used by finger takes the touch size, which the application sets for its device
 rather than offering it as a choice: 48px targets and 18px type for the controls the tokens
 stylesheet reaches. `normal` writes no attribute, and with nothing stored `initAppearance` leaves
-a size written into the page's own markup as it is.
+a size written into the page's own markup as it is. A stored `normal` still deletes it, a
+hand-written one included: one `applyControlSize('normal')` on a kiosk takes its hand-written
+size away on every later load of that browser until the key is cleared. The live size is the
+attribute (`document.documentElement.dataset.brixControlSize`), not the stored value.
+
+The boot script reads the control size too, so its text changed with this axis. A page that
+allows it by hash (`'sha256-…'` in its content security policy) has to recompute the hash on
+upgrade; with the old hash the browser blocks the script, silently, and the appearance arrives
+late, from `initAppearance`, with a flash of the default look.
 
 ```ts
 import { applyControlSize } from '@noix-dev/brix-core';

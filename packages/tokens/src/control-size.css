@@ -21,12 +21,17 @@
    stays larger. Beside a page density, touch wins the size: density keeps only the
    spacing between things (the last block below, and ADR 0027).
 
-   Every rule addresses a part by its `data-slot`, or by one structural step from a
-   slot where `density.css` takes the same step (`> button`, `> div`). A part with
-   no slot is out of reach and is listed in `docs/residuals.md`; the families' own
-   class strings are not edited for this axis. `tests/control-size-css.test.ts`
-   pins the selector shape and the declared sizes, and `controlSize.test.ts` in
-   each component package renders the parts and pins the reach.
+   Every rule addresses a part by its `data-slot`, or by a structural step from a slot
+   where the part has none: `> div` and `> div > input|button` for the date fields' box,
+   `> button` for the search select's two buttons, `> [role='group'] >` for a PinField's boxes,
+   `> input` and `> button` inside the `input` slot, `> label` and `> [data-slot='switch']`
+   inside a SwitchField, `[role='option']` for the search select's rows. Each such step is a
+   place a wrapper added to the family drops the size, which the reach suites catch. A part
+   with neither is out of reach and is listed in `docs/residuals.md`; the families' own class
+   strings are not edited for this axis. `tests/control-size-css.test.ts` pins the selector
+   shape and the twins beside a page density, `tests/control-size-targets.test.ts` the 48 x 48
+   floor and every part under it, and `controlSize.test.ts` in each component package renders
+   the parts and pins the reach.
    --------------------------------------------------------------------------- */
 
 /* ---- Fields: 48px, 18px type, 12px radius ------------------------------------

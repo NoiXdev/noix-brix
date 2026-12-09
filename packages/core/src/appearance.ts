@@ -300,7 +300,12 @@ export function initPageDensity(storageKey: string): void {
 
 // Control size
 
-/** Narrow an untrusted value to a control size; anything unrecognised becomes 'normal'. */
+/**
+ * Narrow an untrusted value to a control size; anything unrecognised becomes 'normal'. It reads
+ * a value, not the page: with the attribute written into the application's own markup and
+ * nothing stored, the stored value narrows to 'normal' while the page is at touch size. The live
+ * size is the attribute, `document.documentElement.dataset.brixControlSize`.
+ */
 export function asControlSize(value: unknown): ControlSize {
     return typeof value === 'string' && CONTROL_SIZES.includes(value)
         ? (value as ControlSize)
@@ -336,7 +341,9 @@ export function applyControlSize(size: ControlSize, storageKey: string): void {
 /**
  * Apply the remembered control size. Unlike the densities, nothing stored (or a value that is
  * not a size, or a storage that cannot be read) leaves the document as it is, so a size written
- * into the application's own markup survives; a stored 'normal' deletes the attribute.
+ * into the application's own markup survives; a stored 'normal' deletes the attribute, a
+ * hand-written one included. That is kept on purpose (ADR 0027): one `applyControlSize('normal')`
+ * on a device takes a hand-written size away on every later load until the key is cleared.
  */
 export function initControlSize(storageKey: string): void {
     const stored = readStored(storageKey);

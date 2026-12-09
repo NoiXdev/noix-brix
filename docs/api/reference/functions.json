@@ -1180,7 +1180,7 @@
             "kind": "function",
             "signature": "(value: unknown) => ControlSize",
             "value": null,
-            "description": "Narrow an untrusted value to a control size; anything unrecognised becomes 'normal'."
+            "description": "Narrow an untrusted value to a control size; anything unrecognised becomes 'normal'. It reads a value, not the page: with the attribute written into the application's own markup and nothing stored, the stored value narrows to 'normal' while the page is at touch size. The live size is the attribute, `document.documentElement.dataset.brixControlSize`."
           },
           {
             "name": "asPageDensity",
@@ -1229,7 +1229,7 @@
             "kind": "function",
             "signature": "(storageKey: string) => void",
             "value": null,
-            "description": "Apply the remembered control size. Unlike the densities, nothing stored (or a value that is not a size, or a storage that cannot be read) leaves the document as it is, so a size written into the application's own markup survives; a stored 'normal' deletes the attribute."
+            "description": "Apply the remembered control size. Unlike the densities, nothing stored (or a value that is not a size, or a storage that cannot be read) leaves the document as it is, so a size written into the application's own markup survives; a stored 'normal' deletes the attribute, a hand-written one included. That is kept on purpose (ADR 0027): one `applyControlSize('normal')` on a device takes a hand-written size away on every later load until the key is cleared."
           },
           {
             "name": "initPageDensity",

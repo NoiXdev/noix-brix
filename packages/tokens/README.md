@@ -2,7 +2,7 @@
 
 The CSS half of Brix, a small design system for Vue 3 and Tailwind CSS 4
 applications: a contract of 71 role tokens bound in light and dark, three
-themes, the two density axes, and the Tailwind wiring that turns the roles into
+themes, the two density axes, the touch size, and the Tailwind wiring that turns the roles into
 utilities such as `bg-primary` and `text-muted-foreground`.
 
 No build step — the package ships CSS, which your application's Tailwind
@@ -42,6 +42,13 @@ theme says what they look like.
 Density is a user preference, never part of a theme: `data-brix-table-density` for tables
 and `data-brix-page-density` for pages, both on the root element, where the value
 `normal` sets no attribute at all.
+
+The touch size is neither: `data-brix-control-size="touch"` is an application's setting for a
+screen used by finger, on the root or on a subtree, and `normal` sets no attribute either. It
+gives every control the stylesheet reaches a hit target of at least 48 x 48 CSS pixels and 18px
+type (ADR 0027 in the repository). Each size is a minimum, so a larger control stays larger, and
+beside a page density the touch size keeps its sizes: density then changes only the spacing
+between things.
 
 A theme names a font family in `--font-sans` and nothing fetches it. For the
 shortcut, `@import '@noix-dev/brix-tokens/fonts.css'` fetches the family the shipped
