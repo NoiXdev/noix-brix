@@ -34,8 +34,10 @@ const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)';
  * `read` need not return what `write` was just given. An adapter that reads a snapshot the server
  * rendered and posts its writes lags by a whole page load, and one whose write fails keeps the
  * older value. Core therefore answers a key it wrote in this page load with the value it wrote,
- * and asks the storage only for the keys it has not written; setting a storage forgets them.
- * `localStorage`, the default, reads back what it was given and is asked every time.
+ * and asks the storage only for the keys it has not written; setting another storage forgets them,
+ * setting the one in force again does not. `localStorage`, the default, reads back what it was
+ * given and is asked every time, except for a key whose last write it refused (a full quota): that
+ * key answers with the refused value until a write to it succeeds.
  */
 export interface AppearanceStorage {
     read(key: string): string | null;
@@ -51,10 +53,10 @@ const LOCAL_STORAGE: AppearanceStorage = {
 let storage: AppearanceStorage = LOCAL_STORAGE;
 
 /**
- * What core wrote, per key, to a storage other than `localStorage` in this page load. It answers
- * before the storage does, so a lagging or failing adapter cannot make a control show a stale
- * choice. Module state, like the storage in force and the listener set: a second copy of core in
- * the tree has its own.
+ * What core wrote, per key, in this page load: every write to a storage other than `localStorage`,
+ * and a write `localStorage` refused. It answers before the storage does, so a lagging or failing
+ * storage cannot make a control show a stale choice. Module state, like the storage in force and
+ * the listener set: a second copy of core in the tree has its own.
  */
 const written = new Map<string, string>();
 
@@ -63,9 +65,13 @@ const written = new Map<string, string>();
  * now on: `cookieStorage()`, or an application's own adapter. `null` restores the default,
  * `localStorage`, which is also what a page that never calls this gets. The keys are the same
  * whatever the storage. Call it before `initAppearance`, so the first read already goes there.
+ * Setting the storage already in force again changes nothing, so a setup that re-runs is safe.
  */
 export function setAppearanceStorage(next: AppearanceStorage | null): void {
-    storage = next ?? LOCAL_STORAGE;
+    const resolved = next ?? LOCAL_STORAGE;
+    // The storage in force set again (a setup that runs twice) keeps what was written to it.
+    if (resolved === storage) return;
+    storage = resolved;
     written.clear();
 }
 
@@ -90,16 +96,21 @@ export function readAppearance(key: string): string | null {
 }
 
 function persist(storageKey: string, value: string): void {
-    if (storage !== LOCAL_STORAGE) written.set(storageKey, value);
+    const local = storage === LOCAL_STORAGE;
+    if (!local) written.set(storageKey, value);
     try {
-        const written = storage.write(storageKey, value);
-        if (written !== undefined && typeof (written as Promise<void>).then === 'function') {
-            (written as Promise<void>).then(undefined, () => {
+        const result = storage.write(storageKey, value);
+        // localStorage took it, so it reads it back; a page that clears it sees it cleared.
+        if (local) written.delete(storageKey);
+        if (result !== undefined && typeof (result as Promise<void>).then === 'function') {
+            (result as Promise<void>).then(undefined, () => {
                 // A rejected write is a storage error like any other: applied, not remembered.
             });
         }
     } catch {
-        // Storage disabled: the choice is applied for this page load, just not remembered.
+        // Storage disabled or full: the choice is applied for this page load, just not
+        // remembered. localStorage may still read the older value, so the key answers from here.
+        if (local) written.set(storageKey, value);
     }
 }
 

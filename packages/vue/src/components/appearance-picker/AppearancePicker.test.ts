@@ -1,6 +1,7 @@
 import { enableAutoUnmount, mount, type VueWrapper } from '@vue/test-utils';
 import {
     applyTableDensity,
+    applyTheme,
     applyThemeName,
     initAppearance,
     setAppearanceStorage,
@@ -1130,6 +1131,27 @@ describe('AppearancePicker owned by the application', () => {
             await picker.find('[data-testid="appearance-mode-dark"]').trigger('click');
             await flush();
             expect(checked(picker, 'mode')).toEqual(['appearance-mode-dark']);
+        });
+
+        // Fails if: localStorage refuses the write (a full quota) while it still reads the old
+        // mode, and the picker checks Light on a page drawn dark.
+        it('shows the picked mode when localStorage refuses the write', async () => {
+            localStorage.setItem('k.mode', 'light');
+            const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+                throw new DOMException('full', 'QuotaExceededError');
+            });
+            try {
+                const picker = mountPicker();
+                await picker.find('[data-testid="appearance-mode-dark"]').trigger('click');
+                await flush();
+
+                expect(root().classList.contains('dark')).toBe(true);
+                expect(checked(picker, 'mode')).toEqual(['appearance-mode-dark']);
+            } finally {
+                setItem.mockRestore();
+                // A write that succeeds hands the key back to localStorage for the next case.
+                applyTheme('light', 'k.mode');
+            }
         });
 
         // After unmount the rollback still happens (the unsaved choice must not stay applied),

@@ -1317,6 +1317,27 @@ describe('AppearancePicker owned by the application', () => {
             expect(checked(container, 'mode')).toEqual(['appearance-mode-dark']);
         });
 
+        // Fails if: localStorage refuses the write (a full quota) while it still reads the old
+        // mode, and the picker checks Light on a page drawn dark.
+        it('shows the picked mode when localStorage refuses the write', async () => {
+            localStorage.setItem('k.mode', 'light');
+            const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+                throw new DOMException('full', 'QuotaExceededError');
+            });
+            try {
+                const { container } = mountPicker();
+                click(container, 'appearance-mode-dark');
+                await flush();
+
+                expect(document.documentElement.classList.contains('dark')).toBe(true);
+                expect(checked(container, 'mode')).toEqual(['appearance-mode-dark']);
+            } finally {
+                setItem.mockRestore();
+                // A write that succeeds hands the key back to localStorage for the next case.
+                applyTheme('light', 'k.mode');
+            }
+        });
+
         // Fails if: a rejection that settles after unmount calls back into the picker that is
         // gone. The rollback still happens (the unsaved choice must not stay applied), and
         // nothing is told, as in the Vue package.

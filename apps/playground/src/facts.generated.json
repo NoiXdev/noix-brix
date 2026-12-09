@@ -16,7 +16,7 @@
     "deps": ["@noix-dev/brix-core", "@vueuse/core"],
     "files": 4,
     "fixed": 0,
-    "lines": 2311,
+    "lines": 2333,
     "roles": 19,
     "source": "brix",
     "tests": 1

@@ -1192,7 +1192,7 @@
             "kind": "function",
             "signature": "(next: AppearanceStorage | null) => void",
             "value": null,
-            "description": "Choose where every `apply*`, `init*` and `initAppearance` reads and writes the choices from now on: `cookieStorage()`, or an application's own adapter. `null` restores the default, `localStorage`, which is also what a page that never calls this gets. The keys are the same whatever the storage. Call it before `initAppearance`, so the first read already goes there."
+            "description": "Choose where every `apply*`, `init*` and `initAppearance` reads and writes the choices from now on: `cookieStorage()`, or an application's own adapter. `null` restores the default, `localStorage`, which is also what a page that never calls this gets. The keys are the same whatever the storage. Call it before `initAppearance`, so the first read already goes there. Setting the storage already in force again changes nothing, so a setup that re-runs is safe."
           },
           {
             "name": "subscribeAppearance",

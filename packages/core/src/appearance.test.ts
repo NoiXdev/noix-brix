@@ -694,6 +694,13 @@ describe('appearance', () => {
             };
         }
 
+        /** A fresh page load: a new copy of core, which remembers nothing, given `storage`. */
+        async function freshLoad(storage: Parameters<Appearance['setAppearanceStorage']>[0]) {
+            vi.resetModules();
+            m = await import('./index');
+            m.setAppearanceStorage(storage);
+        }
+
         // Invariant 6, pinned before anything changed: with no storage given, the four keys
         // are written to and read from localStorage under exactly these names.
         it('keeps localStorage and the four keys without a storage', () => {
@@ -718,7 +725,7 @@ describe('appearance', () => {
             expect(root().dataset.brixPageDensity).toBe('dense');
         });
 
-        it('reads and writes through a storage it is given', () => {
+        it('reads and writes through a storage it is given', async () => {
             const storage = mapStorage();
             m.setAppearanceStorage(storage);
 
@@ -726,15 +733,19 @@ describe('appearance', () => {
             expect(storage.map.get('k.mode')).toBe('dark');
             expect(localStorage.getItem('k.mode')).toBeNull();
 
+            // Light on the document, so only a read that is applied can make it dark again.
+            m.applyTheme('light', 'k.mode');
+            expect(isDark()).toBe(false);
+
             // A fresh page load: nothing written yet in it, so the storage answers.
-            m.setAppearanceStorage(storage);
+            await freshLoad(storage);
             storage.map.set('k.mode', 'dark');
             m.initTheme('k.mode');
             expect(storage.read).toHaveBeenCalledWith('k.mode');
             expect(isDark()).toBe(true);
         });
 
-        it('sends every apply and init through it', () => {
+        it('sends every apply and init through it', async () => {
             const storage = mapStorage();
             m.setAppearanceStorage(storage);
 
@@ -749,7 +760,7 @@ describe('appearance', () => {
 
             // A fresh page load: nothing written in it yet, so every key is asked for.
             resetDocument();
-            m.setAppearanceStorage(storage);
+            await freshLoad(storage);
             m.initAppearance('k');
             expect(storage.read.mock.calls.map(([key]) => key)).toEqual([
                 'k.theme',
@@ -828,6 +839,45 @@ describe('appearance', () => {
             expect(m.readAppearance('k.mode')).toBeNull();
         });
 
+        // Fails if: localStorage refuses a write (its quota is full of other data) while it still
+        // reads the older value, and the picker checks that old mode on a page drawn in the new one.
+        it('remembers a localStorage write that failed, for the page load', () => {
+            localStorage.setItem('k.mode', 'light');
+            const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+                throw new DOMException('full', 'QuotaExceededError');
+            });
+            m.applyTheme('dark', 'k.mode');
+            expect(isDark()).toBe(true);
+            expect(localStorage.getItem('k.mode')).toBe('light');
+            expect(m.readAppearance('k.mode')).toBe('dark');
+
+            // A write that succeeds again hands the key back to localStorage.
+            setItem.mockRestore();
+            m.applyTheme('system', 'k.mode');
+            localStorage.clear();
+            expect(m.readAppearance('k.mode')).toBeNull();
+        });
+
+        // Fails if: a setup that runs again (a component body, a re-run plugin install) and sets
+        // the storage already in force forgets the writes, and a lagging storage answers again.
+        it('keeps what it wrote when the same storage is set again', () => {
+            const lagging = { read: () => 'light', write: () => Promise.resolve() };
+            m.setAppearanceStorage(lagging);
+            m.applyTheme('dark', 'k.mode');
+            m.setAppearanceStorage(lagging);
+            expect(m.readAppearance('k.mode')).toBe('dark');
+
+            // The default, set again by null or not, is the same storage too.
+            const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+                throw new DOMException('full', 'QuotaExceededError');
+            });
+            m.setAppearanceStorage(null);
+            m.applyTheme('dark', 'j.mode');
+            m.setAppearanceStorage(null);
+            expect(m.readAppearance('j.mode')).toBe('dark');
+            setItem.mockRestore();
+        });
+
         it('restores localStorage with null', () => {
             m.setAppearanceStorage(mapStorage());
             m.setAppearanceStorage(null);
@@ -855,7 +905,7 @@ describe('appearance', () => {
             }
         });
 
-        it('treats a throwing storage like a blocked one', () => {
+        it('treats a throwing storage like a blocked one', async () => {
             const blocked = {
                 read: () => {
                     throw new Error('blocked');
@@ -869,7 +919,7 @@ describe('appearance', () => {
             expect(() => m.applyTheme('dark', 'k.mode')).not.toThrow();
             expect(isDark()).toBe(true);
             // A fresh page load, which remembers nothing of the last one.
-            m.setAppearanceStorage(blocked);
+            await freshLoad(blocked);
             expect(() => m.initAppearance('k', 'noix')).not.toThrow();
             expect(root().dataset.brixTheme).toBe('noix');
             expect(isDark()).toBe(false);
