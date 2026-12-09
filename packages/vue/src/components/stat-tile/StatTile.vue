@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
-import { getCurrentInstance, useAttrs } from 'vue';
+import { formatLabel } from '@noix-dev/brix-core';
+import { getCurrentInstance, onMounted, ref, useAttrs, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
 import { useLinkDoor } from '../../lib/routerLink';
@@ -15,10 +16,14 @@ import type { StatTileState, StatTileTrend } from './types';
  * or no value draws a dash with the words "No data" for assistive technology.
  *
  * READ AS ONE FACT. A static tile is `div > dl > div > (dt, dd)`: the label (and the state badge)
- * is the `dt`, the value and unit the `dd`, so a row of tiles is a list of facts. The detail and
- * trend line and the chart come after the `dl`. A link or a button cannot hold a `dl`, so an
- * interactive tile draws the same parts as spans with the same data-slots, label first: the
- * control's name reads "label value unit detail".
+ * is the `dt`, the value and unit the `dd`, so each tile is a one-pair list. The detail and
+ * trend line and the chart come after the `dl`. The value and its unit are separated by a space
+ * in the text. A link or a button cannot hold a `dl`, so an interactive tile draws the same
+ * parts as spans with the same data-slots and is named by an explicit `aria-label`, built from
+ * the same parts in one order that does not depend on layout: "label, value unit, direction
+ * trend, detail, state", for example "Bench time, 31.5 h, Up +2, since Monday, Low" (a missing
+ * value reads the label contract's no-data word, an error its text). A consumer's own
+ * `aria-label` wins.
  *
  * TREND AND STATE. `trend` is an arrow, a hidden direction word and a label in a badge in the
  * tone the caller names (`neutral` by default): the family never decides that up is good. `state`
@@ -31,11 +36,24 @@ import type { StatTileState, StatTileTrend } from './types';
  * the tile a `<button type="button">`; the consumer's own `click` handler runs first and `press`
  * after it. Given both, `to` wins. A tile in `loading` is never interactive.
  *
- * LOADING AND ERROR. `loading` sets `aria-busy`, announces "Loading" and draws three skeleton
- * blocks. `error` draws a glyph and the caller's text under the label. A static tile with a
- * `retry` listener also draws a "Try again" button; an interactive tile draws none, because a
- * control inside a control is not allowed and pressing the tile is the caller's own action.
- * Nothing is announced when loading ends.
+ * LOADING AND ERROR. A loading tile is the root with two children: a hidden `role="status"`
+ * line and the busy block (`aria-busy`) with the three skeleton blocks, so the line is not
+ * inside the region it announces for. The line is filled after mount, not born with its text,
+ * and names its subject ("Loading Bench time", from the label contract). `error` draws a glyph
+ * and the caller's text under the label, or the contract's text when the caller's is empty. On a
+ * static tile the error line is `role="alert"`, so one that appears after mount is announced; on
+ * a control it is part of the control's name instead, because a button's children are not
+ * announced. A static tile with a `retry` listener also draws a "Try again" button; an
+ * interactive tile draws none, because a control inside a control is not allowed and pressing
+ * the tile is the caller's own action. Nothing is announced when loading ends.
+ *
+ * LISTENERS. `press` and `retry` are read from the vnode's props at render, because
+ * `defineEmits` cannot say whether a listener was given. Vue does not re-render a component for
+ * a change in its listeners alone, so a listener that appears or disappears with no other prop
+ * changing shows at the tile's next render, not at once.
+ *
+ * CHART. The `chart` slot is wrapped `aria-hidden`: it is decorative unless `chartDecorative` is
+ * `false`, so a chart never lands in a control's name or reads out beside the figure by accident.
  *
  * SIZE. `tile` (default) is the card. `summary` draws no card: a cell of a `StatSummary`, with
  * a 16px value. It draws no chart.
@@ -62,15 +80,17 @@ const props = withDefaults(
         state?: StatTileState;
         /** Draws the skeleton and sets `aria-busy`. */
         loading?: boolean;
-        /** The text of the error state. */
+        /** The text of the error state. Empty means the label contract's own text. */
         error?: string;
+        /** Whether the `chart` slot is decoration (the default). `false` lets assistive technology read it. */
+        chartDecorative?: boolean;
         /** `tile` (default) or the card-less `summary`. */
         size?: 'tile' | 'summary';
         /** Makes the tile a link to this destination. */
         to?: string;
         class?: HTMLAttributes['class'];
     }>(),
-    { size: 'tile' },
+    { size: 'tile', chartDecorative: true },
 );
 
 const emit = defineEmits<{
@@ -99,12 +119,47 @@ function kind(): Kind {
     return listened('onPress') ? 'button' : 'static';
 }
 
+const errorText = () => props.error || labels.value.statTileError;
+
+/** The name of a control, in one order: label, value and unit, trend, detail, state. */
+function controlName(): string {
+    const parts: string[] = [props.label];
+    if (props.error !== undefined) {
+        parts.push(errorText());
+    } else {
+        parts.push(
+            props.value !== null && props.value !== undefined
+                ? props.unit
+                    ? `${props.value} ${props.unit}`
+                    : String(props.value)
+                : labels.value.statTileNoValue,
+        );
+        if (props.trend) parts.push(`${trendWord()} ${props.trend.label}`);
+        if (props.detail) parts.push(props.detail);
+        if (props.state) parts.push(props.state.label);
+    }
+    return parts.join(', ');
+}
+
+/** What the loading status line says; empty until the tile is mounted and while it is not loading. */
+const announced = ref('');
+function announce(): void {
+    announced.value = props.loading
+        ? formatLabel(labels.value.statTileLoading, { label: props.label })
+        : '';
+}
+onMounted(announce);
+watch(() => [props.loading, props.label, labels.value.statTileLoading], announce, {
+    flush: 'post',
+});
+
 function rootBind(): Record<string, unknown> {
     const k = kind();
-    if (k === 'link') return { ...attrs, ...door(props.to!).bind };
+    if (k === 'link') return { 'aria-label': controlName(), ...attrs, ...door(props.to!).bind };
     if (k === 'button') {
         return {
             type: 'button',
+            'aria-label': controlName(),
             ...consumerFirst(attrs, {
                 onClick: (event: Event) => emit('press', event as MouseEvent),
             }),
@@ -147,8 +202,8 @@ const SUMMARY_LABEL =
 const VALUE =
     'font-heading text-[28px] leading-[1.15] font-bold tracking-[-0.01em] tabular-nums text-card-foreground';
 const SUMMARY_VALUE = 'text-base font-bold tabular-nums';
-const UNIT = 'ms-1 text-[13px] font-semibold tracking-normal text-muted-foreground';
-const SUMMARY_UNIT = 'ms-[3px] text-xs font-semibold text-muted-foreground';
+const UNIT = 'text-[13px] font-semibold tracking-normal text-muted-foreground';
+const SUMMARY_UNIT = 'text-xs font-semibold text-muted-foreground';
 const DETAIL = 'flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xs text-muted-foreground';
 const CHART = 'mt-2';
 const DL = 'm-0 grid gap-1';
@@ -172,7 +227,6 @@ const TREND_ICONS = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: Minu
         v-bind="rootBind()"
         data-slot="stat-tile"
         :data-size="props.size"
-        :aria-busy="props.loading ? 'true' : undefined"
         :class="
             cn(
                 props.size === 'summary' ? SUMMARY_ROOT : TILE_ROOT,
@@ -182,22 +236,24 @@ const TREND_ICONS = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: Minu
         "
     >
         <template v-if="props.loading">
-            <span role="status" class="sr-only">{{ labels.statTileLoading }}</span>
-            <span
-                data-slot="stat-tile-skeleton"
-                aria-hidden="true"
-                :class="cn(SKELETON, 'w-[55%]')"
-            />
-            <span
-                data-slot="stat-tile-skeleton"
-                aria-hidden="true"
-                :class="cn(SKELETON, 'mt-1.5 h-[26px] w-[35%]')"
-            />
-            <span
-                data-slot="stat-tile-skeleton"
-                aria-hidden="true"
-                :class="cn(SKELETON, 'mt-1.5 w-[70%]')"
-            />
+            <span role="status" class="sr-only">{{ announced }}</span>
+            <span aria-busy="true" :class="PAIR">
+                <span
+                    data-slot="stat-tile-skeleton"
+                    aria-hidden="true"
+                    :class="cn(SKELETON, 'w-[55%]')"
+                />
+                <span
+                    data-slot="stat-tile-skeleton"
+                    aria-hidden="true"
+                    :class="cn(SKELETON, 'mt-1.5 h-[26px] w-[35%]')"
+                />
+                <span
+                    data-slot="stat-tile-skeleton"
+                    aria-hidden="true"
+                    :class="cn(SKELETON, 'mt-1.5 w-[70%]')"
+                />
+            </span>
         </template>
         <template v-else>
             <component :is="dlish() ? 'dl' : 'span'" :class="DL">
@@ -219,7 +275,7 @@ const TREND_ICONS = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: Minu
                         :class="props.size === 'summary' ? SUMMARY_VALUE : VALUE"
                     >
                         <template v-if="hasValue()"
-                            >{{ props.value
+                            >{{ props.unit ? `${props.value} ` : props.value
                             }}<span
                                 v-if="props.unit"
                                 data-slot="stat-tile-unit"
@@ -235,8 +291,13 @@ const TREND_ICONS = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: Minu
                 </component>
             </component>
             <template v-if="props.error !== undefined">
-                <component :is="part()" data-slot="stat-tile-error" :class="ERROR">
-                    <CircleAlertIcon class="size-3.5 shrink-0" />{{ props.error }}
+                <component
+                    :is="part()"
+                    data-slot="stat-tile-error"
+                    :role="kind() === 'static' ? 'alert' : undefined"
+                    :class="ERROR"
+                >
+                    <CircleAlertIcon class="size-3.5 shrink-0" />{{ errorText() }}
                 </component>
                 <button
                     v-if="kind() === 'static' && listened('onRetry')"
@@ -271,6 +332,7 @@ const TREND_ICONS = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: Minu
                     :is="part()"
                     v-if="props.size === 'tile' && $slots.chart"
                     data-slot="stat-tile-chart"
+                    :aria-hidden="props.chartDecorative ? 'true' : undefined"
                     :class="CHART"
                 >
                     <slot name="chart" />

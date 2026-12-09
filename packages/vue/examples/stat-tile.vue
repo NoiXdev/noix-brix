@@ -15,10 +15,5 @@ const closed = [3, 5, 4, 7, 6, 9, 8, 5, 6, 10, 9, 12, 11, 14];
             <Sparkline decorative :values="closed" />
         </template>
     </StatTile>
-    <StatTile
-        label="Waiting for parts"
-        :value="7"
-        :state="{ label: 'Low', tone: 'warning' }"
-        to="/jobs/waiting"
-    />
+    <StatTile label="Waiting for parts" :value="7" :state="{ label: 'Low', tone: 'warning' }" />
 </template>

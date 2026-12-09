@@ -88,7 +88,16 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The text of the error state.",
+            "description": "The text of the error state. Empty means the label contract's own text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "chartDecorative",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether the `chart` slot is decoration (the default). `false` lets assistive technology read it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -155,7 +164,7 @@
       }
     ],
     "types": ["StatTileTrend", "StatTileState"],
-    "example": "<script setup lang=\"ts\">\nimport { Sparkline, StatTile } from '@noix-dev/brix-vue';\n\nconst closed = [3, 5, 4, 7, 6, 9, 8, 5, 6, 10, 9, 12, 11, 14];\n</script>\n\n<template>\n    <StatTile\n        label=\"Open jobs\"\n        :value=\"23\"\n        :trend=\"{ direction: 'up', label: '+4', tone: 'success' }\"\n        detail=\"since last week\"\n    >\n        <template #chart>\n            <Sparkline decorative :values=\"closed\" />\n        </template>\n    </StatTile>\n    <StatTile\n        label=\"Waiting for parts\"\n        :value=\"7\"\n        :state=\"{ label: 'Low', tone: 'warning' }\"\n        to=\"/jobs/waiting\"\n    />\n</template>\n"
+    "example": "<script setup lang=\"ts\">\nimport { Sparkline, StatTile } from '@noix-dev/brix-vue';\n\nconst closed = [3, 5, 4, 7, 6, 9, 8, 5, 6, 10, 9, 12, 11, 14];\n</script>\n\n<template>\n    <StatTile\n        label=\"Open jobs\"\n        :value=\"23\"\n        :trend=\"{ direction: 'up', label: '+4', tone: 'success' }\"\n        detail=\"since last week\"\n    >\n        <template #chart>\n            <Sparkline decorative :values=\"closed\" />\n        </template>\n    </StatTile>\n    <StatTile label=\"Waiting for parts\" :value=\"7\" :state=\"{ label: 'Low', tone: 'warning' }\" />\n</template>\n"
   },
   "react": {
     "package": "@noix-dev/brix-react",
@@ -246,7 +255,16 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The text of the error state.",
+            "description": "The text of the error state. Empty means the label contract's own text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "chartDecorative",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether `chart` is decoration (the default). `false` lets assistive technology read it.",
             "kind": "prop",
             "source": "brix"
           },
@@ -333,6 +351,6 @@
       }
     ],
     "types": ["StatTileTrend", "StatTileState"],
-    "example": "import { Sparkline, StatTile } from '@noix-dev/brix-react';\n\nconst closed = [3, 5, 4, 7, 6, 9, 8, 5, 6, 10, 9, 12, 11, 14];\n\nexport function Example() {\n    return (\n        <>\n            <StatTile\n                label=\"Open jobs\"\n                value={23}\n                trend={{ direction: 'up', label: '+4', tone: 'success' }}\n                detail=\"since last week\"\n                chart={<Sparkline decorative values={closed} />}\n            />\n            <StatTile\n                label=\"Waiting for parts\"\n                value={7}\n                state={{ label: 'Low', tone: 'warning' }}\n                to=\"/jobs/waiting\"\n                onNavigate={(to, event) => {\n                    event.preventDefault();\n                    console.log('go to', to);\n                }}\n            />\n        </>\n    );\n}\n"
+    "example": "import { Sparkline, StatTile } from '@noix-dev/brix-react';\n\nconst closed = [3, 5, 4, 7, 6, 9, 8, 5, 6, 10, 9, 12, 11, 14];\n\nexport function Example() {\n    return (\n        <>\n            <StatTile\n                label=\"Open jobs\"\n                value={23}\n                trend={{ direction: 'up', label: '+4', tone: 'success' }}\n                detail=\"since last week\"\n                chart={<Sparkline decorative values={closed} />}\n            />\n            <StatTile\n                label=\"Waiting for parts\"\n                value={7}\n                state={{ label: 'Low', tone: 'warning' }}\n            />\n        </>\n    );\n}\n"
   }
 }

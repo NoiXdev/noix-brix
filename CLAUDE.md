@@ -278,12 +278,28 @@ kingfisher). The default line, `--series-1`, is held by the `series` entry again
 needs none; any other role a caller names is theirs to measure. Figures are the gate's own, indicator
 path, in all three themes and both dark preludes.
 
-**Two pairs arrived with the stat tile**, the last two of `pairs`: the tile's value, `--card-foreground`
-on `--card`, and the retry link of a tile in error, `--primary-on-wash` on `--card`, both enforced at
-4.5:1. The tile's other grounds were entries already and are reused: the badges' tones on a card, the
-muted text on a card, `--destructive` on a card (the error line) and the skeleton's `--muted` against
-`--card`. The hover ground of an interactive tile, `color-mix(in oklab, var(--muted) 50%, var(--card))`,
-is not measured: no ink changes on it.
+**Two pairs arrived with the stat tile**, the thirty-fourth and thirty-fifth of `pairs`: the tile's
+value, `--card-foreground` on `--card`, and the retry link of a tile in error, `--primary-on-wash`
+plain on `--card`, both enforced at 4.5:1. In house order (kingfisher light, kingfisher dark, graphite
+light, graphite dark, noix light, noix dark) the value reads 19.79 17.17 17.80 14.11 17.39 14.59, graphite
+dark the thinnest, and the link 9.34 12.12 9.65 6.46 5.79 7.51, noix light the thinnest, the same
+readings as `--primary-on-wash` on the card in the sidebar entries beside it. Figures are the gate's
+own, pair path, in all three themes and both dark preludes. The tile's other grounds were entries
+already and are reused: the badges' tones on a card, the muted text on a card, `--destructive` on a
+card (the error line) and the skeleton's `--muted` against `--card`.
+
+**The hover ground of an interactive tile is a different ground, and it is not an entry.** It is
+`color-mix(in oklab, var(--muted) 50%, var(--card))`, which the gate cannot read (the `color-mix()`
+limit above), so the figures were taken by hand with the gate's own maths over the oklab midpoint of
+the two roles. The ink does not change but the ground does, and the muted text over it reads, in the
+same house order, 4.53 6.43 5.35 6.72 5.30 7.13 (4.73 6.91 5.60 7.20 5.54 7.61 on a card), so
+kingfisher light keeps 0.03 of headroom over 4.5. The value reads 18.96 15.97 17.02 13.18 16.61 13.68
+and the error ink, `--destructive`, 4.70 5.81 6.29 5.45 5.44 6.43. A danger trend or state badge on a
+hovered tile reads 4.43 in kingfisher light, **under 4.5** (4.68 noix light, 4.72 graphite dark, 5.07
+and above elsewhere; the info, success and warning washes all clear, 4.80 at the lowest). That is the
+ordinary danger badge on a ground one step darker than the card it was measured on, so it travels
+with the destructive-hover decision above. The summary size, which sits on the page, takes the same
+mix with `--card`.
 
 **Four pairs arrived with the timer chip**, the last four of `pairs`: the resting ground of a chip, a
 40% `--muted` wash, under the secondary ink (`--muted-foreground`) and under the primary ink
@@ -462,13 +478,13 @@ column, is the enforced entry beside it: 3.12 at worst, also noix light.
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
 with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 39 pairings
-over thirteen inks (`--primary-on-wash` six times — on its own 10% wash over `--background`, over
-`--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active, and
-plain on `--sidebar`, where a shut group names its page —
+over fourteen inks (`--primary-on-wash` seven times — on its own 10% wash over `--background`, over
+`--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
+plain on `--sidebar`, where a shut group names its page, and plain on `--card`, where a stat tile's retry link sits —
 `--warning-on-wash` three times, over the page, over a card and over a popover, `--sidebar-foreground` twice, a
 resting row's label and a hovered row's where the theme leaves that ink unchanged,
 `--sidebar-accent-foreground` once, a hovered row's label where the theme re-inks it, plus
-`--primary-foreground`, `--warning-foreground`, `--success-on-wash` three times, over the page, over a card and over a popover, `--success-foreground`,
+`--card-foreground` once, the stat tile's value on `--card`, `--primary-foreground`, `--warning-foreground`, `--success-on-wash` three times, over the page, over a card and over a popover, `--success-foreground`,
 `--muted-foreground`, whose four entries are the idle chip's resting ink over a sidebar,
 recorded at 4.46 rather than enforced, a navigation section heading on the column itself, and plain on the
 page and on a card, `--foreground` three times, on `--muted`, on `--background` and on a card, `--background` once, on `--foreground`,

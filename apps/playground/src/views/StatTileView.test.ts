@@ -39,7 +39,7 @@ describe('the stat tile page', () => {
         await flushPromises();
 
         expect(page.findAll('[data-slot="stat-tile-chart"]').length).toBe(4);
-        expect(page.find('[data-slot="stat-tile"][aria-busy="true"]').exists()).toBe(true);
+        expect(page.find('[data-slot="stat-tile"] [aria-busy="true"]').exists()).toBe(true);
         expect(page.text()).toContain('No data');
     });
 

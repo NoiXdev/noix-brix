@@ -37,7 +37,9 @@ describe('the stat tile page', () => {
         const { container } = render(<StatTileView />);
 
         expect(container.querySelectorAll('[data-slot="stat-tile-chart"]').length).toBe(4);
-        expect(container.querySelector('[data-slot="stat-tile"][aria-busy="true"]')).not.toBeNull();
+        expect(
+            container.querySelector('[data-slot="stat-tile"] [aria-busy="true"]'),
+        ).not.toBeNull();
         expect(container.textContent).toContain('No data');
     });
 

@@ -16,11 +16,6 @@ export function Example() {
                 label="Waiting for parts"
                 value={7}
                 state={{ label: 'Low', tone: 'warning' }}
-                to="/jobs/waiting"
-                onNavigate={(to, event) => {
-                    event.preventDefault();
-                    console.log('go to', to);
-                }}
             />
         </>
     );

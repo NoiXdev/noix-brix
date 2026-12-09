@@ -58,7 +58,7 @@ describe('StatTile', () => {
         const dd = tile({ label: 'Bench time', value: '31.5', unit: 'h' }).querySelector(
             slot('value'),
         )!;
-        expect(dd.textContent).toBe('31.5h');
+        expect(dd.textContent).toBe('31.5 h');
         expect(dd.querySelector(slot('unit'))?.textContent).toBe('h');
         cleanup();
         expect(tile({ value: null, unit: 'h' }).querySelector(slot('unit'))).toBeNull();
@@ -131,21 +131,43 @@ describe('StatTile', () => {
         expect(tile().tagName).toBe('DIV');
     });
 
-    // Fails if: an interactive tile stops reading "label value unit detail" in that order.
-    it('names a control by its parts, label first', () => {
-        const el = tile({
+    // Fails if: the control's name stops being the one explicit string, or depends on layout.
+    it('names a control with one explicit string, label first', () => {
+        const parts: Partial<StatTileProps> = {
             label: 'Bench time',
             value: '31.5',
             unit: 'h',
-            detail: 'no change',
-            to: '/x',
-        });
-        const order = ['label', 'value', 'unit', 'detail'].map((name) =>
-            el.querySelector(slot(name)),
+            trend: { direction: 'up', label: '+2' },
+            detail: 'since Monday',
+            state: { label: 'Low', tone: 'warning' },
+        };
+        const link = tile({ ...parts, to: '/x' });
+        expect(link.getAttribute('aria-label')).toBe(
+            'Bench time, 31.5 h, Up +2, since Monday, Low',
         );
-        expect(order.every(Boolean)).toBe(true);
-        expect(el.textContent).toBe('Bench time31.5hno change');
-        expect(el.querySelector(slot('label'))!.tagName).toBe('SPAN');
+        expect(link.querySelector(slot('label'))!.tagName).toBe('SPAN');
+        cleanup();
+        const button = tile({ ...parts, onPress: () => undefined });
+        expect(button.getAttribute('aria-label')).toBe(
+            'Bench time, 31.5 h, Up +2, since Monday, Low',
+        );
+        cleanup();
+        expect(tile({ value: 23, unit: 'jobs', to: '/x' }).getAttribute('aria-label')).toBe(
+            'Open jobs, 23 jobs',
+        );
+        cleanup();
+        expect(tile({ value: null, to: '/x' }).getAttribute('aria-label')).toBe(
+            'Open jobs, No data',
+        );
+        cleanup();
+        expect(tile({ error: 'Could not be loaded', to: '/x' }).getAttribute('aria-label')).toBe(
+            'Open jobs, Could not be loaded',
+        );
+        cleanup();
+        // A static tile is a dl and needs no name of its own; a consumer's name wins on a control.
+        expect(tile().hasAttribute('aria-label')).toBe(false);
+        cleanup();
+        expect(tile({ to: '/x', 'aria-label': 'Jobs' }).getAttribute('aria-label')).toBe('Jobs');
     });
 
     // Fails if: the press is not handed on by the link rule: primary, unmodified, not cancelled.
@@ -201,17 +223,27 @@ describe('StatTile', () => {
         expect(order).toEqual(['consumer', 'press']);
     });
 
-    it('loading is busy, announces Loading and draws the skeleton', () => {
+    // Fails if: the status line goes back inside the busy region, or loses its subject.
+    it('announces loading from a sibling of the busy region, filled after mount', () => {
         const root = tile({ loading: true, to: '/jobs' });
-        expect(root.getAttribute('aria-busy')).toBe('true');
         expect(root.tagName).toBe('DIV');
+        expect(root.hasAttribute('aria-busy')).toBe(false);
+        const busy = root.querySelector('[aria-busy="true"]')!;
         const status = root.querySelector('[role="status"]')!;
-        expect(status.textContent).toBe('Loading');
+        expect(busy.contains(status)).toBe(false);
+        expect(status.parentElement).toBe(root);
+        expect(busy.querySelectorAll(slot('skeleton'))).toHaveLength(3);
+        expect(status.textContent).toBe('Loading Open jobs');
         expect(status.classList.contains('sr-only')).toBe(true);
-        expect(root.querySelectorAll(slot('skeleton'))).toHaveLength(3);
         expect(root.querySelector(slot('value'))).toBeNull();
         cleanup();
-        expect(tile().hasAttribute('aria-busy')).toBe(false);
+        expect(tile().querySelector('[aria-busy]')).toBeNull();
+    });
+
+    it('announces a loading that starts after mount, with its subject', () => {
+        const { container, rerender } = render(<StatTile label="Open jobs" value={23} />);
+        rerender(<StatTile label="Open jobs" value={23} loading />);
+        expect(container.querySelector('[role="status"]')?.textContent).toBe('Loading Open jobs');
     });
 
     // Fails if: the retry shows on an interactive tile or without a listener, or does not call.
@@ -246,6 +278,23 @@ describe('StatTile', () => {
         expect(button.querySelector('button, a')).toBeNull();
     });
 
+    // Fails if: an empty error draws a glyph and no words.
+    it('falls back to the contract text for an empty error', () => {
+        expect(tile({ error: '' }).querySelector(slot('error'))!.textContent).toBe(
+            'This figure could not be loaded',
+        );
+    });
+
+    // Fails if: an error that appears after mount is not announced.
+    it('announces an error on a static tile, and a control leaves it to its name', () => {
+        const { container, rerender } = render(<StatTile label="Open jobs" value={23} />);
+        rerender(<StatTile label="Open jobs" value={23} error="Could not be loaded" />);
+        expect(container.querySelector(slot('error'))!.getAttribute('role')).toBe('alert');
+        cleanup();
+        const link = tile({ error: 'Could not be loaded', to: '/x' });
+        expect(link.querySelector(slot('error'))!.hasAttribute('role')).toBe(false);
+    });
+
     // Fails if: a state loses the height that keeps tiles in a row equal.
     it('keeps h-full in every state', () => {
         const states: Partial<StatTileProps>[] = [
@@ -270,10 +319,15 @@ describe('StatTile', () => {
         const root = tile({ detail: 'd', chart });
         const wrapper = root.querySelector(slot('chart'))!;
         expect(wrapper.querySelector('[data-testid="chart"]')).not.toBeNull();
+        // Decorative unless the caller says the chart means something.
+        expect(wrapper.getAttribute('aria-hidden')).toBe('true');
         expect(
             root.querySelector(slot('detail'))!.compareDocumentPosition(wrapper) &
                 Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
+        cleanup();
+        const meaningful = tile({ chart, chartDecorative: false });
+        expect(meaningful.querySelector(slot('chart'))!.hasAttribute('aria-hidden')).toBe(false);
         cleanup();
         expect(tile({ size: 'summary', chart }).querySelector(slot('chart'))).toBeNull();
         cleanup();
