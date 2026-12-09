@@ -34,6 +34,14 @@ const longItems: SplitButtonItem[] = [
 ];
 
 const chosen = ref('nothing yet');
+
+/** The busy demo: the main part runs a pretend request for two seconds after a press. */
+const closing: SplitButtonItem = { value: 'close', label: 'Save and close' };
+const busy = ref(false);
+function startBusy(): void {
+    busy.value = true;
+    setTimeout(() => (busy.value = false), 2000);
+}
 const note = ref(headline?.note ?? '');
 
 /**
@@ -159,6 +167,22 @@ const openStates: OpenState[] = [
                         </template>
                     </SplitButton>
                 </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Busy"
+                note="`loading` busies the main part as a busy `Button`: a leading spinner, presses
+                      ignored, focus and full strength kept. The arrow fades and opens nothing,
+                      because its menu would offer the same request again. Press the main part: it
+                      is busy for two seconds."
+            >
+                <SplitButton
+                    :primary="closing"
+                    :items="items"
+                    testid="split-busy"
+                    :loading="busy"
+                    @select="startBusy"
+                />
             </DemoBlock>
 
             <DemoBlock

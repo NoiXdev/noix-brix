@@ -17,6 +17,11 @@ export type SplitButtonProps = Omit<ComponentPropsWithRef<'div'>, 'children' | '
     items: SplitButtonItem[];
     /** Greys both parts out; nothing can be chosen. */
     disabled?: boolean;
+    /**
+     * A request the main part started is running: the main part is busy and ignores presses,
+     * and the arrow fades and opens nothing.
+     */
+    loading?: boolean;
     /** Prefix of the test ids: `{testid}`, `{testid}-menu`, `{testid}-item-{value}`. */
     testid: string;
     /** Accessible name of the arrow, which has no text of its own. Defaults to the contract's `moreActions`. */
@@ -61,6 +66,12 @@ export type SplitButtonProps = Omit<ComponentPropsWithRef<'div'>, 'children' | '
  * carries no `disabled` of its own. With no `items` there is no arrow and no menu, only the main
  * part, which still emits the primary value; nothing throws.
  *
+ * LOADING. `loading` busies the main part as `Button`'s own `loading` does: `aria-busy`, a
+ * leading spinner, presses ignored, focus and full strength kept, so it calls nothing. The arrow
+ * is `aria-disabled` and drawn at `opacity-50` while busy, and its menu does not open, from a
+ * press or from Enter, Space or ArrowDown: it would offer the same request again. It stays a tab
+ * stop. A menu that is open when `loading` turns on closes at once, as for `disabled`.
+ *
  * THE JOIN. Both parts draw `Button`'s look: the main part is a `Button` and the arrow a plain
  * `<button>` in `buttonVariants()` (see ATTRIBUTES). The main part drops its right corners and the
  * arrow its left ones, and the arrow carries a light divider on its left edge. That look clips its
@@ -94,6 +105,7 @@ export function SplitButton({
     primary,
     items,
     disabled = false,
+    loading = false,
     testid,
     menuLabel,
     triggerIcon,
@@ -107,7 +119,13 @@ export function SplitButton({
     // The menu engine does not close a panel that is already open when its trigger is disabled,
     // so the family holds the open state and shuts the menu when `disabled` turns on.
     const [menuOpen, setMenuOpen] = useState(false);
-    if (disabled && menuOpen) setMenuOpen(false);
+    if ((disabled || loading) && menuOpen) setMenuOpen(false);
+    // While busy the menu engine is still asked to open (a press, Enter, Space, ArrowDown); the
+    // family refuses, so the arrow stays focusable and its menu stays shut.
+    const onMenuOpenChange = (open: boolean) => {
+        if (open && loading) return;
+        setMenuOpen(open);
+    };
 
     return (
         <div {...rest} data-slot="split-button" className={cn('inline-flex', className)}>
@@ -115,6 +133,7 @@ export function SplitButton({
                 type="button"
                 data-testid={testid}
                 disabled={disabled}
+                loading={loading}
                 className={cn(
                     'relative bg-clip-border px-3 text-xs font-semibold focus-visible:z-10',
                     hasItems && 'rounded-r-none',
@@ -124,7 +143,7 @@ export function SplitButton({
                 {primary.label}
             </Button>
             {hasItems && (
-                <MenuRoot open={menuOpen} onOpenChange={setMenuOpen}>
+                <MenuRoot open={menuOpen} onOpenChange={onMenuOpenChange}>
                     <MenuTrigger asChild disabled={disabled}>
                         <button
                             type="button"
@@ -132,9 +151,11 @@ export function SplitButton({
                             data-testid={`${testid}-menu`}
                             disabled={disabled}
                             aria-label={menuLabel ?? labels.moreActions}
+                            aria-disabled={loading ? true : undefined}
                             className={cn(
                                 buttonVariants(),
                                 'border-l-primary-foreground/35 relative rounded-l-none bg-clip-border px-2 focus-visible:z-10',
+                                loading && 'opacity-50',
                             )}
                         >
                             {nodeOr(triggerIcon, <ChevronDownIcon className="size-3.5" />)}

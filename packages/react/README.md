@@ -457,7 +457,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
 - `SplitButton`, with the type `SplitButtonItem`: a filled primary button with an arrow joined to
   it. The main part reports `primary`, the arrow opens a menu of `items` (a label, an optional
   `hint`), and `onSelect` is called with the value of what was chosen. `disabled` disables both
-  parts, so nothing is emitted and nothing opens, and a menu open when it arrives closes; with no
+  parts, so nothing is emitted and nothing opens, and a menu open when it arrives closes; `loading`
+  busies the main part and fades the arrow, which opens nothing; with no
   items there is only the main part. The
   arrow opens on the press of the pointer, is named by `menuLabel` (default: the contract's
   `moreActions`) and draws `triggerIcon` in place of the chevron.

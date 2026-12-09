@@ -48,6 +48,15 @@
             "source": "brix"
           },
           {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "A request the main part started is running: the main part is busy and ignores presses, and the arrow fades and opens nothing.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "testid",
             "type": "string",
             "required": true,
@@ -124,6 +133,15 @@
             "required": false,
             "default": "false",
             "description": "Greys both parts out; nothing can be chosen.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "A request the main part started is running: the main part is busy and ignores presses, and the arrow fades and opens nothing.",
             "kind": "prop",
             "source": "brix"
           },

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     Card,
     CardContent,
@@ -101,6 +101,28 @@ const openStates: OpenState[] = [
     },
 ];
 
+const closing: SplitButtonItem = { value: 'close', label: 'Save and close' };
+
+/** The busy demo: the main part runs a pretend request for two seconds after a press. */
+function BusySplitButton() {
+    const [busy, setBusy] = useState(false);
+    const timer = useRef<number | undefined>(undefined);
+    useEffect(() => () => window.clearTimeout(timer.current), []);
+    return (
+        <SplitButton
+            primary={closing}
+            items={items}
+            testid="split-busy"
+            loading={busy}
+            onSelect={() => {
+                setBusy(true);
+                window.clearTimeout(timer.current);
+                timer.current = window.setTimeout(() => setBusy(false), 2000);
+            }}
+        />
+    );
+}
+
 export function SplitButtonView() {
     const [chosen, setChosen] = useState('nothing yet');
     const [note, setNote] = useState(headline?.note ?? '');
@@ -159,6 +181,16 @@ export function SplitButtonView() {
                                 triggerIcon={<span aria-hidden="true">+</span>}
                             />
                         </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Busy"
+                        note="`loading` busies the main part as a busy `Button`: a leading spinner, presses
+                      ignored, focus and full strength kept. The arrow fades and opens nothing,
+                      because its menu would offer the same request again. Press the main part: it
+                      is busy for two seconds."
+                    >
+                        <BusySplitButton />
                     </DemoBlock>
 
                     <DemoBlock

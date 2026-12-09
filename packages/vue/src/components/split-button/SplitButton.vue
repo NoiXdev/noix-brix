@@ -56,6 +56,12 @@ import type { SplitButtonItem } from './splitButtonItem';
  * handed back to the arrow, which is disabled by then, so it ends up where a disabled control
  * leaves it (probed: the document body, with the arrow focused before the menu opened).
  *
+ * LOADING. `loading` busies the main part as `Button`'s own `loading` does: `aria-busy`, a
+ * leading spinner, presses ignored, focus and full strength kept, so it emits nothing. The arrow
+ * is `aria-disabled` and drawn at `opacity-50` while busy, and its menu does not open, from a
+ * press or from Enter, Space or ArrowDown: it would offer the same request again. It stays a tab
+ * stop. A menu that is open when `loading` turns on closes at once, as for `disabled`.
+ *
  * The arrow's glyph is `trigger-icon`, a named slot (ADR 0013), and its accessible name is
  * `menuLabel`, falling back to the contract's `moreActions`.
  */
@@ -70,12 +76,17 @@ const props = withDefaults(
         items: SplitButtonItem[];
         /** Greys both parts out; nothing can be chosen. */
         disabled?: boolean;
+        /**
+         * A request the main part started is running: the main part is busy and ignores presses,
+         * and the arrow fades and opens nothing.
+         */
+        loading?: boolean;
         /** Prefix of the test ids: `{testid}`, `{testid}-menu`, `{testid}-item-{value}`. */
         testid: string;
         /** Accessible name of the arrow, which has no text of its own. Defaults to the contract's `moreActions`. */
         menuLabel?: string;
     }>(),
-    { disabled: false, menuLabel: undefined },
+    { disabled: false, loading: false, menuLabel: undefined },
 );
 
 const emit = defineEmits<{
@@ -94,13 +105,20 @@ const labels = useUiLabels();
 // the family holds the open state and shuts the menu when `disabled` turns on.
 const menuOpen = ref(false);
 watch(
-    () => props.disabled,
-    (disabled) => {
-        if (disabled) {
+    () => props.disabled || props.loading,
+    (shut) => {
+        if (shut) {
             menuOpen.value = false;
         }
     },
 );
+
+// While busy the menu engine is still asked to open (a press, Enter, Space, ArrowDown); the
+// family refuses, so the arrow stays focusable and its menu stays shut.
+function setMenuOpen(open: boolean): void {
+    if (open && props.loading) return;
+    menuOpen.value = open;
+}
 </script>
 
 <template>
@@ -109,6 +127,7 @@ watch(
             type="button"
             :data-testid="props.testid"
             :disabled="props.disabled"
+            :loading="props.loading"
             :class="
                 cn(
                     'relative bg-clip-border px-3 text-xs font-semibold focus-visible:z-10',
@@ -119,7 +138,7 @@ watch(
         >
             {{ props.primary.label }}
         </Button>
-        <MenuRoot v-if="props.items.length > 0" v-model:open="menuOpen">
+        <MenuRoot v-if="props.items.length > 0" :open="menuOpen" @update:open="setMenuOpen">
             <MenuTrigger as-child>
                 <Button
                     type="button"
@@ -127,7 +146,13 @@ watch(
                     :data-testid="`${props.testid}-menu`"
                     :disabled="props.disabled"
                     :aria-label="props.menuLabel ?? labels.moreActions"
-                    class="border-l-primary-foreground/35 relative rounded-l-none bg-clip-border px-2 focus-visible:z-10"
+                    :aria-disabled="props.loading ? 'true' : undefined"
+                    :class="
+                        cn(
+                            'border-l-primary-foreground/35 relative rounded-l-none bg-clip-border px-2 focus-visible:z-10',
+                            props.loading && 'opacity-50',
+                        )
+                    "
                 >
                     <slot name="trigger-icon">
                         <ChevronDownIcon class="size-3.5" />

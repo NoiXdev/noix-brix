@@ -1261,8 +1261,9 @@ rather than part of the control (a card's description fades with its card).
 
 `loading` is the one named exception: a busy control is working, not unavailable, so it stays at
 full strength with `aria-disabled` and ignores its presses (faded, a default button's label reads
-2.20-3.45 against its fill). `Button` draws it; `disabled` beside it still fades and disables
-natively.
+2.20-3.45 against its fill). `Button` and the main part of `SplitButton` draw it; `disabled` beside
+it still fades and disables natively. The split button's arrow is not the busy control: while the
+main part is busy it fades to `opacity-50`, `aria-disabled` and still focusable, and opens nothing.
 
 ### Invalid
 

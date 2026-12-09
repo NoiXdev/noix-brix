@@ -578,3 +578,79 @@ describe('the family barrel', () => {
         expect(Object.keys(family)).toEqual(['SplitButton']);
     });
 });
+
+describe('SplitButton: loading', () => {
+    it("keeps today's split button without loading", async () => {
+        // The engine's generated id differs per mount, and is the one thing that may.
+        const markup = (root: HTMLElement) => root.innerHTML.replace(/id="radix-[^"]*"/g, 'id=""');
+        const { container, unmount } = await mountButton();
+        const html = markup(container);
+        expect(main()!.hasAttribute('aria-busy')).toBe(false);
+        expect(main()!.querySelector('[data-slot="spinner"]')).toBeNull();
+        expect(arrow()!.hasAttribute('aria-disabled')).toBe(false);
+        expect(arrow()!.classList.contains('opacity-50')).toBe(false);
+        unmount();
+        const off = await mountButton({ loading: false });
+        expect(markup(off.container)).toBe(html);
+    });
+
+    it('busies the main part', async () => {
+        await mountButton({ loading: true });
+        expect(main()!.getAttribute('aria-busy')).toBe('true');
+        expect(main()!.getAttribute('aria-disabled')).toBe('true');
+        expect(main()!.disabled).toBe(false);
+        expect(main()!.querySelector('[data-slot="spinner"]')).not.toBeNull();
+        expect(main()!.textContent).toBe('Save');
+    });
+
+    it('ignores a press on the busy main part', async () => {
+        const { onSelect } = await mountButton({ loading: true });
+        main()!.focus();
+        main()!.click();
+        await press(main(), 'Enter');
+        await click(main());
+        expect(onSelect).not.toHaveBeenCalled();
+        expect(document.activeElement).toBe(main());
+    });
+
+    it('shuts the arrow while busy', async () => {
+        const { onSelect } = await mountButton({ loading: true });
+        expect(arrow()!.getAttribute('aria-disabled')).toBe('true');
+        expect(arrow()!.classList.contains('opacity-50')).toBe(true);
+        // Faded but not natively disabled: it keeps its tab stop beside the busy main part.
+        expect(arrow()!.disabled).toBe(false);
+
+        await openMenu();
+        await click(arrow());
+        arrow()!.focus();
+        for (const key of ['Enter', ' ', 'ArrowDown']) await press(arrow(), key);
+        expect(panel()).toBeNull();
+        expect(item('show')).toBeNull();
+        expect(onSelect).not.toHaveBeenCalled();
+    });
+
+    it('closes an open menu when it turns busy, and opens again once it is not', async () => {
+        const onSelect = vi.fn();
+        const view = (loading: boolean) => (
+            <SplitButton
+                primary={primary}
+                items={items}
+                testid="save"
+                onSelect={onSelect}
+                loading={loading}
+            />
+        );
+        const { rerender } = render(view(false));
+        await settle();
+        await openMenu();
+        expect(panel()).not.toBeNull();
+        rerender(view(true));
+        await settle();
+        expect(panel()).toBeNull();
+        rerender(view(false));
+        await settle();
+        await openMenu();
+        expect(panel()).not.toBeNull();
+        expect(onSelect).not.toHaveBeenCalled();
+    });
+});

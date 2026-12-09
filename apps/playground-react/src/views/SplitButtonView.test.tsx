@@ -116,3 +116,21 @@ describe('the split button page', () => {
         expect(at('split-own-menu')?.textContent).toBe('+');
     });
 });
+
+describe('the busy demo', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('busies the main part for two seconds after a press, with the arrow shut', () => {
+        vi.useFakeTimers();
+        render(<SplitButtonView />);
+        expect(at('split-busy')?.hasAttribute('aria-busy')).toBe(false);
+        fireEvent.click(at('split-busy')!);
+        expect(at('split-busy')?.getAttribute('aria-busy')).toBe('true');
+        expect(at('split-busy-menu')?.getAttribute('aria-disabled')).toBe('true');
+        act(() => {
+            vi.advanceTimersByTime(2000);
+        });
+        expect(at('split-busy')?.hasAttribute('aria-busy')).toBe(false);
+        expect(at('split-busy-menu')?.hasAttribute('aria-disabled')).toBe(false);
+    });
+});
