@@ -31,8 +31,9 @@ const SHAPES = {
  *
  * A `line` is one line box tall (`h-[1lh]`) around a 10px bar, so a skeleton in a table cell takes
  * exactly the height its text will and the row does not shift when the text arrives. `lines`
- * draws several (at most 20; a count that is not a finite number is 1), each after the first at full width and the last at 60%. `width` is a CSS length
- * on the root. Any other size is the caller's `className`, which replaces what it collides with.
+ * draws several (at most 20; a count that is not a finite number is 1), each after the first at
+ * full width and the last at 60%. `width` is a CSS length on the root. Any other size is the
+ * caller's `className`, which replaces what it collides with.
  *
  * It is `aria-hidden` always and says nothing. One announcement for a set of them is
  * `SkeletonGroup`'s.

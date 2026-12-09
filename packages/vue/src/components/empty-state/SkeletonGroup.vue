@@ -16,7 +16,11 @@ import { type ClassValue, cn } from '../../lib/cn';
  * busy element (`data-slot="skeleton-group-busy"`, `aria-busy="true"`, which a caller cannot
  * change), which holds the skeletons. The caller's `class` and `style` land on the BUSY element,
  * because that is the one whose children are the skeletons: `class="grid gap-2"` lays them out.
- * Every other attribute lands on the root. The group draws no look of its own.
+ * The root is `display: contents` and draws no box, so the busy element is also the box the page
+ * lays out, and the same `class` places the group (`flex-1`, a grid area); the status line is
+ * `sr-only`, out of the flow, and takes no slot in a flex or grid parent. Every other attribute
+ * lands on the root; a `role` there is not promised to survive `display: contents` in every
+ * engine, and the family gives the root none. The group draws no look of its own.
  *
  * `label` names what is loading ("Loading jobs"); unset, empty or whitespace it is the label
  * contract's `skeletonLoading`. The end of loading is not announced: the caller replaces the
@@ -53,7 +57,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
 <template>
-    <div v-bind="rootAttrs" data-slot="skeleton-group">
+    <div v-bind="rootAttrs" data-slot="skeleton-group" class="contents">
         <span role="status" data-slot="skeleton-group-status" class="sr-only">{{
             announced ? text : ''
         }}</span>

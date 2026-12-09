@@ -105,18 +105,31 @@ export interface UiLabels {
     commentsSending: string;
     /** The accessible name of the composer's writing area. */
     commentsBody: string;
+    /** The empty state's title for `variant="empty"`: nothing has been added yet. */
     emptyStateEmptyTitle: string;
+    /** The empty state's description for `variant="empty"`. */
     emptyStateEmptyText: string;
+    /** The empty state's title for `variant="no-results"`: the filters match nothing. */
     emptyStateNoResultsTitle: string;
+    /** The empty state's description for `variant="no-results"`. */
     emptyStateNoResultsText: string;
+    /** The built-in button of `variant="no-results"`, drawn when the caller listens for reset. */
     emptyStateResetFilters: string;
+    /** The empty state's title for `variant="error"`: loading failed. */
     emptyStateErrorTitle: string;
+    /** The empty state's description for `variant="error"`, where the caller gives no message. */
     emptyStateErrorText: string;
+    /** The built-in button of `variant="error"`, drawn when the caller listens for retry. */
     emptyStateRetry: string;
+    /** The empty state's title for `variant="no-access"`: the reader may not see this. */
     emptyStateNoAccessTitle: string;
+    /** The empty state's description for `variant="no-access"`. */
     emptyStateNoAccessText: string;
+    /** The empty state's title for `variant="not-found"`: what was asked for does not exist. */
     emptyStateNotFoundTitle: string;
+    /** The empty state's description for `variant="not-found"`. */
     emptyStateNotFoundText: string;
+    /** What a skeleton group's hidden status line says when the caller gives no `label`. */
     skeletonLoading: string;
     updateTitle: string;
     updateText: string;

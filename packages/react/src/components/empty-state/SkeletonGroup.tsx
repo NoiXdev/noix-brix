@@ -19,8 +19,12 @@ export type SkeletonGroupProps = ComponentProps<'div'> & {
  * busy element (`data-slot="skeleton-group-busy"`, `aria-busy="true"`, which a caller cannot
  * change), which holds the skeletons (`children`). The caller's `className` and `style` land on
  * the BUSY element, because that is the one whose children are the skeletons:
- * `className="grid gap-2"` lays them out. Every other prop lands on the root. The group draws no
- * look of its own.
+ * `className="grid gap-2"` lays them out. The root is `display: contents` and draws no box, so the
+ * busy element is also the box the page lays out, and the same `className` places the group
+ * (`flex-1`, a grid area); the status line is `sr-only`, out of the flow, and takes no slot in a
+ * flex or grid parent. Every other prop lands on the root; a `role` there is not promised to
+ * survive `display: contents` in every engine, and the family gives the root none. The group draws
+ * no look of its own.
  *
  * `label` names what is loading ("Loading jobs"); unset, empty or whitespace it is the label
  * contract's `skeletonLoading`. The end of loading is not announced: the caller replaces the
@@ -39,7 +43,7 @@ export function SkeletonGroup({ label, children, className, style, ...given }: S
     const text = label?.trim() ? label : labels.skeletonLoading;
 
     return (
-        <div {...rest} data-slot="skeleton-group">
+        <div {...rest} data-slot="skeleton-group" className="contents">
             <span role="status" data-slot="skeleton-group-status" className="sr-only">
                 {announced ? text : ''}
             </span>

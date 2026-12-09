@@ -23,10 +23,10 @@ import { CircleAlertIcon, InboxIcon, LockIcon, RotateCcwIcon, SearchIcon } from 
  * description. An empty override (nothing, whitespace, a slot of comments) falls back to the
  * variant's own words. A built-in button is drawn only when it has something to do: "Reset
  * filters" for `no-results` when the caller listens for `reset`, "Try again" for `error` when it
- * listens for `retry`. Vue sees a listener in the component's own vnode props, so it is drawn
- * from the first render; a listener that arrives or goes later shows at the next render, because
- * Vue leaves a declared emit out of what it compares to decide that one is due. The caller's own `actions` come after it; a "back to ..." link is one of
- * them.
+ * listens for `retry`. Vue sees a listener (a `.once` one included) in the component's own vnode
+ * props, so it is drawn from the first render; a listener that arrives or goes later shows at the
+ * next render, because Vue leaves a declared emit out of what it compares to decide that one is
+ * due. The caller's own `actions` come after it; a "back to ..." link is one of them.
  *
  * It has NO ROLE and no live region: a state that replaces a page is the caller's to announce
  * (`role="status"` on the root lands with every other attribute), and focus is not moved to the
@@ -73,9 +73,13 @@ const emit = defineEmits<{
 
 const page = computed(() => props.size === 'page');
 
-/** Whether the caller gave a listener: a declared emit is not in `attrs`, so the vnode is read. */
+/**
+ * Whether the caller gave a listener: a declared emit is not in `attrs`, so the vnode is read. A
+ * `.once` listener is written under its own key (`onResetOnce`), which counts too.
+ */
 function listened(name: 'onReset' | 'onRetry'): boolean {
-    return instance?.vnode.props?.[name] !== undefined;
+    const given = instance?.vnode.props;
+    return given?.[name] !== undefined || given?.[`${name}Once`] !== undefined;
 }
 // Plain functions, not computeds: the vnode is not reactive, and a render reads it afresh.
 const showReset = () => props.variant === 'no-results' && listened('onReset');
@@ -92,13 +96,15 @@ const words = computed(() => {
         'not-found': [l.emptyStateNotFoundTitle, l.emptyStateNotFoundText],
     }[props.variant];
 });
-const titleSlot = computed(() => hasContent(slots.title));
-const descriptionSlot = computed(() => hasContent(slots.description));
+// Slot presence is read per render, never in a `computed`: `useSlots()` is not reactive, so a
+// cached answer goes stale when a slot arrives or empties after mount.
+const titleSlot = () => hasContent(slots.title);
+const descriptionSlot = () => hasContent(slots.description);
 const titleText = computed(() => (props.title?.trim() ? props.title : words.value[0]));
 const descriptionText = computed(() =>
     props.description?.trim() ? props.description : words.value[1],
 );
-const iconSlot = computed(() => hasContent(slots.icon));
+const iconSlot = () => hasContent(slots.icon);
 const heading = computed(() => props.titleAs ?? (page.value ? 'h1' : 'h3'));
 const buttonVariant = computed(() => (page.value ? 'default' : 'outline'));
 const buttonSize = computed(() => (page.value ? 'default' : 'sm'));
@@ -132,7 +138,7 @@ const buttonSize = computed(() => (page.value ? 'default' : 'sm'));
                 )
             "
         >
-            <slot v-if="iconSlot" name="icon" />
+            <slot v-if="iconSlot()" name="icon" />
             <CircleAlertIcon v-else-if="props.variant === 'error'" />
             <LockIcon v-else-if="props.variant === 'no-access'" />
             <SearchIcon
@@ -150,7 +156,7 @@ const buttonSize = computed(() => (page.value ? 'default' : 'sm'));
                 )
             "
         >
-            <slot v-if="titleSlot" name="title" />
+            <slot v-if="titleSlot()" name="title" />
             <template v-else>{{ titleText }}</template>
         </component>
         <p
@@ -162,7 +168,7 @@ const buttonSize = computed(() => (page.value ? 'default' : 'sm'));
                 )
             "
         >
-            <slot v-if="descriptionSlot" name="description" />
+            <slot v-if="descriptionSlot()" name="description" />
             <template v-else>{{ descriptionText }}</template>
         </p>
         <div

@@ -185,6 +185,82 @@ describe('EmptyState', () => {
         expect(wrapper.find('button').exists()).toBe(false);
     });
 
+    it('sees a .once listener as a listener', async () => {
+        const reset = vi.fn();
+        const retry = vi.fn();
+        const Host = defineComponent({
+            components: { EmptyState },
+            setup: () => ({ reset, retry }),
+            template: `<div>
+                <EmptyState variant="no-results" @reset.once="reset" />
+                <EmptyState variant="error" @retry.once="retry" />
+            </div>`,
+        });
+        const wrapper = mount(Host);
+        const buttons = wrapper.findAll('button');
+        expect(buttons.map((b) => b.text())).toEqual(['Reset filters', 'Try again']);
+        await buttons[0]!.trigger('click');
+        await buttons[0]!.trigger('click');
+        await buttons[1]!.trigger('click');
+        expect(reset).toHaveBeenCalledTimes(1);
+        expect(retry).toHaveBeenCalledTimes(1);
+    });
+
+    // Slot presence is read on every render, never cached: a slot that arrives or empties after
+    // mount changes what is drawn then.
+    it('takes a title slot that arrives after mount', async () => {
+        const show = ref(false);
+        const Host = defineComponent({
+            components: { EmptyState },
+            setup: () => ({ show }),
+            template: '<EmptyState><template v-if="show" #title>Own title</template></EmptyState>',
+        });
+        const wrapper = mount(Host);
+        expect(part(wrapper, 'title').text()).toBe('Nothing here yet');
+        show.value = true;
+        await nextTick();
+        expect(part(wrapper, 'title').text()).toBe('Own title');
+        show.value = false;
+        await nextTick();
+        expect(part(wrapper, 'title').text()).toBe('Nothing here yet');
+    });
+
+    it('follows a render-function parent whose description slot empties', async () => {
+        const text = ref('Own words');
+        const Host = defineComponent({
+            setup: () => () => {
+                const t = text.value;
+                return h(EmptyState, null, { description: () => t });
+            },
+        });
+        const wrapper = mount(Host);
+        expect(part(wrapper, 'description').text()).toBe('Own words');
+        text.value = '';
+        await nextTick();
+        expect(part(wrapper, 'description').text()).toBe(
+            'Entries appear here as soon as they are added.',
+        );
+    });
+
+    it('takes an icon slot a wrapper forwards only when it has one', async () => {
+        const show = ref(false);
+        const Wrapper = defineComponent({
+            components: { EmptyState },
+            template:
+                '<EmptyState><template v-if="$slots.icon" #icon><slot name="icon" /></template></EmptyState>',
+        });
+        const Host = defineComponent({
+            components: { Wrapper },
+            setup: () => ({ show }),
+            template: '<Wrapper><template v-if="show" #icon><b data-own>!</b></template></Wrapper>',
+        });
+        const wrapper = mount(Host);
+        expect(part(wrapper, 'tile').find('[data-own]').exists()).toBe(false);
+        show.value = true;
+        await nextTick();
+        expect(part(wrapper, 'tile').find('[data-own]').exists()).toBe(true);
+    });
+
     it('draws retry only for error with a handler', async () => {
         const retry = vi.fn();
         const wrapper = mount(EmptyState, { props: { variant: 'error', onRetry: retry } });

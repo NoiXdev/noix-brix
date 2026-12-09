@@ -2206,6 +2206,12 @@ Listed only so this file is not read as the whole picture.
 - **A Vue listener that comes late.** The built-in reset and retry buttons are drawn from the
   listener on the component's own vnode; a listener that arrives or goes without any other change
   to the props is seen at the next render.
+- **`1lh` needs a recent engine.** A skeleton line is `h-[1lh]`, which Safari 16.4, Firefox 120
+  and Chrome 109 read; an older engine drops the declaration, the line is the bare 10px bar, and
+  the promise that a row does not shift when its text arrives does not hold there. Owner note.
+- **The group's root is `display: contents`.** That is what lets the caller's `class` place the
+  group; a `role` a caller puts on the root is not promised to survive it in every engine, and the
+  family puts none there.
 - **The `?dev` instrument was not run** on the two pages, and nothing was seen in a browser: the
   suites run under jsdom.
 

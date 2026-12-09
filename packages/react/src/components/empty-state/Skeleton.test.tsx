@@ -178,7 +178,9 @@ describe('SkeletonGroup', () => {
         const busy = container.querySelector('[data-slot="skeleton-group-busy"]')!;
         expect(busy.className).toBe('grid gap-2');
         expect(busy.getAttribute('style')).toContain('width: 10px');
-        expect(group.getAttribute('class')).toBeNull();
+        // The root draws no box (`display: contents`), so the busy element is the box the page
+        // lays out and the caller's className places the group as well (`flex-1`, a grid area).
+        expect(group.getAttribute('class')).toBe('contents');
         expect(group.getAttribute('data-testid')).toBe('mine');
         expect(group.getAttribute('id')).toBe('g');
     });
@@ -210,9 +212,10 @@ describe('SkeletonGroup', () => {
 
     it('draws no look of its own', () => {
         const { container } = render(<SkeletonGroup />);
-        expect(
-            container.querySelector('[data-slot="skeleton-group"]')!.getAttribute('class'),
-        ).toBeNull();
+        // `contents` only: the root draws no box at all, and nothing else.
+        expect(container.querySelector('[data-slot="skeleton-group"]')!.getAttribute('class')).toBe(
+            'contents',
+        );
         expect(
             container.querySelector('[data-slot="skeleton-group-busy"]')!.getAttribute('class'),
         ).toBeNull();

@@ -2101,7 +2101,7 @@ were there.
   override that holds nothing (an empty string, whitespace, a slot of comments) falls back to the
   variant's words, in both packages.
 - **The built-in action is drawn only with a handler.** "Reset filters" needs `reset` listened for
-  and "Try again" needs `retry`; the mockup draws them always. Vue reads the listener from the
+  and "Try again" needs `retry` (a `.once` listener counts); the mockup draws them always. Vue reads the listener from the
   component's own vnode props, so a listener that arrives or goes after the first render shows at
   the next render and not before: Vue leaves a declared emit out of what it compares to decide
   that a render is due.
@@ -2113,7 +2113,10 @@ were there.
   (`skeleton-group-busy`, `aria-busy="true"`) that holds the skeletons. The caller's `class` and
   `style` land on the busy element, so a grid of skeleton rows lays out as the mockup shows; every
   other attribute lands on the root, and a caller cannot change `aria-busy`. The first version
-  put the line inside the busy element.
+  put the line inside the busy element. The root is `display: contents` (fix wave), so it draws no
+  box and the busy element is the box a parent lays out: the caller's `class="flex-1"` or a grid
+  area places the whole group, and the `sr-only` status line takes no slot in a flex or grid
+  parent.
 - **A skeleton line is one line box tall** (`h-[1lh]`) around the 10px bar, so a skeleton in a
   table cell takes the height its text will; the mockup draws the bare bar.
 - **The shapes `block` and `circle` come from the issue**; no mockup draws them. The nearest shape
