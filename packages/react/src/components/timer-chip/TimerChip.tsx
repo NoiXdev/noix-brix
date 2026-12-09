@@ -1,16 +1,19 @@
 import { formatLabel, formatTimerElapsed, timerElapsedMs } from '@noix-dev/brix-core';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { ElementType, HTMLAttributes, MouseEvent } from 'react';
+import type { ComponentPropsWithRef, ElementType, MouseEvent } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { followsInPlace } from '../../lib/linkPress';
 import type { LinkNavigate } from '../../lib/linkPress';
+import { useComposedRef } from '../../lib/Slot';
 import { stateToneClasses, stateToneEdgeClasses } from '../badge';
 import { PauseIcon, PlayIcon, SquareIcon } from '../icon';
+import { timerControlOf, timerSuccessor } from './focusHandoff';
+import type { TimerControl } from './focusHandoff';
 import type { TimerChipState } from './types';
 
 export type TimerChipProps = Omit<
-    HTMLAttributes<HTMLDivElement>,
+    ComponentPropsWithRef<'div'>,
     'children' | 'onStart' | 'onPause' | 'onResume' | 'onStop'
 > & {
     /** What the timer is doing. The caller owns it. Default `idle`. */
@@ -83,8 +86,19 @@ const ICON = 'size-3';
  * stopped" once per change of `state` after the mount, and stays mounted when the chip turns into
  * the start button, so the last of those is heard.
  *
+ * FOCUS. Pause and resume are one button whose name and glyph switch, so focus stays on it. When
+ * a change of `state` removes the control the keyboard rested on, and focus fell to the page
+ * body, the chip hands it on: stop to start or the toggle, start to the toggle or stop, the
+ * toggle (a `pause` given without `resume`, or the reverse) to stop or start. Focus elsewhere on
+ * the page is left alone, and a control that stays keeps being tracked.
+ *
+ * NAME. The running chip names its label and the time its current span began, in the
+ * `<html lang>` locale (German when it is empty or a tag `Intl` refuses, as the sparkline's
+ * number format and the date components do). After a resume that is when the last span began.
+ *
  * The attributes you pass and `className` land on the root; `data-slot` and `data-state` are
- * written after them. The label link is an anchor handed `href`: route it through `onNavigate`.
+ * written after them, and `ref` reaches the root. The label link is an anchor handed `href`:
+ * route it through `onNavigate`.
  */
 export function TimerChip({
     state = 'idle',
@@ -99,6 +113,7 @@ export function TimerChip({
     onResume,
     onStop,
     className,
+    ref,
     ...rest
 }: TimerChipProps) {
     const labels = useUiLabels();
@@ -152,12 +167,13 @@ export function TimerChip({
         const when = Number.isFinite(date.getTime()) ? date : new Date(now);
         const options: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
         try {
-            return new Intl.DateTimeFormat(
-                document.documentElement.lang || undefined,
-                options,
-            ).format(when);
+            // German when the page language is empty or a tag `Intl` refuses, as the sparkline's
+            // number format and the date components do.
+            return new Intl.DateTimeFormat(document.documentElement.lang || 'de', options).format(
+                when,
+            );
         } catch {
-            return new Intl.DateTimeFormat(undefined, options).format(when);
+            return new Intl.DateTimeFormat('de', options).format(when);
         }
     };
 
@@ -183,35 +199,32 @@ export function TimerChip({
     // The control the keyboard last rested on, so a swap that removes it can hand the focus on.
     // Cleared when focus leaves the chip; removing a focused element fires no such event.
     const root = useRef<HTMLDivElement>(null);
-    const focused = useRef<'stop' | 'start' | null>(null);
+    const rootRef = useComposedRef(root, ref);
+    const focused = useRef<TimerControl | null>(null);
     const lastState = useRef(state);
     useLayoutEffect(() => {
         if (lastState.current === state) return;
         lastState.current = state;
         const had = focused.current;
-        focused.current = null;
+        const el = root.current;
         const active = document.activeElement;
-        if (!had || (active && active !== document.body)) return;
-        const find = (slot: string) =>
-            root.current?.querySelector<HTMLElement>(`[data-slot="timer-chip-${slot}"]`);
-        const next =
-            had === 'stop' ? find('start') : (find('pause') ?? find('resume') ?? find('stop'));
-        next?.focus();
+        // The control stayed (the toggle, or stop through an outside pause): keep tracking it.
+        if (el && active && el.contains(active)) {
+            focused.current = timerControlOf(active);
+            return;
+        }
+        focused.current = null;
+        if (!had || !el || (active && active !== document.body)) return;
+        timerSuccessor(el, had)?.focus();
     }, [state]);
 
     return (
         <div
             {...rest}
-            ref={root}
+            ref={rootRef}
             onFocus={(event) => {
                 rest.onFocus?.(event);
-                const slot = (event.target as HTMLElement).getAttribute('data-slot');
-                focused.current =
-                    slot === 'timer-chip-stop'
-                        ? 'stop'
-                        : slot === 'timer-chip-start'
-                          ? 'start'
-                          : null;
+                focused.current = timerControlOf(event.target as Element);
             }}
             onBlur={(event) => {
                 rest.onBlur?.(event);

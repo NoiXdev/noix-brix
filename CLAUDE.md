@@ -485,9 +485,11 @@ plain on `--sidebar`, where a shut group names its page, and plain on `--card`, 
 resting row's label and a hovered row's where the theme leaves that ink unchanged,
 `--sidebar-accent-foreground` once, a hovered row's label where the theme re-inks it, plus
 `--card-foreground` once, the stat tile's value on `--card`, `--primary-foreground`, `--warning-foreground`, `--success-on-wash` three times, over the page, over a card and over a popover, `--success-foreground`,
-`--muted-foreground`, whose four entries are the idle chip's resting ink over a sidebar,
-recorded at 4.46 rather than enforced, a navigation section heading on the column itself, and plain on the
-page and on a card, `--foreground` three times, on `--muted`, on `--background` and on a card, `--background` once, on `--foreground`,
+`--muted-foreground`, whose six entries are the idle chip's resting ink over a sidebar,
+recorded at 4.46 rather than enforced, a navigation section heading on the column itself, plain on the
+page and on a card, and the paused timer chip's ink on a 40% wash of `--muted` over the page and over a
+card, `--foreground` five times, on `--muted`, on `--background` and on a card, and the paused chip's
+time on the same two 40% washes, `--background` once, on `--foreground`,
 `--destructive` twice, over the page and over a card, and
 `--destructive-on-wash`, which carries five of the 39: the resting wash over the page, over a card and over a
 popover, and the hover wash over the page and over a card), but the system still draws four more

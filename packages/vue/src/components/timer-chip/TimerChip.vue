@@ -1,21 +1,15 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
-import {
-    computed,
-    nextTick,
-    getCurrentInstance,
-    onBeforeUnmount,
-    onMounted,
-    ref,
-    useAttrs,
-    watch,
-} from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
 import { formatLabel, formatTimerElapsed, timerElapsedMs } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
+import { useListened } from '../../lib/listened';
 import { useLinkDoor } from '../../lib/routerLink';
 import { useUiLabels } from '../../labels';
 import { stateToneClasses, stateToneEdgeClasses } from '../badge';
 import { PauseIcon, PlayIcon, SquareIcon } from '../icon';
+import { timerControlOf, timerSuccessor } from './focusHandoff';
+import type { TimerControl } from './focusHandoff';
 import type { TimerChipState } from './types';
 
 /**
@@ -42,6 +36,20 @@ import type { TimerChipState } from './types';
  * persistent polite status region beside it says "Timer running", "Timer paused" or "Timer
  * stopped" once per change of `state` after the mount, and stays mounted when the chip turns into
  * the start button, so the last of those is heard.
+ *
+ * FOCUS. Pause and resume are one button whose name and glyph switch, so focus stays on it. When
+ * a change of `state` removes the control the keyboard rested on, and focus fell to the page
+ * body, the chip hands it on: stop to start or the toggle, start to the toggle or stop, the
+ * toggle (a `pause` given without `resume`, or the reverse) to stop or start. Focus elsewhere on
+ * the page is left alone, and a control that stays keeps being tracked.
+ *
+ * NAME. The running chip names its label and the time its current span began, in the
+ * `<html lang>` locale (German when it is empty or a tag `Intl` refuses, as the sparkline's
+ * number format and the date components do). After a resume that is when the last span began.
+ *
+ * LISTENERS. They are read at render, and Vue does not render a component again for a change
+ * in its listeners alone: one that appears or goes away with no other prop changing shows at the
+ * chip's next render.
  *
  * The attributes you pass and `class` land on the root.
  */
@@ -80,13 +88,7 @@ const emit = defineEmits<{
 const labels = useUiLabels();
 const door = useLinkDoor();
 const attrs = useAttrs();
-const instance = getCurrentInstance();
-
-/** A listener is read from the vnode: `defineEmits` alone cannot say whether one was given. */
-function listened(name: 'onStart' | 'onPause' | 'onResume' | 'onStop'): boolean {
-    const given = instance?.vnode.props;
-    return Boolean(given && (given[name] || given[`${name}Once`]));
-}
+const listened = useListened();
 
 const now = ref(Date.now());
 let interval: ReturnType<typeof setInterval> | undefined;
@@ -123,10 +125,9 @@ watch(() => [props.state, startedMs.value], sync);
 const root = ref<HTMLElement | null>(null);
 // The control the keyboard last rested on, so a swap that removes it can hand the focus on. It
 // is cleared when focus leaves the chip; removing a focused element fires no such event.
-let focused: 'stop' | 'start' | null = null;
+let focused: TimerControl | null = null;
 function noteFocus(event: FocusEvent): void {
-    const slot = (event.target as HTMLElement).getAttribute('data-slot');
-    focused = slot === 'timer-chip-stop' ? 'stop' : slot === 'timer-chip-start' ? 'start' : null;
+    focused = timerControlOf(event.target as Element);
 }
 const clearFocus = () => {
     focused = null;
@@ -135,15 +136,17 @@ watch(
     () => props.state,
     async () => {
         const had = focused;
-        focused = null;
         await nextTick();
+        const el = root.value;
         const active = document.activeElement;
-        if (!had || (active && active !== document.body)) return;
-        const find = (slot: string) =>
-            root.value?.querySelector<HTMLElement>(`[data-slot="timer-chip-${slot}"]`);
-        const next =
-            had === 'stop' ? find('start') : (find('pause') ?? find('resume') ?? find('stop'));
-        next?.focus();
+        // The control stayed (the toggle, or stop through an outside pause): keep tracking it.
+        if (el && active && el.contains(active)) {
+            focused = timerControlOf(active);
+            return;
+        }
+        focused = null;
+        if (!had || !el || (active && active !== document.body)) return;
+        timerSuccessor(el, had)?.focus();
     },
     { flush: 'pre' },
 );
@@ -179,12 +182,12 @@ function startedTime(): string {
     const date = new Date(at);
     const when = Number.isFinite(date.getTime()) ? date : new Date(now.value);
     const options: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
+    // German when the page language is empty or a tag `Intl` refuses, as the sparkline's number
+    // format and the date components do.
     try {
-        return new Intl.DateTimeFormat(document.documentElement.lang || undefined, options).format(
-            when,
-        );
+        return new Intl.DateTimeFormat(document.documentElement.lang || 'de', options).format(when);
     } catch {
-        return new Intl.DateTimeFormat(undefined, options).format(when);
+        return new Intl.DateTimeFormat('de', options).format(when);
     }
 }
 

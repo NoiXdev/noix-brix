@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
-import { StrictMode, useLayoutEffect } from 'react';
+import { createRef, StrictMode, useLayoutEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { IdleTimer } from '../session/IdleTimer';
@@ -129,6 +129,22 @@ describe('TimerChip', () => {
         expect(
             timerEl(chip({ state: 'paused', elapsed: 1000 }).root)!.getAttribute('aria-label'),
         ).toBe('Timer paused');
+        document.documentElement.lang = '';
+    });
+
+    // Fails if: an empty or invalid `<html lang>` formats the start time in the browser's locale,
+    // where the package's other number and time formats fall back to German.
+    it('formats the start time in German when the page language is empty or invalid', () => {
+        for (const lang of ['', 'not a tag!']) {
+            document.documentElement.lang = lang;
+            const spy = vi.spyOn(Intl, 'DateTimeFormat');
+            chip(running());
+            const used = spy.mock.calls.map((call) => call[0]);
+            expect(used.length).toBeGreaterThan(0);
+            expect(used.every((locale) => locale === 'de' || locale === lang)).toBe(true);
+            expect(used.at(-1)).toBe('de');
+            spy.mockRestore();
+        }
         document.documentElement.lang = '';
     });
 
@@ -396,6 +412,13 @@ describe('TimerChip', () => {
         }
     });
 
+    // Fails if: a ref given to the chip is dropped for the component's own.
+    it('hands a ref the root', () => {
+        const ref = createRef<HTMLDivElement>();
+        const view = render(<TimerChip ref={ref} {...running()} />);
+        expect(ref.current).toBe(view.container.firstElementChild);
+    });
+
     // Fails if: a swap of controls drops the keyboard to the page, or steals focus from elsewhere.
     describe('keyboard focus', () => {
         const noop = () => undefined;
@@ -429,6 +452,29 @@ describe('TimerChip', () => {
             act(() => slot(root, 'stop')!.focus());
             view.rerender(<TimerChip state="idle" {...handlers} />);
             expect(document.activeElement).toBe(slot(root, 'start'));
+        });
+
+        // Fails if: a state change from outside forgets the control that kept the focus, so the
+        // handoff when that control goes later does not happen.
+        it('keeps tracking a control that stays through a state change', () => {
+            const { root, view } = chip(running(handlers));
+            const stop = slot(root, 'stop')!;
+            act(() => stop.focus());
+            view.rerender(<TimerChip state="paused" elapsed={1000} {...handlers} />);
+            expect(slot(root, 'stop')).toBe(stop);
+            expect(document.activeElement).toBe(stop);
+            view.rerender(<TimerChip state="idle" {...handlers} />);
+            expect(document.activeElement).toBe(slot(root, 'start'));
+        });
+
+        // Fails if: a toggle that goes away with the focus on it (pause given without resume)
+        // drops the keyboard to the page instead of handing it to stop.
+        it('hands focus from a toggle that goes away to stop', () => {
+            const { root, view } = chip(running({ onPause: noop, onStop: noop }));
+            act(() => slot(root, 'pause')!.focus());
+            view.rerender(<TimerChip state="paused" elapsed={1000} onPause={noop} onStop={noop} />);
+            expect(slot(root, 'resume')).toBeNull();
+            expect(document.activeElement).toBe(slot(root, 'stop'));
         });
 
         it('leaves focus alone when it is elsewhere', () => {

@@ -117,6 +117,22 @@ describe('TimerChip', () => {
         document.documentElement.lang = '';
     });
 
+    // Fails if: an empty or invalid `<html lang>` formats the start time in the browser's locale,
+    // where the package's other number and time formats fall back to German.
+    it('formats the start time in German when the page language is empty or invalid', () => {
+        for (const lang of ['', 'not a tag!']) {
+            document.documentElement.lang = lang;
+            const spy = vi.spyOn(Intl, 'DateTimeFormat');
+            chip(running());
+            const used = spy.mock.calls.map((call) => call[0]);
+            expect(used.length).toBeGreaterThan(0);
+            expect(used.every((locale) => locale === 'de' || locale === lang)).toBe(true);
+            expect(used.at(-1)).toBe('de');
+            spy.mockRestore();
+        }
+        document.documentElement.lang = '';
+    });
+
     // Fails if: the timer role is made live, so every second would be read out.
     it('is a role=timer that is not live', () => {
         const wrapper = chip(running());
@@ -408,6 +424,32 @@ describe('TimerChip', () => {
             await wrapper.setProps({ state: 'idle' });
             await nextTick();
             expect(document.activeElement).toBe(slot(wrapper, 'start'));
+        });
+
+        // Fails if: a state change from outside forgets the control that kept the focus, so the
+        // handoff when that control goes later does not happen.
+        it('keeps tracking a control that stays through a state change', async () => {
+            const wrapper = chip(running(), { attrs: handlers });
+            const stop = slot(wrapper, 'stop')!;
+            stop.focus();
+            await wrapper.setProps({ state: 'paused', elapsed: 1000 });
+            await nextTick();
+            expect(slot(wrapper, 'stop')).toBe(stop);
+            expect(document.activeElement).toBe(stop);
+            await wrapper.setProps({ state: 'idle' });
+            await nextTick();
+            expect(document.activeElement).toBe(slot(wrapper, 'start'));
+        });
+
+        // Fails if: a toggle that goes away with the focus on it (pause given without resume)
+        // drops the keyboard to the page instead of handing it to stop.
+        it('hands focus from a toggle that goes away to stop', async () => {
+            const wrapper = chip(running(), { attrs: { onPause: noop, onStop: noop } });
+            slot(wrapper, 'pause')!.focus();
+            await wrapper.setProps({ state: 'paused', elapsed: 1000 });
+            await nextTick();
+            expect(slot(wrapper, 'resume')).toBeNull();
+            expect(document.activeElement).toBe(slot(wrapper, 'stop'));
         });
 
         it('leaves focus alone when it is elsewhere', async () => {
