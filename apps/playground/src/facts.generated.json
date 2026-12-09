@@ -104,7 +104,7 @@
     ],
     "files": 5,
     "fixed": 0,
-    "lines": 1325,
+    "lines": 1341,
     "roles": 4,
     "source": "brix",
     "tests": 2
@@ -464,7 +464,7 @@
     "deps": ["@tiptap/extension-link", "@tiptap/starter-kit", "@tiptap/vue-3"],
     "files": 5,
     "fixed": 0,
-    "lines": 1383,
+    "lines": 1462,
     "roles": 20,
     "source": "brix",
     "tests": 2

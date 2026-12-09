@@ -248,10 +248,12 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `underlineIcon`, `bulletListIcon`, `orderedListIcon`, `linkIcon`). The link button opens a
   small dialog for the URL; the link is set when it is confirmed, on the words that were
   selected. A target the editor refuses (a script URL, say) keeps the dialog open with the field
-  marked invalid and the `editorLinkInvalid` label under it. The `ref` reaches the running `editor` (the library's `Editor`, `null` until it is
-  built in the effect after the mount), for a command the toolbar does not carry. With no
-  document only the box, the toolbar and an empty host are drawn. Attributes and `className`
-  land on the box.
+  marked invalid and the `editorLinkInvalid` label under it. The button is disabled while the
+  selection is where a link cannot go (a code block, or inline code) and follows the selection.
+  The `ref` reaches the running `editor` (the library's `Editor`, `null` until it is built in
+  the effect after the mount), for a command the toolbar does not carry. With no document only
+  the box, the toolbar and an empty host are drawn. Attributes and `className` land on the
+  box.
 - `DatePicker`, with `UntilDatePicker`, `provideDateFieldGuard` and the type `DateFieldGuard`, from
   `@noix-dev/brix-react/date-picker` (see "Families behind their own path" above): a date field
   typed day first, `DD.MM.YYYY` (`3.4.25` reads as 3 April 2025, and the dots are put in while

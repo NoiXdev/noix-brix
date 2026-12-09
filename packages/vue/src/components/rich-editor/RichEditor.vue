@@ -167,6 +167,9 @@ const active = computed(() => {
         bulletList: current?.isActive('bulletList') ?? false,
         orderedList: current?.isActive('orderedList') ?? false,
         link: current?.isActive('link') ?? false,
+        // False where the mark cannot go at all: a code block, or a selection inside inline code.
+        // A link there is refused whatever the target, so the button is not offered.
+        canLink: current?.can().setMark('link') ?? false,
     };
 });
 
@@ -248,8 +251,10 @@ function toggleOrderedList(): void {
 function setLink(url: string): boolean {
     // No `.focus()` in the chain: a refused target leaves the dialog open and the focus in its
     // field. An accepted one closes the dialog, and `returnFocus` below puts the caret back.
-    // `run()` is false when the link extension refuses the target (a script URL, say), which is
-    // the only judgement made: the dialog holds no list of schemes of its own.
+    // `run()` is false for two reasons: the link extension refuses the target (a script URL,
+    // say), or the selection is where no link can go (a code block, inline code). The second
+    // cannot happen from the toolbar, whose button is disabled there; the dialog itself holds
+    // no list of schemes of its own.
     return editor.value?.chain().setLink({ href: url }).run() ?? false;
 }
 
@@ -369,6 +374,7 @@ defineExpose({ editor });
                 data-testid="rich-editor-link"
                 aria-haspopup="dialog"
                 :data-active="active.link"
+                :disabled="!active.canLink"
                 :aria-label="labels.editorLink"
                 @click="linkOpen = true"
             >

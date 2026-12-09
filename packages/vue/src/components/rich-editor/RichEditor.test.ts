@@ -531,6 +531,40 @@ describe('RichEditor', () => {
 
             expect(tool(wrapper, 'link').attributes('data-active')).toBe('true');
         });
+
+        /**
+         * Where the mark cannot go, a link is refused whatever the target, and the dialog would
+         * say the target is not allowed. So the button is not offered there, and it follows the
+         * selection as it moves.
+         */
+        it('disables the link button inside a code block, and enables it in a paragraph', async () => {
+            const wrapper = await mountEditor({
+                modelValue: '<pre><code>Rim tape</code></pre><p>Spoke key</p>',
+            });
+            const editor = editorOf(wrapper);
+
+            editor.commands.setTextSelection({ from: 2, to: 6 });
+            await wrapper.vm.$nextTick();
+            expect(tool(wrapper, 'link').element.disabled).toBe(true);
+
+            await tool(wrapper, 'link').trigger('click');
+            await flushPromises();
+            await settle();
+            expect(linkField()).toBeNull();
+
+            editor.commands.setTextSelection({ from: 12, to: 16 });
+            await wrapper.vm.$nextTick();
+            expect(tool(wrapper, 'link').element.disabled).toBe(false);
+        });
+
+        it('disables the link button inside inline code', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Rim <code>tape</code> now</p>' });
+
+            editorOf(wrapper).commands.setTextSelection({ from: 6, to: 9 });
+            await wrapper.vm.$nextTick();
+
+            expect(tool(wrapper, 'link').element.disabled).toBe(true);
+        });
     });
 
     /**

@@ -200,6 +200,9 @@ export function RichEditor({
             bulletList: editor?.isActive('bulletList') ?? false,
             orderedList: editor?.isActive('orderedList') ?? false,
             link: editor?.isActive('link') ?? false,
+            // False where the mark cannot go at all: a code block, or a selection inside inline
+            // code. A link there is refused whatever the target, so the button is not offered.
+            canLink: editor?.can().setMark('link') ?? false,
         };
     }, [editor, transactions]);
 
@@ -228,7 +231,9 @@ export function RichEditor({
     function setLink(url: string): boolean {
         // No `.focus()` in the chain: a refused target leaves the dialog open and the focus in
         // its field. An accepted one closes the dialog, and `returnFocus` puts the caret back.
-        // `run()` is false when the link extension refuses the target, the only judgement made.
+        // `run()` is false for two reasons: the link extension refuses the target, or the
+        // selection is where no link can go (a code block, inline code). The second cannot happen
+        // from the toolbar, whose button is disabled there.
         return editorRef.current?.chain().setLink({ href: url }).run() ?? false;
     }
 
@@ -345,6 +350,7 @@ export function RichEditor({
                     data-testid="rich-editor-link"
                     aria-haspopup="dialog"
                     data-active={active.link}
+                    disabled={!active.canLink}
                     aria-label={labels.editorLink}
                     onClick={() => setLinkOpen(true)}
                 >
