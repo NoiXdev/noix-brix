@@ -43,9 +43,20 @@ describe('the file preview page', () => {
     it('draws three pictures in the first block and renders nothing for a missing file', () => {
         const { container } = render(<FilePreviewView />);
 
-        // 3 pictures + the one that is still to fail + 1 beside the form = 5 images.
-        expect(container.querySelectorAll('img')).toHaveLength(5);
+        // 3 pictures + 5 in the sizes block + the one that is still to fail + 1 beside the form.
+        expect(container.querySelectorAll('img')).toHaveLength(10);
         expect(container.textContent).toContain('← no file');
+    });
+
+    it('draws the three sizes, the small pending frame and a document', () => {
+        const { container } = render(<FilePreviewView />);
+        expect(container.textContent).toContain('Three sizes, round, pending and a document');
+        expect(
+            container.querySelector('[role="img"][aria-label="Preparing the preview…"]'),
+        ).not.toBeNull();
+        expect(container.querySelector('.size-10')).not.toBeNull();
+        expect(container.querySelector('.rounded-\\[10px\\]')).not.toBeNull();
+        expect((container.textContent ?? '').match(/PDF/g)).toHaveLength(2);
     });
 
     it('moves a picture that fails to load into the pending frame', () => {

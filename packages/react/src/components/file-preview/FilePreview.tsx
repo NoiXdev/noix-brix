@@ -1,5 +1,7 @@
 import { useLayoutEffect, useState, type ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
+import { FRAME_SIZE, PENDING_SM, ROUND_SIZE, TYPE_LABEL, typeLabel } from './frame';
+import type { FilePreviewSize } from './frame';
 
 type FilePreviewProps = Omit<ComponentProps<'div'>, 'children'> & {
     /** The picture's address, or `null` while there is none yet. */
@@ -15,8 +17,14 @@ type FilePreviewProps = Omit<ComponentProps<'div'>, 'children'> & {
     round?: boolean;
     /** The picture's alternative text; empty when not given, which marks it decorative. */
     alt?: string;
-    /** The words in the pending frame. */
+    /** The words in the pending frame; at `sm`, the frame's name instead. */
     label?: string;
+    /** The frame's size: `sm` 40 × 40, `md` 120 × 160 (today's), `lg` 180 × 240. */
+    size?: FilePreviewSize;
+    /** The file's name; its extension is the type drawn for a file with no picture. */
+    name?: string;
+    /** The file's MIME type; a type that is no image draws its label when there is no picture. */
+    type?: string;
 };
 
 /**
@@ -36,6 +44,15 @@ type FilePreviewProps = Omit<ComponentProps<'div'>, 'children'> & {
  * a new pick over a stored picture shows the stored one until the caller sets `previewUrl` to
  * `null`.
  *
+ * `size` is `md` by default, today's 120 × 160 (round 80); `sm` is 40 × 40 (round 32) and `lg`
+ * 180 × 240 (round 120). At `sm` there is no room for words: the pending frame draws the spinner
+ * alone and `label` becomes its name (`role="img"`).
+ *
+ * `name` and `type` say what the file is. When no picture is shown because there is none (no
+ * `previewUrl`, no local picture) and the file is no image, the frame draws its type in capitals,
+ * from the name's extension or else the MIME subtype, in place of the pending spinner: a document
+ * has no picture on its way. Without either, or for an image, the pending frame is today's.
+ *
  * Every colour is a role, the picture's well included: the well is what shows through a
  * transparent image, and it is a surface (`muted`) rather than a chequerboard because this
  * component never promised to show transparency, only to hold a place.
@@ -47,6 +64,9 @@ export function FilePreview({
     round = false,
     alt = '',
     label = 'Preview is being created…',
+    size = 'md',
+    name,
+    type,
     className,
     ...rest
 }: FilePreviewProps) {
@@ -93,7 +113,9 @@ export function FilePreview({
     const storedShown = previewUrl !== null && !errored;
     const shownUrl = storedShown ? previewUrl : localUrl;
     const showImage = shownUrl !== null;
-    const showPending = present && !showImage && !awaitingLocal;
+    const noPicture = previewUrl === null && !isImage;
+    const shownType = present && noPicture ? typeLabel(name, type) : null;
+    const showPending = present && !showImage && !awaitingLocal && shownType === null;
 
     if (!present) return null;
 
@@ -102,7 +124,7 @@ export function FilePreview({
             {...rest}
             className={cn(
                 'bg-muted relative shrink-0 overflow-hidden',
-                round ? 'h-20 w-20 rounded-full' : 'h-40 w-[120px] rounded-lg',
+                round ? ROUND_SIZE[size] : FRAME_SIZE[size],
                 className,
             )}
         >
@@ -118,6 +140,14 @@ export function FilePreview({
                         }
                     }}
                 />
+            ) : shownType !== null ? (
+                <div className={cn(TYPE_LABEL, size === 'sm' ? 'text-xs' : 'text-base')}>
+                    {shownType}
+                </div>
+            ) : showPending && size === 'sm' ? (
+                <div role="img" aria-label={label} className={PENDING_SM}>
+                    <span className="border-border border-t-primary h-4 w-4 animate-spin rounded-full border-2 motion-reduce:animate-none" />
+                </div>
             ) : showPending ? (
                 <div className="text-foreground border-muted-foreground flex h-full w-full flex-col items-center justify-center gap-2.5 border border-dashed px-2 text-center text-[11px]">
                     <span className="border-border border-t-primary h-6 w-6 animate-spin rounded-full border-2 motion-reduce:animate-none" />

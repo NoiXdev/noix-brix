@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render } from '@testing-library/react';
-import { Profiler, StrictMode } from 'react';
+import { Profiler, StrictMode, type ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FilePreview } from './FilePreview';
 
@@ -369,6 +369,104 @@ describe('FilePreview', () => {
             const { container } = render(<FilePreview previewUrl={null} file={null} />);
             expect(container.firstElementChild).toBeNull();
             expect(URL.createObjectURL).not.toHaveBeenCalled();
+        });
+    });
+
+    // Stage 3d: three sizes and a file's type. Without the new props the frame is BASE's.
+    describe('sizes and a type label', () => {
+        const stored = 'https://example.test/p.jpg';
+        const frame = (props: Partial<ComponentProps<typeof FilePreview>>) =>
+            root(render(<FilePreview previewUrl={stored} hasFile {...props} />).container);
+
+        it('draws what it drew without the new props', () => {
+            const html = (props: ComponentProps<typeof FilePreview>) => {
+                const { container, unmount } = render(<FilePreview hasFile {...props} />);
+                const out = container.innerHTML;
+                unmount();
+                return out;
+            };
+            expect(html({ previewUrl: stored })).toMatchInlineSnapshot(
+                `"<div class="bg-muted relative shrink-0 overflow-hidden h-40 w-[120px] rounded-lg"><img alt="" class="h-full w-full object-cover" src="https://example.test/p.jpg"></div>"`,
+            );
+            expect(html({ previewUrl: stored, round: true })).toMatchInlineSnapshot(
+                `"<div class="bg-muted relative shrink-0 overflow-hidden h-20 w-20 rounded-full"><img alt="" class="h-full w-full object-cover" src="https://example.test/p.jpg"></div>"`,
+            );
+            expect(html({ previewUrl: null })).toMatchInlineSnapshot(
+                `"<div class="bg-muted relative shrink-0 overflow-hidden h-40 w-[120px] rounded-lg"><div class="text-foreground border-muted-foreground flex h-full w-full flex-col items-center justify-center gap-2.5 border border-dashed px-2 text-center text-[11px]"><span class="border-border border-t-primary h-6 w-6 animate-spin rounded-full border-2 motion-reduce:animate-none"></span><span>Preview is being created…</span></div></div>"`,
+            );
+            expect(html({ previewUrl: null, round: true })).toMatchInlineSnapshot(
+                `"<div class="bg-muted relative shrink-0 overflow-hidden h-20 w-20 rounded-full"><div class="text-foreground border-muted-foreground flex h-full w-full flex-col items-center justify-center gap-2.5 border border-dashed px-2 text-center text-[11px]"><span class="border-border border-t-primary h-6 w-6 animate-spin rounded-full border-2 motion-reduce:animate-none"></span><span>Preview is being created…</span></div></div>"`,
+            );
+        });
+
+        it('draws md as today when the size is given', () => {
+            expect(frame({ size: 'md' }).className).toBe(frame({}).className);
+            expect(frame({ size: 'md', round: true }).className).toBe(
+                frame({ round: true }).className,
+            );
+        });
+
+        it('draws sm at 40 by 40 with a 6px radius, and round at 32', () => {
+            expect(frame({ size: 'sm' }).classList).toContain('size-10');
+            expect(frame({ size: 'sm' }).classList).toContain('rounded-[6px]');
+            expect(frame({ size: 'sm', round: true }).classList).toContain('size-8');
+            expect(frame({ size: 'sm', round: true }).classList).toContain('rounded-full');
+        });
+
+        it('draws lg at 180 by 240 with a 10px radius, and round at 120', () => {
+            const lg = frame({ size: 'lg' }).className;
+            expect(lg).toMatch(/w-\[180px\].*h-\[240px\]|h-\[240px\].*w-\[180px\]/);
+            expect(lg).toContain('rounded-[10px]');
+            expect(frame({ size: 'lg', round: true }).classList).toContain('size-[120px]');
+        });
+
+        it("draws the spinner alone at sm, the words as the frame's name", () => {
+            const { container } = render(
+                <FilePreview previewUrl={null} hasFile size="sm" label="Preparing…" />,
+            );
+            const pending = container.querySelector('[role="img"]')!;
+            expect(pending.getAttribute('aria-label')).toBe('Preparing…');
+            expect(container.textContent).toBe('');
+            expect(pending.querySelector('span')!.classList).toContain('animate-spin');
+        });
+
+        it("draws a document's type from its MIME type in place of the spinner", () => {
+            const { container } = render(
+                <FilePreview previewUrl={null} hasFile type="application/pdf" />,
+            );
+            expect(container.textContent).toBe('PDF');
+            expect(container.querySelector('.animate-spin')).toBeNull();
+            const label = container.querySelectorAll('div')[1]!;
+            expect(label.classList).toContain('text-foreground');
+            expect(label.classList).toContain('text-base');
+            expect(label.classList).toContain('font-semibold');
+        });
+
+        it("draws the type from the name's extension, 12px at sm", () => {
+            const { container } = render(
+                <FilePreview previewUrl={null} hasFile name="quote-job-1042.pdf" size="sm" />,
+            );
+            expect(container.textContent).toBe('PDF');
+            expect(container.querySelectorAll('div')[1]!.classList).toContain('text-xs');
+        });
+
+        it('keeps the pending frame for an image whose picture is not there yet', () => {
+            for (const props of [
+                { type: 'image/jpeg' },
+                { name: 'rear-hub-crack.jpg' },
+                { name: 'notes' },
+            ]) {
+                const { container, unmount } = render(
+                    <FilePreview previewUrl={null} hasFile {...props} />,
+                );
+                expect(container.textContent).toBe('Preview is being created…');
+                unmount();
+            }
+        });
+
+        it('shows a stored picture of a document rather than its type', () => {
+            const el = frame({ type: 'application/pdf' });
+            expect(el.querySelector('img')!.getAttribute('src')).toBe(stored);
         });
     });
 });

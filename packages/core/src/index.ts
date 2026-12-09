@@ -8,6 +8,7 @@ export * from './colourPalette';
 export * from './cropVariant';
 export * from './dataTable';
 export * from './dateInput';
+export * from './fileType';
 export * from './focusReturn';
 export * from './iconCatalogue';
 export * from './jsonLines';

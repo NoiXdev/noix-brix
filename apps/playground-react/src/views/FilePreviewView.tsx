@@ -20,32 +20,85 @@ export function FilePreviewView() {
               nothing when there is no file. It shows what a file looks like; it is not itself a
               control, so it takes no focus."
             variants={
-                <DemoBlock
-                    title="A picture, rectangular and round"
-                    note="The well behind a picture is `--muted`, a flat surface rather than a
+                <>
+                    <DemoBlock
+                        title="A picture, rectangular and round"
+                        note="The well behind a picture is `--muted`, a flat surface rather than a
                       chequerboard: this component never promised to show transparency, only to
                       hold a place. The second picture is a sticker with no background of its
                       own, and the well it is drawn on is 1.09:1 against the page in light and
                       1.26-1.31:1 in dark — so do not expect to see where it ends. What tells
                       you the file is there is the sticker."
-                >
-                    <div className="flex items-end gap-4">
-                        <FilePreview previewUrl={portrait} hasFile alt="A workshop customer" />
-                        <FilePreview
-                            previewUrl={transparentSticker}
-                            hasFile
-                            alt="A bicycle bell sticker, transparent"
-                        />
-                        <FilePreview previewUrl={portrait} hasFile round alt="A round portrait" />
-                    </div>
-                </DemoBlock>
+                    >
+                        <div className="flex items-end gap-4">
+                            <FilePreview previewUrl={portrait} hasFile alt="A workshop customer" />
+                            <FilePreview
+                                previewUrl={transparentSticker}
+                                hasFile
+                                alt="A bicycle bell sticker, transparent"
+                            />
+                            <FilePreview
+                                previewUrl={portrait}
+                                hasFile
+                                round
+                                alt="A round portrait"
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Three sizes, round, pending and a document"
+                        note="`size` is `md` by default, 120 × 160 (round 80); `sm` is 40 × 40 (round 32)
+                      and `lg` 180 × 240 (round 120). At `sm` the pending frame draws the spinner
+                      alone and its words become the frame's name. A file that is no image, said by
+                      `type` or the extension of `name`, draws its type in `--foreground` on the
+                      well instead of a spinner: no picture is on its way."
+                    >
+                        <div className="flex flex-wrap items-end gap-4">
+                            <FilePreview previewUrl={portrait} hasFile size="sm" alt="Small" />
+                            <FilePreview previewUrl={portrait} hasFile alt="Medium" />
+                            <FilePreview previewUrl={portrait} hasFile size="lg" alt="Large" />
+                            <FilePreview
+                                previewUrl={portrait}
+                                hasFile
+                                round
+                                size="sm"
+                                alt="Round small"
+                            />
+                            <FilePreview
+                                previewUrl={portrait}
+                                hasFile
+                                round
+                                size="lg"
+                                alt="Round large"
+                            />
+                            <FilePreview
+                                previewUrl={null}
+                                hasFile
+                                size="sm"
+                                label="Preparing the preview…"
+                            />
+                            <FilePreview
+                                previewUrl={null}
+                                hasFile
+                                name="quote-job-1042.pdf"
+                                size="sm"
+                            />
+                            <FilePreview
+                                previewUrl={null}
+                                hasFile
+                                type="application/pdf"
+                                size="lg"
+                            />
+                        </div>
+                    </DemoBlock>
+                </>
             }
             states={
                 <>
                     <DemoBlock
                         title="Pending, failed to load, and no file"
-                        note="The pending frame is a dashed `--muted-foreground` edge, its words in the same
-                      colour, and a spinner whose head is `--primary`. A picture that fails to load
+                        note="The pending frame is a dashed `--muted-foreground` edge, its words in
+                      `--foreground`, and a spinner whose head is `--primary`. A picture that fails to load
                       lands in the same frame, because a fresh link can answer with an error until the
                       thumbnail has been written. With no file there is nothing, not even a gap, which
                       the last cell shows by being empty."

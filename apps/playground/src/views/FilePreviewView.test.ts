@@ -33,6 +33,16 @@ describe('the file preview page', () => {
             expect(page.text()).toContain(title);
     });
 
+    it('draws the three sizes, the small pending frame and a document', async () => {
+        const page = mount(FilePreviewView, { attachTo: document.body });
+        await flushPromises();
+        expect(page.text()).toContain('Three sizes, round, pending and a document');
+        expect(page.find('[role="img"][aria-label="Preparing the preview…"]').exists()).toBe(true);
+        expect(page.find('.size-10').exists()).toBe(true);
+        expect(page.find('.rounded-\\[10px\\]').exists()).toBe(true);
+        expect(page.text().match(/PDF/g)).toHaveLength(2);
+    });
+
     it('shows a picked part photo at once and the stored one when the upload finishes', async () => {
         const page = mount(FilePreviewView, { attachTo: document.body });
         await flushPromises();

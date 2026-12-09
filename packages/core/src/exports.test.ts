@@ -80,6 +80,12 @@ describe('package exports', () => {
         expect(typeof barrel.returnFocusTo).toBe('function');
     });
 
+    it('offers the file type helpers from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.fileTypeLabel).toBe('function');
+        expect(typeof barrel.fileIsImage).toBe('function');
+    });
+
     it('offers the icon group remapping from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.remapIconGroups).toBe('function');

@@ -2,6 +2,8 @@
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { cn } from '../../lib/cn';
+import { FRAME_SIZE, PENDING_SM, ROUND_SIZE, TYPE_LABEL, typeLabel } from './frame';
+import type { FilePreviewSize } from './frame';
 
 /**
  * The thumbnail of an uploaded file, or a frame saying it is on its way. Presentational:
@@ -18,6 +20,15 @@ import { cn } from '../../lib/cn';
  * it is shown. Setting `file` counts as having a file, whatever `hasFile` says. A `previewUrl`
  * that is set wins over `file`: a new pick over a stored picture shows the stored one until the
  * caller sets `previewUrl` to `null`.
+ *
+ * `size` is `md` by default, today's 120 × 160 (round 80); `sm` is 40 × 40 (round 32) and `lg`
+ * 180 × 240 (round 120). At `sm` there is no room for words: the pending frame draws the spinner
+ * alone and `label` becomes its name (`role="img"`).
+ *
+ * `name` and `type` say what the file is. When no picture is shown because there is none (no
+ * `previewUrl`, no local picture) and the file is no image, the frame draws its type in capitals,
+ * from the name's extension or else the MIME subtype, in place of the pending spinner: a document
+ * has no picture on its way. Without either, or for an image, the pending frame is today's.
  *
  * Every colour is a role, the picture's well included: the well is what shows through a
  * transparent image, and it is a surface (`muted`) rather than a chequerboard because this
@@ -38,8 +49,14 @@ const props = withDefaults(
         round?: boolean;
         /** The picture's alternative text; empty when not given, which marks it decorative. */
         alt?: string;
-        /** The words in the pending frame. */
+        /** The words in the pending frame; at `sm`, the frame's name instead. */
         label?: string;
+        /** The frame's size: `sm` 40 × 40, `md` 120 × 160 (today's), `lg` 180 × 240. */
+        size?: FilePreviewSize;
+        /** The file's name; its extension is the type drawn for a file with no picture. */
+        name?: string;
+        /** The file's MIME type; a type that is no image draws its label when there is no picture. */
+        type?: string;
         class?: HTMLAttributes['class'];
     }>(),
     {
@@ -47,6 +64,9 @@ const props = withDefaults(
         round: false,
         alt: '',
         label: 'Preview is being created…',
+        size: 'md',
+        name: undefined,
+        type: undefined,
     },
 );
 
@@ -86,7 +106,11 @@ const shownUrl = computed<string | null>(() => {
     return null;
 });
 const showImage = computed(() => shownUrl.value !== null);
-const showPending = computed(() => present.value && !showImage.value);
+const noPicture = computed(() => props.previewUrl === null && localUrl.value === null);
+const shownType = computed(() =>
+    present.value && noPicture.value ? typeLabel(props.name, props.type) : null,
+);
+const showPending = computed(() => present.value && !showImage.value && shownType.value === null);
 
 function onImageError(): void {
     if (storedShown.value) errored.value = true;
@@ -100,7 +124,7 @@ function onImageError(): void {
         :class="
             cn(
                 'bg-muted relative shrink-0 overflow-hidden',
-                round ? 'h-20 w-20 rounded-full' : 'h-40 w-[120px] rounded-lg',
+                round ? ROUND_SIZE[size] : FRAME_SIZE[size],
                 props.class,
             )
         "
@@ -112,6 +136,22 @@ function onImageError(): void {
             class="h-full w-full object-cover"
             @error="onImageError"
         />
+        <div
+            v-else-if="shownType !== null"
+            :class="cn(TYPE_LABEL, size === 'sm' ? 'text-xs' : 'text-base')"
+        >
+            {{ shownType }}
+        </div>
+        <div
+            v-else-if="showPending && size === 'sm'"
+            role="img"
+            :aria-label="label"
+            :class="PENDING_SM"
+        >
+            <span
+                class="border-border border-t-primary h-4 w-4 animate-spin rounded-full border-2 motion-reduce:animate-none"
+            />
+        </div>
         <div
             v-else-if="showPending"
             class="text-foreground border-muted-foreground flex h-full w-full flex-col items-center justify-center gap-2.5 border border-dashed px-2 text-center text-[11px]"

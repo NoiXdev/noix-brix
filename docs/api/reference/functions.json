@@ -1740,6 +1740,29 @@
         ]
       },
       {
+        "id": "file-type",
+        "title": "File type",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "fileIsImage",
+            "kind": "function",
+            "signature": "(name?: string, type?: string) => boolean | null",
+            "value": null,
+            "description": "Whether the file is a picture: its MIME type decides, then the name's extension; `null` when neither says."
+          },
+          {
+            "name": "fileTypeLabel",
+            "kind": "function",
+            "signature": "(name?: string, type?: string) => string | null",
+            "value": null,
+            "description": "The file's type in capitals, as a person reads it: the MIME subtype when it is a short word (`application/pdf` is `PDF`, `image/jpeg` is `JPEG`), else the name's extension, else `null`."
+          }
+        ],
+        "types": []
+      },
+      {
         "id": "focus-return",
         "title": "Focus return",
         "family": null,

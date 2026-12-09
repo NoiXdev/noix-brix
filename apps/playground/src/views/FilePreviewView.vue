@@ -46,13 +46,49 @@ function pick(file: File): void {
                     <FilePreview :preview-url="portrait" has-file round alt="A round portrait" />
                 </div>
             </DemoBlock>
+            <DemoBlock
+                title="Three sizes, round, pending and a document"
+                note="`size` is `md` by default, 120 × 160 (round 80); `sm` is 40 × 40 (round 32)
+                      and `lg` 180 × 240 (round 120). At `sm` the pending frame draws the spinner
+                      alone and its words become the frame's name. A file that is no image, said by
+                      `type` or the extension of `name`, draws its type in `--foreground` on the
+                      well instead of a spinner: no picture is on its way."
+            >
+                <div class="flex flex-wrap items-end gap-4">
+                    <FilePreview :preview-url="portrait" has-file size="sm" alt="Small" />
+                    <FilePreview :preview-url="portrait" has-file alt="Medium" />
+                    <FilePreview :preview-url="portrait" has-file size="lg" alt="Large" />
+                    <FilePreview
+                        :preview-url="portrait"
+                        has-file
+                        round
+                        size="sm"
+                        alt="Round small"
+                    />
+                    <FilePreview
+                        :preview-url="portrait"
+                        has-file
+                        round
+                        size="lg"
+                        alt="Round large"
+                    />
+                    <FilePreview
+                        :preview-url="null"
+                        has-file
+                        size="sm"
+                        label="Preparing the preview…"
+                    />
+                    <FilePreview :preview-url="null" has-file name="quote-job-1042.pdf" size="sm" />
+                    <FilePreview :preview-url="null" has-file type="application/pdf" size="lg" />
+                </div>
+            </DemoBlock>
         </template>
 
         <template #states>
             <DemoBlock
                 title="Pending, failed to load, and no file"
-                note="The pending frame is a dashed `--muted-foreground` edge, its words in the same
-                      colour, and a spinner whose head is `--primary`. A picture that fails to load
+                note="The pending frame is a dashed `--muted-foreground` edge, its words in
+                      `--foreground`, and a spinner whose head is `--primary`. A picture that fails to load
                       lands in the same frame, because a fresh link can answer with an error until the
                       thumbnail has been written. With no file there is nothing, not even a gap, which
                       the last cell shows by being empty."

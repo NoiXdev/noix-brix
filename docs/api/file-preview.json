@@ -70,7 +70,34 @@
             "type": "string",
             "required": false,
             "default": "'Preview is being created…'",
-            "description": "The words in the pending frame.",
+            "description": "The words in the pending frame; at `sm`, the frame's name instead.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "FilePreviewSize",
+            "required": false,
+            "default": "'md'",
+            "description": "The frame's size: `sm` 40 × 40, `md` 120 × 160 (today's), `lg` 180 × 240.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The file's name; its extension is the type drawn for a file with no picture.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "type",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The file's MIME type; a type that is no image draws its label when there is no picture.",
             "kind": "prop",
             "source": "brix"
           }
@@ -146,7 +173,34 @@
             "type": "string",
             "required": false,
             "default": "'Preview is being created…'",
-            "description": "The words in the pending frame.",
+            "description": "The words in the pending frame; at `sm`, the frame's name instead.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "size",
+            "type": "FilePreviewSize",
+            "required": false,
+            "default": "'md'",
+            "description": "The frame's size: `sm` 40 × 40, `md` 120 × 160 (today's), `lg` 180 × 240.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The file's name; its extension is the type drawn for a file with no picture.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "type",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The file's MIME type; a type that is no image draws its label when there is no picture.",
             "kind": "prop",
             "source": "brix"
           }
