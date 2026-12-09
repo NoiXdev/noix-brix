@@ -1,7 +1,13 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import Badge from './Badge.vue';
-import { stateToneClasses, toneClasses, type BadgeTone, type Tone } from './index';
+import {
+    stateToneClasses,
+    stateToneDotClasses,
+    toneClasses,
+    type BadgeTone,
+    type Tone,
+} from './index';
 
 describe('Badge', () => {
     it('renders its label', () => {
@@ -147,5 +153,42 @@ describe('Badge semantic tones', () => {
         // @ts-expect-error not a tone
         const bad: BadgeTone = 'urgent';
         expect(bad).toBe('urgent');
+    });
+
+    it('pins each state tone to its dot role', () => {
+        expect(stateToneDotClasses).toEqual({
+            neutral: 'bg-muted-foreground',
+            info: 'bg-primary',
+            success: 'bg-success',
+            warning: 'bg-warning',
+            danger: 'bg-destructive',
+        });
+        for (const [tone, cls] of Object.entries(stateToneDotClasses)) {
+            expect(wrap({ tone, dot: true }).find('[data-slot="badge-dot"]').classes()).toContain(
+                cls,
+            );
+        }
+    });
+
+    it('draws no dot for a hue name given to tone', () => {
+        expect(wrap({ tone: 'teal', dot: true }).find('[data-slot="badge-dot"]').exists()).toBe(
+            false,
+        );
+    });
+
+    it('merges a consumer style with the custom tone style', () => {
+        const wrapper = mount(Badge, {
+            props: { tone: { wash: '--maintenance', ink: '--maintenance-on-wash' } },
+            attrs: { style: 'margin-top: 4px' },
+        });
+        const style = wrapper.attributes('style') ?? '';
+        expect(style).toContain('--brix-tone-wash');
+        expect(style).toContain('margin-top: 4px');
+    });
+
+    it('refuses a custom tone name without the -- prefix', () => {
+        expect(() => wrap({ tone: { wash: 'maintenance', ink: '--maintenance-on-wash' } })).toThrow(
+            /--/,
+        );
     });
 });

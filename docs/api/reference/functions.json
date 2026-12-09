@@ -165,14 +165,14 @@
             "kind": "constant",
             "signature": null,
             "value": null,
-            "description": "The semantic tones: five states on the theme's roles, drawn the same way by `Badge`, a chip, a callout and a stat tile. Every one is a 10% wash of its role under the role's on-wash ink, in light and in dark alike, and every pairing is a `pairs` entry of `contract.json`, so `pnpm theme:check` measures it over the page, a card and a popover in every theme and mode."
+            "description": "The semantic tones: five states on the theme's roles, drawn the same way by `Badge`, a chip, a callout and a stat tile. `neutral` is the opaque `--muted` under `--foreground`; the other four are each a 10% wash of their role under the role's on-wash ink. All five draw the same in light and dark, and every pairing is a `pairs` entry of `contract.json`, so `pnpm theme:check` measures it over the page, a card and a popover in every theme and mode."
           },
           {
             "name": "stateToneDotClasses",
             "kind": "constant",
             "signature": null,
             "value": null,
-            "description": "The fill of a semantic tone's dot: the role itself, at full strength. It is decoration (the label says the state), so it is a graphic and not held to a figure; it reads 4.1 to 7.96 against its own wash for success, warning and danger."
+            "description": "The fill of a semantic tone's dot: the role itself, at full strength. It is decoration (the label says the state), so it is a graphic and no contract entry holds it to a figure."
           },
           {
             "name": "toneClasses",
@@ -678,14 +678,14 @@
             "kind": "constant",
             "signature": null,
             "value": null,
-            "description": "The semantic tones: five states on the theme's roles, drawn the same way by `Badge`, a chip, a callout and a stat tile. Every one is a 10% wash of its role under the role's on-wash ink, in light and in dark alike, and every pairing is a `pairs` entry of `contract.json`, so `pnpm theme:check` measures it over the page, a card and a popover in every theme and mode."
+            "description": "The semantic tones: five states on the theme's roles, drawn the same way by `Badge`, a chip, a callout and a stat tile. `neutral` is the opaque `--muted` under `--foreground`; the other four are each a 10% wash of their role under the role's on-wash ink. All five draw the same in light and dark, and every pairing is a `pairs` entry of `contract.json`, so `pnpm theme:check` measures it over the page, a card and a popover in every theme and mode."
           },
           {
             "name": "stateToneDotClasses",
             "kind": "constant",
             "signature": null,
             "value": null,
-            "description": "The fill of a semantic tone's dot: the role itself, at full strength. It is decoration (the label says the state), so it is a graphic and not held to a figure; it reads 4.1 to 7.96 against its own wash for success, warning and danger."
+            "description": "The fill of a semantic tone's dot: the role itself, at full strength. It is decoration (the label says the state), so it is a graphic and no contract entry holds it to a figure."
           },
           {
             "name": "toneClasses",

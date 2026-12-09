@@ -129,8 +129,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
 
 - `Badge`, with `badgeVariants`, `toneClasses`, `stateToneClasses`, `stateToneDotClasses` and the
   types `BadgeVariants`, `Tone`, `StateTone`, `BadgeTone` and `CustomTone`: a small label. `tone`
-  names a state (`neutral`, `info`, `success`, `warning`, `danger`, each a gated pair on the state
-  roles) or a consumer's own `{ wash, ink }` pair of custom property names; `dot` adds a 6px
+  names a state (`neutral`, `info`, `success`, `warning`, `danger`: `neutral` is `--foreground` on
+  `--muted`, the others 10% washes of their role; each a gated pair) or a consumer's own `{ wash, ink }` pair of custom property names; `dot` adds a 6px
   decorative dot; `hue` is one of eight hue tones for a label that is a category.
 - `BuildStamp`: which build is on screen, as one small line for the foot of a navigation. `version`
   and `commit` come in as props; with no `version` the line says DEV, and the tooltip comes from

@@ -6,12 +6,14 @@ import { badgeVariants, BADGE_SHAPE, resolveBadgeTone, type BadgeTone, type Tone
 // being mistaken for a colour of the badge.
 export type BadgeProps = Omit<ComponentProps<'span'>, 'color'> & {
     /**
-     * The state the badge names: `neutral`, `info`, `success`, `warning` or `danger`, each a 10%
-     * wash of a theme role under that role's on-wash ink, in both modes, or a consumer's own
-     * pair, `{ wash: '--maintenance', ink: '--maintenance-on-wash' }`, the names of two custom
-     * properties, drawn the same way. The package's gate cannot measure a consumer's pair: add
-     * it to your own run of the exported theme check. When both `tone` and `hue` are given,
-     * `tone` wins. The hue names a badge took here before `hue` existed still work.
+     * The state the badge names: `neutral` (`--foreground` on `--muted`), or `info`, `success`,
+     * `warning` and `danger`, each a 10% wash of a theme role under that role's on-wash ink, in
+     * both modes, or a consumer's own pair, `{ wash: '--maintenance', ink: '--maintenance-on-wash' }`,
+     * the names of two custom properties starting with `--`, drawn as a 10% wash. An explicit
+     * `tone="neutral"` is this semantic neutral; the earlier neutral look is `hue="neutral"`.
+     * The package's gate cannot measure a consumer's pair: add it to your own run of the exported
+     * theme check. When both `tone` and `hue` are given, `tone` wins. The hue names a badge took
+     * here before `hue` existed still work in `tone`.
      */
     tone?: BadgeTone;
     /** The hue of a badge that is a category, not a state; `neutral` when neither is given. */

@@ -470,8 +470,9 @@ outer edge — is now an entry, closed below.
   walks the accent sets or a palette decision, and both have an owner.
 
 The badge's semantic tones (`tone`: `neutral`, `info`, `success`, `warning`, `danger`) are the
-role-bound alternative to the hue tones: each is a 10% wash of its role under that role's on-wash
-ink in both modes with no per-mode share, and every pairing is a `pairs` entry that
+role-bound alternative to the hue tones: `neutral` is opaque `--muted` under `--foreground` and the
+other four are each a 10% wash of their role under that role's on-wash ink, in both modes with no
+per-mode share, and every pairing is a `pairs` entry that
 `pnpm theme:check` measures over the page, a card and a popover. A consumer's own `{ wash, ink }`
 pair is drawn the same way and is the one thing that gate cannot see, so its owner adds it to
 their own run of the exported theme check.

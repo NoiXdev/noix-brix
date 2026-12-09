@@ -98,9 +98,10 @@ export type Tone = keyof typeof toneClasses;
 
 /**
  * The semantic tones: five states on the theme's roles, drawn the same way by `Badge`, a chip,
- * a callout and a stat tile. Every one is a 10% wash of its role under the role's on-wash ink,
- * in light and in dark alike, and every pairing is a `pairs` entry of `contract.json`, so
- * `pnpm theme:check` measures it over the page, a card and a popover in every theme and mode.
+ * a callout and a stat tile. `neutral` is the opaque `--muted` under `--foreground`; the other four
+ * are each a 10% wash of their role under the role's on-wash ink. All five draw the same in light
+ * and dark, and every pairing is a `pairs` entry of `contract.json`, so `pnpm theme:check`
+ * measures it over the page, a card and a popover in every theme and mode.
  *
  * - `info` has no role of its own: it is `--primary` and `--primary-on-wash`, so inside an accent
  *   set it follows the section's hue.
@@ -124,8 +125,7 @@ export type StateTone = keyof typeof stateToneClasses;
 
 /**
  * The fill of a semantic tone's dot: the role itself, at full strength. It is decoration (the
- * label says the state), so it is a graphic and not held to a figure; it reads 4.1 to 7.96
- * against its own wash for success, warning and danger.
+ * label says the state), so it is a graphic and no contract entry holds it to a figure.
  */
 export const stateToneDotClasses = {
     neutral: 'bg-muted-foreground',
@@ -136,8 +136,9 @@ export const stateToneDotClasses = {
 } as const;
 
 /**
- * A consumer's own tone: the names of two custom properties, as written in CSS, one for the
- * wash's colour and one for the ink on it, for example
+ * A consumer's own tone: the names of two custom properties, each beginning with `--` (a name
+ * without it is an error, not an invisible badge), one for the wash's colour and one for the ink on
+ * it, for example
  * `{ wash: '--maintenance', ink: '--maintenance-on-wash' }`. It is drawn like a semantic tone,
  * on a 10% wash. The package's gate cannot measure a consumer's roles: the consumer adds the
  * pair to their own run of the exported theme check.
@@ -155,6 +156,14 @@ export const customToneClasses = {
 
 /** The inline custom properties that feed `customToneClasses` from a consumer's pair. */
 export function customToneStyle(tone: CustomTone): Record<string, string> {
+    for (const name of [tone.wash, tone.ink]) {
+        if (!name.startsWith('--')) {
+            throw new Error(
+                `Badge: a custom tone names custom properties starting with "--", got "${name}"`,
+            );
+        }
+    }
+
     return {
         '--brix-tone-wash': `var(${tone.wash})`,
         '--brix-tone-ink': `var(${tone.ink})`,
