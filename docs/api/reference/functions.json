@@ -1623,6 +1623,52 @@
         "types": ["RelativeTimeOptions", "RelativeTimeRefreshOptions", "RelativeTimeText"]
       },
       {
+        "id": "sparkline",
+        "title": "Sparkline",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "SPARKLINE_VIEWBOX",
+            "kind": "constant",
+            "signature": "string",
+            "value": "'0 0 100 24'",
+            "description": "The drawing box of a sparkline, in user units: `0 0 100 24`."
+          },
+          {
+            "name": "sparklineGeometry",
+            "kind": "function",
+            "signature": "(values: readonly (number | null | undefined)[], domain?: readonly [number, number]) => SparklineGeometry",
+            "value": null,
+            "description": "The shapes of a sparkline on a `0 0 100 24` box. The x of index `i` is `i / (n - 1) * 100` over the whole array, gaps included. The y maps the domain to `[22, 2]`, so the line is two units clear of every edge; the domain is `[min, max]` of the finite values unless `domain` is given, and a fixed domain clamps a value outside it to the edge. When the domain is a single value the line sits at `y = 12`. A domain that is not two finite numbers is ignored."
+          },
+          {
+            "name": "sparklineRange",
+            "kind": "function",
+            "signature": "(values: readonly (number | null | undefined)[]) => SparklineRange | null",
+            "value": null,
+            "description": "The smallest and largest of the finite values, and how many there are. `NaN`, `±Infinity`, `null` and `undefined` are gaps and are not counted. `null` when no value is finite."
+          }
+        ],
+        "types": ["SparklineGeometry", "SparklineRange"]
+      },
+      {
+        "id": "stepper",
+        "title": "Stepper",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "stepperPosition",
+            "kind": "function",
+            "signature": "(steps: readonly { state: StepperState; }[]) => StepperPosition",
+            "value": null,
+            "description": "The step the compact form of a stepper names: the first `current` step, otherwise the first `error` step, otherwise the first `upcoming` step, otherwise the last step (every step is done). An empty list gives `{ index: 0, total: 0, state: 'upcoming' }`."
+          }
+        ],
+        "types": ["StepperPosition", "StepperState", "StepperStep"]
+      },
+      {
         "id": "time-of-day",
         "title": "Time of day",
         "family": null,
@@ -1725,6 +1771,29 @@
           "ToastTask",
           "ToastTaskSuccessOptions"
         ]
+      },
+      {
+        "id": "timer-clock",
+        "title": "Timer clock",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "formatTimerElapsed",
+            "kind": "function",
+            "signature": "(ms: number, precision: \"seconds\" | \"minutes\") => string",
+            "value": null,
+            "description": "A duration as the chip draws it: `h:mm:ss` for `seconds`, `h:mm` for `minutes`. Hours have no padding and no cap (`123:04:05`); minutes and seconds have two digits. It always floors, so a clock never shows a second that has not passed. A negative or non-finite value prints as zero."
+          },
+          {
+            "name": "timerElapsedMs",
+            "kind": "function",
+            "signature": "({ state, startedAt, elapsed, now }: TimerElapsedInput) => number",
+            "value": null,
+            "description": "The time a timer shows, in milliseconds, derived from timestamps and never from counted ticks, so a tab that slept or a throttled interval cannot make it drift."
+          }
+        ],
+        "types": ["TimerElapsedInput", "TimerState"]
       },
       {
         "id": "toast-clock",

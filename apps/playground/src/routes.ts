@@ -235,6 +235,12 @@ export const routes = [
         component: () => import('./views/BreadcrumbsView.vue'),
     },
     {
+        path: '/stepper',
+        name: 'stepper',
+        meta: { nav: 'Stepper' },
+        component: () => import('./views/StepperView.vue'),
+    },
+    {
         path: '/dialog',
         name: 'dialog',
         meta: { nav: 'Dialog' },

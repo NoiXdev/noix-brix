@@ -115,6 +115,7 @@ describe('the root barrel', () => {
             'SkeletonGroup',
             'SortableHead',
             'SplitButton',
+            'Stepper',
             'Switch',
             'TOAST_HOST_ATTRIBUTE',
             'Table',

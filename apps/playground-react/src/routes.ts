@@ -4,6 +4,7 @@ import { AppearanceView } from './views/AppearanceView';
 import { AutofillView } from './views/AutofillView';
 import { BadgeView } from './views/BadgeView';
 import { BreadcrumbsView } from './views/BreadcrumbsView';
+import { StepperView } from './views/StepperView';
 import { ButtonView } from './views/ButtonView';
 import { BuildStampView } from './views/BuildStampView';
 import { CardView } from './views/CardView';
@@ -94,6 +95,7 @@ export const routes: FamilyRoute[] = [
     { path: '/autofill', family: 'autofill', view: AutofillView },
     { path: '/badge', family: 'badge', view: BadgeView },
     { path: '/breadcrumbs', family: 'breadcrumbs', view: BreadcrumbsView },
+    { path: '/stepper', family: 'stepper', view: StepperView },
     { path: '/button', family: 'button', view: ButtonView },
     { path: '/build-stamp', family: 'build-stamp', view: BuildStampView },
     { path: '/callout', family: 'callout', view: CalloutView },

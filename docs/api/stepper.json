@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "family": "stepper",
+  "title": "Stepper",
+  "group": "Structure & overlays",
+  "summary": "An ordered list of steps and where you are in it.",
+  "playground": {
+    "vue": "/stepper",
+    "react": "/stepper"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Stepper",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "An ordered list of steps and where you are in it. It is display only: the caller owns the forms and decides what is done, and the stepper draws no title. Each step has one of four states and each state has a mark of its own, so none depends on colour: `done` is a tick on a filled disc, `current` its number in a ring, `upcoming` its number in a quiet circle and `error` an exclamation mark.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "steps",
+            "type": "StepperStep[]",
+            "required": true,
+            "default": null,
+            "description": "The steps, in order, each with its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "'vertical' | 'horizontal' | 'compact'",
+            "required": false,
+            "default": "'vertical'",
+            "description": "`vertical` (default), `horizontal`, or the `compact` count and bar.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "compactBelow",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "A width in pixels: below it the stepper draws the compact form. No default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The list's, or the compact group's, accessible name.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "step-select",
+            "payload": "index: number, step: StepperStep",
+            "description": "A done or error step's label was pressed: its index in `steps` and the step itself.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["StepperStep", "StepperState"],
+    "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport { Stepper, type StepperStep } from '@noix-dev/brix-vue';\n\nconst steps: StepperStep[] = [\n    { label: 'Customer', description: 'Mara Linden', state: 'done' },\n    { label: 'Bike', description: 'Gravel 700c, size 54', state: 'done' },\n    { label: 'Parts', description: 'One part has no price.', state: 'error' },\n    { label: 'Quote', state: 'current' },\n    { label: 'Confirm', state: 'upcoming' },\n];\nconst chosen = ref<string>('none');\n</script>\n\n<template>\n    <Stepper :steps=\"steps\" @step-select=\"(index, step) => (chosen = step.label)\" />\n    <p>Chosen: {{ chosen }}</p>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Stepper",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "An ordered list of steps and where you are in it. It is display only: the caller owns the forms and decides what is done, and the stepper draws no title. Each step has one of four states and each state has a mark of its own, so none depends on colour: `done` is a tick on a filled disc, `current` its number in a ring, `upcoming` its number in a quiet circle and `error` an exclamation mark.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "steps",
+            "type": "StepperStep[]",
+            "required": true,
+            "default": null,
+            "description": "The steps, in order, each with its own state.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "'vertical' | 'horizontal' | 'compact'",
+            "required": false,
+            "default": "'vertical'",
+            "description": "`vertical` (default), `horizontal`, or the `compact` count and bar.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "compactBelow",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "A width in pixels: below it the stepper draws the compact form. No default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The list's, or the compact group's, accessible name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onStepSelect",
+            "type": "(index: number, step: StepperStep) => void",
+            "required": false,
+            "default": null,
+            "description": "Called when the label of a done or error step is pressed, with the step's index in `steps` (0-based) and the step. Without it nothing in the stepper takes focus.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["StepperStep", "StepperState"],
+    "example": "import { useState } from 'react';\nimport { Stepper, type StepperStep } from '@noix-dev/brix-react';\n\nconst steps: StepperStep[] = [\n    { label: 'Customer', description: 'Mara Linden', state: 'done' },\n    { label: 'Bike', description: 'Gravel 700c, size 54', state: 'done' },\n    { label: 'Parts', description: 'One part has no price.', state: 'error' },\n    { label: 'Quote', state: 'current' },\n    { label: 'Confirm', state: 'upcoming' },\n];\n\nexport function Example() {\n    const [chosen, setChosen] = useState('none');\n    return (\n        <>\n            <Stepper steps={steps} onStepSelect={(index, step) => setChosen(step.label)} />\n            <p>Chosen: {chosen}</p>\n        </>\n    );\n}\n"
+  }
+}

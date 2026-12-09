@@ -135,6 +135,7 @@ export {
 } from './components/select';
 export { SplitButton, type SplitButtonItem } from './components/split-button';
 export { Switch } from './components/switch';
+export { Stepper, type StepperStep, type StepperState } from './components/stepper';
 export { Tabs, type TabItem } from './components/tabs';
 export {
     Table,

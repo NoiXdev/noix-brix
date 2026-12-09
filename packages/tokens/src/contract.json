@@ -537,6 +537,27 @@
       "over": "--background",
       "min": 4.5,
       "site": "breadcrumbs/Breadcrumbs.vue — the current crumb: --foreground ink on the page it sits on"
+    },
+    {
+      "text": "--foreground",
+      "on": "--card",
+      "over": "--card",
+      "min": 4.5,
+      "site": "stepper/Stepper.vue — a step's label on a card"
+    },
+    {
+      "text": "--destructive",
+      "on": "--background",
+      "over": "--background",
+      "min": 4.5,
+      "site": "stepper/Stepper.vue — an error step's message and the compact error line, on the page"
+    },
+    {
+      "text": "--destructive",
+      "on": "--card",
+      "over": "--card",
+      "min": 4.5,
+      "site": "stepper/Stepper.vue — an error step's message and the compact error line, on a card"
     }
   ],
   "indicators": [
@@ -821,6 +842,18 @@
       "enforced": false,
       "why": "A skeleton block is a deliberately faint tint of its card, the same shape as the toast's track against its panel: --muted reads 1.09 to 1.18 against --card in all three themes and both modes, under 3:1 everywhere. The block says a value is on its way by its shape and its pulse, not by contrast, so it is recorded to keep a theme that bound --muted to the card's own value (1.00, a skeleton nobody can see) from passing unnoticed.",
       "recorded": [1.09, 1.18]
+    },
+    {
+      "ink": "--primary",
+      "against": "--card",
+      "min": 3,
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card"
+    },
+    {
+      "ink": "--primary",
+      "against": "--background",
+      "min": 3,
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page"
     }
   ]
 }
