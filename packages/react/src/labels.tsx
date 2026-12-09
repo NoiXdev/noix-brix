@@ -30,6 +30,10 @@ const LabelsContext: Context<UiLabels> = (store[LABELS_KEY] ??= createContext<Ui
  * A nested provider merges against the defaults, not against its parent's overrides, so it
  * drops whatever an outer provider set. That is deliberate (a provider states the complete
  * wording for its subtree); do not "fix" it into a chain without a design decision.
+ *
+ * Rendered once at the root of the tree, it is the install-once form, the counterpart of the Vue
+ * package's `createUiLabels` plugin: React has no application plugin, and a locale switch is a
+ * state change that re-renders this provider with other labels.
  */
 export function UiLabelsProvider({
     labels,
