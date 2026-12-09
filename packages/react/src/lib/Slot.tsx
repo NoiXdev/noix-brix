@@ -20,7 +20,7 @@ type RefResult = void | (() => void);
  * would have: a callback ref that returned a cleanup has it run, any other callback ref is
  * called with `null`, an object ref is set to `null`.
  */
-function useComposedRef(
+export function useComposedRef(
     a: Ref<HTMLElement> | undefined,
     b: Ref<HTMLElement> | undefined,
 ): RefCallback<HTMLElement> {

@@ -1969,6 +1969,15 @@ it with `as="label"`.
   the React shell removes the one the library writes after each commit.
 - **A pressed trigger closes the tooltip**, and a press that takes focus with the pointer does not
   open it (both are the library's rules, kept).
+- **What `aria-describedby` names holds the text once.** The Vue tooltip also holds the engine's
+  visually hidden copy, so its id is on the span that holds the content and not on the tooltip;
+  the React shell wires only its own tooltip, found through a ref and never in the document, so
+  two tooltips open at once each describe their own trigger. The React shell writes no `id` on
+  the trigger; it finds the trigger through its ref, which a trigger component has to pass on.
+- **A controlled `open` is the truth in both packages.** In Vue, `open` given with no
+  `update:open` listener holds the tooltip as the caller says, as a React `open` does; the
+  playground's four pinned tooltips pass `open` only while pinned. A tooltip that mounts open and
+  disabled is closed and reports it, in both.
 - **The Vue content takes the engine's own element** and not one drawn through `EngineChild`: the
   engine's grace area (the pointer travelling from the trigger to the tooltip) reads that element
   and found none when it was drawn as a child. A consumer's listener on the tooltip is therefore

@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { Button, Dialog, FormField, Input, Keycap, Tooltip } from '@noix-dev/brix-vue';
-import { nextTick, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import type { OpenState } from '../lib/measureContrast';
 import { until } from '../lib/mediaDrive';
 
 const pinned = ref(false);
+// Held by the prop alone while pinned, and left to the user otherwise: an `open` of `false` with no
+// listener would hold them shut, as it does in the React family.
+const held = computed(() => (pinned.value ? true : undefined));
 const driven = ref(false);
 const dialogOpen = ref(false);
 const note = ref('');
@@ -102,25 +105,25 @@ const openStates: OpenState[] = [
             >
                 <div class="grid gap-4">
                     <div class="flex flex-wrap items-center justify-around gap-10 px-24 py-14">
-                        <Tooltip :open="pinned" side="top">
+                        <Tooltip :open="held" side="top">
                             <template #trigger>
                                 <Button variant="outline" size="sm">Top</Button>
                             </template>
                             <template #content>top (default)</template>
                         </Tooltip>
-                        <Tooltip :open="pinned" side="bottom">
+                        <Tooltip :open="held" side="bottom">
                             <template #trigger>
                                 <Button variant="outline" size="sm">Bottom</Button>
                             </template>
                             <template #content>bottom</template>
                         </Tooltip>
-                        <Tooltip :open="pinned" side="left">
+                        <Tooltip :open="held" side="left">
                             <template #trigger>
                                 <Button variant="outline" size="sm">Left</Button>
                             </template>
                             <template #content>left</template>
                         </Tooltip>
-                        <Tooltip :open="pinned" side="right">
+                        <Tooltip :open="held" side="right">
                             <template #trigger>
                                 <Button variant="outline" size="sm">Right</Button>
                             </template>
@@ -138,7 +141,7 @@ const openStates: OpenState[] = [
             <DemoBlock
                 title="Disabled, driven from outside, and with no wait"
                 note="`disabled` keeps it shut however the open state is set, and closes one that is
-                      open. The second is held open by `open`. The third has `delay` of 0: it
+                      open. The second is driven from outside by `v-model:open`. The third has `delay` of 0: it
                       shows as the pointer arrives."
             >
                 <div class="flex flex-wrap items-center gap-6">

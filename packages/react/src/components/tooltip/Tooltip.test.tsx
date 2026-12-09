@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import type { ReactNode } from 'react';
+import { createRef, StrictMode, useState } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
@@ -249,7 +249,7 @@ describe('Tooltip', () => {
         await settle();
         const id = trigger().getAttribute('aria-describedby')!;
         expect(id).toBeTruthy();
-        expect(document.getElementById(id)?.textContent).toContain('Delete job');
+        expect(document.getElementById(id)?.textContent).toBe('Delete job');
         expect(trigger().getAttribute('aria-labelledby')).toBeNull();
     });
 
@@ -408,7 +408,7 @@ describe('Tooltip', () => {
         const ids = trigger().getAttribute('aria-describedby')!.split(' ');
         expect(ids).toHaveLength(2);
         expect(ids[0]).toBe('note');
-        expect(document.getElementById(ids[1]!)?.textContent).toContain('Delete job');
+        expect(document.getElementById(ids[1]!)?.textContent).toBe('Delete job');
         expect(trigger().getAttribute('aria-labelledby')).toBe('lbl');
         act(() => trigger().blur());
         await settle();
@@ -440,7 +440,8 @@ describe('Tooltip', () => {
         view.rerender(<Tip as="description" />);
         await settle();
         expect(trigger().getAttribute('aria-labelledby')).toBeNull();
-        expect(trigger().getAttribute('aria-describedby')).toBeTruthy();
+        const described = trigger().getAttribute('aria-describedby')!;
+        expect(document.getElementById(described)?.textContent).toBe('Delete job');
         view.rerender(<Tip as="label" />);
         await settle();
         expect(trigger().getAttribute('aria-labelledby')).toBeTruthy();
@@ -470,5 +471,111 @@ describe('Tooltip', () => {
         await settle(1000);
         expect(order).toEqual(['consumer']);
         expect(tip()).toBeNull();
+    });
+
+    it('describes each trigger by its own tooltip, with two open at once under StrictMode', async () => {
+        render(
+            <StrictMode>
+                <Tooltip
+                    open
+                    trigger={
+                        <button type="button" id="a">
+                            Brake
+                        </button>
+                    }
+                    content="Bleed the brakes"
+                />
+                <Tooltip
+                    trigger={
+                        <button type="button" id="b" aria-describedby="note">
+                            Chain
+                        </button>
+                    }
+                    content="Oil the chain"
+                />
+                <p id="note">Every 300 km</p>
+            </StrictMode>,
+        );
+        await settle(10);
+        const said = (id: string) =>
+            (document.getElementById(id)!.getAttribute('aria-describedby') ?? '')
+                .split(' ')
+                .filter(Boolean)
+                .map((ref) => document.getElementById(ref)?.textContent);
+        expect(said('a')).toEqual(['Bleed the brakes']);
+        focus(document.getElementById('b')!);
+        await settle();
+        expect(said('b')).toEqual(['Every 300 km', 'Oil the chain']);
+        expect(said('a')).toEqual(['Bleed the brakes']);
+    });
+
+    it('keeps the wiring right when as switches while open, with content that is not a string', async () => {
+        const text = (
+            <>
+                Save <kbd>S</kbd>
+            </>
+        );
+        const view = render(<Tip as="label" text={text} />);
+        focus();
+        await settle();
+        expect(trigger().getAttribute('aria-describedby')).toBeNull();
+        view.rerender(<Tip as="description" text={text} />);
+        await settle();
+        const described = trigger().getAttribute('aria-describedby')!;
+        expect(described).toBeTruthy();
+        expect(document.getElementById(described)?.textContent).toContain('Save S');
+        view.rerender(<Tip as="label" text={text} />);
+        await settle();
+        expect(trigger().getAttribute('aria-describedby')).toBeNull();
+    });
+
+    it('mounts shut when it mounts open and disabled, and reports the close', async () => {
+        const seen: boolean[] = [];
+        function Host({ disabled }: { disabled: boolean }) {
+            const [open, setOpen] = useState(true);
+            return (
+                <Tip
+                    open={open}
+                    disabled={disabled}
+                    onOpenChange={(value) => {
+                        seen.push(value);
+                        setOpen(value);
+                    }}
+                />
+            );
+        }
+        const view = render(<Host disabled />);
+        await settle(10);
+        expect(tip()).toBeNull();
+        expect(seen).toEqual([false]);
+        view.rerender(<Host disabled={false} />);
+        await settle(1000);
+        expect(tip()).toBeNull();
+    });
+
+    it('adds no id to a trigger, and finds a trigger component that passes its ref but not its id', async () => {
+        // Takes an id and does not draw it.
+        function Tool(props: ComponentProps<'button'>) {
+            return <button type="button" data-testid="tool" {...props} id={undefined} />;
+        }
+        render(<Tooltip as="label" trigger={<Tool id="tool">Del</Tool>} content="Delete job" />);
+        await settle(10);
+        const el = document.querySelector<HTMLElement>('[data-testid="tool"]')!;
+        expect(el.hasAttribute('id')).toBe(false);
+        focus(el);
+        await settle();
+        expect(tip()).not.toBeNull();
+        expect(el.getAttribute('aria-describedby')).toBeNull();
+        expect(document.getElementById(el.getAttribute('aria-labelledby')!)?.textContent).toBe(
+            'Delete job',
+        );
+    });
+
+    it('still hands a ref given to the tooltip to the tooltip element', async () => {
+        const ref = createRef<HTMLDivElement>();
+        render(<Tip ref={ref} />);
+        focus();
+        await settle();
+        expect(ref.current).toBe(tip());
     });
 });

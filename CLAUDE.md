@@ -1402,7 +1402,7 @@ code:
   component tree, so the outermost element each shell renders in its portal (the popover panel,
   the dialog's scrim and panel, the menu panel and sub-panel, the select list, the toast viewport,
   `RowActions`' cursor anchor, the navigation flyout panel, the date field's popover and its
-  sheet's scrim and panel) spreads `portalBoundaryProps` from
+  sheet's scrim and panel, the tooltip) spreads `portalBoundaryProps` from
   `lib/portalBoundary.ts` after the consumer's props: a press, a key or any other event React
   bubbles from inside reaches no handler above the family, as a Vue family's teleported content
   reaches none, while a handler given to that element still runs first and the native event

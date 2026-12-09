@@ -5,14 +5,17 @@ import {
     useEffect,
     useId,
     useLayoutEffect,
+    useRef,
     useSyncExternalStore,
     type ComponentPropsWithRef,
     type ReactElement,
     type ReactNode,
+    type Ref,
 } from 'react';
 import { Tooltip as TooltipPrimitive } from 'radix-ui';
 import { cn } from '../../lib/cn';
 import { portalBoundaryProps } from '../../lib/portalBoundary';
+import { useComposedRef } from '../../lib/Slot';
 import { useControllableState } from '../../lib/useControllableState';
 import { skipWindow } from './skipWindow';
 
@@ -86,8 +89,14 @@ function without(props: object, names: readonly string[]): Record<string, unknow
  * `aria-describedby` (or, with `as="label"`, `aria-labelledby`) without replacing what the child
  * already says: its own ids stay first and the tooltip's follows.
  * Everything else on it (`id`, `className`, `onClick`, `aria-label`, `disabled`, its ref) is
- * kept. Given a string, a fragment or nothing, the shell renders what it was given and wires
- * nothing: the tooltip then opens only by `open`.
+ * kept, and the shell adds no `id` of its own. Given a string, a fragment or nothing, the shell
+ * renders what it was given and wires nothing: the tooltip then opens only by `open`.
+ *
+ * A COMPONENT AS THE TRIGGER has to pass the `ref` it is given, and the props it does not use
+ * (the handlers and `aria-*` names above), on to its element, as `Button` does. The ref is how
+ * the tooltip is placed, and how the shell finds the element it wires: with `as="label"`, a
+ * trigger that drops the ref keeps the library's `aria-describedby` while open, so the text
+ * would be its name and its description at once.
  *
  * WHAT IT SAYS TO ASSISTIVE TECHNOLOGY. By default the tooltip is a **description**: the open
  * tooltip is the element `aria-describedby` names. For an icon-only trigger with no name of its
@@ -151,10 +160,6 @@ export function Tooltip({
 
     const nameId = useId();
     const isTrigger = isValidElement(trigger) && trigger.type !== Fragment;
-    const ownId = isTrigger
-        ? (trigger as ReactElement<Record<string, unknown>>).props.id
-        : undefined;
-    const triggerId = typeof ownId === 'string' ? ownId : nameId + '-trigger';
     let triggerChild: ReactNode = trigger;
     if (isTrigger) {
         const child = trigger as ReactElement<Record<string, unknown>>;
@@ -164,10 +169,6 @@ export function Tooltip({
             const own = child.props['aria-labelledby'];
             props['aria-labelledby'] =
                 typeof own === 'string' && own.trim() ? `${own.trim()} ${nameId}` : nameId;
-            // The effect below finds the trigger by its id, the child's own or one made here.
-            props.id = triggerId;
-        } else if (typeof child.props.id !== 'string') {
-            props.id = triggerId;
         }
         // A new element rather than a clone: a clone cannot take a prop away.
         if (child.key !== null) props.key = child.key;
@@ -176,28 +177,42 @@ export function Tooltip({
 
     const shown = current && !disabled;
 
+    // This instance's own trigger and tooltip, never one found in the document: another
+    // tooltip may be open at the same time.
+    const triggerRef = useRef<HTMLButtonElement | null>(null);
+    const contentRef = useRef<HTMLElement | null>(null);
+    const contentRefs = useComposedRef(contentRef, rest.ref as Ref<HTMLElement> | undefined);
+    const lastAs = useRef(as);
+
     // A label is read once: the open tooltip is not also the trigger's description. The library
     // writes the description onto the trigger and a child cannot take it away (its own merge adds
     // the content's id to whatever the child says), so the shell removes it after each commit.
     useLayoutEffect(() => {
+        const was = lastAs.current;
+        lastAs.current = as;
+        const el = triggerRef.current;
+        if (!el) return;
         if (as !== 'label') {
             // Back from a label while open: the library does not write the id again, because its
-            // own value never changed, so it is put back here.
-            const el = document.getElementById(triggerId);
-            const id = document.querySelector('[data-slot="tooltip"] [role="tooltip"]')?.id;
-            if (shown && el && id) {
-                const ids = (el.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
-                if (!ids.includes(id)) el.setAttribute('aria-describedby', [...ids, id].join(' '));
-            }
+            // own value never changed, so it is put back here, once. The element that holds the
+            // role is the tooltip itself for content that is not a string, and the hidden copy
+            // inside it for a string.
+            if (was !== 'label' || !shown) return;
+            const node = contentRef.current;
+            const id = (
+                node?.matches('[role="tooltip"]') ? node : node?.querySelector('[role="tooltip"]')
+            )?.id;
+            if (!id) return;
+            const ids = (el.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
+            if (!ids.includes(id)) el.setAttribute('aria-describedby', [...ids, id].join(' '));
             return;
         }
         // Only the id the library added goes; the consumer's own descriptions stay.
-        const el = document.getElementById(triggerId);
         const own = isTrigger
             ? (trigger as ReactElement<Record<string, unknown>>).props['aria-describedby']
             : undefined;
-        if (typeof own === 'string' && own.trim()) el?.setAttribute('aria-describedby', own);
-        else el?.removeAttribute('aria-describedby');
+        if (typeof own === 'string' && own.trim()) el.setAttribute('aria-describedby', own);
+        else el.removeAttribute('aria-describedby');
     });
 
     // Disabling an open tooltip closes the shell's own state too, and reports it, so that enabling
@@ -221,7 +236,7 @@ export function Tooltip({
                 }}
             >
                 {isTrigger ? (
-                    <TooltipPrimitive.Trigger asChild>
+                    <TooltipPrimitive.Trigger asChild ref={triggerRef}>
                         {triggerChild as ReactElement}
                     </TooltipPrimitive.Trigger>
                 ) : (
@@ -240,6 +255,7 @@ export function Tooltip({
                         aria-label={typeof content === 'string' ? content : undefined}
                         {...rest}
                         {...portalBoundaryProps(rest)}
+                        ref={contentRefs}
                         data-slot="tooltip"
                         className={cn(TIP, className)}
                     >

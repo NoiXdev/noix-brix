@@ -281,7 +281,8 @@ describe('Tooltip', () => {
         await settle();
         const id = trigger().getAttribute('aria-describedby')!;
         expect(id).toBeTruthy();
-        expect(document.getElementById(id)?.textContent).toContain('Delete job');
+        // The element it names holds the text once: a description is read from the whole subtree.
+        expect(document.getElementById(id)?.textContent).toBe('Delete job');
         expect(trigger().getAttribute('aria-labelledby')).toBeNull();
     });
 
@@ -454,7 +455,7 @@ describe('Tooltip', () => {
         const ids = trigger().getAttribute('aria-describedby')!.split(' ');
         expect(ids).toHaveLength(2);
         expect(ids[0]).toBe('note');
-        expect(document.getElementById(ids[1]!)?.textContent).toContain('Delete job');
+        expect(document.getElementById(ids[1]!)?.textContent).toBe('Delete job');
         expect(trigger().getAttribute('aria-labelledby')).toBe('lbl');
         trigger().blur();
         await settle();
@@ -498,7 +499,8 @@ describe('Tooltip', () => {
         as.value = 'description';
         await settle();
         expect(trigger().getAttribute('aria-labelledby')).toBeNull();
-        expect(trigger().getAttribute('aria-describedby')).toBeTruthy();
+        const described = trigger().getAttribute('aria-describedby')!;
+        expect(document.getElementById(described)?.textContent).toBe('Delete job');
         as.value = 'label';
         await settle();
         expect(trigger().getAttribute('aria-labelledby')).toBeTruthy();
@@ -519,5 +521,79 @@ describe('Tooltip', () => {
         await settle();
         tip()!.dispatchEvent(new MouseEvent('pointerenter'));
         expect(seen).toHaveBeenCalledTimes(1);
+    });
+
+    it('holds a tooltip open by the open prop alone, while another opens and closes', async () => {
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h('div', [
+                        h(
+                            Tooltip,
+                            { open: true },
+                            {
+                                trigger: () => h('button', { type: 'button', id: 'a' }, 'Brake'),
+                                content: () => 'Bleed the brakes',
+                            },
+                        ),
+                        h(Tooltip, null, {
+                            trigger: () => h('button', { type: 'button', id: 'b' }, 'Chain'),
+                            content: () => 'Oil the chain',
+                        }),
+                    ]),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await settle(10);
+        const shown = () =>
+            [...document.querySelectorAll('[data-slot="tooltip"]')].map(
+                (el) => el.firstElementChild?.textContent,
+            );
+        expect(shown()).toEqual(['Bleed the brakes']);
+        focus(document.getElementById('b')!);
+        await settle();
+        expect(shown()).toHaveLength(2);
+        expect(shown()).toContain('Bleed the brakes');
+        document.getElementById('b')!.blur();
+        await settle(1000);
+        expect(shown()).toEqual(['Bleed the brakes']);
+        escape();
+        await settle(1000);
+        expect(shown()).toEqual(['Bleed the brakes']);
+    });
+
+    it('mounts shut when it mounts open and disabled, and reports the close', async () => {
+        const open = ref(true);
+        const disabled = ref(true);
+        const seen: boolean[] = [];
+        const wrapper = mount(
+            defineComponent({
+                render: () =>
+                    h(
+                        Tooltip,
+                        {
+                            open: open.value,
+                            disabled: disabled.value,
+                            'onUpdate:open': (value: boolean) => {
+                                seen.push(value);
+                                open.value = value;
+                            },
+                        },
+                        {
+                            trigger: () => h('button', { type: 'button', id: 'trigger' }, 'Del'),
+                            content: () => 'Delete job',
+                        },
+                    ),
+            }),
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        await settle(10);
+        expect(tip()).toBeNull();
+        expect(seen).toEqual([false]);
+        disabled.value = false;
+        await settle(1000);
+        expect(tip()).toBeNull();
     });
 });

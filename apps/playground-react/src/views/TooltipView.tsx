@@ -159,7 +159,7 @@ export function TooltipView() {
                 <DemoBlock
                     title="Disabled, driven from outside, and with no wait"
                     note="`disabled` keeps it shut however the open state is set, and closes one that is
-                      open. The second is held open by `open`. The third has `delay` of 0: it
+                      open. The second is driven from outside by `open` and `onOpenChange`. The third has `delay` of 0: it
                       shows as the pointer arrives."
                 >
                     <div className="flex flex-wrap items-center gap-6">

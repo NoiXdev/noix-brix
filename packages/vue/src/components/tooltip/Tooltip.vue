@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import type { TooltipContentProps } from 'reka-ui';
-import { cloneVNode, Comment, Fragment, h, isVNode, ref, useId, watch } from 'vue';
+import {
+    cloneVNode,
+    Comment,
+    Fragment,
+    getCurrentInstance,
+    h,
+    isVNode,
+    ref,
+    useId,
+    watch,
+} from 'vue';
 import type { FunctionalComponent, HTMLAttributes, VNode } from 'vue';
 import {
     TooltipArrow,
@@ -45,7 +55,12 @@ import { skipWindow } from './skipWindow';
  * open while the pointer is over the tooltip itself, and closes on Escape: from inside a dialog
  * or a popover panel the Escape closes the tooltip and not the surface, because the tooltip is
  * the topmost layer. `disabled` keeps it shut however the open state is driven, and closes one
- * that is open.
+ * that is open, at mount too.
+ *
+ * WHO OWNS THE OPEN STATE. `v-model:open` follows the user and lets the caller say otherwise.
+ * `open` given with no `update:open` listener holds the tooltip as the caller says: hover,
+ * focus, Escape and another tooltip opening change nothing, as with a controlled `open` in the
+ * React family. Leave both out and the tooltip keeps its own state.
  *
  * WHERE IT GOES: `side` (default `top`), `align` (default `center`) and `side-offset` (default
  * 6) are declared props, and the tooltip flips to the opposite side and shifts along the edge
@@ -182,18 +197,33 @@ function say(vnode: VNode): void {
 /** What the family's one skip window says: no wait for a neighbour just after a close. */
 const wait = () => (skipWindow.skipping.value ? 0 : props.delay);
 
+const instance = getCurrentInstance();
+
+/**
+ * Whether the caller gave `open` and no `update:open` listener. The model would then take the
+ * user's request as its own local value, and the tooltip would close although the caller still
+ * says open; a controlled prop is the truth, as it is in the React family, so nothing is written.
+ */
+function heldByProp(): boolean {
+    const given = instance?.vnode.props ?? {};
+    return given.open !== undefined && !('onUpdate:open' in given);
+}
+
 function onOpenChange(next: boolean): void {
     if (!next) skipWindow.closed();
+    if (heldByProp()) return;
     open.value = next;
 }
 
 // Disabling an open tooltip closes the shell's own state too, and reports it, so that enabling it
-// again does not show a tooltip nobody is on the trigger for.
+// again does not show a tooltip nobody is on the trigger for. It runs at mount as well, so a
+// tooltip that mounts open and disabled is closed and reported at once.
 watch(
     () => props.disabled,
     (now) => {
         if (now && open.value) onOpenChange(false);
     },
+    { immediate: true },
 );
 </script>
 
@@ -212,7 +242,6 @@ watch(
             <TooltipPortal>
                 <TooltipContent
                     v-bind="$attrs"
-                    :id="tipId"
                     data-slot="tooltip"
                     :side="side"
                     :align="align"
@@ -220,7 +249,9 @@ watch(
                     :aria-label="spoken"
                     :class="cn(TIP, props.class)"
                 >
-                    <span @vue:mounted="say" @vue:updated="say"><slot name="content" /></span>
+                    <span :id="tipId" @vue:mounted="say" @vue:updated="say"
+                        ><slot name="content"
+                    /></span>
                     <TooltipArrow :class="POINTER" :width="12" :height="6" />
                 </TooltipContent>
             </TooltipPortal>
