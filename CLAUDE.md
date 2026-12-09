@@ -634,7 +634,7 @@ pairings, and the figures are not a near miss — they are an order of magnitude
 --border  against a card     1.26 1.32 1.28 1.33 1.26 1.43     (a row rule: the appearance
                                                                 picker's, a row-actions row)
 split-button join divider    2.54 1.93 2.63 1.80 1.98 1.74     (`primary-foreground/35`)
---foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (six sites, below — a card's
+--foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (seven sites, below — a card's
 --foreground/10 vs the page  1.24 1.24 1.23 1.28 1.23 1.27      own edge is this, not --border)
 --foreground/25 vs the group 1.78 2.23 1.71 2.11 1.70 2.10     (the appearance swatch's ring,
                                                                 over the --muted behind it)
@@ -659,20 +659,21 @@ kingfisher's dark `--border` and `--input` are translucent white (`oklch(1 0 0 /
 `/ 15%`), so the gate refuses them outright and **all four** of their figures in that column are
 composited by hand over the ground named — the same refusal `--accent-tint` gets above.
 
-**`--foreground/10` is the edge of every panel and card in the catalogue, and six sites draw
-it** (re-derived on 2026-11-27; this paragraph said five and had missed the sixth, which the
-date slice added): `card/Card.vue:22`, `appearance-picker/AppearancePicker.vue:375`,
-`select/SelectContent.vue:44`, `dialog/Dialog.vue:211`, `menu/menuClasses.ts` and
-`date-picker/DateField.vue:270`, the small-screen sheet, which is a `--popover` panel like the
-Dialog's and so reads on the same pair. `grep -rn 'ring-foreground/10' packages/vue/src` is the
-whole list; it prints a seventh line, `menuClasses.ts:6`, which is a comment. It
+**`--foreground/10` is the edge of every panel and card in the catalogue, and seven sites draw
+it** (re-derived on 2026-12-09; this paragraph said six and had missed the seventh, which the stat
+tile added, and five before that): `card/Card.vue`, `appearance-picker/AppearancePicker.vue`,
+`select/SelectContent.vue`, `dialog/DialogSurface.vue`, `menu/menuClasses.ts`,
+`date-picker/DateField.vue`, the small-screen sheet, which is a `--popover` panel like the
+Dialog's and so reads on the same pair, and `stat-tile/StatTile.vue`, the tile's card, which is
+a card's edge like `Card`'s. `grep -rn 'ring-foreground/10' packages/vue/src` is the whole list;
+it prints an eighth line, a comment in `menuClasses.ts`. It
 has **two** rows because it is a `ring-1`, which Tailwind paints as a box-shadow _outside_ the
 border box: the translucent ink therefore composites over whatever is behind the panel rather
 than over the panel, and is then read on both of its sides. In light mode `--background`,
 `--card` and `--popover` are the same colour in all three themes, so the two rows agree; in
 dark the panel is lighter than the page and the edge reads **lower** against the panel it rings
 (1.13–1.18) than against the page beyond it. A single figure of 1.23–1.32 is what an _inset_
-ring would measure, which is not what any of the six sites draws.
+ring would measure, which is not what any of the seven sites draws.
 
 **The appearance swatch's ring is the same shape, and the edit that added the row above got it
 wrong first.** `appearance-picker/AppearanceSegment.vue:145` is `ring-foreground/25 … ring-1` on

@@ -550,14 +550,14 @@
       "on": "--background",
       "over": "--background",
       "min": 4.5,
-      "site": "stepper/Stepper.vue — an error step's message and the compact error line, on the page"
+      "site": "stepper/Stepper.vue; stat-tile/StatTile.vue — an error step's message and the compact error line, and a stat tile's error line, on the page"
     },
     {
       "text": "--destructive",
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stepper/Stepper.vue — an error step's message and the compact error line, on a card"
+      "site": "stepper/Stepper.vue; stat-tile/StatTile.vue — an error step's message and the compact error line, and a stat tile's error line, on a card"
     },
     {
       "text": "--card-foreground",

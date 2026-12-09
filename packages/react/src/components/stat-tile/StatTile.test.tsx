@@ -77,8 +77,9 @@ describe('StatTile', () => {
             const badge = trend.querySelector('[data-slot="badge"]')!;
             expect(badge.getAttribute('data-tone')).toBe(tone);
             expect(badge.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
-            expect(badge.querySelector('.sr-only')?.textContent).toBe(word);
-            expect(badge.textContent).toBe(`${word}+4`);
+            // The hidden word carries its own space, so the badge reads "Up +4", not "Up+4".
+            expect(badge.querySelector('.sr-only')?.textContent).toBe(`${word} `);
+            expect(badge.textContent).toBe(`${word} +4`);
             expect(root.querySelector('dl')!.contains(trend)).toBe(false);
             expect(trend.closest(slot('detail'))).not.toBeNull();
             cleanup();
@@ -238,6 +239,25 @@ describe('StatTile', () => {
         expect(root.querySelector(slot('value'))).toBeNull();
         cleanup();
         expect(tile().querySelector('[aria-busy]')).toBeNull();
+    });
+
+    // Fails if: the status line is born with its text. A ref callback runs in the commit, before
+    // the effect that fills the line, so it reads the line as React drew it.
+    it('draws the status line empty and fills it after mount', () => {
+        let born: string | null | undefined;
+        const { container } = render(
+            <div
+                ref={(el) => {
+                    if (el && born === undefined) {
+                        born = el.querySelector('[role="status"]')?.textContent ?? null;
+                    }
+                }}
+            >
+                <StatTile label="Open jobs" value={23} loading />
+            </div>,
+        );
+        expect(born).toBe('');
+        expect(container.querySelector('[role="status"]')!.textContent).toBe('Loading Open jobs');
     });
 
     it('announces a loading that starts after mount, with its subject', () => {

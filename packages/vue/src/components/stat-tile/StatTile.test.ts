@@ -90,8 +90,9 @@ describe('StatTile', () => {
             const badge = trend.querySelector('[data-slot="badge"]')!;
             expect(badge.getAttribute('data-tone')).toBe(tone);
             expect(badge.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
-            expect(badge.querySelector('.sr-only')?.textContent).toBe(word);
-            expect(badge.textContent).toBe(`${word}+4`);
+            // The hidden word carries its own space, so the badge reads "Up +4", not "Up+4".
+            expect(badge.querySelector('.sr-only')?.textContent).toBe(`${word} `);
+            expect(badge.textContent).toBe(`${word} +4`);
             // The trend sits after the dl, on the detail line.
             expect(root.querySelector('dl')!.contains(trend)).toBe(false);
             expect(trend.closest(slot('detail'))).not.toBeNull();
@@ -214,6 +215,8 @@ describe('StatTile', () => {
         expect(busy.contains(status)).toBe(false);
         expect(status.parentElement).toBe(root);
         expect(busy.querySelectorAll(slot('skeleton'))).toHaveLength(3);
+        // Born empty: the mount's own patch leaves the line without its text.
+        expect(status.textContent).toBe('');
         await nextTick();
         expect(status.textContent).toBe('Loading Open jobs');
         expect(status.classList.contains('sr-only')).toBe(true);

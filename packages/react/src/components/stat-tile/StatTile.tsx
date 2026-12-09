@@ -328,7 +328,7 @@ export function StatTile({
                                                     className={TREND_ICON}
                                                     strokeWidth="2.6"
                                                 />
-                                                <span className="sr-only">{trendWord}</span>
+                                                <span className="sr-only">{`${trendWord} `}</span>
                                                 {trend.label}
                                             </Badge>
                                         </span>

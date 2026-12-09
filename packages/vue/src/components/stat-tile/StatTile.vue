@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
 import { formatLabel } from '@noix-dev/brix-core';
-import { getCurrentInstance, onMounted, ref, useAttrs, watch } from 'vue';
+import { onMounted, ref, useAttrs, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
+import { useListened } from '../../lib/listened';
 import { useLinkDoor } from '../../lib/routerLink';
 import { useUiLabels } from '../../labels';
 import { Badge } from '../badge';
@@ -103,13 +104,7 @@ const emit = defineEmits<{
 const labels = useUiLabels();
 const door = useLinkDoor();
 const attrs = useAttrs();
-const instance = getCurrentInstance();
-
-/** A listener is read from the vnode: `defineEmits` alone cannot say whether one was given. */
-function listened(name: 'onPress' | 'onRetry'): boolean {
-    const given = instance?.vnode.props;
-    return Boolean(given && (given[name] || given[`${name}Once`]));
-}
+const listened = useListened();
 
 type Kind = 'link' | 'button' | 'static';
 
@@ -322,7 +317,7 @@ const TREND_ICONS = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: Minu
                                 :is="TREND_ICONS[props.trend.direction]"
                                 :class="TREND_ICON"
                                 stroke-width="2.6"
-                            /><span class="sr-only">{{ trendWord() }}</span
+                            /><span class="sr-only">{{ `${trendWord()} ` }}</span
                             >{{ props.trend.label }}
                         </Badge>
                     </span>
