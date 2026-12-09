@@ -141,6 +141,12 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   closes on Escape without closing the dialog that holds the trigger. It describes the trigger by
   default (`as="description"`), or names it (`as="label"`). It is drawn in `body`, inverted, above
   every other layer, and never holds an action.
+- `RelativeTime`: a moment worded against the clock in a `<time>` element ("5 min. ago",
+  "yesterday", "in 2 hr."), kept current on one timer shared by every instance. The wording is the
+  browser's (`Intl`), the exact time is in a tooltip and is the element's description, and
+  `absoluteAfter` switches to a date past a distance. `now` stops the clock; `focusable={false}`
+  drops the tab stop. Its helpers `formatRelativeTime`, `relativeTimeRefreshMs` and
+  `subscribeRelativeTimeClock` are in `@noix-dev/brix-core`.
 - `Card`, with `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent` and
   `CardFooter`, and `cardTitleVariants` with the type `CardTitleVariants`: a surface of seven
   parts that compose, in two sizes.

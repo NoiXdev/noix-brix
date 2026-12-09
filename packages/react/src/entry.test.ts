@@ -81,6 +81,7 @@ describe('the root barrel', () => {
             'PopoverPanel',
             'Rating',
             'RecordAvatar',
+            'RelativeTime',
             'ResultWindow',
             'RowActions',
             'SESSION_KEEPALIVE_MS',

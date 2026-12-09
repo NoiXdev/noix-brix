@@ -60,6 +60,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Card', 'card'),
             shipped('Record avatar', 'record-avatar'),
             shipped('Keycap', 'keycap'),
+            shipped('Relative time', 'relative-time'),
         ],
     },
     {

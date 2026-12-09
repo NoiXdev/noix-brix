@@ -2121,3 +2121,18 @@ Listed only so this file is not read as the whole picture.
   browser fires no pointer or focus events on a disabled control, so it cannot open one.
 - **The skip window is shared by every tooltip in the page**, including ones in different
   dialogs. A tooltip that opens within 300 ms of any other closing skips its wait.
+
+## Relative time: what the work did not see
+
+- **The exact time is a description, and a description is only there while the tooltip is
+  open.** A reader who never focuses or hovers the element is not given it, and an instance that
+  is not focusable (a cell in a table) is reached by the pointer alone. The visible text is
+  always there; only the fuller time is behind the tooltip.
+- **The clock keeps ticking in a hidden tab.** The shared timer runs at the fastest cadence among
+  its subscribers whether or not the page is visible; a tab that becomes visible again re-reads at
+  once, so it never shows stale text, but nothing pauses the timer while it is hidden.
+- **The wording is the runtime's, so it differs between engines and versions.** The suites pin the
+  English words of the Node runtime they run on ("5 min. ago", "last mo."); another engine may
+  word a unit differently, and no figure here says how.
+- **The `?dev` instrument was not run** on the two pages, and nothing was seen in a browser: the
+  suites run under jsdom.

@@ -10,6 +10,7 @@ export * from './labels';
 export * from './pageSize';
 export * from './panelFocus';
 export * from './postalAddress';
+export * from './relativeTime';
 export * from './timeOfDay';
 export * from './toast';
 export * from './toastClock';

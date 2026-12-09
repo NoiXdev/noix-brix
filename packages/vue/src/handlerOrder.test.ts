@@ -57,6 +57,7 @@ import Pagination from './components/pagination/Pagination.vue';
 import Dropdown from './components/dropdown/Dropdown.vue';
 import UserMenu from './components/user-menu/UserMenu.vue';
 import PopoverPanel from './components/popover-panel/PopoverPanel.vue';
+import RelativeTime from './components/relative-time/RelativeTime.vue';
 import Tooltip from './components/tooltip/Tooltip.vue';
 import ColourPicker from './components/colour-picker/ColourPicker.vue';
 import IconPicker from './components/icon-picker/IconPicker.vue';
@@ -548,6 +549,22 @@ const TOOLTIP_TRIGGER: Row = {
     event: 'focus',
     effect: () => current!.findComponent(Tooltip).emitted('update:open') !== undefined,
     applied: (root) => $(root, 'button').getAttribute('data-state') === 'instant-open',
+    veto: 'none',
+};
+
+/**
+ * `RelativeTime`'s `<time>`: the caller's attributes land on the element the tooltip anchors to, so
+ * the family is `Tooltip`'s trigger row again. Keyboard focus asks the tooltip to open and the
+ * engine's focus handler reads no `defaultPrevented`.
+ */
+const RELATIVE_TIME_TIME: Row = {
+    family: 'relative-time',
+    part: 'the time',
+    mount: () => h(RelativeTime, { datetime: 0, now: 1000, ...on('focus') }),
+    target: (root) => $(root, 'time'),
+    event: 'focus',
+    effect: () => current!.findComponent(Tooltip).emitted('update:open') !== undefined,
+    applied: (root) => $(root, 'time').getAttribute('data-state') === 'instant-open',
     veto: 'none',
 };
 
@@ -1153,6 +1170,7 @@ const ROWS: Row[] = [
     ...MENU_TRIGGERS,
     ...POPOVER_TRIGGERS,
     TOOLTIP_TRIGGER,
+    RELATIVE_TIME_TIME,
     ...DIALOG_CONTENTS,
     ...PANEL_CONTENT,
     ...LIST_CONTENTS,
@@ -1708,6 +1726,7 @@ describe('the families', () => {
             'notification-list: the trigger, click',
             'filter-check-menu: the trigger, click',
             'tooltip: the trigger, focus',
+            'relative-time: the time, focus',
             'dialog: the content on Tab, keydown',
             'dialog: the surface on Tab, keydown',
             'confirm-dialog: the content on Tab, keydown',

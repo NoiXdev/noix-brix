@@ -40,6 +40,7 @@ export type { TextLimitState } from './components/textarea';
 export { SegmentedChoice } from './components/segmented-choice';
 export type { SegmentedOption } from './components/segmented-choice';
 export { Rating } from './components/rating';
+export { RelativeTime } from './components/relative-time';
 export { Checkbox } from './components/checkbox';
 export { Switch } from './components/switch';
 export { Tabs } from './components/tabs';

@@ -1,0 +1,165 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import RelativeTime from './RelativeTime.vue';
+import { resetSkipWindow } from '../tooltip/skipWindow';
+
+// Time is faked: the family's whole job is what it prints as the clock moves.
+
+const T = Date.UTC(2026, 11, 9, 12, 0, 0);
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+
+const mounted: VueWrapper[] = [];
+
+class Observer {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+}
+
+beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(T);
+    vi.stubGlobal('ResizeObserver', Observer);
+    vi.stubGlobal('IntersectionObserver', Observer);
+});
+afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    resetSkipWindow();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    document.body.innerHTML = '';
+});
+
+const settle = async (ms = 0): Promise<void> => {
+    await vi.advanceTimersByTimeAsync(ms);
+    await flushPromises();
+};
+
+function mountTime(props: Record<string, unknown> = {}, attrs: Record<string, unknown> = {}) {
+    const wrapper = mount(RelativeTime, {
+        props: { datetime: T - 5 * MIN, locale: 'en', timeZone: 'UTC', ...props },
+        attrs,
+        attachTo: document.body,
+    });
+    mounted.push(wrapper);
+    return wrapper;
+}
+
+const time = (): HTMLElement => document.querySelector('time')!;
+const tip = (): HTMLElement | null => document.querySelector('[data-slot="tooltip"]');
+
+describe('RelativeTime', () => {
+    it('renders a time element with the machine value', () => {
+        mountTime();
+        expect(time().tagName).toBe('TIME');
+        expect(time().getAttribute('datetime')).toBe(new Date(T - 5 * MIN).toISOString());
+        expect(time().getAttribute('data-slot')).toBe('relative-time');
+    });
+
+    it('prints the relative text', () => {
+        mountTime();
+        expect(time().textContent).toBe('5 min. ago');
+    });
+
+    it('prints the date past absoluteAfter and says so', () => {
+        mountTime({ datetime: T - 8 * 24 * HOUR, absoluteAfter: 7 * 24 * HOUR });
+        expect(time().textContent).toBe('Dec 1, 2026');
+        expect(time().hasAttribute('data-absolute')).toBe(true);
+    });
+
+    it('keeps itself current', async () => {
+        mountTime({ datetime: T });
+        expect(time().textContent).toBe('now');
+        await settle(59_000);
+        expect(time().textContent).toBe('now');
+        await settle(2_000);
+        expect(time().textContent).toBe('1 min. ago');
+    });
+
+    it('uses the given now and starts no timer', async () => {
+        mountTime({ now: T, datetime: T - 3 * HOUR });
+        expect(time().textContent).toBe('3 hr. ago');
+        expect(vi.getTimerCount()).toBe(0);
+        await settle(5 * MIN);
+        expect(time().textContent).toBe('3 hr. ago');
+    });
+
+    it('is a tab stop with the focus recipe', () => {
+        mountTime();
+        expect(time().getAttribute('tabindex')).toBe('0');
+        const classes = time().className.split(/\s+/);
+        for (const name of [
+            'rounded-[3px]',
+            'outline-none',
+            'focus-visible:ring-2',
+            'focus-visible:ring-ring',
+            'focus-visible:ring-offset-2',
+            'focus-visible:ring-offset-background',
+        ]) {
+            expect(classes).toContain(name);
+        }
+    });
+
+    it('drops the tab stop when not focusable', () => {
+        mountTime({ focusable: false });
+        expect(time().hasAttribute('tabindex')).toBe(false);
+        expect(time().className).not.toContain('focus-visible');
+        expect(time().className).toContain('rounded-[3px]');
+    });
+
+    it('describes itself with the exact time on focus', async () => {
+        mountTime();
+        time().focus();
+        await settle();
+        const id = time().getAttribute('aria-describedby');
+        expect(id).toBeTruthy();
+        const described = document.getElementById(id!.split(' ').pop()!);
+        expect(described?.textContent).toContain('December 9, 2026');
+        expect(described?.textContent).toContain('11:55');
+        expect(tip()).not.toBeNull();
+    });
+
+    it('never announces a tick', () => {
+        const wrapper = mountTime();
+        expect(wrapper.element.parentElement?.querySelector('[aria-live]')).toBeNull();
+        expect(document.querySelector('[aria-live]')).toBeNull();
+        expect(time().hasAttribute('role')).toBe(false);
+        expect(time().hasAttribute('aria-live')).toBe(false);
+    });
+
+    it('leaves the timer when it unmounts', async () => {
+        const wrapper = mountTime();
+        expect(vi.getTimerCount()).toBe(1);
+        wrapper.unmount();
+        mounted.splice(0);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('draws no colour of its own', () => {
+        mountTime();
+        expect(time().className).not.toMatch(/(^|\s)(text|bg)-/);
+    });
+
+    it('renders a value that is not a time without a tooltip or a tab stop', async () => {
+        mountTime({ datetime: 'next week' });
+        expect(time().textContent).toBe('next week');
+        expect(time().hasAttribute('datetime')).toBe(false);
+        expect(time().hasAttribute('tabindex')).toBe(false);
+        expect(vi.getTimerCount()).toBe(0);
+        time().focus();
+        await settle();
+        expect(tip()).toBeNull();
+    });
+
+    it("lands the caller's attributes and class on the time element", () => {
+        mountTime({}, { id: 'ready-since', class: 'font-medium rounded-none', 'data-x': '1' });
+        expect(time().id).toBe('ready-since');
+        expect(time().getAttribute('data-x')).toBe('1');
+        const classes = time().className.split(/\s+/);
+        expect(classes).toContain('font-medium');
+        expect(classes).toContain('rounded-none');
+        expect(classes).not.toContain('rounded-[3px]');
+    });
+});

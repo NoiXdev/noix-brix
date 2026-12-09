@@ -1,0 +1,199 @@
+{
+  "schema": 1,
+  "family": "relative-time",
+  "title": "Relative time",
+  "group": "Display",
+  "summary": "A moment worded against the clock (\"5 min.",
+  "playground": {
+    "vue": "/relative-time",
+    "react": "/relative-time"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "RelativeTime",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A moment worded against the clock (\"5 min. ago\", \"yesterday\", \"in 2 hr.\") in a `<time>` element that keeps itself current. Its ink is the surrounding text's: it draws no colour of its own. Hovering or focusing it shows the exact time in a tooltip, which is the element's **description** (`aria-describedby`, only while the tooltip is open): the visible text is its content and the exact time comes after it, so a screen reader reads the same two things in the same order a sighted reader sees them.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "datetime",
+            "type": "Date | number | string",
+            "required": true,
+            "default": null,
+            "description": "The moment to word. A value that does not parse to a time is printed as it is.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "Date | number | string",
+            "required": false,
+            "default": null,
+            "description": "The moment to measure from. Given, it is used as is and the instance starts no clock; left out, the shared clock supplies it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "BCP 47 tag. Left out: the document's `lang` where set, else the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "IANA zone for the exact and the absolute text. Left out: the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "absoluteAfter",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "Milliseconds of distance, either direction, from which the date is drawn instead.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "absoluteFormat",
+            "type": "Intl.DateTimeFormatOptions",
+            "required": false,
+            "default": null,
+            "description": "Options for the absolute date. Default: the medium date style, no time.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "exactFormat",
+            "type": "Intl.DateTimeFormatOptions",
+            "required": false,
+            "default": null,
+            "description": "Options for the exact time in the tooltip. Default: long date, short time.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "focusable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether the element is a tab stop. Turn it off where a row already opens the record.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { RelativeTime } from '@noix-dev/brix-vue';\n\n// Repair job 1042 was ready five minutes ago.\nconst readySince = Date.now() - 5 * 60_000;\n</script>\n\n<template>\n    <p>\n        Repair job 1042, ready since\n        <RelativeTime :datetime=\"readySince\" />\n    </p>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "RelativeTime",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A moment worded against the clock (\"5 min. ago\", \"yesterday\", \"in 2 hr.\") in a `<time>` element that keeps itself current. Its ink is the surrounding text's: it draws no colour of its own. Hovering or focusing it shows the exact time in a tooltip, which is the element's **description** (`aria-describedby`, only while the tooltip is open): the visible text is its content and the exact time comes after it, so a screen reader reads the same two things in the same order a sighted reader sees them.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "datetime",
+            "type": "Date | number | string",
+            "required": true,
+            "default": null,
+            "description": "The moment to word. A value that does not parse to a time is printed as it is.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "Date | number | string",
+            "required": false,
+            "default": null,
+            "description": "The moment to measure from. Given, it is used as is and the instance starts no clock; left out, the shared clock supplies it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "BCP 47 tag. Left out: the document's `lang` where set, else the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "IANA zone for the exact and the absolute text. Left out: the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "absoluteAfter",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "Milliseconds of distance, either direction, from which the date is drawn instead.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "absoluteFormat",
+            "type": "Intl.DateTimeFormatOptions",
+            "required": false,
+            "default": null,
+            "description": "Options for the absolute date. Default: the medium date style, no time.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "exactFormat",
+            "type": "Intl.DateTimeFormatOptions",
+            "required": false,
+            "default": null,
+            "description": "Options for the exact time in the tooltip. Default: long date, short time.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "focusable",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether the element is a tab stop. Turn it off where a row already opens the record.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { RelativeTime } from '@noix-dev/brix-react';\n\n// Repair job 1042 was ready five minutes ago.\nconst readySince = Date.now() - 5 * 60_000;\n\nexport function Example() {\n    return (\n        <p>\n            Repair job 1042, ready since <RelativeTime datetime={readySince} />\n        </p>\n    );\n}\n"
+  }
+}

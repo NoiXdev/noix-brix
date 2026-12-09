@@ -42,6 +42,7 @@ import { PinFieldView } from './views/PinFieldView';
 import { PopoverPanelView } from './views/PopoverPanelView';
 import { RatingView } from './views/RatingView';
 import { RecordAvatarView } from './views/RecordAvatarView';
+import { RelativeTimeView } from './views/RelativeTimeView';
 import { ResultWindowView } from './views/ResultWindowView';
 import { RichEditorView } from './views/RichEditorView';
 import { RowActionsView } from './views/RowActionsView';
@@ -127,6 +128,7 @@ export const routes: FamilyRoute[] = [
     { path: '/popover-panel', family: 'popover-panel', view: PopoverPanelView },
     { path: '/rating', family: 'rating', view: RatingView },
     { path: '/record-avatar', family: 'record-avatar', view: RecordAvatarView },
+    { path: '/relative-time', family: 'relative-time', view: RelativeTimeView },
     { path: '/result-window', family: 'result-window', view: ResultWindowView },
     { path: '/rich-editor', family: 'rich-editor', view: RichEditorView },
     { path: '/row-actions', family: 'row-actions', view: RowActionsView },

@@ -1,0 +1,70 @@
+/**
+ * The one timer behind `subscribeRelativeTimeClock`, kept apart from the barrel so that the reset
+ * a suite needs is not public API.
+ */
+
+interface Subscriber {
+    everyMs: number;
+    listener: (now: number) => void;
+}
+
+const subscribers = new Set<Subscriber>();
+let timer: ReturnType<typeof setTimeout> | undefined;
+let armedMs = 0;
+let watching = false;
+
+function notify(): void {
+    const now = Date.now();
+    for (const subscriber of [...subscribers]) {
+        if (subscribers.has(subscriber)) subscriber.listener(now);
+    }
+}
+
+function onVisible(): void {
+    if (document.visibilityState !== 'hidden') notify();
+}
+
+function arm(): void {
+    if (subscribers.size === 0) {
+        clearTimeout(timer);
+        timer = undefined;
+        armedMs = 0;
+        if (watching) {
+            document.removeEventListener('visibilitychange', onVisible);
+            watching = false;
+        }
+        return;
+    }
+    if (!watching && typeof document !== 'undefined') {
+        document.addEventListener('visibilitychange', onVisible);
+        watching = true;
+    }
+    const every = Math.min(...[...subscribers].map((subscriber) => subscriber.everyMs));
+    if (timer !== undefined && every === armedMs) return;
+    clearTimeout(timer);
+    armedMs = every;
+    timer = setTimeout(function tick() {
+        timer = undefined;
+        notify();
+        arm();
+    }, every);
+}
+
+/** Subscribes `listener` at `everyMs`; returns the function that leaves. */
+export function joinRelativeTimeClock(
+    everyMs: number,
+    listener: (now: number) => void,
+): () => void {
+    const subscriber: Subscriber = { everyMs: Math.max(1, everyMs), listener };
+    subscribers.add(subscriber);
+    arm();
+    return () => {
+        if (subscribers.delete(subscriber)) arm();
+    };
+}
+
+/** Drops every subscriber and the timer. For suites; not part of the public API. */
+export function resetRelativeTimeClock(): void {
+    subscribers.clear();
+    arm();
+}

@@ -199,6 +199,12 @@ export const routes = [
         component: () => import('./views/KeycapView.vue'),
     },
     {
+        path: '/relative-time',
+        name: 'relative-time',
+        meta: { nav: 'Relative time' },
+        component: () => import('./views/RelativeTimeView.vue'),
+    },
+    {
         path: '/tooltip',
         name: 'tooltip',
         meta: { nav: 'Tooltip' },

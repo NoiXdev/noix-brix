@@ -1992,3 +1992,36 @@ it with `as="label"`.
 
 **Not measured:** the contrast of the tooltip over a page was read from the gate, not from the
 playground's `?dev` instrument; see `docs/residuals.md`.
+
+## Relative time (`stage-2a-feedback.html`, "RelativeTime")
+
+Shipped as the mockup draws it, in both packages, with alternative A: a plain `<time>` with no
+mark and no colour of its own, so its ink is the surrounding text's, a 3px radius for the focus
+ring, and the exact time in a tooltip that is the element's description (decision 2: the visible
+text is the content, the exact time comes after it). No threshold by default (decision 3): the text
+stays relative for ever until the caller gives `absoluteAfter`. The wording is the runtime's
+(decision 4): the label catalogue gains nothing. The wording, the clock and the formats are
+framework-free helpers in core (`formatRelativeTime`, `relativeTimeRefreshMs`,
+`subscribeRelativeTimeClock`); both components draw from them and share one timer.
+
+**Where it departs from the mockup.**
+
+- **Units are elapsed time.** The mockup's "yesterday" row is 17 hours back and prints "yesterday";
+  here that reads "17 hr. ago", and "yesterday" needs a full day (a calendar rule would need the
+  reader's zone and a start of day, and would make the text depend on the time zone).
+- **The words are `Intl`'s short style**: "5 min. ago", "3 hr. ago", "last mo.", not the mockup's
+  "5 min ago" and "3 h ago".
+- **The exact time is `Intl`'s long date with a short time** ("December 9, 2026 at 6:41 AM" in
+  `en`), not the mockup's "9 December 2026, 06:41". A caller who wants another shape gives
+  `exactFormat`.
+- **`focusable` is on by default everywhere.** The mockup said "on outside a table", but a
+  component cannot know it sits in a table; the caller says so with `focusable={false}`, and the
+  playground's table does.
+- **The description exists only while the tooltip is open**, which is the tooltip's own rule: a
+  reader who never focuses or hovers is not given it.
+- **A value that is not a time** prints the string it was given with no `datetime`, no tab stop
+  and no tooltip; the mockup draws no such case.
+
+**Not measured:** the `?dev` instrument was not run on the two pages. The page declares no open
+state, because the family has no `open` prop to hold its tooltip with; the tooltip's own page
+measures the open look. See `docs/residuals.md`.

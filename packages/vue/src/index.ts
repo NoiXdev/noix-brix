@@ -112,6 +112,7 @@ export { Pagination } from './components/pagination';
 export { PinField } from './components/pin-field';
 export { PopoverPanel } from './components/popover-panel';
 export { Rating } from './components/rating';
+export { RelativeTime } from './components/relative-time';
 export { RecordAvatar } from './components/record-avatar';
 export { RowActions, type RowAction } from './components/row-actions';
 export { SearchSelect, type SearchSelectOption } from './components/search-select';

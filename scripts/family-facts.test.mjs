@@ -84,6 +84,7 @@ describe('familyFacts, over the real tree', () => {
             'popover-panel',
             'rating',
             'record-avatar',
+            'relative-time',
             'result-window',
             'rich-editor',
             'row-actions',
