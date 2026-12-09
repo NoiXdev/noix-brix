@@ -142,9 +142,12 @@ describe('SelectField', () => {
         const wrapper = mountField({ modelValue: 'xxl', placeholder: 'Frame size' });
         await settle();
         expect(wrapper.emitted('update:modelValue')).toBeUndefined();
-        // This engine shows the placeholder for a value no option holds (the React one shows
-        // nothing); pinned so a change of engine is noticed.
+        // The placeholder's words, as the React field shows them; the trigger is not marked as
+        // showing a placeholder, because a value is held.
         expect(wrapper.get('[data-slot="select-value"]').text()).toBe('Frame size');
+        expect(wrapper.get('[data-slot="select-trigger"]').attributes('data-placeholder')).toBe(
+            undefined,
+        );
         expect(wrapper.props('modelValue')).toBe('xxl');
     });
 

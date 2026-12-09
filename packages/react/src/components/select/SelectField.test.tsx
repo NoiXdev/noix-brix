@@ -137,9 +137,22 @@ describe('SelectField', () => {
         );
         await settle();
         expect(onValueChange).not.toHaveBeenCalled();
-        // This engine shows nothing for a value no option holds (the Vue one shows the
-        // placeholder); pinned so a change of engine is noticed.
-        expect(document.querySelector('[data-slot="select-value"]')!.textContent).toBe('');
+        // The placeholder's words, as the Vue field shows them; the trigger is not marked as
+        // showing a placeholder, because a value is held.
+        expect(document.querySelector('[data-slot="select-value"]')!.textContent).toBe(
+            'Frame size',
+        );
+        expect(trigger().hasAttribute('data-placeholder')).toBe(false);
+    });
+
+    it('keeps a starting value the options do not hold, and shows a chosen one after it', async () => {
+        render(<SelectField options={sizes} defaultValue="xxl" placeholder="Frame size" />);
+        await settle();
+        expect(document.querySelector('[data-slot="select-value"]')!.textContent).toBe(
+            'Frame size',
+        );
+        await choose('Large');
+        expect(trigger().textContent).toBe('Large');
     });
 
     it('keeps its own value when uncontrolled', async () => {

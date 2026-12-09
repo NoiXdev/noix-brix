@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { Select } from './Select';
@@ -40,8 +41,8 @@ export type SelectFieldProps = Omit<
  *
  * An option whose value is `''` is not drawn: the engine reserves the empty value for "nothing
  * chosen", and `''` or no value both show the placeholder. A value the options do not hold is
- * kept and never rewritten; the trigger shows nothing for it, where the Vue field shows the
- * placeholder.
+ * kept and never rewritten, and the trigger shows the placeholder's words for it, as the Vue
+ * field does (without marking itself `data-placeholder`, because a value is held).
  *
  * To pick an option in a test: find the trigger by its role and name
  * (`getByRole('combobox', { name })`), open it with a pointer press or with focus and Enter,
@@ -63,18 +64,31 @@ export function SelectField({
 }: SelectFieldProps) {
     const labels = useUiLabels();
     const drawn = options.filter((option) => option.value !== '');
+    const placeholderText = placeholder ?? labels.selectPlaceholder;
+
+    // The value the engine holds, mirrored only to ask whether an option holds it: the engine
+    // shows nothing for a value no option holds, where the Vue engine shows the placeholder.
+    const [kept, setKept] = useState(defaultValue);
+    const held = value !== undefined ? value : kept;
+    const unheld = held !== undefined && held !== '' && !drawn.some((o) => o.value === held);
+    const change = (next: string): void => {
+        setKept(next);
+        onValueChange?.(next);
+    };
 
     return (
         <Select
             value={value}
             defaultValue={defaultValue}
-            onValueChange={onValueChange}
+            onValueChange={change}
             disabled={disabled}
             name={name}
             required={required}
         >
             <SelectTrigger {...rest} size={size} className={cn('w-full', className)}>
-                <SelectValue placeholder={placeholder ?? labels.selectPlaceholder} />
+                <SelectValue placeholder={placeholderText}>
+                    {unheld ? placeholderText : undefined}
+                </SelectValue>
             </SelectTrigger>
             <SelectContent>
                 {drawn.map((option) => (

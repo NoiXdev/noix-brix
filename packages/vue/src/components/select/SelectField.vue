@@ -20,8 +20,8 @@ import type { SelectFieldOption } from './types';
  *
  * An option whose value is `''` is not drawn: the engine reserves the empty value for "nothing
  * chosen", and `''` or no value both show the placeholder. A value the options do not hold is
- * kept and never rewritten; this engine shows the placeholder for it, where the React field
- * shows nothing.
+ * kept and never rewritten, and the trigger shows the placeholder's words for it, as the React
+ * field does (without marking itself `data-placeholder`, because a value is held).
  *
  * To pick an option in a test: find the trigger by its role and name
  * (`getByRole('combobox', { name })`), open it with a pointer press or with focus and Enter,
