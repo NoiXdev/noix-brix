@@ -62,22 +62,38 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const rootAttrs = computed(() => {
+// A function and not a computed: `useAttrs()` is not reactive.
+function rootAttrs(): Record<string, unknown> {
     const rest = { ...attrs };
     delete rest.class;
     return rest;
-});
+}
 const labels = useUiLabels();
 const valueEl = ref<HTMLElement | null>(null);
 const hidden = computed(() => props.masked && !revealed.value);
 const MASK = '•'.repeat(24);
 
-/** What the hint line says: the keys, or to show the value first. */
-const hint = ref<'press' | 'reveal' | null>(null);
+/**
+ * What a failed copy asked for, and the value it was for: a hint belongs to that value. The
+ * reveal hint reads as the keys once the value is shown, and as the reveal hint again when it is
+ * hidden.
+ */
+const asked = ref<{ kind: 'press' | 'reveal'; value: string } | null>(null);
 const keys = ref<string[]>([]);
+const hint = computed(() =>
+    asked.value && asked.value.value === props.value
+        ? asked.value.kind === 'reveal' && !hidden.value
+            ? 'press'
+            : asked.value.kind
+        : null,
+);
+/** The words of the hint for what is on screen now, which the failure announces as well. */
+const failedLabel = computed(() =>
+    hidden.value ? labels.value.copyRevealFirst : labels.value.copyPressKeys,
+);
 
 function onCopied(value: string): void {
-    hint.value = null;
+    asked.value = null;
     emit('copied', value);
 }
 
@@ -89,33 +105,25 @@ async function select(): Promise<void> {
 function onFailed(): void {
     keys.value = copyShortcutKeys();
     if (hidden.value) {
-        hint.value = 'reveal';
+        asked.value = { kind: 'reveal', value: props.value };
     } else {
-        hint.value = 'press';
+        asked.value = { kind: 'press', value: props.value };
         void select();
     }
     emit('copy-failed');
 }
 
-// The hint belongs to the value it was shown for.
-watch(
-    () => props.value,
-    () => (hint.value = null),
-);
-// A value shown after the hint asked for it is selected, and the hint changes to the keys.
+// A value shown after the hint asked for it is selected.
 watch(revealed, (now) => {
-    if (now && hint.value === 'reveal') {
-        hint.value = 'press';
-        void select();
-    }
+    if (now && asked.value?.kind === 'reveal' && asked.value.value === props.value) void select();
 });
 </script>
 
 <template>
     <div
+        v-bind="rootAttrs()"
         data-slot="copy-field"
         :class="cn(props.once && COPY_FIELD_ONCE, attrs.class as string | undefined)"
-        v-bind="rootAttrs"
     >
         <div v-if="props.once" data-slot="copy-field-warning" :class="COPY_FIELD_STRIP">
             <TriangleAlertIcon :class="COPY_FIELD_STRIP_ICON" />
@@ -156,6 +164,7 @@ watch(revealed, (now) => {
             <CopyButton
                 :value="props.value"
                 :label="props.label"
+                :failed-label="failedLabel"
                 size="sm"
                 :class="COPY_FIELD_BUTTON"
                 @copied="onCopied"

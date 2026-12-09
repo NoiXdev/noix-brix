@@ -49,6 +49,12 @@ const props = withDefaults(
         size?: 'default' | 'sm' | 'xs';
         /** `code` re-inks the button for the code surface. */
         surface?: 'default' | 'code';
+        /**
+         * The wording of a failure, with `{keys}` where the shortcut goes, in place of "Copying
+         * did not work. Press {keys} to copy." It is what is announced and what a sighted user is
+         * shown for two seconds.
+         */
+        failedLabel?: string;
         /** Takes the button out of use. */
         disabled?: boolean;
     }>(),
@@ -59,6 +65,7 @@ const props = withDefaults(
         labelled: false,
         size: 'default',
         surface: 'default',
+        failedLabel: undefined,
         disabled: false,
     },
 );
@@ -74,7 +81,8 @@ const attrs = useAttrs();
 const labels = useUiLabels();
 const name = computed(() => props.label ?? labels.value.copy);
 
-const { copied, status, copy } = useCopy({
+const { copied, failed, status, copy } = useCopy({
+    failedLabel: () => props.failedLabel,
     value: () => props.value,
     getValue: () => props.getValue,
     copied: (value) => emit('copied', value),
@@ -86,11 +94,18 @@ const asked = ref(false);
 
 const SIZES = { default: 'icon', sm: 'icon-sm', xs: 'icon-xs' } as const;
 
-const rootAttrs = computed(() => {
+// A function and not a computed: `useAttrs()` is not reactive, and a computed over it would keep
+// the first attributes it saw.
+function rootAttrs(): Record<string, unknown> {
     const rest = { ...attrs };
     delete rest.class;
+    // The tooltip names the icon-only button; a consumer's name would replace it.
+    if (!props.labelled) {
+        delete rest['aria-label'];
+        delete rest.ariaLabel;
+    }
     return consumerFirst(rest, { onClick: (() => void copy()) as Listener });
-});
+}
 
 const buttonClass = computed(() =>
     cn(props.surface === 'code' && COPY_SURFACE_CODE, attrs.class as string | undefined),
@@ -100,7 +115,7 @@ const buttonClass = computed(() =>
 <template>
     <Button
         v-if="props.labelled"
-        v-bind="rootAttrs"
+        v-bind="rootAttrs()"
         data-slot="copy-button"
         type="button"
         variant="outline"
@@ -111,12 +126,12 @@ const buttonClass = computed(() =>
     >
         <CheckIcon v-if="copied" :class="props.surface === 'code' ? undefined : COPY_TICK" />
         <CopyIcon v-else />
-        {{ copied ? labels.copied : name }}
+        {{ failed ? status : copied ? labels.copied : name }}
     </Button>
-    <Tooltip v-else as="label" :open="copied || asked" @update:open="asked = $event">
+    <Tooltip v-else as="label" :open="copied || failed || asked" @update:open="asked = $event">
         <template #trigger>
             <Button
-                v-bind="rootAttrs"
+                v-bind="rootAttrs()"
                 data-slot="copy-button"
                 type="button"
                 variant="ghost"
@@ -132,10 +147,9 @@ const buttonClass = computed(() =>
             </Button>
         </template>
         <template #content>
-            <template v-if="copied">
-                <span aria-hidden="true">{{ labels.copied }}</span><span :class="COPY_SR_ONLY">{{
-                    name
-                }}</span>
+            <template v-if="copied || failed">
+                <span aria-hidden="true">{{ copied ? labels.copied : status }}</span>{{ ' '
+                }}<span :class="COPY_SR_ONLY">{{ name }}</span>
             </template>
             <template v-else>{{ name }}</template>
         </template>

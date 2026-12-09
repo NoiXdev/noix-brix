@@ -155,6 +155,7 @@ export function CopyField({
                     value={value}
                     label={label}
                     size="sm"
+                    failedLabel={hidden ? labels.copyRevealFirst : labels.copyPressKeys}
                     className={COPY_FIELD_BUTTON}
                     onCopied={(copied) => {
                         setAsked(null);

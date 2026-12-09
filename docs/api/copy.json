@@ -119,6 +119,15 @@
             "source": "brix"
           },
           {
+            "name": "failedLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The wording of a failure, with `{keys}` where the shortcut goes, in place of \"Copying did not work. Press {keys} to copy.\" It is what is announced and what a sighted user is shown for two seconds.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "disabled",
             "type": "boolean",
             "required": false,
@@ -345,6 +354,15 @@
             "required": false,
             "default": "'default'",
             "description": "`code` re-inks the button for the code surface.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "failedLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The wording of a failure, with `{keys}` where the shortcut goes, in place of \"Copying did not work. Press {keys} to copy.\" It is what is announced and what a sighted user is shown for two seconds.",
             "kind": "prop",
             "source": "brix"
           },

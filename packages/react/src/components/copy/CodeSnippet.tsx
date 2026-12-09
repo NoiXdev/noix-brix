@@ -1,5 +1,5 @@
 import { copyShortcutKeys, selectElementText } from '@noix-dev/brix-core';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithRef } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
@@ -43,13 +43,27 @@ export function CodeSnippet({
     const [failedFor, setFailedFor] = useState<string | null>(null);
     const failed = failedFor === code;
     const [keys, setKeys] = useState<string[]>([]);
+    // Whether the code is wider or taller than its box: only then does it need the keyboard. A
+    // resize observer reports once when it starts, so no reading is taken in the effect itself.
+    const [scrolls, setScrolls] = useState(false);
+    useEffect(() => {
+        const el = codeEl.current;
+        if (!el || typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(() => {
+            setScrolls(el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight);
+        });
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [code]);
 
     return (
         <div {...rest} data-slot="code-snippet" className={cn(CODE_SNIPPET, className)}>
             <pre
                 ref={codeEl}
                 data-slot="code-snippet-code"
-                tabIndex={0}
+                tabIndex={scrolls ? 0 : undefined}
+                role={scrolls ? 'region' : undefined}
+                aria-label={scrolls ? labels.codeSnippet : undefined}
                 className={CODE_SNIPPET_CODE}
             >
                 {code}
@@ -58,6 +72,7 @@ export function CodeSnippet({
                 value={code}
                 label={label ?? labels.copyCode}
                 surface="code"
+                failedLabel={labels.copyPressKeys}
                 size="sm"
                 className={CODE_SNIPPET_BUTTON}
                 onCopied={(copied) => {

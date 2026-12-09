@@ -150,6 +150,7 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.copyMasked).toBe('Hidden value');
         expect(DEFAULT_UI_LABELS.copyOnceTitle).toBe('Copy this value now.');
         expect(DEFAULT_UI_LABELS.copyOnceText).toBe('It is shown once and cannot be shown again.');
+        expect(DEFAULT_UI_LABELS.codeSnippet).toBe('Code snippet');
     });
 
     it('ships twelve comment keys, and one warning that carries the level label inside it', () => {

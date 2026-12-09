@@ -228,4 +228,54 @@ describe('CopyField', () => {
         expect($('copy-field-warning')).toBeNull();
         expect($('copy-field')!.classList.contains('max-w-md')).toBe(true);
     });
+
+    it('says the reveal-first instruction aloud, and the same words as the hint', async () => {
+        refuse();
+        render(<CopyField masked value={KEY} />);
+        await press(copyButton());
+        const spoken = $('copy-status')!.textContent!.replaceAll('\u200B', '');
+        expect(spoken).toBe('Show the value, then press Ctrl+C to copy.');
+        expect(spoken).toBe($('copy-hint')!.textContent);
+        await press(reveal());
+        refuse();
+        await press(copyButton());
+        const shown = $('copy-status')!.textContent!.replaceAll('\u200B', '');
+        expect(shown).toBe('Press Ctrl+C to copy.');
+        expect(shown).toBe($('copy-hint')!.textContent);
+    });
+
+    it('says the keys aloud for an unmasked value, as the hint does', async () => {
+        refuse();
+        render(<CopyField value={VALUE} />);
+        await press(copyButton());
+        expect($('copy-status')!.textContent!.replaceAll('\u200B', '')).toBe(
+            $('copy-hint')!.textContent,
+        );
+    });
+
+    it('goes back to the reveal hint when a revealed value is hidden again', async () => {
+        refuse();
+        render(<CopyField masked value={KEY} />);
+        await press(copyButton());
+        await press(reveal());
+        expect($('copy-hint')!.textContent).toBe('Press Ctrl+C to copy.');
+        await press(reveal());
+        expect($('copy-hint')!.textContent).toBe('Show the value, then press Ctrl+C to copy.');
+    });
+
+    it('refuses an empty value', async () => {
+        const writeText = stubClipboard();
+        const onCopied = vi.fn();
+        const onCopyFailed = vi.fn();
+        render(<CopyField value="" onCopied={onCopied} onCopyFailed={onCopyFailed} />);
+        await press(copyButton());
+        expect(writeText).not.toHaveBeenCalled();
+        expect(onCopied).not.toHaveBeenCalled();
+        expect(onCopyFailed).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps its own data-slot against a consumer's", () => {
+        render(<CopyField value={VALUE} {...({ 'data-slot': 'mine' } as object)} />);
+        expect($('copy-field')).not.toBeNull();
+    });
 });

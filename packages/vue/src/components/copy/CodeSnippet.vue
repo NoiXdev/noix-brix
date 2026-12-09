@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { copyShortcutKeys, selectElementText } from '@noix-dev/brix-core';
-import { computed, ref, useAttrs, watch } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { useUiLabels } from '../../labels';
 import CopyButton from './CopyButton.vue';
@@ -35,11 +35,12 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-const rootAttrs = computed(() => {
+// A function and not a computed: `useAttrs()` is not reactive.
+function rootAttrs(): Record<string, unknown> {
     const rest = { ...attrs };
     delete rest.class;
     return rest;
-});
+}
 const labels = useUiLabels();
 const codeEl = ref<HTMLElement | null>(null);
 const failed = ref(false);
@@ -57,6 +58,25 @@ function onFailed(): void {
     emit('copy-failed');
 }
 
+/** Whether the code is wider or taller than its box: only then does it need the keyboard. */
+const scrolls = ref(false);
+let observer: ResizeObserver | undefined;
+function measure(): void {
+    const el = codeEl.value;
+    scrolls.value = !!el && (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight);
+}
+onMounted(() => {
+    measure();
+    if (typeof ResizeObserver === 'undefined' || !codeEl.value) return;
+    observer = new ResizeObserver(measure);
+    observer.observe(codeEl.value);
+});
+onBeforeUnmount(() => observer?.disconnect());
+watch(
+    () => props.code,
+    () => void nextTick(measure),
+);
+
 watch(
     () => props.code,
     () => (failed.value = false),
@@ -65,16 +85,22 @@ watch(
 
 <template>
     <div
-        v-bind="rootAttrs"
+        v-bind="rootAttrs()"
         data-slot="code-snippet"
         :class="cn(CODE_SNIPPET, attrs.class as string | undefined)"
     >
-        <pre ref="codeEl" data-slot="code-snippet-code" tabindex="0" :class="CODE_SNIPPET_CODE">{{
-            props.code
-        }}</pre>
+        <pre
+            ref="codeEl"
+            data-slot="code-snippet-code"
+            :tabindex="scrolls ? 0 : undefined"
+            :role="scrolls ? 'region' : undefined"
+            :aria-label="scrolls ? labels.codeSnippet : undefined"
+            :class="CODE_SNIPPET_CODE"
+            >{{ props.code }}</pre>
         <CopyButton
             :value="props.code"
             :label="props.label ?? labels.copyCode"
+            :failed-label="labels.copyPressKeys"
             surface="code"
             size="sm"
             :class="CODE_SNIPPET_BUTTON"

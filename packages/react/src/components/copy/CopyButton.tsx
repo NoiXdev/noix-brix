@@ -24,6 +24,12 @@ export type CopyButtonProps = Omit<
     size?: 'default' | 'sm' | 'xs';
     /** `code` re-inks the button for the code surface. */
     surface?: 'default' | 'code';
+    /**
+     * The wording of a failure, with `{keys}` where the shortcut goes, in place of "Copying did
+     * not work. Press {keys} to copy." It is what is announced and what a sighted user is shown
+     * for two seconds.
+     */
+    failedLabel?: string;
     /** The text is on the clipboard: what was copied. */
     onCopied?: (value: string) => void;
     /** The text could not be copied. */
@@ -62,6 +68,7 @@ export function CopyButton({
     labelled = false,
     size = 'default',
     surface = 'default',
+    failedLabel,
     disabled = false,
     onCopied,
     onCopyFailed,
@@ -71,7 +78,13 @@ export function CopyButton({
 }: CopyButtonProps) {
     const labels = useUiLabels();
     const name = label ?? labels.copy;
-    const { copied, status, copy } = useCopy({ value, getValue, onCopied, onCopyFailed });
+    const { copied, failed, status, copy } = useCopy({
+        value,
+        getValue,
+        onCopied,
+        onCopyFailed,
+        failedLabel,
+    });
     // What the user asked of the tooltip by pointing at the button or leaving it.
     const [asked, setAsked] = useState(false);
 
@@ -100,16 +113,17 @@ export function CopyButton({
                     ) : (
                         <CopyIcon />
                     )}
-                    {copied ? labels.copied : name}
+                    {failed ? status : copied ? labels.copied : name}
                 </button>
             ) : (
                 <Tooltip
                     as="label"
-                    open={copied || asked}
+                    open={copied || failed || asked}
                     onOpenChange={setAsked}
                     trigger={
                         <button
                             {...rest}
+                            aria-label={undefined}
                             data-slot="copy-button"
                             data-variant="ghost"
                             data-size={SIZES[size]}
@@ -129,10 +143,10 @@ export function CopyButton({
                         </button>
                     }
                     content={
-                        copied ? (
+                        copied || failed ? (
                             <>
-                                <span aria-hidden="true">{labels.copied}</span>
-                                <span className={COPY_SR_ONLY}>{name}</span>
+                                <span aria-hidden="true">{copied ? labels.copied : status}</span>
+                                <span className={COPY_SR_ONLY}>{` ${name}`}</span>
                             </>
                         ) : (
                             name

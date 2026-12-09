@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
@@ -54,7 +55,10 @@ afterEach(() => {
 const VALUE = 'https://workshop.example.test/jobs/1042';
 const button = (): HTMLButtonElement =>
     document.querySelector<HTMLButtonElement>('[data-slot="copy-button"]')!;
-const status = (): string => document.querySelector('[data-slot="copy-status"]')!.textContent ?? '';
+const rawStatus = (): string =>
+    document.querySelector('[data-slot="copy-status"]')!.textContent ?? '';
+// A repeated message is told apart from the last by a zero-width mark, which a reader ignores.
+const status = (): string => rawStatus().replaceAll('\u200B', '');
 const tip = (): HTMLElement | null => document.querySelector('[data-slot="tooltip"]');
 const settle = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
 const press = async (): Promise<void> => {
@@ -147,7 +151,6 @@ describe('CopyButton', () => {
         await press();
         expect(status()).toBe('Copying did not work. Press Ctrl+C to copy.');
         expect(onCopyFailed).toHaveBeenCalledTimes(1);
-        expect(tip()).toBeNull();
     });
 
     it('refuses when getValue throws', async () => {
@@ -269,5 +272,107 @@ describe('CopyButton', () => {
         expect(nameOf(button())).toBe('Kopieren');
         await press();
         expect(status()).toBe('Kopiert');
+    });
+
+    it('refuses a value that is not non-empty text, from the value or from a getter', async () => {
+        const bad: unknown[] = [undefined, null, 42, { a: 1 }, ''];
+        for (const value of bad) {
+            for (const kind of ['value', 'sync', 'async'] as const) {
+                const writeText = stubClipboard();
+                const onCopied = vi.fn();
+                const onCopyFailed = vi.fn();
+                const props =
+                    kind === 'value'
+                        ? { value: value as string }
+                        : kind === 'sync'
+                          ? { value: 'x', getValue: () => value as string }
+                          : { value: 'x', getValue: () => Promise.resolve(value as string) };
+                const { unmount } = render(ui({ ...props, onCopied, onCopyFailed }));
+                await press();
+                const label = `${String(value)} via ${kind}`;
+                expect(writeText, label).not.toHaveBeenCalled();
+                expect(onCopied, label).not.toHaveBeenCalled();
+                expect(onCopyFailed, label).toHaveBeenCalledTimes(1);
+                expect(status(), label).toBe('Copying did not work. Press Ctrl+C to copy.');
+                unmount();
+            }
+        }
+    });
+
+    it('announces a repeated message again', async () => {
+        vi.stubGlobal('navigator', { platform: 'Win32' });
+        render(ui());
+        await press();
+        const first = rawStatus();
+        await press();
+        expect(status()).toBe('Copying did not work. Press Ctrl+C to copy.');
+        expect(rawStatus()).not.toBe(first);
+        stubClipboard();
+        await press();
+        const copied = rawStatus();
+        await press();
+        expect(rawStatus()).not.toBe(copied);
+    });
+
+    it('shows a sighted user that the copy failed', async () => {
+        vi.stubGlobal('navigator', { platform: 'Win32' });
+        const { unmount } = render(ui());
+        await press();
+        expect(tip()?.textContent).toContain('Copying did not work. Press Ctrl+C to copy.');
+        expect(nameOf(button())).toBe('Copy job link');
+        await settle(2100);
+        expect(tip()).toBeNull();
+        unmount();
+        render(ui({ labelled: true, label: 'Copy link' }));
+        await press();
+        expect(button().textContent).toContain('Copying did not work');
+        expect(button().getAttribute('aria-label')).toBe('Copy link');
+    });
+
+    it('takes a wording for the failure from its caller', async () => {
+        vi.stubGlobal('navigator', { platform: 'Win32' });
+        render(ui({ failedLabel: 'Show it, then press {keys}.' }));
+        await press();
+        expect(status()).toBe('Show it, then press Ctrl+C.');
+    });
+
+    it('does nothing after an unmount while the getter is pending', async () => {
+        const writeText = stubClipboard();
+        const onCopied = vi.fn();
+        let release: (text: string) => void = () => {};
+        const { unmount } = render(
+            ui({ onCopied, getValue: () => new Promise<string>((resolve) => (release = resolve)) }),
+        );
+        fireEvent.click(button());
+        await settle();
+        unmount();
+        release('late');
+        await settle();
+        expect(writeText).not.toHaveBeenCalled();
+        expect(onCopied).not.toHaveBeenCalled();
+    });
+
+    it('copies and clears its window under StrictMode', async () => {
+        const writeText = stubClipboard();
+        render(<StrictMode>{ui()}</StrictMode>);
+        await press();
+        expect(writeText).toHaveBeenCalledTimes(1);
+        expect(status()).toBe('Copied');
+        await settle(2100);
+        expect(status()).toBe('');
+    });
+
+    it('puts a space between Copied and the name in the tooltip text', async () => {
+        stubClipboard();
+        render(ui());
+        await press();
+        expect(tip()?.textContent).toContain('Copied Copy job link');
+    });
+
+    it("keeps the tooltip's name against a consumer's aria-label", () => {
+        stubClipboard();
+        render(ui({ ...({ 'aria-label': 'Mine' } as object) }));
+        expect(button().getAttribute('aria-label')).toBeNull();
+        expect(nameOf(button())).toBe('Copy job link');
     });
 });

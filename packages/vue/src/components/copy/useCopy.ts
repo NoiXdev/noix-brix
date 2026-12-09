@@ -15,6 +15,8 @@ export interface CopyOptions {
     copied: (value: string) => void;
     /** Called when it could not be copied. */
     failed: () => void;
+    /** The wording of the failure, with `{keys}` in it, when it is not the default one. */
+    failedLabel?: () => string | undefined;
 }
 
 /**
@@ -24,19 +26,32 @@ export interface CopyOptions {
  */
 export function useCopy(options: CopyOptions): {
     copied: Ref<boolean>;
+    failed: Ref<boolean>;
     status: Ref<string>;
     copy: () => Promise<boolean>;
 } {
     const labels = useUiLabels();
     const copied = ref(false);
+    const failed = ref(false);
     const status = ref('');
     let timer: ReturnType<typeof setTimeout> | undefined;
     let gone = false;
+
+    /**
+     * Says `text` in the live region. A message equal to the last one changes nothing in the
+     * document and so is not announced again: it takes or loses a zero-width mark, which a reader
+     * ignores, so that the text always differs from what it replaces.
+     */
+    function say(text: string): void {
+        const now = status.value;
+        status.value = now === text ? text + '\u200B' : text;
+    }
 
     function window_(): void {
         clearTimeout(timer);
         timer = setTimeout(() => {
             copied.value = false;
+            failed.value = false;
             status.value = '';
         }, COPIED_MS);
     }
@@ -44,27 +59,34 @@ export function useCopy(options: CopyOptions): {
     function fail(): false {
         if (gone) return false;
         copied.value = false;
-        status.value = formatLabel(labels.value.copyFailed, {
-            keys: copyShortcutKeys().join('+'),
-        });
+        failed.value = true;
+        say(
+            formatLabel(options.failedLabel?.() ?? labels.value.copyFailed, {
+                keys: copyShortcutKeys().join('+'),
+            }),
+        );
         window_();
         options.failed();
         return false;
     }
 
     async function copy(): Promise<boolean> {
-        let text: string;
+        let text: unknown;
         try {
             const read = options.getValue();
-            text = read ? await read() : (options.value() ?? '');
+            text = read ? await read() : options.value();
         } catch {
             return fail();
         }
+        if (gone) return false;
+        // Only text is written: anything else would reach the clipboard as its string form.
+        if (typeof text !== 'string' || text === '') return fail();
         const written = await writeToClipboard(text);
         if (gone) return written;
         if (!written) return fail();
         copied.value = true;
-        status.value = labels.value.copied;
+        failed.value = false;
+        say(labels.value.copied);
         window_();
         options.copied(text);
         return true;
@@ -75,5 +97,5 @@ export function useCopy(options: CopyOptions): {
         clearTimeout(timer);
     });
 
-    return { copied, status, copy };
+    return { copied, failed, status, copy };
 }

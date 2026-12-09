@@ -246,4 +246,57 @@ describe('CopyField', () => {
         expect(wrapper.get('[data-slot="copy-field"]').classes()).toContain('max-w-md');
         wrapper.unmount();
     });
+
+    it('says the reveal-first instruction aloud, and the same words as the hint', async () => {
+        refuse();
+        mountField({ masked: true, value: KEY });
+        await press(copyButton());
+        const spoken = $('copy-status')!.textContent!.replaceAll('\u200B', '');
+        expect(spoken).toBe('Show the value, then press Ctrl+C to copy.');
+        expect(spoken).toBe($('copy-hint')!.textContent);
+        await press(reveal());
+        stubClipboard();
+        refuse();
+        await press(copyButton());
+        const shown = $('copy-status')!.textContent!.replaceAll('\u200B', '');
+        expect(shown).toBe('Press Ctrl+C to copy.');
+        expect(shown).toBe($('copy-hint')!.textContent);
+    });
+
+    it('says the keys aloud for an unmasked value, as the hint does', async () => {
+        refuse();
+        mountField();
+        await press(copyButton());
+        expect($('copy-status')!.textContent!.replaceAll('\u200B', '')).toBe(
+            $('copy-hint')!.textContent,
+        );
+    });
+
+    it('goes back to the reveal hint when a revealed value is hidden again', async () => {
+        refuse();
+        mountField({ masked: true, value: KEY });
+        await press(copyButton());
+        await press(reveal());
+        expect($('copy-hint')!.textContent).toBe('Press Ctrl+C to copy.');
+        await press(reveal());
+        expect($('copy-hint')!.textContent).toBe('Show the value, then press Ctrl+C to copy.');
+    });
+
+    it('refuses an empty value', async () => {
+        const writeText = stubClipboard();
+        const wrapper = mountField({ value: '' });
+        await press(copyButton());
+        expect(writeText).not.toHaveBeenCalled();
+        expect(wrapper.emitted('copied')).toBeUndefined();
+        expect(wrapper.emitted('copy-failed')).toHaveLength(1);
+    });
+
+    it("keeps its own data-slot against a consumer's", () => {
+        const wrapper = mount(CopyField, {
+            props: { value: VALUE },
+            attrs: { 'data-slot': 'mine' },
+        });
+        expect(wrapper.attributes('data-slot')).toBe('copy-field');
+        wrapper.unmount();
+    });
 });

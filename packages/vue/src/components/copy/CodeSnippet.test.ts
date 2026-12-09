@@ -6,14 +6,29 @@ import CodeSnippet from './CodeSnippet.vue';
 const mounted: VueWrapper[] = [];
 const CODE = 'workshop-labels pair "bench-2"\nworkshop-labels print --job 1042';
 
+const observers: Observer[] = [];
 class Observer {
+    disconnected = false;
+    constructor(readonly callback: () => void) {
+        observers.push(this);
+    }
     observe(): void {}
     unobserve(): void {}
-    disconnect(): void {}
+    disconnect(): void {
+        this.disconnected = true;
+    }
+}
+/** Makes the code wider than its box, as a long line does, and lets the observers see it. */
+function overflow(wide: boolean): void {
+    const code = document.querySelector<HTMLElement>('[data-slot="code-snippet-code"]')!;
+    Object.defineProperty(code, 'scrollWidth', { configurable: true, value: wide ? 900 : 100 });
+    Object.defineProperty(code, 'clientWidth', { configurable: true, value: 300 });
+    for (const observer of observers) observer.callback();
 }
 
 beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    observers.length = 0;
     vi.stubGlobal('ResizeObserver', Observer);
     vi.stubGlobal('IntersectionObserver', Observer);
 });
@@ -60,10 +75,20 @@ describe('CodeSnippet', () => {
         expect($('code-snippet')!.classList.contains('relative')).toBe(true);
     });
 
-    it('is a tab stop with the recipe ring', () => {
+    it('is a tab stop with a name only while it overflows, and has the recipe ring', async () => {
         mountSnippet();
         const code = $('code-snippet-code')!;
+        expect(code.getAttribute('tabindex')).toBeNull();
+        expect(code.getAttribute('role')).toBeNull();
+        overflow(true);
+        await flushPromises();
         expect(code.getAttribute('tabindex')).toBe('0');
+        expect(code.getAttribute('role')).toBe('region');
+        expect(code.getAttribute('aria-label')).toBe('Code snippet');
+        overflow(false);
+        await flushPromises();
+        expect(code.getAttribute('tabindex')).toBeNull();
+        expect(code.getAttribute('aria-label')).toBeNull();
         for (const cls of [
             'outline-none',
             'focus-visible:ring-2',
@@ -72,6 +97,24 @@ describe('CodeSnippet', () => {
             'focus-visible:ring-offset-background',
         ])
             expect(code.classList.contains(cls), cls).toBe(true);
+    });
+
+    it('lets go of its observer on unmount', () => {
+        const wrapper = mountSnippet();
+        const mine = observers.filter((observer) => !observer.disconnected);
+        expect(mine.length).toBeGreaterThan(0);
+        wrapper.unmount();
+        mounted.pop();
+        expect(observers.every((observer) => observer.disconnected)).toBe(true);
+    });
+
+    it('says the keys aloud, as the hint does', async () => {
+        vi.stubGlobal('navigator', { platform: 'Win32' });
+        mountSnippet();
+        await press();
+        expect($('copy-status')!.textContent!.replaceAll('\u200B', '')).toBe(
+            $('copy-hint')!.textContent,
+        );
     });
 
     it('keeps the copy button outside the scroller', () => {
