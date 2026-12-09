@@ -51,6 +51,10 @@
 #   @noix-dev/brix-react/rich-editor         eight editor packages (five CodeMirror, three tiptap)
 #   @noix-dev/brix-react/comment-composer    the comment composer: behind a door because it IMPORTS
 #                                        the rich editor's family, as the Vue door is
+#   @noix-dev/brix-react/date-picker         the three date families, one subpath each: the doors
+#   @noix-dev/brix-react/date-range-picker   that carry `react-aria`, `react-stately` and
+#   @noix-dev/brix-react/date-time-picker    `@internationalized/date` (ADR 0014), as the Vue three
+#                                        are doors for the date library alone
 #   @noix-dev/brix-react/styles.css          its Tailwind source declaration
 # The one entry left: `./package.json`, in all four. Nothing imports it — a resolver reads it
 # — so there is no door here to open.
@@ -103,7 +107,9 @@
 # families, that it carries the navigation column and the data table, that it carries both
 # cropper families through their two subpath doors and `cropperjs` through them, that it carries
 # the four families (five components) behind the chart, editor and comment doors and their nine
-# libraries through them, that no Vue package is installed and no Vue runtime name is emitted.
+# libraries through them, that it carries the three date families (four components) through their
+# doors and the three date libraries through them, with ONE installed copy of the date library and
+# of `react-stately`, and that no Vue package is installed and no Vue runtime name is emitted.
 #
 # A FIFTH installs `@noix-dev/brix-core` alone, with no framework plugin, asserts that neither
 # `vue` nor `react` nor `radix-ui` is in the install, and imports `mergeUiLabels`, `toast` and `applyThemeName`
@@ -134,6 +140,20 @@
 # binding (`Editor`) from `@tiptap/core`, and Rollup refuses a named import from the stand-in, so
 # for tiptap the build fails on its own as well. The graph check is still the one that names what
 # leaked, and the one that holds a library imported by default or only for its side effects.
+# And the three date doors the same two ways: the manifest drops `react-aria`, `react-stately` and
+# `@internationalized/date`, which are asserted absent with their whole scope (the opposite of the
+# third application, where `reka-ui` brings the date library to every Vue consumer: in a React
+# tree nothing else brings it), and the graph check also fails on a module of the three date
+# directories and on any of the three libraries or their stand-ins. Measured by exporting
+# `DatePicker`, and then `DateRangePicker`, from the React barrel on purpose: every check before
+# the bare build stayed green, the install half passed, and the INSTALL-AND-BUILD failed on its
+# own, as tiptap's does and unlike the cropper's: the calendar imports named bindings statically
+# (`parseDate` first) and Rollup refuses them from the stand-in. The graph check failed with it
+# and named the family's modules (`DatePicker.tsx`, or `DateRangePicker.tsx` the second time, then
+# the date-picker directory's `CalendarPanel.tsx`, `DateField.tsx`, `useDateField.ts` and
+# `dateFieldGuard.tsx`) and four stand-ins: `@internationalized/date`, `react-aria/I18nProvider`,
+# `react-aria/useCalendar` and `react-stately/useCalendarState`. `DateRangePicker` reaches the
+# libraries only through `../date-picker`, and the check caught it there all the same.
 #
 # Not part of `pnpm test`: it installs and builds a whole application. Run it with
 # `pnpm proof` at the end of every slice.
@@ -940,6 +960,7 @@ cat >"$REACT_APP/package.json" <<JSON
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
+    "@internationalized/date": "^3.12.4",
     "@lezer/highlight": "^1.2.5",
     "@tiptap/core": "^3.35.1",
     "@tiptap/extension-link": "^3.35.1",
@@ -948,7 +969,9 @@ cat >"$REACT_APP/package.json" <<JSON
     "codemirror": "^6.0.2",
     "cropperjs": "^2.3.1",
     "react": "^19.3.1",
+    "react-aria": "^3.54.0",
     "react-dom": "^19.3.1",
+    "react-stately": "^3.52.0",
     "typescript": "~5.8.3"
   },
   "devDependencies": {
@@ -1001,6 +1024,10 @@ CSS
 # charts (`chart.js`), the two editors (five CodeMirror packages, three tiptap ones) and the comment
 # composer, which carries no library of its own and reaches tiptap through the rich editor's
 # family. The nine libraries are declared above; section 10's application declares none of them.
+# And the three date doors, each the Vue door of the same name: a `DatePicker` and an
+# `UntilDatePicker` (one door), a `DateRangePicker` and a `DateTimePicker`, whose calendar is
+# `react-aria` and `react-stately` over `@internationalized/date`. The three are declared above;
+# section 10's application declares none of them.
 # Plain `.jsx` on purpose: the only `.tsx` in this application is what arrived in the tarball.
 cat >"$REACT_APP/src/main.jsx" <<'JS'
 import {
@@ -1048,6 +1075,11 @@ import { RichEditor } from '@noix-dev/brix-react/rich-editor';
 // The one door that carries no library of its own: it reaches tiptap only through the rich
 // editor's family, which is exactly why exporting it from the barrel reddens section 10.
 import { CommentComposer } from '@noix-dev/brix-react/comment-composer';
+// The three date families, through their own subpaths. The second and third reach the calendar
+// only through the first's directory, as the Vue doors do.
+import { DatePicker, UntilDatePicker } from '@noix-dev/brix-react/date-picker';
+import { DateRangePicker } from '@noix-dev/brix-react/date-range-picker';
+import { DateTimePicker } from '@noix-dev/brix-react/date-time-picker';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
@@ -1144,6 +1176,12 @@ createRoot(document.getElementById('app')).render(
             ]}
         />
         <span>{SYNTAX_ROLES.length}</span>
+        {/* The date doors, used so a bundler resolves them. Every field starts closed, so no
+            calendar is built, and nothing here is run anyway. */}
+        <DatePicker defaultValue="2026-12-10" aria-label="Bike drop-off date" />
+        <UntilDatePicker defaultOpenEnd aria-label="Warranty end" />
+        <DateRangePicker defaultFrom="2026-12-10" defaultTo="2026-12-14" aria-label="Workshop booking period" />
+        <DateTimePicker defaultValue="2026-12-10T14:30:00Z" aria-label="Bike pickup date and time" />
     </UiLabelsProvider>,
 );
 JS
@@ -1163,6 +1201,25 @@ compgen -G "$REACT_APP/node_modules/.pnpm/radix-ui@*" >/dev/null ||
     fail "the react application has no radix-ui installed: the react package's dependencies did not carry it"
 (cd "$REACT_APP/node_modules/@noix-dev/brix-react" && node -e "require.resolve('radix-ui/package.json')") ||
     fail "radix-ui does not resolve from the installed react package"
+
+# The date doors' three libraries depend on one another: `react-aria` depends on
+# `@internationalized/date` and pins `react-stately` to one exact version, and `react-stately`
+# depends on `@internationalized/date` too. The family builds its dates with the application's
+# `@internationalized/date` and hands them to the hooks, and builds its state with the
+# application's `react-stately` and hands it to `react-aria`. That two copies would break the
+# calendar is NOT measured: asserting one copy of each is a precaution, and it also keeps a
+# consumer's bundle from carrying the calendar state twice. So the install is asserted to hold ONE
+# version of each of those two. It holds because the application's ranges and `react-aria`'s own
+# resolve to the same releases today (measured: `@internationalized/date` 3.12.4, `react-stately`
+# 3.52.0, the version `react-aria` 3.54.0 pins exactly). The `react-stately` half can go red with
+# no change in this repository: a `react-stately` release published outside it that parts from
+# `react-aria`'s exact pin reddens this line. That is intended, because a consumer who declares the
+# package's own `react-stately` range gets the same split, and this is the line that says so.
+for date_library in @internationalized+date react-stately; do
+    copies="$(compgen -G "$REACT_APP/node_modules/.pnpm/$date_library@*" | wc -l | tr -d ' ')"
+    [ "$copies" = 1 ] ||
+        fail "the react application has $copies installed copies of ${date_library/+//}, not one: the date doors' libraries do not meet on one copy"
+done
 
 (cd "$REACT_APP" && pnpm exec vite build) ||
     fail "the react build failed: the shipped .tsx did not compile with the React and Tailwind plugins alone"
@@ -1341,12 +1398,25 @@ grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
 # (`maxBarThickness` alone would not do: it is a chart.js option name, in the bundle with the
 # library). The family directories' names would not do: `rich-editor` is written in four shipped
 # files, `code-editor` in two, and `comment-composer` in three.
+# The three date doors, four components behind them, each imported from its subpath above, with
+# a witness held to the same one-writer rule: `date-field-sheet` is the small-screen sheet's
+# `data-testid` in `components/date-picker/DateField.tsx`, the field all three families draw,
+# `until-date-picker` the open-end row's `data-slot` in
+# `components/date-picker/UntilDatePicker.tsx`, `date-range-preset-` the prefix of a preset row's
+# `data-testid` in `components/date-range-picker/DateRangePicker.tsx` (a template literal, which
+# the minifier keeps whole), and `date-time-picker-times` the time list's `data-testid` in
+# `components/date-time-picker/DateTimePicker.tsx`. The date picker's own `data-slot` would not do:
+# `date-picker` is written in nine shipped files, every one that names its directory included.
 REACT_DOOR_FAMILY_WITNESSES=(
     'maxBarThickness: 28|maxBarThickness:28|BarChart|chart'
     'give it a role in its color|give it a role in its color|StackedBarChart|chart'
     'insertAtCursor|insertAtCursor|CodeEditor|code-editor'
     'rich-editor-toolbar|rich-editor-toolbar|RichEditor|rich-editor'
     'comment-composer-header|comment-composer-header|CommentComposer|comment-composer'
+    'date-field-sheet|date-field-sheet|DatePicker|date-picker'
+    'until-date-picker|until-date-picker|UntilDatePicker|date-picker'
+    'date-range-preset-|date-range-preset-|DateRangePicker|date-range-picker'
+    'date-time-picker-times|date-time-picker-times|DateTimePicker|date-time-picker'
 )
 for entry in "${REACT_DOOR_FAMILY_WITNESSES[@]}"; do
     IFS='|' read -r source_form bundle_form family door <<<"$entry"
@@ -1357,7 +1427,8 @@ for entry in "${REACT_DOOR_FAMILY_WITNESSES[@]}"; do
     grep -qF -- "$bundle_form" "${REACT_JS_FILES[@]}" ||
         fail "the react bundle does not carry $family: @noix-dev/brix-react/$door did not carry the family"
 done
-# Each of the nine libraries has a witness held to the opposite rule, the cropper library's:
+# Each of the nine chart and editor libraries has a witness held to the opposite rule, the cropper
+# library's:
 # written in NO file of `packages/react/src`, suites included, so it reaches the bundle only
 # through the library. Chosen by measuring this bundle, each is a string the library itself writes
 # (an error message, a class name, an extension name, an attribute value), except `codemirror`'s:
@@ -1367,6 +1438,15 @@ done
 # editor imports `codemirror` inside an effect (measured: the other eight are in the entry chunk,
 # the CodeMirror ones through the syntax roles the door lets out), which is why every emitted
 # chunk is read.
+# Each of the three date libraries has a witness held to the libraries' rule: written in NO file of
+# `packages/react/src`, suites included. Chosen by measuring this bundle: `Click to start selecting
+# date range` is one of `react-aria`'s own calendar strings (its English catalogue, which the
+# calendar hook bundles whole), and `Invalid ISO 8601 date string` the error
+# `@internationalized/date` throws from its parser. `react-stately` writes no string of its own in
+# the calendar state, and every one of that state's method names is also READ by `react-aria`, so
+# its witness is the shape only a definition has: `selectFocusedDate(){`, the method shorthand the
+# minifier writes where `useCalendarState` defines it, where `react-aria` writes the call
+# `selectFocusedDate()` (measured: one definition in the bundle).
 REACT_DOOR_LIBRARY_WITNESSES=(
     'chart.js|Canvas is already in use'
     'codemirror|cm-tooltip-autocomplete'
@@ -1377,6 +1457,9 @@ REACT_DOOR_LIBRARY_WITNESSES=(
     '@tiptap/core|there is no window object available'
     '@tiptap/starter-kit|starterKit'
     '@tiptap/extension-link|noopener noreferrer nofollow'
+    'react-aria|Click to start selecting date range'
+    'react-stately|selectFocusedDate(){'
+    '@internationalized/date|Invalid ISO 8601 date string'
 )
 for entry in "${REACT_DOOR_LIBRARY_WITNESSES[@]}"; do
     IFS='|' read -r library witness <<<"$entry"
@@ -1483,17 +1566,24 @@ echo "core-only js: $(cat "${CORE_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${
 #   - THE MODULE GRAPH: no module of a React cropper, chart, code-editor or rich-editor family,
 #     nor the comment composer, nor any of those libraries, nor the optional-peer stand-in for an
 #     absent one, is in the graph. This is the check that fails when the barrel exports one of them.
+# The three date doors are held the same two ways, with `react-aria`, `react-stately` and
+# `@internationalized/date` deleted from the manifest too. For these the build fails on its own as
+# well when the barrel reaches a date family (measured; the header says how), but the graph check
+# is the one that names every module and stand-in that leaked.
 step "building against the React root barrel and checking its module graph for the door families"
 BARE_REACT_APP="$WORK/bare-react-app"
 mkdir -p "$BARE_REACT_APP/src"
 
 sed -e '/"cropperjs"/d' -e '/"chart\.js"/d' -e '/"codemirror"/d' -e '/"@codemirror\//d' \
-    -e '/"@lezer\//d' -e '/"@tiptap\//d' "$REACT_APP/package.json" |
+    -e '/"@lezer\//d' -e '/"@tiptap\//d' -e '/"react-aria"/d' -e '/"react-stately"/d' \
+    -e '/"@internationalized\//d' "$REACT_APP/package.json" |
     sed 's/"name": "brix-proof-react-app"/"name": "brix-proof-bare-react-app"/' >"$BARE_REACT_APP/package.json"
 grep -q 'cropperjs' "$BARE_REACT_APP/package.json" &&
     fail "the bare react application's manifest still names cropperjs"
 grep -q 'chart\.js\|codemirror\|@lezer/\|@tiptap/' "$BARE_REACT_APP/package.json" &&
     fail "the bare react application's manifest still names one of the nine chart and editor libraries"
+grep -q 'react-aria\|react-stately\|@internationalized/' "$BARE_REACT_APP/package.json" &&
+    fail "the bare react application's manifest still names one of the three date libraries"
 cp "$REACT_APP/index.html" "$BARE_REACT_APP/index.html"
 cp "$REACT_APP/src/styles.css" "$BARE_REACT_APP/src/styles.css"
 
@@ -1520,7 +1610,12 @@ fi
 # The nine chart and editor libraries, the same case, and every package of their scopes with them:
 # `@tiptap/pm`, which the tiptap packages declare as a peer, and the CodeMirror packages that
 # `codemirror` depends on would arrive only through them.
-for door_library in chart.js codemirror @codemirror @lezer @tiptap; do
+# The three date libraries, the same case, and the whole `@internationalized` scope with them. This
+# is where the React half says the OPPOSITE of the Vue half: section 7 cannot assert the date
+# library absent, because `reka-ui` depends on it and so every Vue consumer has it installed; in a
+# React tree nothing but the date doors' own peers brings it (`radix-ui` does not), so here it is
+# genuinely absent, and the install half holds for it as it does for the cropper.
+for door_library in chart.js codemirror @codemirror @lezer @tiptap react-aria react-stately @internationalized; do
     if [ -e "$BARE_REACT_APP/node_modules/$door_library" ] ||
         compgen -G "$BARE_REACT_APP/node_modules/.pnpm/$door_library[@+]*" >/dev/null; then
         fail "the bare react application has $door_library installed: the scenario proves nothing"
@@ -1575,6 +1670,19 @@ const noDoorFamilyFromBarrel = {
                     doors.join('\n  '),
             );
         }
+        // The date doors, the same shape again: no module of the three date directories, and none
+        // of `react-aria`, `react-stately` or the `@internationalized` scope, nor the stand-in Vite
+        // writes for one of them (the family imports the first two by subpath, so the stand-in's id
+        // carries `react-aria/useCalendar` and the like, which the `[\/]` after the name matches).
+        const dates = ids.filter((id) =>
+            /[\/]@noix-dev[\/]brix-react[\/].*[\/](date-picker|date-range-picker|date-time-picker)[\/]|(^|[\/\0:])(react-aria([\/?:]|$)|react-stately([\/?:]|$)|@internationalized[\/])/.test(id),
+        );
+        if (dates.length > 0) {
+            throw new Error(
+                'the React root barrel reaches a date family, react-aria, react-stately or @internationalized/date (ADR 0014):\n  ' +
+                    dates.join('\n  '),
+            );
+        }
     },
 };
 
@@ -1627,7 +1735,10 @@ echo "     door resolves and compiles, the bundle carries both cropper families,
 echo "     reaches the bundle through the door). So are the chart, code-editor, rich-editor and"
 echo "     comment-composer subpaths, with their nine libraries installed (PROVES: each door"
 echo "     resolves and compiles, the bundle carries its families, and each library reaches the"
-echo "     bundle through a door and not around it)."
+echo "     bundle through a door and not around it). So are the three date subpaths, with"
+echo "     react-aria, react-stately and @internationalized/date installed, one copy each of the last"
+echo "     two (PROVES: each door resolves and compiles, the bundle carries the four date"
+echo "     components, and each of the three libraries reaches the bundle through a door)."
 echo "  5. a fifth installs @noix-dev/brix-core alone with no framework plugin, asserts neither vue"
 echo "     nor react nor radix-ui is installed, and builds the barrel (PROVES: the core is"
 echo "     framework-free)."
@@ -1638,4 +1749,5 @@ echo "     catch the barrel reaching the cropper. By the MODULE GRAPH it PROVES 
 echo "     cropper family, nor cropperjs, nor a @cropper package is in the graph, and that is the"
 echo "     half that fails on such a regression. The same holds for the chart, code-editor and"
 echo "     rich-editor families, the comment composer and their nine libraries, none of which is"
-echo "     installed there."
+echo "     installed there, and for the three date families, react-aria, react-stately and"
+echo "     @internationalized/date, which no React tree has unless it asks (unlike a Vue tree)."
