@@ -1,0 +1,347 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import type { VueWrapper } from '@vue/test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { h } from 'vue';
+import { provideUiLabels } from '../../labels';
+import DescriptionList from './DescriptionList.vue';
+import type { DescriptionItem } from './descriptionItem';
+
+const mounted: VueWrapper[] = [];
+
+/** Every observer the page made, so a suite can say "the element's size changed". */
+const observers: Observer[] = [];
+class Observer {
+    targets: Element[] = [];
+    constructor(public callback: () => void) {
+        observers.push(this);
+    }
+    observe(target: Element): void {
+        this.targets.push(target);
+    }
+    unobserve(): void {}
+    disconnect(): void {}
+}
+
+/** The widths every value element reports, in place of a layout engine. */
+const widths = { scroll: 0, client: 0 };
+const proto = HTMLElement.prototype;
+const original = {
+    scroll: Object.getOwnPropertyDescriptor(proto, 'scrollWidth'),
+    client: Object.getOwnPropertyDescriptor(proto, 'clientWidth'),
+};
+
+beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    observers.length = 0;
+    widths.scroll = 0;
+    widths.client = 0;
+    vi.stubGlobal('ResizeObserver', Observer);
+    vi.stubGlobal('IntersectionObserver', Observer);
+    Object.defineProperty(proto, 'scrollWidth', {
+        configurable: true,
+        get(this: HTMLElement) {
+            return this.dataset.slot === 'description-value' ? widths.scroll : 0;
+        },
+    });
+    Object.defineProperty(proto, 'clientWidth', {
+        configurable: true,
+        get(this: HTMLElement) {
+            return this.dataset.slot === 'description-value' ? widths.client : 0;
+        },
+    });
+});
+afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount());
+    document.body.innerHTML = '';
+    for (const key of ['scrollWidth', 'clientWidth'] as const) {
+        const saved = original[key === 'scrollWidth' ? 'scroll' : 'client'];
+        if (saved) Object.defineProperty(proto, key, saved);
+        else Reflect.deleteProperty(proto, key);
+    }
+});
+
+/** The accessible name of `el`: `aria-labelledby`, else `aria-label`, else its text; hidden parts skipped. */
+function nameOf(el: Element): string {
+    const text = (node: Node): string => {
+        if (node.nodeType === 3) return node.textContent ?? '';
+        if (!(node instanceof Element) || node.getAttribute('aria-hidden') === 'true') return '';
+        return [...node.childNodes].map(text).join('');
+    };
+    const ids = el.getAttribute('aria-labelledby');
+    if (ids) {
+        return ids
+            .split(/\s+/)
+            .map((id) => document.getElementById(id))
+            .filter((node): node is HTMLElement => node !== null)
+            .map((node) => [...node.childNodes].map(text).join(''))
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim();
+    }
+    return el.getAttribute('aria-label') ?? text(el).trim();
+}
+
+const FACTS: DescriptionItem[] = [
+    { label: 'Customer', value: 'Mara Linden' },
+    { label: 'Frame number', value: 'WKS-54-7781-0429', copy: true },
+    { label: 'Pick-up note', value: null },
+];
+
+function mountList(props: Record<string, unknown> = {}, slots: Record<string, unknown> = {}) {
+    const wrapper = mount(DescriptionList, {
+        props: { items: FACTS, ...props },
+        slots: slots as never,
+        attachTo: document.body,
+    });
+    mounted.push(wrapper);
+    return wrapper;
+}
+
+const settle = async (ms = 0): Promise<void> => {
+    await vi.advanceTimersByTimeAsync(ms);
+    await flushPromises();
+};
+const list = (): HTMLElement => document.querySelector('[data-slot="description-list"]')!;
+const values = (): HTMLElement[] => [
+    ...document.querySelectorAll<HTMLElement>('[data-slot="description-value"]'),
+];
+const resize = async (): Promise<void> => {
+    for (const observer of observers) {
+        if (observer.targets.some((el) => el.getAttribute('data-slot') === 'description-value')) {
+            observer.callback();
+        }
+    }
+    await settle();
+};
+
+describe('DescriptionList', () => {
+    it('draws a real dl with dt and dd grouped in divs', () => {
+        mountList();
+        const dl = list().querySelector('dl')!;
+        expect(dl).not.toBeNull();
+        const items = [...dl.children];
+        expect(items).toHaveLength(3);
+        for (const item of items) {
+            expect(item.tagName).toBe('DIV');
+            expect(item.getAttribute('data-slot')).toBe('description-item');
+            expect([...item.children].slice(0, 2).map((el) => el.tagName)).toEqual(['DT', 'DD']);
+            expect(item.querySelector('dt')!.getAttribute('data-slot')).toBe('description-term');
+            expect(item.querySelector('dd')!.getAttribute('data-slot')).toBe('description-details');
+        }
+        expect(items[0]!.querySelector('dt')!.textContent).toBe('Customer');
+        expect(items[0]!.querySelector('dd')!.textContent).toBe('Mara Linden');
+    });
+
+    it('is the record-fields slot when stacked', () => {
+        mountList();
+        expect(list().getAttribute('data-slot')).toBe('description-list');
+        expect(list().classList.contains('@container')).toBe(true);
+        const dl = list().querySelector('dl')!;
+        expect(dl.getAttribute('data-slot')).toBe('record-fields');
+        expect(dl.className).toContain('grid gap-x-6 gap-y-2.5 text-[13.5px]');
+        expect([...dl.children].every((el) => el.tagName === 'DIV')).toBe(true);
+        expect(dl.querySelector('dt')!.className).toContain('text-[11.5px] font-semibold');
+        expect(dl.querySelector('dd')!.className).toContain('m-0 flex min-w-0 items-center gap-1');
+    });
+
+    it('lays out two and three columns by container width', () => {
+        mountList({ columns: 1 });
+        expect(list().querySelector('dl')!.className).not.toContain('grid-cols');
+        mounted.pop()!.unmount();
+        mountList({ columns: 2 });
+        const two = list().querySelector('dl')!.className;
+        expect(two).toContain('@min-[22rem]:grid-cols-2');
+        expect(two).not.toContain('@min-[36rem]:grid-cols-3');
+        mounted.pop()!.unmount();
+        mountList({ columns: 3 });
+        const three = list().querySelector('dl')!.className;
+        expect(three).toContain('@min-[22rem]:grid-cols-2');
+        expect(three).toContain('@min-[36rem]:grid-cols-3');
+    });
+
+    it('draws label left and value right in columns, outside the density rules', () => {
+        mountList({ layout: 'columns', columns: 3 });
+        const dl = list().querySelector('dl')!;
+        expect(dl.getAttribute('data-slot')).toBe('description-rows');
+        expect(document.querySelector('[data-slot="record-fields"]')).toBeNull();
+        expect(dl.className).not.toContain('grid-cols');
+        const item = dl.firstElementChild!;
+        expect(item.className).toContain('grid-cols-[8.5rem_minmax(0,1fr)]');
+        expect(item.className).toContain('border-b border-border');
+        expect(item.className).toContain('last:border-b-0');
+        expect(item.querySelector('dt')!.className).toContain('text-[12.5px] font-medium');
+    });
+
+    it('falls back to stacked under 22rem', () => {
+        mountList({ layout: 'columns' });
+        const item = list().querySelector('dl')!.firstElementChild!;
+        expect(item.className).toContain('@max-[22rem]:grid-cols-1');
+        expect(item.className).toContain('@max-[22rem]:gap-0.5');
+    });
+
+    it.each([null, undefined, ''])('prints a dash that reads Not set for %j', (value) => {
+        mountList({ items: [{ label: 'Pick-up note', value }] });
+        const empty = document.querySelector('[data-slot="description-empty"]')!;
+        expect(empty).not.toBeNull();
+        expect(empty.className).toContain('text-muted-foreground');
+        const dash = empty.querySelector('[aria-hidden="true"]')!;
+        expect(dash.textContent).toBe('—');
+        expect(empty.querySelector('.sr-only')!.textContent).toBe('Not set');
+        expect(nameOf(empty)).toBe('Not set');
+        expect(values()).toHaveLength(0);
+    });
+
+    it('takes the empty wording from the label contract', () => {
+        const wrapper = mount(
+            {
+                setup() {
+                    provideUiLabels({ descriptionEmpty: 'Nicht gesetzt' });
+                    return () => h(DescriptionList, { items: [{ label: 'Notiz', value: null }] });
+                },
+            },
+            { attachTo: document.body },
+        );
+        mounted.push(wrapper);
+        expect(
+            document.querySelector('[data-slot="description-empty"] .sr-only')!.textContent,
+        ).toBe('Nicht gesetzt');
+    });
+
+    it('cuts a long value and makes it reachable only while cut', async () => {
+        widths.scroll = 300;
+        widths.client = 120;
+        mountList({ items: [{ label: 'Bike', value: 'Gravel 700c, size 54' }] });
+        await settle();
+        expect(values()[0]!.getAttribute('tabindex')).toBe('0');
+        expect(values()[0]!.hasAttribute('title')).toBe(false);
+
+        widths.scroll = 100;
+        await resize();
+        expect(values()[0]!.hasAttribute('tabindex')).toBe(false);
+
+        widths.scroll = 400;
+        await resize();
+        expect(values()[0]!.getAttribute('tabindex')).toBe('0');
+    });
+
+    it('leaves a value that fits out of the tab order, with no tooltip', async () => {
+        widths.scroll = 100;
+        widths.client = 120;
+        mountList({ items: [{ label: 'Bike', value: 'Gravel' }] });
+        await settle();
+        expect(values()[0]!.hasAttribute('tabindex')).toBe(false);
+        values()[0]!.focus();
+        values()[0]!.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+        await settle(600);
+        expect(document.querySelector('[data-slot="tooltip"]')).toBeNull();
+    });
+
+    it('keeps an unbroken long value from widening the list', () => {
+        mountList({ items: [{ label: 'Id', value: 'x'.repeat(80) }] });
+        const value = values()[0]!;
+        expect(value.className).toContain('truncate');
+        expect(value.className).toContain('min-w-0');
+        expect(value.closest('[data-slot="description-item"]')!.className).toContain('min-w-0');
+        expect(value.closest('dd')!.className).toContain('min-w-0');
+        expect(value.className).toContain('focus-visible:ring-2');
+        expect(value.className).toContain('focus-visible:ring-offset-2');
+    });
+
+    it('shows the full value in the tooltip, on focus and on hover', async () => {
+        widths.scroll = 300;
+        widths.client = 120;
+        const full = 'Gravel 700c, size 54, with the long-reach brake calipers';
+        mountList({ items: [{ label: 'Bike', value: full }] });
+        await settle();
+        expect(document.querySelector('[data-slot="tooltip"]')).toBeNull();
+        values()[0]!.focus();
+        await settle();
+        expect(document.querySelector('[data-slot="tooltip"]')?.textContent).toContain(full);
+        values()[0]!.blur();
+        await settle();
+        expect(document.querySelector('[data-slot="tooltip"]')).toBeNull();
+        values()[0]!.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
+        await settle(600);
+        expect(document.querySelector('[data-slot="tooltip"]')?.textContent).toContain(full);
+    });
+
+    it('draws a copy button named from the label', () => {
+        mountList({ items: [{ label: 'frame number', value: 'WKS-54', copy: true }] });
+        const button = document.querySelector('[data-slot="copy-button"]')!;
+        expect(nameOf(button)).toBe('Copy frame number');
+        expect(button.className).toContain('-my-1 text-muted-foreground hover:text-foreground');
+        expect(button.closest('dd')).not.toBeNull();
+    });
+
+    it('copies copyValue over value', async () => {
+        const writeText = vi.fn(() => Promise.resolve());
+        vi.stubGlobal('navigator', { clipboard: { writeText }, platform: 'Win32' });
+        mountList({
+            items: [
+                { label: 'Quote', value: '84.00 EUR', copy: true, copyValue: '8400' },
+                { label: 'Frame', value: 'WKS-54', copy: true },
+            ],
+        });
+        const [quote, frame] = [
+            ...document.querySelectorAll<HTMLElement>('[data-slot="copy-button"]'),
+        ];
+        quote!.click();
+        await settle();
+        expect(writeText).toHaveBeenLastCalledWith('8400');
+        frame!.click();
+        await settle();
+        expect(writeText).toHaveBeenLastCalledWith('WKS-54');
+    });
+
+    it('draws no copy button for an empty value or without the flag', () => {
+        mountList({
+            items: [
+                { label: 'A', value: null, copy: true },
+                { label: 'B', value: '', copy: true },
+                { label: 'C', value: 'text' },
+            ],
+        });
+        expect(document.querySelector('[data-slot="copy-button"]')).toBeNull();
+    });
+
+    it('takes a value slot and falls back when it renders nothing', () => {
+        mountList(
+            {
+                items: [
+                    { label: 'Status', value: 'ready', copy: true },
+                    { label: 'Mechanic', value: 'Pavel Idris' },
+                ],
+            },
+            {
+                value: ({ item, index }: { item: DescriptionItem; index: number }) =>
+                    index === 0 ? h('b', { id: 'slotted' }, `${item.label}!`) : [],
+            },
+        );
+        const details = [...document.querySelectorAll('dd')];
+        expect(details[0]!.querySelector('#slotted')!.textContent).toBe('Status!');
+        // The slot value is drawn as given: no measuring, no value element, and copy still works.
+        expect(details[0]!.querySelector('[data-slot="description-value"]')).toBeNull();
+        expect(details[0]!.querySelector('[data-slot="copy-button"]')).not.toBeNull();
+        expect(details[1]!.querySelector('[data-slot="description-value"]')!.textContent).toBe(
+            'Pavel Idris',
+        );
+    });
+
+    it('keys an item by its key, or by its index and label', () => {
+        mountList({
+            items: [
+                { label: 'A', value: '1', key: 'first' },
+                { label: 'A', value: '2' },
+            ],
+        });
+        expect(document.querySelectorAll('dt')).toHaveLength(2);
+    });
+
+    it('puts class on the root and passes other attributes on', () => {
+        mountList({ class: 'mt-4' }, {});
+        expect(list().classList.contains('mt-4')).toBe(true);
+        expect(list().classList.contains('@container')).toBe(true);
+    });
+});

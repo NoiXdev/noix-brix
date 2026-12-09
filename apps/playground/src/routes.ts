@@ -193,6 +193,12 @@ export const routes = [
         component: () => import('./views/RecordAvatarView.vue'),
     },
     {
+        path: '/description-list',
+        name: 'description-list',
+        meta: { nav: 'Description list' },
+        component: () => import('./views/DescriptionListView.vue'),
+    },
+    {
         path: '/chip',
         name: 'chip',
         meta: { nav: 'Chip' },

@@ -147,6 +147,11 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   the value stays out of the document until shown) or `once` (a warning strip). The snippet sits on
   the code surface. When the clipboard refuses, the field and snippet select their text and hint
   at the keys.
+- `DescriptionList`: label and value facts as a real `dl`, from `items` of `DescriptionItem`
+  (`label`, `value`, `copy`, `copyValue`, `key`). `layout="stacked"` (the default, with `columns` 1 to
+  3 by container width) takes the page density rules; `layout="columns"` puts the label left and
+  falls back to stacked under 22rem. An empty value reads "Not set"; a value that is cut is a tab
+  stop with its full text in a tooltip; `value` is a render prop that replaces the drawn value.
 - `Tooltip`: a short hint for a control that takes focus. It opens after 500 ms of hover (`delay`) and
   at once on keyboard focus, with no wait for a neighbour within 300 ms of the last one closing, and
   closes on Escape without closing the dialog that holds the trigger. It describes the trigger by

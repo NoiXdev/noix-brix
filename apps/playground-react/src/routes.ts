@@ -24,6 +24,7 @@ import { DataTableView } from './views/DataTableView';
 import { DatePickerView } from './views/DatePickerView';
 import { DateRangePickerView } from './views/DateRangePickerView';
 import { DateTimePickerView } from './views/DateTimePickerView';
+import { DescriptionListView } from './views/DescriptionListView';
 import { DialogView } from './views/DialogView';
 import { DropdownView } from './views/DropdownView';
 import { FilePreviewView } from './views/FilePreviewView';
@@ -121,6 +122,11 @@ export const routes: FamilyRoute[] = [
     { path: '/date-picker', family: 'date-picker', view: DatePickerView },
     { path: '/date-range-picker', family: 'date-range-picker', view: DateRangePickerView },
     { path: '/date-time-picker', family: 'date-time-picker', view: DateTimePickerView },
+    {
+        path: '/description-list',
+        family: 'description-list',
+        view: DescriptionListView,
+    },
     { path: '/dialog', family: 'dialog', view: DialogView },
     { path: '/dropdown', family: 'dropdown', view: DropdownView },
     { path: '/file-preview', family: 'file-preview', view: FilePreviewView },

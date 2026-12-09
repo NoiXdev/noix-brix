@@ -41,6 +41,7 @@ describe('the root barrel', () => {
             'DIALOG_EDGES',
             'DIALOG_SIZES',
             'DataTable',
+            'DescriptionList',
             'Dialog',
             'DialogSurface',
             'Disclosure',

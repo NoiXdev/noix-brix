@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "family": "description-list",
+  "title": "Description list",
+  "group": "Display",
+  "summary": "Label and value facts drawn as a real description list.",
+  "playground": {
+    "vue": "/description-list",
+    "react": "/description-list"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "DescriptionList",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "Label and value facts as a real description list: a `dl` whose pairs are `div`s of a `dt` and a `dd`. Two layouts. `stacked` puts the label above the value and is the `record-fields` slot the page density rules already shape, so `compact` and `dense` reach it with no rule of its own; `columns` counts one, two or three columns by the width of the list's own container (22rem and 36rem), never by the window's. `columns` puts the label left and the value right with a hairline between rows, ignores page density, and falls back to stacked under 22rem of container width (a container query cannot take a runtime value, so that width is fixed).",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "DescriptionItem[]",
+            "required": true,
+            "default": null,
+            "description": "The facts, in order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "'stacked' | 'columns'",
+            "required": false,
+            "default": "'stacked'",
+            "description": "`stacked` puts a label above its value; `columns` puts it left of it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "columns",
+            "type": "1 | 2 | 3",
+            "required": false,
+            "default": "1",
+            "description": "How many columns the stacked list draws when its container is wide enough.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "value",
+            "props": "",
+            "description": "Replaces the drawn value of one item; takes `{ item, index }`."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["DescriptionItem"],
+    "example": "<script setup lang=\"ts\">\nimport { DescriptionList, type DescriptionItem } from '@noix-dev/brix-vue';\n\nconst facts: DescriptionItem[] = [\n    { label: 'Customer', value: 'Mara Linden' },\n    { label: 'Booked in', value: '2 December 2026' },\n    { label: 'Frame number', value: 'WKS-54-7781-0429', copy: true },\n    { label: 'Bike', value: 'Gravel 700c, size 54, with the long-reach brake calipers' },\n    { label: 'Pick-up note', value: null },\n    { label: 'Mechanic', value: 'Pavel Idris' },\n];\n</script>\n\n<template>\n    <DescriptionList :items=\"facts\" :columns=\"3\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "DescriptionList",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "Label and value facts as a real description list: a `dl` whose pairs are `div`s of a `dt` and a `dd`. Two layouts. `stacked` puts the label above the value and is the `record-fields` slot the page density rules already shape, so `compact` and `dense` reach it with no rule of its own; `columns` counts one, two or three columns by the width of the list's own container (22rem and 36rem), never by the window's. `columns` puts the label left and the value right with a hairline between rows, ignores page density, and falls back to stacked under 22rem of container width (a container query cannot take a runtime value, so that width is fixed).",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "DescriptionItem[]",
+            "required": true,
+            "default": null,
+            "description": "The facts, in order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "'stacked' | 'columns'",
+            "required": false,
+            "default": "'stacked'",
+            "description": "`stacked` puts a label above its value; `columns` puts it left of it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "columns",
+            "type": "1 | 2 | 3",
+            "required": false,
+            "default": "1",
+            "description": "How many columns the stacked list draws when its container is wide enough.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "value",
+            "type": "(item: DescriptionItem, index: number) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the drawn value of one item. One that renders nothing falls back to the text.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["DescriptionItem"],
+    "example": "import { DescriptionList, type DescriptionItem } from '@noix-dev/brix-react';\n\nconst facts: DescriptionItem[] = [\n    { label: 'Customer', value: 'Mara Linden' },\n    { label: 'Booked in', value: '2 December 2026' },\n    { label: 'Frame number', value: 'WKS-54-7781-0429', copy: true },\n    { label: 'Bike', value: 'Gravel 700c, size 54, with the long-reach brake calipers' },\n    { label: 'Pick-up note', value: null },\n    { label: 'Mechanic', value: 'Pavel Idris' },\n];\n\nexport function Example() {\n    return <DescriptionList items={facts} columns={3} />;\n}\n"
+  }
+}

@@ -1,0 +1,181 @@
+import { formatLabel } from '@noix-dev/brix-core';
+import { useCallback, useLayoutEffect, useState } from 'react';
+import type { ComponentPropsWithRef, ReactNode } from 'react';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import { hasContent } from '../../lib/slotContent';
+import { CopyButton } from '../copy';
+import { Tooltip } from '../tooltip';
+import {
+    DESCRIPTION_COLUMNS,
+    DESCRIPTION_COLUMNS_ITEM,
+    DESCRIPTION_COLUMNS_TERM,
+    DESCRIPTION_COPY,
+    DESCRIPTION_DETAILS,
+    DESCRIPTION_EMPTY,
+    DESCRIPTION_ROOT,
+    DESCRIPTION_SR_ONLY,
+    DESCRIPTION_STACKED,
+    DESCRIPTION_STACKED_2,
+    DESCRIPTION_STACKED_3,
+    DESCRIPTION_STACKED_ITEM,
+    DESCRIPTION_STACKED_TERM,
+    DESCRIPTION_VALUE,
+} from './descriptionClasses';
+import type { DescriptionItem } from './descriptionItem';
+
+export type DescriptionListProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+    /** The facts, in order. */
+    items: DescriptionItem[];
+    /** `stacked` puts a label above its value; `columns` puts it left of it. */
+    layout?: 'stacked' | 'columns';
+    /** How many columns the stacked list draws when its container is wide enough. */
+    columns?: 1 | 2 | 3;
+    /** Replaces the drawn value of one item. One that renders nothing falls back to the text. */
+    value?: (item: DescriptionItem, index: number) => ReactNode;
+};
+
+const isEmpty = (item: DescriptionItem): boolean => item.value == null || item.value === '';
+
+/**
+ * The cut value, a tab stop and a tooltip trigger only while the text is wider than its box. It
+ * measures after every commit (the text may change at the same width) and whenever the element's
+ * size changes.
+ */
+function Value({ text }: { text: string }) {
+    const [el, setEl] = useState<HTMLSpanElement | null>(null);
+    const [cut, setCut] = useState(false);
+    const ref = useCallback((node: HTMLSpanElement | null) => setEl(node), []);
+
+    useLayoutEffect(() => {
+        if (!el) return;
+        const measure = (): void => setCut(el.scrollWidth > el.clientWidth);
+        measure();
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(measure);
+        observer.observe(el);
+        return () => observer.disconnect();
+    }, [el, text]);
+
+    return (
+        <Tooltip
+            as="description"
+            disabled={!cut}
+            trigger={
+                <span
+                    ref={ref}
+                    data-slot="description-value"
+                    tabIndex={cut ? 0 : undefined}
+                    className={DESCRIPTION_VALUE}
+                >
+                    {text}
+                </span>
+            }
+            content={text}
+        />
+    );
+}
+
+/**
+ * Label and value facts as a real description list: a `dl` whose pairs are `div`s of a `dt` and a
+ * `dd`. Two layouts. `stacked` puts the label above the value and is the `record-fields` slot the
+ * page density rules already shape, so `compact` and `dense` reach it with no rule of its own;
+ * `columns` counts one, two or three columns by the width of the list's own container (22rem and
+ * 36rem), never by the window's. `columns` puts the label left and the value right with a hairline
+ * between rows, ignores page density, and falls back to stacked under 22rem of container width (a
+ * container query cannot take a runtime value, so that width is fixed).
+ *
+ * An empty value (`null`, `undefined` or an empty string) prints a dash that assistive technology
+ * reads as "Not set". A long value is cut with an ellipsis on one line. Only while it is actually
+ * cut, measured after mount and whenever the value's size changes, the value is a tab stop and the
+ * trigger of a tooltip that holds the whole text, on focus and on hover. A value that fits is
+ * neither focusable nor a tooltip trigger. A value given through the `value` render prop is drawn
+ * as given: it is not measured and has no tooltip; one that renders nothing falls back to the text.
+ *
+ * `copy` draws a copy button after a non-empty string value (also beside a render-prop value),
+ * named from the label ("Copy frame number"); `copyValue` is what it copies instead of the value.
+ *
+ * Nothing in the family listens for a consumer's events: `className` and any other attribute
+ * land on the root.
+ */
+export function DescriptionList({
+    items,
+    layout = 'stacked',
+    columns = 1,
+    value: renderValue,
+    className,
+    ...rest
+}: DescriptionListProps) {
+    const labels = useUiLabels();
+    const columned = layout === 'columns';
+    // The density rules know the stacked list by its slot, and not the other.
+    const listSlot = columned ? 'description-rows' : 'record-fields';
+
+    return (
+        <div {...rest} data-slot="description-list" className={cn(DESCRIPTION_ROOT, className)}>
+            <dl
+                data-slot={listSlot}
+                className={
+                    columned
+                        ? DESCRIPTION_COLUMNS
+                        : cn(
+                              DESCRIPTION_STACKED,
+                              columns === 2 && DESCRIPTION_STACKED_2,
+                              columns === 3 && DESCRIPTION_STACKED_3,
+                          )
+                }
+            >
+                {items.map((item, index) => {
+                    const custom = renderValue?.(item, index);
+                    return (
+                        <div
+                            key={item.key ?? `${index}-${item.label}`}
+                            data-slot="description-item"
+                            className={
+                                columned ? DESCRIPTION_COLUMNS_ITEM : DESCRIPTION_STACKED_ITEM
+                            }
+                        >
+                            <dt
+                                data-slot="description-term"
+                                className={
+                                    columned ? DESCRIPTION_COLUMNS_TERM : DESCRIPTION_STACKED_TERM
+                                }
+                            >
+                                {item.label}
+                            </dt>
+                            <dd data-slot="description-details" className={DESCRIPTION_DETAILS}>
+                                {hasContent(custom) ? (
+                                    custom
+                                ) : isEmpty(item) ? (
+                                    <span
+                                        data-slot="description-empty"
+                                        className={DESCRIPTION_EMPTY}
+                                    >
+                                        <span aria-hidden="true">—</span>
+                                        <span className={DESCRIPTION_SR_ONLY}>
+                                            {labels.descriptionEmpty}
+                                        </span>
+                                    </span>
+                                ) : (
+                                    <Value text={item.value!} />
+                                )}
+                                {item.copy &&
+                                typeof item.value === 'string' &&
+                                item.value !== '' ? (
+                                    <CopyButton
+                                        size="xs"
+                                        value={item.copyValue ?? item.value}
+                                        label={formatLabel(labels.descriptionCopy, {
+                                            label: item.label,
+                                        })}
+                                        className={DESCRIPTION_COPY}
+                                    />
+                                ) : null}
+                            </dd>
+                        </div>
+                    );
+                })}
+            </dl>
+        </div>
+    );
+}

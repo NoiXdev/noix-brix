@@ -24,6 +24,7 @@ import Switch from './components/switch/Switch.vue';
 import Label from './components/label/Label.vue';
 import Rating from './components/rating/Rating.vue';
 import Chip from './components/chip/Chip.vue';
+import DescriptionList from './components/description-list/DescriptionList.vue';
 import CopyButton from './components/copy/CopyButton.vue';
 import CopyField from './components/copy/CopyField.vue';
 import CodeSnippet from './components/copy/CodeSnippet.vue';
@@ -1578,6 +1579,8 @@ const NO_OWN_HANDLER: Record<string, string> = {
     button: 'A bare primitive element: no listener of its own.',
     card: 'A bare div: no listener of its own, in the card or its parts.',
     containers: 'Box and Section are bare divs: no listener of their own.',
+    'description-list':
+        'The root is a bare div: no listener of its own. The copy buttons inside it are the copy family, which is measured there.',
     'file-preview': 'A div around an image whose own listener is on the image, not on the root.',
     'form-field': "A div around the field: no listener of its own; the field is the consumer's.",
     frames: 'The three frames are bare divs: no listener of their own.',
@@ -1738,6 +1741,13 @@ describe('where a part has no own handler', () => {
         'build-stamp': { stamp: () => h(BuildStamp, onAll(NO_OWN_EVENTS)) },
         button: { button: () => h(Button, onAll(NO_OWN_EVENTS), () => 'x') },
         card: { card: () => h(Card, onAll(NO_OWN_EVENTS), () => 'x') },
+        'description-list': {
+            list: () =>
+                h(DescriptionList, {
+                    items: [{ label: 'Customer', value: 'Mara Linden' }],
+                    ...onAll(NO_OWN_EVENTS),
+                }),
+        },
         containers: {
             box: () => h(Box, onAll(NO_OWN_EVENTS), () => 'x'),
             section: () => h(Section, onAll(NO_OWN_EVENTS), () => 'x'),
@@ -1967,6 +1977,7 @@ describe('the families', () => {
             'button',
             'card',
             'containers',
+            'description-list',
             'file-preview',
             'form-field',
             'frames',
