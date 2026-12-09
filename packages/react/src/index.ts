@@ -71,6 +71,13 @@ export type { StepperStep, StepperState } from './components/stepper';
 export { Tabs } from './components/tabs';
 export { TimerChip } from './components/timer-chip';
 export type { TimerChipState } from './components/timer-chip';
+export { Timeline, TimelineEntry } from './components/timeline';
+export type {
+    TimelineDensity,
+    TimelineItem,
+    TimelineState,
+    TimelineTransition,
+} from './components/timeline';
 export type { TabItem, TabsChange } from './components/tabs';
 export { PopoverPanel } from './components/popover-panel';
 export {

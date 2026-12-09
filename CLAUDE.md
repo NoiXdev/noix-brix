@@ -104,7 +104,7 @@ A role is a **name every theme binds**. That is what makes themes interchangeabl
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
 theme, in light and under both dark preludes. It holds **four** kinds of entry — **61**
-`pairs`, ink on a ground at 4.5:1, **55** `indicators`, a shape against what surrounds
+`pairs`, ink on a ground at 4.5:1, **58** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
 apart from itself in ΔEok and under three simulated dichromacies rather than in contrast at
@@ -424,10 +424,30 @@ entry, the forty-sixth, whose site names both families. The ticked box on a rest
 toast's `--primary` against `--popover` entry, whose site names both families too. Figures are the gate's own, indicator path, in all three themes and
 both dark preludes.
 
-**One indicator arrived with the tag input**, the fifty-fifth and last of `indicators`: the 2px
+**One indicator arrived with the tag input**, the fifty-fifth of `indicators`: the 2px
 `--warning` ring that marks the chip a duplicate repeats, against the page, enforced at 3:1 and
 reading 5.02 at worst (every theme in light). Against a card it is the sparkline's `--warning`
 entry, whose site names both families.
+
+**Two indicators arrived with the timeline**, and both were entries already: the 8px dot a
+compact entry draws in a warning and in a danger tone, `--warning` and `--destructive` against the
+page, enforced at 3:1, are the tag input's duplicate ring (the fifty-fifth of `indicators`) and the
+navigation's menu-button dot (the forty-second), whose sites name the family. They read 5.02
+(every theme in light) and 4.90 (kingfisher light) at worst. The other three dot roles against the
+page, and all five against a card, were entries already; the comfortable marker is the badge's
+tones, gated pairs.
+
+**Five indicators arrived with the status dot**, three of them new entries, the fifty-sixth to
+the fifty-eighth and last of `indicators`: the dot of each of its five states against `--sidebar`,
+where the build stamp puts it at the foot of a navigation column, all enforced at 3:1. The down dot
+and the unknown state's ring are the navigation's rail-dot entries, the forty-first and the
+forty-third, whose sites name the family. In house order the fine dot (`--success`)
+reads 5.25 9.32 5.16 8.71 5.22 8.93, the slow one (`--warning`) 4.81 9.61 4.72 8.98 4.78 9.21, the
+down one (`--destructive`) 4.70 6.24 6.18 5.83 5.42 6.86, the unknown state's hollow ring
+(`--muted-foreground`) 4.53 6.91 5.26 7.20 5.28 7.61 and the active dot (`--primary`) 8.95 12.11
+9.07 6.46 5.51 7.51. On the page and a card the same five were entries already, and their sites
+name the family. The words carry the state; the dot is the second cue, and the ring's shape the
+third for the unknown state.
 
 #### Six pairings this system draws that nothing measures
 

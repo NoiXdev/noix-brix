@@ -174,6 +174,14 @@ export { Stepper, type StepperStep, type StepperState } from './components/stepp
 export { Tabs, type TabItem, type TabsChange } from './components/tabs';
 export { TimerChip, type TimerChipState } from './components/timer-chip';
 export {
+    Timeline,
+    TimelineEntry,
+    type TimelineDensity,
+    type TimelineItem,
+    type TimelineState,
+    type TimelineTransition,
+} from './components/timeline';
+export {
     Table,
     TableBody,
     TableCaption,

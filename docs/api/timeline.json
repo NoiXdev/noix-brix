@@ -1,0 +1,521 @@
+{
+  "schema": 1,
+  "family": "timeline",
+  "title": "Timeline",
+  "group": "Display",
+  "summary": "A vertical list of what happened to a record, in the caller's order, grouped by day.",
+  "playground": {
+    "vue": "/timeline",
+    "react": "/timeline"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Timeline",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A vertical list of what happened to a record, in the order the caller gives: per entry a marker in a tone (a glyph, an avatar or a dot), the actor, the action with the caller's links, a state change, the time, and an optional body.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "items",
+            "type": "TimelineItem[]",
+            "required": true,
+            "default": null,
+            "description": "The entries, in the order they are drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "density",
+            "type": "TimelineDensity",
+            "required": false,
+            "default": "'comfortable'",
+            "description": "`compact` draws one line per entry with a dot, no body and no day headings.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupByDay",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether runs of one calendar day are drawn under a heading each.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dayHeadingAs",
+            "type": "'div' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'h3'",
+            "description": "The element a day heading is drawn as.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The name of the one list drawn when there are no day headings.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "IANA zone the days are taken and the times worded in. Default: the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "BCP 47 tag for the headings and the times. Default: the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "Date | number | string",
+            "required": false,
+            "default": "undefined",
+            "description": "The moment \"today\" and the times are measured from. Default: the shared clock.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hasMore",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether older entries exist: draws \"Load older activity\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadingMore",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether older entries are on their way: the button is disabled and busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadMoreLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The button's words, in place of the label contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws three skeleton entries instead of the items.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "load-more",
+            "payload": "",
+            "description": "The reader pressed \"Load older activity\".",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "icon",
+            "props": "{ item: TimelineItem }",
+            "description": "An entry's glyph in its marker, at 14px."
+          },
+          {
+            "name": "action",
+            "props": "{ item: TimelineItem }",
+            "description": "Replaces an entry's plain `text`."
+          },
+          {
+            "name": "body",
+            "props": "{ item: TimelineItem }",
+            "description": "Replaces an entry's plain `body`."
+          },
+          {
+            "name": "empty",
+            "props": "",
+            "description": "Replaces the empty state drawn when there are no items."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "TimelineEntry",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "One entry of a timeline, drawn as a `div`: the marker, then a line of actor, action, state change and time, then the body. `Timeline` draws one inside each of its list items; it is exported so that a caller can draw a single entry somewhere else, a thread between two messages for one.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "item",
+            "type": "TimelineItem",
+            "required": true,
+            "default": null,
+            "description": "The entry to draw.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "density",
+            "type": "TimelineDensity",
+            "required": false,
+            "default": "'comfortable'",
+            "description": "`compact` draws one line with a dot and no body.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "IANA zone the time is worded and its tooltip written in. Default: the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "BCP 47 tag for the time. Default: the document's `lang`, else the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "Date | number | string",
+            "required": false,
+            "default": "undefined",
+            "description": "The moment the time is measured from. Left out, the shared clock supplies it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "grouped",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether a day heading names the entry's day, which turns the time into the clock time.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "icon",
+            "props": "{ item: TimelineItem }",
+            "description": "The marker's glyph, at 14px. Not drawn at compact density or for an item with `avatar`."
+          },
+          {
+            "name": "action",
+            "props": "{ item: TimelineItem }",
+            "description": "Replaces the action's plain `text`: links to records are the caller's markup here."
+          },
+          {
+            "name": "body",
+            "props": "{ item: TimelineItem }",
+            "description": "Replaces the plain `body`. Not drawn at compact density."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["TimelineDensity", "TimelineItem", "TimelineState", "TimelineTransition"],
+    "example": "<script setup lang=\"ts\">\nimport { Timeline, type TimelineItem } from '@noix-dev/brix-vue';\n\nconst items: TimelineItem[] = [\n    { id: 3, at: '2026-12-09T14:12:00Z', actor: 'Mara Linden', text: 'commented on Job #1042' },\n    {\n        id: 2,\n        at: '2026-12-09T10:40:00Z',\n        actor: 'Jonas',\n        text: 'changed the status',\n        tone: 'info',\n        transition: {\n            from: { label: 'Waiting for parts', tone: 'warning' },\n            to: { label: 'Ready', tone: 'success' },\n        },\n    },\n    { id: 1, at: '2026-12-08T09:05:00Z', actor: 'Parts desk', text: 'received a freehub body' },\n];\n</script>\n\n<template>\n    <Timeline :items=\"items\">\n        <template #icon>\n            <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\">\n                <circle cx=\"12\" cy=\"12\" r=\"8\" />\n            </svg>\n        </template>\n    </Timeline>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Timeline",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A vertical list of what happened to a record, in the order the caller gives: per entry a marker in a tone (a glyph, an avatar or a dot), the actor, the action with the caller's links, a state change, the time, and an optional body.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "icon",
+            "type": "(context: TimelineSlotContext) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The marker's glyph, at 14px. Not drawn at compact density or for an item with `avatar`.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "action",
+            "type": "(context: TimelineSlotContext) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the action's plain `text`: links to records are the caller's markup here.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "body",
+            "type": "(context: TimelineSlotContext) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the plain `body`. Not drawn at compact density.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "items",
+            "type": "TimelineItem[]",
+            "required": true,
+            "default": null,
+            "description": "The entries, in the order they are drawn.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "density",
+            "type": "TimelineDensity",
+            "required": false,
+            "default": "'comfortable'",
+            "description": "`compact` draws one line per entry with a dot, no body and no day headings.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "groupByDay",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether runs of one calendar day are drawn under a heading each.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dayHeadingAs",
+            "type": "'div' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'h3'",
+            "description": "The element a day heading is drawn as.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The name of the one list drawn when there are no day headings.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "IANA zone the days are taken and the times worded in. Default: the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "BCP 47 tag for the headings and the times. Default: the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "Date | number | string",
+            "required": false,
+            "default": null,
+            "description": "The moment \"today\" and the times are measured from. Default: the shared clock.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hasMore",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether older entries exist: draws \"Load older activity\".",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadingMore",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether older entries are on their way: the button is disabled and busy.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loadMoreLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The button's words, in place of the label contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "loading",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws three skeleton entries instead of the items.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onLoadMore",
+            "type": "() => void",
+            "required": false,
+            "default": null,
+            "description": "The reader pressed \"Load older activity\".",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "empty",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the empty state drawn when there are no items.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "TimelineEntry",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "One entry of a timeline, drawn as a `div`: the marker, then a line of actor, action, state change and time, then the body. `Timeline` draws one inside each of its list items; it is exported so that a caller can draw a single entry somewhere else, a thread between two messages for one.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "icon",
+            "type": "(context: TimelineSlotContext) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The marker's glyph, at 14px. Not drawn at compact density or for an item with `avatar`.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "action",
+            "type": "(context: TimelineSlotContext) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the action's plain `text`: links to records are the caller's markup here.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "body",
+            "type": "(context: TimelineSlotContext) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the plain `body`. Not drawn at compact density.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "item",
+            "type": "TimelineItem",
+            "required": true,
+            "default": null,
+            "description": "The entry to draw.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "density",
+            "type": "TimelineDensity",
+            "required": false,
+            "default": "'comfortable'",
+            "description": "`compact` draws one line with a dot and no body.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "IANA zone the time is worded and its tooltip written in. Default: the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "BCP 47 tag for the time. Default: the document's `lang`, else the runtime's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "now",
+            "type": "Date | number | string",
+            "required": false,
+            "default": null,
+            "description": "The moment the time is measured from. Left out, the shared clock supplies it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "grouped",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Whether a day heading names the entry's day, which turns the time into the clock time.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["TimelineDensity", "TimelineItem", "TimelineState", "TimelineTransition"],
+    "example": "import { Timeline, type TimelineItem } from '@noix-dev/brix-react';\n\nconst items: TimelineItem[] = [\n    { id: 3, at: '2026-12-09T14:12:00Z', actor: 'Mara Linden', text: 'commented on Job #1042' },\n    {\n        id: 2,\n        at: '2026-12-09T10:40:00Z',\n        actor: 'Jonas',\n        text: 'changed the status',\n        tone: 'info',\n        transition: {\n            from: { label: 'Waiting for parts', tone: 'warning' },\n            to: { label: 'Ready', tone: 'success' },\n        },\n    },\n    { id: 1, at: '2026-12-08T09:05:00Z', actor: 'Parts desk', text: 'received a freehub body' },\n];\n\nexport function Example() {\n    return (\n        <Timeline\n            items={items}\n            icon={() => (\n                <svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" strokeWidth=\"2\">\n                    <circle cx=\"12\" cy=\"12\" r=\"8\" />\n                </svg>\n            )}\n        />\n    );\n}\n"
+  }
+}

@@ -71,6 +71,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Keycap', 'keycap'),
             shipped('Relative time', 'relative-time'),
             shipped('Spinner', 'spinner'),
+            shipped('Timeline', 'timeline'),
         ],
     },
     {
@@ -150,6 +151,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Comments', 'comments'),
             shipped('Result window', 'result-window'),
             shipped('Build stamp', 'build-stamp'),
+            shipped('Status dot', 'status-dot'),
             shipped('Update notice', 'update-notice'),
             shipped('Autofill', 'autofill'),
         ],

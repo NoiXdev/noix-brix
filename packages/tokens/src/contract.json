@@ -1057,67 +1057,67 @@
       "ink": "--primary",
       "against": "--card",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; 5.79 at worst, noix light"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on a card; radio-group/ — the filled circle of a chosen option and a chosen card's 2px edge, read against a card; 5.79 at worst, noix light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker)"
     },
     {
       "ink": "--primary",
       "against": "--background",
       "min": 3,
-      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; 5.79 at worst, noix light"
+      "site": "stepper/Stepper.vue — the connector below a done step (`bg-primary`), on the page; radio-group/ — the filled circle of a chosen option, read against the page; 5.79 at worst, noix light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker)"
     },
     {
       "ink": "--warning",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--warning\"`), on a card; chart/LineChart.vue — a warning threshold's dashed line, on a card; tag-input/TagInput.vue — the 2px ring that marks the chip a duplicate repeats, where the field sits on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker)"
     },
     {
       "ink": "--destructive",
       "against": "--card",
       "min": 3,
-      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card; chart/LineChart.vue — a danger threshold's dashed line, on a card"
+      "site": "sparkline/Sparkline.vue — a line drawn in a state role (`color=\"--destructive\"`), on a card; chart/LineChart.vue — a danger threshold's dashed line, on a card; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker)"
     },
     {
       "ink": "--success",
       "against": "--background",
       "min": 3,
-      "site": "copy/CopyButton.vue — the tick that replaces the copy glyph for two seconds, read against the page; 5.48 at worst, every theme in light"
+      "site": "copy/CopyButton.vue — the tick that replaces the copy glyph for two seconds, read against the page; 5.48 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker)"
     },
     {
       "ink": "--success",
       "against": "--card",
       "min": 3,
-      "site": "copy/CopyButton.vue — the same tick where the button sits on a card; 5.48 at worst, every theme in light"
+      "site": "copy/CopyButton.vue — the same tick where the button sits on a card; 5.48 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground; timeline/Timeline.vue (a marker)"
     },
     {
       "ink": "--muted-foreground",
       "against": "--card",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light"
+      "site": "radio-group/ — the resting circle of a choice card and of a radio option on a card, the field's edge, read against a card; chart/LineChart.vue — the crosshair, a 1px line on a card; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, on the same ground; timeline/Timeline.vue (a marker)"
     },
     {
       "ink": "--muted-foreground",
       "against": "--background",
       "min": 3,
-      "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light"
+      "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light; status-dot/StatusDot.vue — the hollow ring of the unknown state, on the same ground; timeline/Timeline.vue (a marker)"
     },
     {
       "ink": "--destructive",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav/ — the rail's urgent dot and the solid urgent count's fill, read against the --sidebar column"
+      "site": "nav/ — the rail's urgent dot and the solid urgent count's fill, read against the --sidebar column; status-dot/StatusDot.vue — the down dot, in the build stamp's line at the foot of a navigation column; 4.70 at worst, kingfisher light"
     },
     {
       "ink": "--destructive",
       "against": "--background",
       "min": 3,
-      "site": "nav/ — the menu button's urgent dot, read against the page's top bar"
+      "site": "nav/ — the menu button's urgent dot, read against the page's top bar; timeline/Timeline.vue — the compact density's 8px dot of a danger entry, read against the page; 4.90 at worst, kingfisher light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground"
     },
     {
       "ink": "--muted-foreground",
       "against": "--sidebar",
       "min": 3,
-      "site": "nav/ — the rail's plain count dot, read against the --sidebar column"
+      "site": "nav/ — the rail's plain count dot, read against the --sidebar column; status-dot/StatusDot.vue — the hollow ring of the unknown state, in the build stamp's line at the foot of a navigation column; 4.53 at worst, kingfisher light"
     },
     {
       "ink": "--muted-foreground",
@@ -1208,7 +1208,25 @@
       "ink": "--warning",
       "against": "--background",
       "min": 3,
-      "site": "tag-input/TagInput.vue — the 2px ring on the recipe's gap that marks the chip a duplicate repeats, read against the page; 5.02 at worst, every theme in light"
+      "site": "tag-input/TagInput.vue — the 2px ring on the recipe's gap that marks the chip a duplicate repeats, read against the page; 5.02 at worst, every theme in light; timeline/Timeline.vue — the compact density's 8px dot of a warning entry, read against the page; 5.02 at worst, every theme in light; status-dot/StatusDot.vue — the dot of a status item in that tone, on the same ground"
+    },
+    {
+      "ink": "--success",
+      "against": "--sidebar",
+      "min": 3,
+      "site": "status-dot/StatusDot.vue — the fine dot, in the build stamp's line at the foot of a navigation column; 5.16 at worst, graphite light"
+    },
+    {
+      "ink": "--warning",
+      "against": "--sidebar",
+      "min": 3,
+      "site": "status-dot/StatusDot.vue — the slow dot, in the build stamp's line at the foot of a navigation column; 4.72 at worst, graphite light"
+    },
+    {
+      "ink": "--primary",
+      "against": "--sidebar",
+      "min": 3,
+      "site": "status-dot/StatusDot.vue — the active dot (the `info` tone), in the build stamp's line at the foot of a navigation column; 5.51 at worst, noix light"
     }
   ]
 }

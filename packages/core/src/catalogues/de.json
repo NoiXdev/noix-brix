@@ -367,5 +367,16 @@
   "tagInputPasted": "{added} Schlagwörter hinzugefügt, {refused} abgelehnt",
   "tagInputPasteDropped": "{count} weitere nicht gelesen: ein Einfügen fügt höchstens {max} hinzu.",
   "tagInputCount": "{count} von {max} Schlagwörtern",
-  "tagInputSuggestionHint": "Enter übernimmt \"{term}\" wie getippt; ↓ wählt einen Vorschlag."
+  "tagInputSuggestionHint": "Enter übernimmt \"{term}\" wie getippt; ↓ wählt einen Vorschlag.",
+  "timelineToday": "Heute",
+  "timelineYesterday": "Gestern",
+  "timelineLoadMore": "Ältere Aktivität laden",
+  "timelineMoreLoaded": "{count} weitere Einträge",
+  "timelineEmptyTitle": "Noch keine Aktivität",
+  "timelineEmptyText": "Änderungen werden hier aufgeführt.",
+  "statusDotSuccess": "erreichbar",
+  "statusDotWarning": "langsam",
+  "statusDotDanger": "nicht erreichbar",
+  "statusDotNeutral": "unbekannt",
+  "statusDotInfo": "aktiv"
 }

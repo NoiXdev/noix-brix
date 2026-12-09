@@ -3381,3 +3381,92 @@ and the same compiled cascade suite. And these rulings:
   under the two seconds its case allows.
 - **The duplicate's mark holds the tag, not its place**, so a value that changes within the 1.2 s
   does not move the ring to another chip.
+
+## Timeline (`stage-3a-data-views.html`, "Timeline")
+
+Shipped in both packages as the family `timeline` (`Timeline`, `TimelineEntry`, types
+`TimelineItem`, `TimelineState`, `TimelineTransition`, `TimelineDensity`), in the barrel, with
+`timelineDays`, `timelineDayKey` and `timelineDayHeading` in core. Marker A, the glyph on its
+tone's wash (the badge's `stateToneClasses`, or a consumer's `{ wash, ink }` through
+`customToneClasses`), a round `RecordAvatar` for an item with `avatar`, and the tone's 6px dot for
+an item with neither. The order is the caller's, and a day the feed returns to is a second group.
+The state change is the two badges with `ArrowRightIcon` and the change diff's hidden `changeTo`.
+Paging is the caller's (`hasMore`, `loadingMore`, `load-more` / `onLoadMore`).
+
+**Contract.** Every text pairing was an entry already: the badge's five tones over the page and a
+card, `--foreground` and `--muted-foreground` plain on both, `--primary-on-wash` unwashed on both
+(the action's links), and `--foreground` on the 40% `--muted` wash (the body). Two `indicators`
+were written for it, enforced at 3:1, and at the merge both were entries `main` already held (the
+tag input's duplicate ring and the navigation's urgent dot), so the family's site was added to
+them: the compact dot in `--warning` and in `--destructive` against the page,
+5.02 10.62 5.02 9.73 5.02 10.07 and 4.90 6.89 6.57 6.32 5.69 7.50 (kingfisher light, kingfisher
+dark, graphite light, graphite dark, noix light, noix dark). The other three dot roles against the
+page, and all five against a card, were entries already. The rail is `--border`, recorded under
+3:1 (decoration).
+
+**Where it departs from the mockup.**
+
+- **Inside a day group the time is the clock time after an hour** (`absoluteAfter` one hour,
+  `{ hour: '2-digit', minute: '2-digit' }`), because the heading already names the day; under an
+  hour it is relative ("12 min ago"), as the mockup's first entry. Ungrouped and compact, the time
+  keeps the relative time's own defaults, which carry the day.
+- **An entry with neither a glyph nor an avatar draws the tone's 6px dot** in the 28px circle. The
+  mockup draws every comfortable marker with a glyph.
+- **No separator words.** The compact line in the mockup has a "·" before the time; the shipped
+  line separates its parts with a space, as the comfortable line does with its gap.
+- **The grid is the entry's, not the list item's.** The list item holds the rail and the padding,
+  and `TimelineEntry` holds the two columns, so a single entry drawn elsewhere has the same shape.
+- **The loading skeleton draws three entries** (the mockup draws two), each a 28px circle and one or
+  two lines, inside `SkeletonGroup`, with `aria-busy` on the list as well.
+- **The empty state's text is the label contract's** ("Changes will be listed here."), shorter than
+  the mockup's, which named the record.
+- **The thread composite is not drawn.** `TimelineEntry` is the part a comment thread's event slot
+  would take; that slot is not on the base this was built from, and the look of a compact row
+  between two messages still needs a mockup.
+
+## StatusDot (`stage-3a-data-views.html`, "StatusDot")
+
+Shipped in both packages as the family `status-dot` (`StatusDot`, type `StatusDotTone`), in the
+barrel. Alternative B [O15]: the dot is decoration and hidden from assistive technology, and the
+words carry the state. Every tone but `success` prints its state word after the label at weight
+600 ("Server down", "Live updates slow"); `success` keeps the line to one word and gives its word
+to a screen reader only, so the line reads "Server reachable" aloud and "Server" on screen. The
+unknown state (`neutral`) is a hollow ring of `--muted-foreground` rather than a filled dot, a
+shape cue beside the colour. The words are the label contract's and `state` replaces them.
+
+**The three cues the dot owes, and how each is met.**
+
+- **A second cue that is not colour**: the state word, on screen for four tones and read for the
+  fifth; the hollow ring's shape for the unknown state; and with `title`, a tooltip that describes
+  the item and makes it a tab stop.
+- **A 3:1 indicator for each tone on each ground it is drawn on**: against `--sidebar` (the build
+  stamp's column) five entries were written, enforced; at the merge two of them (`--destructive`
+  and `--muted-foreground`) were the navigation's dot entries already and took this family's site,
+  and three are new. Against the page and a card the five roles were entries already, and their
+  sites now name the family. Figures in invariant 3 of
+  `CLAUDE.md`.
+- **A pulse that stops under reduced motion**: there is no pulse. The mockup draws none, so the
+  dot never animates and there is nothing for reduced motion to stop; both suites pin that no
+  animation or transition class is drawn.
+
+**Where it departs from the mockup.**
+
+- **The ink is the host's.** The item names no text colour, so in the build stamp it takes the
+  stamp's `--muted-foreground` and in a form it takes the body ink.
+- **A change of tone is not announced.** No live region and no role: polling is the application's,
+  and an announcement on every poll would be noise.
+- **The focus ring is drawn only with `title`**, the recipe's ring with its gap, on a 3px radius.
+
+## BuildStamp status slot (`stage-3a-data-views.html`, "StatusDot")
+
+The build stamp takes trailing status items: a `status` slot in Vue, a `status` prop in React. With
+it the root takes `flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5` after its own string, the
+build is a part of its own and the items follow it in one group (`inline-flex flex-wrap
+items-center gap-x-2.5 gap-y-0.5`). The group wraps as a whole, so in a narrow column the items
+move under the version together. There is no separator character between the build and the items
+or between the items, as the mockup's recommended column draws none.
+
+Without the slot, or with one that renders nothing, the stamp draws exactly the markup it drew
+before: both suites pin that markup verbatim, as taken from the component before the change. In
+Vue the line is drawn by a private part (`BuildStampLine.vue`) in both branches, so its classes are
+written once.

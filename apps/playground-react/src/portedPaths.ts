@@ -84,6 +84,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/radio-group', family: 'radio-group' },
     { path: '/select', family: 'select' },
     { path: '/session', family: 'session' },
+    { path: '/timeline', family: 'timeline' },
     { path: '/timer-chip', family: 'timer-chip' },
     { path: '/split-button', family: 'split-button' },
     { path: '/switch', family: 'switch' },

@@ -166,6 +166,13 @@ describe('package exports', () => {
         expect(typeof barrel.formatTimerElapsed).toBe('function');
     });
 
+    it('offers the timeline day grouping from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.timelineDays).toBe('function');
+        expect(typeof barrel.timelineDayKey).toBe('function');
+        expect(typeof barrel.timelineDayHeading).toBe('function');
+    });
+
     it('offers the appearance storage and the boot script from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.setAppearanceStorage).toBe('function');

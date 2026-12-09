@@ -710,6 +710,28 @@ export interface UiLabels {
     tagInputCount: string;
     /** The foot of a tag input's suggestion panel; `{term}` is the text as typed. */
     tagInputSuggestionHint: string;
+    /** The heading of the day run that falls on today, in a timeline. */
+    timelineToday: string;
+    /** The heading of the day run that falls on the day before today, in a timeline. */
+    timelineYesterday: string;
+    /** The button after a timeline's last entry that asks the caller for older entries. */
+    timelineLoadMore: string;
+    /** What a timeline's status line says when older entries arrived. Takes `{count}`. */
+    timelineMoreLoaded: string;
+    /** The title of a timeline with no entries. */
+    timelineEmptyTitle: string;
+    /** The description of a timeline with no entries. */
+    timelineEmptyText: string;
+    /** A status dot's state word when the state is fine. */
+    statusDotSuccess: string;
+    /** A status dot's state word when the state is slow. */
+    statusDotWarning: string;
+    /** A status dot's state word when the state is down. */
+    statusDotDanger: string;
+    /** A status dot's state word when the state is unknown. */
+    statusDotNeutral: string;
+    /** A status dot's state word when the state is active, the `info` tone. */
+    statusDotInfo: string;
 }
 
 /**
@@ -1088,6 +1110,17 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     tagInputPasteDropped: '{count} more not read: one paste adds at most {max}.',
     tagInputCount: '{count} of {max} tags',
     tagInputSuggestionHint: 'Enter adds "{term}" as typed; ↓ picks a suggestion.',
+    timelineToday: 'Today',
+    timelineYesterday: 'Yesterday',
+    timelineLoadMore: 'Load older activity',
+    timelineMoreLoaded: '{count} more entries',
+    timelineEmptyTitle: 'No activity yet',
+    timelineEmptyText: 'Changes will be listed here.',
+    statusDotSuccess: 'reachable',
+    statusDotWarning: 'slow',
+    statusDotDanger: 'down',
+    statusDotNeutral: 'unknown',
+    statusDotInfo: 'active',
 });
 
 /** Fills `{name}` placeholders in a label template; an unknown placeholder stays as written. */

@@ -367,5 +367,16 @@
   "tagInputPasted": "{added} tags added, {refused} refused",
   "tagInputPasteDropped": "{count} more not read: one paste adds at most {max}.",
   "tagInputCount": "{count} of {max} tags",
-  "tagInputSuggestionHint": "Enter adds \"{term}\" as typed; ↓ picks a suggestion."
+  "tagInputSuggestionHint": "Enter adds \"{term}\" as typed; ↓ picks a suggestion.",
+  "timelineToday": "Today",
+  "timelineYesterday": "Yesterday",
+  "timelineLoadMore": "Load older activity",
+  "timelineMoreLoaded": "{count} more entries",
+  "timelineEmptyTitle": "No activity yet",
+  "timelineEmptyText": "Changes will be listed here.",
+  "statusDotSuccess": "reachable",
+  "statusDotWarning": "slow",
+  "statusDotDanger": "down",
+  "statusDotNeutral": "unknown",
+  "statusDotInfo": "active"
 }

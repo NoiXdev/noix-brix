@@ -2371,6 +2371,36 @@
         "types": []
       },
       {
+        "id": "timeline",
+        "title": "Timeline",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "timelineDayHeading",
+            "kind": "function",
+            "signature": "(day: string, options: TimelineDayHeadingOptions) => string",
+            "value": null,
+            "description": "The heading of a day run: \"Today\" or \"Yesterday\" (the caller's two words) when the day is the one `now` falls on in `timeZone` or the one before it, else the long date with the weekday, with the year only when it is not the current year, in `locale`, else the document's `lang`, else the runtime's locale. A key that is not a day returns `''`."
+          },
+          {
+            "name": "timelineDayKey",
+            "kind": "function",
+            "signature": "(at: Date | number | string, timeZone?: string) => string",
+            "value": null,
+            "description": "The calendar day of `at` in `timeZone` (the runtime's when left out), as `YYYY-MM-DD`, or `''` for a value that is not an instant."
+          },
+          {
+            "name": "timelineDays",
+            "kind": "function",
+            "signature": "<T extends { at: Date | number | string; }>(items: readonly T[], options?: { timeZone?: string; }) => TimelineDay<T>[]",
+            "value": null,
+            "description": "The entries in runs of one calendar day each, in the order given. A run ends wherever an entry's day differs from the one before it, so equal timestamps keep their order and a day the feed returns to opens a second run rather than being merged into the first. An entry whose `at` is not an instant gets the day `''` and is grouped like any other."
+          }
+        ],
+        "types": ["TimelineDay", "TimelineDayHeadingOptions"]
+      },
+      {
         "id": "time-of-day",
         "title": "Time of day",
         "family": null,

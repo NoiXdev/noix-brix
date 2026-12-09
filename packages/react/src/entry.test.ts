@@ -154,6 +154,8 @@ describe('the root barrel', () => {
             'TextLimitCounter',
             'Textarea',
             'TimePicker',
+            'Timeline',
+            'TimelineEntry',
             'TimerChip',
             'ToastHost',
             'Tooltip',

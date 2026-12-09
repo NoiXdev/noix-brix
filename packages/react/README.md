@@ -235,6 +235,14 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   stops in a hidden tab. A control is drawn only when its callback (`onStart`, `onPause`, `onResume`,
   `onStop`) is given; `to` with `onNavigate` makes the label a link. `timerElapsedMs` and
   `formatTimerElapsed` are in `@noix-dev/brix-core`.
+- `Timeline` and `TimelineEntry`: what happened to a record, from `items` of `TimelineItem`
+  (`id`, `at`, `actor`, `text`, `tone`, `avatar`, `transition`, `body`), in the caller's order and
+  never sorted, grouped by day under a heading each ("Today", "Yesterday", the long date). The
+  marker is a glyph from the `icon` render prop on the tone's wash, an avatar or a dot; `action`
+  and `body` replace the plain text. `density="compact"` draws one line per entry with a dot.
+  `hasMore`, `loadingMore` and `onLoadMore` page older entries, `loading` draws skeletons and
+  `empty` replaces the empty state. `TimelineEntry` draws one entry as a `div` anywhere else.
+  `timelineDays` and `timelineDayHeading` are in `@noix-dev/brix-core`.
 - `Card`, with `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent` and
   `CardFooter`, and `cardTitleVariants` with the type `CardTitleVariants`: a surface of seven
   parts that compose, in two sizes.

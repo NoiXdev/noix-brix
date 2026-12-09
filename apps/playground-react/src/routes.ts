@@ -69,6 +69,7 @@ import { RadioGroupView } from './views/RadioGroupView';
 import { SegmentedChoiceView } from './views/SegmentedChoiceView';
 import { SelectView } from './views/SelectView';
 import { SessionView } from './views/SessionView';
+import { TimelineView } from './views/TimelineView';
 import { TimerChipView } from './views/TimerChipView';
 import { SplitButtonView } from './views/SplitButtonView';
 import { SwitchView } from './views/SwitchView';
@@ -179,6 +180,7 @@ export const routes: FamilyRoute[] = [
     { path: '/radio-group', family: 'radio-group', view: RadioGroupView },
     { path: '/select', family: 'select', view: SelectView },
     { path: '/session', family: 'session', view: SessionView },
+    { path: '/timeline', family: 'timeline', view: TimelineView },
     { path: '/timer-chip', family: 'timer-chip', view: TimerChipView },
     { path: '/split-button', family: 'split-button', view: SplitButtonView },
     { path: '/switch', family: 'switch', view: SwitchView },

@@ -28,6 +28,7 @@ import Rating from './components/rating/Rating.vue';
 import ChangeDiff from './components/change-diff/ChangeDiff.vue';
 import LogViewer from './components/log-viewer/LogViewer.vue';
 import DiffView from './components/diff-view/DiffView.vue';
+import Timeline from './components/timeline/Timeline.vue';
 import RadioGroup from './components/radio-group/RadioGroup.vue';
 import ChoiceCards from './components/radio-group/ChoiceCards.vue';
 import Chip from './components/chip/Chip.vue';
@@ -77,6 +78,7 @@ import Dropdown from './components/dropdown/Dropdown.vue';
 import UserMenu from './components/user-menu/UserMenu.vue';
 import PopoverPanel from './components/popover-panel/PopoverPanel.vue';
 import RelativeTime from './components/relative-time/RelativeTime.vue';
+import StatusDot from './components/status-dot/StatusDot.vue';
 import Tooltip from './components/tooltip/Tooltip.vue';
 import Breadcrumbs from './components/breadcrumbs/Breadcrumbs.vue';
 import Stepper from './components/stepper/Stepper.vue';
@@ -613,6 +615,22 @@ const RELATIVE_TIME_TIME: Row = {
     event: 'focus',
     effect: () => current!.findComponent(Tooltip).emitted('update:open') !== undefined,
     applied: (root) => $(root, 'time').getAttribute('data-state') === 'instant-open',
+    veto: 'none',
+};
+
+/**
+ * `StatusDot`'s item with a title: the caller's attributes land on the element the tooltip anchors
+ * to, so the family is `Tooltip`'s trigger row again. Keyboard focus asks the tooltip to open and
+ * the engine's focus handler reads no `defaultPrevented`.
+ */
+const STATUS_DOT_ITEM: Row = {
+    family: 'status-dot',
+    part: 'the item with a title',
+    mount: () => h(StatusDot, { label: 'Server', title: 'Checked now', ...on('focus') }),
+    target: (root) => $(root, 'span'),
+    event: 'focus',
+    effect: () => current!.findComponent(Tooltip).emitted('update:open') !== undefined,
+    applied: (root) => $(root, 'span').getAttribute('data-state') === 'instant-open',
     veto: 'none',
 };
 
@@ -1357,6 +1375,7 @@ const ROWS: Row[] = [
     ...POPOVER_TRIGGERS,
     TOOLTIP_TRIGGER,
     RELATIVE_TIME_TIME,
+    STATUS_DOT_ITEM,
     STAT_TILE_BUTTON,
     ...DIALOG_CONTENTS,
     ...PANEL_CONTENT,
@@ -1540,6 +1559,18 @@ const ANCESTOR_ROWS: AncestorRow[] = [
                 ...on('click'),
             }),
         acting: (root) => $(root, '[data-slot="diff-view-fold"]'),
+        event: 'click',
+    },
+    {
+        family: 'timeline',
+        part: 'the load-more button',
+        mount: () =>
+            h(Timeline, {
+                items: [{ id: 1, at: 0, text: 'started work' }],
+                hasMore: true,
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-slot="timeline-more"] button'),
         event: 'click',
     },
     {
@@ -1770,6 +1801,7 @@ const ANCESTOR: Record<string, string> = {
     stepper:
         "A step's button acts, a press on it runs the button's own first; a consumer listener lands on the list around the steps.",
     tabs: "A tab acts, and the list's capture-phase keydown, pointerdown and mousedown and its focusout only note the change's source; a link of a link bar is drawn by the router's link; a consumer listener lands on the root around the list.",
+    timeline: 'The load-more button acts; a consumer listener lands on the root around the lists.',
     'timer-chip':
         "A control's button acts, a press on the stop button runs the button's own first; a consumer listener lands on the root around the chip.",
     toast: "A toast's own controls act; a consumer listener lands on the viewport around the toasts.",
@@ -2222,6 +2254,7 @@ describe('the families', () => {
             'filter-check-menu: the trigger, click',
             'tooltip: the trigger, focus',
             'relative-time: the time, focus',
+            'status-dot: the item with a title, focus',
             'stat-tile: the tile as a button, click',
             'dialog: the content on Tab, keydown',
             'dialog: the surface on Tab, keydown',
@@ -2265,6 +2298,7 @@ describe('the families', () => {
             'split-button',
             'stepper',
             'tabs',
+            'timeline',
             'timer-chip',
             'toast',
             'update-notice',

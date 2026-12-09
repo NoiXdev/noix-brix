@@ -3540,3 +3540,51 @@ rather than a small change, and the first family that wires the engine is its de
 - **Text after a refused part is dropped on the input path** (a separator inserted mid-text).
 - **The arrows between the chips' buttons follow DOM order**, so in a right-to-left page ArrowLeft
   moves to the right.
+
+## Timeline
+
+- **The busy "Load older activity" has no spinner.** `loadingMore` sets `disabled` and
+  `aria-busy="true"`; a spinner waits for `Button`'s `loading` (issue 50), which is not decided.
+- **The focus is kept by the family, because `disabled` drops it.** The button remembers whether it
+  held the focus when it was pressed; when the entries grow and the focus is on the button, on the
+  body or on the root, it is put back on the button, or, with the last page, on the first new
+  entry's first focusable part, else on the root. Measured in jsdom only, not in a browser.
+- **The composite with the comment thread is not drawn.** `TimelineEntry` renders one entry as a
+  `div` for a thread's event slot; the base had no such slot, so neither playground shows the pair,
+  and the rhythm of a compact row between two messages needs a mockup.
+- **After the merge the timeline takes `Button` `loading`**, which keeps the focus, and the focus
+  hand-over above (`buttonHeldFocus`, the `dropped` branch, whose main path no test reaches) goes.
+- **"Today" is the moment the timeline was set up** when `now` is not given: a page left open past
+  midnight keeps "Today" over yesterday's entries, and an entry arriving after midnight opens a
+  group headed with the long date above it. Only a new `now` prop moves it; a re-render does not.
+  The times themselves tick on the relative time's shared clock. The owner's decision.
+- **"1 more entries".** `timelineMoreLoaded` has one form, so a single arriving entry reads as a
+  plural; parked until the label contract has plural forms.
+- **The comfortable line wraps as two blocks**, the actor and then the whole action, where the
+  page fills the first line with the action's words; parked until a narrow column is looked at.
+- **The no-glyph marker's 6px dot sits on its own tone's wash and is not measured.** It is
+  decoration and hidden from assistive technology; no entry records it.
+- **The playground draws its glyphs as path data of its own.** The package's icons are internal, so
+  the example and the pages pass inline SVG through `icon`.
+- **The timeline pages were not looked at in a browser, and the `?dev` instrument was not run on
+  them.** The figures are the contract gate's and the measuring script's.
+
+## StatusDot
+
+- **`--primary` against the sidebar reads 5.51 at worst** (noix light), enforced at 3:1. The plan
+  expected no figure for it; the gate measures it now. Under an accent set `--primary` is rebound
+  and nothing measures those bindings against the column (the same hole as `--accent-base`).
+- **The fine state's word is not on screen.** A sighted reader tells fine from unknown by the
+  filled dot against the ring and by the missing word, which is a shape and an absence, not a word.
+- **No change is announced.** A caller who wants "Server down" spoken raises a toast or a live
+  region of its own.
+- **Only the page, a card and the sidebar are measured.** A host may put the dot on a popover in
+  dark, a hovered table row, `--sidebar-accent` or the code surface, where nothing measures it
+  (graphite light reads `--destructive` 2.55 and `--primary` 1.74 on the code surface).
+- **Every item is a `Tooltip`, titled or not**, so an untitled item carries the engine's trigger
+  attributes and mounts far slower than a plain span (jsdom: 500 in 2.5 s against 31 ms). Parked
+  until a table column of dots exists; a private item wrapped only when titled is the fix.
+- **The tooltip describes an item that is not a control.** With `title` the item takes
+  `tabindex="0"` so the detail is reachable by keyboard; a screen reader meets a focusable span.
+- **The status dot pages were not looked at in a browser, and the `?dev` instrument was not run on
+  them.** The figures are the contract gate's.

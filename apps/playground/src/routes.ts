@@ -109,6 +109,12 @@ export const routes = [
         component: () => import('./views/BuildStampView.vue'),
     },
     {
+        path: '/status-dot',
+        name: 'status-dot',
+        meta: { nav: 'Status dot' },
+        component: () => import('./views/StatusDotView.vue'),
+    },
+    {
         path: '/update-notice',
         name: 'update-notice',
         meta: { nav: 'Update notice' },
@@ -359,6 +365,12 @@ export const routes = [
         name: 'log-viewer',
         meta: { nav: 'Log viewer' },
         component: () => import('./views/LogViewerView.vue'),
+    },
+    {
+        path: '/timeline',
+        name: 'timeline',
+        meta: { nav: 'Timeline' },
+        component: () => import('./views/TimelineView.vue'),
     },
     {
         path: '/timer-chip',
