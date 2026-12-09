@@ -631,7 +631,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel"
+      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line; menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel"
     },
     {
       "text": "--accent-foreground",
@@ -639,6 +639,64 @@
       "over": "--accent",
       "min": 4.5,
       "site": "search-select/SearchSelect.vue — the row the keyboard highlights: its label, description and hint on its --accent fill (a row the pointer highlights is --muted, see CLAUDE.md)"
+    },
+    {
+      "text": "--background",
+      "on": "--destructive",
+      "over": "--destructive",
+      "min": 4.5,
+      "site": "nav/ — an urgent count on a row and the rail's number: --background ink on a solid --destructive fill, the first solid destructive fill that carries text (the system has no --destructive-foreground)"
+    },
+    {
+      "text": "--primary",
+      "on": "--background",
+      "over": "--background",
+      "min": 4.5,
+      "site": "rich-editor/ and prose/ — a link's ink in editor content and in prose, on the page"
+    },
+    {
+      "text": "--primary",
+      "on": "--card",
+      "over": "--card",
+      "min": 4.5,
+      "site": "rich-editor/ and prose/ — a link's ink in editor content and in prose, on a card"
+    },
+    {
+      "text": "--muted-foreground",
+      "on": "--muted",
+      "over": "--background",
+      "mix": 0.5,
+      "min": 4.5,
+      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over the page"
+    },
+    {
+      "text": "--muted-foreground",
+      "on": "--muted",
+      "over": "--card",
+      "mix": 0.5,
+      "min": 4.5,
+      "site": "data-table/ and context-menu/ — a row's secondary text on the 50% --muted wash of the context menu's target row and of the table's chosen row, over a card"
+    },
+    {
+      "text": "--destructive",
+      "on": "--popover",
+      "over": "--popover",
+      "min": 4.5,
+      "site": "result-window/ — a failure line; session/ — the panel's error line; notification-list/ — a failure line: plain --destructive ink on a --popover panel"
+    },
+    {
+      "text": "--primary-on-wash",
+      "on": "--popover",
+      "over": "--popover",
+      "min": 4.5,
+      "site": "result-window/ — the retry line; session/ — the passkey link; notification-list/ — the see-all link: plain --primary-on-wash ink, no wash, on a --popover panel"
+    },
+    {
+      "text": "--destructive",
+      "on": "--sidebar",
+      "over": "--sidebar",
+      "min": 4.5,
+      "site": "nav/ — a sign-out row in the column's footer: --destructive ink on the --sidebar column"
     }
   ],
   "indicators": [
@@ -971,6 +1029,69 @@
       "against": "--background",
       "min": 3,
       "site": "radio-group/ — the resting circle of a radio option, read against the page; 4.74 at worst, kingfisher light"
+    },
+    {
+      "ink": "--destructive",
+      "against": "--sidebar",
+      "min": 3,
+      "site": "nav/ — the rail's urgent dot and the solid urgent count's fill, read against the --sidebar column"
+    },
+    {
+      "ink": "--destructive",
+      "against": "--background",
+      "min": 3,
+      "site": "nav/ — the menu button's urgent dot, read against the page's top bar"
+    },
+    {
+      "ink": "--muted-foreground",
+      "against": "--sidebar",
+      "min": 3,
+      "site": "nav/ — the rail's plain count dot, read against the --sidebar column"
+    },
+    {
+      "ink": "--muted-foreground",
+      "against": "--sidebar-accent",
+      "min": 3,
+      "site": "nav/ — the rail's plain count dot on a hovered or current row, read against its --sidebar-accent fill"
+    },
+    {
+      "ink": "--muted-foreground",
+      "against": "--muted",
+      "min": 3,
+      "site": "result-window/ — the command palette's icon tile: a glyph, a graphic, read against the tile's --muted fill"
+    },
+    {
+      "ink": "--muted-foreground",
+      "against": "--popover",
+      "min": 3,
+      "site": "dialog/ — a field's resting edge on a dialog or a sheet panel, read against --popover"
+    },
+    {
+      "ink": "--border",
+      "against": "--popover",
+      "min": 3,
+      "site": "dialog/ — the bottom sheet's grab handle, read against the --popover panel",
+      "enforced": false,
+      "why": "The bottom sheet's grab handle, a 40 by 4px bar of `--border` on the sheet's `--popover` panel, as the date field's private sheet already draws it. It reads 1.26 to 1.43 across the three themes and both modes, under 3:1 everywhere. The handle is decoration, `aria-hidden`: the close button, Escape and the scrim are what close the sheet, so nothing depends on seeing it. It is measured to catch a theme that bound `--border` to the panel's own value (1.00, a handle with no extent), and raising it to 3:1 would be one more edge in the palette decision on resting edges (CLAUDE.md, invariant 3).",
+      "recorded": [1.26, 1.43]
+    },
+    {
+      "ink": "--muted",
+      "against": "--sidebar",
+      "min": 3,
+      "site": "nav/ — the neutral count's fill, read against the --sidebar column",
+      "enforced": false,
+      "why": "The fill of a neutral navigation count, `--muted` on the `--sidebar` column. It reads 1.03 to 1.18 across the three themes and both modes, under 3:1 everywhere, and that is what the fill is for: a faint opaque tint that gives the number a ground which is the same on the column, on a hovered row and on the current row. The number is what carries the count, and its ink is the gated `--foreground` on `--muted` pair, so the fill is measured only to catch a theme that bound `--muted` to the column's own value (1.00, a count with no ground) instead of shipping it unnoticed.",
+      "recorded": [1.03, 1.18]
+    },
+    {
+      "ink": "--ring",
+      "against": "--accent",
+      "min": 3,
+      "site": "result-window/ — the command palette's chosen row: the listbox recipe's inset ring, on the row's --accent fill. An inset ring is painted inside the border box, so the fill is the ground it sits on",
+      "enforced": false,
+      "why": "The command palette's chosen row takes the listbox recipe's inset `--ring` over its `--accent` fill, as every other listbox does. It reads 2.90 to 10.22 across the three themes and both modes, and 2.90 is noix light: under 3:1 there and nowhere else. It is the same reading and the same cause as the navigation row's ring on its filled row (the `--ring` against `--sidebar-accent` entry, and the navigation-ring palette decision in CLAUDE.md's invariant 3), because noix light binds `--accent` and `--sidebar-accent` alike, so it travels with that decision rather than being closed here. The ring is a second cue on that row: the `--accent` wash and its gated `--accent-foreground` ink mark the chosen row as well.",
+      "recorded": [2.9, 10.22]
     }
   ]
 }

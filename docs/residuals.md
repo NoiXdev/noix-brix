@@ -363,6 +363,27 @@ arithmetic for a perceptual distance already exists in `packages/tokens/src/perc
 
 **Repair:** a third entry kind, ink-versus-ink with a floor, and a decision about what the floor is.
 
+### The page and shell parts: three marks under 3:1, recorded
+
+The ground for the page and shell parts (stage 3, page C) added three `indicators` entries that
+read under their floor and are recorded with `enforced: false`, not bent. In house order
+(kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark), the
+gate's indicator path:
+
+- the bottom sheet's handle, `--border` against `--popover`: 1.26 1.32 1.28 1.33 1.26 1.43.
+  Decoration, `aria-hidden`; the close button, Escape and the scrim close the sheet.
+- the neutral navigation count's fill, `--muted` against `--sidebar`: 1.04 1.18 1.03 1.16 1.04
+  1.16. A faint ground by design; the number's ink is the gated `--foreground` on `--muted`.
+- the command palette's chosen-row ring, `--ring` against `--accent`: 8.56 10.22 8.44 5.14 2.90
+  5.92. Under 3:1 in noix light only, where `--accent` and `--sidebar-accent` are one value, so it
+  is the navigation row's ring reading again and travels with that palette decision (CLAUDE.md,
+  invariant 3).
+
+The tightest enforced figure the same ground added is a pair: `--muted-foreground` on a 50%
+`--muted` wash, 4.53 over the page and over a card in kingfisher light, 0.03 over the floor.
+
+**Repair:** the palette decisions that own them; no family changes its look for them.
+
 ## Tooling and gates
 
 ### A red package suite hides the scripts suites entirely

@@ -375,6 +375,80 @@ describe('the contrast gate', () => {
     });
 
     /**
+     * The inks and marks the page and shell parts draw (stage 3, page C), measured ahead of the
+     * families so no stream relies on another's entry. Each is pinned by what it measures and
+     * whether it is enforced, never by its position: other entries land beside them.
+     */
+    it('measures the inks and marks of the page and shell parts', () => {
+        const plain = (text: string, ground: string) => (pair: Entry & Pair) =>
+            pair.text === text &&
+            pair.on === ground &&
+            pair.over === ground &&
+            pair.mix === undefined &&
+            pair.modes === undefined;
+        const washed = (over: string) => (pair: Entry & Pair) =>
+            pair.text === '--muted-foreground' &&
+            pair.on === '--muted' &&
+            pair.over === over &&
+            pair.mix === 0.5 &&
+            pair.modes === undefined;
+        const enforcedPairs: [string, (pair: Entry & Pair) => boolean][] = [
+            ['--muted-foreground on --popover', plain('--muted-foreground', '--popover')],
+            ['--background on --destructive', plain('--background', '--destructive')],
+            ['--primary on --background', plain('--primary', '--background')],
+            ['--primary on --card', plain('--primary', '--card')],
+            ['--muted-foreground on 50% --muted over --background', washed('--background')],
+            ['--muted-foreground on 50% --muted over --card', washed('--card')],
+            ['--destructive on --popover', plain('--destructive', '--popover')],
+            ['--primary-on-wash on --popover', plain('--primary-on-wash', '--popover')],
+            ['--destructive on --sidebar', plain('--destructive', '--sidebar')],
+        ];
+        for (const [name, matches] of enforcedPairs) {
+            const found = (pairs as (Entry & Pair)[]).filter(matches);
+            expect(found, name).toHaveLength(1);
+            expect(found[0]?.min, name).toBe(4.5);
+            expect(found[0]?.enforced, name).toBeUndefined();
+        }
+
+        const mark = (ink: string, against: string) =>
+            indicators.filter(
+                (entry) =>
+                    entry.ink === ink &&
+                    entry.against === against &&
+                    entry.alpha === undefined &&
+                    entry.over === undefined &&
+                    entry.modes === undefined,
+            );
+        const enforced: [string, string][] = [
+            ['--destructive', '--sidebar'],
+            ['--destructive', '--background'],
+            ['--muted-foreground', '--sidebar'],
+            ['--muted-foreground', '--sidebar-accent'],
+            ['--muted-foreground', '--muted'],
+            ['--muted-foreground', '--popover'],
+        ];
+        for (const [ink, against] of enforced) {
+            const found = mark(ink, against);
+            expect(found, `${ink} against ${against}`).toHaveLength(1);
+            expect(found[0]?.min).toBe(3);
+            expect(found[0]?.enforced, `${ink} against ${against}`).toBeUndefined();
+        }
+        const recorded: [string, string][] = [
+            ['--border', '--popover'],
+            ['--muted', '--sidebar'],
+            ['--ring', '--accent'],
+        ];
+        for (const [ink, against] of recorded) {
+            const found = mark(ink, against);
+            expect(found, `${ink} against ${against}`).toHaveLength(1);
+            expect(found[0]?.min).toBe(3);
+            expect(found[0]?.enforced).toBe(false);
+            expect(found[0]?.why).toBeTruthy();
+            expect(found[0]?.recorded).toHaveLength(2);
+        }
+    });
+
+    /**
      * `mix` is optional, and several of the contract's own pairs leave it out — the three inks
      * read on their own fill (`--primary-foreground` on `--primary`, `--warning-foreground` on
      * `--warning`, `--success-foreground` on `--success`) and the five a navigation column
