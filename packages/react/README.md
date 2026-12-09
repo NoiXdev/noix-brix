@@ -147,6 +147,12 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   the value stays out of the document until shown) or `once` (a warning strip). The snippet sits on
   the code surface. When the clipboard refuses, the field and snippet select their text and hint
   at the keys.
+- `ChangeDiff`: what a field was and what it is now, a real `dl` from `changes` of `ChangeEntry`
+  (`field`, `before`, `after`, `list` of `kept`, `removed` and `added`, `key`). The old value is
+  struck through and an arrow, hidden "from" and "to" words and the word "empty" carry the rest, so
+  no colour is needed. An unchanged entry is not drawn, and nothing at all when none is left.
+  `layout="inline"` is for a table cell, `limit` counts the drawn entries ("and 2 more"), a long
+  value is cut to two lines with Show more, and `before` and `after` are render props.
 - `DescriptionList`: label and value facts as a real `dl`, from `items` of `DescriptionItem`
   (`label`, `value`, `copy`, `copyValue`, `key`). `layout="stacked"` (the default, with `columns` 1 to
   3 by container width) takes the page density rules; `layout="columns"` puts the label left and

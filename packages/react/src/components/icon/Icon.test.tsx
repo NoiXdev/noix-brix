@@ -22,6 +22,7 @@ import { ListIcon } from './ListIcon';
 import { ListOrderedIcon } from './ListOrderedIcon';
 import { LoaderCircleIcon } from './LoaderCircleIcon';
 import { LockIcon } from './LockIcon';
+import { ArrowRightIcon } from './ArrowRightIcon';
 import { CopyIcon } from './CopyIcon';
 import { EyeIcon } from './EyeIcon';
 import { EyeOffIcon } from './EyeOffIcon';
@@ -69,6 +70,7 @@ const ICONS = [
     ['ListOrderedIcon', ListOrderedIcon],
     ['LoaderCircleIcon', LoaderCircleIcon],
     ['LockIcon', LockIcon],
+    ['ArrowRightIcon', ArrowRightIcon],
     ['CopyIcon', CopyIcon],
     ['EyeIcon', EyeIcon],
     ['EyeOffIcon', EyeOffIcon],

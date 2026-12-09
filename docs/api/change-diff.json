@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "family": "change-diff",
+  "title": "Change diff",
+  "group": "Display",
+  "summary": "What a field was and what it is now, one row per field, for a history entry.",
+  "playground": {
+    "vue": "/change-diff",
+    "react": "/change-diff"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "ChangeDiff",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "What a field was and what it is now, one row per field, for a history entry. The caller passes values already formatted; nothing is diffed inside the family, not even inside a long text.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "changes",
+            "type": "ChangeEntry[]",
+            "required": true,
+            "default": null,
+            "description": "The changed fields, in order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "'rows' | 'inline'",
+            "required": false,
+            "default": "'rows'",
+            "description": "`rows` puts each field left of its values; `inline` runs them on one line.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "limit",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "How many drawn entries to show; the rest becomes \"and N more\". All when unset.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "before",
+            "props": "",
+            "description": "Replaces the drawn old value of one entry; takes `{ change, index }`, `index` being the entry's place in `changes`. A slot that renders nothing falls back to the text."
+          },
+          {
+            "name": "after",
+            "props": "",
+            "description": "Replaces the drawn new value of one entry; takes `{ change, index }`."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["ChangeEntry", "ChangeList"],
+    "example": "<script setup lang=\"ts\">\nimport { ChangeDiff, type ChangeEntry } from '@noix-dev/brix-vue';\n\nconst changes: ChangeEntry[] = [\n    { field: 'Status', before: 'Waiting for part', after: 'Ready' },\n    { field: 'Quote', before: '84.00', after: '96.50' },\n    { field: 'Pick-up note', before: 'Call before noon', after: null },\n    {\n        field: 'Parts',\n        list: {\n            kept: ['Chain, 11-speed'],\n            removed: ['Brake pads, front'],\n            added: ['Brake pads, rear'],\n        },\n    },\n];\n</script>\n\n<template>\n    <ChangeDiff :changes=\"changes\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "ChangeDiff",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "What a field was and what it is now, one row per field, for a history entry. The caller passes values already formatted; nothing is diffed inside the family, not even inside a long text.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "changes",
+            "type": "ChangeEntry[]",
+            "required": true,
+            "default": null,
+            "description": "The changed fields, in order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "layout",
+            "type": "'rows' | 'inline'",
+            "required": false,
+            "default": "'rows'",
+            "description": "`rows` puts each field left of its values; `inline` runs them on one line.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "limit",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "How many drawn entries to show; the rest becomes \"and N more\". All when unset.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "before",
+            "type": "(change: ChangeEntry, index: number) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the drawn old value of one entry. One that renders nothing falls back to the text.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "after",
+            "type": "(change: ChangeEntry, index: number) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Replaces the drawn new value of one entry.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["ChangeEntry", "ChangeList"],
+    "example": "import { ChangeDiff, type ChangeEntry } from '@noix-dev/brix-react';\n\nconst changes: ChangeEntry[] = [\n    { field: 'Status', before: 'Waiting for part', after: 'Ready' },\n    { field: 'Quote', before: '84.00', after: '96.50' },\n    { field: 'Pick-up note', before: 'Call before noon', after: null },\n    {\n        field: 'Parts',\n        list: {\n            kept: ['Chain, 11-speed'],\n            removed: ['Brake pads, front'],\n            added: ['Brake pads, rear'],\n        },\n    },\n];\n\nexport function Example() {\n    return <ChangeDiff changes={changes} />;\n}\n"
+  }
+}

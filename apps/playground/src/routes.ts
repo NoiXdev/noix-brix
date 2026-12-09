@@ -193,6 +193,12 @@ export const routes = [
         component: () => import('./views/RecordAvatarView.vue'),
     },
     {
+        path: '/change-diff',
+        name: 'change-diff',
+        meta: { nav: 'Change diff' },
+        component: () => import('./views/ChangeDiffView.vue'),
+    },
+    {
         path: '/description-list',
         name: 'description-list',
         meta: { nav: 'Description list' },

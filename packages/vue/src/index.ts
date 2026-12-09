@@ -39,6 +39,7 @@ export { Chip } from './components/chip';
 export { ColourPicker } from './components/colour-picker';
 export { Combobox } from './components/combobox';
 export { ConfirmDialog } from './components/confirm-dialog';
+export { ChangeDiff, type ChangeEntry, type ChangeList } from './components/change-diff';
 export { DescriptionList, type DescriptionItem } from './components/description-list';
 export { CodeSnippet, CopyButton, CopyField } from './components/copy';
 export {

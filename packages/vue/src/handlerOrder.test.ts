@@ -23,6 +23,9 @@ import Checkbox from './components/checkbox/Checkbox.vue';
 import Switch from './components/switch/Switch.vue';
 import Label from './components/label/Label.vue';
 import Rating from './components/rating/Rating.vue';
+import ChangeDiff from './components/change-diff/ChangeDiff.vue';
+import RadioGroup from './components/radio-group/RadioGroup.vue';
+import ChoiceCards from './components/radio-group/ChoiceCards.vue';
 import Chip from './components/chip/Chip.vue';
 import DescriptionList from './components/description-list/DescriptionList.vue';
 import CopyButton from './components/copy/CopyButton.vue';
@@ -136,6 +139,20 @@ beforeAll(() => {
     const scope = globalThis as unknown as Record<string, unknown>;
     scope.ResizeObserver ??= Observer;
     scope.IntersectionObserver ??= Observer;
+    // A changed value is cut to two lines only where a layout engine says so: say it for the
+    // change diff's values and for nothing else, so its toggle is on the page.
+    Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
+        configurable: true,
+        get(this: HTMLElement) {
+            return this.dataset.slot === 'change-diff-values' ? 80 : 0;
+        },
+    });
+    Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+        configurable: true,
+        get(this: HTMLElement) {
+            return this.dataset.slot === 'change-diff-values' ? 40 : 0;
+        },
+    });
     range.getClientRects ??= () => [];
     range.getBoundingClientRect ??= () => new DOMRect();
 });
@@ -1349,6 +1366,41 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'radio-group',
+        part: 'an option',
+        mount: () =>
+            h(RadioGroup, {
+                options: [{ value: 'a', label: 'A' }],
+                groupLabel: 'Group',
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-slot="radio-option"]'),
+        event: 'click',
+    },
+    {
+        family: 'radio-group',
+        part: 'a card',
+        mount: () =>
+            h(ChoiceCards, {
+                options: [{ value: 'a', label: 'A' }],
+                groupLabel: 'Group',
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-slot="choice-card"]'),
+        event: 'click',
+    },
+    {
+        family: 'change-diff',
+        part: 'the show more button',
+        mount: () =>
+            h(ChangeDiff, {
+                changes: [{ field: 'Work done', before: 'a long text', after: 'a longer text' }],
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-slot="change-diff-toggle"]'),
+        event: 'click',
+    },
+    {
         family: 'copy',
         part: "the field's reveal toggle",
         mount: () => h(CopyField, { value: 'wk_test_4f9a', masked: true, ...on('click') }),
@@ -1529,6 +1581,10 @@ const ANCESTOR: Record<string, string> = {
     chart: "The canvas takes the chart library's listeners; a consumer listener lands on the wrapping div.",
     'code-editor':
         "The editing surface takes the editor library's listeners; a consumer listener lands on the root.",
+    'change-diff':
+        'The show more button acts; a consumer listener lands on the root around the rows.',
+    'radio-group':
+        'An option or a card acts; a consumer listener lands on the group around the options.',
     chip: 'The remove button acts; a consumer listener lands on the chip around it.',
     copy: "The field's reveal toggle and the snippet's copy button act; a consumer listener lands on the field or the snippet around them.",
     comments: "The composer's send button acts; a consumer listener lands on the composer's root.",
@@ -1932,6 +1988,7 @@ describe('the families', () => {
             'address-field',
             'breadcrumbs',
             'callout',
+            'change-diff',
             'chart',
             'chip',
             'code-editor',
@@ -1944,6 +2001,7 @@ describe('the families', () => {
             'nav',
             'pagination',
             'pin-field',
+            'radio-group',
             'rating',
             'rich-editor',
             'segmented-choice',

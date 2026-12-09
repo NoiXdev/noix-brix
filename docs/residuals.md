@@ -2497,15 +2497,6 @@ Listed only so this file is not read as the whole picture.
   Not measured: the field's value pair on `--popover`. The tick there is covered by the toast's
   `--success` against `--popover` entry.
 
-- **Fix round 1 decisions.** Only a non-empty string is written; anything else is a failure with
-  the failure's announcement. A failure of a lone `CopyButton` also opens its tooltip with the
-  failure text for the two-second window (a labelled one shows it in place of its label), so a
-  sighted user sees it; the field and the snippet keep their persistent hint. A status equal to
-  the last one takes or loses a zero-width mark so it is announced again; the toast host has no
-  such mechanism. `CodeSnippet`'s `pre` is a tab stop and a named region only while it overflows,
-  read by a resize observer, which jsdom cannot drive: the suites call the observer's callback.
-  Not measured: the field's value pair and the tick on `--popover`.
-
 ## DescriptionList
 
 - **At `compact` page density the shipped rule draws the term at 10.5px** in `--muted-foreground`,

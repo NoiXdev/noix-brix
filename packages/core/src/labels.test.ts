@@ -137,6 +137,17 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.descriptionCopy).toBe('Copy {label}');
     });
 
+    it('ships the change diff wording, with the count as a template in the rest line', () => {
+        expect(DEFAULT_UI_LABELS.changeFrom).toBe('from');
+        expect(DEFAULT_UI_LABELS.changeTo).toBe('to');
+        expect(DEFAULT_UI_LABELS.changeEmpty).toBe('empty');
+        expect(DEFAULT_UI_LABELS.changeRemoved).toBe('removed');
+        expect(DEFAULT_UI_LABELS.changeAdded).toBe('added');
+        expect(DEFAULT_UI_LABELS.changeShowMore).toBe('Show more');
+        expect(DEFAULT_UI_LABELS.changeShowLess).toBe('Show less');
+        expect(DEFAULT_UI_LABELS.changeRest).toBe('and {count} more');
+    });
+
     it('ships the copy wording, with the shortcut as a template where it is named', () => {
         expect(DEFAULT_UI_LABELS.copy).toBe('Copy');
         expect(DEFAULT_UI_LABELS.copyCode).toBe('Copy the code');

@@ -46,6 +46,8 @@ export { EmptyState, Skeleton, SkeletonGroup } from './components/empty-state';
 export { Disclosure } from './components/disclosure';
 export { Checkbox } from './components/checkbox';
 export { Chip } from './components/chip';
+export { ChangeDiff } from './components/change-diff';
+export type { ChangeEntry, ChangeList } from './components/change-diff';
 export { DescriptionList } from './components/description-list';
 export type { DescriptionItem } from './components/description-list';
 export { Switch } from './components/switch';
