@@ -1528,4 +1528,264 @@ describe('DataTable', () => {
             });
         });
     });
+
+    describe('rows from the keyboard', () => {
+        interface Bike {
+            key: string | number;
+            name: string;
+            bay: string;
+        }
+
+        const bikes: Bike[] = [
+            { key: 'a', name: 'Tourer', bay: 'North' },
+            { key: 'b', name: 'Fixie', bay: 'North' },
+            { key: 'c', name: 'Cargo', bay: 'South' },
+        ];
+
+        interface KeyOptions {
+            rows?: Bike[];
+            rowActivatable?: boolean;
+            groupKey?: boolean;
+            collapsedGroups?: (string | number)[];
+            withExpanded?: boolean;
+            expandedKeys?: (string | number)[];
+            selectedKeys?: (string | number)[];
+            link?: boolean;
+        }
+
+        function mountKeys(options: KeyOptions = {}) {
+            const slots: Record<string, unknown> = {
+                'cell:name': ({ row }: { row: Bike }) =>
+                    options.link
+                        ? h('a', { href: '#', 'data-testid': `link-${String(row.key)}` }, row.name)
+                        : h('span', row.name),
+                'cell:bay': ({ row }: { row: Bike }) => h('span', row.bay),
+            };
+            if (options.withExpanded) {
+                slots.expanded = ({ row }: { row: Bike }) =>
+                    h('button', { type: 'button', 'data-testid': `inner-${String(row.key)}` }, 'x');
+            }
+            const props: Record<string, unknown> = {
+                columns: [
+                    { key: 'name', label: 'Bike' },
+                    { key: 'bay', label: 'Bay' },
+                ],
+                rows: options.rows ?? bikes,
+                rowKey: (row: unknown) => (row as Bike).key,
+                visibleKeys: ['name', 'bay'],
+                sort: null,
+                rowActivatable: options.rowActivatable ?? true,
+                expandedKeys: options.expandedKeys,
+                selectedKeys: options.selectedKeys,
+            };
+            if (options.groupKey) {
+                props.groupKey = (row: unknown) => (row as Bike).bay;
+                props.collapsedGroups = options.collapsedGroups ?? [];
+            }
+            const wrapper = mount(DataTable, {
+                attachTo: document.body,
+                props: props as never,
+                slots: slots as never,
+            });
+            mounted.push(wrapper);
+            return wrapper;
+        }
+
+        const rowEls = (wrapper: VueWrapper) => wrapper.findAll('[data-testid="data-table-row"]');
+        const stops = (wrapper: VueWrapper) =>
+            rowEls(wrapper).map((r) => r.attributes('tabindex') ?? null);
+        const focused = () =>
+            document.activeElement?.getAttribute('data-row-key') ?? document.activeElement;
+
+        function key(target: Element, name: string, init: KeyboardEventInit = {}): KeyboardEvent {
+            const event = new KeyboardEvent('keydown', {
+                key: name,
+                bubbles: true,
+                cancelable: true,
+                ...init,
+            });
+            target.dispatchEvent(event);
+            return event;
+        }
+
+        it('gives the first body row the one tab stop and the others none', () => {
+            const wrapper = mountKeys();
+            expect(stops(wrapper)).toEqual(['0', '-1', '-1']);
+        });
+
+        it('adds no tabindex, no ring and no key effect without rowActivatable', async () => {
+            const wrapper = mountKeys({ rowActivatable: false });
+            expect(stops(wrapper)).toEqual([null, null, null]);
+            for (const row of rowEls(wrapper)) {
+                expect(row.classes().join(' ')).not.toContain('ring-inset');
+            }
+            const event = key(rowEls(wrapper)[0]!.element, 'Enter');
+            key(rowEls(wrapper)[0]!.element, 'ArrowDown');
+            expect(event.defaultPrevented).toBe(false);
+            expect(wrapper.emitted('rowActivate')).toBeUndefined();
+            expect(document.activeElement).toBe(document.body);
+        });
+
+        it('draws the inset focus ring of the control-state recipe on the row', () => {
+            const classes = rowEls(mountKeys())[0]!.classes();
+            for (const token of [
+                'outline-none',
+                'focus-visible:ring-2',
+                'focus-visible:ring-inset',
+                'focus-visible:ring-ring',
+            ]) {
+                expect(classes).toContain(token);
+            }
+        });
+
+        it('activates the focused row on Enter and not on Space', () => {
+            const wrapper = mountKeys();
+            const second = rowEls(wrapper)[1]!.element as HTMLElement;
+            second.focus();
+            const space = key(second, ' ');
+            expect(wrapper.emitted('rowActivate')).toBeUndefined();
+            expect(space.defaultPrevented).toBe(false);
+            key(second, 'Enter');
+            expect(wrapper.emitted('rowActivate')).toEqual([[bikes[1]]]);
+        });
+
+        it('moves with the arrows, keeps the stop on the row focus is on, and stays at the ends', async () => {
+            const wrapper = mountKeys();
+            const els = () => rowEls(wrapper).map((r) => r.element as HTMLElement);
+            els()[0]!.focus();
+
+            const down = key(els()[0]!, 'ArrowDown');
+            await flushPromises();
+            expect(down.defaultPrevented).toBe(true);
+            expect(focused()).toBe('b');
+            expect(stops(wrapper)).toEqual(['-1', '0', '-1']);
+
+            key(els()[1]!, 'ArrowDown');
+            key(els()[2]!, 'ArrowDown');
+            await flushPromises();
+            expect(focused()).toBe('c');
+            expect(stops(wrapper)).toEqual(['-1', '-1', '0']);
+
+            key(els()[2]!, 'ArrowUp');
+            key(els()[1]!, 'ArrowUp');
+            key(els()[0]!, 'ArrowUp');
+            await flushPromises();
+            expect(focused()).toBe('a');
+        });
+
+        it('goes to the first and the last row with Home and End', async () => {
+            const wrapper = mountKeys();
+            const els = () => rowEls(wrapper).map((r) => r.element as HTMLElement);
+            els()[1]!.focus();
+            expect(key(els()[1]!, 'End').defaultPrevented).toBe(true);
+            await flushPromises();
+            expect(focused()).toBe('c');
+            key(els()[2]!, 'Home');
+            await flushPromises();
+            expect(focused()).toBe('a');
+        });
+
+        it('leaves a key pressed inside a control in the row to that control', async () => {
+            const wrapper = mountKeys({ link: true, selectedKeys: [] });
+            const link = wrapper.get('[data-testid="link-b"]').element;
+            for (const name of ['Enter', 'ArrowDown', 'Home', 'End']) {
+                expect(key(link, name).defaultPrevented).toBe(false);
+            }
+            const box = wrapper.get('[data-testid="data-table-select-b"]').element;
+            expect(key(box, ' ').defaultPrevented).toBe(false);
+            // The box answers Enter itself; the row neither activates nor moves focus.
+            key(box, 'Enter');
+            expect(key(box, 'ArrowDown').defaultPrevented).toBe(false);
+            expect(wrapper.emitted('rowActivate')).toBeUndefined();
+            expect(document.activeElement).toBe(document.body);
+        });
+
+        it('leaves keys in the actions cell and an open row menu to them', () => {
+            const wrapper = mount(DataTable, {
+                attachTo: document.body,
+                props: {
+                    columns: [{ key: 'name', label: 'Bike' }],
+                    rows: bikes,
+                    rowKey: (row: unknown) => (row as Bike).key,
+                    visibleKeys: ['name'],
+                    sort: null,
+                    rowActivatable: true,
+                } as never,
+                slots: {
+                    'cell:name': ({ row }: { row: Bike }) => h('span', row.name),
+                    actions: () => h('button', { type: 'button', 'data-testid': 'menu' }, 'Menu'),
+                } as never,
+            });
+            mounted.push(wrapper);
+            const button = wrapper.get('[data-testid="menu"]').element;
+            expect(key(button, 'ArrowDown').defaultPrevented).toBe(false);
+            expect(key(button, 'Enter').defaultPrevented).toBe(false);
+            const cell = wrapper.get('td[data-actions-cell]').element;
+            expect(key(cell, 'Enter').defaultPrevented).toBe(false);
+            expect(wrapper.emitted('rowActivate')).toBeUndefined();
+        });
+
+        it('hands the stop to the first row when the row that held it leaves the data', async () => {
+            const wrapper = mountKeys();
+            (rowEls(wrapper)[2]!.element as HTMLElement).focus();
+            await flushPromises();
+            expect(stops(wrapper)).toEqual(['-1', '-1', '0']);
+
+            await wrapper.setProps({ rows: bikes.slice(0, 2) });
+            expect(stops(wrapper)).toEqual(['0', '-1']);
+
+            await wrapper.setProps({ rows: [bikes[1]!, bikes[2]!] });
+            expect(stops(wrapper)).toEqual(['0', '-1']);
+        });
+
+        it('keeps the stop on the same row when the rows are reordered', async () => {
+            const wrapper = mountKeys();
+            (rowEls(wrapper)[1]!.element as HTMLElement).focus();
+            await flushPromises();
+            await wrapper.setProps({ rows: [bikes[2]!, bikes[1]!, bikes[0]!] });
+            expect(stops(wrapper)).toEqual(['-1', '0', '-1']);
+        });
+
+        it('skips group headings and does not reach the rows of a folded group', async () => {
+            const wrapper = mountKeys({ groupKey: true, collapsedGroups: ['South'] });
+            expect(stops(wrapper)).toEqual(['0', '-1']);
+            const heading = wrapper.get('[data-testid="data-table-group"]');
+            expect(heading.attributes('tabindex')).toBeUndefined();
+            const els = () => rowEls(wrapper).map((r) => r.element as HTMLElement);
+            els()[1]!.focus();
+            key(els()[1]!, 'ArrowDown');
+            await flushPromises();
+            expect(focused()).toBe('b');
+
+            await wrapper.setProps({ collapsedGroups: [] });
+            key(els()[1]!, 'ArrowDown');
+            await flushPromises();
+            expect(focused()).toBe('c');
+        });
+
+        it('hands the stop on when the folded group held it', async () => {
+            const wrapper = mountKeys({ groupKey: true });
+            (rowEls(wrapper)[2]!.element as HTMLElement).focus();
+            await flushPromises();
+            await wrapper.setProps({ collapsedGroups: ['South'] });
+            expect(stops(wrapper)).toEqual(['0', '-1']);
+        });
+
+        it('skips an expanded panel between two rows', async () => {
+            const wrapper = mountKeys({ withExpanded: true, expandedKeys: ['a'] });
+            const panel = wrapper.get('[data-testid="data-table-expanded"]');
+            expect(panel.attributes('tabindex')).toBeUndefined();
+            expect(stops(wrapper)).toEqual(['0', '-1', '-1']);
+            const first = rowEls(wrapper)[0]!.element as HTMLElement;
+            first.focus();
+            key(first, 'ArrowDown');
+            await flushPromises();
+            expect(focused()).toBe('b');
+        });
+
+        it('draws no stop for an empty table', () => {
+            const wrapper = mountKeys({ rows: [] });
+            expect(rowEls(wrapper)).toHaveLength(0);
+        });
+    });
 });

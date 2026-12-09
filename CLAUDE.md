@@ -959,11 +959,11 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 `--background` and `--card` are the same colour in all three themes (1.00), and in dark they
 are **1.08–1.10** apart.
 
-**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Six kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **twenty-nine declarations**, out of
-the **thirty-nine** lines that grep prints. The other ten are not declarations: eight
-assertions and comments in the suites (`portability.test.ts` three, and one each in
-`SplitButton`, `Menu`, `Select`, `ColumnMenu` and `AutoFillDialog`) and two comments in production source,
+**The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Seven kinds of
+site keep `ring-2 ring-inset`, with no offset and no gap — **thirty declarations**, out of
+the **forty-two** lines that grep prints. The other twelve are not declarations: ten
+assertions and comments in the suites (`portability.test.ts` three, one each in
+`SplitButton`, `Menu`, `Select`, `ColumnMenu` and `AutoFillDialog`, and two in `DataTable`'s) and two comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
 is why this sentence's own figures were wrong once already**: writing a comment that names the
 utility adds a line to the grep it is describing, so these three numbers have to be re-derived
@@ -1054,14 +1054,25 @@ outside its start edge; its figures, against the column and against a filled row
 invariant 3 above. Earlier revisions of this section counted five kinds, twenty-eight and
 thirty-eight, and had missed it.
 
+**The seventh kind is one declaration in one family**: the body row of an activatable
+`data-table/DataTable` (`ROW_FOCUS_RING`, on the `tr` of a table with `rowActivatable` and on no
+other). The row takes focus so that a keyboard user can reach it and open it (one tab stop for the
+table, the arrows, `Home`, `End`, `Enter`), and it stays inset for the reason the sort head
+gives: the table's box scrolls sideways and clips the inline axis, so an outset ring and its gap
+would be cut at the first and the last column. Its ink is `--ring`, over the row's own fill, which
+is the page while the row is at rest and a wash while the pointer is over it or the row is chosen
+(`bg-muted/50`). **No figure is recorded for those washes: that pairing has not been measured.**
+Nor has the paint: a box-shadow on a `tr` may not show in every browser, and jsdom cannot say, so
+the ring is proven as a class list and not yet as a picture (`docs/residuals.md`).
+
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **forty-eight** lines: **twenty-nine**
+`grep -rn ring-inset packages/react/src` prints **fifty-one** lines: **thirty**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
-kind's five, the third kind's thirteen, and one each of the fourth, fifth and sixth), **three**
+kind's five, the third kind's thirteen, and one each of the fourth, fifth, sixth and seventh), **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **sixteen** lines in the suites. The counts above are the
+docblock in `AutoFillDialog.tsx`) and **eighteen** lines in the suites. The counts above are the
 Vue package's; do not fold these into them.
 
 Worth knowing about every one of those rows, because it cost the overlay slice a blind spot

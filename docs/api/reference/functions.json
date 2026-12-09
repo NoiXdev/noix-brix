@@ -1234,6 +1234,13 @@
             "description": "The sort after a click on a sortable header, for the `cycle` event of `SortableHead`: asc -> desc -> none (`null`); a click on any other column, or on an unsorted table, starts that column at asc. `key` is the column's own key; a caller that needs another name for it (`sortKey`) maps it itself. Pure: it returns the next sort and writes nothing, so the caller stores the result, sorts its own rows, and passes it back to the heads as `sort`."
           },
           {
+            "name": "rowKeyAction",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "What a key pressed in an activatable body row asks for, or `null` when the row has nothing to do with it. Called from the row's own keydown handler with the event it received, the row's position among the body rows the table has drawn (group headings, expanded panels and progress rows are not counted) and how many there are."
+          },
+          {
             "name": "rowPanelId",
             "kind": "function",
             "signature": "(scope: string, key: SelectionKey) => string",
@@ -1255,7 +1262,13 @@
             "description": "The list after a press on one row's box: its key added at the end, or removed."
           }
         ],
-        "types": ["DataTableColumn", "DataTableSortChoice", "SelectionKey", "TableSort"]
+        "types": [
+          "DataTableColumn",
+          "DataTableSortChoice",
+          "RowKeyAction",
+          "SelectionKey",
+          "TableSort"
+        ]
       },
       {
         "id": "date-input",

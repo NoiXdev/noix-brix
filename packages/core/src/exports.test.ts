@@ -33,6 +33,7 @@ describe('package exports', () => {
         const barrel = await import('./index');
         expect(typeof barrel.defaultVisibleKeys).toBe('function');
         expect(typeof barrel.isRowActivationTarget).toBe('function');
+        expect(typeof barrel.rowKeyAction).toBe('function');
         expect(typeof barrel.headSelection).toBe('function');
         expect(typeof barrel.withRowSelected).toBe('function');
         expect(typeof barrel.withPageSelected).toBe('function');

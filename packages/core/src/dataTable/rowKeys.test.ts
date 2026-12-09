@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { rowKeyAction } from './rowKeys';
+
+const row = document.createElement('tr');
+const link = document.createElement('a');
+row.append(link);
+
+function press(key: string, extra: Partial<Parameters<typeof rowKeyAction>[0]> = {}) {
+    return { key, target: row, currentTarget: row, ...extra };
+}
+
+describe('rowKeyAction', () => {
+    it('asks to activate on Enter', () => {
+        expect(rowKeyAction(press('Enter'), 1, 3)).toEqual({ type: 'activate' });
+    });
+
+    it('moves one row with the arrows', () => {
+        expect(rowKeyAction(press('ArrowDown'), 1, 3)).toEqual({ type: 'focus', index: 2 });
+        expect(rowKeyAction(press('ArrowUp'), 1, 3)).toEqual({ type: 'focus', index: 0 });
+    });
+
+    it('stays put at the ends', () => {
+        expect(rowKeyAction(press('ArrowDown'), 2, 3)).toEqual({ type: 'focus', index: 2 });
+        expect(rowKeyAction(press('ArrowUp'), 0, 3)).toEqual({ type: 'focus', index: 0 });
+    });
+
+    it('goes to the first and the last with Home and End', () => {
+        expect(rowKeyAction(press('Home'), 2, 3)).toEqual({ type: 'focus', index: 0 });
+        expect(rowKeyAction(press('End'), 0, 3)).toEqual({ type: 'focus', index: 2 });
+    });
+
+    it.each([' ', 'Tab', 'Escape', 'a', 'PageDown'])('does nothing for %j', (key) => {
+        expect(rowKeyAction(press(key), 0, 3)).toBeNull();
+    });
+
+    it('does nothing for a key pressed inside a control in the row', () => {
+        for (const key of ['Enter', 'ArrowDown', 'Home']) {
+            expect(rowKeyAction(press(key, { target: link }), 0, 3)).toBeNull();
+        }
+    });
+
+    it('does nothing with Alt, Control or Meta held', () => {
+        expect(rowKeyAction(press('Enter', { altKey: true }), 0, 3)).toBeNull();
+        expect(rowKeyAction(press('ArrowDown', { ctrlKey: true }), 0, 3)).toBeNull();
+        expect(rowKeyAction(press('Home', { metaKey: true }), 0, 3)).toBeNull();
+    });
+
+    it('does nothing when no row is drawn', () => {
+        expect(rowKeyAction(press('Enter'), 0, 0)).toBeNull();
+    });
+});

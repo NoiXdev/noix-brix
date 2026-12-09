@@ -1019,9 +1019,9 @@ presses Tab in a document that has focus, which a hidden browser pane does not g
   `inheritAttrs: false` binding does (`ToastHost.vue:432-433`). Each port follows its own Vue
   original, and the two originals disagree. The data table slice added the one port that does
   not: `DataTable` writes its own after the spread
-  (`packages/react/src/components/data-table/DataTable.tsx:479-481`, pinned at
-  `DataTable.test.tsx:1666`), where the Vue root binds a consumer's attributes after its own
-  (`packages/vue/src/components/data-table/DataTable.vue:416-418`, under `inheritAttrs: false`),
+  (`packages/react/src/components/data-table/DataTable.tsx:536-538`, pinned at
+  `DataTable.test.tsx:1656`), where the Vue root binds a consumer's attributes after its own
+  (`packages/vue/src/components/data-table/DataTable.vue:506-508`, under `inheritAttrs: false`),
   so a consumer's `data-testid` wins there (read from the template, not probed). **Repair:** one rule for both packages,
   that a hook the component's own tests and playground read is never the consumer's to replace
   (or always is), applied to both families in both packages.
@@ -1535,17 +1535,29 @@ something still to decide or to do. **Probed** means what it means in the subsec
   passes the row as the second argument. A selection that starts inside a row and ends outside it
   counts as inside, and a selection held by a control the page draws elsewhere does not matter. A
   selection inside a shadow root or an iframe is not considered.
+- **A `rowActivatable` row's keys and focus ring are proven in jsdom and not in a browser.** The
+  row is focusable (one tab stop, the arrows, Home, End, Enter; `rowKeyAction` in
+  `packages/core/src/dataTable/rowKeys.ts`) and draws the recipe's inset ring on the `tr` itself.
+  Whether a box-shadow on a table row paints in every browser is not known from jsdom, and the
+  ring's ink, `--ring`, over the washes a hovered or chosen row has (`bg-muted/50`, the row's
+  hover wash) has not been measured. The stop is kept by the key of the row that last took focus,
+  so a row that leaves the data and later returns does not take it back, and a focus that goes to
+  a control inside a row makes that row the stop. A key inside a control, including an open row
+  menu portalled out of the row, belongs to the control and never reaches the row's rule. No role
+  is added: the table is not a grid, and a screen reader still reads a row as a row. **Repair:**
+  look at the ring in a real browser in the three themes and both modes; if it does not paint on a
+  row, draw the same ink another way and record how.
 - **The React data table cancels Escape from a listener on `window` while rows are expanded.**
   Not a difference from the Vue family, which keeps a `Dialog` open on the first Escape too, but a
   mechanism a consumer should know of. The React `Dialog` answers Escape from a capture-phase
   listener on the document, before the table's React handler, so the table adds a capture-phase
   `keydown` listener on `window` while `expanded` is given and a row is expanded, and cancels an
-  Escape whose target is inside its root (`packages/react/src/components/data-table/DataTable.tsx:368-386`).
+  Escape whose target is inside its root (`packages/react/src/components/data-table/DataTable.tsx:383-401`).
   The dialog's layer then leaves it alone and the table's own handler collapses the rows; the
   next Escape is not cancelled and closes the dialog. An Escape in a panel the table portals out
   (the column menu, a sort menu, a row's actions menu) is not inside the root and is left to that
-  panel. Pinned in `DataTable.test.tsx`, "inside a Dialog" (`:1304`). THE COST, stated in the
-  docblock (`DataTable.tsx:216-220`) and the README: while rows are expanded every handler inside
+  panel. Pinned in `DataTable.test.tsx`, "inside a Dialog" (`:1294`). THE COST, stated in the
+  docblock (`DataTable.tsx:225-229`) and the README: while rows are expanded every handler inside
   the table, a consumer's `onKeyDown` included, sees that Escape already cancelled, and a handler
   that gives up on a cancelled key gives up on it. **Repair:** none planned; if a control inside
   a table needs an uncancelled Escape, the guard moves to the dialog, which is a decision with the
@@ -1554,11 +1566,11 @@ something still to decide or to do. **Probed** means what it means in the subsec
   shells end React's dispatch at their portal (ADR 0024). A node a consumer portals out of a cell
   or an expanded panel with its own `createPortal`, and no shell, still bubbles to the table,
   because React events follow the component tree. Probed: a press there calls `onRowActivate` on
-  a `rowActivatable` row (`DataTable.tsx:456-460` and `:609`), and an Escape there, in a
+  a `rowActivatable` row (`DataTable.tsx:513-517` and `:676`), and an Escape there, in a
   table with a row expanded inside a `Dialog`, closes the dialog and collapses the rows with one
   key (the window guard leaves it alone, its target being outside the root, and the root's
-  `onKeyDown` at `DataTable.tsx:388-393` still runs). The Vue table hears neither, since a
-  teleported node is outside its root element. The docblock says so (`DataTable.tsx:211-214`).
+  `onKeyDown` at `DataTable.tsx:403-408` still runs). The Vue table hears neither, since a
+  teleported node is outside its root element. The docblock says so (`DataTable.tsx:220-223`).
   **Repair:** none planned; a test that the event's target is inside the root, in
   `onRootKeyDown` and in the row's press handler, would close it, and is a decision with the
   owner.

@@ -574,8 +574,9 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   cell that stays pinned while a `flush` table scrolls sideways. It is controlled only and holds
   none of what it shows: `visibleKeys`, `sort`, `expandedKeys`, `collapsedGroups` and
   `selectedKeys` each come with their `on…Change`, and `onRowActivate` reports a press on a plain
-  cell of a `rowActivatable` row (never one on a control, the box cell or the actions cell, and
-  there is no keyboard activation). Passing `selectedKeys` at all, `[]` included, draws the box
+  cell of a `rowActivatable` row (never one on a control, the box cell or the actions cell) and
+  of an `Enter` on the row itself. A `rowActivatable` table has one tab stop, a row, and the
+  arrow keys, `Home` and `End` move between the body rows. Passing `selectedKeys` at all, `[]` included, draws the box
   column; `selectable` refuses a row its box. `cells` holds one render function of `{ row }` per
   column key; `actions` and `expanded` are render functions of `{ row }` whose presence draws
   their column, `group` is one of `{ groupKey, rows, collapsed }`, and `toolbar` is one of

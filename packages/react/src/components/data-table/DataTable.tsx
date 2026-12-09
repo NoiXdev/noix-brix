@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useId, useRef } from 'react';
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { ComponentProps, KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
@@ -19,6 +19,7 @@ import {
     headSelection,
     isRowActivationTarget,
     nextSort,
+    rowKeyAction,
     rowPanelId,
     withPageSelected,
     withRowSelected,
@@ -148,6 +149,14 @@ function assignRef<E>(ref: Ref<E> | undefined, node: E | null): void {
 // with `packages/tokens/src/contrast.ts`.
 const SELECTED_ROW_WASH = 'data-[state=selected]:bg-muted/50';
 
+// The focus ring of an activatable row is the control-state recipe's inset form, for the reason
+// `SortableHead` gives: the table's box scrolls sideways and clips the inline axis, so an outset
+// ring and its gap would be cut off at the first and the last column. Its ink is `--ring`, drawn
+// over the row's own fill, which is the washes above while the pointer is over the row or the row
+// is chosen; that ink on those grounds has not been measured.
+const ROW_FOCUS_RING =
+    'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
+
 /**
  * The React key for a row or a group. A key is `string | number` and the table tells `1` from
  * `'1'` (a `Set`, strict equality), as the Vue keyed diff does; React keys are strings, so the
@@ -219,9 +228,15 @@ function reactKey(key: SelectionKey): string {
  * listener is attached only while something is expanded, and removed when that ends or the table
  * unmounts.
  *
- * ROW ACTIVATION is a press only, by `isRowActivationTarget`: a press on a link, a button, a
+ * ROW ACTIVATION is a press, by `isRowActivationTarget`: a press on a link, a button, a
  * field, a label, a menu row, the selection cell or the actions cell does not activate the row.
- * There is no keyboard activation and rows take no focus. A group header folds its group from a
+ * It is also a key, by `rowKeyAction`: with `rowActivatable` the body rows are focusable with ONE
+ * tab stop for the table (the row that last held focus, else the first drawn row; a row that is no
+ * longer drawn hands the stop to the first). With focus on a row itself `ArrowDown` and `ArrowUp`
+ * move to the next and the previous row and stay at the ends, `Home` and `End` go to the first and
+ * the last, and `Enter` calls `onRowActivate`; `Space` does nothing. A key pressed inside a
+ * control in the row belongs to that control. Group headings, expanded panels and progress rows
+ * are not stops. The row draws the inset focus ring. A group header folds its group from a
  * press anywhere in it but a link, a field or a label, including the caret, which carries no
  * click of its own and folds the group by bubbling.
  *
@@ -450,6 +465,48 @@ export function DataTable<T>({
         onVisibleKeysChange?.(defaultVisibleKeys(columns));
     }
 
+    // ROWS FROM THE KEYBOARD (`rowActivatable` only). The table keeps ONE tab stop: the row that
+    // last held focus, or the first drawn body row when that row is not drawn any more (it left
+    // the data, or sits in a folded group). A row that is not drawn hands the stop back for good,
+    // so it does not take it again if it comes back later.
+    const [lastFocusedKey, setLastFocusedKey] = useState<string | number | null>(null);
+    const drawnKeys: (string | number)[] = showsRows
+        ? sections
+              .filter((section) => section.key === null || !collapsed.has(section.key))
+              .flatMap((section) => section.rows.map((row) => rowKey(row)))
+        : [];
+    if (lastFocusedKey !== null && !drawnKeys.includes(lastFocusedKey)) {
+        setLastFocusedKey(null);
+    }
+    const stopKey =
+        lastFocusedKey !== null && drawnKeys.includes(lastFocusedKey)
+            ? lastFocusedKey
+            : (drawnKeys[0] ?? null);
+
+    // The arrows walk the body rows the table has drawn, which are the `data-table-row` children
+    // of the row's own `tbody`: a group heading, a panel and a progress row are other kinds of
+    // row and are not among them, and a row of a folded group is not in the document.
+    function onRowKeyDown(event: KeyboardEvent<HTMLTableRowElement>, row: T): void {
+        const element = event.currentTarget;
+        if (!rowActivatable) {
+            return;
+        }
+        const siblings = Array.from(element.parentElement?.children ?? []).filter(
+            (el): el is HTMLElement =>
+                el instanceof HTMLElement && el.dataset.testid === 'data-table-row',
+        );
+        const action = rowKeyAction(event, siblings.indexOf(element), siblings.length);
+        if (action === null) {
+            return;
+        }
+        event.preventDefault();
+        if (action.type === 'activate') {
+            onRowActivate?.(row);
+        } else {
+            siblings[action.index]?.focus();
+        }
+    }
+
     // A click on a row's data cells opens the record. Genuine controls (links, the kebab
     // button + its menu items, form fields) and the trailing actions cell keep their own
     // click, so only a click on the plain cells activates the row.
@@ -599,14 +656,32 @@ export function DataTable<T>({
                                                                 ? 'selected'
                                                                 : undefined
                                                         }
+                                                        tabIndex={
+                                                            rowActivatable
+                                                                ? rowKey(row) === stopKey
+                                                                    ? 0
+                                                                    : -1
+                                                                : undefined
+                                                        }
                                                         className={cn(
-                                                            rowActivatable && 'cursor-pointer',
+                                                            rowActivatable && [
+                                                                'cursor-pointer',
+                                                                ROW_FOCUS_RING,
+                                                            ],
                                                             hasExpansion &&
                                                                 isExpanded(row) &&
                                                                 'border-b-0',
                                                             hasSelection && SELECTED_ROW_WASH,
                                                         )}
                                                         onClick={(event) => onRowClick(event, row)}
+                                                        onKeyDown={(event) =>
+                                                            onRowKeyDown(event, row)
+                                                        }
+                                                        onFocus={() => {
+                                                            if (rowActivatable) {
+                                                                setLastFocusedKey(rowKey(row));
+                                                            }
+                                                        }}
                                                     >
                                                         {hasSelection ? (
                                                             <TableCell

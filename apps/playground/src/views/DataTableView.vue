@@ -128,6 +128,18 @@ function actionsFor(job: RepairJob): RowAction[] {
 
 const MAIN = 'datatable-main';
 
+// The keyboard section: one activatable table over the first jobs on the bench, in the order
+// the fixtures give. Rows only report what was activated; the text beneath says so.
+const KEYS = 'datatable-keys';
+const keyColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Tag', alwaysVisible: true },
+    { key: 'customer', label: 'Customer' },
+    { key: 'service', label: 'Service' },
+];
+const keyVisible = ref(defaultVisibleKeys(keyColumns));
+const keyRows = repairJobs.slice(0, 6);
+const keyOpened = ref('nothing yet');
+
 /**
  * What the page hands the contrast instrument on top of the resting page. Each surface here
  * exists only after an interaction, and each carries a pairing nothing else measures; see
@@ -331,6 +343,48 @@ function onBuiltRowClick(event: MouseEvent, job: RepairJob): void {
                     </Card>
                     <p class="text-muted-foreground mt-2 text-sm">
                         Chosen: <b class="text-foreground">{{ done }}</b>
+                    </p>
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Rows from the keyboard"
+                note="`rowActivatable` makes each body row a stop of its own, with one tab stop for
+                      the table: press Tab once to land on a row, then ArrowDown and ArrowUp to
+                      walk the rows (they stop at the ends), Home and End to jump, and Enter to open
+                      the row. Space does nothing. The ring is the inset one of the focus recipe.
+                      A press on a plain cell opens the row too; keys pressed in a control, such as
+                      the button in the last column, belong to the control."
+            >
+                <div :data-testid="KEYS" class="max-w-xl">
+                    <Card class="gap-0 py-3">
+                        <DataTable
+                            v-model:visible-keys="keyVisible"
+                            :sort="noSort"
+                            row-activatable
+                            :columns="keyColumns"
+                            :rows="keyRows"
+                            :row-key="(job: RepairJob) => job.id"
+                            @row-activate="(job: RepairJob) => (keyOpened = `row ${job.id}`)"
+                        >
+                            <template #cell:id="{ row }">
+                                <span class="font-medium">{{ row.id }}</span>
+                            </template>
+                            <template #cell:customer="{ row }">{{
+                                customerOf(row)?.name
+                            }}</template>
+                            <template #cell:service="{ row }">{{ row.service }}</template>
+                            <template #actions="{ row }">
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    @click="keyOpened = `button ${row.id}`"
+                                    >Note</Button
+                                >
+                            </template>
+                        </DataTable>
+                    </Card>
+                    <p class="text-muted-foreground mt-2 text-sm">
+                        Opened: <b class="text-foreground">{{ keyOpened }}</b>
                     </p>
                 </div>
             </DemoBlock>

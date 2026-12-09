@@ -46,16 +46,17 @@ function named(name: string): OpenState {
 }
 
 describe('the data table page', () => {
-    it('renders its sections and its five data tables', () => {
+    it('renders its sections and its six data tables', () => {
         const { container } = render(<DataTableView />);
         const text = container.textContent ?? '';
 
         expect(text).toContain('A listing with every part');
+        expect(text).toContain('Rows from the keyboard');
         expect(text).toContain('Built by hand from the parts');
         expect(text).toContain('Loading, reloading and empty');
         expect(text).toContain('As the lines of a form');
         expect(text).toContain('Usage, by hand');
-        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(5);
+        expect(container.querySelectorAll('[data-testid="data-table"]')).toHaveLength(6);
         // The listing's toolbar: the stage filter, the count, the clear button and the menu.
         const toolbar = container.querySelector(
             '[data-testid="datatable-main"] [data-testid="data-table-toolbar"]',
@@ -170,6 +171,27 @@ describe('the data table page', () => {
         fireEvent.click(head);
         await settle();
         expect(count()).toContain('1 selected');
+    });
+});
+
+describe('the table of rows from the keyboard', () => {
+    it('opens a row with Enter, walks with the arrows, and says what was opened', () => {
+        render(<DataTableView />);
+        const scope = document.querySelector('[data-testid="datatable-keys"]')!;
+        const rows = [...scope.querySelectorAll<HTMLElement>('[data-testid="data-table-row"]')];
+        expect(rows.map((row) => row.getAttribute('tabindex'))).toEqual(
+            rows.map((_, index) => (index === 0 ? '0' : '-1')),
+        );
+        expect(scope.textContent).toContain('nothing yet');
+
+        act(() => rows[0]!.focus());
+        fireEvent.keyDown(rows[0]!, { key: 'ArrowDown' });
+        expect(document.activeElement).toBe(rows[1]);
+        fireEvent.keyDown(rows[1]!, { key: 'Enter' });
+        expect(scope.textContent).toContain(`row ${rows[1]!.getAttribute('data-row-key')}`);
+
+        fireEvent.keyDown(scope.querySelector('button')!, { key: 'Enter' });
+        expect(document.activeElement).toBe(rows[1]);
     });
 });
 

@@ -107,6 +107,16 @@ function listed(picked: string[], by: TableSort): RepairJob[] {
 
 const MAIN = 'datatable-main';
 
+// The keyboard section: one activatable table over the first jobs on the bench, in the order
+// the fixtures give. Rows only report what was activated; the text beneath says so.
+const KEYS = 'datatable-keys';
+const keyColumns: DataTableColumn[] = [
+    { key: 'id', label: 'Tag', alwaysVisible: true },
+    { key: 'customer', label: 'Customer' },
+    { key: 'service', label: 'Service' },
+];
+const keyRows = repairJobs.slice(0, 6);
+
 /** Two short timers: React commits a handler's state after the event returns. */
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 30));
 
@@ -333,6 +343,8 @@ export function DataTableView() {
     const [selectedKeys, setSelectedKeys] = useState<(string | number)[]>(['W-1042', 'W-1099']);
     const [done, setDone] = useState('nothing yet');
     const [partKeys, setPartKeys] = useState(() => defaultVisibleKeys(partColumns));
+    const [keyVisible, setKeyVisible] = useState(() => defaultVisibleKeys(keyColumns));
+    const [keyOpened, setKeyOpened] = useState('nothing yet');
 
     const [builtSort, setBuiltSort] = useState<TableSort>({ column: 'id', direction: 'asc' });
     // Group keys: a bay is its id, a stage inside a bay is `<bay id>/<stage>`.
@@ -493,6 +505,49 @@ export function DataTableView() {
                             </Card>
                             <p className="text-muted-foreground mt-2 text-sm">
                                 Chosen: <b className="text-foreground">{done}</b>
+                            </p>
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Rows from the keyboard"
+                        note="`rowActivatable` makes each body row a stop of its own, with one tab stop for
+                      the table: press Tab once to land on a row, then ArrowDown and ArrowUp to
+                      walk the rows (they stop at the ends), Home and End to jump, and Enter to open
+                      the row. Space does nothing. The ring is the inset one of the focus recipe.
+                      A press on a plain cell opens the row too; keys pressed in a control, such as
+                      the button in the last column, belong to the control."
+                    >
+                        <div data-testid={KEYS} className="max-w-xl">
+                            <Card className="gap-0 py-3">
+                                <DataTable<RepairJob>
+                                    visibleKeys={keyVisible}
+                                    onVisibleKeysChange={setKeyVisible}
+                                    sort={noSort}
+                                    rowActivatable
+                                    columns={keyColumns}
+                                    rows={keyRows}
+                                    rowKey={(job) => job.id}
+                                    onRowActivate={(job) => setKeyOpened(`row ${job.id}`)}
+                                    cells={{
+                                        id: ({ row }) => (
+                                            <span className="font-medium">{row.id}</span>
+                                        ),
+                                        customer: ({ row }) => customerOf(row)?.name,
+                                        service: ({ row }) => row.service,
+                                    }}
+                                    actions={({ row }) => (
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => setKeyOpened(`button ${row.id}`)}
+                                        >
+                                            Note
+                                        </Button>
+                                    )}
+                                />
+                            </Card>
+                            <p className="text-muted-foreground mt-2 text-sm">
+                                Opened: <b className="text-foreground">{keyOpened}</b>
                             </p>
                         </div>
                     </DemoBlock>

@@ -1315,7 +1315,8 @@ const ANCESTOR: Record<string, string> = {
     'code-editor':
         "The editing surface takes the editor library's listeners; a consumer listener lands on the root.",
     comments: "The composer's send button acts; a consumer listener lands on the composer's root.",
-    'data-table': "A row click acts on the row; a consumer listener lands on the table's root.",
+    'data-table':
+        "A row click and a row key (own listeners on private rows) act on the row; a consumer listener lands on the table's root.",
     'image-upload':
         'The dropzone inside acts; a consumer listener lands on the root around the dropzone.',
     nav: 'Each row acts; a consumer listener lands on the column around the rows.',
