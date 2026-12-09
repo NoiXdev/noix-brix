@@ -5,6 +5,8 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { normalise, splitTopLevel } from '../../tokens/src/css';
 import { DatePicker } from './components/date-picker';
+import { DateRangePicker } from './components/date-range-picker';
+import { DateTimePicker } from './components/date-time-picker';
 import {
     Button,
     Checkbox,
@@ -18,6 +20,16 @@ import {
     IconPicker,
     Input,
     Label,
+    MenuCheckboxItem,
+    MenuContent,
+    MenuItem,
+    MenuRadioGroup,
+    MenuRadioItem,
+    MenuRoot,
+    MenuSub,
+    MenuSubContent,
+    MenuSubTrigger,
+    MenuTrigger,
     PinField,
     RadioGroup,
     SearchSelect,
@@ -25,6 +37,8 @@ import {
     SplitButton,
     Switch,
     Select,
+    SelectContent,
+    SelectItem,
     SelectTrigger,
     SelectValue,
     SwitchField,
@@ -32,6 +46,9 @@ import {
     Textarea,
     TimePicker,
 } from './index';
+import { installDomShims } from './test/dom';
+
+installDomShims();
 
 /**
  * The touch size reaches a part through a selector in the tokens package's `control-size.css`
@@ -457,6 +474,120 @@ describe('the touch size reaches', () => {
         );
         expect(declared(one(host, '[data-slot="form-field-hint"]'))).toEqual(
             new Set(['font-size']),
+        );
+    });
+
+    it("a select's rows and the menu's four row kinds, through a touch root", async () => {
+        document.documentElement.setAttribute('data-brix-control-size', 'touch');
+        const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+        const rows = (slots: string[]) => {
+            for (const slot of slots) {
+                expect(declared(one(document.body, `[data-slot="${slot}"]`)), slot).toEqual(
+                    new Set(['min-height', 'font-size']),
+                );
+            }
+        };
+        try {
+            const list = render(
+                <Select defaultOpen>
+                    <SelectTrigger aria-label="Wheel">
+                        <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="front">Front wheel</SelectItem>
+                    </SelectContent>
+                </Select>,
+            );
+            await settle();
+            rows(['select-item']);
+            list.unmount();
+            render(
+                <MenuRoot defaultOpen modal={false}>
+                    <MenuTrigger>Job actions</MenuTrigger>
+                    <MenuContent>
+                        <MenuItem>Mark as ready</MenuItem>
+                        <MenuCheckboxItem checked>Express</MenuCheckboxItem>
+                        <MenuRadioGroup value="bench">
+                            <MenuRadioItem value="bench">Bench</MenuRadioItem>
+                        </MenuRadioGroup>
+                        <MenuSub>
+                            <MenuSubTrigger>Move to</MenuSubTrigger>
+                            <MenuSubContent>
+                                <MenuItem>Shelf</MenuItem>
+                            </MenuSubContent>
+                        </MenuSub>
+                    </MenuContent>
+                </MenuRoot>,
+            );
+            await settle();
+            rows(['menu-item', 'menu-checkbox-item', 'menu-radio-item', 'menu-sub-trigger']);
+        } finally {
+            document.documentElement.removeAttribute('data-brix-control-size');
+        }
+    });
+
+    it('the date-time and the date-range boxes, as the date box', () => {
+        const host = touch(
+            <>
+                <DateTimePicker
+                    value="2026-12-10T14:30:00Z"
+                    onValueChange={noop}
+                    aria-label="Pickup"
+                />
+                <DateRangePicker
+                    from="2026-12-10"
+                    to="2026-12-14"
+                    onFromChange={noop}
+                    onToChange={noop}
+                    aria-label="Booking"
+                />
+            </>,
+        );
+        for (const slot of ['date-time-picker', 'date-range-picker']) {
+            const box = one(host, `[data-slot="${slot}"] > div`);
+            expect(declared(box), slot).toEqual(
+                new Set(['min-height', 'border-radius', 'font-size']),
+            );
+            expect(declared(one(box, 'input'))).toEqual(new Set(['padding-inline', 'font-size']));
+        }
+    });
+
+    it("a radio option's lines, a chip's glyphs and a SwitchField's description", () => {
+        const host = touch(
+            <>
+                <RadioGroup
+                    value="sms"
+                    onValueChange={noop}
+                    groupLabel="Contact"
+                    options={[
+                        { value: 'sms', label: 'Text message', description: 'When it is ready' },
+                        { value: 'post', label: 'Post', disabled: true, reason: 'No address yet' },
+                    ]}
+                />
+                <Chip label="Road bike" kind="toggle" pressed={false} icon={<svg />} />
+                <Chip label="Frame" kind="removable" locked />
+                <SwitchField
+                    label="Text me"
+                    description="Once a day"
+                    value={false}
+                    onValueChange={noop}
+                />
+            </>,
+        );
+        expect(declared(one(host, '[data-slot="radio-dot"]'))).toEqual(
+            new Set(['width', 'height']),
+        );
+        expect(declared(one(host, '[data-slot="radio-label"]'))).toEqual(new Set(['line-height']));
+        for (const slot of ['radio-description', 'radio-reason', 'switch-field-description'])
+            expect(declared(one(host, `[data-slot="${slot}"]`)), slot).toEqual(
+                new Set(['font-size']),
+            );
+        expect(declared(one(host, '[data-slot="chip-icon"]')).size).toBe(0);
+        expect(declared(one(host, '[data-slot="chip-lock"]'))).toEqual(
+            new Set(['width', 'height']),
+        );
+        expect(declared(one(host, '[data-slot="chip-icon"] svg'))).toEqual(
+            new Set(['width', 'height']),
         );
     });
 });

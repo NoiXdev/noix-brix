@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { h, nextTick, type Component, type VNodeChild } from 'vue';
 import { normalise, splitTopLevel } from '../../tokens/src/css';
 import { DatePicker } from './components/date-picker';
+import { DateRangePicker } from './components/date-range-picker';
+import { DateTimePicker } from './components/date-time-picker';
 import {
     Button,
     Checkbox,
@@ -18,6 +20,16 @@ import {
     IconPicker,
     Input,
     Label,
+    MenuCheckboxItem,
+    MenuContent,
+    MenuItem,
+    MenuRadioGroup,
+    MenuRadioItem,
+    MenuRoot,
+    MenuSub,
+    MenuSubContent,
+    MenuSubTrigger,
+    MenuTrigger,
     PinField,
     RadioGroup,
     SearchSelect,
@@ -25,6 +37,8 @@ import {
     SplitButton,
     Switch,
     Select,
+    SelectContent,
+    SelectItem,
     SelectTrigger,
     SelectValue,
     SwitchField,
@@ -37,8 +51,9 @@ import {
  * The touch size reaches a part through a selector in the tokens package's `control-size.css`
  * (ADR 0027), so a renamed slot or a wrapper put between a slot and the element a structural
  * step names drops the size with no other test failing. This suite renders the parts under the
- * attribute and asserts which rules land on which element: on the control, and on nothing
- * beside it. The React package's `controlSize.test.tsx` holds the same expectations.
+ * attribute and asserts which rules land on which element: on the control, and, where a
+ * selector could also catch a neighbour (the search select's clear button, a time picker's clock
+ * button, a split button's two parts), on that neighbour too. The React package's `controlSize.test.tsx` holds the same expectations.
  */
 const css = normalise(
     readFileSync(resolve(import.meta.dirname, '../../tokens/src/control-size.css'), 'utf8'),
@@ -439,6 +454,111 @@ describe('the touch size reaches', () => {
         );
         expect(declared(one(host, '[data-slot="form-field-hint"]'))).toEqual(
             new Set(['font-size']),
+        );
+    });
+
+    it("a select's rows and the menu's four row kinds, through a touch root", async () => {
+        document.documentElement.setAttribute('data-brix-control-size', 'touch');
+        const rows = (slots: string[]) => {
+            for (const slot of slots) {
+                expect(declared(one(document.body, `[data-slot="${slot}"]`)), slot).toEqual(
+                    new Set(['min-height', 'font-size']),
+                );
+            }
+        };
+        try {
+            const list = mount(
+                {
+                    render: () =>
+                        h(Select, { defaultOpen: true }, () => [
+                            h(SelectTrigger, { 'aria-label': 'Wheel' }, () => h(SelectValue)),
+                            h(SelectContent, null, () => [
+                                h(SelectItem, { value: 'front' }, () => 'Front wheel'),
+                            ]),
+                        ]),
+                },
+                { attachTo: document.body },
+            );
+            await flushPromises();
+            rows(['select-item']);
+            list.unmount();
+            mounted.push(
+                mount(
+                    {
+                        render: () =>
+                            h(MenuRoot, { defaultOpen: true, modal: false }, () => [
+                                h(MenuTrigger, null, () => 'Job actions'),
+                                h(MenuContent, null, () => [
+                                    h(MenuItem, null, () => 'Mark as ready'),
+                                    h(MenuCheckboxItem, { modelValue: true }, () => 'Express'),
+                                    h(MenuRadioGroup, { modelValue: 'bench' }, () => [
+                                        h(MenuRadioItem, { value: 'bench' }, () => 'Bench'),
+                                    ]),
+                                    h(MenuSub, null, () => [
+                                        h(MenuSubTrigger, null, () => 'Move to'),
+                                        h(MenuSubContent, null, () =>
+                                            h(MenuItem, null, () => 'Shelf'),
+                                        ),
+                                    ]),
+                                ]),
+                            ]),
+                    },
+                    { attachTo: document.body },
+                ),
+            );
+            await flushPromises();
+            rows(['menu-item', 'menu-checkbox-item', 'menu-radio-item', 'menu-sub-trigger']);
+        } finally {
+            document.documentElement.removeAttribute('data-brix-control-size');
+        }
+    });
+
+    it('the date-time and the date-range boxes, as the date box', () => {
+        const host = touch(() => [
+            h(DateTimePicker, { modelValue: '2026-12-10T14:30:00Z', 'aria-label': 'Pickup' }),
+            h(DateRangePicker, { from: '2026-12-10', to: '2026-12-14', 'aria-label': 'Booking' }),
+        ]);
+        for (const slot of ['date-time-picker', 'date-range-picker']) {
+            const box = one(host, `[data-slot="${slot}"] > div`);
+            expect(declared(box), slot).toEqual(
+                new Set(['min-height', 'border-radius', 'font-size']),
+            );
+            expect(declared(one(box, 'input'))).toEqual(new Set(['padding-inline', 'font-size']));
+        }
+    });
+
+    it("a radio option's lines, a chip's glyphs and a SwitchField's description", () => {
+        const host = touch(() => [
+            h(RadioGroup, {
+                modelValue: 'sms',
+                groupLabel: 'Contact',
+                options: [
+                    { value: 'sms', label: 'Text message', description: 'When it is ready' },
+                    { value: 'post', label: 'Post', disabled: true, reason: 'No address yet' },
+                ],
+            }),
+            h(
+                Chip,
+                { label: 'Road bike', kind: 'toggle', pressed: false },
+                { icon: () => h('svg') },
+            ),
+            h(Chip, { label: 'Frame', kind: 'removable', locked: true }),
+            h(SwitchField, { label: 'Text me', description: 'Once a day', modelValue: false }),
+        ]);
+        expect(declared(one(host, '[data-slot="radio-dot"]'))).toEqual(
+            new Set(['width', 'height']),
+        );
+        expect(declared(one(host, '[data-slot="radio-label"]'))).toEqual(new Set(['line-height']));
+        for (const slot of ['radio-description', 'radio-reason', 'switch-field-description'])
+            expect(declared(one(host, `[data-slot="${slot}"]`)), slot).toEqual(
+                new Set(['font-size']),
+            );
+        expect(declared(one(host, '[data-slot="chip-icon"]')).size).toBe(0);
+        expect(declared(one(host, '[data-slot="chip-lock"]'))).toEqual(
+            new Set(['width', 'height']),
+        );
+        expect(declared(one(host, '[data-slot="chip-icon"] svg'))).toEqual(
+            new Set(['width', 'height']),
         );
     });
 });
