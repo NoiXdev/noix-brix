@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, useAttrs, useId } from 'vue';
+import { computed, provide, useAttrs } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
 import { cardRegionKey, createCardRegion } from './cardRegion';
@@ -16,6 +16,11 @@ import { cardRegionKey, createCardRegion } from './cardRegion';
  * title inside it never names the outer card. Every landmark is one more stop in a reader's list,
  * so use `region` for the few cards a page is navigated by, and give the title a real heading
  * level (`as`).
+ *
+ * A server render carries neither `role` nor `aria-labelledby`: the title claims the name once it
+ * is mounted, so the card becomes a region on the client, one tick after mount, with nothing for
+ * hydration to disagree with. The generated id is the package's own and is drawn only then; a
+ * card calls no `useId`, so the ids generated elsewhere in the application stay where they were.
  *
  * @slot default - - The card's parts: a header, content and a footer.
  */
@@ -35,10 +40,7 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
-const named = createCardRegion(
-    useId(),
-    computed(() => props.region),
-);
+const named = createCardRegion(computed(() => props.region));
 // Every card provides it, so a title inside a nested card never claims the outer one's name.
 provide(cardRegionKey, named);
 

@@ -1,4 +1,4 @@
-import { useId, type ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
 import { cn } from '../../lib/cn';
 import { CardRegionContext, useCardRegion } from './cardRegion';
 
@@ -24,6 +24,12 @@ const says = (value: unknown): boolean => typeof value === 'string' && value.tri
  * title inside it never names the outer card. Every landmark is one more stop in a reader's list,
  * so use `region` for the few cards a page is navigated by, and give the title a real heading
  * level (`as`).
+ *
+ * A server render carries neither `role` nor `aria-labelledby`: the title claims the name once it
+ * is mounted, so the card becomes a region on the client, before paint, with nothing for hydration
+ * to disagree with. The generated id is the package's own and is drawn only then; a card calls
+ * no `useId`, so the ids React generates elsewhere stay where they were. The claim is state, so a
+ * card holding a title renders once more after mount, `region` or not.
  */
 export function Card({
     size = 'default',
@@ -33,7 +39,7 @@ export function Card({
     ...rest
 }: CardProps) {
     // Every card provides it, so a title inside a nested card never claims the outer one's name.
-    const [named, claimed] = useCardRegion(useId(), region);
+    const [named, claimed] = useCardRegion(region);
     const ownName = says(rest['aria-label']) || says(rest['aria-labelledby']);
     const content = (
         <div

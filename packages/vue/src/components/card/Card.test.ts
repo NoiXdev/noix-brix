@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import { defineComponent, h, nextTick, ref } from 'vue';
+import { defineComponent, h, nextTick, ref, useId } from 'vue';
 import Card from './Card.vue';
 import CardAction from './CardAction.vue';
 import CardContent from './CardContent.vue';
@@ -287,5 +287,51 @@ describe('Card, region', () => {
         expect(card.hasAttribute('role')).toBe(false);
         expect(card.hasAttribute('aria-labelledby')).toBe(false);
         wrapper.unmount();
+    });
+    it('hands the name to the remaining title when the first is removed', async () => {
+        const first = ref(true);
+        const wrapper = mount(
+            defineComponent({
+                setup: () => () =>
+                    h(Card, { region: true }, () => [
+                        first.value ? h(CardTitle, () => 'Bench 2') : null,
+                        h(CardTitle, () => 'Second title'),
+                    ]),
+            }),
+            { attachTo: document.body },
+        );
+        await nextTick();
+        const card = wrapper.element as HTMLElement;
+        first.value = false;
+        await nextTick();
+        await nextTick();
+        const [remaining] = titles(card);
+        expect(remaining!.textContent).toBe('Second title');
+        expect(card.getAttribute('role')).toBe('region');
+        expect(remaining!.id).not.toBe('');
+        expect(card.getAttribute('aria-labelledby')).toBe(remaining!.id);
+        wrapper.unmount();
+    });
+
+    it('leaves the ids the application generates elsewhere where they were', async () => {
+        const Probe = defineComponent({ setup: () => () => h('i', { id: useId() }) });
+        const probeIds = async (card: boolean): Promise<string[]> => {
+            const wrapper = mount(
+                defineComponent({
+                    setup: () => () =>
+                        h('div', [
+                            card
+                                ? h(Card, () => [h(CardTitle, () => 'Bench 2'), h(Probe)])
+                                : h('div', [h('div', 'Bench 2'), h(Probe)]),
+                            h(Probe),
+                        ]),
+                }),
+            );
+            await nextTick();
+            const ids = [...wrapper.element.querySelectorAll('i')].map((el) => el.id);
+            wrapper.unmount();
+            return ids;
+        };
+        expect(await probeIds(true)).toEqual(await probeIds(false));
     });
 });

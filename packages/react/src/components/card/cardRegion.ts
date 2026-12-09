@@ -1,4 +1,5 @@
 import { createContext, useCallback, useMemo, useRef, useState } from 'react';
+import { nextRegionId } from '../../lib/regionId';
 
 /**
  * What a card hands the titles inside it, private to the family: a generated id and a claim.
@@ -21,7 +22,10 @@ export const CardRegionContext = createContext<CardRegion | null>(null);
  * The region one card provides, and the id of the title that holds its claim. Every card makes
  * one, `region` or not, so the nearest card wins.
  */
-export function useCardRegion(id: string, active: boolean): [CardRegion, string | null] {
+export function useCardRegion(active: boolean): [CardRegion, string | null] {
+    // The package's own counter, never `useId`, so a card leaves the ids React generates
+    // elsewhere where they were (the id is rendered only after mount, never on a server).
+    const [id] = useState(() => nextRegionId('card'));
     const [claimed, setClaimed] = useState<{ token: object; id: string } | null>(null);
     const holder = useRef<object | null>(null);
     const claim = useCallback((token: object, titleId: string) => {

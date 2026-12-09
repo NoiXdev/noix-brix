@@ -25,7 +25,8 @@ export type CardTitleProps = ComponentProps<'div'> & {
  *
  * The first title in a card names it when the card is a `region`: it renders its own `id`, or a
  * generated one when you give none, and the card points `aria-labelledby` at it. A second title
- * in the same card names nothing. A real heading level suits a title that names a region.
+ * in the same card names nothing until the first is removed, and then names it. A real heading
+ * level suits a title that names a region.
  */
 export function CardTitle({
     size = 'auto',
@@ -41,11 +42,14 @@ export function CardTitle({
     // The first title to mount in a card claims its name, before paint, with the id it renders.
     const claim = region?.claim;
     const regionId = region?.id;
+    // Whether the name is this title's or free: a title that found it taken claims it once the
+    // holder lets go, so a card whose first title is removed is named by the next one.
+    const open = holds || region?.holder === null;
     useLayoutEffect(() => {
         if (!claim || !regionId) return;
         const release = claim(token, ownId ?? regionId);
         return () => release?.();
-    }, [claim, regionId, ownId, token]);
+    }, [claim, regionId, ownId, token, open]);
     return (
         <Tag
             {...rest}

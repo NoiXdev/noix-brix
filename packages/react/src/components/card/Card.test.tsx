@@ -1,5 +1,6 @@
 import { cleanup, render } from '@testing-library/react';
-import { createRef, StrictMode, type ComponentType } from 'react';
+import { createRef, StrictMode, useId, type ComponentType } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Card } from './Card';
 import { CardAction } from './CardAction';
@@ -314,5 +315,49 @@ describe('Card, region', () => {
         expect(roots()[0]!.getAttribute('role')).toBe('region');
         expect(roots()[0]!.getAttribute('aria-labelledby')).toBe(first!.id);
         expect(second!.hasAttribute('id')).toBe(false);
+    });
+    it('hands the name to the remaining title when the first is removed', () => {
+        const view = render(
+            <Card region>
+                <CardTitle key="first">Bench 2</CardTitle>
+                <CardTitle key="second">Second title</CardTitle>
+            </Card>,
+        );
+        view.rerender(
+            <Card region>
+                <CardTitle key="second">Second title</CardTitle>
+            </Card>,
+        );
+        const [remaining] = titles();
+        expect(remaining!.textContent).toBe('Second title');
+        expect(roots()[0]!.getAttribute('role')).toBe('region');
+        expect(remaining!.id).not.toBe('');
+        expect(roots()[0]!.getAttribute('aria-labelledby')).toBe(remaining!.id);
+    });
+
+    it('leaves the ids React generates elsewhere where they were', () => {
+        function Probe() {
+            return <i id={useId()} />;
+        }
+        const withCard = renderToString(
+            <div>
+                <Card>
+                    <CardTitle>Bench 2</CardTitle>
+                    <Probe />
+                </Card>
+                <Probe />
+            </div>,
+        );
+        const without = renderToString(
+            <div>
+                <div>
+                    <div>Bench 2</div>
+                    <Probe />
+                </div>
+                <Probe />
+            </div>,
+        );
+        const ids = (html: string) => [...html.matchAll(/<i id="([^"]+)"/g)].map((m) => m[1]);
+        expect(ids(withCard)).toEqual(ids(without));
     });
 });
