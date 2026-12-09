@@ -33,6 +33,9 @@ import type { CommentNode } from './commentNode';
  * with the comment and whether it is an answer.
  * @slot actions { comment: CommentNode; answer: boolean } - A row of actions under each comment,
  * with the comment and whether it is an answer.
+ * @slot attachments { comment: CommentNode; answer: boolean } - Passed to each comment's
+ * `attachments` slot, between its body and its actions, with the comment and whether it is an
+ * answer.
  */
 const props = withDefaults(
     defineProps<{
@@ -206,6 +209,9 @@ const gap = computed(() => (props.density === 'row' ? 'gap-2.5' : 'gap-3.5'));
                     <template v-if="$slots.body" #body>
                         <slot name="body" :comment="comment" :answer="false" />
                     </template>
+                    <template v-if="$slots.attachments" #attachments>
+                        <slot name="attachments" :comment="comment" :answer="false" />
+                    </template>
                     <template v-if="$slots.actions" #actions>
                         <slot name="actions" :comment="comment" :answer="false" />
                     </template>
@@ -240,6 +246,9 @@ const gap = computed(() => (props.density === 'row' ? 'gap-2.5' : 'gap-3.5'));
                                 </template>
                                 <template v-if="$slots.body" #body>
                                     <slot name="body" :comment="answer" :answer="true" />
+                                </template>
+                                <template v-if="$slots.attachments" #attachments>
+                                    <slot name="attachments" :comment="answer" :answer="true" />
                                 </template>
                                 <template v-if="$slots.actions" #actions>
                                     <slot name="actions" :comment="answer" :answer="true" />

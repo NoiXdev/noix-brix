@@ -62,12 +62,23 @@ describe('the comments page', () => {
             'The warning comes from the flag, never from the name',
             'Five levels, past what the switch was drawn for',
             "The composer, which is the family's one form control",
+            'A message with attachments',
         ]) {
             expect(text, title).toContain(title);
         }
         expect(text).toContain(
             "import { CommentComposer } from '@noix-dev/brix-react/comment-composer';",
         );
+    });
+
+    it('draws two file previews in a message’s attachments row', () => {
+        const { container } = render(<CommentsView />);
+        const row = container.querySelector('[data-slot="comment-attachments"]')!;
+
+        expect([...row.querySelectorAll('img')].map((image) => image.alt)).toEqual([
+            'A photo of the worn chain',
+            'The parts quote',
+        ]);
     });
 
     // Fails if: an open state is declared again. Every state of this family is drawn at rest,

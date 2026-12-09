@@ -1614,6 +1614,13 @@ deliberately, so the discrepancy stays visible in the artefact that carries it; 
 the same thing, and this paragraph described it as being about level tones until a review caught
 the mismatch between the two accounts.
 
+**The attachments slot (stage 3) draws no look of its own.** `attachments` on a message, and the
+scoped slot or render prop a thread hands on with `{ comment, answer }`, is a row between the body
+and the actions in the actions row's shape (`mt-[5px] flex flex-wrap gap-2.5`): spacing and
+wrapping, no surface, no edge, no ink. It is drawn only when given. What goes in it, a
+`FilePreview` for each file on the playground, brings its own look. No event row between messages
+was built: that is a look the approved page does not show, and it waits for its own mockup.
+
 ## `comments.html` — the readings taken in a browser, and what each is a reading of
 
 Taken on the playground's `/comments` page with `?dev` armed and the pane visible, a **fresh load

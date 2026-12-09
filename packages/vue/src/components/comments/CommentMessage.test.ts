@@ -28,6 +28,7 @@ const STRUCTURE = [
     'comment-body-column',
     'comment-meta-line',
     'comment-body',
+    'comment-attachments',
     'comment-actions',
     'comment-answers',
 ];
@@ -253,6 +254,35 @@ describe('CommentMessage', () => {
             wrapper.get('[data-slot="comment-actions"]').find('[data-testid="reply"]').exists(),
         ).toBe(true);
         expect(at().find('[data-slot="comment-actions"]').exists()).toBe(false);
+    });
+
+    it('draws attachments between the body and the actions', () => {
+        const wrapper = at(
+            { body: '<p>b</p>' },
+            {
+                attachments: '<span data-testid="photo" />',
+                actions: '<button data-testid="reply" />',
+            },
+        );
+
+        const row = wrapper.get('[data-slot="comment-attachments"]');
+        expect(row.find('[data-testid="photo"]').exists()).toBe(true);
+        expect(row.classes()).toEqual(['mt-[5px]', 'flex', 'flex-wrap', 'gap-2.5']);
+        const order = [...wrapper.get('[data-slot="comment-body-column"]').element.children].map(
+            (child) => child.getAttribute('data-slot'),
+        );
+        expect(order).toEqual([
+            'comment-meta-line',
+            'comment-body',
+            'comment-attachments',
+            'comment-actions',
+        ]);
+    });
+
+    it('draws no attachments row when none is given', () => {
+        expect(at({ body: '<p>b</p>' }).find('[data-slot="comment-attachments"]').exists()).toBe(
+            false,
+        );
     });
 
     // Fails if: the root writes `data-brix-table-density` again. That attribute is the

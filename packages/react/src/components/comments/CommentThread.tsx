@@ -53,6 +53,11 @@ type CommentThreadProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue
      * to each message's `actions`.
      */
     actions?: (context: { comment: CommentNode; answer: boolean }) => ReactNode;
+    /**
+     * A row between each comment's body and its actions, with the comment and whether it is an
+     * answer. Handed to each message's `attachments`.
+     */
+    attachments?: (context: { comment: CommentNode; answer: boolean }) => ReactNode;
 };
 
 /**
@@ -75,8 +80,8 @@ type CommentThreadProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue
  * nothing, the line still reads "loading": while a fetch is in flight it is not yet true that
  * nothing matches, so that is the honest answer and not a wording bug.
  *
- * The render props `meta`, `bodySlot` and `actions` are the Vue family's scoped slots (`bodySlot`
- * is the `body` slot, renamed because `body` is the HTML string). Each is handed
+ * The render props `meta`, `bodySlot`, `attachments` and `actions` are the Vue family's scoped
+ * slots (`bodySlot` is the `body` slot, renamed because `body` is the HTML string). Each is handed
  * on only when it is given, so a thread with no `bodySlot` leaves every rendered body in place. One
  * returning nothing for a comment opts that comment out: it keeps its rendered body, or draws no
  * actions row, where a Vue scoped slot that renders nothing still draws an empty one.
@@ -99,6 +104,7 @@ export function CommentThread({
     meta,
     bodySlot,
     actions,
+    attachments,
     className,
     ...rest
 }: CommentThreadProps) {
@@ -198,6 +204,7 @@ export function CommentThread({
             answer={answer}
             meta={meta ? meta({ comment, answer }) : undefined}
             bodySlot={bodySlot ? bodySlot({ comment, answer }) : undefined}
+            attachments={attachments ? attachments({ comment, answer }) : undefined}
             actions={actions ? actions({ comment, answer }) : undefined}
             answers={answers}
         />

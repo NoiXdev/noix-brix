@@ -383,7 +383,7 @@ describe('CommentThread', () => {
         // Fails if: a scoped slot stops reaching a message, or stops saying which one is an
         // answer. All three are looped: only `#actions` was exercised, so both `#body` and `#meta`
         // could stop being forwarded with every case green.
-        it.each(['meta', 'body', 'actions'])(
+        it.each(['meta', 'body', 'actions', 'attachments'])(
             'forwards #%s to every message, with the comment and whether it is an answer',
             (slot) => {
                 const wrapper = at(
@@ -416,6 +416,7 @@ describe('CommentThread', () => {
 
             expect(wrapper.get('[data-slot="comment-body"]').html()).toContain('<p>kept</p>');
             expect(wrapper.find('[data-slot="comment-actions"]').exists()).toBe(false);
+            expect(wrapper.find('[data-slot="comment-attachments"]').exists()).toBe(false);
         });
 
         // Fails if: a consumer giving one slot loses the others' default behaviour.

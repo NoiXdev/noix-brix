@@ -398,7 +398,7 @@ describe('CommentThread', () => {
     describe('the render props it hands on', () => {
         // Fails if: a render prop stops reaching a message, or stops saying which one is an
         // answer. All three are looped.
-        it.each(['meta', 'bodySlot', 'actions'] as const)(
+        it.each(['meta', 'bodySlot', 'actions', 'attachments'] as const)(
             'hands %s to every message, with the comment and whether it is an answer',
             (name) => {
                 const root = at({
@@ -434,6 +434,7 @@ describe('CommentThread', () => {
 
             expect(get(root, '[data-slot="comment-body"]').innerHTML).toContain('<p>kept</p>');
             expect(root.querySelector('[data-slot="comment-actions"]')).toBeNull();
+            expect(root.querySelector('[data-slot="comment-attachments"]')).toBeNull();
         });
 
         // Fails if: a consumer giving one render prop loses the others' default behaviour.

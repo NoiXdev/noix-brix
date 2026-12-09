@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { CommentMessage, CommentThread, type CommentNode } from '@noix-dev/brix-vue';
+import { CommentMessage, CommentThread, FilePreview, type CommentNode } from '@noix-dev/brix-vue';
 import { CommentComposer } from '@noix-dev/brix-vue/comment-composer';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import { commentLevels, fiveCommentLevels, jobComments } from '../fixtures/workshop';
+import { portrait, transparentSticker } from '../lib/sampleImages';
 
 /** The thread's filter is the page's state: the family reports the choice and draws the result. */
 const filterLevel = ref('');
@@ -123,6 +124,35 @@ function onSubmit(payload: { body: string; level: string | undefined }): void {
                       answer keeps its own smaller avatar."
             >
                 <CommentThread :comments="jobComments" :levels="commentLevels" density="row" />
+            </DemoBlock>
+
+            <DemoBlock
+                title="A message with attachments"
+                note="The `attachments` slot sits between the body and the actions and draws no look
+                      of its own: spacing and wrapping, the actions row's shape. What goes in it is
+                      the consumer's; here two `FilePreview`s, the page's sample pictures standing
+                      in for the photo and the scanned quote. A thread hands the same slot on with
+                      the comment and whether it is an answer."
+            >
+                <CommentMessage
+                    author="Sam Okafor"
+                    role="Workshop"
+                    timestamp="today, 11:40"
+                    body="<p>The chain is past 0.75 % wear and has hooked two cogs. Photo attached, with the quote for the parts.</p>"
+                >
+                    <template #attachments>
+                        <FilePreview
+                            :preview-url="portrait"
+                            has-file
+                            alt="A photo of the worn chain"
+                        />
+                        <FilePreview
+                            :preview-url="transparentSticker"
+                            has-file
+                            alt="The parts quote"
+                        />
+                    </template>
+                </CommentMessage>
             </DemoBlock>
         </template>
 

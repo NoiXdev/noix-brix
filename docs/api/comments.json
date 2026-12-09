@@ -166,6 +166,11 @@
             "description": "The body, written as children; the same place as the `body` slot."
           },
           {
+            "name": "attachments",
+            "props": "",
+            "description": "A row between the body and the actions, for what the message carries (a `FilePreview` for each file). Drawn only when given; it draws no look of its own."
+          },
+          {
             "name": "actions",
             "props": "",
             "description": "A row of actions under the body."
@@ -295,6 +300,11 @@
             "name": "body",
             "props": "{ comment: CommentNode; answer: boolean; }",
             "description": "Replaces each comment's rendered body, with the comment and whether it is an answer."
+          },
+          {
+            "name": "attachments",
+            "props": "{ comment: CommentNode; answer: boolean; }",
+            "description": "Passed to each comment's `attachments` slot, between its body and its actions, with the comment and whether it is an answer."
           },
           {
             "name": "actions",
@@ -616,6 +626,15 @@
             "source": "brix"
           },
           {
+            "name": "attachments",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A row between the body and the actions, for what the message carries (a `FilePreview` for each file). Drawn only when given; it draws no look of its own.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
             "name": "actions",
             "type": "ReactNode",
             "required": false,
@@ -778,6 +797,15 @@
             "required": false,
             "default": null,
             "description": "A row of actions under each comment, with the comment and whether it is an answer. Handed to each message's `actions`.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "attachments",
+            "type": "(context: { comment: CommentNode; answer: boolean }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A row between each comment's body and its actions, with the comment and whether it is an answer. Handed to each message's `attachments`.",
             "kind": "render",
             "source": "brix"
           }

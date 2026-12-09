@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { CommentMessage, CommentThread, type CommentNode } from '@noix-dev/brix-react';
+import { CommentMessage, CommentThread, FilePreview, type CommentNode } from '@noix-dev/brix-react';
 import { CommentComposer } from '@noix-dev/brix-react/comment-composer';
 import {
     commentLevels,
     fiveCommentLevels,
     jobComments,
 } from '../../../playground/src/fixtures/workshop';
+import { portrait, transparentSticker } from '../../../playground/src/lib/sampleImages';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
@@ -149,6 +150,36 @@ export function CommentsView() {
                             comments={jobComments}
                             levels={commentLevels}
                             density="row"
+                        />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="A message with attachments"
+                        note="The `attachments` slot sits between the body and the actions and draws no look
+                      of its own: spacing and wrapping, the actions row's shape. What goes in it is
+                      the consumer's; here two `FilePreview`s, the page's sample pictures standing
+                      in for the photo and the scanned quote. A thread hands the same slot on with
+                      the comment and whether it is an answer."
+                    >
+                        <CommentMessage
+                            author="Sam Okafor"
+                            role="Workshop"
+                            timestamp="today, 11:40"
+                            body="<p>The chain is past 0.75 % wear and has hooked two cogs. Photo attached, with the quote for the parts.</p>"
+                            attachments={
+                                <>
+                                    <FilePreview
+                                        previewUrl={portrait}
+                                        hasFile
+                                        alt="A photo of the worn chain"
+                                    />
+                                    <FilePreview
+                                        previewUrl={transparentSticker}
+                                        hasFile
+                                        alt="The parts quote"
+                                    />
+                                </>
+                            }
                         />
                     </DemoBlock>
                 </>

@@ -54,6 +54,11 @@ type CommentMessageProps = Omit<ComponentProps<'div'>, 'children' | 'role'> & {
      * Vue family's `body` slot: it takes another name here because `body` is the HTML prop.
      */
     bodySlot?: ReactNode;
+    /**
+     * A row between the body and the actions, for what the message carries (a `FilePreview` for
+     * each file). Drawn only when given; it draws no look of its own.
+     */
+    attachments?: ReactNode;
     /** A row of actions under the body. */
     actions?: ReactNode;
     /** The answers to this comment, drawn indented under it as list items. */
@@ -160,6 +165,7 @@ export function CommentMessage({
     children,
     meta,
     bodySlot,
+    attachments,
     actions,
     answers,
     className,
@@ -269,6 +275,16 @@ export function CommentMessage({
                         // as the Vue family's `v-html` does on the same element.
                         dangerouslySetInnerHTML={{ __html: body }}
                     />
+                ) : null}
+
+                {/* The attachments row is the actions row's shape: spacing and wrapping, no look. */}
+                {hasContent(attachments) ? (
+                    <div
+                        data-slot="comment-attachments"
+                        className="mt-[5px] flex flex-wrap gap-2.5"
+                    >
+                        {attachments}
+                    </div>
                 ) : null}
 
                 {hasContent(actions) ? (

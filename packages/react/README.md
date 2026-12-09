@@ -390,10 +390,11 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   own path" above). A message draws one comment: `author`, `body` as HTML that you sanitise (it
   is drawn as given), `timestamp` with `datetime`, `density` (`card` or `row`), `answer`,
   `unread`, a `role` pill and a `level` marker. `children` or `bodySlot` replace the drawn body,
-  and `meta`, `actions` and `answers` are node props. A thread draws `comments` with one level of
+  and `meta`, `attachments` (a row between the body and the actions), `actions` and `answers`
+  are node props. A thread draws `comments` with one level of
   answers and, above two `levels`, a filter: `filterLevel`, `defaultFilterLevel` and
-  `onFilterLevelChange`, where `''` is every level; the render props `meta`, `bodySlot` and `actions`
-  are called per comment with `{ comment, answer }`. The composer carries the draft as HTML in
+  `onFilterLevelChange`, where `''` is every level; the render props `meta`, `bodySlot`, `attachments` and
+  `actions` are called per comment with `{ comment, answer }`. The composer carries the draft as HTML in
   `value`, `defaultValue` and `onValueChange`, and the level in `level`, `defaultLevel` and
   `onLevelChange`, the narrowest by default; an answer (`parentLevel`) cannot reach further than
   its parent. `onSubmit({ body, level })` is called once per press, never for a blank body, and

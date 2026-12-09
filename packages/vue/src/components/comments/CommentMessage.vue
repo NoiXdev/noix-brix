@@ -46,6 +46,8 @@ import { levelTone, toneInk, type CommentLevel } from './commentLevels';
  * @slot meta - - Beside the author and the badges, before the timestamp.
  * @slot body - - Replaces the rendered body, for example with an editor while the comment is
  * edited.
+ * @slot attachments - - A row between the body and the actions, for what the message carries (a
+ * `FilePreview` for each file). Drawn only when given; it draws no look of its own.
  * @slot actions - - A row of actions under the body.
  * @slot answers - - The answers to this comment, drawn indented under it as list items.
  */
@@ -253,6 +255,15 @@ const tone = computed(() =>
                 v-html="props.body"
             />
             <!-- eslint-enable vue/no-v-html -->
+
+            <!-- The attachments row is the actions row's shape: spacing and wrapping, no look. -->
+            <div
+                v-if="$slots.attachments"
+                data-slot="comment-attachments"
+                class="mt-[5px] flex flex-wrap gap-2.5"
+            >
+                <slot name="attachments" />
+            </div>
 
             <div
                 v-if="$slots.actions"

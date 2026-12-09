@@ -26,6 +26,17 @@ describe('the comments page', () => {
         expect(text).toContain('The warning comes from the flag, never from the name');
         expect(text).toContain('Five levels, past what the switch was drawn for');
         expect(text).toContain("The composer, which is the family's one form control");
+        expect(text).toContain('A message with attachments');
+    });
+
+    it('draws two file previews in a message’s attachments row', async () => {
+        await page();
+        const row = document.querySelector('[data-slot="comment-attachments"]')!;
+
+        expect([...row.querySelectorAll('img')].map((image) => image.alt)).toEqual([
+            'A photo of the worn chain',
+            'The parts quote',
+        ]);
     });
 
     // Fails if: an open state is declared again. Every state of this family is drawn at rest, and
