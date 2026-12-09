@@ -2,7 +2,7 @@
 import type { Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import type { HTMLAttributes } from 'vue';
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { getCurrentInstance, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { cn } from '../../lib/cn';
 
 /**
@@ -86,7 +86,19 @@ const props = withDefaults(
 const emit = defineEmits<{
     /** The document changed, by an edit or by a new `modelValue` being applied: its whole text. */
     (e: 'update:modelValue', value: string): void;
+    /**
+     * The editor library could not be loaded, so no editor will appear: the value the dynamic
+     * import rejected with, untouched. Nothing is retried and the host stays empty. With no
+     * listener the value goes to `console.error` instead, so a failed load is never silent. It
+     * is not sent after the component is gone.
+     */
+    (e: 'loadError', error: unknown): void;
 }>();
+
+// Read when a load fails: a listener is told apart from none by the vnode's own props, which are
+// the one place Vue records which `@…` the parent wrote (an emit with no listener is a no-op, so
+// `emit` alone cannot say whether the error was heard).
+const instance = getCurrentInstance();
 
 const host = ref<HTMLElement | null>(null);
 
@@ -122,12 +134,23 @@ onMounted(async () => {
     // none of it. `codemirror` bundles `basicSetup` — line numbers, undo history, the default
     // keymap, bracket matching and a fallback highlight style — and re-exports `EditorView`;
     // `./syntaxTheme` comes the same way, because it reaches the library for `HighlightStyle`.
-    const [{ EditorView: View, basicSetup }, { Compartment, EditorState }, { syntaxHighlighting }] =
-        await Promise.all([
+    let loaded;
+    try {
+        loaded = await Promise.all([
             import('codemirror'),
             import('@codemirror/state'),
             import('./syntaxTheme'),
         ]);
+    } catch (error) {
+        // A chunk that does not arrive (offline, a stale deploy, a missing peer) is reported, not
+        // left as an unhandled rejection. A component that is gone has no one to tell.
+        if (disposed) return;
+        if (instance?.vnode.props?.onLoadError) emit('loadError', error);
+        else console.error(error);
+        return;
+    }
+    const [{ EditorView: View, basicSetup }, { Compartment, EditorState }, { syntaxHighlighting }] =
+        loaded;
 
     // The component may have gone while that chunk was loading, in which case `onBeforeUnmount`
     // has already run against a `view` that was still null. Building one now would leave a

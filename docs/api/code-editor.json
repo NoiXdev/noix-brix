@@ -85,6 +85,12 @@
             "payload": "value: string",
             "description": "The document changed, by an edit or by a new `modelValue` being applied: its whole text.",
             "source": "brix"
+          },
+          {
+            "name": "loadError",
+            "payload": "error: unknown",
+            "description": "The editor library could not be loaded, so no editor will appear: the value the dynamic import rejected with, untouched. Nothing is retried and the host stays empty. With no listener the value goes to `console.error` instead, so a failed load is never silent. It is not sent after the component is gone.",
+            "source": "brix"
           }
         ],
         "slots": [],
@@ -185,6 +191,15 @@
             "default": null,
             "description": "Attributes for the content element itself — the one the library creates, which no markup here can reach. It is how a field names the control: `id`, `aria-label`, `aria-describedby`. Live: a change is applied to the running editor.\n\nIt lets a consumer wire a field without importing the editor library. The same thing is reachable through `extensions` as `EditorView.contentAttributes.of(…)`.",
             "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onLoadError",
+            "type": "(error: unknown) => void",
+            "required": false,
+            "default": null,
+            "description": "The editor library could not be loaded, so no editor will appear: called once with the value the dynamic import rejected with. Nothing is retried and the box stays empty. With no callback the value goes to `console.error`, so a failed load is never silent. Not called after the component is gone. The latest callback is the one called; changing it does not rebuild the editor.",
+            "kind": "callback",
             "source": "brix"
           },
           {

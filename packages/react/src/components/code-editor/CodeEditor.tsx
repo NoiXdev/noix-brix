@@ -51,6 +51,14 @@ type CodeEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' |
      * reachable through `extensions` as `EditorView.contentAttributes.of(…)`.
      */
     contentAttributes?: Record<string, string>;
+    /**
+     * The editor library could not be loaded, so no editor will appear: called once with the
+     * value the dynamic import rejected with. Nothing is retried and the box stays empty. With no
+     * callback the value goes to `console.error`, so a failed load is never silent. Not called
+     * after the component is gone. The latest callback is the one called; changing it does not
+     * rebuild the editor.
+     */
+    onLoadError?: (error: unknown) => void;
     /** Reaches `insertAtCursor`. */
     ref?: Ref<CodeEditorHandle>;
 };
@@ -98,6 +106,7 @@ export function CodeEditor({
     minHeight = '320px',
     readonly = false,
     contentAttributes,
+    onLoadError,
     ref,
     className,
     style,
@@ -120,6 +129,7 @@ export function CodeEditor({
         contentAttributes,
         extensions,
         onDocChange: setCurrent,
+        onLoadError,
     });
 
     useImperativeHandle(

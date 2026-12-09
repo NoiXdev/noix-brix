@@ -335,9 +335,9 @@ failure there can sit unseen through many runs — it has already done so once.
 `packages/vue/package.json` lists `codemirror` in `peerDependenciesMeta` beside
 `@codemirror/language`, `@codemirror/state` and `@codemirror/view`. An earlier revision of this
 entry said no module under `packages/vue/src` imports the bare package; that was false.
-`components/code-editor/CodeEditor.vue:127` imports it inside the mount, for `basicSetup` and
+`components/code-editor/CodeEditor.vue:140` imports it inside the mount, for `basicSetup` and
 `EditorView`, as a dynamic `import()`, which a search for static imports does not see; the React
-editor does the same (`packages/react/src/components/code-editor/useEditorView.ts:87`). The
+editor does the same (`packages/react/src/components/code-editor/useEditorView.ts:89`). The
 declaration is needed, and it is frozen into `packages/vue/src/entry.test.ts`'s exact set.
 
 **Repair:** none; the entry is kept so that the earlier claim is not found and repeated.

@@ -7,7 +7,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type ComponentProps, StrictMode, useState } from 'react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CodeEditor } from './CodeEditor';
 
 /**
@@ -22,7 +22,10 @@ import { CodeEditor } from './CodeEditor';
  * went away is detached, so it appends nothing to the document and the DOM cannot tell. The
  * subclass inherits every static the component uses, so nothing else about the suite changes.
  */
-const { built } = vi.hoisted(() => ({ built: { count: 0 } }));
+const { built, library } = vi.hoisted(() => ({
+    built: { count: 0 },
+    library: { module: null as object | null },
+}));
 vi.mock('codemirror', async (importOriginal) => {
     const real = await importOriginal<typeof import('codemirror')>();
     class CountingView extends real.EditorView {
@@ -31,7 +34,8 @@ vi.mock('codemirror', async (importOriginal) => {
             super(...args);
         }
     }
-    return { ...real, EditorView: CountingView };
+    library.module = { ...real, EditorView: CountingView };
+    return library.module;
 });
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -713,6 +717,117 @@ describe('CodeEditor', () => {
 
             second.unmount();
             expect(destroy).toHaveBeenCalledTimes(2);
+        });
+    });
+
+    describe('a failed load of the library', () => {
+        const boom = new Error('the chunk did not arrive');
+        let unhandled: unknown[] = [];
+        const onUnhandled = (reason: unknown): void => {
+            unhandled.push(reason);
+        };
+
+        // A module that carries a `then` is awaited like a promise, so giving the mocked library
+        // one that rejects makes every `import('codemirror')` reject with `boom` itself, for as
+        // long as it is there. The runner awaits a factory's result, so it is added afterwards.
+        function failTheImport(): void {
+            Object.defineProperty(library.module, 'then', {
+                configurable: true,
+                value: (_resolve: unknown, reject: (reason: unknown) => void) => {
+                    reject(boom);
+                },
+            });
+        }
+
+        beforeEach(() => {
+            unhandled = [];
+            process.on('unhandledRejection', onUnhandled);
+        });
+        afterEach(() => {
+            process.off('unhandledRejection', onUnhandled);
+            Reflect.deleteProperty(library.module as object, 'then');
+        });
+
+        it('calls onLoadError once with the thrown value, and logs nothing', async () => {
+            failTheImport();
+            const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const onLoadError = vi.fn();
+            const { container } = mountEditor({ value: 'a', onLoadError });
+
+            await settle();
+            await settle();
+
+            expect(onLoadError).toHaveBeenCalledTimes(1);
+            expect(onLoadError).toHaveBeenCalledWith(boom);
+            expect(log).not.toHaveBeenCalled();
+            expect(container.querySelector('.cm-content')).toBeNull();
+            expect(unhandled).toEqual([]);
+        });
+
+        it('calls the latest callback, and does not rebuild for a new identity', async () => {
+            failTheImport();
+            const first = vi.fn();
+            const second = vi.fn();
+            const { rerender } = mountEditor({ value: 'a', onLoadError: first });
+            rerender({ value: 'a', onLoadError: second });
+
+            await settle();
+            await settle();
+
+            expect(first).not.toHaveBeenCalled();
+            expect(second).toHaveBeenCalledTimes(1);
+        });
+
+        it('calls it once under StrictMode', async () => {
+            // The runner's import cache does not settle a second concurrent import of a failing
+            // module, which is what StrictMode's two runs make, so here the load itself is
+            // replaced: `Promise.all` is what the effect awaits, and it rejects in both runs.
+            const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const onLoadError = vi.fn();
+            const all = vi.spyOn(Promise, 'all').mockImplementation(() => Promise.reject(boom));
+            render(
+                <StrictMode>
+                    <CodeEditor value="a" onLoadError={onLoadError} />
+                </StrictMode>,
+            );
+            expect(all).toHaveBeenCalledTimes(2);
+            all.mockRestore();
+
+            await settle();
+            await settle();
+
+            expect(onLoadError).toHaveBeenCalledTimes(1);
+            expect(onLoadError).toHaveBeenCalledWith(boom);
+            expect(log).not.toHaveBeenCalled();
+            expect(unhandled).toEqual([]);
+        });
+
+        it('logs the value with console.error when nothing listens', async () => {
+            failTheImport();
+            const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+            mountEditor({ value: 'a' });
+
+            await settle();
+            await settle();
+
+            expect(log).toHaveBeenCalledTimes(1);
+            expect(log).toHaveBeenCalledWith(boom);
+            expect(unhandled).toEqual([]);
+        });
+
+        it('says nothing when the component is gone before the import settles', async () => {
+            failTheImport();
+            const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const onLoadError = vi.fn();
+            const { unmount } = mountEditor({ value: 'a', onLoadError });
+
+            unmount();
+            await settle();
+            await settle();
+
+            expect(onLoadError).not.toHaveBeenCalled();
+            expect(log).not.toHaveBeenCalled();
+            expect(unhandled).toEqual([]);
         });
     });
 

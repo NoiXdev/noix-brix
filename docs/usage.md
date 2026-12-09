@@ -123,6 +123,11 @@ dependencies of `@noix-dev/brix-react`. If you render an editor, install them yo
 language grammar of your own through `extensions`. Nothing in the root barrel imports the path or
 the library, so an application that never imports it installs and builds without them.
 
+The library is loaded when the editor mounts. If that load fails (a chunk that does not arrive, a
+peer that is not installed), the box stays empty and the failure is reported: pass
+`onLoadError={(error) => …}` to receive it, or leave it out and it goes to `console.error`. The
+Vue component emits `loadError` the same way. Nothing is retried.
+
 The rich editor is behind a path of its own too, for the same reason.
 
 ```tsx

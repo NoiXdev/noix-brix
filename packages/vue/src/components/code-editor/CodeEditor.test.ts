@@ -5,7 +5,7 @@ import { mount } from '@vue/test-utils';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import CodeEditor from './CodeEditor.vue';
@@ -23,7 +23,10 @@ import CodeEditor from './CodeEditor.vue';
  * inherits every static the component uses (`theme`, `updateListener`, `lineWrapping`,
  * `editable`), so nothing else about the suite changes.
  */
-const { built } = vi.hoisted(() => ({ built: { count: 0 } }));
+const { built, library } = vi.hoisted(() => ({
+    built: { count: 0 },
+    library: { module: null as object | null },
+}));
 vi.mock('codemirror', async (importOriginal) => {
     const real = await importOriginal<typeof import('codemirror')>();
     class CountingView extends real.EditorView {
@@ -32,7 +35,8 @@ vi.mock('codemirror', async (importOriginal) => {
             super(...args);
         }
     }
-    return { ...real, EditorView: CountingView };
+    library.module = { ...real, EditorView: CountingView };
+    return library.module;
 });
 
 const mounted: ReturnType<typeof mount>[] = [];
@@ -440,6 +444,77 @@ describe('CodeEditor', () => {
 
         expect(built.count).toBe(0);
         expect(destroy).not.toHaveBeenCalled();
+    });
+
+    describe('a failed load of the library', () => {
+        const boom = new Error('the chunk did not arrive');
+        let unhandled: unknown[] = [];
+        const onUnhandled = (reason: unknown): void => {
+            unhandled.push(reason);
+        };
+
+        // A module that carries a `then` is awaited like a promise, so giving the mocked library
+        // one that rejects makes every `import('codemirror')` reject with `boom` itself, for as
+        // long as it is there. The runner awaits a factory's result, so it is added afterwards.
+        function failTheImport(): void {
+            Object.defineProperty(library.module, 'then', {
+                configurable: true,
+                value: (_resolve: unknown, reject: (reason: unknown) => void) => reject(boom),
+            });
+        }
+
+        beforeEach(() => {
+            unhandled = [];
+            process.on('unhandledRejection', onUnhandled);
+        });
+        afterEach(() => {
+            process.off('unhandledRejection', onUnhandled);
+            Reflect.deleteProperty(library.module as object, 'then');
+        });
+
+        it('emits loadError once with the thrown value, and logs nothing', async () => {
+            failTheImport();
+            const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const onLoadError = vi.fn();
+            const wrapper = mountEditor({ modelValue: 'a', onLoadError });
+
+            await settle();
+            await settle();
+
+            expect(onLoadError).toHaveBeenCalledTimes(1);
+            expect(onLoadError).toHaveBeenCalledWith(boom);
+            expect(log).not.toHaveBeenCalled();
+            expect(wrapper.element.querySelector('.cm-content')).toBeNull();
+            expect(unhandled).toEqual([]);
+        });
+
+        it('logs the value with console.error when nothing listens', async () => {
+            failTheImport();
+            const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+            mountEditor({ modelValue: 'a' });
+
+            await settle();
+            await settle();
+
+            expect(log).toHaveBeenCalledTimes(1);
+            expect(log).toHaveBeenCalledWith(boom);
+            expect(unhandled).toEqual([]);
+        });
+
+        it('says nothing when the component is gone before the import settles', async () => {
+            failTheImport();
+            const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const onLoadError = vi.fn();
+            const wrapper = mountEditor({ modelValue: 'a', onLoadError });
+
+            wrapper.unmount();
+            await settle();
+            await settle();
+
+            expect(onLoadError).not.toHaveBeenCalled();
+            expect(log).not.toHaveBeenCalled();
+            expect(unhandled).toEqual([]);
+        });
     });
 
     /*

@@ -12,6 +12,8 @@ export interface EditorInputs {
     extensions: readonly Extension[];
     /** Called with the whole text whenever the document changed. */
     onDocChange: (text: string) => void;
+    /** Called with the thrown value when the library could not be loaded. */
+    onLoadError?: ((error: unknown) => void) | undefined;
 }
 
 interface Appliers {
@@ -233,6 +235,15 @@ export function useEditorView(inputs: EditorInputs): {
                         });
                     },
                 };
+            },
+            (error: unknown) => {
+                // The library did not arrive: reported through the latest callback, or logged
+                // when there is none. A cleaned-up run has no one to tell, which is also what
+                // keeps StrictMode's first run from reporting a second time.
+                if (cancelled) return;
+                const { onLoadError } = latestRef.current;
+                if (onLoadError) onLoadError(error);
+                else console.error(error);
             },
         );
 
