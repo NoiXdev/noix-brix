@@ -1,8 +1,31 @@
+import { formatLabel } from '@noix-dev/brix-core';
 import type { Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import { type ComponentProps, type Ref, useEffect, useImperativeHandle, useRef } from 'react';
+import {
+    type ComponentProps,
+    type Ref,
+    useEffect,
+    useImperativeHandle,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
+import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { useControllableState } from '../../lib/useControllableState';
+import {
+    type CodeDiagnostic,
+    createDiagnosticsSync,
+    hintParts,
+    keyChipClass,
+    placeDiagnostics,
+    problemButtonClass,
+    problemListClass,
+    problemPlaceClass,
+    severityInkClass,
+    severityWord,
+    tabHintClass,
+} from './diagnostics';
 import { limitOf, useEditorView } from './useEditorView';
 
 /**
@@ -104,6 +127,20 @@ type CodeEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' |
     /** Shows the document without letting it be edited. */
     readonly?: boolean;
     /**
+     * Problems to mark in the text, each a range in document offsets or a 1-based line with an
+     * optional column; out-of-range values are clamped, an entry with neither is dropped. Live.
+     * Not given: `@codemirror/lint` is never imported.
+     */
+    diagnostics?: readonly CodeDiagnostic[];
+    /** With at least one diagnostic, the problem list at the foot of the surface. Live. */
+    diagnosticsList?: boolean;
+    /**
+     * `'focus'` shows the Tab hint while the editor has the focus. Give it with Tab indentation
+     * (`keymap.of([indentWithTab])` through `extensions`); the editor does not take Tab itself, so
+     * the default is `'none'`. Live.
+     */
+    tabHint?: 'focus' | 'none';
+    /**
      * Attributes for the content element itself — the one the library creates, which no markup
      * here can reach. It is how a field names the control: `id`, `aria-label`,
      * `aria-describedby`. Live: a change is applied to the running editor.
@@ -188,6 +225,19 @@ function minimumOf(
  * then draws a plain text area holding the same value, in the shipped text field's look, so the
  * text can still be read and edited. Tab in it is the browser's.
  *
+ * **DIAGNOSTICS.** `diagnostics` marks problems in the text: a cross, a triangle or a circle in a
+ * 16px column before the line numbers, in `--syntax-invalid`, `--syntax-attribute` and
+ * `--syntax-meta`, a wavy underline under the span in the same role, and the message in the
+ * library's hover tooltip in the shipped tooltip's colours. Live, and `@codemirror/lint` is loaded
+ * the first time it is given and never before. With at least one, a problem list at the foot of
+ * the surface (`diagnosticsList`) names each, and a press moves the caret there; its count is said
+ * politely when it changes.
+ *
+ * **THE TAB HINT.** `tabHint="focus"` draws, while the editor has the focus, a quiet line in the
+ * surface's corner saying that Tab indents and how to leave. It is hidden from readers. The editor
+ * does not take Tab itself (see `extensions`), so the hint is the caller's to turn on, with the
+ * binding.
+ *
  * **`onValueChange` says the document changed, not that a person typed.** An external value
  * re-seeds the document and is echoed straight back out; a value equal to the document changes
  * nothing and is not echoed. A parent that writes back a changed value in answer to an edit (a
@@ -210,6 +260,9 @@ export function CodeEditor({
     invalid = false,
     textFallback = false,
     readonly = false,
+    diagnostics,
+    diagnosticsList = true,
+    tabHint = 'none',
     contentAttributes,
     onLoadError,
     ref,
@@ -235,7 +288,7 @@ export function CodeEditor({
         ...(invalid ? { 'aria-invalid': 'true' } : {}),
     };
 
-    const { hostRef, viewRef, fallback, reveal } = useEditorView({
+    const { hostRef, viewRef, fallback, reveal, running } = useEditorView({
         value: current,
         readonly,
         contentAttributes: attributes,
@@ -248,6 +301,32 @@ export function CodeEditor({
         onDocChange: setCurrent,
         onLoadError,
     });
+
+    const labels = useUiLabels();
+    // True while the focus is inside the editor, for the Tab hint.
+    const [focused, setFocused] = useState(false);
+    /** The diagnostics, placed in the current text. */
+    const placed = useMemo(() => placeDiagnostics(current, diagnostics), [current, diagnostics]);
+    const given = diagnostics !== undefined;
+    const [diagnosticsSync] = useState(() =>
+        createDiagnosticsSync((error) => console.error(error)),
+    );
+    useEffect(() => {
+        if (running !== null) diagnosticsSync.sync(running, given ? placed : undefined);
+    }, [running, placed, given, diagnosticsSync]);
+    useEffect(() => {
+        if (running !== null) return () => diagnosticsSync.forget(running);
+    }, [running, diagnosticsSync]);
+    /** What the polite region says: the problem count, when it changes. */
+    const [announcement, setAnnouncement] = useState('');
+    const [saidCount, setSaidCount] = useState(placed.length);
+    if (saidCount !== placed.length) {
+        setSaidCount(placed.length);
+        if (given) {
+            setAnnouncement(formatLabel(labels.codeEditorProblemsCount, { count: placed.length }));
+        }
+    }
+    const listShown = !fallback && diagnosticsList && placed.length > 0;
 
     const areaRef = useRef<HTMLTextAreaElement>(null);
     // `autoFocus` reaches the text fallback when it is drawn, and never later.
@@ -348,18 +427,22 @@ export function CodeEditor({
                 // records the deviation and carries every figure, in one place. The invalid edge is
                 // the control-state recipe's, at full strength, as `Input` draws it.
                 'border-muted-foreground focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background overflow-hidden rounded-lg border outline-none focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
+                tabHint === 'focus' && 'relative',
+                // With a fixed or capped height the list takes its room from the editor, which
+                // scrolls, rather than being cut off by the box.
+                listShown && 'flex flex-col',
                 className,
             )}
         >
             {fallback ? (
-                // The fallback a failed load draws, in the shipped text field's look: the box's
-                // own edge, focus ring and invalid edge, `--foreground` on the page and no fill.
+                // The fallback a failed load draws, on the code surface in the code ink, inside the
+                // box's own edge, focus ring and invalid edge: no line numbers and no colours.
                 <textarea
                     {...areaAttributes}
                     ref={areaRef}
                     data-slot="code-editor-fallback"
                     className={cn(
-                        'block w-full resize-none bg-transparent px-3 py-2 font-mono text-[13px] leading-[1.6] text-foreground outline-none placeholder:text-muted-foreground [min-height:inherit] [height:inherit] [max-height:inherit]',
+                        'block w-full resize-none bg-(--code-surface) px-3 py-2 font-mono text-[13px] leading-[1.6] text-(--code-foreground) caret-(--code-foreground) outline-none placeholder:text-(--code-foreground)/55 [min-height:inherit] [height:inherit] [max-height:inherit]',
                         consumerClass,
                     )}
                     value={current}
@@ -378,9 +461,91 @@ export function CodeEditor({
                     className={cn(
                         '[min-height:inherit]',
                         (height !== undefined || maxHeight !== undefined) &&
-                            '[height:inherit] [max-height:inherit]',
+                            (listShown
+                                ? 'min-h-0 flex-1'
+                                : '[height:inherit] [max-height:inherit]'),
+                        tabHint === 'focus' && focused && '[&_.cm-content]:pb-[26px]',
                     )}
+                    onFocus={() => setFocused(true)}
+                    onBlur={(event) => {
+                        const next = event.relatedTarget;
+                        setFocused(next instanceof Node && event.currentTarget.contains(next));
+                    }}
                 />
+            ) : null}
+            {listShown ? (
+                <ul
+                    data-slot="code-editor-problems"
+                    aria-label={formatLabel(labels.codeEditorProblemsCount, {
+                        count: placed.length,
+                    })}
+                    className={problemListClass}
+                >
+                    {placed.map((entry, index) => (
+                        <li key={index}>
+                            <button
+                                type="button"
+                                className={problemButtonClass}
+                                aria-label={formatLabel(labels.codeEditorProblem, {
+                                    line: entry.line,
+                                    column: entry.column,
+                                    severity: severityWord(entry.severity, labels),
+                                    message: entry.message,
+                                })}
+                                onClick={() => {
+                                    const view = viewRef.current;
+                                    if (view !== null) {
+                                        reveal(Math.min(entry.from, view.state.doc.length));
+                                    }
+                                }}
+                            >
+                                <svg
+                                    aria-hidden="true"
+                                    viewBox="0 0 10 10"
+                                    className={cn(
+                                        'size-2.5 shrink-0 self-center',
+                                        severityInkClass[entry.severity],
+                                    )}
+                                >
+                                    {entry.severity === 'error' ? (
+                                        <path
+                                            d="M2 2l6 6M8 2l-6 6"
+                                            stroke="currentColor"
+                                            strokeWidth="2"
+                                        />
+                                    ) : entry.severity === 'warning' ? (
+                                        <path d="M5 1l4.5 8h-9z" fill="currentColor" />
+                                    ) : (
+                                        <circle cx="5" cy="5" r="4" fill="currentColor" />
+                                    )}
+                                </svg>
+                                <span className={problemPlaceClass}>
+                                    {entry.line}:{entry.column}
+                                </span>
+                                <span className="min-w-0">{entry.message}</span>
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
+            {tabHint === 'focus' && focused && !fallback ? (
+                <div aria-hidden="true" data-slot="code-editor-tab-hint" className={tabHintClass}>
+                    {hintParts(labels.codeEditorTabHintShort, { tab: 'Tab', esc: 'Esc' }).map(
+                        (part, index) =>
+                            part.key ? (
+                                <kbd key={index} className={keyChipClass}>
+                                    {part.text}
+                                </kbd>
+                            ) : (
+                                <span key={index}>{part.text}</span>
+                            ),
+                    )}
+                </div>
+            ) : null}
+            {given ? (
+                <div role="status" aria-live="polite" className="sr-only">
+                    {announcement}
+                </div>
             ) : null}
         </div>
     );

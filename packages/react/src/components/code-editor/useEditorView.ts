@@ -91,6 +91,8 @@ export function useEditorView(inputs: EditorInputs): {
     fallback: boolean;
     /** Moves the caret to `position` in the running view; nothing before it exists. */
     reveal: (position: number) => void;
+    /** The running view, as state, so a render follows its build and its destruction. */
+    running: EditorView | null;
 } {
     const hostRef = useRef<HTMLDivElement>(null);
     const viewRef = useRef<EditorView | null>(null);
@@ -107,6 +109,7 @@ export function useEditorView(inputs: EditorInputs): {
     // value would be taken for an answer.
     const [, bump] = useReducer((count: number) => count + 1, 0);
     const [fallback, setFallback] = useState(false);
+    const [running, setRunning] = useState<EditorView | null>(null);
 
     useLayoutEffect(() => {
         latestRef.current = inputs;
@@ -311,6 +314,7 @@ export function useEditorView(inputs: EditorInputs): {
                 const view = new View({ state, parent: host });
                 built = view;
                 viewRef.current = view;
+                setRunning(view);
                 lastValueRef.current = value;
                 appliersRef.current = {
                     readonly: (next) => {
@@ -372,6 +376,8 @@ export function useEditorView(inputs: EditorInputs): {
 
         return () => {
             cancelled = true;
+            const gone = built;
+            setRunning((current) => (current === gone ? null : current));
             built?.destroy();
             if (built !== null && viewRef.current === built) {
                 viewRef.current = null;
@@ -427,5 +433,5 @@ export function useEditorView(inputs: EditorInputs): {
         appliersRef.current?.reveal(position);
     }, []);
 
-    return { hostRef, viewRef, fallback, reveal };
+    return { hostRef, viewRef, fallback, reveal, running };
 }

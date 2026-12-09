@@ -42,6 +42,7 @@
   "devDependencies": {
     "@codemirror/lang-html": "^6.4.12",
     "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@internationalized/date": "^3.12.4",
@@ -71,6 +72,7 @@
   },
   "peerDependencies": {
     "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@internationalized/date": "^3.12.4",
@@ -92,6 +94,9 @@
   },
   "peerDependenciesMeta": {
     "@codemirror/language": {
+      "optional": true
+    },
+    "@codemirror/lint": {
       "optional": true
     },
     "@codemirror/state": {

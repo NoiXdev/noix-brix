@@ -7,3 +7,4 @@ export { default as CodeEditor } from './CodeEditor.vue';
 // `syntaxTheme.ts` says why that is unlike `SERIES_ROLES` and why no module layout changes it.
 export { SYNTAX_ROLES, syntaxHighlighting } from './syntaxTheme';
 export type { SyntaxRoleNames } from './syntaxTheme';
+export type { CodeDiagnostic } from './diagnostics';

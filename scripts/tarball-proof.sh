@@ -106,7 +106,7 @@
 # four primitive families and the library under them, that it carries each of the three composing
 # families, that it carries the navigation column and the data table, that it carries both
 # cropper families through their two subpath doors and `cropperjs` through them, that it carries
-# the four families (five components) behind the chart, editor and comment doors and their nine
+# the four families (five components) behind the chart, editor and comment doors and their fifteen
 # libraries through them, that it carries the three date families (four components) through their
 # doors and the three date libraries through them, with ONE installed copy of the date library and
 # of `react-stately`, and that no Vue package is installed and no Vue runtime name is emitted.
@@ -128,8 +128,9 @@
 #     `@cropper/*` package, nor the optional-peer stand-in, is in the graph at all. This is the
 #     check that fails on that regression, and it names the module.
 # The same application holds the React package's four other doors the same two ways: its manifest
-# also drops the nine chart and editor libraries (`chart.js`, `codemirror`, three `@codemirror/*`,
-# `@lezer/highlight` and three `@tiptap/*`), whose scopes are asserted absent, and its graph check
+# also drops the fifteen chart and editor libraries (`chart.js`, `codemirror`, four `@codemirror/*`,
+# `@lezer/highlight` and eight `@tiptap/*`, the code editor's lint and the rich editor's five
+# preset libraries among them), whose scopes are asserted absent, and its graph check
 # also fails on a module of the chart, code-editor or rich-editor family, on the comment
 # composer's two modules, and on any of those libraries or their optional-peer stand-ins.
 # Measured by exporting `RichEditor`, and then `CommentComposer`, from the React barrel on purpose:
@@ -221,13 +222,18 @@ APP="$WORK/app"
 mkdir -p "$TARBALLS" "$APP/src"
 
 # 1. Pack. `pnpm pack` rewrites `workspace:*` to the real version, as a publish would.
-# The rich editor presets' five libraries and a string each writes (see the editor witnesses).
+# The libraries the editor doors load with import() only for a prop (the rich editor's five
+# presets, the code editor's diagnostics), and a string each writes (see the editor witnesses).
+# The lint library's is its gutter marker's class, which only `lintGutter` writes and only the
+# family's diagnostics path reaches: `codemirror`'s `basicSetup` imports the library's keymap, and
+# through it the panel, so the panel's `cm-diagnosticText` is in any code editor's bundle.
 PRESET_LIBRARY_WITNESSES=(
     '@tiptap/extension-mention|mentionSuggestionChar'
     '@tiptap/suggestion|data-decoration-content'
     '@tiptap/extension-table|preserveCellSelectionOnContextMenu'
     '@tiptap/extension-image|alwaysPreserveAspectRatio'
     '@tiptap/pm|overlong_rowspan'
+    '@codemirror/lint|cm-lint-marker cm-lint-marker-'
 )
 PRESET_PACKAGES=(@tiptap/extension-mention @tiptap/suggestion @tiptap/extension-table @tiptap/extension-image)
 
@@ -302,6 +308,7 @@ cat >"$APP/package.json" <<JSON
     "@noix-dev/brix-tokens": "file:$TOKENS_TGZ",
     "@internationalized/date": "^3.12.4",
     "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@lezer/highlight": "^1.2.5",
@@ -466,7 +473,11 @@ createApp({
             // Both editors, used so a bundler resolves them. Each owns DOM and neither is ever
             // mounted here — `vite build` compiles, it does not run — so nothing constructs an
             // editor; what this proves is that the door resolves and the family compiles.
-            h(CodeEditor, { modelValue: '<p>1</p>' }),
+            // With diagnostics, so the lint library is reached through the door.
+            h(CodeEditor, {
+                modelValue: '<p>1</p>',
+                diagnostics: [{ line: 1, severity: 'warning', message: 'Check the tag.' }],
+            }),
             // With its three presets, so each preset's libraries are reached through the door.
             h(RichEditor, {
                 modelValue: '<p>Rear wheel truing</p>',
@@ -644,7 +655,7 @@ grep -q 'comment-composer' "${JS_FILES[@]}" ||
 for entry in "${PRESET_LIBRARY_WITNESSES[@]}"; do
     IFS='|' read -r library witness <<<"$entry"
     grep -qF -- "$witness" "${JS_FILES[@]}" ||
-        fail "built JS has no $library: the witness '$witness' did not reach the bundle through the rich editor's door"
+        fail "built JS has no $library: the witness '$witness' did not reach the bundle through its door"
 done
 # No grep for the three date subpaths, for the reason the font shortcut has none: each is used in
 # the render function above, so a missing `exports` entry or `files` path fails the build and names
@@ -864,7 +875,7 @@ fi
 # The eight editor packages, the same case: every one of them is an optional peer, so nobody
 # installs them unasked, and the build below would say nothing about a consumer who did not.
 for editor_package in codemirror @codemirror/state @codemirror/view @codemirror/language \
-    @lezer/highlight @tiptap/vue-3 @tiptap/starter-kit @tiptap/extension-link "${PRESET_PACKAGES[@]}" @tiptap/pm; do
+    @lezer/highlight @codemirror/lint @tiptap/vue-3 @tiptap/starter-kit @tiptap/extension-link "${PRESET_PACKAGES[@]}" @tiptap/pm; do
     if [ -e "$BARE_APP/node_modules/$editor_package" ] ||
         compgen -G "$BARE_APP/node_modules/.pnpm/${editor_package/\//+}@*" >/dev/null; then
         fail "the bare application has $editor_package installed: the scenario proves nothing"
@@ -992,6 +1003,7 @@ cat >"$REACT_APP/package.json" <<JSON
     "@noix-dev/brix-core": "file:$CORE_TGZ",
     "@noix-dev/brix-tokens": "file:$TOKENS_TGZ",
     "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
     "@internationalized/date": "^3.12.4",
@@ -1062,7 +1074,8 @@ CSS
 # And the package's four other subpath doors, each the Vue door of the same name: the two bar
 # charts (`chart.js`), the two editors (five CodeMirror packages, three tiptap ones) and the comment
 # composer, which carries no library of its own and reaches tiptap through the rich editor's
-# family. The nine libraries are declared above; section 10's application declares none of them.
+# family. The fifteen libraries (the editors' optional ones included) are declared above; section
+# 10's application declares none of them.
 # And the three date doors, each the Vue door of the same name: a `DatePicker` and an
 # `UntilDatePicker` (one door), a `DateRangePicker` and a `DateTimePicker`, whose calendar is
 # `react-aria` and `react-stately` over `@internationalized/date`. The three are declared above;
@@ -1206,7 +1219,11 @@ createRoot(document.getElementById('app')).render(
         <BarChart labels={['Mon', 'Tue']} values={[4, 7]} />
         <StackedBarChart labels={['Mon']} datasets={[{ label: 'Repairs', values: [3] }]} />
         <LineChart label="Bench" timestamps={[0, 1]} series={[{ id: 'a', label: 'A', values: [1, 2] }]} />
-        <CodeEditor defaultValue="const wheel = 28;" contentAttributes={{ 'aria-label': 'Job script' }} />
+        <CodeEditor
+            defaultValue="const wheel = 28;"
+            contentAttributes={{ 'aria-label': 'Job script' }}
+            diagnostics={[{ line: 1, severity: 'warning', message: 'Check the name.' }]}
+        />
         <RichEditor
             defaultValue="<p>Rear wheel truing</p>"
             contentAttributes={{ 'aria-label': 'Job notes' }}
@@ -1475,7 +1492,7 @@ for entry in "${REACT_DOOR_FAMILY_WITNESSES[@]}"; do
     grep -qF -- "$bundle_form" "${REACT_JS_FILES[@]}" ||
         fail "the react bundle does not carry $family: @noix-dev/brix-react/$door did not carry the family"
 done
-# Each of the nine chart and editor libraries has a witness held to the opposite rule, the cropper
+# Each of the fifteen chart and editor libraries has a witness held to the opposite rule, the cropper
 # library's:
 # written in NO file of `packages/react/src`, suites included, so it reaches the bundle only
 # through the library. Chosen by measuring this bundle, each is a string the library itself writes
@@ -1605,7 +1622,7 @@ echo "core-only js: $(cat "${CORE_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${
 #
 # The React twin of section 7's optional half (ADR 0014). This application is the consumer who
 # never renders a cropper, a chart or an editor: the React application's manifest with `cropperjs`
-# and the nine chart and editor libraries deleted, a page that imports `Button` from the barrel and
+# and the fifteen chart and editor libraries deleted, a page that imports `Button` from the barrel and
 # no subpath door. It proves two different things, which the summary names separately, as section
 # 7 does:
 #   - THE INSTALL: none of those libraries is installed (asserted, at the top level and in the
@@ -1630,7 +1647,7 @@ sed -e '/"cropperjs"/d' -e '/"chart\.js"/d' -e '/"codemirror"/d' -e '/"@codemirr
 grep -q 'cropperjs' "$BARE_REACT_APP/package.json" &&
     fail "the bare react application's manifest still names cropperjs"
 grep -q 'chart\.js\|codemirror\|@lezer/\|@tiptap/' "$BARE_REACT_APP/package.json" &&
-    fail "the bare react application's manifest still names one of the nine chart and editor libraries"
+    fail "the bare react application's manifest still names one of the fifteen chart and editor libraries"
 grep -q 'react-aria\|react-stately\|@internationalized/' "$BARE_REACT_APP/package.json" &&
     fail "the bare react application's manifest still names one of the three date libraries"
 cp "$REACT_APP/index.html" "$BARE_REACT_APP/index.html"
@@ -1656,9 +1673,8 @@ if [ -e "$BARE_REACT_APP/node_modules/cropperjs" ] ||
     compgen -G "$BARE_REACT_APP/node_modules/.pnpm/@cropper+*" >/dev/null; then
     fail "the bare react application has cropperjs or a @cropper package installed: the scenario proves nothing"
 fi
-# The nine chart and editor libraries, the same case, and every package of their scopes with them:
-# `@tiptap/pm`, which the tiptap packages declare as a peer, and the CodeMirror packages that
-# `codemirror` depends on would arrive only through them.
+# The fifteen chart and editor libraries, the same case, and every package of their scopes with
+# them: the CodeMirror packages that `codemirror` depends on would arrive only through them.
 # The three date libraries, the same case, and the whole `@internationalized` scope with them. This
 # is where the React half says the OPPOSITE of the Vue half: section 7 cannot assert the date
 # library absent, because `reka-ui` depends on it and so every Vue consumer has it installed; in a
@@ -1680,7 +1696,7 @@ import { defineConfig } from 'vite';
 
 // Fails the build when a module of either React cropper family, `cropperjs`, a `@cropper/*`
 // package or the optional-peer stand-in for an absent `cropperjs` is in the graph at all, and the
-// same for the families behind the chart, editor and comment doors and their nine libraries. The
+// same for the families behind the chart, editor and comment doors and their fifteen libraries. The
 // expression is section 7's, with `brix-react` in place of `brix-vue`. The library is not
 // installed here, so a barrel module importing it resolves to no file and Vite stands in a
 // virtual module whose id is `__vite-optional-peer-dep:cropperjs:<importer>:false`; the
@@ -1704,7 +1720,7 @@ const noDoorFamilyFromBarrel = {
             );
         }
         // The chart, editor and comment doors, with the same shape of check and for the same
-        // reason: none of the nine libraries is installed here, so a barrel module importing one
+        // reason: none of the fifteen libraries is installed here, so a barrel module importing one
         // leaves a virtual optional-peer id, and the family's own modules would be in the graph if
         // the barrel exported it. The comment composer is matched by its two modules rather than
         // by its directory, because `CommentMessage` and `CommentThread` share that directory and
@@ -1745,21 +1761,45 @@ BARE_REACT_JS_FILES=("$BARE_REACT_APP"/dist/assets/*.js)
 [ -e "${BARE_REACT_JS_FILES[0]}" ] || fail "the bare react build emitted no JavaScript"
 echo "bare react js: $(cat "${BARE_REACT_JS_FILES[@]}" | wc -c | tr -d ' ') bytes in ${#BARE_REACT_JS_FILES[@]} file(s), totals across chunks; no module of @noix-dev/brix-react reaches a door family or its library"
 
-# 10. The rich editor without its presets' libraries.
+# 11. The editors without their optional libraries.
 #
-# The three presets are opt-in, and their five libraries are optional peers a consumer installs
-# only for the preset they give. So an application that installs the rich editor's door with the
-# three libraries it always needed, and none of the presets' four extension packages, must build:
-# the family loads each of them with `import()`, inside the build of an editor given that preset.
-# Vite stands an absent optional peer in with a virtual module, so the stand-ins ARE in the graph;
-# what this proves is that each is reached by a dynamic import only, never a static one (a static
-# import of an absent peer is what fails at a consumer's load), and that the install holds none of
-# them. Run for both packages.
-step "building each rich editor door without the presets' libraries"
+# The rich editor's three presets are opt-in, and their five libraries are optional peers a
+# consumer installs only for the preset they give; the code editor's diagnostics are opt-in in the
+# same way, with `@codemirror/lint`. So an application per package installs the editor doors with
+# the libraries they always need and none of those six, and must:
+#   - TYPE-CHECK (`vue-tsc --noEmit`, `tsc --noEmit`, strict, as a Vite template sets it up): the
+#     packages ship source, so the consumer's checker reads every module of both families and
+#     resolves every `import()` it sees. A type or a specifier of an absent library is an error
+#     there, whatever `skipLibCheck` says;
+#   - BUILD, with each preset library (or its stand-in) reached by `import()` only: Vite stands an
+#     absent optional peer in with a virtual module, so the stand-ins ARE in the graph, and what
+#     fails a consumer's load is a static import of one;
+#   - keep the presets' own modules out of the entry chunk: none of `presetRuntime`,
+#     `richEditorUpload`, the mention list, the table menu (and the menu family it draws) is in
+#     the static closure of the entry chunk, and the run time IS in a chunk of its own, so the check
+#     matches something;
+#   - hold no lint gutter in the entry chunk's static closure: the lint witness, which only the
+#     family's diagnostics path reaches, is in a chunk loaded by `import()` if anywhere. The manifest
+#     declares neither `@codemirror/lint` nor `@tiptap/pm`, but both arrive in the store through
+#     `codemirror` and the tiptap packages, and pnpm links them to the package's optional peers,
+#     so for those two the install proves nothing and the chunk check is what speaks.
+# Regression-checked three times on 2026-12-10, each time the proof failed and named the cause:
+#   - a type imported from `@tiptap/extension-table` in the Vue `tableMenu.ts`: the Vue type check
+#     failed (TS2307, cannot find the module), and nothing else did;
+#   - a used import of `./presetRuntime` at the top of the Vue `RichEditor.vue`: the build failed
+#     on the entry-chunk check, listing the modules it pulled in. (An import used only as `void x`
+#     was tree-shaken away and the proof passed: the packages declare `sideEffects`, so such a probe
+#     is no regression at all.)
+#   - a used import of `./RichEditorMentionList` at the top of the React `RichEditor.tsx`: the
+#     React build failed on the entry-chunk check the same way.
+# The type checks do not catch the second and third: the run time's specifiers carry `@ts-ignore`.
+step "building each editor door without its optional libraries, and type-checking it"
 plain_editor_check() {
     cat <<'JS'
 // Fails the build when a preset package (or its stand-in) is imported statically by anything, and
-// when none is in the graph at all, which would mean the check matches nothing.
+// when none is in the graph at all, which would mean the check matches nothing. Fails it too when
+// the static closure of an entry chunk holds one of the presets' own modules, or when no chunk
+// holds the run time.
 const presetsByImportOnly = {
     name: 'brix-proof-presets-by-import-only',
     buildEnd() {
@@ -1776,6 +1816,42 @@ const presetsByImportOnly = {
             );
         }
     },
+    generateBundle(_options, bundle) {
+        const own = /[\/]@noix-dev[\/]brix-(vue|react)[\/].*[\/](rich-editor[\/](presetRuntime|richEditorUpload|RichEditorMentionList|RichEditorTableMenu|tableMenu)\.|menu[\/])/;
+        const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
+        const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
+        const runtime = chunks.filter((chunk) =>
+            Object.keys(chunk.modules).some((id) => /rich-editor[\/]presetRuntime\./.test(id)),
+        );
+        if (runtime.length === 0) {
+            throw new Error('proof is vacuous: no chunk holds the presets\' run time');
+        }
+        for (const entry of chunks.filter((chunk) => chunk.isEntry)) {
+            const closure = new Set();
+            const walk = (name) => {
+                if (closure.has(name)) return;
+                closure.add(name);
+                for (const next of byName.get(name)?.imports ?? []) walk(next);
+            };
+            walk(entry.fileName);
+            const leaked = [...closure].flatMap((name) =>
+                Object.keys(byName.get(name)?.modules ?? {}).filter((id) => own.test(id)),
+            );
+            if (runtime.some((chunk) => closure.has(chunk.fileName)) || leaked.length > 0) {
+                throw new Error(
+                    'a plain editor\'s entry chunk statically holds the presets\' code:\n  ' + leaked.join('\n  '),
+                );
+            }
+            // The lint library's gutter, which only the family's diagnostics path reaches: in a
+            // chunk of its own, loaded by import(), never in what the entry loads statically.
+            const lint = [...closure].filter((name) =>
+                (byName.get(name)?.code ?? '').includes('cm-lint-marker cm-lint-marker-'),
+            );
+            if (lint.length > 0) {
+                throw new Error('a plain code editor\'s entry chunk statically holds the lint gutter: ' + lint.join(', '));
+            }
+        }
+    },
 };
 JS
 }
@@ -1786,22 +1862,66 @@ assert_no_presets() {
             fail "$1 has $preset_package installed: the scenario proves nothing"
         fi
     done
+    # `codemirror` depends on the lint library and the tiptap packages on `@tiptap/pm`, so both are
+    # in the store whatever the manifest says, and pnpm links them to the package's optional peers
+    # (measured: the first run of this check failed on exactly that). For those two the scenario is
+    # "not declared"; the entry-chunk check holds that the family reaches them by import() only.
+    for optional in @codemirror/lint @tiptap/pm; do
+        [ -e "$1/node_modules/$optional" ] &&
+            fail "$1 has $optional at its top level: the manifest still declares it"
+    done
+    return 0
+}
+assert_no_lint_code() {
+    grep -qF 'cm-editor' "$1"/dist/assets/*.js ||
+        fail "$1's bundle has no code editor library: the scenario built nothing"
+}
+PLAIN_TSCONFIG='{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "jsx": "JSX_MODE",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "node"]
+  },
+  "include": ["src"]
+}'
+# The manifest of the application it is made from, without the six libraries, with a type checker
+# (the React one already lists `typescript`).
+plain_manifest() {
+    sed -e '/"@tiptap\/extension-mention"/d' -e '/"@tiptap\/suggestion"/d' -e '/"@tiptap\/extension-table"/d' \
+        -e '/"@tiptap\/extension-image"/d' -e '/"@tiptap\/pm"/d' -e '/"@codemirror\/lint"/d' \
+        -e "s/\"name\": \"$2\"/\"name\": \"$3\"/" \
+        -e "s|\"vite\": \"^7.3.7\"|\"vite\": \"^7.3.7\", \"@types/node\": \"^26.6.6\"$4|" "$1"
 }
 
 PLAIN_APP="$WORK/plain-editor-app"
 mkdir -p "$PLAIN_APP/src"
-sed -e '/"@tiptap\/extension-mention"/d' -e '/"@tiptap\/suggestion"/d' -e '/"@tiptap\/extension-table"/d' \
-    -e '/"@tiptap\/extension-image"/d' -e '/"@tiptap\/pm"/d' "$APP/package.json" |
-    sed 's/"name": "brix-proof-app"/"name": "brix-proof-plain-editor-app"/' >"$PLAIN_APP/package.json"
+plain_manifest "$APP/package.json" brix-proof-app brix-proof-plain-editor-app \
+    ', "typescript": "~5.8.3", "vue-tsc": "^3.3.14"' \
+    >"$PLAIN_APP/package.json"
 cp "$APP/index.html" "$PLAIN_APP/"
+sed -i.bak 's|/src/main.js|/src/main.ts|' "$PLAIN_APP/index.html" && rm "$PLAIN_APP/index.html.bak"
 cp "$APP/src/styles.css" "$PLAIN_APP/src/styles.css"
-cat >"$PLAIN_APP/src/main.js" <<'JS'
+cat >"$PLAIN_APP/src/main.ts" <<'JS'
 import { createApp, h } from 'vue';
+import { CodeEditor } from '@noix-dev/brix-vue/code-editor';
 import { RichEditor } from '@noix-dev/brix-vue/rich-editor';
 import './styles.css';
 
-createApp({ render: () => h(RichEditor, { modelValue: '<p>Rear wheel truing</p>' }) }).mount('#app');
+createApp({
+    render: () => [
+        h(RichEditor, { modelValue: '<p>Rear wheel truing</p>' }),
+        h(CodeEditor, { modelValue: 'spokes: 32', contentAttributes: { 'aria-label': 'Job sheet' } }),
+    ],
+}).mount('#app');
 JS
+printf '%s\n' "${PLAIN_TSCONFIG/JSX_MODE/preserve}" >"$PLAIN_APP/tsconfig.json"
 {
     echo "import tailwindcss from '@tailwindcss/vite';"
     echo "import vue from '@vitejs/plugin-vue';"
@@ -1813,27 +1933,35 @@ JS
     fail "the plain editor install failed"
 assert_tarball_pins "$PLAIN_APP"
 assert_no_presets "$PLAIN_APP"
+(cd "$PLAIN_APP" && pnpm exec vue-tsc --noEmit -p tsconfig.json) ||
+    fail "the plain editor type check failed: a consumer without the optional libraries cannot type-check the editor doors"
 (cd "$PLAIN_APP" && pnpm exec vite build) ||
-    fail "the plain editor build failed: the rich editor needs a preset's library it was not given"
+    fail "the plain editor build failed: a preset library was imported statically, or a preset module reached the entry chunk"
 grep -qF 'ProseMirror' "$PLAIN_APP"/dist/assets/*.js ||
     fail "the plain editor build has no editor library: the scenario built nothing"
+assert_no_lint_code "$PLAIN_APP"
 
 PLAIN_REACT_APP="$WORK/plain-editor-react-app"
 mkdir -p "$PLAIN_REACT_APP/src"
-sed -e '/"@tiptap\/extension-mention"/d' -e '/"@tiptap\/suggestion"/d' -e '/"@tiptap\/extension-table"/d' \
-    -e '/"@tiptap\/extension-image"/d' -e '/"@tiptap\/pm"/d' "$REACT_APP/package.json" |
-    sed 's/"name": "brix-proof-react-app"/"name": "brix-proof-plain-editor-react-app"/' >"$PLAIN_REACT_APP/package.json"
+plain_manifest "$REACT_APP/package.json" brix-proof-react-app brix-proof-plain-editor-react-app \
+    ', "@types/react": "^19.3.3", "@types/react-dom": "^19.3.0"' >"$PLAIN_REACT_APP/package.json"
 cp "$REACT_APP/index.html" "$PLAIN_REACT_APP/index.html"
+sed -i.bak 's|/src/main.jsx|/src/main.tsx|' "$PLAIN_REACT_APP/index.html" && rm "$PLAIN_REACT_APP/index.html.bak"
 cp "$REACT_APP/src/styles.css" "$PLAIN_REACT_APP/src/styles.css"
-cat >"$PLAIN_REACT_APP/src/main.jsx" <<'JS'
+cat >"$PLAIN_REACT_APP/src/main.tsx" <<'JS'
+import { CodeEditor } from '@noix-dev/brix-react/code-editor';
 import { RichEditor } from '@noix-dev/brix-react/rich-editor';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 
-createRoot(document.getElementById('app')).render(
-    <RichEditor defaultValue="<p>Rear wheel truing</p>" contentAttributes={{ 'aria-label': 'Job notes' }} />,
+createRoot(document.getElementById('app')!).render(
+    <>
+        <RichEditor defaultValue="<p>Rear wheel truing</p>" contentAttributes={{ 'aria-label': 'Job notes' }} />
+        <CodeEditor defaultValue="spokes: 32" contentAttributes={{ 'aria-label': 'Job sheet' }} />
+    </>,
 );
 JS
+printf '%s\n' "${PLAIN_TSCONFIG/JSX_MODE/react-jsx}" >"$PLAIN_REACT_APP/tsconfig.json"
 {
     echo "import tailwindcss from '@tailwindcss/vite';"
     echo "import react from '@vitejs/plugin-react';"
@@ -1845,11 +1973,14 @@ JS
     fail "the plain editor react install failed"
 assert_tarball_pins "$PLAIN_REACT_APP"
 assert_no_presets "$PLAIN_REACT_APP"
+(cd "$PLAIN_REACT_APP" && pnpm exec tsc --noEmit -p tsconfig.json) ||
+    fail "the plain editor react type check failed: a consumer without the optional libraries cannot type-check the editor doors"
 (cd "$PLAIN_REACT_APP" && pnpm exec vite build) ||
-    fail "the plain editor react build failed: the rich editor needs a preset's library it was not given"
+    fail "the plain editor react build failed: a preset library was imported statically, or a preset module reached the entry chunk"
 grep -qF 'ProseMirror' "$PLAIN_REACT_APP"/dist/assets/*.js ||
     fail "the plain editor react build has no editor library: the scenario built nothing"
-echo "plain editors: both rich editor doors build without the presets' four extension packages, each reached by import() only"
+assert_no_lint_code "$PLAIN_REACT_APP"
+echo "plain editors: both editor doors type-check and build without their six optional libraries, each reached by import() only, with no preset module in the entry chunk and no lint code"
 
 OK=1
 echo "PROOF PASSED:"
@@ -1888,7 +2019,7 @@ echo "     and reaches the bundle through the families that wrap it, and no Vue 
 echo "     bundle). Both React cropper subpaths are there, with cropperjs installed (PROVES: each"
 echo "     door resolves and compiles, the bundle carries both cropper families, and the library"
 echo "     reaches the bundle through the door). So are the chart, code-editor, rich-editor and"
-echo "     comment-composer subpaths, with their nine libraries installed (PROVES: each door"
+echo "     comment-composer subpaths, with their fifteen libraries installed (PROVES: each door"
 echo "     resolves and compiles, the bundle carries its families, and each library reaches the"
 echo "     bundle through a door and not around it). So are the three date subpaths, with"
 echo "     react-aria, react-stately and @internationalized/date installed, one copy each of the last"
@@ -1903,10 +2034,16 @@ echo "     package present (what a React consumer who never renders a cropper ge
 echo "     catch the barrel reaching the cropper. By the MODULE GRAPH it PROVES that neither React"
 echo "     cropper family, nor cropperjs, nor a @cropper package is in the graph, and that is the"
 echo "     half that fails on such a regression. The same holds for the chart, code-editor and"
-echo "     rich-editor families, the comment composer and their nine libraries, none of which is"
+echo "     rich-editor families, the comment composer and their fifteen libraries, none of which is"
 echo "     installed there, and for the three date families, react-aria, react-stately and"
 echo "     @internationalized/date, which no React tree has unless it asks (unlike a Vue tree)."
-echo "  7. a seventh and an eighth install each rich editor door WITHOUT the presets' four extension"
-echo "     packages and render an editor given no preset (PROVES: the presets are optional, the"
-echo "     install holds none of them, and the module graph reaches each by import() only, never by"
-echo "     a static import), while the first and fourth carry all five with a witness each."
+echo "  7. a seventh and an eighth install each package's editor doors WITHOUT the rich editor's five"
+echo "     preset libraries and @codemirror/lint, and render a rich editor given no preset and a code"
+echo "     editor given no diagnostics (PROVES: the six are optional; the install holds none of the"
+echo "     four the package reaches through its manifest alone, while @tiptap/pm and @codemirror/lint"
+echo "     arrive through the tiptap packages and codemirror, so for those two the chunk check"
+echo "     speaks; a strict type check of the consumer passes; the module graph"
+echo "     reaches each preset library by import() only; the entry chunk's static closure holds"
+echo "     none of the presets' modules, the list, the table menu or the menu family, while a chunk"
+echo "     of its own holds their run time; and no lint code of the family's is in the bundle),"
+echo "     while the first and fourth carry all six with a witness each."

@@ -40,6 +40,13 @@ vi.mock('codemirror', async (importOriginal) => {
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+/** `@codemirror/lint`, recorded as it is loaded: an editor given no diagnostics never loads it. */
+const { lintLoads } = vi.hoisted(() => ({ lintLoads: { count: 0 } }));
+vi.mock('@codemirror/lint', async (importOriginal) => {
+    lintLoads.count += 1;
+    return importOriginal();
+});
+
 type Props = ComponentProps<typeof CodeEditor>;
 interface Handle {
     readonly view: EditorView | null;
@@ -802,6 +809,29 @@ describe('CodeEditor', () => {
             Reflect.deleteProperty(library.module as object, 'then');
         });
 
+        it('draws the fallback on the code surface, in the code ink', async () => {
+            failTheImport();
+            const { container } = mountEditor({
+                value: 'a',
+                textFallback: true,
+                placeholder: 'Script',
+                onLoadError: () => {},
+            });
+            await settle();
+            await settle();
+            const area = container.querySelector('textarea[data-slot="code-editor-fallback"]');
+            const classes = area?.className.split(' ') ?? [];
+            expect(classes).toEqual(
+                expect.arrayContaining([
+                    'bg-(--code-surface)',
+                    'text-(--code-foreground)',
+                    'caret-(--code-foreground)',
+                    'placeholder:text-(--code-foreground)/55',
+                ]),
+            );
+            expect(classes).not.toContain('bg-transparent');
+        });
+
         it('calls onLoadError once with the thrown value, and logs nothing', async () => {
             failTheImport();
             const log = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -1320,5 +1350,142 @@ describe('CodeEditor', () => {
 
         expect(markup).toContain('data-slot="code-editor"');
         expect(markup).not.toContain('min-height:inherit');
+    });
+});
+
+describe('diagnostics, the problem list and the Tab hint', () => {
+    const SRC = 'const job = {\n  bike: 1, bkie: 2,\n};';
+    const ERROR = {
+        line: 2,
+        column: 12,
+        severity: 'error' as const,
+        message: 'Unknown field "bkie". Did you mean "bike"?',
+    };
+
+    beforeEach(() => {
+        const range = Range.prototype as Partial<Range>;
+        if (typeof range.getClientRects === 'function') return;
+        range.getClientRects = () => [] as unknown as DOMRectList;
+        range.getBoundingClientRect = () => new DOMRect();
+        return () => {
+            delete range.getClientRects;
+            delete range.getBoundingClientRect;
+        };
+    });
+
+    async function until(check: () => boolean): Promise<void> {
+        for (let attempt = 0; attempt < 100 && !check(); attempt += 1) {
+            await act(() => new Promise<void>((done) => setTimeout(done, 5)));
+        }
+    }
+
+    it('never loads the lint library without diagnostics, and draws no list', async () => {
+        const before = lintLoads.count;
+        const { container } = mountEditor({ value: SRC });
+        await flush(container);
+        await settle();
+        expect(lintLoads.count).toBe(before);
+        expect(container.querySelector('.cm-gutter-lint')).toBeNull();
+        expect(container.querySelector('[data-slot="code-editor-problems"]')).toBeNull();
+        expect(container.querySelector('[role="status"]')).toBeNull();
+    });
+
+    it('marks the span and the line, before the line numbers', async () => {
+        const { container } = mountEditor({ value: SRC, diagnostics: [ERROR] });
+        await flush(container);
+        await until(() => container.querySelector('.cm-lintRange-error') !== null);
+        const gutters = [...container.querySelectorAll('.cm-gutter')];
+        expect(gutters[0]?.classList.contains('cm-gutter-lint')).toBe(true);
+        expect(container.querySelector('.cm-lint-marker-error')).not.toBeNull();
+        expect(container.querySelector('.cm-lintRange-error')?.textContent).toBe('bkie:');
+    });
+
+    it('lists each problem as a button named by line, column, severity and message', async () => {
+        const { container } = mountEditor({
+            value: SRC,
+            diagnostics: [
+                ERROR,
+                { from: 6, to: 9, severity: 'warning', message: 'Unused.' },
+                { line: 99, severity: 'hint', message: 'Clamped.' },
+                { severity: 'error', message: 'Dropped: no place.' },
+            ],
+        });
+        await flush(container);
+        const list = container.querySelector('ul[data-slot="code-editor-problems"]')!;
+        expect(list.getAttribute('aria-label')).toBe('Problems: 3');
+        const buttons = [...list.querySelectorAll('button')];
+        expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
+            'Line 1, column 7, warning: Unused.',
+            'Line 2, column 12, error: Unknown field "bkie". Did you mean "bike"?',
+            'Line 3, column 1, hint: Clamped.',
+        ]);
+        expect(buttons[1]!.textContent).toContain('2:12');
+        expect(buttons.every((button) => button.type === 'button')).toBe(true);
+    });
+
+    it('moves the caret to a problem on a press, and focuses the editor', async () => {
+        const { container, handle } = mountEditor({ value: SRC, diagnostics: [ERROR] });
+        await flush(container);
+        act(() =>
+            container
+                .querySelector<HTMLButtonElement>('[data-slot="code-editor-problems"] button')!
+                .click(),
+        );
+        expect(handle.current?.view?.state.selection.main.head).toBe(SRC.indexOf('bkie'));
+        expect(handle.current?.view?.hasFocus).toBe(true);
+    });
+
+    it('says the count politely when it changes, and hides the list on request', async () => {
+        const { container, rerender } = mountEditor({ value: SRC, diagnostics: [] });
+        await flush(container);
+        rerender({ value: SRC, diagnostics: [ERROR] });
+        expect(container.querySelector('[role="status"]')?.textContent).toBe('Problems: 1');
+        rerender({ value: SRC, diagnostics: [ERROR], diagnosticsList: false });
+        expect(container.querySelector('[data-slot="code-editor-problems"]')).toBeNull();
+    });
+
+    it('clears the marks when the diagnostics are emptied', async () => {
+        const { container, rerender } = mountEditor({ value: SRC, diagnostics: [ERROR] });
+        await flush(container);
+        await until(() => container.querySelector('.cm-lintRange-error') !== null);
+        rerender({ value: SRC, diagnostics: [] });
+        await until(() => container.querySelector('.cm-lintRange-error') === null);
+        expect(container.querySelector('.cm-lintRange-error')).toBeNull();
+    });
+
+    it('shows the Tab hint only while focused, with tabHint="focus", hidden from readers', async () => {
+        const { container } = mountEditor({ value: SRC, tabHint: 'focus' });
+        await flush(container);
+        const hint = () => container.querySelector('[data-slot="code-editor-tab-hint"]');
+        expect(hint()).toBeNull();
+        fireEvent.focus(contentElement(container));
+        expect(hint()?.getAttribute('aria-hidden')).toBe('true');
+        expect(hint()?.textContent).toBe('Tab indents · Esc then Tab leaves');
+        expect([...hint()!.querySelectorAll('kbd')].map((key) => key.textContent)).toEqual([
+            'Tab',
+            'Esc',
+            'Tab',
+        ]);
+        fireEvent.blur(contentElement(container));
+        expect(hint()).toBeNull();
+    });
+
+    it('draws no Tab hint by default', async () => {
+        const { container } = mountEditor({ value: SRC });
+        await flush(container);
+        fireEvent.focus(contentElement(container));
+        expect(container.querySelector('[data-slot="code-editor-tab-hint"]')).toBeNull();
+    });
+
+    it('builds one view under StrictMode, with the marks', async () => {
+        const { container } = render(
+            <StrictMode>
+                <CodeEditor value={SRC} diagnostics={[ERROR]} />
+            </StrictMode>,
+        );
+        await flush(container);
+        await until(() => container.querySelector('.cm-lintRange-error') !== null);
+        expect(container.querySelectorAll('.cm-editor')).toHaveLength(1);
+        expect(container.querySelectorAll('.cm-gutter-lint')).toHaveLength(1);
     });
 });

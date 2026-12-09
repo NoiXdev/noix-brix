@@ -223,6 +223,7 @@ describe('the code editor door', () => {
             '@codemirror/state',
             '@codemirror/view',
             '@codemirror/language',
+            '@codemirror/lint',
             '@lezer/highlight',
         ]) {
             expect(pkg.peerDependencies[name], name).toBeDefined();
@@ -327,6 +328,7 @@ describe('the comment composer door', () => {
         // written to catch passed it.
         expect(Object.keys(pkg.peerDependenciesMeta ?? {}).sort()).toEqual([
             '@codemirror/language',
+            '@codemirror/lint',
             '@codemirror/state',
             '@codemirror/view',
             '@internationalized/date',

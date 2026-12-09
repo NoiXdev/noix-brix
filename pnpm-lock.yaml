@@ -50,9 +50,15 @@ importers:
 
   apps/playground:
     dependencies:
+      '@codemirror/commands':
+        specifier: ^6.11.2
+        version: 6.11.2
       '@codemirror/lang-html':
         specifier: ^6.4.12
         version: 6.4.12
+      '@codemirror/view':
+        specifier: ^6.44.2
+        version: 6.44.2
       '@noix-dev/brix-core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -108,9 +114,15 @@ importers:
 
   apps/playground-react:
     dependencies:
+      '@codemirror/commands':
+        specifier: ^6.11.2
+        version: 6.11.2
       '@codemirror/lang-html':
         specifier: ^6.4.12
         version: 6.4.12
+      '@codemirror/view':
+        specifier: ^6.44.2
+        version: 6.44.2
       '@noix-dev/brix-core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -206,6 +218,9 @@ importers:
       '@codemirror/language':
         specifier: ^6.13.1
         version: 6.13.1
+      '@codemirror/lint':
+        specifier: ^6.9.8
+        version: 6.9.8
       '@codemirror/state':
         specifier: ^6.7.6
         version: 6.7.6
@@ -346,6 +361,9 @@ importers:
       '@codemirror/language':
         specifier: ^6.13.1
         version: 6.13.1
+      '@codemirror/lint':
+        specifier: ^6.9.8
+        version: 6.9.8
       '@codemirror/state':
         specifier: ^6.7.6
         version: 6.7.6

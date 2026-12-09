@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { formatLabel } from '@noix-dev/brix-core';
 import type { Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import type { HTMLAttributes } from 'vue';
 import {
+    computed,
     getCurrentInstance,
     nextTick,
     onBeforeUnmount,
@@ -11,7 +13,21 @@ import {
     shallowRef,
     watch,
 } from 'vue';
+import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
+import {
+    type CodeDiagnostic,
+    createDiagnosticsSync,
+    hintParts,
+    keyChipClass,
+    placeDiagnostics,
+    problemButtonClass,
+    problemListClass,
+    problemPlaceClass,
+    severityInkClass,
+    severityWord,
+    tabHintClass,
+} from './diagnostics';
 
 /**
  * A code editor on the eight syntax roles: a text surface with line numbers, undo history,
@@ -56,6 +72,19 @@ import { cn } from '../../lib/cn';
  * **WHEN THE LIBRARY DOES NOT ARRIVE.** `loadError` still fires; with `textFallback` the box then
  * draws a plain text area holding the same value, in the shipped text field's look, so the text
  * can still be read and edited. Tab in it is the browser's.
+ *
+ * **DIAGNOSTICS.** `diagnostics` marks problems in the text: a cross, a triangle or a circle in a
+ * 16px column before the line numbers, in `--syntax-invalid`, `--syntax-attribute` and
+ * `--syntax-meta`, a wavy underline under the span in the same role, and the message in the
+ * library's hover tooltip in the shipped tooltip's colours. Live, and `@codemirror/lint` is loaded
+ * the first time it is given and never before. With at least one, a problem list at the foot of
+ * the surface (`diagnosticsList`) names each, and a press moves the caret there; its count is said
+ * politely when it changes.
+ *
+ * **THE TAB HINT.** `tabHint="focus"` draws, while the editor has the focus, a quiet line in the
+ * surface's corner saying that Tab indents and how to leave. It is hidden from readers. The editor
+ * does not take Tab itself (see `extensions`), so the hint is the caller's to turn on, with the
+ * binding.
  *
  * **`update:modelValue` says the document changed, not that a person typed.** An external value
  * re-seeds the document and is echoed straight back out. It terminates, because the watch
@@ -126,6 +155,20 @@ const props = withDefaults(
         textFallback?: boolean;
         /** Shows the document without letting it be edited. */
         readonly?: boolean;
+        /**
+         * Problems to mark in the text, each a range in document offsets or a 1-based line with an
+         * optional column; out-of-range values are clamped, an entry with neither is dropped.
+         * Live. Not given: `@codemirror/lint` is never imported.
+         */
+        diagnostics?: readonly CodeDiagnostic[];
+        /** With at least one diagnostic, the problem list at the foot of the surface. Live. */
+        diagnosticsList?: boolean;
+        /**
+         * `'focus'` shows the Tab hint while the editor has the focus. Give it with Tab
+         * indentation (`keymap.of([indentWithTab])` through `extensions`); the editor does not
+         * take Tab itself, so the default is `'none'`. Live.
+         */
+        tabHint?: 'focus' | 'none';
         // The playground's page once named its field through `extensions`, which made it import
         // `@codemirror/view` to name a field, an import no consumer of this prop needs.
 
@@ -152,6 +195,9 @@ const props = withDefaults(
         invalid: false,
         textFallback: false,
         readonly: false,
+        diagnostics: undefined,
+        diagnosticsList: true,
+        tabHint: 'none',
         contentAttributes: undefined,
         class: undefined,
     },
@@ -183,7 +229,30 @@ function hasLoadErrorListener(): boolean {
     return Boolean(given && (given.onLoadError || given.onLoadErrorOnce));
 }
 
+const labels = useUiLabels();
 const host = ref<HTMLElement | null>(null);
+// True while the focus is inside the editor, for the Tab hint.
+const focused = ref(false);
+function onHostFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget;
+    focused.value = next instanceof Node && host.value?.contains(next) === true;
+}
+
+/** The diagnostics, placed in the current text. */
+const placed = computed(() => placeDiagnostics(props.modelValue ?? '', props.diagnostics));
+const diagnosticsSync = createDiagnosticsSync((error) => console.error(error));
+const listShown = computed(
+    () => !fallback.value && props.diagnosticsList && placed.value.length > 0,
+);
+/** What the polite region says: the problem count, when it changes. */
+const announcement = ref('');
+watch(
+    () => placed.value.length,
+    (count, before) => {
+        if (props.diagnostics === undefined || count === before) return;
+        announcement.value = formatLabel(labels.value.codeEditorProblemsCount, { count });
+    },
+);
 const fallbackArea = ref<HTMLTextAreaElement | null>(null);
 // True once a failed load has drawn the text fallback in the host's place.
 const fallback = ref(false);
@@ -198,6 +267,11 @@ const hasDocument = typeof document !== 'undefined';
 // Exposed as the handle's `view`: shallow, because the view is a large object that drives its own
 // DOM, and a deep ref would make Vue walk it.
 const view = shallowRef<EditorView | null>(null);
+watch([view, placed], ([running]) => {
+    if (running) {
+        diagnosticsSync.sync(running, props.diagnostics === undefined ? undefined : placed.value);
+    }
+});
 // True while the update listener is propagating an edit of the editor's own, so the watch below
 // does not re-seed the document from the value that edit just produced. An identical write-back
 // is already a no-op — the watch compares the document first — so what this covers is a parent
@@ -515,7 +589,7 @@ const fallbackAttributes = (): Record<string, string> => {
     return {
         ...rest,
         class: cn(
-            'block w-full resize-none bg-transparent px-3 py-2 font-mono text-[13px] leading-[1.6] text-foreground outline-none placeholder:text-muted-foreground [min-height:inherit] [height:inherit] [max-height:inherit]',
+            'block w-full resize-none bg-(--code-surface) px-3 py-2 font-mono text-[13px] leading-[1.6] text-(--code-foreground) caret-(--code-foreground) outline-none placeholder:text-(--code-foreground)/55 [min-height:inherit] [height:inherit] [max-height:inherit]',
             consumerClass,
         ),
     };
@@ -573,6 +647,7 @@ watch(
 
 onBeforeUnmount(() => {
     disposed = true;
+    if (view.value) diagnosticsSync.forget(view.value);
     view.value?.destroy();
     view.value = null;
     applyReadonly = null;
@@ -651,6 +726,12 @@ function revealLine(line: number): void {
     revealAt(doc.line(Math.min(Math.max(wanted, 1), doc.lines)).from);
 }
 
+/** Moves the caret to a problem and focuses the editor. */
+function revealProblem(position: number, line: number): void {
+    if (revealAt && view.value) revealAt(Math.min(position, view.value.state.doc.length));
+    else revealLine(line);
+}
+
 defineExpose({
     insertAtCursor,
     focus,
@@ -686,12 +767,16 @@ defineExpose({
                 // records the deviation and carries every figure, in one place. The invalid edge is
                 // the control-state recipe's, at full strength, as `Input` draws it.
                 'border-muted-foreground focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background overflow-hidden rounded-lg border outline-none focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
+                props.tabHint === 'focus' && 'relative',
+                // With a fixed or capped height the list takes its room from the editor, which
+                // scrolls, rather than being cut off by the box.
+                listShown && 'flex flex-col',
                 props.class,
             )
         "
     >
-        <!-- The fallback a failed load draws, in the shipped text field's look: the box's own edge,
-             focus ring and invalid edge, `--foreground` on the page and no fill. -->
+        <!-- The fallback a failed load draws, on the code surface in the code ink, inside the box's
+             own edge, focus ring and invalid edge: no line numbers and no colours. -->
         <textarea
             v-if="fallback"
             ref="fallbackArea"
@@ -713,9 +798,82 @@ defineExpose({
                 cn(
                     '[min-height:inherit]',
                     (props.height !== undefined || props.maxHeight !== undefined) &&
-                        '[height:inherit] [max-height:inherit]',
+                        (listShown ? 'min-h-0 flex-1' : '[height:inherit] [max-height:inherit]'),
+                    props.tabHint === 'focus' && focused && '[&_.cm-content]:pb-[26px]',
                 )
             "
+            @focusin="focused = true"
+            @focusout="onHostFocusOut"
         />
+        <ul
+            v-if="listShown"
+            data-slot="code-editor-problems"
+            :aria-label="formatLabel(labels.codeEditorProblemsCount, { count: placed.length })"
+            :class="problemListClass"
+        >
+            <li v-for="(entry, index) in placed" :key="index">
+                <button
+                    type="button"
+                    :class="problemButtonClass"
+                    :aria-label="
+                        formatLabel(labels.codeEditorProblem, {
+                            line: entry.line,
+                            column: entry.column,
+                            severity: severityWord(entry.severity, labels),
+                            message: entry.message,
+                        })
+                    "
+                    @click="revealProblem(entry.from, entry.line)"
+                >
+                    <svg
+                        aria-hidden="true"
+                        viewBox="0 0 10 10"
+                        :class="
+                            cn('size-2.5 shrink-0 self-center', severityInkClass[entry.severity])
+                        "
+                    >
+                        <path
+                            v-if="entry.severity === 'error'"
+                            d="M2 2l6 6M8 2l-6 6"
+                            stroke="currentColor"
+                            stroke-width="2"
+                        />
+                        <path
+                            v-else-if="entry.severity === 'warning'"
+                            d="M5 1l4.5 8h-9z"
+                            fill="currentColor"
+                        />
+                        <circle v-else cx="5" cy="5" r="4" fill="currentColor" />
+                    </svg>
+                    <span :class="problemPlaceClass">{{ entry.line }}:{{ entry.column }}</span>
+                    <span class="min-w-0">{{ entry.message }}</span>
+                </button>
+            </li>
+        </ul>
+        <div
+            v-if="props.tabHint === 'focus' && focused && !fallback"
+            aria-hidden="true"
+            data-slot="code-editor-tab-hint"
+            :class="tabHintClass"
+        >
+            <template
+                v-for="(part, index) in hintParts(labels.codeEditorTabHintShort, {
+                    tab: 'Tab',
+                    esc: 'Esc',
+                })"
+                :key="index"
+            >
+                <kbd v-if="part.key" :class="keyChipClass">{{ part.text }}</kbd>
+                <span v-else>{{ part.text }}</span>
+            </template>
+        </div>
+        <div
+            v-if="props.diagnostics !== undefined"
+            role="status"
+            aria-live="polite"
+            class="sr-only"
+        >
+            {{ announcement }}
+        </div>
     </div>
 </template>

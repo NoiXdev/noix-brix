@@ -1,7 +1,9 @@
+import { indentWithTab } from '@codemirror/commands';
 import { html } from '@codemirror/lang-html';
+import { keymap } from '@codemirror/view';
 import { type ComponentProps, useEffect, useRef, useState } from 'react';
 import { Button, FormField, Input, Label } from '@noix-dev/brix-react';
-import { CodeEditor } from '@noix-dev/brix-react/code-editor';
+import { type CodeDiagnostic, CodeEditor } from '@noix-dev/brix-react/code-editor';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 
@@ -42,6 +44,22 @@ const JOB_SHEET = [
     '    <p>Hours booked: 1.5</p>',
     '</div>',
 ].join('\n');
+
+/** A job card's fields, with one of each kind of problem a server's check can answer. */
+const JOB_CARD = '{\n  "bike": "Gravel, 54 cm",\n  "bkie": "Road",\n  "bench": 3,\n  "due": ""\n}';
+const JOB_CARD_PROBLEMS: readonly CodeDiagnostic[] = [
+    {
+        line: 3,
+        column: 3,
+        severity: 'error',
+        message: 'Unknown field "bkie". Did you mean "bike"?',
+    },
+    { line: 4, column: 12, severity: 'warning', message: 'Bench 3 is booked until Friday.' },
+    { line: 5, column: 10, severity: 'hint', message: 'A due date helps the front desk.' },
+];
+/** Tab indentation, which the editor does not take by itself, and the hint that goes with it. */
+const TAB_INDENT = [keymap.of([indentWithTab]), html()];
+const TABBED = '<p>\n  Rear hub: cone pitted.\n</p>';
 
 const PLAIN_NOTE = [
     'bench 3',
@@ -131,6 +149,8 @@ type EditorHandle = NonNullable<
 export function CodeEditorView() {
     const [jobSheet, setJobSheet] = useState(JOB_SHEET);
     const [plainNote, setPlainNote] = useState(PLAIN_NOTE);
+    const [jobCard, setJobCard] = useState(JOB_CARD);
+    const [tabbed, setTabbed] = useState(TABBED);
     const [readOnlySheet, setReadOnlySheet] = useState(READ_ONLY_SHEET);
     const [formTemplate, setFormTemplate] = useState(FORM_TEMPLATE);
     const [templateName, setTemplateName] = useState('Job sheet · workshop');
@@ -297,8 +317,8 @@ export function CodeEditorView() {
                         note="`view` is the running editor, the escape hatch for what the family does not
                       wrap. Here a timer stands in for a server: it answers with a problem, and the
                       page selects the misspelt key through `view.dispatch`. Live diagnostics from
-                      a lint package of the consumer's own go in the same way; the family installs
-                      none, and this page draws no gutter for them."
+                      a lint package of the consumer's own go in the same way; `diagnostics`, the
+                      next block, is the family's own."
                     >
                         <div className="grid max-w-2xl gap-3">
                             <CodeEditor
@@ -316,6 +336,40 @@ export function CodeEditorView() {
                                 </p>
                             </div>
                         </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Diagnostics"
+                        note="`diagnostics` marks problems in the text: a cross, a triangle and a circle in a
+                      column before the line numbers, in three of the syntax roles, a wavy line under
+                      the span and the message on hover. With at least one, a list at the foot of
+                      the surface names each by line and column, and a press takes the caret there."
+                    >
+                        <CodeEditor
+                            value={jobCard}
+                            onValueChange={setJobCard}
+                            diagnostics={JOB_CARD_PROBLEMS}
+                            minHeight="160px"
+                            contentAttributes={{ 'aria-label': 'Job card' }}
+                            className="max-w-2xl"
+                        />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Tab indents"
+                        note="With Tab indentation passed through `extensions`, `tabHint` shows a quiet
+                      line in the corner while the editor has the focus: Tab indents, Escape and
+                      then Tab leave. The keys are chips in the code ink on a 10% wash of it."
+                    >
+                        <CodeEditor
+                            value={tabbed}
+                            onValueChange={setTabbed}
+                            extensions={TAB_INDENT}
+                            tabHint="focus"
+                            minHeight="120px"
+                            contentAttributes={{ 'aria-label': 'Tag text' }}
+                            className="max-w-2xl"
+                        />
                     </DemoBlock>
                 </>
             }

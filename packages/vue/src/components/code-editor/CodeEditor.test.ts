@@ -38,6 +38,13 @@ vi.mock('codemirror', async (importOriginal) => {
     return library.module;
 });
 
+/** `@codemirror/lint`, recorded as it is loaded: an editor given no diagnostics never loads it. */
+const { lintLoads } = vi.hoisted(() => ({ lintLoads: { count: 0 } }));
+vi.mock('@codemirror/lint', async (importOriginal) => {
+    lintLoads.count += 1;
+    return importOriginal();
+});
+
 const mounted: ReturnType<typeof mount>[] = [];
 function mountEditor(props: InstanceType<typeof CodeEditor>['$props']): ReturnType<typeof mount> {
     const wrapper = mount(CodeEditor, { props, attachTo: document.body });
@@ -692,6 +699,28 @@ describe('CodeEditor', () => {
                 expect(wrapper.element.getAttribute('data-fallback')).toBe('true');
             });
 
+            it('draws the fallback on the code surface, in the code ink', async () => {
+                failTheImport();
+                const wrapper = mountEditor({
+                    modelValue: 'a',
+                    textFallback: true,
+                    placeholder: 'Script',
+                    onLoadError: () => {},
+                });
+                await settle();
+                await settle();
+                const classes = fallbackArea(wrapper)?.className.split(' ') ?? [];
+                expect(classes).toEqual(
+                    expect.arrayContaining([
+                        'bg-(--code-surface)',
+                        'text-(--code-foreground)',
+                        'caret-(--code-foreground)',
+                        'placeholder:text-(--code-foreground)/55',
+                    ]),
+                );
+                expect(classes).not.toContain('bg-transparent');
+            });
+
             it('keeps the box empty without the fallback', async () => {
                 failTheImport();
                 const wrapper = mountEditor({ modelValue: 'a', onLoadError: () => {} });
@@ -1094,5 +1123,130 @@ describe('CodeEditor', () => {
         expect(markup).toContain('data-slot="code-editor"');
         expect(markup).not.toContain('min-height:inherit');
         expect(markup).toContain('<!--v-if-->');
+    });
+});
+
+describe('diagnostics, the problem list and the Tab hint', () => {
+    const SRC = 'const job = {\n  bike: 1, bkie: 2,\n};';
+    const ERROR = {
+        line: 2,
+        column: 12,
+        severity: 'error' as const,
+        message: 'Unknown field "bkie". Did you mean "bike"?',
+    };
+
+    beforeEach(() => {
+        // jsdom lays nothing out; the editor asks a range for rectangles to scroll the caret.
+        const range = Range.prototype as Partial<Range>;
+        if (typeof range.getClientRects === 'function') return;
+        range.getClientRects = () => [] as unknown as DOMRectList;
+        range.getBoundingClientRect = () => new DOMRect();
+        return () => {
+            delete range.getClientRects;
+            delete range.getBoundingClientRect;
+        };
+    });
+
+    async function lintSettled(wrapper: ReturnType<typeof mount>): Promise<void> {
+        for (let attempt = 0; attempt < 100; attempt += 1) {
+            if (wrapper.element.querySelector('.cm-gutter-lint')) return;
+            await new Promise((resolve) => setTimeout(resolve, 5));
+        }
+    }
+
+    it('never loads the lint library without diagnostics, and draws no list', async () => {
+        const before = lintLoads.count;
+        const wrapper = mountEditor({ modelValue: SRC });
+        await flush(wrapper);
+        await settle();
+        expect(lintLoads.count).toBe(before);
+        expect(wrapper.element.querySelector('.cm-gutter-lint')).toBeNull();
+        expect(wrapper.find('[data-slot="code-editor-problems"]').exists()).toBe(false);
+        expect(wrapper.find('[role="status"]').exists()).toBe(false);
+    });
+
+    it('marks the span and the line, before the line numbers', async () => {
+        const wrapper = mountEditor({ modelValue: SRC, diagnostics: [ERROR] });
+        await flush(wrapper);
+        await lintSettled(wrapper);
+        const gutters = [...wrapper.element.querySelectorAll('.cm-gutter')];
+        expect(gutters[0]?.classList.contains('cm-gutter-lint')).toBe(true);
+        expect(wrapper.element.querySelector('.cm-lint-marker-error')).not.toBeNull();
+        expect(wrapper.element.querySelector('.cm-lintRange-error')?.textContent).toBe('bkie:');
+    });
+
+    it('lists each problem as a button named by line, column, severity and message', async () => {
+        const wrapper = mountEditor({
+            modelValue: SRC,
+            diagnostics: [
+                ERROR,
+                { from: 6, to: 9, severity: 'warning', message: 'Unused.' },
+                { line: 99, severity: 'hint', message: 'Clamped.' },
+                { severity: 'error', message: 'Dropped: no place.' },
+            ],
+        });
+        await flush(wrapper);
+        const list = wrapper.get('ul[data-slot="code-editor-problems"]');
+        expect(list.attributes('aria-label')).toBe('Problems: 3');
+        const names = list.findAll('button').map((button) => button.attributes('aria-label'));
+        expect(names).toEqual([
+            'Line 1, column 7, warning: Unused.',
+            'Line 2, column 12, error: Unknown field "bkie". Did you mean "bike"?',
+            'Line 3, column 1, hint: Clamped.',
+        ]);
+        expect(list.findAll('button')[1]!.text()).toContain('2:12');
+        expect(
+            list.findAll('button').every((button) => button.attributes('type') === 'button'),
+        ).toBe(true);
+    });
+
+    it('moves the caret to a problem on a press, and focuses the editor', async () => {
+        const wrapper = mountEditor({ modelValue: SRC, diagnostics: [ERROR] });
+        await flush(wrapper);
+        await wrapper.get('[data-slot="code-editor-problems"] button').trigger('click');
+        const exposed = wrapper.vm as unknown as { view: EditorView | null };
+        expect(exposed.view?.state.selection.main.head).toBe(SRC.indexOf('bkie'));
+        expect(exposed.view?.hasFocus).toBe(true);
+    });
+
+    it('says the count politely when it changes, and hides the list on request', async () => {
+        const wrapper = mountEditor({ modelValue: SRC, diagnostics: [] });
+        await flush(wrapper);
+        await wrapper.setProps({ diagnostics: [ERROR] });
+        expect(wrapper.get('[role="status"]').text()).toBe('Problems: 1');
+        await wrapper.setProps({ diagnosticsList: false });
+        expect(wrapper.find('[data-slot="code-editor-problems"]').exists()).toBe(false);
+    });
+
+    it('clears the marks when the diagnostics are emptied', async () => {
+        const wrapper = mountEditor({ modelValue: SRC, diagnostics: [ERROR] });
+        await flush(wrapper);
+        await lintSettled(wrapper);
+        await wrapper.setProps({ diagnostics: [] });
+        for (let attempt = 0; attempt < 50; attempt += 1) {
+            if (!wrapper.element.querySelector('.cm-lintRange-error')) break;
+            await new Promise((resolve) => setTimeout(resolve, 5));
+        }
+        expect(wrapper.element.querySelector('.cm-lintRange-error')).toBeNull();
+    });
+
+    it('shows the Tab hint only while focused, with tabHint="focus", hidden from readers', async () => {
+        const wrapper = mountEditor({ modelValue: SRC, tabHint: 'focus' });
+        await flush(wrapper);
+        expect(wrapper.find('[data-slot="code-editor-tab-hint"]').exists()).toBe(false);
+        await wrapper.get('.cm-content').trigger('focusin');
+        const hint = wrapper.get('[data-slot="code-editor-tab-hint"]');
+        expect(hint.attributes('aria-hidden')).toBe('true');
+        expect(hint.text()).toBe('Tab indents · Esc then Tab leaves');
+        expect(hint.findAll('kbd').map((key) => key.text())).toEqual(['Tab', 'Esc', 'Tab']);
+        await wrapper.get('.cm-content').trigger('focusout');
+        expect(wrapper.find('[data-slot="code-editor-tab-hint"]').exists()).toBe(false);
+    });
+
+    it('draws no Tab hint by default', async () => {
+        const wrapper = mountEditor({ modelValue: SRC });
+        await flush(wrapper);
+        await wrapper.get('.cm-content').trigger('focusin');
+        expect(wrapper.find('[data-slot="code-editor-tab-hint"]').exists()).toBe(false);
     });
 });

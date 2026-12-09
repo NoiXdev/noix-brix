@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { indentWithTab } from '@codemirror/commands';
 import { html } from '@codemirror/lang-html';
+import { keymap } from '@codemirror/view';
 import { Button, FormField, Input, Label } from '@noix-dev/brix-vue';
-import { CodeEditor } from '@noix-dev/brix-vue/code-editor';
+import { type CodeDiagnostic, CodeEditor } from '@noix-dev/brix-vue/code-editor';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -42,6 +44,24 @@ const jobSheet = ref(
         '</div>',
     ].join('\n'),
 );
+
+/** A job card's fields, with one of each kind of problem a server's check can answer. */
+const jobCard = ref(
+    '{\n  "bike": "Gravel, 54 cm",\n  "bkie": "Road",\n  "bench": 3,\n  "due": ""\n}',
+);
+const JOB_CARD_PROBLEMS: readonly CodeDiagnostic[] = [
+    {
+        line: 3,
+        column: 3,
+        severity: 'error',
+        message: 'Unknown field "bkie". Did you mean "bike"?',
+    },
+    { line: 4, column: 12, severity: 'warning', message: 'Bench 3 is booked until Friday.' },
+    { line: 5, column: 10, severity: 'hint', message: 'A due date helps the front desk.' },
+];
+/** Tab indentation, which the editor does not take by itself, and the hint that goes with it. */
+const TAB_INDENT = [keymap.of([indentWithTab])];
+const tabbed = ref('<p>\n  Rear hub: cone pitted.\n</p>');
 
 const plainNote = ref(
     ['bench 3', 'rear hub: cone pitted, replace', 'wait on the part from Tuesday'].join('\n'),
@@ -258,8 +278,8 @@ function fieldAttributes(id: string, describedBy: string | undefined): Record<st
                 note="`view` is the running editor, the escape hatch for what the family does not
                       wrap. Here a timer stands in for a server: it answers with a problem, and the
                       page selects the misspelt key through `view.dispatch`. Live diagnostics from
-                      a lint package of the consumer's own go in the same way; the family installs
-                      none, and this page draws no gutter for them."
+                      a lint package of the consumer's own go in the same way; `diagnostics`, the
+                      next block, is the family's own."
             >
                 <div class="grid max-w-2xl gap-3">
                     <CodeEditor ref="checkedEditor" v-model="reminder" min-height="120px" />
@@ -270,6 +290,38 @@ function fieldAttributes(id: string, describedBy: string | undefined): Record<st
                         <p role="status" class="text-muted-foreground text-sm">{{ problem }}</p>
                     </div>
                 </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Diagnostics"
+                note="`diagnostics` marks problems in the text: a cross, a triangle and a circle in a
+                      column before the line numbers, in three of the syntax roles, a wavy line under
+                      the span and the message on hover. With at least one, a list at the foot of
+                      the surface names each by line and column, and a press takes the caret there."
+            >
+                <CodeEditor
+                    v-model="jobCard"
+                    :diagnostics="JOB_CARD_PROBLEMS"
+                    min-height="160px"
+                    :content-attributes="{ 'aria-label': 'Job card' }"
+                    class="max-w-2xl"
+                />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Tab indents"
+                note="With Tab indentation passed through `extensions`, `tab-hint` shows a quiet
+                      line in the corner while the editor has the focus: Tab indents, Escape and
+                      then Tab leave. The keys are chips in the code ink on a 10% wash of it."
+            >
+                <CodeEditor
+                    v-model="tabbed"
+                    :extensions="[...TAB_INDENT, html()]"
+                    tab-hint="focus"
+                    min-height="120px"
+                    :content-attributes="{ 'aria-label': 'Tag text' }"
+                    class="max-w-2xl"
+                />
             </DemoBlock>
         </template>
 

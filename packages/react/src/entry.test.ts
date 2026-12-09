@@ -265,6 +265,7 @@ describe('the image crop dialog door', () => {
         // The optional peers, whole: a further one is a door somebody has to have decided on.
         expect(Object.keys(manifest.peerDependenciesMeta)).toEqual([
             '@codemirror/language',
+            '@codemirror/lint',
             '@codemirror/state',
             '@codemirror/view',
             '@internationalized/date',
@@ -311,6 +312,7 @@ describe('the image upload door', () => {
         // It brings no peer of its own: the cropper it reaches is the crop dialog's.
         expect(Object.keys(manifest.peerDependenciesMeta)).toEqual([
             '@codemirror/language',
+            '@codemirror/lint',
             '@codemirror/state',
             '@codemirror/view',
             '@internationalized/date',
@@ -422,6 +424,7 @@ describe('the code editor door', () => {
     } => JSON.parse(read('../package.json'));
     const PEERS = {
         '@codemirror/language': '^6.13.1',
+        '@codemirror/lint': '^6.9.8',
         '@codemirror/state': '^6.7.6',
         '@codemirror/view': '^6.44.2',
         '@lezer/highlight': '^1.2.5',
@@ -549,6 +552,7 @@ describe('the comment composer door', () => {
         // editor packages it reaches are the rich editor's to declare.
         expect(Object.keys(manifest.peerDependenciesMeta)).toEqual([
             '@codemirror/language',
+            '@codemirror/lint',
             '@codemirror/state',
             '@codemirror/view',
             '@internationalized/date',

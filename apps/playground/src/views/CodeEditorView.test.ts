@@ -18,12 +18,12 @@ if (typeof Range.prototype.getClientRects !== 'function') {
 /** The editors are built a few ticks after the mount, once the library's chunk has arrived. */
 async function page() {
     const wrapper = mount(CodeEditorView, { attachTo: document.body });
-    // Bounded at four seconds, which a loaded machine needs for nine editors.
+    // Bounded at four seconds, which a loaded machine needs for eleven editors.
     for (let attempt = 0; attempt < 400; attempt += 1) {
-        if (document.querySelectorAll('.cm-content').length === 9) return wrapper;
+        if (document.querySelectorAll('.cm-content').length === 11) return wrapper;
         await new Promise((resolve) => setTimeout(resolve, 10));
     }
-    throw new Error('the page never built its nine editors');
+    throw new Error('the page never built its eleven editors');
 }
 
 const contents = () => [...document.querySelectorAll<HTMLElement>('.cm-content')];
@@ -44,6 +44,8 @@ describe('the code editor page', () => {
             'Switch the grammar',
             'Go to a line',
             'Problems from the server',
+            'Diagnostics',
+            'Tab indents',
             'Read-only',
             'A shorter box',
             'Limits and states',
@@ -53,7 +55,7 @@ describe('the code editor page', () => {
         ].map((title) => text.indexOf(title));
         expect(at.every((index) => index >= 0)).toBe(true);
         expect([...at].sort((a, b) => a - b)).toEqual(at);
-        expect(document.querySelectorAll('[data-slot="code-editor"]')).toHaveLength(9);
+        expect(document.querySelectorAll('[data-slot="code-editor"]')).toHaveLength(11);
     });
 
     it('moves the caret to a section of the outline', async () => {
@@ -86,11 +88,19 @@ describe('the code editor page', () => {
 
     it('marks the empty note invalid, with its placeholder', async () => {
         await page();
-        const box = document.querySelectorAll<HTMLElement>('[data-slot="code-editor"]')[7]!;
+        const box = document.querySelectorAll<HTMLElement>('[data-slot="code-editor"]')[9]!;
 
         expect(box.getAttribute('aria-invalid')).toBe('true');
         expect(box.style.maxHeight).toBe('200px');
         expect(box.querySelector('.cm-placeholder')?.textContent).toContain('collect the bike');
-        expect(contents()[7]!.getAttribute('aria-invalid')).toBe('true');
+        expect(contents()[9]!.getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it("lists the job card's three problems under its editor", async () => {
+        await page();
+        const box = document.querySelectorAll<HTMLElement>('[data-slot="code-editor"]')[5]!;
+        const list = box.querySelector('[data-slot="code-editor-problems"]');
+        expect(list?.getAttribute('aria-label')).toBe('Problems: 3');
+        expect(list?.querySelectorAll('button')).toHaveLength(3);
     });
 });
