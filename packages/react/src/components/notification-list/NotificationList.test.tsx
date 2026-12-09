@@ -1096,4 +1096,24 @@ describe('the count from the application', () => {
         expect(warn).toHaveBeenCalled();
         expect(String(warn.mock.calls[0]![0])).toContain('unreadCount');
     });
+
+    // Fails if: an infinite count prints "Infinity" in the badge and the name, or reads otherwise
+    // than NaN does.
+    it('reads an infinite count as NaN is read', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        for (const given of [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+            const view = mountList({ items: eight, unreadCount: given });
+            expect(badge()).toBeNull();
+            expect(trigger().getAttribute('aria-label')).toBe('Notifications');
+            view.unmount();
+        }
+        expect(warn).toHaveBeenCalled();
+        warn.mockRestore();
+    });
+
+    // Fails if: a server field handed on as `null` hides the derived count instead of being absent.
+    it('reads null as no count given', () => {
+        mountList({ items: eight, unreadCount: null });
+        expect(badge()?.textContent).toBe('3');
+    });
 });

@@ -58,10 +58,10 @@
           },
           {
             "name": "unreadCount",
-            "type": "number",
+            "type": "number | null",
             "required": false,
             "default": "undefined",
-            "description": "The unread count, where the application knows more than the `items` it handed over (a server's total). Without it the count is the unread items among `items`.",
+            "description": "The unread count, where the application knows more than the `items` it handed over (a server's total). Without it, or `null`, the count is the unread items among `items`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -235,10 +235,10 @@
           },
           {
             "name": "unreadCount",
-            "type": "number",
+            "type": "number | null",
             "required": false,
             "default": null,
-            "description": "The unread count, where the application knows more than the `items` it handed over (a server's total). Without it the count is the unread items among `items`.",
+            "description": "The unread count, where the application knows more than the `items` it handed over (a server's total). Without it, or `null`, the count is the unread items among `items`.",
             "kind": "prop",
             "source": "brix"
           },
