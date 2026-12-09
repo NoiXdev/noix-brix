@@ -124,7 +124,7 @@
     "deps": ["radix-ui"],
     "files": 3,
     "fixed": 0,
-    "lines": 329,
+    "lines": 333,
     "roles": 8,
     "source": "brix",
     "tests": 1
@@ -176,7 +176,7 @@
     "deps": [],
     "files": 3,
     "fixed": 0,
-    "lines": 1304,
+    "lines": 1313,
     "roles": 19,
     "source": "brix",
     "tests": 1
@@ -675,7 +675,7 @@
     "deps": [],
     "files": 4,
     "fixed": 0,
-    "lines": 555,
+    "lines": 557,
     "roles": 11,
     "source": "brix",
     "tests": 1
@@ -775,7 +775,7 @@
     "deps": ["radix-ui"],
     "files": 6,
     "fixed": 0,
-    "lines": 667,
+    "lines": 669,
     "roles": 8,
     "source": "brix",
     "tests": 2
