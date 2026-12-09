@@ -506,7 +506,7 @@ describe('the touch size reaches', () => {
                     <MenuTrigger>Job actions</MenuTrigger>
                     <MenuContent>
                         <MenuItem>Mark as ready</MenuItem>
-                        <MenuCheckboxItem checked>Express</MenuCheckboxItem>
+                        <MenuCheckboxItem value>Express</MenuCheckboxItem>
                         <MenuRadioGroup value="bench">
                             <MenuRadioItem value="bench">Bench</MenuRadioItem>
                         </MenuRadioGroup>
