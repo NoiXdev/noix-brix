@@ -2,8 +2,8 @@
  * Applies the four things a user can choose about how the interface looks to the
  * document root: the named theme, the colour mode, and the two density axes. All
  * of them are attributes or a class on `document.documentElement`, and each
- * choice is remembered in `localStorage` so the next page load can apply it
- * before anything else answers.
+ * choice is remembered — in `localStorage` unless `setAppearanceStorage` names another
+ * storage — so the next page load can apply it before anything else answers.
  *
  * The theme stylesheets bind their roles under `[data-brix-theme='<name>']` for light
  * and under `.dark [data-brix-theme='<name>']` / `[data-brix-theme='<name>'].dark` for
@@ -25,20 +25,126 @@ const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)';
 // Storage access. Browsers throw on both reads and writes (private mode, blocked
 // site data), and neither may stop the document from being themed.
 
+/**
+ * Where the appearance choices are remembered: a synchronous `read`, because it has to answer
+ * before first paint, and a `write` that may return a promise (a server round trip, say). A
+ * rejected write is swallowed, as a throwing one is: the choice stays applied for the page load,
+ * just not remembered. A `read` that throws reads as nothing stored.
+ */
+export interface AppearanceStorage {
+    read(key: string): string | null;
+    write(key: string, value: string): void | Promise<void>;
+}
+
+/** `localStorage`, looked up on every call so a page without one (a server) throws, and is caught. */
+const LOCAL_STORAGE: AppearanceStorage = {
+    read: (key) => localStorage.getItem(key),
+    write: (key, value) => localStorage.setItem(key, value),
+};
+
+let storage: AppearanceStorage = LOCAL_STORAGE;
+
+/**
+ * Choose where every `apply*`, `init*` and `initAppearance` reads and writes the choices from
+ * now on: `cookieStorage()`, or an application's own adapter. `null` restores the default,
+ * `localStorage`, which is also what a page that never calls this gets. The keys are the same
+ * whatever the storage. Call it before `initAppearance`, so the first read already goes there.
+ */
+export function setAppearanceStorage(next: AppearanceStorage | null): void {
+    storage = next ?? LOCAL_STORAGE;
+}
+
 function readStored(storageKey: string): string | null {
     try {
-        return localStorage.getItem(storageKey);
+        return storage.read(storageKey);
     } catch {
         return null;
     }
 }
 
+/**
+ * What the storage in force holds under `key`, for a control that shows the stored choice (the
+ * appearance picker tells 'system' from the colour it resolves to this way). A storage that
+ * throws reads as nothing stored, as it does for the `init*` functions.
+ */
+export function readAppearance(key: string): string | null {
+    return readStored(key);
+}
+
 function persist(storageKey: string, value: string): void {
     try {
-        localStorage.setItem(storageKey, value);
+        const written = storage.write(storageKey, value);
+        if (written !== undefined && typeof (written as Promise<void>).then === 'function') {
+            (written as Promise<void>).then(undefined, () => {
+                // A rejected write is a storage error like any other: applied, not remembered.
+            });
+        }
     } catch {
         // Storage disabled: the choice is applied for this page load, just not remembered.
     }
+}
+
+/** What `cookieStorage` is told; every field is optional. */
+export interface CookieStorageOptions {
+    /** The cookie's `Domain`, for a parent domain several hosts share; none by default. */
+    domain?: string;
+    /** The cookie's `Path`; `/` by default. */
+    path?: string;
+    /** The cookie's `Max-Age` in seconds; one year (31536000) by default. */
+    maxAge?: number;
+    /** The cookie's `SameSite`; `lax` by default. A browser refuses `none` without `secure`. */
+    sameSite?: 'lax' | 'strict' | 'none';
+    /** Whether the cookie is `Secure`; by default, whether the page is served over `https:`. */
+    secure?: boolean;
+}
+
+const COOKIE_MAX_AGE = 31_536_000;
+const SAME_SITE = { lax: 'Lax', strict: 'Strict', none: 'None' } as const;
+
+/**
+ * An `AppearanceStorage` that keeps each choice in a cookie, so a server (or the boot script
+ * with `source: 'cookie'`) can read it before the page is drawn. Defaults: path `/`, max-age one
+ * year, `SameSite=Lax`, `Secure` when the page is `https:`, and no domain, which is the current
+ * host only; a parent domain shared by several hosts is the caller's `domain`. Names and values
+ * are `encodeURIComponent`-encoded. Where `document` does not exist (a server render) it reads
+ * `null` and writes nothing, so it can be created anywhere.
+ */
+export function cookieStorage(options: CookieStorageOptions = {}): AppearanceStorage {
+    const maxAge =
+        typeof options.maxAge === 'number' && Number.isFinite(options.maxAge)
+            ? Math.max(0, Math.floor(options.maxAge))
+            : COOKIE_MAX_AGE;
+    const sameSite = SAME_SITE[options.sameSite ?? 'lax'] ?? SAME_SITE.lax;
+
+    return {
+        read(key) {
+            if (typeof document === 'undefined') return null;
+            const name = `${encodeURIComponent(key)}=`;
+            for (const pair of document.cookie ? document.cookie.split('; ') : []) {
+                if (!pair.startsWith(name)) continue;
+                try {
+                    return decodeURIComponent(pair.slice(name.length));
+                } catch {
+                    return null;
+                }
+            }
+            return null;
+        },
+        write(key, value) {
+            if (typeof document === 'undefined') return;
+            const secure =
+                options.secure ??
+                (typeof location !== 'undefined' && location.protocol === 'https:');
+            const parts = [
+                `${encodeURIComponent(key)}=${encodeURIComponent(value)}`,
+                `Path=${options.path ?? '/'}`,
+            ];
+            if (options.domain) parts.push(`Domain=${options.domain}`);
+            parts.push(`Max-Age=${maxAge}`, `SameSite=${sameSite}`);
+            if (secure) parts.push('Secure');
+            document.cookie = parts.join('; ');
+        },
+    };
 }
 
 // Notification. Two things change the document behind the back of whatever is on screen:
@@ -216,10 +322,16 @@ export function applyTheme(preference: ThemePreference, storageKey: string): voi
 
 /**
  * Apply the remembered colour MODE (light, dark or system), not the named theme; that
- * is `initThemeName`. Missing, unknown or unreadable storage means 'light'.
+ * is `initThemeName`. Missing, unknown or unreadable storage means `fallback`, which is
+ * 'light' unless the application gives its own default mode.
  */
-export function initTheme(storageKey: string): void {
-    setMode(asThemePreference(readStored(storageKey)));
+export function initTheme(storageKey: string, fallback: ThemePreference = 'light'): void {
+    const stored = readStored(storageKey);
+    setMode(
+        typeof stored === 'string' && PREFERENCES.includes(stored)
+            ? (stored as ThemePreference)
+            : asThemePreference(fallback),
+    );
 }
 
 // Named theme
@@ -311,14 +423,20 @@ export function initThemeName(
  * it: a stored name outside it then falls back to `fallbackTheme` instead of being written
  * onto the document, where it would match no rule and unbind every role. Omitted, any
  * stored name is applied as it stands — see `initThemeName`.
+ *
+ * `options.defaultMode` is the colour mode for a visitor with nothing usable stored, 'light'
+ * when it is not given. Every key is read through the storage in force
+ * (`setAppearanceStorage`). To apply the same before any bundle has loaded, put
+ * `appearanceBootScript` in the document's head, with the same options.
  */
 export function initAppearance(
     prefix: string,
     fallbackTheme = 'graphite',
     knownThemes: readonly string[] = [],
+    options: { defaultMode?: ThemePreference } = {},
 ): void {
     initThemeName(`${prefix}.theme`, fallbackTheme, knownThemes);
-    initTheme(`${prefix}.mode`);
+    initTheme(`${prefix}.mode`, options.defaultMode);
     initTableDensity(`${prefix}.tableDensity`);
     initPageDensity(`${prefix}.pageDensity`);
 }

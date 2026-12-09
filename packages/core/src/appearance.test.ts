@@ -680,4 +680,251 @@ describe('appearance', () => {
             expect(root().dataset.brixTheme).toBe('kingfisher');
         });
     });
+
+    describe('the storage in force', () => {
+        /** A `Map`-backed storage that records what it was asked. */
+        function mapStorage() {
+            const map = new Map<string, string>();
+            return {
+                map,
+                read: vi.fn((key: string) => map.get(key) ?? null),
+                write: vi.fn((key: string, value: string) => {
+                    map.set(key, value);
+                }),
+            };
+        }
+
+        // Invariant 6, pinned before anything changed: with no storage given, the four keys
+        // are written to and read from localStorage under exactly these names.
+        it('keeps localStorage and the four keys without a storage', () => {
+            m.applyThemeName('noix', 'k.theme');
+            m.applyTheme('dark', 'k.mode');
+            m.applyTableDensity('dense', 'k.tableDensity');
+            m.applyPageDensity('compact', 'k.pageDensity');
+            expect(localStorage.getItem('k.theme')).toBe('noix');
+            expect(localStorage.getItem('k.mode')).toBe('dark');
+            expect(localStorage.getItem('k.tableDensity')).toBe('dense');
+            expect(localStorage.getItem('k.pageDensity')).toBe('compact');
+
+            resetDocument();
+            localStorage.setItem('k.theme', 'kingfisher');
+            localStorage.setItem('k.mode', 'dark');
+            localStorage.setItem('k.tableDensity', 'compact');
+            localStorage.setItem('k.pageDensity', 'dense');
+            m.initAppearance('k');
+            expect(root().dataset.brixTheme).toBe('kingfisher');
+            expect(isDark()).toBe(true);
+            expect(root().dataset.brixTableDensity).toBe('compact');
+            expect(root().dataset.brixPageDensity).toBe('dense');
+        });
+
+        it('reads and writes through a storage it is given', () => {
+            const storage = mapStorage();
+            m.setAppearanceStorage(storage);
+
+            m.applyTheme('dark', 'k.mode');
+            expect(storage.map.get('k.mode')).toBe('dark');
+            expect(localStorage.getItem('k.mode')).toBeNull();
+
+            m.applyTheme('light', 'k.mode');
+            storage.map.set('k.mode', 'dark');
+            m.initTheme('k.mode');
+            expect(storage.read).toHaveBeenCalledWith('k.mode');
+            expect(isDark()).toBe(true);
+        });
+
+        it('sends every apply and init through it', () => {
+            const storage = mapStorage();
+            m.setAppearanceStorage(storage);
+
+            m.applyThemeName('noix', 'k.theme');
+            m.applyTableDensity('dense', 'k.tableDensity');
+            m.applyPageDensity('compact', 'k.pageDensity');
+            expect([...storage.map.keys()].sort()).toEqual([
+                'k.pageDensity',
+                'k.tableDensity',
+                'k.theme',
+            ]);
+
+            resetDocument();
+            m.initAppearance('k');
+            expect(storage.read.mock.calls.map(([key]) => key)).toEqual([
+                'k.theme',
+                'k.mode',
+                'k.tableDensity',
+                'k.pageDensity',
+            ]);
+            expect(root().dataset.brixTheme).toBe('noix');
+            expect(root().dataset.brixTableDensity).toBe('dense');
+        });
+
+        it('reads a key back through the storage in force', () => {
+            localStorage.setItem('k.mode', 'system');
+            expect(m.readAppearance('k.mode')).toBe('system');
+
+            const storage = mapStorage();
+            storage.map.set('k.mode', 'dark');
+            m.setAppearanceStorage(storage);
+            expect(m.readAppearance('k.mode')).toBe('dark');
+
+            m.setAppearanceStorage({
+                read: () => {
+                    throw new Error('blocked');
+                },
+                write: () => {},
+            });
+            expect(m.readAppearance('k.mode')).toBeNull();
+        });
+
+        it('restores localStorage with null', () => {
+            m.setAppearanceStorage(mapStorage());
+            m.setAppearanceStorage(null);
+
+            m.applyTheme('dark', 'k.mode');
+            expect(localStorage.getItem('k.mode')).toBe('dark');
+        });
+
+        it('swallows a rejected write', async () => {
+            const unhandled = vi.fn();
+            process.on('unhandledRejection', unhandled);
+            try {
+                m.setAppearanceStorage({
+                    read: () => null,
+                    write: () => Promise.reject(new Error('offline')),
+                });
+
+                m.applyTheme('dark', 'k.mode');
+                await new Promise((resolve) => setTimeout(resolve, 0));
+
+                expect(isDark()).toBe(true);
+                expect(unhandled).not.toHaveBeenCalled();
+            } finally {
+                process.off('unhandledRejection', unhandled);
+            }
+        });
+
+        it('treats a throwing storage like a blocked one', () => {
+            m.setAppearanceStorage({
+                read: () => {
+                    throw new Error('blocked');
+                },
+                write: () => {
+                    throw new Error('blocked');
+                },
+            });
+
+            expect(() => m.applyTheme('dark', 'k.mode')).not.toThrow();
+            expect(isDark()).toBe(true);
+            expect(() => m.initAppearance('k', 'noix')).not.toThrow();
+            expect(root().dataset.brixTheme).toBe('noix');
+            expect(isDark()).toBe(false);
+        });
+    });
+
+    describe('the default mode', () => {
+        it('takes a default mode', () => {
+            m.initTheme('k.mode', 'dark');
+            expect(isDark()).toBe(true);
+        });
+
+        it('applies the default mode over an unknown stored value', () => {
+            localStorage.setItem('k.mode', 'dusk');
+            m.initTheme('k.mode', 'dark');
+            expect(isDark()).toBe(true);
+        });
+
+        it('keeps a stored mode over the default', () => {
+            localStorage.setItem('k.mode', 'light');
+            m.initTheme('k.mode', 'dark');
+            expect(isDark()).toBe(false);
+        });
+
+        it('keeps light as the default mode without one', () => {
+            root().classList.add('dark');
+            m.initTheme('k.mode');
+            expect(isDark()).toBe(false);
+        });
+
+        it('initAppearance takes defaultMode', () => {
+            m.initAppearance('k', 'graphite', [], { defaultMode: 'dark' });
+            expect(isDark()).toBe(true);
+            expect(root().dataset.brixTheme).toBe('graphite');
+        });
+    });
+
+    describe('cookieStorage', () => {
+        /** Records every assignment to `document.cookie` while still setting it. */
+        function spyCookie() {
+            const descriptor = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie')!;
+            const written: string[] = [];
+            vi.spyOn(Document.prototype, 'cookie', 'set').mockImplementation(function (
+                this: Document,
+                value: string,
+            ) {
+                written.push(value);
+                descriptor.set!.call(this, value);
+            });
+            return written;
+        }
+
+        afterEach(() => {
+            for (const pair of document.cookie.split('; ')) {
+                const name = pair.split('=')[0];
+                if (name) document.cookie = `${name}=; Path=/; Max-Age=0`;
+            }
+        });
+
+        it('writes a cookie with the defaults', () => {
+            const written = spyCookie();
+            m.cookieStorage().write('k.mode', 'dark');
+            expect(written).toEqual(['k.mode=dark; Path=/; Max-Age=31536000; SameSite=Lax']);
+        });
+
+        it('adds the domain and Secure', () => {
+            const written = spyCookie();
+            m.cookieStorage({
+                domain: 'workshop.example',
+                path: '/app',
+                maxAge: 60,
+                sameSite: 'strict',
+                secure: true,
+            }).write('k.mode', 'dark');
+            expect(written).toEqual([
+                'k.mode=dark; Path=/app; Domain=workshop.example; Max-Age=60; SameSite=Strict; Secure',
+            ]);
+        });
+
+        it('is Secure by default on an https page', () => {
+            const written = spyCookie();
+            vi.stubGlobal('location', { protocol: 'https:' });
+            m.cookieStorage().write('k.mode', 'dark');
+            expect(written[0]).toMatch(/; Secure$/);
+        });
+
+        it('encodes names and values', () => {
+            const written = spyCookie();
+            m.cookieStorage().write('my app.theme', 'a;b=c');
+            expect(written[0]).toMatch(/^my%20app\.theme=a%3Bb%3Dc; /);
+        });
+
+        it('reads a cookie back', () => {
+            const storage = m.cookieStorage();
+            storage.write('my app.theme', 'a;b=c');
+            storage.write('k.mode', 'dark');
+            expect(storage.read('my app.theme')).toBe('a;b=c');
+            expect(storage.read('k.mode')).toBe('dark');
+            expect(storage.read('k.theme')).toBeNull();
+        });
+
+        it('serves as the storage in force', () => {
+            m.setAppearanceStorage(m.cookieStorage());
+            m.applyTheme('dark', 'k.mode');
+            expect(document.cookie).toContain('k.mode=dark');
+            expect(localStorage.getItem('k.mode')).toBeNull();
+
+            resetDocument();
+            m.initTheme('k.mode');
+            expect(isDark()).toBe(true);
+        });
+    });
 });

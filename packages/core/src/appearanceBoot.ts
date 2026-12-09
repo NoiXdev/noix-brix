@@ -1,0 +1,72 @@
+import { asThemePreference, type ThemePreference } from './appearance';
+
+/** What `appearanceBootScript` is told. */
+export interface AppearanceBootOptions {
+    /** The prefix of the four keys, as given to `initAppearance`. */
+    prefix: string;
+    /** The theme bound when nothing usable is stored; `'graphite'`, as `initAppearance`. */
+    fallbackTheme?: string;
+    /** The theme names the application imports a stylesheet for; see `initThemeName`. */
+    knownThemes?: readonly string[];
+    /** The colour mode applied when nothing usable is stored; `'light'`. */
+    defaultMode?: ThemePreference;
+    /** Where the four keys are read from: `'localStorage'` (default) or `'cookie'`. */
+    source?: 'localStorage' | 'cookie';
+}
+
+// The script body. ES5 on purpose and written out rather than produced from a function's
+// `toString()`: it runs before any bundle, in whatever browser loaded the page, and its text has
+// to be the same for the same options whatever toolchain built the application, so that a
+// content security policy can allow it by hash. `o` is the embedded options object. Every step
+// mirrors a rule of `appearance.ts`, named beside it; a change to one is a change to both. The
+// body holds no `<` at all (a comparison is written the other way round), so with the options
+// escaped the whole script has none, and nothing in it can end or open an element.
+const BODY = [
+    'var d=document.documentElement;',
+    // readStored: a storage that throws reads as nothing.
+    'function r(k){try{if(o.source==="cookie"){var n=encodeURIComponent(k)+"=",c=document.cookie?document.cookie.split("; "):[];',
+    'for(var i=0;c.length>i;i++){if(c[i].indexOf(n)===0)return decodeURIComponent(c[i].slice(n.length));}return null;}',
+    'return window.localStorage.getItem(k);}catch(e){return null;}}',
+    // initThemeName / asThemeName: trimmed, blank or unknown falls back.
+    'var t=r(o.prefix+".theme");t=typeof t==="string"?t.trim():"";',
+    'if(t===""||(o.knownThemes.length>0&&o.knownThemes.indexOf(t)===-1))t=o.fallbackTheme;',
+    'd.setAttribute("data-brix-theme",t);',
+    // initTheme: missing or unknown applies the default mode; system is read once.
+    'var m=r(o.prefix+".mode");if(m!=="light"&&m!=="dark"&&m!=="system")m=o.defaultMode;',
+    'var k=m==="dark";if(m==="system"){try{k=window.matchMedia("(prefers-color-scheme: dark)").matches;}catch(e){k=false;}}',
+    'if(k)d.classList.add("dark");else d.classList.remove("dark");',
+    // initTableDensity / initPageDensity: normal writes no attribute (invariant 5).
+    'function s(a,v){if(v==="compact"||v==="dense")d.setAttribute(a,v);else d.removeAttribute(a);}',
+    's("data-brix-table-density",r(o.prefix+".tableDensity"));',
+    's("data-brix-page-density",r(o.prefix+".pageDensity"));',
+].join('');
+
+/**
+ * The body of an inline `<script>` for the document's `<head>` that applies, before first paint,
+ * what `initAppearance` would: the theme name (falling back as `initThemeName` does), the colour
+ * mode (`system` read from `prefers-color-scheme` once) and both densities (`normal` writes no
+ * attribute). It reads `<prefix>.theme`, `<prefix>.mode`, `<prefix>.tableDensity` and
+ * `<prefix>.pageDensity` from `localStorage` or, with `source: 'cookie'`, from the cookies
+ * `cookieStorage` writes, catches every storage error and never throws.
+ *
+ * Place it in `<head>` before the stylesheets, as `<script>{appearanceBootScript(options)}
+ * </script>`: no module, no import, nothing else to load. Following later OS scheme changes is
+ * `initAppearance`'s job once the bundle runs, so call that as well, with the same options.
+ *
+ * Every option value is embedded as JSON with `<` escaped, so no value can close the script
+ * element. The string is the same for the same options, so a content security policy can allow
+ * it by hash (`'sha256-…'` of the exact text) instead of `'unsafe-inline'`. Building it touches
+ * neither `window` nor `document`, so a server render can call it.
+ */
+export function appearanceBootScript(options: AppearanceBootOptions): string {
+    const embedded = {
+        prefix: String(options.prefix),
+        fallbackTheme: options.fallbackTheme ?? 'graphite',
+        knownThemes: [...(options.knownThemes ?? [])].map(String),
+        defaultMode: asThemePreference(options.defaultMode ?? 'light'),
+        source: options.source === 'cookie' ? 'cookie' : 'localStorage',
+    };
+    const json = JSON.stringify(embedded).replace(/</g, '\\u003c');
+
+    return `(function(){try{var o=${json};${BODY}}catch(e){}})();`;
+}

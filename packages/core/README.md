@@ -5,7 +5,9 @@ applications. Seven things, no dependencies:
 
 - **Appearance.** Applies the four choices a user makes about how an interface
   looks — the named theme, the colour mode, and the two density axes — to
-  `document.documentElement`, and remembers each one in `localStorage`.
+  `document.documentElement`, and remembers each one in `localStorage`, or in the
+  storage `setAppearanceStorage` names (`cookieStorage` is one). `appearanceBootScript`
+  returns an inline script for the document's head that applies them before first paint.
 - **The label contract.** A typed set of interface strings an application fills
   with its own wording, with German and English catalogues to start from, so the
   components carry no hard-coded text. `mergeUiLabels` lays an application's

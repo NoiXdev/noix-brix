@@ -68,6 +68,13 @@ describe('package exports', () => {
         expect(typeof barrel.formatTimerElapsed).toBe('function');
     });
 
+    it('offers the appearance storage and the boot script from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.setAppearanceStorage).toBe('function');
+        expect(typeof barrel.cookieStorage).toBe('function');
+        expect(typeof barrel.appearanceBootScript).toBe('function');
+    });
+
     it('offers the breakpoint table from the barrel', async () => {
         const barrel = await import('./index');
         expect(barrel.BREAKPOINTS.md).toBe(768);
