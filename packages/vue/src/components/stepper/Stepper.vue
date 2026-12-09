@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
-import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { formatLabel, stepperPosition } from '@noix-dev/brix-core';
 import type { StepperState, StepperStep } from '@noix-dev/brix-core';
 import { cn } from '../../lib/cn';
+import { useListened } from '../../lib/listened';
 import { useUiLabels } from '../../labels';
 import { CheckIcon, CircleAlertIcon } from '../icon';
 
@@ -24,14 +25,21 @@ import { CheckIcon, CircleAlertIcon } from '../icon';
  * GOING BACK. With a `step-select` listener the label of a `done` or `error` step is a
  * `<button type="button">` and the event carries the step's index in `steps` (0-based) and the
  * step. Without a listener nothing in the stepper takes focus. A `current` or `upcoming` step
- * is never a button.
+ * is never a button. The listener is read at render, and Vue does not render a component again
+ * for a change in its listeners alone: one that appears or goes away with no other prop changing
+ * shows at the stepper's next render.
  *
  * LAYOUT. `vertical` (default) puts the label and description beside the mark, `horizontal`
  * puts them under it, and `compact` draws the count, the name of the step the position falls
  * on and a bar: the first `current` step, else the first `error`, else the first `upcoming`,
- * else the last. For an `error` it also prints that step's description. With `compactBelow` the
- * stepper draws the compact form whenever its own width is under that many pixels; without
- * `ResizeObserver` it never switches. `compact` sets no width of its own.
+ * else the last. The name starts with that step's state as hidden text, as in the list. For an
+ * `error` it also draws the alert glyph and that step's description, or the error word when the
+ * step has none, so an error differs from the current step by more than the bar's colour. With
+ * `compactBelow` the stepper draws the compact form whenever its own width is under that many
+ * pixels; without `ResizeObserver` it never switches. `compact` sets no width of its own. The
+ * width is the stepper's own, so it must be a block that takes its container's width: in a
+ * content-sized box (a flex item, `w-fit`) the compact group is narrower than the list it
+ * replaced and stays compact when the box grows.
  *
  * The attributes you pass and `class` land on the root (the `ol`, or the compact `div`).
  */
@@ -58,13 +66,8 @@ const emit = defineEmits<{
 }>();
 
 const labels = useUiLabels();
-const instance = getCurrentInstance();
-
-/** The listener is read from the vnode: `defineEmits` alone cannot say whether one was given. */
-function listened(): boolean {
-    const given = instance?.vnode.props;
-    return Boolean(given && (given.onStepSelect || given.onStepSelectOnce));
-}
+const listens = useListened();
+const listened = () => listens('onStepSelect');
 
 const root = ref<HTMLElement | null>(null);
 const narrow = ref(false);
@@ -181,7 +184,10 @@ function isButton(step: StepperStep): boolean {
                     })
                 }}</span>
                 ·
-                <b class="font-semibold">{{ named?.label }}</b>
+                <b class="font-semibold"
+                    ><span class="sr-only">{{ named ? prefix(named.state) : '' }}</span
+                    >{{ named?.label }}</b
+                >
             </div>
             <div
                 data-slot="stepper-track"
@@ -200,11 +206,15 @@ function isButton(step: StepperStep): boolean {
                 />
             </div>
             <div
-                v-if="position.state === 'error' && named?.description"
+                v-if="position.state === 'error'"
+                data-slot="stepper-description"
                 class="flex items-center gap-1.5 text-[12.5px] text-destructive"
             >
                 <CircleAlertIcon class="shrink-0" />
-                {{ named.description }}
+                <template v-if="named?.description">{{ named.description }}</template>
+                <span v-else aria-hidden="true" class="font-semibold">{{
+                    labels.stepperErrorWord
+                }}</span>
             </div>
         </div>
         <ol

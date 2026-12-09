@@ -249,7 +249,7 @@ describe('Stepper', () => {
             expect(root().querySelector('[data-slot="stepper-count"]')!.textContent).toBe(
                 'Step 4 of 5',
             );
-            expect(root().textContent).toContain('Step 4 of 5 · Quote');
+            expect(root().textContent).toContain('Step 4 of 5 · Current: Quote');
             const track = root().querySelector<HTMLElement>('[data-slot="stepper-track"]')!;
             expect(track.getAttribute('aria-hidden')).toBe('true');
             const bar = root().querySelector<HTMLElement>('[data-slot="stepper-bar"]')!;
@@ -260,7 +260,7 @@ describe('Stepper', () => {
 
         it('reads Step 5 of 5 with a full bar when every step is done', () => {
             draw({ layout: 'compact', steps: STEPS.map((step) => ({ ...step, state: 'done' })) });
-            expect(root().textContent).toContain('Step 5 of 5 · Confirm');
+            expect(root().textContent).toContain('Step 5 of 5 · Done: Confirm');
             expect(
                 root().querySelector<HTMLElement>('[data-slot="stepper-bar"]')!.style.width,
             ).toBe('100%');
@@ -281,15 +281,57 @@ describe('Stepper', () => {
             expect(bar.className).toContain('bg-destructive');
             expect(bar.className).not.toContain('bg-primary');
             expect(bar.style.width).toBe('60%');
-            expect(root().textContent).toContain('Step 3 of 5 · Parts');
+            expect(root().textContent).toContain('Step 3 of 5 · Needs attention: Parts');
             expect(root().textContent).toContain('One part has no price.');
             expect(root().querySelector('svg')).not.toBeNull();
+        });
+
+        // Fails if: the compact form stops saying the state of the step it names in words, so
+        // assistive technology hears a count and a name and nothing about done or needing attention.
+        it('names the state of the step in words, from the label contract', () => {
+            const cases: Array<[StepperStep['state'][], string]> = [
+                [['done', 'current', 'upcoming'], 'Current: '],
+                [['done', 'done', 'done'], 'Done: '],
+                [['upcoming', 'upcoming', 'upcoming'], 'Upcoming: '],
+                [['done', 'error', 'upcoming'], 'Needs attention: '],
+            ];
+            for (const [states, word] of cases) {
+                draw({
+                    layout: 'compact',
+                    steps: states.map((state, at) => ({ label: `Step ${at}`, state })),
+                });
+                const name = root().querySelector<HTMLElement>('b')!;
+                const hidden = name.querySelector<HTMLElement>('.sr-only')!;
+                expect(hidden.textContent).toBe(word);
+                expect(name.firstElementChild).toBe(hidden);
+                document.body.innerHTML = '';
+            }
+        });
+
+        // Fails if: an error step without a description differs from the current one by the
+        // bar's colour alone: it draws the alert glyph and the error word, as a current one does not.
+        it('draws the glyph and the error word for an error without a description', () => {
+            draw({
+                layout: 'compact',
+                steps: [
+                    { label: 'Customer', state: 'done' },
+                    { label: 'Parts', state: 'error' },
+                    { label: 'Quote', state: 'upcoming' },
+                ],
+            });
+            const line = root().querySelector<HTMLElement>('[data-slot="stepper-description"]')!;
+            expect(line).not.toBeNull();
+            expect(line.querySelector('svg')).not.toBeNull();
+            expect(line.textContent!.trim()).toBe('Needs attention.');
+            expect(line.querySelector('[aria-hidden="true"].font-semibold')!.textContent).toBe(
+                'Needs attention.',
+            );
         });
 
         it('prints no reason line when the position is not an error', () => {
             draw({ layout: 'compact' });
             // The first current step wins over the error before it.
-            expect(root().textContent).toContain('Step 4 of 5 · Quote');
+            expect(root().textContent).toContain('Step 4 of 5 · Current: Quote');
             expect(root().querySelector('svg')).toBeNull();
         });
     });

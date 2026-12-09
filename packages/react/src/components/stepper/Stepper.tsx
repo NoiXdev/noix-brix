@@ -61,9 +61,14 @@ const DESCRIPTION = 'text-[12.5px] text-muted-foreground';
  * LAYOUT. `vertical` (default) puts the label and description beside the mark, `horizontal`
  * puts them under it, and `compact` draws the count, the name of the step the position falls
  * on and a bar: the first `current` step, else the first `error`, else the first `upcoming`,
- * else the last. For an `error` it also prints that step's description. With `compactBelow` the
- * stepper draws the compact form whenever its own width is under that many pixels; without
- * `ResizeObserver` it never switches. `compact` sets no width of its own.
+ * else the last. The name starts with that step's state as hidden text, as in the list. For an
+ * `error` it also draws the alert glyph and that step's description, or the error word when the
+ * step has none, so an error differs from the current step by more than the bar's colour. With
+ * `compactBelow` the stepper draws the compact form whenever its own width is under that many
+ * pixels; without `ResizeObserver` it never switches. `compact` sets no width of its own. The
+ * width is the stepper's own, so it must be a block that takes its container's width: in a
+ * content-sized box (a flex item, `w-fit`) the compact group is narrower than the list it
+ * replaced and stays compact when the box grows.
  *
  * The attributes you pass and `className` land on the root (the `ol`, or the compact `div`).
  */
@@ -130,7 +135,11 @@ export function Stepper({
                             total: position.total,
                         })}
                     </span>{' '}
-                    · <b className="font-semibold">{named?.label}</b>
+                    ·{' '}
+                    <b className="font-semibold">
+                        <span className="sr-only">{named ? prefixes[named.state] : ''}</span>
+                        {named?.label}
+                    </b>
                 </div>
                 <div
                     data-slot="stepper-track"
@@ -146,10 +155,19 @@ export function Stepper({
                         style={{ width: `${(position.index / position.total) * 100}%` }}
                     />
                 </div>
-                {position.state === 'error' && named?.description ? (
-                    <div className="flex items-center gap-1.5 text-[12.5px] text-destructive">
+                {position.state === 'error' ? (
+                    <div
+                        data-slot="stepper-description"
+                        className="flex items-center gap-1.5 text-[12.5px] text-destructive"
+                    >
                         <CircleAlertIcon className="shrink-0" />
-                        {named.description}
+                        {named?.description ? (
+                            named.description
+                        ) : (
+                            <span aria-hidden="true" className="font-semibold">
+                                {labels.stepperErrorWord}
+                            </span>
+                        )}
                     </div>
                 ) : null}
             </div>
