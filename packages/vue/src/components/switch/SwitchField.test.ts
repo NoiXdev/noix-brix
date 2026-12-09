@@ -1,6 +1,14 @@
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import SwitchField from './SwitchField.vue';
+import {
+    SWITCH_FIELD_CONTROL_END,
+    SWITCH_FIELD_DESCRIPTION_END,
+    SWITCH_FIELD_LABEL_END,
+    SWITCH_FIELD_REASON,
+    SWITCH_FIELD_REASON_END,
+    SWITCH_FIELD_ROW_END,
+} from './switchClasses';
 
 const control = (wrapper: VueWrapper) => wrapper.get('[role="switch"]');
 
@@ -142,4 +150,151 @@ describe('SwitchField', () => {
         expect(control(regular).classes()).not.toContain('mt-0.5');
         regular.unmount();
     });
+
+    describe('the settings row, a disabled reason and no visible label', () => {
+        it('keeps the leading row with side start', () => {
+            // Pinned from the base revision: `side="start"` draws what the row drew before this
+            // change, with one attribute added, the row's `data-side`.
+            const wrapper = mountField({
+                id: 'sms',
+                side: 'start',
+                description: 'Sent once, when the job is marked done.',
+            });
+            const row = wrapper.get('[data-slot="switch-field"]');
+            expect(row.attributes('data-side')).toBe('start');
+            const html = row.element.outerHTML
+                .replace(' data-side="start"', '')
+                .replace(/id="[^"]*" data-slot="switch-field-description"/, 'data-slot="d"')
+                .replace(/aria-describedby="[^"]*"/, 'aria-describedby="d"')
+                // An empty `v-if` placeholder comment draws nothing and is not compared.
+                .replaceAll('<!--v-if-->', '');
+            expect(html).toBe(BASE_START);
+            wrapper.unmount();
+        });
+
+        it('defaults to the settings row', () => {
+            const wrapper = mountField({ description: 'Sent once.' });
+            const row = wrapper.get('[data-slot="switch-field"]');
+            expect(row.attributes('data-side')).toBe('end');
+            expect(row.classes()).toEqual(SWITCH_FIELD_ROW_END.split(' '));
+            wrapper.unmount();
+        });
+
+        it('draws the settings row with side end', () => {
+            const wrapper = mountField({ side: 'end', description: 'Sent once.' });
+            const row = wrapper.get('[data-slot="switch-field"]');
+            expect(row.classes()).toEqual(SWITCH_FIELD_ROW_END.split(' '));
+            expect(row.element.lastElementChild).toBe(control(wrapper).element);
+            expect(control(wrapper).classes()).toEqual(
+                expect.arrayContaining(SWITCH_FIELD_CONTROL_END.split(' ')),
+            );
+            expect(wrapper.get('label').classes()).toEqual(SWITCH_FIELD_LABEL_END.split(' '));
+            expect(wrapper.get('[data-slot="switch-field-description"]').classes()).toEqual(
+                SWITCH_FIELD_DESCRIPTION_END.split(' '),
+            );
+            expect(nameOf(wrapper)).toBe('Text the customer');
+            wrapper.unmount();
+        });
+
+        it('ignores presses with a reason', async () => {
+            const wrapper = mountField({
+                label: 'Add the safety check to every job',
+                disabledReason: 'Always on for warranty jobs.',
+                modelValue: true,
+            });
+            const sw = control(wrapper);
+            expect(sw.attributes('aria-disabled')).toBe('true');
+            expect(sw.attributes('disabled')).toBeUndefined();
+            await sw.trigger('click');
+            await wrapper.get('label').trigger('click');
+            await wrapper.get('[data-slot="switch-field"]').trigger('click');
+            await sw.trigger('keydown', { key: 'Enter' });
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            expect(sw.attributes('aria-checked')).toBe('true');
+            expect(descriptionOf(wrapper)).toBe('Always on for warranty jobs.');
+            wrapper.unmount();
+        });
+
+        it('keeps its own value unchanged with a reason when uncontrolled', async () => {
+            const wrapper = mountField({ disabledReason: 'Always on for warranty jobs.' });
+            await control(wrapper).trigger('click');
+            await flushPromises();
+            expect(control(wrapper).attributes('aria-checked')).toBe('false');
+            wrapper.unmount();
+        });
+
+        it('fades the label and the switch, not the reason', () => {
+            const wrapper = mountField({
+                description: 'Sent once.',
+                disabledReason: 'Always on for warranty jobs.',
+            });
+            expect(wrapper.get('label').classes()).toContain('opacity-50');
+            expect(control(wrapper).classes()).toContain('opacity-50');
+            const reason = wrapper.get('[data-slot="switch-field-reason"]');
+            expect(reason.classes()).toEqual(SWITCH_FIELD_REASON_END.split(' '));
+            expect(reason.classes()).not.toContain('opacity-50');
+            expect(wrapper.get('[data-slot="switch-field-description"]').classes()).not.toContain(
+                'opacity-50',
+            );
+            // After the description, in reading order and in the description.
+            expect(descriptionOf(wrapper)).toBe('Sent once. Always on for warranty jobs.');
+            wrapper.unmount();
+            const start = mountField({ side: 'start', disabledReason: 'Always on.' });
+            expect(start.get('[data-slot="switch-field-reason"]').classes()).toEqual(
+                SWITCH_FIELD_REASON.split(' '),
+            );
+            start.unmount();
+        });
+
+        it('draws no label with aria-label', async () => {
+            const wrapper = mountField(
+                { label: undefined, modelValue: false },
+                { 'aria-label': 'Put rush jobs first' },
+            );
+            expect(wrapper.find('label').exists()).toBe(false);
+            expect(control(wrapper).attributes('aria-label')).toBe('Put rush jobs first');
+            await wrapper.get('[data-slot="switch-field"]').trigger('click');
+            expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+            await control(wrapper).trigger('click');
+            expect(wrapper.emitted('update:modelValue')).toEqual([[true]]);
+            wrapper.unmount();
+        });
+
+        it('warns without a name', () => {
+            const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const wrapper = mountField({ label: undefined });
+            expect(error).toHaveBeenCalledTimes(1);
+            expect(String(error.mock.calls[0]?.[0])).toContain('no name');
+            wrapper.unmount();
+            const named = mountField({ label: undefined }, { 'aria-labelledby': 'elsewhere' });
+            expect(error).toHaveBeenCalledTimes(1);
+            named.unmount();
+            error.mockRestore();
+        });
+
+        it('warns when label and aria-label meet', () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            const wrapper = mountField({}, { 'aria-label': 'Text them' });
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(String(warn.mock.calls[0]?.[0])).toContain('exclusive');
+            wrapper.unmount();
+            warn.mockRestore();
+        });
+
+        it('draws no hover fill', () => {
+            for (const side of ['start', 'end'] as const) {
+                const wrapper = mountField({ side, description: 'Sent once.' });
+                const row = wrapper.get('[data-slot="switch-field"]');
+                expect(row.classes().filter((c) => c.startsWith('hover:'))).toEqual([]);
+                wrapper.unmount();
+            }
+        });
+    });
 });
+
+/**
+ * The base revision's row, recorded before this change, with the description's generated id
+ * normalised (and, there, the fallthrough of the then unknown `side` attribute removed).
+ */
+const BASE_START =
+    '<div data-slot="switch-field" class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-px text-start text-[13.5px]"><button id="sms" role="switch" type="button" aria-checked="false" aria-required="false" data-state="unchecked" class="relative inline-flex shrink-0 cursor-pointer items-center rounded-full bg-muted-foreground transition-colors data-[state=checked]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 h-5 w-9" aria-describedby="d" value="on"><span data-state="unchecked" class="pointer-events-none block rounded-full bg-background shadow transition-transform translate-x-0.5 data-[state=checked]:bg-primary-foreground h-4 w-4 data-[state=checked]:translate-x-4.5"></span></button><label for="sms" class="cursor-pointer font-medium leading-5 text-foreground">Text the customer</label><p data-slot="d" class="col-start-2 text-[12.5px] text-muted-foreground">Sent once, when the job is marked done.</p></div>';

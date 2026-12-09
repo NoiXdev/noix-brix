@@ -28,6 +28,8 @@ export function SwitchView() {
     const [textDone, setTextDone] = useState(true);
     const [photos, setPhotos] = useState(false);
     const [bookings, setBookings] = useState(true);
+    const [settingsText, setSettingsText] = useState(true);
+    const [settingsSignature, setSettingsSignature] = useState(false);
 
     return (
         <FamilyPage
@@ -73,20 +75,22 @@ export function SwitchView() {
                     </DemoBlock>
                     <DemoBlock
                         title="With a label and a description"
-                        note="`SwitchField` puts the switch in the leading column of a row, with its label and a
-                      line under it. A press on the label or on the line toggles it; the line is the
-                      switch's description. The last row is the small switch, which sits on the
-                      label line."
+                        note="`SwitchField` with `side` set to `start` puts the switch in the leading column of a
+                      row, with its label and a line under it, as a checkbox lines up in a form. A
+                      press on the label or on the line toggles it; the line is the switch's
+                      description. The last row is the small switch, which sits on the label line."
                     >
                         <div className="grid max-w-md gap-4">
                             <SwitchField
                                 value={textDone}
                                 onValueChange={setTextDone}
+                                side="start"
                                 label="Text the customer"
                                 description="Sent once, when the job is marked done."
                             />
                             <SwitchField
                                 value={false}
+                                side="start"
                                 label="Offer a loan bike"
                                 description="The loan fleet is out for service this week."
                                 disabled
@@ -95,20 +99,51 @@ export function SwitchView() {
                                 value={photos}
                                 onValueChange={setPhotos}
                                 size="sm"
+                                side="start"
                                 label="Attach photos of the repair"
                                 description="Added to the invoice."
                             />
                         </div>
                     </DemoBlock>
                     <DemoBlock
+                        title="Settings row"
+                        note="The default side, `end`: label and description first, the switch at the row's
+                      end, where a stack of rows lines its switches up. The card draws the rules and
+                      the padding. Tab to the second switch to see the ring. The third is disabled
+                      with a reason: it stays focusable, ignores presses, and its reason is read as
+                      its description, at full strength."
+                    >
+                        <Card className="max-w-md py-0">
+                            <CardContent className="divide-border divide-y">
+                                <SwitchField
+                                    value={settingsText}
+                                    onValueChange={setSettingsText}
+                                    label="Text the customer when the job is done"
+                                    description="Sends one message to the phone number on the job."
+                                />
+                                <SwitchField
+                                    value={settingsSignature}
+                                    onValueChange={setSettingsSignature}
+                                    label="Ask for a signature on pick-up"
+                                />
+                                <SwitchField
+                                    value
+                                    label="Add the safety check to every job"
+                                    disabledReason="Always on for warranty jobs. Change it in the warranty settings."
+                                />
+                            </CardContent>
+                        </Card>
+                    </DemoBlock>
+                    <DemoBlock
                         title="Without a visible label"
-                        note="A switch in a card header, named by `aria-label` alone."
+                        note="A switch in a card header, named by `aria-label` alone: the `SwitchField` draws
+                      no label and no row press, so only the switch toggles."
                     >
                         <Card className="max-w-md">
                             <CardHeader>
                                 <CardTitle>Online bookings</CardTitle>
                                 <CardAction>
-                                    <Switch
+                                    <SwitchField
                                         value={bookings}
                                         onValueChange={setBookings}
                                         aria-label="Take online bookings"

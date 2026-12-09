@@ -42,4 +42,20 @@ describe('the switch page', () => {
         expect(screen.getByRole('switch', { name: 'Take online bookings' })).toBeTruthy();
         expect(container.textContent).toContain('Without a visible label');
     });
+
+    it('draws the settings rows, one disabled with a reason', () => {
+        render(<SwitchView />);
+        const text = screen.getByRole('switch', { name: 'Text the customer when the job is done' });
+        expect(text.closest('[data-slot="switch-field"]')!.getAttribute('data-side')).toBe('end');
+        const safety = screen.getByRole('switch', {
+            name: 'Add the safety check to every job',
+            description: 'Always on for warranty jobs. Change it in the warranty settings.',
+        }) as HTMLButtonElement;
+        expect(safety.getAttribute('aria-disabled')).toBe('true');
+        expect(safety.disabled).toBe(false);
+        fireEvent.click(safety);
+        expect(safety.getAttribute('aria-checked')).toBe('true');
+        const bookings = screen.getByRole('switch', { name: 'Take online bookings' });
+        expect(bookings.closest('[data-slot="switch-field"]')!.querySelector('label')).toBeNull();
+    });
 });

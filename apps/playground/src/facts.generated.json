@@ -331,6 +331,16 @@
     "source": "brix",
     "tests": 1
   },
+  "duration-field": {
+    "composes": {},
+    "deps": ["@noix-dev/brix-core"],
+    "files": 4,
+    "fixed": 0,
+    "lines": 824,
+    "roles": 16,
+    "source": "brix",
+    "tests": 1
+  },
   "empty-state": {
     "composes": {
       "icon": { "deps": [], "files": 68, "fixed": 0, "lines": 2238, "roles": 0, "tests": 1 }
@@ -498,6 +508,16 @@
     "roles": 10,
     "source": "brix",
     "tests": 1
+  },
+  "money-field": {
+    "composes": {},
+    "deps": ["@noix-dev/brix-core"],
+    "files": 5,
+    "fixed": 0,
+    "lines": 1067,
+    "roles": 15,
+    "source": "brix",
+    "tests": 2
   },
   "morph-select": {
     "composes": {},
@@ -807,8 +827,8 @@
     "deps": ["reka-ui"],
     "files": 6,
     "fixed": 0,
-    "lines": 513,
-    "roles": 8,
+    "lines": 958,
+    "roles": 13,
     "source": "brix",
     "tests": 2
   },

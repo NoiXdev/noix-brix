@@ -18,3 +18,29 @@ export const SWITCH_FIELD_DESCRIPTION = 'col-start-2 text-[12.5px] text-muted-fo
 
 /** The `sm` switch is 16px high, so it sits 2px down to centre on the 20px label line. */
 export const SWITCH_FIELD_SMALL = 'mt-0.5';
+
+/**
+ * The settings row (`side="end"`): label and description first, the switch in a trailing `auto`
+ * column, lined up down the row's end whatever the label's length. The row has no horizontal
+ * padding of its own: a stack of rows in a card takes the card's padding and its rules.
+ */
+export const SWITCH_FIELD_ROW_END =
+    'grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-4 gap-y-0.5 py-3';
+
+/** The settings row's label. */
+export const SWITCH_FIELD_LABEL_END = 'cursor-pointer text-sm leading-5 font-medium';
+
+/** The settings row's description, under the label in the first column. */
+export const SWITCH_FIELD_DESCRIPTION_END = 'col-start-1 text-[12.5px] text-muted-foreground';
+
+/** The settings row's switch, at the end of the label's line. */
+export const SWITCH_FIELD_CONTROL_END = 'col-start-2 row-start-1';
+
+/** Why the row is disabled, in the description's look and at full strength. */
+export const SWITCH_FIELD_REASON = 'col-start-2 text-[12.5px] text-muted-foreground';
+
+/** The reason in the settings row. */
+export const SWITCH_FIELD_REASON_END = 'col-start-1 text-[12.5px] text-muted-foreground';
+
+/** The switch of a row disabled with a reason, which is not natively disabled: the recipe's fade. */
+export const SWITCH_FIELD_FADED = 'cursor-not-allowed opacity-50';

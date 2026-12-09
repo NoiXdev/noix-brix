@@ -73,7 +73,7 @@
         "name": "SwitchField",
         "importPath": "@noix-dev/brix-vue",
         "peers": [],
-        "description": "A switch in a row with its label and an optional description: the radio option row's shape, with the switch in the leading column. The label is a `<label for>` the switch, so it names it (`getByRole('switch', { name: label })`) and a press on it toggles; the description is named by the switch's `aria-describedby`, joined after one a consumer passes, and a press on it toggles too. Disabled, nothing toggles and the label fades. The keyboard is the switch's.",
+        "description": "A switch in a row with its label and an optional description. `side` says where the switch sits: `end`, the default, is the settings row (label and description first, the switch at the row's end, where a stack of rows lines its switches up); `start` is the radio option row's shape, with the switch in the leading column. The row draws no horizontal padding and no hover fill; a stack of rows in a card is the caller's (`divide-y divide-border` and the card's padding). The label is a `<label for>` the switch, so it names it (`getByRole('switch', { name: label })`) and a press on it toggles; the description is named by the switch's `aria-describedby`, joined after one a consumer passes, and a press on it toggles too. Disabled, nothing toggles and the label fades. The keyboard is the switch's.",
         "domTarget": null,
         "props": [
           {
@@ -88,9 +88,9 @@
           {
             "name": "label",
             "type": "string",
-            "required": true,
-            "default": null,
-            "description": "The visible name of the switch.",
+            "required": false,
+            "default": "undefined",
+            "description": "The visible name of the switch. Leave it out only for a switch named by `aria-label`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -109,6 +109,24 @@
             "required": false,
             "default": "false",
             "description": "Greys the row out and ignores presses.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabledReason",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "Disables the row and says why: the switch stays focusable (`aria-disabled`), ignores presses, and the reason is read as part of its description.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "side",
+            "type": "'start' | 'end'",
+            "required": false,
+            "default": "'end'",
+            "description": "`end`, the settings row, puts the switch last; `start` puts it first.",
             "kind": "prop",
             "source": "brix"
           },
@@ -205,7 +223,7 @@
         "name": "SwitchField",
         "importPath": "@noix-dev/brix-react",
         "peers": [],
-        "description": "A switch in a row with its label and an optional description: the radio option row's shape, with the switch in the leading column. The label is a `<label htmlFor>` the switch, so it names it (`getByRole('switch', { name: label })`) and a press on it toggles; the description is named by the switch's `aria-describedby`, joined after one a consumer passes, and a press on it toggles too. Disabled, nothing toggles and the label fades. The keyboard is the switch's.",
+        "description": "A switch in a row with its label and an optional description. `side` says where the switch sits: `end`, the default, is the settings row (label and description first, the switch at the row's end, where a stack of rows lines its switches up); `start` is the radio option row's shape, with the switch in the leading column. The row draws no horizontal padding and no hover fill; a stack of rows in a card is the caller's (`divide-y divide-border` and the card's padding). The label is a `<label htmlFor>` the switch, so it names it (`getByRole('switch', { name: label })`) and a press on it toggles; the description is named by the switch's `aria-describedby`, joined after one a consumer passes, and a press on it toggles too. Disabled, nothing toggles and the label fades. The keyboard is the switch's.",
         "domTarget": null,
         "props": [
           {
@@ -247,9 +265,9 @@
           {
             "name": "label",
             "type": "string",
-            "required": true,
+            "required": false,
             "default": null,
-            "description": "The visible name of the switch.",
+            "description": "The visible name of the switch. Leave it out only for a switch named by `aria-label`.",
             "kind": "prop",
             "source": "brix"
           },
@@ -259,6 +277,24 @@
             "required": false,
             "default": null,
             "description": "A line under the label, read as the switch's description.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabledReason",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Disables the row and says why: the switch stays focusable (`aria-disabled`), ignores presses, and the reason is read as part of its description.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "side",
+            "type": "'start' | 'end'",
+            "required": false,
+            "default": "'end'",
+            "description": "`end`, the settings row, puts the switch last; `start` puts it first.",
             "kind": "prop",
             "source": "brix"
           },

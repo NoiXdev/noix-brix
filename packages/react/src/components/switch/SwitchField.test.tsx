@@ -3,6 +3,14 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { installDomShims } from '../../test/dom';
 import { SwitchField } from './SwitchField';
+import {
+    SWITCH_FIELD_CONTROL_END,
+    SWITCH_FIELD_DESCRIPTION_END,
+    SWITCH_FIELD_LABEL_END,
+    SWITCH_FIELD_REASON,
+    SWITCH_FIELD_REASON_END,
+    SWITCH_FIELD_ROW_END,
+} from './switchClasses';
 
 installDomShims();
 afterEach(cleanup);
@@ -184,4 +192,164 @@ describe('SwitchField', () => {
         fireEvent.click(control());
         expect(order).toEqual(['consumer', 'own']);
     });
+
+    describe('the settings row, a disabled reason and no visible label', () => {
+        const row = (container: HTMLElement): HTMLElement =>
+            container.querySelector('[data-slot="switch-field"]') as HTMLElement;
+        const classes = (element: Element): string[] => element.className.split(/\s+/);
+
+        it('keeps the leading row with side start', () => {
+            // Pinned from the base revision: `side="start"` draws what the row drew before this
+            // change, with one attribute added, the row's `data-side`.
+            const { container } = render(
+                <SwitchField
+                    id="sms"
+                    side="start"
+                    label="Text the customer"
+                    description="Sent once, when the job is marked done."
+                />,
+            );
+            expect(row(container).getAttribute('data-side')).toBe('start');
+            const html = row(container)
+                .outerHTML.replace(' data-side="start"', '')
+                .replace(/id="[^"]*" data-slot="switch-field-description"/, 'data-slot="d"')
+                .replace(/aria-describedby="[^"]*"/, 'aria-describedby="d"');
+            expect(html).toBe(BASE_START);
+        });
+
+        it('defaults to the settings row', () => {
+            const { container } = render(
+                <SwitchField label="Text the customer" description="Sent once." />,
+            );
+            expect(row(container).getAttribute('data-side')).toBe('end');
+            expect(classes(row(container))).toEqual(SWITCH_FIELD_ROW_END.split(' '));
+        });
+
+        it('draws the settings row with side end', () => {
+            const { container } = render(
+                <SwitchField side="end" label="Text the customer" description="Sent once." />,
+            );
+            expect(classes(row(container))).toEqual(SWITCH_FIELD_ROW_END.split(' '));
+            expect(row(container).lastElementChild).toBe(control());
+            expect(classes(control())).toEqual(
+                expect.arrayContaining(SWITCH_FIELD_CONTROL_END.split(' ')),
+            );
+            expect(classes(container.querySelector('label')!)).toEqual(
+                SWITCH_FIELD_LABEL_END.split(' '),
+            );
+            expect(classes(description(container))).toEqual(
+                SWITCH_FIELD_DESCRIPTION_END.split(' '),
+            );
+            expect(screen.getByRole('switch', { name: 'Text the customer' })).toBeTruthy();
+        });
+
+        it('ignores presses with a reason', () => {
+            const onValueChange = vi.fn();
+            const { container } = render(
+                <SwitchField
+                    label="Add the safety check to every job"
+                    disabledReason="Always on for warranty jobs."
+                    value
+                    onValueChange={onValueChange}
+                />,
+            );
+            const sw = screen.getByRole('switch', { name: 'Add the safety check to every job' });
+            expect(sw.getAttribute('aria-disabled')).toBe('true');
+            expect((sw as HTMLButtonElement).disabled).toBe(false);
+            fireEvent.click(sw);
+            fireEvent.click(screen.getByText('Add the safety check to every job'));
+            fireEvent.click(row(container));
+            expect(onValueChange).not.toHaveBeenCalled();
+            expect(sw.getAttribute('aria-checked')).toBe('true');
+            expect(
+                screen.getByRole('switch', { description: 'Always on for warranty jobs.' }),
+            ).toBe(sw);
+        });
+
+        it('keeps its own value unchanged with a reason when uncontrolled', () => {
+            render(<SwitchField label="Text the customer" disabledReason="Always on." />);
+            fireEvent.click(control());
+            expect(control().getAttribute('aria-checked')).toBe('false');
+        });
+
+        it('fades the label and the switch, not the reason', () => {
+            const { container, unmount } = render(
+                <SwitchField
+                    label="Text the customer"
+                    description="Sent once."
+                    disabledReason="Always on for warranty jobs."
+                />,
+            );
+            expect(classes(container.querySelector('label')!)).toContain('opacity-50');
+            expect(classes(control())).toContain('opacity-50');
+            const reason = container.querySelector('[data-slot="switch-field-reason"]')!;
+            expect(classes(reason)).toEqual(SWITCH_FIELD_REASON_END.split(' '));
+            expect(classes(description(container))).not.toContain('opacity-50');
+            expect(
+                screen.getByRole('switch', {
+                    description: 'Sent once. Always on for warranty jobs.',
+                }),
+            ).toBeTruthy();
+            unmount();
+            const start = render(
+                <SwitchField side="start" label="Text the customer" disabledReason="Always on." />,
+            );
+            expect(
+                classes(start.container.querySelector('[data-slot="switch-field-reason"]')!),
+            ).toEqual(SWITCH_FIELD_REASON.split(' '));
+        });
+
+        it('draws no label with aria-label', () => {
+            const onValueChange = vi.fn();
+            const { container } = render(
+                <SwitchField
+                    aria-label="Put rush jobs first"
+                    value={false}
+                    onValueChange={onValueChange}
+                />,
+            );
+            expect(container.querySelector('label')).toBeNull();
+            expect(screen.getByRole('switch', { name: 'Put rush jobs first' })).toBeTruthy();
+            fireEvent.click(row(container));
+            expect(onValueChange).not.toHaveBeenCalled();
+            fireEvent.click(control());
+            expect(onValueChange.mock.calls).toEqual([[true]]);
+        });
+
+        it('warns without a name', () => {
+            const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const { unmount } = render(<SwitchField />);
+            expect(error).toHaveBeenCalledTimes(1);
+            expect(String(error.mock.calls[0]?.[0])).toContain('no name');
+            unmount();
+            render(<SwitchField aria-labelledby="elsewhere" />);
+            expect(error).toHaveBeenCalledTimes(1);
+            error.mockRestore();
+        });
+
+        it('warns when label and aria-label meet', () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            render(<SwitchField label="Text the customer" aria-label="Text them" />);
+            expect(warn).toHaveBeenCalledTimes(1);
+            expect(String(warn.mock.calls[0]?.[0])).toContain('exclusive');
+            warn.mockRestore();
+        });
+
+        it('draws no hover fill', () => {
+            for (const side of ['start', 'end'] as const) {
+                const { container, unmount } = render(
+                    <SwitchField side={side} label="Text the customer" description="Sent once." />,
+                );
+                expect(classes(row(container)).filter((c) => c.startsWith('hover:'))).toEqual([]);
+                unmount();
+            }
+        });
+    });
 });
+
+/**
+ * The base revision's row, recorded before this change, with the description's generated id
+ * normalised (and, there, the fallthrough of the then unknown `side` attribute removed).
+ */
+const BASE_START =
+    '<div data-slot="switch-field" class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2.5 gap-y-px text-start text-[13.5px]"><button type="button" role="switch" aria-checked="false" data-state="unchecked" value="on" id="sms" aria-describedby="d" class="relative inline-flex shrink-0 cursor-pointer items-center rounded-full bg-muted-foreground transition-colors data-[state=checked]:bg-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50 h-5 w-9"><span data-state="unchecked" class="pointer-events-none block rounded-full bg-background shadow transition-transform translate-x-0.5 data-[state=checked]:bg-primary-foreground h-4 w-4 data-[state=checked]:translate-x-4.5"></span></button><label for="sms" class="cursor-pointer font-medium leading-5 text-foreground">Text the customer</label><p data-slot="d" class="col-start-2 text-[12.5px] text-muted-foreground">Sent once, when the job is marked done.</p></div>';

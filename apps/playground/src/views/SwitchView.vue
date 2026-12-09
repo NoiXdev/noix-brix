@@ -29,6 +29,8 @@ const textDone = ref(true);
 const photos = ref(false);
 const loanBike = ref(false);
 const bookings = ref(true);
+const settingsText = ref(true);
+const settingsSignature = ref(false);
 </script>
 
 <template>
@@ -61,19 +63,21 @@ const bookings = ref(true);
             </DemoBlock>
             <DemoBlock
                 title="With a label and a description"
-                note="`SwitchField` puts the switch in the leading column of a row, with its label and a
-                      line under it. A press on the label or on the line toggles it; the line is the
-                      switch's description. The last row is the small switch, which sits on the
-                      label line."
+                note="`SwitchField` with `side` set to `start` puts the switch in the leading column of a
+                      row, with its label and a line under it, as a checkbox lines up in a form. A
+                      press on the label or on the line toggles it; the line is the switch's
+                      description. The last row is the small switch, which sits on the label line."
             >
                 <div class="grid max-w-md gap-4">
                     <SwitchField
                         v-model="textDone"
+                        side="start"
                         label="Text the customer"
                         description="Sent once, when the job is marked done."
                     />
                     <SwitchField
                         :model-value="loanBike"
+                        side="start"
                         label="Offer a loan bike"
                         description="The loan fleet is out for service this week."
                         disabled
@@ -81,20 +85,49 @@ const bookings = ref(true);
                     <SwitchField
                         v-model="photos"
                         size="sm"
+                        side="start"
                         label="Attach photos of the repair"
                         description="Added to the invoice."
                     />
                 </div>
             </DemoBlock>
             <DemoBlock
+                title="Settings row"
+                note="The default side, `end`: label and description first, the switch at the row's
+                      end, where a stack of rows lines its switches up. The card draws the rules and
+                      the padding. Tab to the second switch to see the ring. The third is disabled
+                      with a reason: it stays focusable, ignores presses, and its reason is read as
+                      its description, at full strength."
+            >
+                <Card class="max-w-md py-0">
+                    <CardContent class="divide-border divide-y">
+                        <SwitchField
+                            v-model="settingsText"
+                            label="Text the customer when the job is done"
+                            description="Sends one message to the phone number on the job."
+                        />
+                        <SwitchField
+                            v-model="settingsSignature"
+                            label="Ask for a signature on pick-up"
+                        />
+                        <SwitchField
+                            :model-value="true"
+                            label="Add the safety check to every job"
+                            disabled-reason="Always on for warranty jobs. Change it in the warranty settings."
+                        />
+                    </CardContent>
+                </Card>
+            </DemoBlock>
+            <DemoBlock
                 title="Without a visible label"
-                note="A switch in a card header, named by `aria-label` alone."
+                note="A switch in a card header, named by `aria-label` alone: the `SwitchField` draws
+                      no label and no row press, so only the switch toggles."
             >
                 <Card class="max-w-md">
                     <CardHeader>
                         <CardTitle>Online bookings</CardTitle>
                         <CardAction>
-                            <Switch v-model="bookings" aria-label="Take online bookings" />
+                            <SwitchField v-model="bookings" aria-label="Take online bookings" />
                         </CardAction>
                     </CardHeader>
                     <CardContent class="text-muted-foreground text-sm">
