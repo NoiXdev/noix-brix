@@ -1,17 +1,29 @@
 <script setup lang="ts">
 /**
- * The caret both the navigation group and the data table's expand caret draw: one chevron
- * outline on a 24 by 24 grid, pointing `down` or `right`. Private to the package: it is in no
- * barrel and no `exports` entry, so the glyph can change shape in one place without being API.
+ * The package's one caret: a chevron outline on a 24 by 24 grid, pointing `down`, `right`, `left`
+ * or `up`, for any family that draws a caret beside a label (a group that opens, a row that
+ * expands, a separator). Private to the package: it is in no barrel and no `exports` entry, so the
+ * glyph can change shape in one place without being API.
  *
- * It owns the geometry (the box, the stroke colour and cap, the path) and hides itself from
- * assistive technology. Everything else is the caller's and falls through to the `svg`: size,
- * stroke width, `data-slot`, the turn. A caller that wants a different weight says so.
+ * It is separate from `components/icon`, which holds chevrons of the same shape, on purpose: the
+ * icon door is a family's public glyph set with its own size default, and a caret is part of the
+ * control that draws it, sized and weighted by that control. Do not fold the two together.
+ *
+ * It owns the geometry (the box, the stroke colour and cap, the path), a default stroke width of
+ * 2, and hides itself from assistive technology. Everything else is the caller's and falls through
+ * to the `svg`: size, `data-slot`, the turn, and a weight of its own, which replaces the default.
  */
 defineProps<{
     /** Which way the chevron points before any turn the caller gives it. */
-    direction: 'down' | 'right';
+    direction: 'down' | 'right' | 'left' | 'up';
 }>();
+
+const PATHS = {
+    down: 'm6 9 6 6 6-6',
+    right: 'm9 18 6-6-6-6',
+    left: 'm15 18-6-6 6-6',
+    up: 'm18 15-6-6-6 6',
+} as const;
 </script>
 
 <template>
@@ -21,7 +33,8 @@ defineProps<{
         stroke="currentColor"
         stroke-linecap="round"
         aria-hidden="true"
+        stroke-width="2"
     >
-        <path :d="direction === 'down' ? 'm6 9 6 6 6-6' : 'm9 18 6-6-6-6'" />
+        <path :d="PATHS[direction]" />
     </svg>
 </template>
