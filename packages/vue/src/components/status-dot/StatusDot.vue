@@ -30,7 +30,8 @@ import {
  *
  * The ink is the host's: the item draws no text colour, so in the build stamp it is the stamp's
  * `--muted-foreground`. The dots are `indicators` entries of `contract.json` against the page, a
- * card and the sidebar, at 3:1.
+ * card and the sidebar, at 3:1: those three grounds are measured, and any other ground a host puts
+ * the item on (a popover, a hovered table row, a code surface) is the host's to measure.
  *
  * NOTHING MOVES AND NOTHING SPEAKS. There is no pulse or other animation, so there is nothing for
  * reduced motion to stop, and a change of tone is not announced: no live region, no role. Polling
