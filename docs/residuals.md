@@ -2221,9 +2221,20 @@ Listed only so this file is not read as the whole picture.
   and a `warning`, `success`, `danger` or `info` badge drawn there sits on a ground no pair
   measures for any tone (the contract measures each tone over the page, a card and a popover).
   The neutral badge is `--muted` itself, so on the hovered row it loses its own ground and reads
-  as text on the row. Re-derived with the colour maths: the tone inks over a 10% wash of the role
-  over `--muted` instead of over the page were not added to the contract; decision 6 of the
-  mockup leaves it, and a page that puts a toned badge in a row accepts it.
+  as text on the row. Re-derived with the colour maths in the fix wave, each tone's on-wash ink
+  on a 10% wash of its role over `--muted`, in the order kingfisher light, kingfisher dark,
+  graphite light, graphite dark, noix light, noix dark: info 7.26 8.03 7.55 4.71 4.64 5.41,
+  success 6.13 8.21 6.16 7.78 6.13 7.91, warning 6.40 7.40 6.40 7.05 6.41 7.27, and danger
+  **4.26** 4.60 5.13 **4.39** **4.48** 5.08, so a danger badge on a hovered row is under 4.5 in
+  three of the six. They were not added to the contract; decision 6 of the mockup leaves it, and
+  a page that puts a toned badge in a row accepts it. Owner item with the palette decisions.
+- **A disabled trigger and a panel closed around the focus.** When the panel closes while the
+  focus is inside it and the row is `disabled`, the focus cannot go to the row and falls to the
+  document. Owner note, no code.
+- **Owner item: who owns `open` with no listener.** Vue's `open` with no `update:open` listener is
+  a starting value (a press still toggles); React's `open` without `onOpenChange` holds the panel,
+  as the Vue `Tooltip` does. Both are pinned and documented; making the Vue family hold too is a
+  change of its contract.
 - **The outset focus ring is clipped by a host with `overflow: hidden`** when the row is flush
   with that host's edge. `Card` is such a host: the ring and its 2px gap need 4px on every side,
   and a disclosure that is the first or last child of a card with no padding loses the part of the

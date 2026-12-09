@@ -2147,6 +2147,15 @@ enforced pair of the neutral tone; the panel's ink is `--muted-foreground` on `-
   strings are written here and the family imports nothing from `nav`.
 - **`aria-controls` is present only while the panel is open**, the rule the navigation chain's
   triggers follow: a trigger names its panel while that panel exists.
+- **`end` is inside the button**, so it takes no control of its own: a link or a button there
+  would be a control inside a control, and a press on a badge there is a press on the row. Both
+  docblocks say so.
+- **Who owns `open` differs between the packages when no listener is given.** Vue's `open` with
+  no `update:open` listener is a starting value (`defineModel`): a press still toggles the panel.
+  React's `open` without `onOpenChange` holds it, and so does the Vue `Tooltip`'s. Both are pinned
+  (`takes open without a listener as a starting value`, `holds the panel when open is given
+without onOpenChange`) and both docblocks say it; making them agree is an owner item in
+  `docs/residuals.md`.
 - **A shut panel is not in the document**, so find-in-page does not reach it. That is decision 1's
   known cost, and the reason nothing in a shut panel is a tab stop.
 - **Focus returns to the row when the panel closes around it**, whatever the cause. The mockup

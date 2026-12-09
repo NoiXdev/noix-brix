@@ -26,7 +26,7 @@ describe('Disclosure', () => {
         expect(trigger().getAttribute('aria-expanded')).toBe('false');
     });
 
-    it('toggles with Enter and Space', async () => {
+    it('leaves Enter and Space to the button', async () => {
         const wrapper = mountIt({ props: { summary: 'Parts used' }, slots: { default: 'Chain' } });
         const button = wrapper.find('button');
         // Enter and Space are the button's own: the browser turns each into a click. A key handler
@@ -46,6 +46,23 @@ describe('Disclosure', () => {
         mountIt({ props: { open: true, summary: 'Parts used' }, slots: { default: 'Chain' } });
         expect(trigger().getAttribute('aria-expanded')).toBe('true');
         expect(part(document, 'disclosure-panel')).not.toBeNull();
+    });
+
+    it('takes open without a listener as a starting value', async () => {
+        // `defineModel`: with no `update:open` listener the family keeps its own copy, so a press
+        // toggles it, and the event is still reported. (React's `open` without `onOpenChange`
+        // holds the panel; the difference is recorded in the design record.)
+        const wrapper = mountIt({
+            props: { open: true, summary: 'Parts used' },
+            slots: { default: 'Chain' },
+        });
+        expect(part(document, 'disclosure-panel')).not.toBeNull();
+        await wrapper.find('button').trigger('click');
+        expect(trigger().getAttribute('aria-expanded')).toBe('false');
+        expect(part(document, 'disclosure-panel')).toBeNull();
+        expect(wrapper.emitted('update:open')).toEqual([[false]]);
+        await wrapper.find('button').trigger('click');
+        expect(trigger().getAttribute('aria-expanded')).toBe('true');
     });
 
     it('follows a controlled open', async () => {
@@ -185,6 +202,45 @@ describe('Disclosure', () => {
         wrapper.unmount();
         mountIt({ props: { summary: 'Parts used' }, slots: { end: ['  '] } });
         expect(part(document, 'disclosure-end')).toBeNull();
+    });
+
+    // Slot presence is read on every render, never cached: a slot that arrives after mount is
+    // drawn then, also when a wrapper forwards it only while it has one.
+    it('draws an end slot that arrives after mount', async () => {
+        const show = ref(false);
+        const Host = defineComponent({
+            components: { Disclosure },
+            setup: () => ({ show }),
+            template:
+                '<Disclosure summary="Parts"><template v-if="show" #end>3</template>Chain</Disclosure>',
+        });
+        mount(Host, { attachTo: document.body });
+        expect(part(document, 'disclosure-end')).toBeNull();
+        show.value = true;
+        await nextTick();
+        expect(part(document, 'disclosure-end')?.textContent).toBe('3');
+        show.value = false;
+        await nextTick();
+        expect(part(document, 'disclosure-end')).toBeNull();
+    });
+
+    it('takes a summary slot a wrapper forwards only when it has one', async () => {
+        const show = ref(false);
+        const Wrapper = defineComponent({
+            components: { Disclosure },
+            template:
+                '<Disclosure summary="Fallback"><template v-if="$slots.summary" #summary><slot name="summary" /></template>Chain</Disclosure>',
+        });
+        const Host = defineComponent({
+            components: { Wrapper },
+            setup: () => ({ show }),
+            template: '<Wrapper><template v-if="show" #summary>Slot words</template></Wrapper>',
+        });
+        mount(Host, { attachTo: document.body });
+        expect(part(document, 'disclosure-summary')?.textContent).toBe('Fallback');
+        show.value = true;
+        await nextTick();
+        expect(part(document, 'disclosure-summary')?.textContent).toBe('Slot words');
     });
 
     it('turns the caret only when motion is allowed', async () => {

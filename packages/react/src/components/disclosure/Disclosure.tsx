@@ -11,7 +11,7 @@ import { cn } from '../../lib/cn';
 import { hasContent } from '../../lib/slotContent';
 import { useControllableState } from '../../lib/useControllableState';
 
-export type DisclosureProps = Omit<ComponentProps<'div'>, 'children' | 'title'> & {
+export type DisclosureProps = Omit<ComponentProps<'div'>, 'children'> & {
     /** Whether the panel is open. With it the caller owns the state. */
     open?: boolean;
     /** The starting state while `open` is not given. */
@@ -38,8 +38,12 @@ export type DisclosureProps = Omit<ComponentProps<'div'>, 'children' | 'title'> 
  *
  * The caret leads the row, the navigation group's chevron (the shared `CaretGlyph`) at half
  * opacity, pointing down when open and turned a quarter back while shut; the turn is a
- * `motion-safe:` transition. `end` is for a count or a badge at the row's other end. The row's
- * words are `summary` and are the caller's own.
+ * `motion-safe:` transition. `end` is for a count or a badge at the row's other end; it is drawn
+ * inside the button, so it takes no control of its own (no link, no button: a press on it is a
+ * press on the row). The row's words are `summary` and are the caller's own.
+ *
+ * `open` given makes the state the caller's: without `onOpenChange` the panel holds as it is (the
+ * Vue family's `open` with no listener is a starting value instead).
  *
  * `titleAs` names the element that wraps the button: a `div` by default, a heading level when the
  * disclosure titles a section, so the button is inside the heading and not the other way round.

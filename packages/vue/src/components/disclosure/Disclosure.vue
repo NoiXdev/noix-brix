@@ -12,11 +12,17 @@ import { hasContent } from '../../lib/slotContent';
  *
  * The caret leads the row, the navigation group's chevron (the shared `CaretGlyph`) at half
  * opacity, pointing down when open and turned a quarter back while shut; the turn is a
- * `motion-safe:` transition. `end` is for a count or a badge at the row's other end. The row's
- * words are the `summary` prop or slot (the slot wins) and are the caller's own.
+ * `motion-safe:` transition. `end` is for a count or a badge at the row's other end; it is drawn
+ * inside the button, so it takes no control of its own (no link, no button: a press on it is a
+ * press on the row). The row's words are the `summary` prop or slot (the slot wins) and are the
+ * caller's own.
  *
  * `titleAs` names the element that wraps the button: a `div` by default, a heading level when the
  * disclosure titles a section, so the button is inside the heading and not the other way round.
+ *
+ * `v-model:open` owns the state. `open` given with no `update:open` listener is a starting value:
+ * the family keeps its own copy from there and a press still toggles it (where the React family's
+ * `open` without `onOpenChange` holds the panel, and the Vue `Tooltip`'s holds too).
  *
  * `aria-controls` names the panel only while it is open, as the navigation chain's triggers do.
  * When the panel closes around the focus, whatever the cause (the row, a button inside the panel,
@@ -52,8 +58,10 @@ const panelId = `disclosure-${useId()}`;
 const panel = ref<HTMLElement | null>(null);
 const button = ref<HTMLButtonElement | null>(null);
 const state = computed(() => (shown.value ? 'open' : 'closed'));
-const hasSummarySlot = computed(() => hasContent(slots.summary));
-const hasEnd = computed(() => hasContent(slots.end));
+// Slot presence is read per render, never in a `computed`: `useSlots()` is not reactive, so a
+// cached answer goes stale when a slot arrives or empties after mount.
+const hasSummarySlot = () => hasContent(slots.summary);
+const hasEnd = () => hasContent(slots.end);
 
 // `pre` runs before the render that removes the panel, so it can still say where the focus is.
 watch(
@@ -106,11 +114,11 @@ function toggle(): void {
                     "
                 />
                 <span data-slot="disclosure-summary" class="min-w-0 [overflow-wrap:anywhere]">
-                    <slot v-if="hasSummarySlot" name="summary" />
+                    <slot v-if="hasSummarySlot()" name="summary" />
                     <template v-else>{{ props.summary }}</template>
                 </span>
                 <span
-                    v-if="hasEnd"
+                    v-if="hasEnd()"
                     data-slot="disclosure-end"
                     class="ms-auto inline-flex shrink-0 items-center gap-2"
                 >

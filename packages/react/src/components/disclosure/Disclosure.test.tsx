@@ -23,7 +23,7 @@ describe('Disclosure', () => {
         expect(trigger().getAttribute('aria-expanded')).toBe('false');
     });
 
-    it('toggles with Enter and Space', () => {
+    it('leaves Enter and Space to the button', () => {
         render(<Disclosure summary="Parts used">Chain</Disclosure>);
         // Enter and Space are the button's own: the browser turns each into a click. A key handler
         // of the family's own would toggle twice, so a bare keydown must change nothing.
@@ -67,6 +67,18 @@ describe('Disclosure', () => {
             </Disclosure>,
         );
         expect(part('disclosure-panel')).toBeNull();
+    });
+
+    it('holds the panel when open is given without onOpenChange', () => {
+        // The Vue family takes `open` with no listener as a starting value; recorded.
+        render(
+            <Disclosure summary="Parts used" open>
+                Chain
+            </Disclosure>,
+        );
+        fireEvent.click(trigger());
+        expect(trigger().getAttribute('aria-expanded')).toBe('true');
+        expect(part('disclosure-panel')).not.toBeNull();
     });
 
     it('reports what the user asked for', () => {
@@ -259,5 +271,11 @@ describe('Disclosure', () => {
         const root = part('disclosure')!;
         expect(root.classList).toContain('mine');
         expect(root.getAttribute('data-testid')).toBe('root');
+    });
+
+    it('takes the native title attribute on the root', () => {
+        // The family has no `title` prop, so the attribute is the root's, as in the Vue family.
+        render(<Disclosure summary="A" title="Parts used on this job" />);
+        expect(part('disclosure')!.getAttribute('title')).toBe('Parts used on this job');
     });
 });
