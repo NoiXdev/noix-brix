@@ -3,6 +3,7 @@ import {
     useEffect,
     useId,
     useImperativeHandle,
+    useLayoutEffect,
     useRef,
     type ChangeEvent,
     type ComponentPropsWithoutRef,
@@ -178,8 +179,26 @@ export function DateField({
         }
     }, [open]);
 
+    /**
+     * The open state as last asked for, so one gesture asks once. One Escape in the input reaches
+     * the layer's own document listener first and then the field's keydown handler, with no
+     * render between them: the second would otherwise ask the owner to close a second time (a
+     * range picker that commits a pending start on close would commit it twice). Written by each
+     * request and after every commit, never in render. `defaultPrevented` is not the signal: a
+     * consumer's handler runs first and could veto the field's own close with it.
+     */
+    const openNow = useRef(open);
+    useLayoutEffect(() => {
+        openNow.current = open;
+    });
+
     function setOpen(value: boolean): void {
-        onOpenChange?.(value && !locked);
+        const next = value && !locked;
+        if (next === openNow.current) {
+            return;
+        }
+        openNow.current = next;
+        onOpenChange?.(next);
     }
 
     function onInput(event: ChangeEvent<HTMLInputElement>): void {
@@ -212,9 +231,10 @@ export function DateField({
         } else if (event.key === 'Escape' && open) {
             // Claimed, so a surrounding dialog does not take the same Escape: in a browser the
             // popover layer is gone before the key reaches the document. A closed popover leaves
-            // Escape alone, for the dialog to close.
+            // Escape alone, for the dialog to close. Where the layer has already asked to close
+            // for this key, `setOpen` asks no second time.
             event.preventDefault();
-            onOpenChange?.(false);
+            setOpen(false);
         } else if (event.key === 'Enter') {
             // No preventDefault: the surrounding form still submits, with the committed value.
             onCommit?.();

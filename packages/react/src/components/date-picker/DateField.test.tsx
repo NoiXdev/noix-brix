@@ -1,6 +1,7 @@
 import { DEFAULT_UI_LABELS, maskDateTyping } from '@noix-dev/brix-core';
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import {
+    StrictMode,
     createRef,
     useState,
     type KeyboardEvent as ReactKeyboardEvent,
@@ -517,6 +518,141 @@ describe('DateField layer', () => {
         fireEvent.pointerDown(scrim);
         fireEvent.click(scrim);
         expect(heard).toEqual([]);
+    });
+});
+
+// One request to close per gesture. One Escape in the input reaches both the layer's own document
+// listener and the field's keydown handler, before any render in between; the owner hears one
+// close, not two (a picker that commits on close would commit twice).
+describe('DateField closes once', () => {
+    function renderOpen(narrow: boolean, strict: boolean) {
+        const open: boolean[] = [];
+        function Harness() {
+            const [shown, setShown] = useState(true);
+            return (
+                <DateField
+                    slotName="date-picker"
+                    text=""
+                    placeholder=""
+                    narrow={narrow}
+                    open={shown}
+                    onOpenChange={(value) => {
+                        open.push(value);
+                        setShown(value);
+                    }}
+                >
+                    <button type="button" data-testid="inside">
+                        inside
+                    </button>
+                </DateField>
+            );
+        }
+        const tree = strict ? (
+            <StrictMode>
+                <Harness />
+            </StrictMode>
+        ) : (
+            <Harness />
+        );
+        const result = render(tree);
+        const inside = () => document.body.querySelector<HTMLElement>('[data-testid="inside"]');
+        return { ...result, open, inside };
+    }
+
+    /** The layers listen for a press or focus outside from the tick after they opened. */
+    async function tick(): Promise<void> {
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+    }
+
+    describe.each([
+        ['the popover', false],
+        ['the sheet', true],
+    ])('in %s', (_where, narrow) => {
+        it.each([false, true])(
+            'reports one close for one Escape in the input (StrictMode %s)',
+            async (strict) => {
+                const { container, open, inside } = renderOpen(narrow, strict);
+                await waitFor(() => expect(inside()).not.toBeNull());
+                await tick();
+
+                const escape = key(input(container), 'Escape');
+
+                expect(open).toEqual([false]);
+                expect(escape.defaultPrevented).toBe(true);
+                await waitFor(() => expect(inside()).toBeNull());
+                expect(open).toEqual([false]);
+            },
+        );
+
+        it.each([false, true])(
+            'reports one close for one Escape inside the layer (StrictMode %s)',
+            async (strict) => {
+                const { open, inside } = renderOpen(narrow, strict);
+                await waitFor(() => expect(inside()).not.toBeNull());
+                await tick();
+
+                key(inside()!, 'Escape');
+
+                expect(open).toEqual([false]);
+                await waitFor(() => expect(inside()).toBeNull());
+            },
+        );
+    });
+
+    it.each([false, true])(
+        'reports one close for a press outside the popover (StrictMode %s)',
+        async (strict) => {
+            const { open, inside } = renderOpen(false, strict);
+            await waitFor(() => expect(inside()).not.toBeNull());
+            await tick();
+
+            fireEvent.pointerDown(document.body, { button: 0, pointerType: 'mouse' });
+            fireEvent.click(document.body);
+
+            await waitFor(() => expect(inside()).toBeNull());
+            expect(open).toEqual([false]);
+        },
+    );
+
+    it.each([false, true])(
+        'reports one close when focus leaves the popover (StrictMode %s)',
+        async (strict) => {
+            const { open, inside } = renderOpen(false, strict);
+            await waitFor(() => expect(inside()).not.toBeNull());
+            await tick();
+            const elsewhere = document.createElement('button');
+            document.body.appendChild(elsewhere);
+
+            act(() => inside()!.focus());
+            act(() => elsewhere.focus());
+
+            await waitFor(() => expect(inside()).toBeNull());
+            expect(open).toEqual([false]);
+        },
+    );
+
+    it.each([false, true])(
+        'reports one close for the open button pressed again (StrictMode %s)',
+        async (strict) => {
+            const { container, open, inside } = renderOpen(false, strict);
+            await waitFor(() => expect(inside()).not.toBeNull());
+
+            fireEvent.click(container.querySelector('[data-testid="date-field-open"]')!);
+
+            await waitFor(() => expect(inside()).toBeNull());
+            expect(open).toEqual([false]);
+        },
+    );
+
+    it('closes nothing from the clear button', async () => {
+        const { container, open, inside } = renderOpen(false, false);
+        await waitFor(() => expect(inside()).not.toBeNull());
+
+        fireEvent.click(container.querySelector('[data-testid="date-field-clear"]')!);
+
+        expect(open).toEqual([]);
     });
 });
 
