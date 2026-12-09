@@ -183,7 +183,10 @@ describe('FilePreview', () => {
             const { container } = render(<FilePreview previewUrl={null} hasFile />);
             const frame = container.querySelectorAll('div')[1]!;
             expect(frame.classList).toContain('border-muted-foreground');
-            expect(frame.classList).toContain('text-muted-foreground');
+            // The words are --foreground on the --muted well, the gated neutral pair: the
+            // muted ink read 4.35 there in kingfisher light.
+            expect(frame.classList).toContain('text-foreground');
+            expect(frame.classList).not.toContain('text-muted-foreground');
             const spinner = container.querySelector('span')!;
             expect(spinner.classList).toContain('border-t-primary');
             expect(spinner.classList).toContain('border-border');

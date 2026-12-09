@@ -3723,3 +3723,81 @@ pairing and the empty state's dashed edge is the recorded `--border` entry.
 - **The handle carries `aria-pressed`**, as the sortable list's, and moves the row with that
   family's keyboard and announcements.
 - **The text view writes the value, not the drafts**: an empty draft row is left out of the text.
+
+## Files and time (stage 3d, `stage-3d-additions.html`, 2026-12-10)
+
+- **The pending frame's words are `--foreground`** (`FilePreview`, a fix, OD15). They were
+  `--muted-foreground` on the `--muted` well, 4.34 in kingfisher light (5.84 5.13 6.21 5.09 6.56
+  in the other five); `--foreground` on `--muted` is the gated neutral pair and reads 18.16 14.49
+  16.31 12.18 15.96 12.58 (house order, `contrast.ts`). The dashed `--muted-foreground` edge stays.
+- **`FilePreview` sizes** (`size`, default `md`, OD6): `sm` `size-10 rounded-[6px]` (round
+  `size-8`), `md` today's strings unchanged, `lg` `h-[240px] w-[180px] rounded-[10px]` (round
+  `size-[120px]`). At `sm` the pending frame is the spinner alone at 16px, `role="img"` named by
+  `label`, and **draws no dashed edge**, as the mockup's readout row draws it (`border:0`).
+- **A file with no picture draws its type** (`name`, `type`): the name's extension in capitals
+  when it is a short word, else the MIME subtype (core's `fileTypeLabel`, extension first since
+  the fix wave), in `--foreground` on the `--muted` well. **At `md` and `lg` the page wins** (fix
+  wave, ruling 1 reversed): a 22px and a 32px file glyph in `--muted-foreground` above the word,
+  11px and 13px bold with `.04em` tracking. **At `sm` the spec's 12px semibold stays**, with no
+  glyph, as the page draws it, while the word has at most four letters; a longer word (`WOFF2`)
+  and a file no short word names draw the 16px glyph alone, because a five-letter word at 12px is
+  about as wide as the 40px frame (read from the font size, not measured in a browser). A stored
+  picture of a document is still shown. An image, or a file nothing says is not one, keeps the
+  pending frame; a file known to be no image never does. `settled` (fix wave) says no picture is
+  coming, so the readout's thumbnail draws the type, or the glyph, for an image with no
+  `previewUrl` and at once on a failed load, and never spins for ever.
+- **The stored file's readout is variant A** (`FileUpload` `file`, `files`, OD6): card rows above
+  the dropzone (`ring-foreground/10 bg-card` with `ring-1`, the card's panel edge), each a `sm`
+  `FilePreview` (`aria-hidden`), the name cut with an ellipsis, a line with the type and size, and
+  "Open" and "Download" in `--primary-on-wash` drawn plain on the card, then the `actions` slot and
+  a ghost `icon-sm` remove button. The dropzone below goes slim (`px-3.5 py-2.5`) and, with one
+  stored file, says `uploadReplace` beside the upload arrow. Four glyphs joined the internal icon
+  door for it (external link, download, upload, trash), with the paths of the icon set the door
+  already draws from. **Fix wave:** the size is core's `formatBytes`, decimal units, as the page
+  writes it ("1.2 MB", "84 kB"), where the first build took the spec's whole megabytes rounded
+  up; a thumbnail whose `previewUrl` is `null` spins and the second line starts with
+  `uploadPreviewPending`, as the page's pending row draws it, while one with no `previewUrl`, or
+  one that fails to load, draws the type at once (`settled`). Remove takes the recipe's disabled
+  look under `disabled`, `loading` and `uploading`; Open and Download stay. The name is shown
+  without direction controls, inside `<bdi>`, and whole in its `title`. Inks: the name is the
+  `--card-foreground` on `--card` entry, the type line the `--muted-foreground` on `--card` entry,
+  the `sm` well the recorded `--muted` against `--card` indicator, each now naming this site; the
+  type glyph is `--muted-foreground` on the `--muted` well, a graphic at 3:1, which reads 4.34
+  5.84 5.13 6.21 5.09 6.56 by hand (the shipped pending label's figures) and has no entry on this
+  branch (`main`'s `--muted-foreground` against `--muted` indicator takes the site at the merge).
+- **Uploading is variant A, at full strength** (OD6): no fade, `cursor-progress`, the tile's
+  glyph replaced by the pending frame's spinner at 20px (`border-border border-t-primary`), the
+  hover accent off; `aria-busy` and `aria-disabled` as before. `loading` keeps its fade and wins
+  when both are set. **The arc is not a contract entry** (fix wave): it is a mark, not text, so
+  its floor is the 3:1 of a non-text indicator, and its ground (10% `--primary` over the 50%
+  `--muted` dropzone over the page) is washed twice, which an indicator cannot spell. By hand on
+  the indicator path, the ink at full strength against the ground as drawn, read raw: **7.59 9.67
+  7.87 5.35 4.83 6.27** (house order), 4.83 at worst in noix light against 3:1; over a card
+  instead of the page 7.59 8.89 7.87 5.07 4.83 5.87. The first build held it as a pair over
+  opaque `--muted` at 4.5 (7.26 8.03 7.55 4.71 4.64 5.41), a ground the component does not draw.
+- **The calendar's Clear darkens on hover** (`CalendarPanel`, a fix, OD16): the footer button
+  takes a 10% `--primary` wash under the pointer, and Clear's resting `--muted-foreground` read
+  **4.00** 5.59 4.76 6.13 4.81 6.44 on it (house order, `contrast.ts`, over `--popover`), under
+  4.5 in kingfisher light. It now names `hover:text-foreground` beside its resting ink, an enforced
+  pair at 16.72 13.88 15.15 12.02 15.10 12.35. Today keeps `text-primary`, unchanged, and the
+  resting Clear is the gated `--muted-foreground` on `--popover` entry.
+- **The time picker's footer is variant A, opt-in** (`footer`, default `false`, OD8, where the
+  page proposes it always): a `--border` rule, then Clear at the start and Done at the end, in the
+  calendar footer's button string restated (`hover:bg-primary/10`, `text-xs font-semibold`, the
+  inset ring). Clear is `text-muted-foreground hover:text-foreground` and is not drawn on a required
+  field; Done is `text-primary`, pushed to the end with `ms-auto` so it stays there alone. Focus
+  order: the columns' one stop, Clear, Done; the engine's loop takes Tab on Done. Contract, house
+  order: Done plain on `--popover` 9.34 12.12 9.65 6.46 5.79 7.51 (the calendar's Today too, which
+  nothing measured), Done on its hover 7.89 9.80 8.21 5.50 5.03 6.36; Clear's two are the calendar's
+  entries. Without `footer` the panel is the two columns, pinned by a snapshot in both packages.
+- **The crop dialog's "Use as is"** (`allowOriginal`, default `false`, OD7): an `outline` button
+  between Cancel and Apply, drawn only with a free ratio and no variants, described by a hidden
+  sentence (`cropUseOriginalHint`, `sr-only`, through `aria-describedby`). **Departure from the
+  page, for the owner** (fix wave): while the picture is turned or mirrored the same sentence is
+  shown, a muted 12px line under the footer's buttons (`order-last basis-full text-end`), because
+  Use as is then drops what the stage shows and the page gave a sighted person no word for it;
+  at rest it stays `sr-only`. Its ink is the gated `--muted-foreground` on `--popover` entry. It emits
+  `apply-original` with no argument (React `onApplyOriginal`), or with `output="rect"` an
+  `apply-rect` of the whole picture with no turn and no mirror; never `apply`. It shares Apply's
+  disabled states and the dialog's confirm guard. No new role pairing: the outline button on the
+  dialog's panel is the existing Cancel's look.

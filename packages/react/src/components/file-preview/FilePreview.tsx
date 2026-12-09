@@ -119,7 +119,7 @@ export function FilePreview({
                     }}
                 />
             ) : showPending ? (
-                <div className="text-muted-foreground border-muted-foreground flex h-full w-full flex-col items-center justify-center gap-2.5 border border-dashed px-2 text-center text-[11px]">
+                <div className="text-foreground border-muted-foreground flex h-full w-full flex-col items-center justify-center gap-2.5 border border-dashed px-2 text-center text-[11px]">
                     <span className="border-border border-t-primary h-6 w-6 animate-spin rounded-full border-2 motion-reduce:animate-none" />
                     <span>{label}</span>
                 </div>
