@@ -2913,7 +2913,16 @@ Object]`. A caller formats such a value first.
 - **The least height yields to a `height` or a `maxHeight`.** The box's `min-height` is the
   smallest of `minHeight`, `height` and `maxHeight` given, written as a CSS `min()`; with neither
   of the two it is `minHeight` alone, as before. jsdom folds a `min()` of one unit into a `calc()`,
-  so the suites read it with mixed units; no layout was measured.
+  so the suites read it with mixed units; no layout was measured. Only lengths go into the
+  `min()`: an empty value, `null`, or a keyword such as `height="auto"` or `maxHeight="none"` is
+  left out, because one of them made the declaration invalid and the box lost its 320px minimum.
+  The keyword test is textual (a bare word is no length), so a value such as `var(--x)` that
+  resolves to a keyword still breaks the `min()`.
+- **`height="100%"` in a parent of indefinite height ends content-tall.** The percentage is a
+  length, so the minimum becomes `min(320px, 100%)`, and in a parent with no definite height both
+  the `100%` height and the `100%` inside the `min()` resolve to nothing: the box loses its
+  minimum and is as tall as its document. Recorded, not fixed; a parent with a definite height
+  (or a flex or grid cell that stretches) gives the percentage something to resolve against.
 
 ## Comments: what the stage 3 attachments slot left open
 

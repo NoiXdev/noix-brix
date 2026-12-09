@@ -232,15 +232,28 @@ function contentAttributesFor(): Record<string, string> {
 }
 
 /**
+ * Whether `size` can stand in a `min()`: a non-blank value that is not a bare keyword. `auto`,
+ * `none`, `fit-content` and the like are valid heights but no lengths, and one of them (or an
+ * empty value) inside `min()` makes the whole declaration invalid.
+ */
+function isLength(size: string | null | undefined): size is string {
+    if (typeof size !== 'string') return false;
+    const value = size.trim();
+    return value !== '' && !/^[a-z-]+$/i.test(value);
+}
+
+/**
  * The box's least height. A `height` or a `maxHeight` below `minHeight` takes effect: the minimum
- * is the smallest of the three given, so the box is the height it was asked to be.
+ * is the smallest of the three given, so the box is the height it was asked to be. Only lengths
+ * are compared (`isLength`); a keyword or an empty value is left out, so `height="auto"` keeps the
+ * 320px minimum.
  */
 function minimumOf(
-    minHeight: string | undefined,
-    height: string | undefined,
-    maxHeight: string | undefined,
+    minHeight: string | null | undefined,
+    height: string | null | undefined,
+    maxHeight: string | null | undefined,
 ): string | undefined {
-    const given = [minHeight, height, maxHeight].filter((size) => size !== undefined);
+    const given = [minHeight, height, maxHeight].filter(isLength);
     return given.length > 1 ? `min(${given.join(', ')})` : given[0];
 }
 

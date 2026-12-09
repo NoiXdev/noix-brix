@@ -1255,6 +1255,33 @@ describe('CodeEditor', () => {
             expect(box.style.minHeight).toBe('320px');
         });
 
+        // Fails if: a value that is no CSS length goes into the `min()`, which makes the whole
+        // declaration invalid, so the box loses its 320px minimum.
+        it('builds the minimum only from lengths', async () => {
+            const { container, rerender } = mountEditor({ value: 'a' });
+            await flush(container);
+            const box = container.firstElementChild as HTMLElement;
+            const cases: Array<Record<string, string | null | undefined>> = [
+                { height: '' },
+                { height: null },
+                { height: 'auto' },
+                { maxHeight: 'none' },
+                { height: '  ', maxHeight: 'none' },
+            ];
+            for (const sizes of cases) {
+                // `null` arrives from untyped callers; the prop's type has no room for it.
+                rerender({ value: 'a', ...sizes } as Props);
+                expect({ sizes, min: box.style.minHeight }).toEqual({ sizes, min: '320px' });
+            }
+            // A length beside a keyword still yields the smaller of the lengths.
+            rerender({ value: 'a', height: 'auto', maxHeight: '12rem' });
+            expect(box.style.minHeight).toBe('min(320px, 12rem)');
+            // A percentage is a length: `min()` takes it. In a parent of indefinite height it
+            // resolves to nothing and the box ends content-tall (recorded, docs/residuals.md).
+            rerender({ value: 'a', height: '100%' });
+            expect(box.style.minHeight).toBe('min(320px, 100%)');
+        });
+
         it('swaps the language without losing the document', async () => {
             const grammar = html();
             const { container, handle, rerender } = mountEditor({

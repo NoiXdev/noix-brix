@@ -1028,6 +1028,32 @@ describe('CodeEditor', () => {
             expect(box.style.minHeight).toBe('320px');
         });
 
+        // Fails if: a value that is no CSS length goes into the `min()`, which makes the whole
+        // declaration invalid, so the box loses its 320px minimum.
+        it('builds the minimum only from lengths', async () => {
+            const wrapper = mountEditor({ modelValue: 'a' });
+            await flush(wrapper);
+            const box = wrapper.element as HTMLElement;
+            const cases: Array<Record<string, string | null | undefined>> = [
+                { height: '' },
+                { height: null },
+                { height: 'auto' },
+                { maxHeight: 'none' },
+                { height: '  ', maxHeight: 'none' },
+            ];
+            for (const sizes of cases) {
+                await wrapper.setProps({ height: undefined, maxHeight: undefined, ...sizes });
+                expect({ sizes, min: box.style.minHeight }).toEqual({ sizes, min: '320px' });
+            }
+            // A length beside a keyword still yields the smaller of the lengths.
+            await wrapper.setProps({ height: 'auto', maxHeight: '12rem' });
+            expect(box.style.minHeight).toBe('min(320px, 12rem)');
+            // A percentage is a length: `min()` takes it. In a parent of indefinite height it
+            // resolves to nothing and the box ends content-tall (recorded, docs/residuals.md).
+            await wrapper.setProps({ height: '100%', maxHeight: undefined });
+            expect(box.style.minHeight).toBe('min(320px, 100%)');
+        });
+
         it('swaps the language without losing the document', async () => {
             const wrapper = mountEditor({ modelValue: '<p>1</p>', language: html() });
             await flush(wrapper);
