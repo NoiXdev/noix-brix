@@ -279,4 +279,78 @@ describe('holdKeyContextmenu', () => {
         release();
         expect(contextmenu().defaultPrevented).toBe(false);
     });
+
+    function keyup(key = 'Escape'): void {
+        document.body.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key }));
+    }
+
+    // Fails if: a later keyup restarts the clock, so a quick chain of keys keeps the hold armed.
+    it('keeps the clock of the first keyup: a second keyup does not extend it', () => {
+        vi.useFakeTimers();
+        holdKeyContextmenu(document);
+        keyup('ContextMenu');
+        vi.advanceTimersByTime(200);
+        keyup();
+        vi.advanceTimersByTime(60);
+        expect(contextmenu().defaultPrevented).toBe(false);
+    });
+
+    // The four ends, each the first of them to come, with later keyups that must not move it.
+    describe('ends at the first of its four ends', () => {
+        // Fails if: the hold outlives the one event it was armed for, inside a chain of keyups.
+        it('(a) the contextmenu it was armed for', () => {
+            vi.useFakeTimers();
+            holdKeyContextmenu(document);
+            keyup('ContextMenu');
+            vi.advanceTimersByTime(100);
+            expect(contextmenu().defaultPrevented).toBe(true);
+            keyup();
+            expect(contextmenu().defaultPrevented).toBe(false);
+        });
+
+        // Fails if: a pointer press after the keyup leaves the hold to a keyup's clock.
+        it('(b) a pointerdown', () => {
+            vi.useFakeTimers();
+            holdKeyContextmenu(document);
+            keyup('ContextMenu');
+            document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+            keyup();
+            expect(contextmenu().defaultPrevented).toBe(false);
+        });
+
+        // Fails if: the 250 ms are counted from the latest keyup rather than the first.
+        it('(c) 250 ms after the first keyup, whatever keyups follow', () => {
+            vi.useFakeTimers();
+            holdKeyContextmenu(document);
+            keyup('ContextMenu');
+            for (let i = 0; i < 4; i += 1) {
+                vi.advanceTimersByTime(50);
+                keyup();
+            }
+            vi.advanceTimersByTime(49);
+            expect(contextmenu().defaultPrevented).toBe(true);
+            holdKeyContextmenu(document);
+            keyup('ContextMenu');
+            for (let i = 0; i < 4; i += 1) {
+                vi.advanceTimersByTime(60);
+                keyup();
+            }
+            vi.advanceTimersByTime(10);
+            expect(contextmenu().defaultPrevented).toBe(false);
+        });
+
+        // Fails if: keyups keep a hold armed past its cap of 5 s after the arming.
+        it('(d) 5 s after arming, even with a keyup clock still running', () => {
+            vi.useFakeTimers();
+            holdKeyContextmenu(document);
+            vi.advanceTimersByTime(4900);
+            keyup('ContextMenu');
+            for (let i = 0; i < 3; i += 1) {
+                vi.advanceTimersByTime(40);
+                keyup();
+            }
+            vi.advanceTimersByTime(1);
+            expect(contextmenu().defaultPrevented).toBe(false);
+        });
+    });
 });

@@ -123,31 +123,36 @@ const KEY_CONTEXTMENU_LONGEST_MS = 5000;
  * whether the platform raises it on the keydown or on the keyup and wherever focus has gone in
  * between (the menu's panel is portalled out of the row, so no row handler would hear it there).
  *
- * The hold ends at that event, at the next `pointerdown` (a pointer right-click after the key is
- * the pointer's own), 250 ms after a `keyup`, or 5 s after it was armed, whichever comes first. A
- * document holds one at a time: arming a second ends the first. It returns the function that ends
- * it early; a hold left to end by itself is harmless, since it can only swallow the one event the
- * key it was armed for may still raise.
+ * The hold ends at the first of four: that event, the next `pointerdown` (a pointer right-click
+ * after the key is the pointer's own), 250 ms after the first `keyup` that follows the arming, or
+ * 5 s after it was armed. The clock is one-shot: a later keyup never moves either deadline, so no
+ * chain of keys keeps it armed. A document holds one at a time: arming a second ends the first.
+ * It returns the function that ends it early. Inside its window it swallows the first
+ * `contextmenu` no `pointerdown` precedes, which is the key's own unless the platform raised none
+ * for that press and another keyboard-raised one arrives first (`docs/residuals.md`).
  */
 export function holdKeyContextmenu(doc: Document): () => void {
     heldKeyContextmenu.get(doc)?.();
     const view = doc.defaultView ?? globalThis;
-    let timer = view.setTimeout(release, KEY_CONTEXTMENU_LONGEST_MS);
+    const longest = view.setTimeout(release, KEY_CONTEXTMENU_LONGEST_MS);
+    let afterKeyup: ReturnType<typeof view.setTimeout> | undefined;
     let held = true;
     function onContextmenu(event: Event): void {
         event.preventDefault();
         event.stopImmediatePropagation();
         release();
     }
+    // One-shot: the first keyup starts the clock and stops listening, so no later keyup moves it.
     function onKeyup(): void {
-        view.clearTimeout(timer);
-        timer = view.setTimeout(release, KEY_CONTEXTMENU_AFTER_KEYUP_MS);
+        doc.removeEventListener('keyup', onKeyup, true);
+        afterKeyup = view.setTimeout(release, KEY_CONTEXTMENU_AFTER_KEYUP_MS);
     }
     function release(): void {
         if (!held) return;
         held = false;
         if (heldKeyContextmenu.get(doc) === release) heldKeyContextmenu.delete(doc);
-        view.clearTimeout(timer);
+        view.clearTimeout(longest);
+        view.clearTimeout(afterKeyup);
         doc.removeEventListener('contextmenu', onContextmenu, true);
         doc.removeEventListener('keyup', onKeyup, true);
         doc.removeEventListener('pointerdown', release, true);
