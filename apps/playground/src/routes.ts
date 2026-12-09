@@ -337,6 +337,12 @@ export const routes = [
         component: () => import('./views/DiffViewView.vue'),
     },
     {
+        path: '/log-viewer',
+        name: 'log-viewer',
+        meta: { nav: 'Log viewer' },
+        component: () => import('./views/LogViewerView.vue'),
+    },
+    {
         path: '/timer-chip',
         name: 'timer-chip',
         meta: { nav: 'Timer chip' },

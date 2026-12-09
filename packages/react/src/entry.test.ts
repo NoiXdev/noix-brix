@@ -66,6 +66,7 @@ describe('the root barrel', () => {
             'Keycap',
             'Label',
             'LimitedTextarea',
+            'LogViewer',
             'MenuCheckboxItem',
             'MenuContent',
             'MenuGroup',

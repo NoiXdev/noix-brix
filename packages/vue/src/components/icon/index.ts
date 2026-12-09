@@ -9,6 +9,7 @@
 // `Icon.test.ts` pins both halves.
 export { default as ArrowUpRightIcon } from './ArrowUpRightIcon.vue';
 export { default as ArrowDownRightIcon } from './ArrowDownRightIcon.vue';
+export { default as ArrowDownToLineIcon } from './ArrowDownToLineIcon.vue';
 export { default as ArrowRightIcon } from './ArrowRightIcon.vue';
 export { default as BellIcon } from './BellIcon.vue';
 export { default as BoldIcon } from './BoldIcon.vue';
@@ -23,6 +24,7 @@ export { default as CircleCheckIcon } from './CircleCheckIcon.vue';
 export { default as ClockIcon } from './ClockIcon.vue';
 export { default as Columns3Icon } from './Columns3Icon.vue';
 export { default as CopyIcon } from './CopyIcon.vue';
+export { default as DownloadIcon } from './DownloadIcon.vue';
 export { default as EyeIcon } from './EyeIcon.vue';
 export { default as EyeOffIcon } from './EyeOffIcon.vue';
 export { default as EllipsisIcon } from './EllipsisIcon.vue';

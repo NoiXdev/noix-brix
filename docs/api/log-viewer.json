@@ -1,0 +1,311 @@
+{
+  "schema": 1,
+  "family": "log-viewer",
+  "title": "Log viewer",
+  "group": "Data",
+  "summary": "A log on the code surface: lines that arrive while it follows the tail, a search over the data, and copy all and download.",
+  "playground": {
+    "vue": "/log-viewer",
+    "react": "/log-viewer"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "LogViewer",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A log on the code surface: lines that arrive while it follows the tail, a search over the data, and copy all and download.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "lines",
+            "type": "LogLine[]",
+            "required": true,
+            "default": null,
+            "description": "The log, oldest first.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The log's name, read by assistive technology.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "lineNumbers",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the line numbers.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timestamps",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the time column, when any line carries a time.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ansi",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Decodes ANSI colour, weight and underline codes; others are removed from the text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "live",
+            "type": "'off' | 'polite'",
+            "required": false,
+            "default": "'off'",
+            "description": "The log's own `aria-live`: `off` (written out) or `polite`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "search",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the search field, its count and its two buttons.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "('copy' | 'download')[]",
+            "required": false,
+            "default": "() => ['copy', 'download']",
+            "description": "The toolbar's copy-all and download buttons.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "downloadName",
+            "type": "string",
+            "required": false,
+            "default": "'log.txt'",
+            "description": "The downloaded file's name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The time zone a time is printed in; the runtime's when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The locale a time is printed in; the runtime's when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "follow",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether the view stays at the tail, as `v-model:follow`. On by default.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:follow"],
+        "events": [
+          {
+            "name": "update:follow",
+            "payload": "value: boolean",
+            "description": "Emitted with the new value when `follow` changes.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "line",
+            "props": "{ line: { kind: \"heading\"; text: string; timestamp?: LogTime | undefined; }; index: number; }",
+            "description": "Draws a line's text in place of the family's: `{ line, index }`."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["LogLine", "LogTone"],
+    "example": "<script setup lang=\"ts\">\nimport { LogViewer, type LogLine } from '@noix-dev/brix-vue';\n\nconst lines: LogLine[] = [\n    { kind: 'heading', text: 'Stock count import' },\n    'info  Read 412 rows from the shelf scan',\n    'info  Matched 398 parts by their number',\n    { text: 'warn  Chain, 11-speed: counted twice', tone: 'warning' },\n    'info  Brake pads, front: 24 on hand',\n    { text: 'ok    Import finished', tone: 'success' },\n];\n</script>\n\n<template>\n    <LogViewer :lines=\"lines\" label=\"Stock count import\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "LogViewer",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A log on the code surface: lines that arrive while it follows the tail, a search over the data, and copy all and download.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "lines",
+            "type": "LogLine[]",
+            "required": true,
+            "default": null,
+            "description": "The log, oldest first.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": true,
+            "default": null,
+            "description": "The log's name, read by assistive technology.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "follow",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether the view stays at the tail. Give it and the caller owns it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultFollow",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Whether the view starts at the tail while it keeps its own state. On by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onFollowChange",
+            "type": "(follow: boolean) => void",
+            "required": false,
+            "default": null,
+            "description": "Called with the follow state the log asks for.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "lineNumbers",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the line numbers.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timestamps",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the time column, when any line carries a time.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "ansi",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Decodes ANSI colour, weight and underline codes; others are removed from the text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "live",
+            "type": "'off' | 'polite'",
+            "required": false,
+            "default": "'off'",
+            "description": "The log's own `aria-live`: `off` (written out) or `polite`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "search",
+            "type": "boolean",
+            "required": false,
+            "default": "true",
+            "description": "Draws the search field, its count and its two buttons.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "('copy' | 'download')[]",
+            "required": false,
+            "default": "BOTH",
+            "description": "The toolbar's copy-all and download buttons.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "downloadName",
+            "type": "string",
+            "required": false,
+            "default": "'log.txt'",
+            "description": "The downloaded file's name.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "timeZone",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The time zone a time is printed in; the runtime's when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "locale",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The locale a time is printed in; the runtime's when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "line",
+            "type": "(context: { line: LogLine; index: number }) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Draws a line's text in place of the family's. It must stay one line high.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["LogLine", "LogTone"],
+    "example": "import { LogViewer, type LogLine } from '@noix-dev/brix-react';\n\nconst lines: LogLine[] = [\n    { kind: 'heading', text: 'Stock count import' },\n    'info  Read 412 rows from the shelf scan',\n    'info  Matched 398 parts by their number',\n    { text: 'warn  Chain, 11-speed: counted twice', tone: 'warning' },\n    'info  Brake pads, front: 24 on hand',\n    { text: 'ok    Import finished', tone: 'success' },\n];\n\nexport function Example() {\n    return <LogViewer lines={lines} label=\"Stock count import\" />;\n}\n"
+  }
+}

@@ -52,7 +52,9 @@ import InboxIcon from './InboxIcon.vue';
 import LockIcon from './LockIcon.vue';
 import CircleCheckIcon from './CircleCheckIcon.vue';
 import FileTextIcon from './FileTextIcon.vue';
+import ArrowDownToLineIcon from './ArrowDownToLineIcon.vue';
 import ArrowRightIcon from './ArrowRightIcon.vue';
+import DownloadIcon from './DownloadIcon.vue';
 import CopyIcon from './CopyIcon.vue';
 import EyeIcon from './EyeIcon.vue';
 import EyeOffIcon from './EyeOffIcon.vue';
@@ -116,6 +118,8 @@ const ICONS = [
     ['CircleCheckIcon', CircleCheckIcon],
     ['FileTextIcon', FileTextIcon],
     ['ArrowRightIcon', ArrowRightIcon],
+    ['ArrowDownToLineIcon', ArrowDownToLineIcon],
+    ['DownloadIcon', DownloadIcon],
     ['CopyIcon', CopyIcon],
     ['EyeIcon', EyeIcon],
     ['EyeOffIcon', EyeOffIcon],

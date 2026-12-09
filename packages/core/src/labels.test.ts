@@ -169,6 +169,19 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.changeRest).toBe('and {count} more');
     });
 
+    it('ships the log viewer wording, with its counts as templates', () => {
+        expect(DEFAULT_UI_LABELS.logViewerSearch).toBe('Search the log');
+        expect(DEFAULT_UI_LABELS.logViewerMatches).toBe('{current} of {total}');
+        expect(DEFAULT_UI_LABELS.logViewerNoMatches).toBe('No matches');
+        expect(DEFAULT_UI_LABELS.logViewerPrevious).toBe('Previous match');
+        expect(DEFAULT_UI_LABELS.logViewerNext).toBe('Next match');
+        expect(DEFAULT_UI_LABELS.logViewerFollow).toBe('Follow');
+        expect(DEFAULT_UI_LABELS.logViewerCopy).toBe('Copy the whole log');
+        expect(DEFAULT_UI_LABELS.logViewerDownload).toBe('Download the log');
+        expect(DEFAULT_UI_LABELS.logViewerJump).toBe('Jump to latest');
+        expect(DEFAULT_UI_LABELS.logViewerNewLines).toBe('{count} new');
+    });
+
     it('ships the diff view wording, with its counts as templates', () => {
         expect(DEFAULT_UI_LABELS.diffViewRemoved).toBe('removed');
         expect(DEFAULT_UI_LABELS.diffViewAdded).toBe('added');

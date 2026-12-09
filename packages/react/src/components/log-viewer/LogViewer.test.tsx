@@ -1,0 +1,316 @@
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import type { LogLine } from '@noix-dev/brix-core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ComponentProps } from 'react';
+import { installDomShims } from '../../test/dom';
+import { LogViewer } from './LogViewer';
+
+installDomShims();
+
+afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+});
+
+const importLines: LogLine[] = [
+    { kind: 'heading', text: 'Stock count import', timestamp: Date.UTC(2026, 3, 2, 8, 0, 0) },
+    { text: 'Read 412 rows from the shelf scan', timestamp: Date.UTC(2026, 3, 2, 8, 0, 1) },
+    {
+        text: 'warn: chain 11-speed counted twice',
+        tone: 'warning',
+        timestamp: Date.UTC(2026, 3, 2, 8, 0, 2),
+    },
+    { text: 'error: shelf B4 is locked', tone: 'danger' },
+    { text: 'Matched 410 parts', tone: 'success' },
+    { text: 'Skipped 2 empty rows', tone: 'muted' },
+];
+
+type Props = Partial<ComponentProps<typeof LogViewer>>;
+
+function view(props: Props = {}) {
+    const all = {
+        lines: importLines,
+        label: 'Stock count import',
+        timeZone: 'UTC',
+        locale: 'en-GB',
+        ...props,
+    };
+    const result = render(<LogViewer {...all} />);
+    const rerender = (next: Props) => result.rerender(<LogViewer {...all} {...next} />);
+    return { ...result, rerender };
+}
+
+function geometry(el: HTMLElement, height: () => number, client = 100) {
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, get: height });
+    Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => client });
+}
+
+const q = (root: ParentNode, selector: string) => root.querySelector<HTMLElement>(selector)!;
+const log = (root: ParentNode) => q(root, '[data-slot="log-viewer-log"]');
+const field = (root: ParentNode) =>
+    q(root, '[data-slot="log-viewer-search"] input') as HTMLInputElement;
+const count = (root: ParentNode) => q(root, '[data-slot="log-viewer-count"]').textContent;
+const flush = () => act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+
+describe('LogViewer', () => {
+    it('is a named log, not live by default', () => {
+        const scroller = log(view().container);
+        expect(scroller.getAttribute('role')).toBe('log');
+        expect(scroller.getAttribute('aria-label')).toBe('Stock count import');
+        expect(scroller.getAttribute('aria-live')).toBe('off');
+        expect(scroller.getAttribute('tabindex')).toBe('0');
+    });
+
+    it('turns politeness on', () => {
+        expect(log(view({ live: 'polite' }).container).getAttribute('aria-live')).toBe('polite');
+    });
+
+    it('draws tones in the syntax roles', () => {
+        const { container } = view();
+        const tone = (name: string, role: string) =>
+            q(container, `[data-tone="${name}"]`).querySelector(`.text-\\(--syntax-${role}\\)`);
+        expect(tone('warning', 'attribute')).not.toBeNull();
+        expect(tone('danger', 'invalid')).not.toBeNull();
+        expect(tone('success', 'string')).not.toBeNull();
+        expect(tone('muted', 'comment')).not.toBeNull();
+    });
+
+    it('draws headings on the band', () => {
+        const heading = q(view().container, '[data-slot="log-viewer-heading"]');
+        expect(heading.className).toContain('bg-(color:--code-foreground)/8');
+        expect(heading.className).toContain('font-bold');
+        expect(heading.textContent).toContain('Stock count import');
+        expect(q(heading, '[data-slot="log-viewer-time"]').textContent).toBe('08:00:00');
+    });
+
+    it('draws numbers and times, and hides them', () => {
+        const first = q(view().container, '[data-slot="log-viewer-line"]');
+        expect(q(first, '[data-slot="log-viewer-number"]').textContent).toBe('2');
+        expect(q(first, '[data-slot="log-viewer-time"]').textContent).toBe('08:00:01');
+        cleanup();
+        const bare = view({ lineNumbers: false, timestamps: false }).container;
+        expect(bare.querySelector('[data-slot="log-viewer-number"]')).toBeNull();
+        expect(bare.querySelector('[data-slot="log-viewer-time"]')).toBeNull();
+        cleanup();
+        expect(
+            view({ lines: ['a', 'b'] }).container.querySelector('[data-slot="log-viewer-time"]'),
+        ).toBeNull();
+    });
+
+    it('decodes ANSI only when asked', () => {
+        const lines = ['\u001b[1;31mfail\u001b[0m ok'];
+        expect(q(view({ lines }).container, '[data-slot="log-viewer-line"]').textContent).toContain(
+            '\u001b[1;31mfail',
+        );
+        cleanup();
+        const line = q(view({ lines, ansi: true }).container, '[data-slot="log-viewer-line"]');
+        expect(line.textContent).toContain('fail ok');
+        const fail = q(line, '.text-\\(--syntax-invalid\\)');
+        expect(fail.textContent).toBe('fail');
+        expect(fail.className).toContain('font-bold');
+    });
+
+    it('appends without re-rendering earlier lines', () => {
+        const lines: LogLine[] = ['one', 'two'];
+        const spy = vi.fn(({ line }: { line: LogLine }) => <span>{String(line)}</span>);
+        const { rerender, container } = view({ lines, line: spy });
+        expect(spy).toHaveBeenCalledTimes(2);
+        lines.push('three');
+        rerender({ lines });
+        lines.push('four');
+        rerender({ lines });
+        expect(spy).toHaveBeenCalledTimes(4);
+        expect(container.querySelectorAll('[data-slot="log-viewer-line"]')).toHaveLength(4);
+    });
+
+    it('resets on a replaced array', async () => {
+        const { container, rerender } = view({ lines: ['a', 'b', 'c'], follow: false });
+        const scroller = log(container);
+        geometry(scroller, () => 400);
+        scroller.scrollTop = 120;
+        rerender({ lines: ['x'] });
+        await flush();
+        expect(scroller.scrollTop).toBe(0);
+        expect(container.querySelectorAll('[data-slot="log-viewer-line"]')).toHaveLength(1);
+    });
+
+    it('follows the tail', () => {
+        const { container, rerender } = view({ lines: ['a', 'b'] });
+        const scroller = log(container);
+        let height = 300;
+        geometry(scroller, () => height);
+        height = 320;
+        rerender({ lines: ['a', 'b', 'c'] });
+        expect(scroller.scrollTop).toBe(320 - 100);
+    });
+
+    it('pauses following when the reader scrolls up', async () => {
+        const onFollowChange = vi.fn();
+        const { container } = view({ onFollowChange });
+        const scroller = log(container);
+        geometry(scroller, () => 400);
+        await flush();
+        scroller.scrollTop = 300;
+        fireEvent.scroll(scroller);
+        scroller.scrollTop = 100;
+        fireEvent.scroll(scroller);
+        expect(onFollowChange.mock.calls).toEqual([[false]]);
+    });
+
+    it('does not move a paused view on append', async () => {
+        const { container, rerender } = view({ follow: false });
+        const scroller = log(container);
+        geometry(scroller, () => 400);
+        scroller.scrollTop = 50;
+        rerender({ lines: [...importLines, 'More'] });
+        await flush();
+        expect(scroller.scrollTop).toBe(50);
+    });
+
+    it('shows the pill with the new count and resumes', async () => {
+        const onFollowChange = vi.fn();
+        const { container, rerender } = view({ follow: true, onFollowChange });
+        const scroller = log(container);
+        geometry(scroller, () => 400);
+        rerender({ follow: false });
+        await flush();
+        scroller.scrollTop = 50;
+        fireEvent.scroll(scroller);
+        rerender({ follow: false, lines: [...importLines, 'a', 'b', 'c'] });
+        const pill = q(container, '[data-slot="log-viewer-jump"]');
+        expect(pill.textContent).toContain('Jump to latest');
+        expect(pill.textContent).toContain('3 new');
+        fireEvent.click(pill);
+        expect(onFollowChange.mock.calls).toEqual([[true]]);
+    });
+
+    it('resumes on End and pauses on Home', () => {
+        const onFollowChange = vi.fn();
+        const { container, rerender } = view({ onFollowChange });
+        fireEvent.keyDown(log(container), { key: 'Home' });
+        expect(onFollowChange.mock.calls).toEqual([[false]]);
+        rerender({ follow: false, onFollowChange });
+        fireEvent.keyDown(log(container), { key: 'End' });
+        expect(onFollowChange.mock.calls).toEqual([[false], [true]]);
+    });
+
+    it("runs the consumer's onFollowChange", () => {
+        const onFollowChange = vi.fn();
+        const { container } = view({ defaultFollow: false, onFollowChange });
+        fireEvent.click(q(container, '[data-slot="log-viewer-follow"] button'));
+        expect(onFollowChange).toHaveBeenCalledWith(true);
+        expect(
+            q(container, '[data-slot="log-viewer-follow"] button').getAttribute('aria-pressed'),
+        ).toBe('true');
+    });
+
+    it('searches the data and walks the hits', () => {
+        const onFollowChange = vi.fn();
+        const lines = ['chain a', 'chain b', 'Chain c', 'brake', 'chain d chain e'];
+        const { container } = view({ lines, onFollowChange });
+        fireEvent.change(field(container), { target: { value: 'chain' } });
+        expect(count(container)).toBe('1 of 5');
+        fireEvent.keyDown(field(container), { key: 'Enter' });
+        expect(count(container)).toBe('2 of 5');
+        expect(container.querySelectorAll('[data-slot="log-viewer-hit"]')).toHaveLength(5);
+        const marked = q(container, '[data-slot="log-viewer-hit"][data-current]');
+        expect(marked.closest('[data-slot="log-viewer-line"]')!.textContent).toContain('chain b');
+        fireEvent.keyDown(field(container), { key: 'Enter', shiftKey: true });
+        expect(count(container)).toBe('1 of 5');
+        expect(onFollowChange.mock.calls).toEqual([[false]]);
+        expect(q(container, '[data-slot="log-viewer-status"]').textContent).toBe('1 of 5');
+        fireEvent.keyDown(field(container), { key: 'Escape' });
+        expect(field(container).value).toBe('');
+    });
+
+    it('says there are no matches', () => {
+        const { container } = view();
+        fireEvent.change(field(container), { target: { value: 'saddle' } });
+        expect(count(container)).toBe('No matches');
+    });
+
+    it('copies the whole log', async () => {
+        const writeText = vi.fn(() => Promise.resolve());
+        vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+        const { container } = view({ lines: ['\u001b[31mfail\u001b[0m', 'ok'], ansi: true });
+        fireEvent.click(q(container, '[data-slot="log-viewer-copy"]'));
+        await flush();
+        expect(writeText).toHaveBeenCalledWith('fail\nok');
+        expect(q(container, '[data-slot="log-viewer-status"]').textContent).toBe('Copied');
+    });
+
+    it('reports a refused copy', async () => {
+        vi.stubGlobal('navigator', {
+            ...navigator,
+            clipboard: { writeText: () => Promise.reject(new Error('denied')) },
+        });
+        const { container } = view();
+        fireEvent.click(q(container, '[data-slot="log-viewer-copy"]'));
+        await flush();
+        expect(q(container, '[data-slot="log-viewer-status"]').textContent).toBe(
+            'Copying did not work.',
+        );
+    });
+
+    it('downloads under the given name', () => {
+        const created = vi.fn(() => 'blob:log');
+        vi.stubGlobal(
+            'URL',
+            Object.assign(URL, { createObjectURL: created, revokeObjectURL: vi.fn() }),
+        );
+        const names: string[] = [];
+        vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+            this: HTMLAnchorElement,
+        ) {
+            names.push(this.download);
+        });
+        const { container } = view({ downloadName: 'stock-count.txt' });
+        fireEvent.click(q(container, '[data-slot="log-viewer-download"]'));
+        expect(names).toEqual(['stock-count.txt']);
+        expect(created).toHaveBeenCalledTimes(1);
+    });
+
+    it('hides the actions it is told to', () => {
+        const { container } = view({ actions: [], search: false });
+        expect(container.querySelector('[data-slot="log-viewer-copy"]')).toBeNull();
+        expect(container.querySelector('[data-slot="log-viewer-download"]')).toBeNull();
+        expect(container.querySelector('[data-slot="log-viewer-search"]')).toBeNull();
+        expect(container.querySelector('[data-slot="log-viewer-follow"]')).not.toBeNull();
+        cleanup();
+        expect(
+            view({ actions: ['download'] }).container.querySelector(
+                '[data-slot="log-viewer-copy"]',
+            ),
+        ).toBeNull();
+    });
+
+    it('windows a long log', () => {
+        const lines = Array.from({ length: 3000 }, (_, i) => `Row ${i + 1} of the stock count`);
+        lines[2899] = 'Row 2900 has the saddle';
+        const { container } = view({ lines, follow: false });
+        expect(container.querySelectorAll('[data-slot="log-viewer-line"]').length).toBeLessThan(
+            200,
+        );
+        fireEvent.change(field(container), { target: { value: 'saddle' } });
+        const hit = q(container, '[data-slot="log-viewer-hit"][data-current]');
+        expect(hit.closest('[data-slot="log-viewer-line"]')!.textContent).toContain('2900');
+        expect(container.querySelectorAll('[data-slot="log-viewer-line"]').length).toBeLessThan(
+            200,
+        );
+    });
+
+    it('keeps the toolbar in the tab order before the log', () => {
+        const { container } = view();
+        const order = [...container.querySelectorAll<HTMLElement>('input, button, [tabindex="0"]')]
+            .filter((el) => !(el as HTMLButtonElement).disabled)
+            .map((el) => el.getAttribute('data-slot') ?? el.tagName);
+        expect(order).toEqual([
+            'input',
+            'chip',
+            'log-viewer-copy',
+            'log-viewer-download',
+            'log-viewer-log',
+        ]);
+    });
+});

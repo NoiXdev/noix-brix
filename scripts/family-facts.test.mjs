@@ -84,6 +84,7 @@ describe('familyFacts, over the real tree', () => {
             'input',
             'keycap',
             'label',
+            'log-viewer',
             'menu',
             'morph-select',
             'nav',

@@ -1,7 +1,7 @@
 {
   "address-field": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
@@ -43,7 +43,7 @@
   },
   "breadcrumbs": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
@@ -75,7 +75,7 @@
   },
   "callout": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": [],
     "files": 3,
@@ -97,7 +97,7 @@
   },
   "change-diff": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
@@ -119,7 +119,7 @@
   },
   "checkbox": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["radix-ui"],
     "files": 3,
@@ -131,7 +131,7 @@
   },
   "chip": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 6,
@@ -159,7 +159,7 @@
   },
   "colour-picker": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
@@ -171,7 +171,7 @@
   },
   "combobox": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": [],
     "files": 3,
@@ -213,7 +213,7 @@
   },
   "copy": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 11,
@@ -225,7 +225,7 @@
   },
   "data-table": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 15,
@@ -237,7 +237,7 @@
   },
   "date-picker": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": [
       "@internationalized/date",
@@ -285,7 +285,7 @@
   },
   "dialog": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "radix-ui"],
     "files": 7,
@@ -300,7 +300,7 @@
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
     "fixed": 0,
-    "lines": 868,
+    "lines": 1027,
     "roles": 3,
     "source": "brix",
     "tests": 1
@@ -327,7 +327,7 @@
   },
   "empty-state": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": [],
     "files": 6,
@@ -349,7 +349,7 @@
   },
   "file-upload": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
@@ -361,7 +361,7 @@
   },
   "filter-check-menu": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
@@ -393,7 +393,7 @@
   },
   "icon-picker": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
@@ -405,7 +405,7 @@
   },
   "image-crop-dialog": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "cropperjs"],
     "files": 7,
@@ -435,6 +435,18 @@
     "source": "brix",
     "tests": 1
   },
+  "json-viewer": {
+    "composes": {
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core"],
+    "files": 4,
+    "fixed": 0,
+    "lines": 617,
+    "roles": 2,
+    "source": "brix",
+    "tests": 1
+  },
   "keycap": {
     "composes": {},
     "deps": [],
@@ -455,9 +467,21 @@
     "source": "brix",
     "tests": 1
   },
+  "log-viewer": {
+    "composes": {
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
+    },
+    "deps": ["@noix-dev/brix-core"],
+    "files": 5,
+    "fixed": 0,
+    "lines": 1363,
+    "roles": 4,
+    "source": "brix",
+    "tests": 1
+  },
   "menu": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core", "radix-ui"],
     "files": 18,
@@ -489,7 +513,7 @@
   },
   "notification-list": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
@@ -501,7 +525,7 @@
   },
   "pagination": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
@@ -543,7 +567,7 @@
   },
   "rating": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": [],
     "files": 3,
@@ -575,7 +599,7 @@
   },
   "result-window": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
@@ -587,7 +611,7 @@
   },
   "rich-editor": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": [
       "@noix-dev/brix-core",
@@ -614,7 +638,7 @@
   },
   "search-select": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 4,
@@ -646,7 +670,7 @@
   },
   "select": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["radix-ui"],
     "files": 17,
@@ -658,7 +682,7 @@
   },
   "session": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": [],
     "files": 5,
@@ -690,7 +714,7 @@
   },
   "split-button": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": [],
     "files": 4,
@@ -702,7 +726,7 @@
   },
   "stat-tile": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
@@ -714,7 +738,7 @@
   },
   "stepper": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
@@ -766,7 +790,7 @@
   },
   "time-picker": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
@@ -778,7 +802,7 @@
   },
   "timer-chip": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 5,
@@ -790,7 +814,7 @@
   },
   "toast": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
     "files": 3,
@@ -812,7 +836,7 @@
   },
   "update-notice": {
     "composes": {
-      "icon": { "deps": [], "files": 63, "fixed": 0, "lines": 2028, "roles": 0, "tests": 1 }
+      "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": [],
     "files": 3,

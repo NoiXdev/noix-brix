@@ -26,6 +26,7 @@ import PinField from './components/pin-field/PinField.vue';
 import Label from './components/label/Label.vue';
 import Rating from './components/rating/Rating.vue';
 import ChangeDiff from './components/change-diff/ChangeDiff.vue';
+import LogViewer from './components/log-viewer/LogViewer.vue';
 import DiffView from './components/diff-view/DiffView.vue';
 import RadioGroup from './components/radio-group/RadioGroup.vue';
 import ChoiceCards from './components/radio-group/ChoiceCards.vue';
@@ -1484,6 +1485,14 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'log-viewer',
+        part: 'the log',
+        mount: () => h(LogViewer, { lines: ['Read 412 rows'], label: 'Log', ...on('keydown') }),
+        acting: (root) => $(root, '[data-slot="log-viewer-log"]'),
+        event: 'keydown',
+        init: { key: 'Home' },
+    },
+    {
         family: 'diff-view',
         part: 'a fold row',
         mount: () =>
@@ -1702,6 +1711,8 @@ const ANCESTOR: Record<string, string> = {
         'An option or a card acts; a consumer listener lands on the group around the options.',
     'diff-view':
         'The fold rows, Show all and the layout switch act; a consumer listener lands on the root around them.',
+    'log-viewer':
+        "The log's own scroll and key listeners, and the toolbar's controls, act; a consumer listener lands on the root around them.",
     chip: 'The remove button acts; a consumer listener lands on the chip around it.',
     copy: "The field's reveal toggle and the snippet's copy button act; a consumer listener lands on the field or the snippet around them.",
     comments: "The composer's send button acts; a consumer listener lands on the composer's root.",
@@ -2194,6 +2205,7 @@ describe('the families', () => {
             'disclosure',
             'empty-state',
             'image-upload',
+            'log-viewer',
             'nav',
             'pagination',
             'pin-field',

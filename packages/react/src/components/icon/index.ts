@@ -9,6 +9,7 @@
 // `Icon.test.tsx` pins both halves.
 export { ArrowUpRightIcon } from './ArrowUpRightIcon';
 export { ArrowDownRightIcon } from './ArrowDownRightIcon';
+export { ArrowDownToLineIcon } from './ArrowDownToLineIcon';
 export { ArrowRightIcon } from './ArrowRightIcon';
 export { BellIcon } from './BellIcon';
 export { BoldIcon } from './BoldIcon';
@@ -23,6 +24,7 @@ export { CircleCheckIcon } from './CircleCheckIcon';
 export { ClockIcon } from './ClockIcon';
 export { Columns3Icon } from './Columns3Icon';
 export { CopyIcon } from './CopyIcon';
+export { DownloadIcon } from './DownloadIcon';
 export { EyeIcon } from './EyeIcon';
 export { EyeOffIcon } from './EyeOffIcon';
 export { EllipsisIcon } from './EllipsisIcon';

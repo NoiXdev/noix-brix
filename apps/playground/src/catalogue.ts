@@ -133,6 +133,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Sparkline', 'sparkline'),
             shipped('Stat tile', 'stat-tile'),
             shipped('Diff view', 'diff-view'),
+            shipped('Log viewer', 'log-viewer'),
             shipped('Filter menu', 'filter-check-menu'),
         ],
     },

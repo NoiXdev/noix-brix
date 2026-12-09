@@ -257,6 +257,26 @@ export interface UiLabels {
     diffViewSplit: string;
     /** The count beside a diff's layout switch. */
     diffViewCounts: string;
+    /** The name of a log viewer's search field. */
+    logViewerSearch: string;
+    /** A log viewer's search count; `{current}` is the current hit and `{total}` all of them. */
+    logViewerMatches: string;
+    /** A log viewer's search count when nothing was found. */
+    logViewerNoMatches: string;
+    /** A log viewer's button that moves to the previous hit. */
+    logViewerPrevious: string;
+    /** A log viewer's button that moves to the next hit. */
+    logViewerNext: string;
+    /** A log viewer's toggle that keeps the view at the newest line. */
+    logViewerFollow: string;
+    /** A log viewer's button that copies every line. */
+    logViewerCopy: string;
+    /** A log viewer's button that saves every line as a file. */
+    logViewerDownload: string;
+    /** A log viewer's button that scrolls to the newest line and follows again. */
+    logViewerJump: string;
+    /** Beside Jump to latest; `{count}` is how many lines arrived since following stopped. */
+    logViewerNewLines: string;
     /** The copy button's name. */
     copy: string;
     /** The name of a code snippet's copy button. */
@@ -747,6 +767,16 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     diffViewUnified: 'Unified',
     diffViewSplit: 'Split',
     diffViewCounts: '{removed} removed, {added} added',
+    logViewerSearch: 'Search the log',
+    logViewerMatches: '{current} of {total}',
+    logViewerNoMatches: 'No matches',
+    logViewerPrevious: 'Previous match',
+    logViewerNext: 'Next match',
+    logViewerFollow: 'Follow',
+    logViewerCopy: 'Copy the whole log',
+    logViewerDownload: 'Download the log',
+    logViewerJump: 'Jump to latest',
+    logViewerNewLines: '{count} new',
     copy: 'Copy',
     copyCode: 'Copy the code',
     copied: 'Copied',

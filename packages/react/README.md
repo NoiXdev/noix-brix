@@ -159,6 +159,13 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   fold to a row that opens them (`context`). `layout` (`unified` or `split`, with `onLayoutChange`
   and `defaultLayout`) falls back to unified under 40rem; `visibleLines` and `maxLines` bound what
   is drawn; `toolbar` and `lineNumbers` hide the switch and the gutters.
+- `LogViewer`: a log on the code surface from `lines` of `LogLine` (a string, `{ text, tone,
+timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows the newest line
+  (`follow`, `onFollowChange`, `defaultFollow`) until the reader scrolls up, and a Jump to latest
+  pill counts what arrived since. A tone draws the line in a syntax role; the level word is the
+  line's text. Search walks the hits with Enter, copy all and download write the plain text, `ansi`
+  decodes colour codes, and above 2 000 lines only the rows in view are mounted. `line` draws a
+  line's text and must stay one line high.
 - `DescriptionList`: label and value facts as a real `dl`, from `items` of `DescriptionItem`
   (`label`, `value`, `copy`, `copyValue`, `key`). `layout="stacked"` (the default, with `columns` 1 to
   3 by container width) takes the page density rules; `layout="columns"` puts the label left and

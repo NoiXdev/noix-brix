@@ -1105,6 +1105,36 @@
     "package": "@noix-dev/brix-core",
     "groups": [
       {
+        "id": "ansi",
+        "title": "Ansi",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "logDisplayText",
+            "kind": "function",
+            "signature": "(text: string) => string",
+            "value": null,
+            "description": "A line's text as it is drawn in one row: a line feed becomes `↵`, a carriage return and every other control character but tab are removed (an escape's own bytes stay visible as text), and the bidirectional overrides and isolates are removed. Each character is mapped on its own, so the text of a line's segments, mapped one by one, is the line's mapped text."
+          },
+          {
+            "name": "parseAnsi",
+            "kind": "function",
+            "signature": "(text: string) => AnsiSegment[]",
+            "value": null,
+            "description": "Reads the SGR codes of a line into segments: 31/91 `--syntax-invalid`, 32/92 `--syntax-string`, 33/93 `--syntax-attribute`, 34/94 `--syntax-tag`, 35/95 `--syntax-keyword`, 36/96 `--syntax-meta`, 90 `--syntax-comment`, and 30, 37, 97 and 39 the code ink; 1 bold, 4 underline; 0 resets all, 22 bold, 24 underline. Every background (40-47, 100-107, 49), inverse (7) and 256-colour or true-colour code (38;5, 38;2, 48;…) is dropped, because no ground under them is measured; any other escape sequence (also one cut off at the end of the text, and the 8-bit CSI) is removed from the text, with the control characters but tab, line feed and carriage return and the bidirectional overrides. A colour ends with its line: state is not carried to the next one. Empty segments are not returned, and a segment carries only the keys that are set."
+          },
+          {
+            "name": "stripAnsi",
+            "kind": "function",
+            "signature": "(text: string) => string",
+            "value": null,
+            "description": "The text with every escape sequence and stray control character removed, as `parseAnsi` removes them: what a reader copies or downloads. Tab, line feed and carriage return stay."
+          }
+        ],
+        "types": ["AnsiSegment", "SyntaxRole"]
+      },
+      {
         "id": "appearance",
         "title": "Appearance",
         "family": null,
@@ -1746,6 +1776,64 @@
         "types": ["IconEntry", "IconGroup"]
       },
       {
+        "id": "json-lines",
+        "title": "Json lines",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "formatJsonPath",
+            "kind": "function",
+            "signature": "(path: readonly (string | number)[]) => string",
+            "value": null,
+            "description": "A path as text: segments joined with `.`, an index as its digits (`parts.0`), and a key that holds `.`, `[`, `]`, `\"` or whitespace, or is empty, all digits or `*`, as `[\"…\"]` in JSON string escaping (`labour[\"rate.eur\"]`). The root is the empty string."
+          },
+          {
+            "name": "initialCollapsed",
+            "kind": "function",
+            "signature": "(value: unknown, initially: readonly string[] | number | undefined) => Set<string>",
+            "value": null,
+            "description": "The folds a viewer starts with: the paths given, in `formatJsonPath`'s form, or every non-empty object and array at `initially` levels below the root or deeper (`0` folds the root, `1` every node below it), down to 100 levels, past which nothing is drawn to fold. Nothing for `undefined`. A fold takes no wildcard: `parts.*` folds nothing. A malformed path throws, as `parseJsonPath` does."
+          },
+          {
+            "name": "jsonLines",
+            "kind": "function",
+            "signature": "(value: unknown, options: JsonLinesOptions) => JsonLine[]",
+            "value": null,
+            "description": "The lines of `value`, as a viewer draws it: one per key or item, a folded node on one line with its count, a masked value as its word, and a container nested 100 levels down as one line that says it is nested too deep. A masked node is not descended and its value is never drawn; what is read of it is what `isMasked` is given and what `JSON.stringify` would read to decide whether it is left out (its parent's `Object.entries` runs its getter, and a `toJSON` it has runs once). A folded node's children are not drawn, but they are walked for the mask check, so that `copyValue` is false on every line whose subtree holds a masked value or a cycle, folded or not: the clipboard never carries what the page does not show. Every walk is iterative, so a nesting thousands of levels deep draws without a call per level."
+          },
+          {
+            "name": "jsonText",
+            "kind": "function",
+            "signature": "(value: unknown, options?: JsonTextOptions) => string",
+            "value": null,
+            "description": "What \"Copy value\" writes: a string's raw text, anything else as JSON indented by two spaces, drawn as the viewer draws it (a `bigint` as its digits, `NaN` as `null`). The mask is applied as the text is made, from the value as it is then: a masked value (the value itself, raw, when it is the one asked for) is written as `maskedText`, so a value changed in place since the last render still never reaches the clipboard; a cycle is written as `circularText`. Iterative, and past 100 levels a subtree is written on one line, so a deep nesting is not a text of quadratic size. A hole in a sparse array is left out, as the viewer leaves it out."
+          },
+          {
+            "name": "matchJsonPath",
+            "kind": "function",
+            "signature": "(pattern: readonly (string | number | \"*\")[], path: readonly (string | number)[]) => boolean",
+            "value": null,
+            "description": "Whether `path` is the one `pattern` names, `*` standing for any one key or index. A segment matches by its text, whether it or the path's segment is a number or a string, so `pins.1042` names the key `\"1042\"` and `list[\"0\"]` the index 0: a mask errs towards hiding."
+          },
+          {
+            "name": "parseJsonPath",
+            "kind": "function",
+            "signature": "(text: string) => (string | number | \"*\")[]",
+            "value": null,
+            "description": "Reads `formatJsonPath`'s form back: a bare all-digit segment is an index, `*` as a whole bare segment matches any one key or index, a bracketed JSON string is a key, and a bracket holding digits (`list[0]`) or `*` is the bare segment. Throws a `SyntaxError` on any other bracket, on one that is not closed, and on a bare segment `formatJsonPath` never writes (one holding whitespace, a quote or a stray `]`, or text straight after a bracket), so a typo never becomes a mask that silently matches nothing; in `maskedPaths` that fails the render, which hides everything. Note that `[\"*\"]` reads as the wildcard too: a mask names a key called `*` only by matching every key there, which errs towards hiding."
+          }
+        ],
+        "types": [
+          "JsonLine",
+          "JsonLinesOptions",
+          "JsonPath",
+          "JsonTextOptions",
+          "JsonToken",
+          "JsonViewerMask"
+        ]
+      },
+      {
         "id": "labels",
         "title": "Labels",
         "family": null,
@@ -1791,7 +1879,7 @@
           {
             "name": "diffLines",
             "kind": "function",
-            "signature": "(before: string, after: string, options?: { limit?: number; }) => { ops: DiffOp[]; approximate: boolean; }",
+            "signature": "(before: string, after: string, options?: { limit?: number; budget?: number; }) => { ops: DiffOp[]; approximate: boolean; }",
             "value": null,
             "description": "The line operations that turn `before` into `after`: kept, removed and added lines, with their line numbers on each side, by a shortest-edit-script search over lines. Line endings `\\r\\n` and `\\r` read as `\\n`, and a final newline does not make an empty last line."
           },
@@ -1814,10 +1902,82 @@
             "kind": "function",
             "signature": "(rows: readonly DiffRow[]) => DiffSplitRow[]",
             "value": null,
-            "description": "Pairs the rows of a diff for drawing old beside new: a kept line on both sides, and within one run of changes the removals against the additions in order, the side with no counterpart left `null` (drawn as a filler). Headers, folds and notes pass through as rows of their own."
+            "description": "Pairs the rows of a diff for drawing old beside new: a kept line on both sides, and within one run of changes the removals against the additions in order, the side with no counterpart left `null` (drawn as a filler). Headers and folds pass through as rows of their own. A note inside a run of changes (`-b`, `\\ No newline at end of file`, `+b`) does not end the run: it follows the run's pairs, so the removal still stands beside its addition."
           }
         ],
         "types": ["DiffHunk", "DiffLine", "DiffOp", "DiffRow", "DiffSplitRow"]
+      },
+      {
+        "id": "log-view",
+        "title": "Log view",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "formatLogTime",
+            "kind": "function",
+            "signature": "(value: LogTime, options?: { locale?: string; timeZone?: string; }) => string",
+            "value": null,
+            "description": "A time as `HH:mm:ss` in 24 hours, in `locale` and `timeZone` (the runtime's when not given, and when the runtime does not know the one given). A string `Date` cannot read is printed as it was given."
+          },
+          {
+            "name": "isLogHeading",
+            "kind": "function",
+            "signature": "(line: LogLine) => line is { kind: \"heading\"; text: string; timestamp?: LogTime; }",
+            "value": null,
+            "description": "Whether an entry is a heading."
+          },
+          {
+            "name": "logLineText",
+            "kind": "function",
+            "signature": "(line: LogLine) => string",
+            "value": null,
+            "description": "A line's text as written, ANSI codes included."
+          },
+          {
+            "name": "logLineTime",
+            "kind": "function",
+            "signature": "(line: LogLine) => LogTime | undefined",
+            "value": null,
+            "description": "A line's time, or `undefined`."
+          },
+          {
+            "name": "logPieces",
+            "kind": "function",
+            "signature": "(segments: readonly AnsiSegment[], hits: readonly (readonly [number, number])[], current?: number) => LogPiece[]",
+            "value": null,
+            "description": "Cuts a line's segments (one plain segment for a line without ANSI) at its search hits, given as `[start, end]` offsets into the plain text, in order and not overlapping. `current` is the start offset of the current hit in this line, or -1. A piece inside a hit drops its role, never its weight or underline."
+          },
+          {
+            "name": "logPlainText",
+            "kind": "function",
+            "signature": "(lines: readonly LogLine[]) => string",
+            "value": null,
+            "description": "Every line's plain text joined with `\\n`, ANSI codes and stray controls removed (`stripAnsi`): what copy all and download write. Neither line numbers nor times are written."
+          },
+          {
+            "name": "logRowOffset",
+            "kind": "function",
+            "signature": "(heights: readonly number[], index: number) => number",
+            "value": null,
+            "description": "Where row `index` starts in a list of fixed row heights, from the same running sums."
+          },
+          {
+            "name": "logSearch",
+            "kind": "function",
+            "signature": "(texts: readonly string[], query: string, limit?: number) => { line: number; start: number; end: number; }[]",
+            "value": null,
+            "description": "Every place `query` occurs in `texts`, case-insensitively and as plain text (no pattern syntax), in reading order: the line's index and the hit's start and end in that line. An empty query hits nothing; hits in one line do not overlap. The fold is locale-free, so a line that holds `İ` is still searched without case. At most `limit` hits are returned, the first ones: a list that holds exactly `limit` may have been cut there."
+          },
+          {
+            "name": "logWindow",
+            "kind": "function",
+            "signature": null,
+            "value": null,
+            "description": "The rows of a list of fixed row heights to mount for a scroll position: from `first` to `last` (inclusive), the rows that meet the viewport plus `overscan` on either side, with `before` and `after` the heights of the spacers that stand for the rows left out. The running sums are kept per `heights` array, so pass the same array while the list is unchanged and a new one when it changes (an appended list is a new array). An empty list answers `last` -1 and no spacers."
+          }
+        ],
+        "types": ["LogLine", "LogPiece", "LogTime", "LogTone"]
       },
       {
         "id": "page-size",
@@ -2022,6 +2182,22 @@
           }
         ],
         "types": ["RichEditorFeature", "RichEditorKitOptions"]
+      },
+      {
+        "id": "save-text-file",
+        "title": "Save text file",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "saveTextFile",
+            "kind": "function",
+            "signature": "(name: string, text: string) => boolean",
+            "value": null,
+            "description": "Saves `text` as a file named `name` through a `Blob` and a temporary anchor, and answers whether a download was started: `false` where there is no document (server rendering, a worker) or no `URL.createObjectURL`. The object URL is revoked after 40 seconds: a browser that fetches the file after the click (and some do, for a large blob) cancels a download whose URL is gone."
+          }
+        ],
+        "types": []
       },
       {
         "id": "sparkline",
