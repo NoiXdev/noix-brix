@@ -279,6 +279,14 @@ describe('CommentMessage', () => {
         ]);
     });
 
+    it('draws no attachments row when the slot renders nothing', () => {
+        const wrapper = at(
+            { body: '<p>b</p>' },
+            { attachments: '<span v-for="file in []" :key="file">{{ file }}</span>' },
+        );
+        expect(wrapper.find('[data-slot="comment-attachments"]').exists()).toBe(false);
+    });
+
     it('draws no attachments row when none is given', () => {
         expect(at({ body: '<p>b</p>' }).find('[data-slot="comment-attachments"]').exists()).toBe(
             false,

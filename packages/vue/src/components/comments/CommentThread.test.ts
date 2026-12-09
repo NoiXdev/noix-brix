@@ -419,6 +419,29 @@ describe('CommentThread', () => {
             expect(wrapper.find('[data-slot="comment-attachments"]').exists()).toBe(false);
         });
 
+        // Fails if: a message whose slot renders nothing still draws the row. The thread hands
+        // the slot to every message, so most of a thread's messages, which carry no file, would
+        // each get an empty row and its 5px.
+        it('draws an attachments row only for a message the slot draws something for', () => {
+            const wrapper = mount(CommentThread, {
+                props: {
+                    comments: [
+                        { id: 1, author: 'A', body: '<p>with</p>' },
+                        { id: 2, author: 'B', body: '<p>without</p>' },
+                    ],
+                },
+                slots: {
+                    attachments:
+                        '<i v-for="file in params.comment.id === 1 ? [\'quote\'] : []" ' +
+                        ':key="file" data-testid="file">{{ file }}</i>',
+                },
+            });
+
+            const rows = wrapper.findAll('[data-slot="comment-attachments"]');
+            expect(rows).toHaveLength(1);
+            expect(rows[0]!.text()).toBe('quote');
+        });
+
         // Fails if: a consumer giving one slot loses the others' default behaviour.
         it('keeps the rendered body when only #meta is given', () => {
             const wrapper = mount(CommentThread, {

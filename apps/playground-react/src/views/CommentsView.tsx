@@ -14,6 +14,19 @@ const single: CommentNode[] = [jobComments[0]!];
 
 const emptyThread: CommentNode[] = [];
 
+/** A thread whose first comment carries a photo and whose answer carries nothing. The Vue page's. */
+const attachedThread: CommentNode[] = [
+    {
+        id: 'photo',
+        author: 'Sam Okafor',
+        timestamp: 'today, 11:40',
+        body: '<p>The rear chain is stretched, see the photo.</p>',
+        answers: [{ id: 'answer', author: 'Mara Linden', body: '<p>Order a cassette too.</p>' }],
+    },
+];
+/** The photos per comment id: a comment that is not in it carries none. */
+const photos: Record<string, string[]> = { photo: ['A photo of the worn chain'] };
+
 /**
  * The fields of a node that a message draws. The Vue page binds the whole node, so its answers,
  * its level key and its id land on the message as attributes; here the answers would be a child
@@ -179,6 +192,27 @@ export function CommentsView() {
                                         alt="The parts quote"
                                     />
                                 </>
+                            }
+                        />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Attachments in a thread"
+                        note="A thread hands its `attachments` slot to every comment, and a comment the slot
+                      draws nothing for gets no row: here only the first carries a photo, and the
+                      answer under it carries nothing."
+                    >
+                        <CommentThread
+                            comments={attachedThread}
+                            attachments={({ comment }) =>
+                                (photos[String(comment.id)] ?? []).map((alt) => (
+                                    <FilePreview
+                                        key={alt}
+                                        previewUrl={portrait}
+                                        hasFile
+                                        alt={alt}
+                                    />
+                                ))
                             }
                         />
                     </DemoBlock>

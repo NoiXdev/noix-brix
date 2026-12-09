@@ -71,6 +71,18 @@ describe('the comments page', () => {
         );
     });
 
+    it('draws an attachments row only under the thread comment that carries a photo', () => {
+        const { container } = render(<CommentsView />);
+        const thread = [...container.querySelectorAll('[data-slot="comment-message"]')].find(
+            (message) => message.textContent?.includes('rear chain is stretched'),
+        )!;
+        const rows = thread.querySelectorAll('[data-slot="comment-attachments"]');
+
+        expect(rows).toHaveLength(1);
+        expect(rows[0]!.querySelector('img')?.alt).toBe('A photo of the worn chain');
+        expect(thread.textContent).toContain('Order a cassette too.');
+    });
+
     it('draws two file previews in a message’s attachments row', () => {
         const { container } = render(<CommentsView />);
         const row = container.querySelector('[data-slot="comment-attachments"]')!;

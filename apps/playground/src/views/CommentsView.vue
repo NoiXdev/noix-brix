@@ -24,6 +24,19 @@ const single: CommentNode[] = [jobComments[0]!];
 
 const emptyThread: CommentNode[] = [];
 
+/** A thread whose first comment carries a photo and whose answer carries nothing. */
+const attachedThread: CommentNode[] = [
+    {
+        id: 'photo',
+        author: 'Sam Okafor',
+        timestamp: 'today, 11:40',
+        body: '<p>The rear chain is stretched, see the photo.</p>',
+        answers: [{ id: 'answer', author: 'Mara Linden', body: '<p>Order a cassette too.</p>' }],
+    },
+];
+/** The photos per comment id: a comment that is not in it carries none. */
+const photos: Record<string, string[]> = { photo: ['A photo of the worn chain'] };
+
 /**
  * The submit the demo does instead of posting: it reports, then clears the draft, which is what
  * releases the composer's re-entry latch. A second press before that does nothing, which is the
@@ -153,6 +166,25 @@ function onSubmit(payload: { body: string; level: string | undefined }): void {
                         />
                     </template>
                 </CommentMessage>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Attachments in a thread"
+                note="A thread hands its `attachments` slot to every comment, and a comment the slot
+                      draws nothing for gets no row: here only the first carries a photo, and the
+                      answer under it carries nothing."
+            >
+                <CommentThread :comments="attachedThread">
+                    <template #attachments="{ comment }">
+                        <FilePreview
+                            v-for="alt in photos[String(comment.id)] ?? []"
+                            :key="alt"
+                            :preview-url="portrait"
+                            has-file
+                            :alt="alt"
+                        />
+                    </template>
+                </CommentThread>
             </DemoBlock>
         </template>
 

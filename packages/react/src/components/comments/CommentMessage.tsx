@@ -56,7 +56,8 @@ type CommentMessageProps = Omit<ComponentProps<'div'>, 'children' | 'role'> & {
     bodySlot?: ReactNode;
     /**
      * A row between the body and the actions, for what the message carries (a `FilePreview` for
-     * each file). Drawn only when given; it draws no look of its own.
+     * each file). Drawn only when it holds content, so a thread's render prop draws no row under a
+     * comment that carries nothing; it draws no look of its own.
      */
     attachments?: ReactNode;
     /** A row of actions under the body. */

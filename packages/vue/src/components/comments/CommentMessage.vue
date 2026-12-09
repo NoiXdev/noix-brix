@@ -2,6 +2,7 @@
 import { useUiLabels } from '../../labels';
 import { computed } from 'vue';
 import { cn } from '../../lib/cn';
+import { hasContent } from '../../lib/slotContent';
 import { Badge, type Tone } from '../badge';
 import { RecordAvatar } from '../record-avatar';
 import { levelTone, toneInk, type CommentLevel } from './commentLevels';
@@ -47,7 +48,8 @@ import { levelTone, toneInk, type CommentLevel } from './commentLevels';
  * @slot body - - Replaces the rendered body, for example with an editor while the comment is
  * edited.
  * @slot attachments - - A row between the body and the actions, for what the message carries (a
- * `FilePreview` for each file). Drawn only when given; it draws no look of its own.
+ * `FilePreview` for each file). Drawn only when the slot renders something, so a thread's slot
+ * draws no row under a comment that carries nothing; it draws no look of its own.
  * @slot actions - - A row of actions under the body.
  * @slot answers - - The answers to this comment, drawn indented under it as list items.
  */
@@ -258,7 +260,7 @@ const tone = computed(() =>
 
             <!-- The attachments row is the actions row's shape: spacing and wrapping, no look. -->
             <div
-                v-if="$slots.attachments"
+                v-if="hasContent($slots.attachments)"
                 data-slot="comment-attachments"
                 class="mt-[5px] flex flex-wrap gap-2.5"
             >

@@ -437,6 +437,25 @@ describe('CommentThread', () => {
             expect(root.querySelector('[data-slot="comment-attachments"]')).toBeNull();
         });
 
+        // Fails if: a message whose render prop draws nothing still draws the row.
+        it('draws an attachments row only for a message the render prop draws something for', () => {
+            const root = render(
+                <CommentThread
+                    comments={[
+                        { id: 1, author: 'A', body: '<p>with</p>' },
+                        { id: 2, author: 'B', body: '<p>without</p>' },
+                    ]}
+                    attachments={({ comment }) =>
+                        (comment.id === 1 ? ['quote'] : []).map((file) => <i key={file}>{file}</i>)
+                    }
+                />,
+            ).container;
+
+            const rows = all(root, '[data-slot="comment-attachments"]');
+            expect(rows).toHaveLength(1);
+            expect(rows[0]!.textContent).toBe('quote');
+        });
+
         // Fails if: a consumer giving one render prop loses the others' default behaviour.
         it('keeps the rendered body when only meta is given', () => {
             const root = render(

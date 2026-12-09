@@ -29,6 +29,18 @@ describe('the comments page', () => {
         expect(text).toContain('A message with attachments');
     });
 
+    it('draws an attachments row only under the thread comment that carries a photo', async () => {
+        await page();
+        const thread = [...document.querySelectorAll('[data-slot="comment-message"]')].find(
+            (message) => message.textContent?.includes('rear chain is stretched'),
+        )!;
+        const rows = thread.querySelectorAll('[data-slot="comment-attachments"]');
+
+        expect(rows).toHaveLength(1);
+        expect(rows[0]!.querySelector('img')?.alt).toBe('A photo of the worn chain');
+        expect(thread.textContent).toContain('Order a cassette too.');
+    });
+
     it('draws two file previews in a message’s attachments row', async () => {
         await page();
         const row = document.querySelector('[data-slot="comment-attachments"]')!;

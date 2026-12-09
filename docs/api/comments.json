@@ -168,7 +168,7 @@
           {
             "name": "attachments",
             "props": "",
-            "description": "A row between the body and the actions, for what the message carries (a `FilePreview` for each file). Drawn only when given; it draws no look of its own."
+            "description": "A row between the body and the actions, for what the message carries (a `FilePreview` for each file). Drawn only when the slot renders something, so a thread's slot draws no row under a comment that carries nothing; it draws no look of its own."
           },
           {
             "name": "actions",
@@ -630,7 +630,7 @@
             "type": "ReactNode",
             "required": false,
             "default": null,
-            "description": "A row between the body and the actions, for what the message carries (a `FilePreview` for each file). Drawn only when given; it draws no look of its own.",
+            "description": "A row between the body and the actions, for what the message carries (a `FilePreview` for each file). Drawn only when it holds content, so a thread's render prop draws no row under a comment that carries nothing; it draws no look of its own.",
             "kind": "render",
             "source": "brix"
           },

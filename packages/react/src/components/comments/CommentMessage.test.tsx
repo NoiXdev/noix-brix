@@ -290,6 +290,15 @@ describe('CommentMessage', () => {
         ]);
     });
 
+    it('draws no attachments row when what it is given draws nothing', () => {
+        const none: string[] = [];
+        const root = at({
+            body: '<p>b</p>',
+            attachments: none.map((file) => <i key={file}>{file}</i>),
+        });
+        expect(root.querySelector('[data-slot="comment-attachments"]')).toBeNull();
+    });
+
     it('draws no attachments row when none is given', () => {
         expect(
             at({ body: '<p>b</p>' }).querySelector('[data-slot="comment-attachments"]'),
