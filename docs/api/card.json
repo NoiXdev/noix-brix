@@ -146,6 +146,15 @@
             "description": "`auto` (the default) lets the card decide. Any explicit value takes the decision away from it — see `cardTitleVariants` for why that cannot be done from the outside with a class.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "as",
+            "type": "'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'div'",
+            "description": "The element the title is drawn as. The default is a `div`, so no existing page changes; a page that wants real headings picks the level its outline needs. The look does not depend on it.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
@@ -263,6 +272,15 @@
             "required": false,
             "default": "'auto'",
             "description": "`auto` (the default) lets the card decide. Any explicit value takes the decision away from it — see `cardTitleVariants` for why that cannot be done from the outside with a class.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "as",
+            "type": "'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'div'",
+            "description": "The element the title is drawn as. The default is a `div`, so no existing page changes; a page that wants real headings picks the level its outline needs. The look does not depend on it.",
             "kind": "prop",
             "source": "brix"
           }

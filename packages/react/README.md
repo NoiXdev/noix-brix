@@ -136,6 +136,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
 - `Card`, with `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent` and
   `CardFooter`, and `cardTitleVariants` with the type `CardTitleVariants`: a surface of seven
   parts that compose, in two sizes.
+  `CardTitle` is a `div` unless `as` names a heading (`h1` to `h6`); choose the level your page's
+  outline needs.
 - `Button`, with `buttonVariants` and the type `ButtonVariants`: seven variants and nine sizes.
   `asChild` draws the single child element as the button, and `as` names another element.
 - `FormField`, with the type `FormFieldLabelVariant`: a label and its control as one unit.

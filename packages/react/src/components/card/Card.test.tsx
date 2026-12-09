@@ -1,6 +1,6 @@
-import { render } from '@testing-library/react';
+import { cleanup, render } from '@testing-library/react';
 import type { ComponentType } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { Card } from './Card';
 import { CardAction } from './CardAction';
 import { CardContent } from './CardContent';
@@ -8,6 +8,8 @@ import { CardDescription } from './CardDescription';
 import { CardFooter } from './CardFooter';
 import { CardHeader } from './CardHeader';
 import { CardTitle } from './CardTitle';
+
+afterEach(cleanup);
 
 describe('Card', () => {
     it('composes header, title, description, action, content, and footer', () => {
@@ -117,6 +119,43 @@ describe('Card', () => {
 
         it('takes a size on a default card too, over the base size', () => {
             expect(sizeClasses(title('default', 'lg'))).toStrictEqual(['text-lg']);
+        });
+    });
+
+    describe('CardTitle as', () => {
+        const levels = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const;
+
+        it('is a div by default', () => {
+            const { getByText } = render(<CardTitle>Jobs</CardTitle>);
+
+            expect(getByText('Jobs').tagName).toBe('DIV');
+        });
+
+        it.each(levels)('renders %s with the same slot, size and classes as the div', (level) => {
+            const plain = render(<CardTitle size="lg">Plain</CardTitle>).getByText('Plain');
+            const heading = render(
+                <CardTitle as={level} size="lg" className="mine" id="jobs-title" aria-label="Jobs">
+                    Heading
+                </CardTitle>,
+            ).getByText('Heading');
+
+            expect(heading.tagName).toBe(level.toUpperCase());
+            expect(heading.getAttribute('data-slot')).toBe('card-title');
+            expect(heading.getAttribute('data-size')).toBe('lg');
+            expect(Array.from(heading.classList)).toStrictEqual([
+                ...Array.from(plain.classList),
+                'mine',
+            ]);
+            expect(heading.id).toBe('jobs-title');
+            expect(heading.getAttribute('aria-label')).toBe('Jobs');
+        });
+
+        // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+        it('does not accept an element that is not a div or a heading', () => {
+            // @ts-expect-error — `span` is not one of the elements a title can be
+            const element = <CardTitle as="span">Jobs</CardTitle>;
+
+            expect(element).toBeTruthy();
         });
     });
 });

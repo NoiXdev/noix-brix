@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils';
+import { h } from 'vue';
 import { describe, expect, it } from 'vitest';
 import Card from './Card.vue';
 import CardAction from './CardAction.vue';
@@ -94,6 +95,41 @@ describe('Card', () => {
             const element = title('', 'size="lg"');
 
             expect(sizeClasses(element.classes())).toStrictEqual(['text-lg']);
+        });
+    });
+
+    describe('CardTitle as', () => {
+        const levels = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const;
+        const base = () => mount(CardTitle, { props: { size: 'lg' }, slots: { default: 'Jobs' } });
+
+        it('is a div by default', () => {
+            expect(base().element.tagName).toBe('DIV');
+        });
+
+        it.each(levels)('renders %s with the same slot, size and classes as the div', (level) => {
+            const plain = base();
+            const heading = mount(CardTitle, {
+                props: { as: level, size: 'lg', class: 'mine' },
+                attrs: { id: 'jobs-title', 'aria-label': 'Jobs' },
+                slots: { default: 'Jobs' },
+            });
+
+            expect(heading.element.tagName).toBe(level.toUpperCase());
+            expect(heading.attributes('data-slot')).toBe('card-title');
+            expect(heading.attributes('data-size')).toBe('lg');
+            expect(heading.classes()).toStrictEqual([...plain.classes(), 'mine']);
+            expect(heading.attributes('id')).toBe('jobs-title');
+            expect(heading.attributes('aria-label')).toBe('Jobs');
+            expect(heading.text()).toBe('Jobs');
+        });
+
+        // Checked by the typecheck gate: an `@ts-expect-error` that stops matching is an error.
+        it('does not accept an element that is not a div or a heading', () => {
+            const take = (): unknown =>
+                // @ts-expect-error — `span` is not one of the elements a title can be
+                h(CardTitle, { as: 'span' });
+
+            expect(take).toBeTypeOf('function');
         });
     });
 });

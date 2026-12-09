@@ -11,18 +11,29 @@ export type CardTitleProps = ComponentProps<'div'> & {
      * class.
      */
     size?: CardTitleVariants['size'];
+    /**
+     * The element the title is drawn as. The default is a `div`, so no existing page changes; a page
+     * that wants real headings picks the level its outline needs. The look does not depend on it.
+     */
+    as?: 'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 };
 
 /** The heading of a card. */
-export function CardTitle({ size = 'auto', className, children, ...rest }: CardTitleProps) {
+export function CardTitle({
+    size = 'auto',
+    as: Tag = 'div',
+    className,
+    children,
+    ...rest
+}: CardTitleProps) {
     return (
-        <div
+        <Tag
             {...rest}
             data-slot="card-title"
             data-size={size}
             className={cn(cardTitleVariants({ size }), className)}
         >
             {children}
-        </div>
+        </Tag>
     );
 }
