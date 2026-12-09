@@ -135,6 +135,8 @@ describe('CopyField', () => {
         const wrapper = mountField({ masked: true, value: KEY });
         const value = $('copy-field-value')!;
         expect(document.body.textContent).not.toContain(KEY);
+        // Nor in an attribute: the markup as a whole carries no trace of it.
+        expect(document.body.innerHTML).not.toContain(KEY);
         expect(value.querySelector('[aria-hidden="true"]')!.textContent).toBe('•'.repeat(24));
         expect(value.textContent).toContain('Hidden value');
         expect(reveal().getAttribute('aria-pressed')).toBe('false');

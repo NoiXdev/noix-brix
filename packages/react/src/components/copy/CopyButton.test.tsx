@@ -138,7 +138,7 @@ describe('CopyButton', () => {
         const onCopyFailed = vi.fn();
         render(ui({ onCopied, onCopyFailed }));
         await press();
-        expect(status()).toBe('Copying did not work. Press ⌘+C to copy.');
+        expect(status()).toBe('Copying did not work.');
         expect(button().querySelector('svg')?.classList.contains('text-success')).toBe(false);
         expect(onCopied).not.toHaveBeenCalled();
         expect(onCopyFailed).toHaveBeenCalledTimes(1);
@@ -149,7 +149,7 @@ describe('CopyButton', () => {
         const onCopyFailed = vi.fn();
         render(ui({ onCopyFailed }));
         await press();
-        expect(status()).toBe('Copying did not work. Press Ctrl+C to copy.');
+        expect(status()).toBe('Copying did not work.');
         expect(onCopyFailed).toHaveBeenCalledTimes(1);
     });
 
@@ -166,7 +166,7 @@ describe('CopyButton', () => {
         );
         await press();
         expect(button().querySelector('svg')?.classList.contains('text-success')).toBe(false);
-        expect(status()).toBe('Copying did not work. Press Ctrl+C to copy.');
+        expect(status()).toBe('Copying did not work.');
         expect(onCopyFailed).toHaveBeenCalledTimes(1);
         unmount();
         const again = vi.fn();
@@ -293,7 +293,7 @@ describe('CopyButton', () => {
                 expect(writeText, label).not.toHaveBeenCalled();
                 expect(onCopied, label).not.toHaveBeenCalled();
                 expect(onCopyFailed, label).toHaveBeenCalledTimes(1);
-                expect(status(), label).toBe('Copying did not work. Press Ctrl+C to copy.');
+                expect(status(), label).toBe('Copying did not work.');
                 unmount();
             }
         }
@@ -305,7 +305,7 @@ describe('CopyButton', () => {
         await press();
         const first = rawStatus();
         await press();
-        expect(status()).toBe('Copying did not work. Press Ctrl+C to copy.');
+        expect(status()).toBe('Copying did not work.');
         expect(rawStatus()).not.toBe(first);
         stubClipboard();
         await press();
@@ -318,14 +318,18 @@ describe('CopyButton', () => {
         vi.stubGlobal('navigator', { platform: 'Win32' });
         const { unmount } = render(ui());
         await press();
-        expect(tip()?.textContent).toContain('Copying did not work. Press Ctrl+C to copy.');
+        expect(tip()?.textContent).toContain('Copying did not work.');
+        // Nothing was selected, so no key is named: pressing it would copy nothing.
+        expect(tip()?.textContent).not.toMatch(/Ctrl|Press/);
         expect(nameOf(button())).toBe('Copy job link');
         await settle(2100);
         expect(tip()).toBeNull();
         unmount();
         render(ui({ labelled: true, label: 'Copy link' }));
         await press();
-        expect(button().textContent).toContain('Copying did not work');
+        expect(button().textContent).toContain('Copying did not work.');
+        expect(button().textContent).not.toMatch(/Ctrl|Press/);
+        expect(status()).toBe('Copying did not work.');
         expect(button().getAttribute('aria-label')).toBe('Copy link');
     });
 

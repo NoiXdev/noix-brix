@@ -19,13 +19,17 @@ defineOptions({ inheritAttrs: false });
  * button holds open for the window. `getValue` wins over `value` and may be asynchronous; a throw
  * or a rejection is a failure, like a clipboard that refuses.
  *
- * A failure copies nothing and claims nothing: the live region names the keys that copy by hand
- * and `copy-failed` is emitted. There is no fallback through `execCommand`. The field and the
- * snippet of this family add the selection and a hint on top of it.
+ * A failure copies nothing and claims nothing: the live region, the tooltip and the labelled form's
+ * text say only that copying did not work, and `copy-failed` is emitted. They name no keys, because
+ * a lone button has selected nothing and pressing them would copy nothing. There is no fallback
+ * through `execCommand`. The field and the snippet of this family select their text and name the
+ * keys through `failedLabel`.
  *
  * The icon-only button is named through `Tooltip as="label"`, so its name is the tooltip's hidden
  * copy of the label. During the copied window the tooltip's content is `Copied` drawn as
- * `aria-hidden` beside the label as screen-reader-only text, which keeps the name what it was. The
+ * `aria-hidden` beside the label as screen-reader-only text, meant to keep the name what it was:
+ * the suites' name helper computes it so, and no browser or screen reader has confirmed that an
+ * `aria-hidden` child of a hidden naming target is left out (`docs/residuals.md`). The
  * labelled form draws the label as text, names itself with `aria-label` and has no tooltip: its
  * visible text reads "Copied" for the window while the name stays (a label-in-name mismatch for
  * two seconds, recorded in `docs/residuals.md`).
@@ -33,7 +37,10 @@ defineOptions({ inheritAttrs: false });
  * `surface="code"` re-inks the button for `--code-surface`: its ink, its hover wash and its focus
  * ring are `--code-foreground`, the tick keeps that ink (no `--success` reading exists there).
  *
- * A listener given to the button runs before the copy, and `class` lands on the button.
+ * A listener given to the button runs before the copy, and `class` lands on the button. The
+ * component has two roots, the button (or its tooltip) and the live region beside it, so `$el`, a
+ * `v-show` and a `<Transition>` around it do not work, and the live region is a second child in a
+ * `space-x-*` or `divide-*` row.
  */
 const props = withDefaults(
     defineProps<{
@@ -50,9 +57,10 @@ const props = withDefaults(
         /** `code` re-inks the button for the code surface. */
         surface?: 'default' | 'code';
         /**
-         * The wording of a failure, with `{keys}` where the shortcut goes, in place of "Copying
-         * did not work. Press {keys} to copy." It is what is announced and what a sighted user is
-         * shown for two seconds.
+         * The wording of a failure in place of "Copying did not work.", with `{keys}` where the
+         * shortcut goes. Give it only where the caller has selected the text for the user, as the
+         * field and the snippet do. It is what is announced and what a sighted user is shown for
+         * two seconds.
          */
         failedLabel?: string;
         /** Takes the button out of use. */
@@ -94,8 +102,8 @@ const asked = ref(false);
 
 const SIZES = { default: 'icon', sm: 'icon-sm', xs: 'icon-xs' } as const;
 
-// A function and not a computed: `useAttrs()` is not reactive, and a computed over it would keep
-// the first attributes it saw.
+// A function and not a computed: spreading the attributes reads no key while there are none, so
+// a computed would not see the first one arrive. The render calls it again on every update.
 function rootAttrs(): Record<string, unknown> {
     const rest = { ...attrs };
     delete rest.class;

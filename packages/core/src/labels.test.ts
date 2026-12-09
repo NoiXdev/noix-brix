@@ -152,7 +152,7 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.copy).toBe('Copy');
         expect(DEFAULT_UI_LABELS.copyCode).toBe('Copy the code');
         expect(DEFAULT_UI_LABELS.copied).toBe('Copied');
-        expect(DEFAULT_UI_LABELS.copyFailed).toBe('Copying did not work. Press {keys} to copy.');
+        expect(DEFAULT_UI_LABELS.copyFailed).toBe('Copying did not work.');
         expect(DEFAULT_UI_LABELS.copyPressKeys).toBe('Press {keys} to copy.');
         expect(DEFAULT_UI_LABELS.copyRevealFirst).toBe(
             'Show the value, then press {keys} to copy.',

@@ -15,7 +15,10 @@ export interface CopyOptions {
     onCopied?: (value: string) => void;
     /** Called when it could not be copied. */
     onCopyFailed?: () => void;
-    /** The wording of the failure, with `{keys}` in it, when it is not the default one. */
+    /**
+     * The wording of the failure in place of "Copying did not work.", with `{keys}` where the
+     * shortcut goes: for a caller that has selected the text, and no other.
+     */
     failedLabel?: string;
 }
 

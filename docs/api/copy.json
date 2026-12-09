@@ -123,7 +123,7 @@
             "type": "string",
             "required": false,
             "default": "undefined",
-            "description": "The wording of a failure, with `{keys}` where the shortcut goes, in place of \"Copying did not work. Press {keys} to copy.\" It is what is announced and what a sighted user is shown for two seconds.",
+            "description": "The wording of a failure in place of \"Copying did not work.\", with `{keys}` where the shortcut goes. Give it only where the caller has selected the text for the user, as the field and the snippet do. It is what is announced and what a sighted user is shown for two seconds.",
             "kind": "prop",
             "source": "brix"
           },
@@ -304,6 +304,15 @@
         "domTarget": null,
         "props": [
           {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Takes the button out of use.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "value",
             "type": "string",
             "required": false,
@@ -362,7 +371,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The wording of a failure, with `{keys}` where the shortcut goes, in place of \"Copying did not work. Press {keys} to copy.\" It is what is announced and what a sighted user is shown for two seconds.",
+            "description": "The wording of a failure in place of \"Copying did not work.\", with `{keys}` where the shortcut goes. Give it only where the caller has selected the text for the user, as the field and the snippet do. It is what is announced and what a sighted user is shown for two seconds.",
             "kind": "prop",
             "source": "brix"
           },

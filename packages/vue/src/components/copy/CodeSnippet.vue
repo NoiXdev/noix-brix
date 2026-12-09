@@ -35,7 +35,8 @@ const emit = defineEmits<{
 }>();
 
 const attrs = useAttrs();
-// A function and not a computed: `useAttrs()` is not reactive.
+// A function and not a computed: spreading the attributes reads no key while there are none, so
+// a computed would not see the first one arrive. The render calls it again on every update.
 function rootAttrs(): Record<string, unknown> {
     const rest = { ...attrs };
     delete rest.class;

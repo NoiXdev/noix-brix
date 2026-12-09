@@ -142,7 +142,7 @@ describe('CopyButton', () => {
         vi.stubGlobal('navigator', { platform: 'MacIntel' });
         const wrapper = mountButton();
         await press();
-        expect(status()).toBe('Copying did not work. Press ⌘+C to copy.');
+        expect(status()).toBe('Copying did not work.');
         expect(button().querySelector('svg')?.classList.contains('text-success')).toBe(false);
         expect(wrapper.emitted('copied')).toBeUndefined();
         expect(wrapper.emitted('copy-failed')).toHaveLength(1);
@@ -152,7 +152,7 @@ describe('CopyButton', () => {
         stubClipboard(() => Promise.reject(new Error('denied')));
         const wrapper = mountButton();
         await press();
-        expect(status()).toBe('Copying did not work. Press Ctrl+C to copy.');
+        expect(status()).toBe('Copying did not work.');
         expect(wrapper.emitted('copy-failed')).toHaveLength(1);
     });
 
@@ -165,7 +165,7 @@ describe('CopyButton', () => {
         });
         await press();
         expect(button().querySelector('svg')?.classList.contains('text-success')).toBe(false);
-        expect(status()).toBe('Copying did not work. Press Ctrl+C to copy.');
+        expect(status()).toBe('Copying did not work.');
         expect(wrapper.emitted('copy-failed')).toHaveLength(1);
         const rejected = mountButton({ getValue: () => Promise.reject(new Error('no value')) });
         document.querySelectorAll<HTMLButtonElement>('[data-slot="copy-button"]')[1]!.click();
@@ -300,7 +300,7 @@ describe('CopyButton', () => {
                 expect(writeText, label).not.toHaveBeenCalled();
                 expect(wrapper.emitted('copied'), label).toBeUndefined();
                 expect(wrapper.emitted('copy-failed'), label).toHaveLength(1);
-                expect(status(), label).toBe('Copying did not work. Press Ctrl+C to copy.');
+                expect(status(), label).toBe('Copying did not work.');
                 wrapper.unmount();
                 mounted.pop();
                 document.body.innerHTML = '';
@@ -318,7 +318,7 @@ describe('CopyButton', () => {
         await press();
         const first = rawStatus();
         await press();
-        expect(status()).toBe('Copying did not work. Press Ctrl+C to copy.');
+        expect(status()).toBe('Copying did not work.');
         expect(rawStatus()).not.toBe(first);
         stubClipboard();
         await press();
@@ -331,7 +331,9 @@ describe('CopyButton', () => {
         vi.stubGlobal('navigator', { platform: 'Win32' });
         const first = mountButton();
         await press();
-        expect(tip()?.textContent).toContain('Copying did not work. Press Ctrl+C to copy.');
+        expect(tip()?.textContent).toContain('Copying did not work.');
+        // Nothing was selected, so no key is named: pressing it would copy nothing.
+        expect(tip()?.textContent).not.toMatch(/Ctrl|Press/);
         expect(nameOf(button())).toBe('Copy job link');
         await settle(2100);
         expect(tip()).toBeNull();
@@ -339,7 +341,9 @@ describe('CopyButton', () => {
         mounted.pop();
         mountButton({ labelled: true, label: 'Copy link' });
         await press();
-        expect(button().textContent).toContain('Copying did not work');
+        expect(button().textContent).toContain('Copying did not work.');
+        expect(button().textContent).not.toMatch(/Ctrl|Press/);
+        expect(status()).toBe('Copying did not work.');
         expect(button().getAttribute('aria-label')).toBe('Copy link');
     });
 
