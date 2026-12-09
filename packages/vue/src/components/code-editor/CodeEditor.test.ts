@@ -488,6 +488,49 @@ describe('CodeEditor', () => {
             expect(unhandled).toEqual([]);
         });
 
+        // Every spelling a consumer can listen with, through the same render the component sees.
+        // `.once` is a real compiled template: it becomes `onLoadErrorOnce`, a different key.
+        it('tells a `.once` listener from a compiled template, once, and logs nothing', async () => {
+            failTheImport();
+            const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const onLoadError = vi.fn();
+            const wrapper = mount(
+                {
+                    components: { CodeEditor },
+                    props: { handler: { type: Function, required: true } },
+                    template: '<CodeEditor model-value="a" @load-error.once="handler" />',
+                },
+                { props: { handler: onLoadError }, attachTo: document.body },
+            );
+            mounted.push(wrapper);
+
+            await settle();
+            await settle();
+
+            expect(onLoadError).toHaveBeenCalledTimes(1);
+            expect(onLoadError).toHaveBeenCalledWith(boom);
+            expect(log).not.toHaveBeenCalled();
+            expect(unhandled).toEqual([]);
+        });
+
+        it('calls every handler of an array, and a camelCase render-function listener', async () => {
+            failTheImport();
+            const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const first = vi.fn();
+            const second = vi.fn();
+            const wrapper = mountEditor({
+                modelValue: 'a',
+                onLoadError: [first, second],
+            } as never);
+            await settle();
+            await settle();
+
+            expect(first).toHaveBeenCalledTimes(1);
+            expect(second).toHaveBeenCalledTimes(1);
+            expect(log).not.toHaveBeenCalled();
+            expect(wrapper.element.querySelector('.cm-content')).toBeNull();
+        });
+
         it('logs the value with console.error when nothing listens', async () => {
             failTheImport();
             const log = vi.spyOn(console, 'error').mockImplementation(() => {});

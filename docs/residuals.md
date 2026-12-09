@@ -335,12 +335,28 @@ failure there can sit unseen through many runs — it has already done so once.
 `packages/vue/package.json` lists `codemirror` in `peerDependenciesMeta` beside
 `@codemirror/language`, `@codemirror/state` and `@codemirror/view`. An earlier revision of this
 entry said no module under `packages/vue/src` imports the bare package; that was false.
-`components/code-editor/CodeEditor.vue:140` imports it inside the mount, for `basicSetup` and
+`components/code-editor/CodeEditor.vue:149` imports it inside the mount, for `basicSetup` and
 `EditorView`, as a dynamic `import()`, which a search for static imports does not see; the React
 editor does the same (`packages/react/src/components/code-editor/useEditorView.ts:89`). The
 declaration is needed, and it is frozen into `packages/vue/src/entry.test.ts`'s exact set.
 
 **Repair:** none; the entry is kept so that the earlier claim is not found and repeated.
+
+### The code editor reports a failed load and nothing else that goes wrong after it
+
+Both packages catch the rejection of the dynamic import of the editor library and report it
+(Vue's `loadError`, React's `onLoadError`; with no listener, `console.error`). Two edges of that
+are left as they are:
+
+- An error thrown while BUILDING the editor, after the import succeeded (a throwing extension in
+  the consumer's `extensions`, say), is not caught in either package. It surfaces as Vue's unhandled
+  error in the mounted hook and as an unhandled rejection in React. The item was the failed load,
+  and the controller ruled this out of scope.
+- A listener that itself throws: in React `onLoadError` runs inside the effect's rejection handler,
+  so a throw is an unhandled rejection; in Vue `emit` runs the listener through the application's
+  error handler, so a throw reaches `app.config.errorHandler`. Both read from the code, not probed.
+
+**Repair:** none; wrap the build in the same report if it is ever wanted.
 
 ### No gated claim anchors the number of subpath doors
 

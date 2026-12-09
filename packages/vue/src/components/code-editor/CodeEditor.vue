@@ -100,6 +100,15 @@ const emit = defineEmits<{
 // `emit` alone cannot say whether the error was heard).
 const instance = getCurrentInstance();
 
+// The three keys Vue's own `emit` looks a handler up under: `@load-error` and `@loadError` land on
+// `onLoadError` (a handler or an array of them), `.once` on `onLoadErrorOnce`, and a hyphenated
+// key is the spelling a render function can write. Anything else would be told "no listener" and
+// logged, while `emit` itself would have called it.
+function hasLoadErrorListener(): boolean {
+    const given = instance?.vnode.props;
+    return Boolean(given && (given.onLoadError || given.onLoadErrorOnce || given['onLoad-error']));
+}
+
 const host = ref<HTMLElement | null>(null);
 
 // Without a document there is no DOM for the library to own, so the host element below is not
@@ -145,7 +154,7 @@ onMounted(async () => {
         // A chunk that does not arrive (offline, a stale deploy, a missing peer) is reported, not
         // left as an unhandled rejection. A component that is gone has no one to tell.
         if (disposed) return;
-        if (instance?.vnode.props?.onLoadError) emit('loadError', error);
+        if (hasLoadErrorListener()) emit('loadError', error);
         else console.error(error);
         return;
     }
