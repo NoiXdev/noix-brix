@@ -53,6 +53,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/file-upload', family: 'file-upload' },
     { path: '/filter-menu', family: 'filter-check-menu' },
     { path: '/sortable-list', family: 'sortable-list' },
+    { path: '/board', family: 'board' },
     { path: '/form-field', family: 'form-field' },
     { path: '/frame-centred' },
     { path: '/frame-sidebar' },

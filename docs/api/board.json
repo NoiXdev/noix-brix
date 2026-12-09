@@ -1,0 +1,254 @@
+{
+  "schema": 1,
+  "family": "board",
+  "title": "Board",
+  "group": "Data",
+  "summary": "Columns of cards a person moves, by keyboard in this version.",
+  "playground": {
+    "vue": "/board",
+    "react": "/board"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Board",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "Columns of cards a person moves, by keyboard in this version. The data is the caller's: `columns` and `cards` in, and every drop that changes a card's place asks `onMove` (written `@move`), which moves the card in the caller's data or answers with a reason that refuses it. A refused card goes back, the focus stays on it, the reason is announced assertively and drawn at the foot of the column that refused it for 6 seconds or until the next move.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "columns",
+            "type": "readonly BoardColumn[]",
+            "required": true,
+            "default": null,
+            "description": "The columns, left to right.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "cards",
+            "type": "readonly C[]",
+            "required": true,
+            "default": null,
+            "description": "Every card; a card's order within its column is its order here.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onMove",
+            "type": "(move: BoardMove) => BoardMoveAnswer",
+            "required": false,
+            "default": "undefined",
+            "description": "Asked on every drop that changes a card's place; a string refuses it with that reason.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "columnWidth",
+            "type": "number",
+            "required": false,
+            "default": "272",
+            "description": "A column's width in pixels.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "titleAs",
+            "type": "'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'h3'",
+            "description": "The heading level of a column's title.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "collapsible",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Gives each column a button that folds it to a strip.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "countLabel",
+            "type": "(count: number, limit?: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "The spoken name of a column's count; the label contract's words when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "collapsed",
+            "type": "string[]",
+            "required": false,
+            "default": "[]",
+            "description": "The ids of the folded columns.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model:collapsed"],
+        "events": [
+          {
+            "name": "open",
+            "payload": "card: C",
+            "description": "Enter on a card at rest, or a press on it: the card's own action.",
+            "source": "brix"
+          },
+          {
+            "name": "update:collapsed",
+            "payload": "value: string[]",
+            "description": "Emitted with the new value when `collapsed` changes.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "card",
+            "props": "{ card: C; column: BoardColumn; index: number; lifted: boolean }",
+            "description": "A card's content inside the family's shell; the card's label when not given."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": ["BoardCard", "BoardColumn", "BoardMove", "BoardMoveAnswer"],
+    "example": "<script setup lang=\"ts\">\nimport { Board, type BoardCard, type BoardColumn, type BoardMove } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst columns: BoardColumn[] = [\n    { id: 'waiting', title: 'Waiting' },\n    { id: 'bench', title: 'On the bench', limit: 2 },\n    { id: 'ready', title: 'Ready for pick-up' },\n];\n\nconst jobs = ref<BoardCard[]>([\n    { id: '1046', columnId: 'waiting', label: '#1046 Gravel bike' },\n    { id: '1042', columnId: 'bench', label: '#1042 City bike' },\n    { id: '1038', columnId: 'ready', label: '#1038 Cargo bike' },\n]);\n\nfunction move({ card, to, toIndex }: BoardMove) {\n    const rest = jobs.value.filter((job) => job.id !== card.id);\n    const anchor = rest.filter((job) => job.columnId === to)[toIndex];\n    const at = anchor ? rest.indexOf(anchor) : rest.length;\n    rest.splice(at, 0, { ...card, columnId: to });\n    jobs.value = rest;\n}\n</script>\n\n<template>\n    <Board :columns=\"columns\" :cards=\"jobs\" @move=\"move\" />\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Board",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "Columns of cards a person moves, by keyboard in this version. The data is the caller's: `columns` and `cards` in, and every drop that changes a card's place asks `onMove`, which moves the card in the caller's data or answers with a reason that refuses it. A refused card goes back, the focus stays on it, the reason is announced assertively and drawn at the foot of the column that refused it for 6 seconds or until the next move.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "columns",
+            "type": "readonly BoardColumn[]",
+            "required": true,
+            "default": null,
+            "description": "The columns, left to right.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "cards",
+            "type": "readonly C[]",
+            "required": true,
+            "default": null,
+            "description": "Every card; a card's order within its column is its order here.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onMove",
+            "type": "(move: BoardMove) => BoardMoveAnswer",
+            "required": false,
+            "default": null,
+            "description": "Asked on every drop that changes a card's place; a string refuses it with that reason.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "columnWidth",
+            "type": "number",
+            "required": false,
+            "default": "272",
+            "description": "A column's width in pixels.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "titleAs",
+            "type": "'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'h3'",
+            "description": "The heading level of a column's title.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "collapsible",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Gives each column a button that folds it to a strip.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "collapsed",
+            "type": "string[]",
+            "required": false,
+            "default": null,
+            "description": "The ids of the folded columns, controlled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultCollapsed",
+            "type": "string[]",
+            "required": false,
+            "default": "NO_IDS",
+            "description": "The ids of the folded columns at first, uncontrolled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onCollapsedChange",
+            "type": "(collapsed: string[]) => void",
+            "required": false,
+            "default": null,
+            "description": "The ids of the folded columns, after a column is folded or opened.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "countLabel",
+            "type": "(count: number, limit?: number) => string",
+            "required": false,
+            "default": null,
+            "description": "The spoken name of a column's count; the label contract's words when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onCardOpen",
+            "type": "(card: C) => void",
+            "required": false,
+            "default": null,
+            "description": "Enter on a card at rest, or a press on it: the card's own action.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "renderCard",
+            "type": "( card: C, state: { column: BoardColumn; index: number; lifted: boolean }, ) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "A card's content inside the family's shell; the card's label when not given.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": ["BoardCard", "BoardColumn", "BoardMove", "BoardMoveAnswer"],
+    "example": "import { Board, type BoardCard, type BoardColumn, type BoardMove } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst COLUMNS: BoardColumn[] = [\n    { id: 'waiting', title: 'Waiting' },\n    { id: 'bench', title: 'On the bench', limit: 2 },\n    { id: 'ready', title: 'Ready for pick-up' },\n];\n\nconst JOBS: BoardCard[] = [\n    { id: '1046', columnId: 'waiting', label: '#1046 Gravel bike' },\n    { id: '1042', columnId: 'bench', label: '#1042 City bike' },\n    { id: '1038', columnId: 'ready', label: '#1038 Cargo bike' },\n];\n\nexport function Example() {\n    const [jobs, setJobs] = useState(JOBS);\n    function move({ card, to, toIndex }: BoardMove) {\n        setJobs((was) => {\n            const rest = was.filter((job) => job.id !== card.id);\n            const anchor = rest.filter((job) => job.columnId === to)[toIndex];\n            const at = anchor ? rest.indexOf(anchor) : rest.length;\n            rest.splice(at, 0, { ...card, columnId: to });\n            return rest;\n        });\n    }\n    return <Board columns={COLUMNS} cards={jobs} onMove={move} />;\n}\n"
+  }
+}

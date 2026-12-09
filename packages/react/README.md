@@ -285,6 +285,13 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   content. On a handle Space or Enter picks an item up, the arrow keys, Home and End move it,
   Space or Enter drops it and Escape puts it back without closing a dialog or panel around it.
   `moveButtons` adds a move-up and a move-down button per row. Pointer dragging is not built yet.
+- `Board`, with the types `BoardColumn`, `BoardCard`, `BoardMove` and `BoardMoveAnswer`: columns of
+  cards a person moves. `columns` and `cards` in; every drop that changes a card's place asks
+  `onMove`, which moves the card in the caller's data or returns a reason that refuses it.
+  `renderCard` draws a card's content, `onCardOpen` is Enter or a press on a card, `collapsible`
+  folds a column to a strip (`collapsed`, `defaultCollapsed`, `onCollapsedChange`). Space picks a
+  card up, the arrow keys carry it, Space or Enter drops it and Escape puts it back. Pointer
+  dragging is not built yet.
 - `Rating`: a row of stars, one to `stars` given or none yet. `value`, `defaultValue` and
   `onValueChange` hold the score, and `null` is none. Editable it is one tab stop, a slider the
   arrow keys, Home, End, Backspace and Delete step; `readonly` makes it a static image. `icon`

@@ -391,6 +391,12 @@ export const routes = [
         component: () => import('./views/SortableListView.vue'),
     },
     {
+        path: '/board',
+        name: 'board',
+        meta: { nav: 'Board' },
+        component: () => import('./views/BoardView.vue'),
+    },
+    {
         path: '/pagination',
         name: 'pagination',
         meta: { nav: 'Pagination' },

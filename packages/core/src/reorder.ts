@@ -66,3 +66,43 @@ export function reorderKeyAction(key: string, lifted: boolean): ReorderKeyAction
     if (key === 'Tab') return 'tab-drop';
     return MOVE_KEYS.has(key) ? 'move' : null;
 }
+
+/** The keys that move between the cards of a board, and carry a picked-up card. */
+export type BoardKey = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
+
+/** A place on a board: a column's index and a card's index within it. */
+export interface BoardPosition {
+    column: number;
+    index: number;
+}
+
+/**
+ * Where a card goes for `key` on a board, as the second axis of `reorderTarget`. `counts` holds the
+ * number of cards in each column as the board shows them (a carried card counts in the column it
+ * is shown in), and `collapsed` which columns are folded to a strip.
+ *
+ * ArrowUp and ArrowDown move within the column and clamp at its ends. ArrowLeft and ArrowRight go
+ * to the nearest index of the next column that way, skipping a collapsed column; while not
+ * `carrying` they also skip an empty column (there is no card to land on) and land on a card, and
+ * while `carrying` they may land one past the last card. With no such column the position stays.
+ */
+export function boardTarget(
+    position: BoardPosition,
+    key: BoardKey,
+    counts: readonly number[],
+    collapsed: readonly boolean[],
+    carrying: boolean,
+): BoardPosition {
+    const { column, index } = position;
+    const own = counts[column] ?? 0;
+    if (key === 'ArrowUp') return { column, index: Math.max(0, index - 1) };
+    if (key === 'ArrowDown') return { column, index: Math.max(0, Math.min(own - 1, index + 1)) };
+    const step = key === 'ArrowLeft' ? -1 : 1;
+    for (let next = column + step; next >= 0 && next < counts.length; next += step) {
+        if (collapsed[next] === true) continue;
+        const there = counts[next] ?? 0;
+        if (carrying) return { column: next, index: Math.min(index, there) };
+        if (there > 0) return { column: next, index: Math.min(index, there - 1) };
+    }
+    return { column, index };
+}

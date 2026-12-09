@@ -64,6 +64,7 @@ describe('package exports', () => {
         expect(typeof barrel.moveItem).toBe('function');
         expect(typeof barrel.reorderTarget).toBe('function');
         expect(typeof barrel.reorderKeyAction).toBe('function');
+        expect(typeof barrel.boardTarget).toBe('function');
     });
 
     it('offers the focus-return hand-over from the barrel', async () => {

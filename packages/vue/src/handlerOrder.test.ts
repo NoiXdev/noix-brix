@@ -32,6 +32,7 @@ import Timeline from './components/timeline/Timeline.vue';
 import RadioGroup from './components/radio-group/RadioGroup.vue';
 import ChoiceCards from './components/radio-group/ChoiceCards.vue';
 import SortableList from './components/sortable-list/SortableList.vue';
+import Board from './components/board/Board.vue';
 import Chip from './components/chip/Chip.vue';
 import DescriptionList from './components/description-list/DescriptionList.vue';
 import JsonViewer from './components/json-viewer/JsonViewer.vue';
@@ -1531,6 +1532,18 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'board',
+        part: 'a card',
+        mount: () =>
+            h(Board, {
+                columns: [{ id: 'bench', title: 'On the bench' }],
+                cards: [{ id: '1042', columnId: 'bench', label: '#1042' }],
+                ...on('click'),
+            }),
+        acting: (root) => $(root, '[data-slot="board-card"]'),
+        event: 'click',
+    },
+    {
         family: 'sortable-list',
         part: 'a handle',
         mount: () =>
@@ -1810,6 +1823,7 @@ const ANCESTOR: Record<string, string> = {
         'The toolbar buttons and the editing surface act; a consumer listener lands on the root.',
     'segmented-choice':
         'Each option acts; a consumer listener lands on the group around the options.',
+    board: 'A card and the collapse buttons act; a consumer listener lands on the root around the columns.',
     'sortable-list':
         'A handle and the move buttons act; a consumer listener lands on the root around the list.',
     'split-button': 'The two buttons act; a consumer listener lands on the group around them.',
@@ -2289,6 +2303,7 @@ describe('the families', () => {
     it('the ancestor list is exactly this', () => {
         expect(Object.keys(ANCESTOR).sort()).toEqual([
             'address-field',
+            'board',
             'breadcrumbs',
             'callout',
             'change-diff',

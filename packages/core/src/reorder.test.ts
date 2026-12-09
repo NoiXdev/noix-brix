@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moveItem, reorderKeyAction, reorderTarget } from './reorder';
+import { boardTarget, moveItem, reorderKeyAction, reorderTarget } from './reorder';
 
 describe('moveItem', () => {
     it('moves one item and returns a copy', () => {
@@ -74,5 +74,82 @@ describe('reorderKeyAction', () => {
             expect(reorderKeyAction(key, true), key).toBe('move');
         expect(reorderKeyAction('ArrowLeft', true)).toBeNull();
         expect(reorderKeyAction('a', true)).toBeNull();
+    });
+});
+
+describe('boardTarget', () => {
+    // Waiting holds 3, On the bench 5, Waiting for parts 0, Ready 2; nothing is collapsed.
+    const counts = [3, 5, 0, 2];
+    const open = [false, false, false, false];
+
+    it('moves within a column and clamps at both ends', () => {
+        expect(boardTarget({ column: 1, index: 2 }, 'ArrowUp', counts, open, false)).toEqual({
+            column: 1,
+            index: 1,
+        });
+        expect(boardTarget({ column: 1, index: 0 }, 'ArrowUp', counts, open, false)).toEqual({
+            column: 1,
+            index: 0,
+        });
+        expect(boardTarget({ column: 1, index: 4 }, 'ArrowDown', counts, open, true)).toEqual({
+            column: 1,
+            index: 4,
+        });
+    });
+
+    it('crosses to the nearest index of the neighbouring column', () => {
+        expect(boardTarget({ column: 1, index: 4 }, 'ArrowLeft', counts, open, false)).toEqual({
+            column: 0,
+            index: 2,
+        });
+        expect(boardTarget({ column: 0, index: 1 }, 'ArrowRight', counts, open, false)).toEqual({
+            column: 1,
+            index: 1,
+        });
+        expect(boardTarget({ column: 0, index: 0 }, 'ArrowLeft', counts, open, false)).toEqual({
+            column: 0,
+            index: 0,
+        });
+    });
+
+    it('skips a collapsed column, and an empty one unless carrying', () => {
+        expect(
+            boardTarget(
+                { column: 0, index: 0 },
+                'ArrowRight',
+                counts,
+                [false, true, false, false],
+                false,
+            ),
+        ).toEqual({ column: 3, index: 0 });
+        expect(boardTarget({ column: 1, index: 0 }, 'ArrowRight', counts, open, false)).toEqual({
+            column: 3,
+            index: 0,
+        });
+        expect(boardTarget({ column: 1, index: 0 }, 'ArrowRight', counts, open, true)).toEqual({
+            column: 2,
+            index: 0,
+        });
+        expect(boardTarget({ column: 3, index: 0 }, 'ArrowRight', counts, open, false)).toEqual({
+            column: 3,
+            index: 0,
+        });
+    });
+
+    it('may land one past the last card while carrying', () => {
+        expect(boardTarget({ column: 1, index: 4 }, 'ArrowRight', counts, open, true)).toEqual({
+            column: 2,
+            index: 0,
+        });
+        expect(boardTarget({ column: 1, index: 4 }, 'ArrowLeft', counts, open, true)).toEqual({
+            column: 0,
+            index: 3,
+        });
+        expect(
+            boardTarget({ column: 0, index: 2 }, 'ArrowRight', [3, 1], [false, false], true),
+        ).toEqual({
+            column: 1,
+            index: 1,
+        });
     });
 });

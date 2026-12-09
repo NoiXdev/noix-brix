@@ -37,6 +37,7 @@ import { FilePreviewView } from './views/FilePreviewView';
 import { FileUploadView } from './views/FileUploadView';
 import { FilterMenuView } from './views/FilterMenuView';
 import { SortableListView } from './views/SortableListView';
+import { BoardView } from './views/BoardView';
 import { FormFieldView } from './views/FormFieldView';
 import { FrameCentredView } from './views/FrameCentredView';
 import { FrameSidebarView } from './views/FrameSidebarView';
@@ -151,6 +152,7 @@ export const routes: FamilyRoute[] = [
     { path: '/file-upload', family: 'file-upload', view: FileUploadView },
     { path: '/filter-menu', family: 'filter-check-menu', view: FilterMenuView },
     { path: '/sortable-list', family: 'sortable-list', view: SortableListView },
+    { path: '/board', family: 'board', view: BoardView },
     { path: '/form-field', family: 'form-field', view: FormFieldView },
     { path: '/frame-centred', view: FrameCentredView, bleed: true },
     { path: '/frame-sidebar', view: FrameSidebarView, bleed: true },

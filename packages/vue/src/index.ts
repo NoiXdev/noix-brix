@@ -22,6 +22,13 @@ export {
     type StateTone,
     type Tone,
 } from './components/badge';
+export {
+    Board,
+    type BoardCard,
+    type BoardColumn,
+    type BoardMove,
+    type BoardMoveAnswer,
+} from './components/board';
 export { BuildStamp } from './components/build-stamp';
 export { StatusDot, type StatusDotTone } from './components/status-dot';
 export { Button, buttonVariants, type ButtonVariants } from './components/button';
