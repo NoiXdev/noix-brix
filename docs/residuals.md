@@ -1728,7 +1728,7 @@ it, from the suite:
 - **`CommentMessage`'s body slot is the node prop `bodySlot`**, because `body` is already the HTML
   prop (`comments/CommentMessage.tsx:56`, docblock at `:138-141`); `children` is the same place
   and `bodySlot` wins over it (pinned at `CommentMessage.test.tsx:233` and `:372`).
-- **A thread render prop that returns nothing for a comment counts as not given.** `meta`, `body`
+- **A thread render prop that returns nothing for a comment counts as not given.** `meta`, `bodySlot`
   and `actions` are called with `{ comment, answer }` and handed on only when given
   (`CommentThread.tsx:198-200`), and the message judges what it receives with `hasContent`
   (`CommentMessage.tsx:174`), so such a comment keeps its rendered body or draws no actions row,

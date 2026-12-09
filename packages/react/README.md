@@ -298,7 +298,7 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `unread`, a `role` pill and a `level` marker. `children` or `bodySlot` replace the drawn body,
   and `meta`, `actions` and `answers` are node props. A thread draws `comments` with one level of
   answers and, above two `levels`, a filter: `filterLevel`, `defaultFilterLevel` and
-  `onFilterLevelChange`, where `''` is every level; the render props `meta`, `body` and `actions`
+  `onFilterLevelChange`, where `''` is every level; the render props `meta`, `bodySlot` and `actions`
   are called per comment with `{ comment, answer }`. The composer carries the draft as HTML in
   `value`, `defaultValue` and `onValueChange`, and the level in `level`, `defaultLevel` and
   `onLevelChange`, the narrowest by default; an answer (`parentLevel`) cannot reach further than

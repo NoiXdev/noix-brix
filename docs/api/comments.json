@@ -764,7 +764,7 @@
             "source": "brix"
           },
           {
-            "name": "body",
+            "name": "bodySlot",
             "type": "(context: { comment: CommentNode; answer: boolean }) => ReactNode",
             "required": false,
             "default": null,

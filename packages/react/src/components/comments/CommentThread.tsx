@@ -47,7 +47,7 @@ type CommentThreadProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue
      * Replaces each comment's rendered body, with the comment and whether it is an answer.
      * Handed to each message's `bodySlot`.
      */
-    body?: (context: { comment: CommentNode; answer: boolean }) => ReactNode;
+    bodySlot?: (context: { comment: CommentNode; answer: boolean }) => ReactNode;
     /**
      * A row of actions under each comment, with the comment and whether it is an answer. Handed
      * to each message's `actions`.
@@ -75,8 +75,9 @@ type CommentThreadProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue
  * nothing, the line still reads "loading": while a fetch is in flight it is not yet true that
  * nothing matches, so that is the honest answer and not a wording bug.
  *
- * The render props `meta`, `body` and `actions` are the Vue family's scoped slots. Each is handed
- * on only when it is given, so a thread with no `body` leaves every rendered body in place. One
+ * The render props `meta`, `bodySlot` and `actions` are the Vue family's scoped slots (`bodySlot`
+ * is the `body` slot, renamed because `body` is the HTML string). Each is handed
+ * on only when it is given, so a thread with no `bodySlot` leaves every rendered body in place. One
  * returning nothing for a comment opts that comment out: it keeps its rendered body, or draws no
  * actions row, where a Vue scoped slot that renders nothing still draws an empty one.
  *
@@ -96,7 +97,7 @@ export function CommentThread({
     allLevelsLabel,
     filterLabel,
     meta,
-    body,
+    bodySlot,
     actions,
     className,
     ...rest
@@ -196,7 +197,7 @@ export function CommentThread({
             density={density}
             answer={answer}
             meta={meta ? meta({ comment, answer }) : undefined}
-            bodySlot={body ? body({ comment, answer }) : undefined}
+            bodySlot={bodySlot ? bodySlot({ comment, answer }) : undefined}
             actions={actions ? actions({ comment, answer }) : undefined}
             answers={answers}
         />

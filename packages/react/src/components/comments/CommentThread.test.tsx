@@ -9,7 +9,7 @@ import type { CommentNode } from './commentNode';
 /**
  * The Vue suite's cases, case for case. The filter's model is `filterLevel`,
  * `onFilterLevelChange` and `defaultFilterLevel`; the three scoped slots are the render props
- * `meta`, `body` and `actions`. One case is added: the filter the thread keeps when no
+ * `meta`, `bodySlot` and `actions`. One case is added: the filter the thread keeps when no
  * `filterLevel` is given, which the fixed prop translation brings.
  */
 
@@ -398,7 +398,7 @@ describe('CommentThread', () => {
     describe('the render props it hands on', () => {
         // Fails if: a render prop stops reaching a message, or stops saying which one is an
         // answer. All three are looped.
-        it.each(['meta', 'body', 'actions'] as const)(
+        it.each(['meta', 'bodySlot', 'actions'] as const)(
             'hands %s to every message, with the comment and whether it is an answer',
             (name) => {
                 const root = at({
@@ -416,6 +416,15 @@ describe('CommentThread', () => {
                 expect(marks.map((one) => one.textContent)).toEqual(['1', '11', '2']);
             },
         );
+
+        // Fails if: the thread's render prop is called `body` again, which is the HTML string of a
+        // `CommentMessage`. The type error is the pin: the old name is not a prop at all.
+        it('has no `body` render prop any more', () => {
+            // @ts-expect-error `body` was renamed `bodySlot`
+            const old: Props = { body: () => <i>x</i> };
+
+            expect(typeof old.bodySlot).toBe('undefined');
+        });
 
         // Fails if: the thread stands in for a render prop the consumer did not give.
         it('does not stand in for a render prop the consumer did not give', () => {
