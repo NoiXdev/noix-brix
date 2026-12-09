@@ -337,6 +337,132 @@ describe('ColourPicker', () => {
         });
     });
 
+    describe("the consumer's palette and spelling", () => {
+        const JOBS = [
+            { value: '#c0392b', label: 'Repair red' },
+            { value: '#2471a3', label: 'Service blue' },
+            { value: '#1e8449', label: 'Tune-up green' },
+            { value: '#b9770e', label: 'Parts amber' },
+            { value: '#6c3483', label: 'Custom build purple' },
+            { value: '#117a65', label: 'Wheel teal' },
+            { value: '#5d6d7e', label: 'Storage grey' },
+            { value: '#a04000' },
+        ];
+        const emitted = (wrapper: VueWrapper) =>
+            (wrapper.emitted('update:modelValue') ?? []).map((args) => args[0]);
+
+        it("keeps today's output without the new props", async () => {
+            const wrapper = mountPicker();
+            await open();
+            expect(swatches()).toHaveLength(50);
+            expect(swatches().map((s) => s.getAttribute('aria-label'))).toEqual([...PALETTE]);
+            expect(listbox().classList.contains('grid-cols-10')).toBe(true);
+            swatch('#2A9D8F').click();
+            await flushPromises();
+            expect(emitted(wrapper)).toEqual(['#2A9D8F']);
+            expect(wrapper.text()).toContain('#2A9D8F');
+        });
+
+        it("draws the consumer's palette", async () => {
+            mountPicker({ palette: JOBS });
+            await open();
+            expect(swatches()).toHaveLength(8);
+            // The same ten-column grid: eight swatches fill one row of it.
+            expect(listbox().classList.contains('grid-cols-10')).toBe(true);
+            expect((swatches()[0] as HTMLElement).style.backgroundColor).toBe(rgb('#C0392B'));
+        });
+
+        it('names a swatch by its label', async () => {
+            mountPicker({ palette: JOBS });
+            await open();
+            expect(swatches()[1]!.getAttribute('aria-label')).toBe('Service blue');
+        });
+
+        it('names an unlabelled swatch by its hex', async () => {
+            mountPicker({ palette: JOBS });
+            await open();
+            expect(swatches()[7]!.getAttribute('aria-label')).toBe('#A04000');
+        });
+
+        it("marks a stored lower-case value's swatch", async () => {
+            mountPicker({ palette: JOBS, modelValue: '#1E8449' });
+            await open();
+            expect(selectedSwatches()).toEqual(['Tune-up green']);
+        });
+
+        it("emits the palette's own spelling with preserve", async () => {
+            const wrapper = mountPicker({ palette: JOBS, hexCase: 'preserve' });
+            await open();
+            swatches()[0]!.click();
+            await flushPromises();
+            expect(emitted(wrapper)).toEqual(['#c0392b']);
+            expect(wrapper.text()).toContain('#c0392b');
+        });
+
+        it('emits lower case with lower', async () => {
+            const wrapper = mountPicker({ hexCase: 'lower' });
+            await open();
+            swatch('#2a9d8f').click();
+            await flushPromises();
+            expect(emitted(wrapper)).toEqual(['#2a9d8f']);
+            await open();
+            disclosure().click();
+            await flushPromises();
+            await type(hexInput(), 'ABC');
+            key(hexInput(), 'Enter');
+            await flushPromises();
+            expect(emitted(wrapper)).toEqual(['#2a9d8f', '#aabbcc']);
+        });
+
+        it('shows a stored value as stored with preserve', async () => {
+            const wrapper = mountPicker({ hexCase: 'preserve', modelValue: '#0d4F4f' });
+            expect(wrapper.text()).toContain('#0d4F4f');
+            await open();
+            // A typed custom value keeps its letters, with the hash added and three digits expanded.
+            disclosure().click();
+            await flushPromises();
+            await type(hexInput(), 'aBc');
+            key(hexInput(), 'Enter');
+            await flushPromises();
+            expect(emitted(wrapper)).toEqual(['#aaBBcc']);
+        });
+
+        it('does not rewrite a stored value until a pick', async () => {
+            const wrapper = mountPicker({ modelValue: '#0d4f4f' });
+            await open();
+            key(listbox(), 'Escape');
+            await flushPromises();
+            expect(emitted(wrapper)).toEqual([]);
+            await open();
+            swatch('#0D4F4F').click();
+            await flushPromises();
+            expect(emitted(wrapper)).toEqual([]);
+            // Under preserve, the swatch that equals a differently spelled stored value emits nothing.
+            const preserved = mountPicker({
+                hexCase: 'preserve',
+                modelValue: '#C0392B',
+                palette: JOBS,
+            });
+            [...document.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')]
+                .at(-1)!
+                .click();
+            await flushPromises();
+            const red = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+                (s) => s.getAttribute('aria-label') === 'Repair red',
+            )!;
+            red.click();
+            await flushPromises();
+            expect(emitted(preserved)).toEqual([]);
+        });
+
+        it('focuses the custom row when the palette is empty', async () => {
+            mountPicker({ palette: [] });
+            await open();
+            expect(document.querySelector('[role="listbox"]')).toBeNull();
+            expect(document.activeElement).toBe(disclosure());
+        });
+    });
+
     describe('the custom row', () => {
         it('is closed for a palette colour and opens from the disclosure', async () => {
             mountPicker({ modelValue: '#2A9D8F' });

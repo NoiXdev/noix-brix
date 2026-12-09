@@ -1321,9 +1321,23 @@
             "signature": "readonly string[]",
             "value": null,
             "description": "Fifty colours in rows of ten: teal and orange, blues, purples, reds, greens, browns, greys."
+          },
+          {
+            "name": "resolvePalette",
+            "kind": "function",
+            "signature": "(palette?: readonly ColourSwatch[]) => { value: string; normal: string; label?: string; }[]",
+            "value": null,
+            "description": "The swatches a picker draws from a palette, in its order: each one's `value` as the palette spells it, its `normal` form (`#RRGGBB`, what values are compared by) and its `label`. A swatch whose value is not a hex is dropped, and of two that hold the same colour the first is kept. Without a palette, the built-in fifty."
+          },
+          {
+            "name": "spellHex",
+            "kind": "function",
+            "signature": "(text: string, hexCase: HexCase) => string | null",
+            "value": null,
+            "description": "Reads a hex colour as `normaliseHex` does and spells it in `hexCase`, or returns `null` when the text is not one. `upper` is exactly `normaliseHex`."
           }
         ],
-        "types": []
+        "types": ["ColourSwatch", "HexCase"]
       },
       {
         "id": "crop-variant",

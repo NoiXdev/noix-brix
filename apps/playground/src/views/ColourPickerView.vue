@@ -13,6 +13,19 @@ const custom = ref('#7A3E9D');
 const disabled = ref('#E8732A');
 const invalid = ref('');
 
+/** Eight job categories, each colour stored in lower case and named for the person choosing. */
+const jobColours = [
+    { value: '#c0392b', label: 'Repair red' },
+    { value: '#2471a3', label: 'Service blue' },
+    { value: '#1e8449', label: 'Tune-up green' },
+    { value: '#b9770e', label: 'Parts amber' },
+    { value: '#6c3483', label: 'Custom build purple' },
+    { value: '#117a65', label: 'Wheel teal' },
+    { value: '#5d6d7e', label: 'Storage grey' },
+    { value: '#a04000', label: 'Rust brown' },
+];
+const category = ref('#2471a3');
+
 const accent = ref('#E8732A');
 const trim = ref('');
 const saved = ref('none yet');
@@ -84,6 +97,25 @@ const openStates: OpenState[] = [
                     <ColourPicker v-model="chosen" label="Brand" class="w-64" />
                     <ColourPicker v-model="custom" label="Highlight" class="w-64" />
                     <ColourPicker v-model="empty" label="Border" class="w-64" />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Your own palette"
+                note="Eight job categories in place of the fifty, each named. With hexCase
+                      preserve the stored value keeps the palette's lower-case spelling."
+            >
+                <div class="grid max-w-xl gap-2">
+                    <ColourPicker
+                        v-model="category"
+                        label="Job category"
+                        :palette="jobColours"
+                        hex-case="preserve"
+                        class="w-64"
+                    />
+                    <p class="text-muted-foreground text-xs">
+                        Stored:
+                        <code data-testid="stored-category">{{ category || 'nothing' }}</code>
+                    </p>
                 </div>
             </DemoBlock>
         </template>

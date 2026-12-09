@@ -53,6 +53,12 @@ describe('package exports', () => {
         expect(typeof barrel.remapIconGroups).toBe('function');
     });
 
+    it('offers the palette helpers from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.spellHex).toBe('function');
+        expect(typeof barrel.resolvePalette).toBe('function');
+    });
+
     it('offers the clipboard helpers from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.writeToClipboard).toBe('function');

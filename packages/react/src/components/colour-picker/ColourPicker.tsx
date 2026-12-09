@@ -1,4 +1,5 @@
-import { PALETTE, normaliseHex } from '@noix-dev/brix-core';
+import { normaliseHex, resolvePalette, spellHex } from '@noix-dev/brix-core';
+import type { ColourSwatch, HexCase } from '@noix-dev/brix-core';
 import { useId, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { useUiLabels } from '../../labels';
@@ -23,7 +24,10 @@ export type ColourPickerProps = Omit<
     value?: string;
     /** The colour the field starts on while it keeps its own. */
     defaultValue?: string;
-    /** The chosen colour as `'#RRGGBB'`, or `''` when no colour is chosen. */
+    /**
+     * The chosen colour, spelled as `hexCase` says (`'#RRGGBB'` by default), or `''` when no
+     * colour is chosen.
+     */
     onValueChange?: (value: string) => void;
     /**
      * The visible label. It also names the trigger, so two pickers on one form can be told apart.
@@ -39,6 +43,17 @@ export type ColourPickerProps = Omit<
     hint?: string;
     /** Overrides the three words below member by member; the rest keep the contract's. */
     labels?: Partial<ColourPickerLabels>;
+    /**
+     * The swatches on offer, in place of the built-in fifty. Each is a hex and an optional
+     * `label` it is announced by; without one it is announced by its hex.
+     */
+    palette?: readonly ColourSwatch[];
+    /**
+     * How a picked colour is written: `'upper'` (`#RRGGBB`), `'lower'` (`#rrggbb`) or
+     * `'preserve'` (a swatch as the palette spells it, a typed hex as typed). `'upper'` by
+     * default.
+     */
+    hexCase?: HexCase;
     /** Lands on the outer element. */
     className?: string;
     /** Lands on the outer element. */
@@ -139,6 +154,19 @@ const DOT = 'size-4 flex-none rounded-full border border-foreground/15';
  * WORDING comes from the labels contract (`colourPickerChoose`, `colourPickerNone`,
  * `colourPickerCustom`); `labels` overrides member by member and the rest keep the contract's.
  *
+ * YOUR OWN PALETTE. `palette` replaces the built-in fifty with the consumer's swatches, each a hex
+ * and an optional `label` it is announced by (without one, by its hex). The grid keeps its ten
+ * columns and its look, so a palette of another length fills rows of ten. A swatch whose value is
+ * not a hex is not drawn, and of two that hold the same colour the first is. An empty palette
+ * draws no grid, and opening the panel focuses the custom row's disclosure.
+ *
+ * THE STORED SPELLING. `hexCase` decides how a picked colour is written: `upper` (`#RRGGBB`, the
+ * default and today's output), `lower` (`#rrggbb`), or `preserve`, where a swatch emits its value
+ * as the palette spells it and a typed hex emits as typed, with the hash added and three digits
+ * expanded. Under `preserve` the field shows a stored value exactly as stored. Values are still
+ * compared in their normal form, so picking the swatch a differently spelled stored value already
+ * names emits nothing: a stored value is never rewritten by reading it, only by a pick.
+ *
  * Attributes (`id`, `name`, `data-testid`, `aria-*`, handlers, the ref) land on the trigger;
  * `className` and `style` on the outer element. The trigger's own `type`, `aria-label`,
  * `aria-required`, `aria-describedby` and `aria-invalid` come after the consumer's props (a
@@ -159,6 +187,8 @@ export function ColourPicker({
     error,
     hint,
     labels,
+    palette,
+    hexCase = 'upper',
     className,
     style,
     chevronIcon,
@@ -205,12 +235,23 @@ export function ColourPicker({
     const listId = `${generated}-list`;
     const customId = `${generated}-custom`;
 
+    /** The swatches drawn: the consumer's palette, or the built-in one, each with its normal form. */
+    const swatches = resolvePalette(palette);
+    /** A hex as `hexCase` spells it; `preserve` keeps what is given, with the hash and six digits. */
+    const spell = (text: string) => spellHex(text, hexCase);
+
     /** The model in its normalised form; null when it is empty or not a colour at all. */
     const colour = normaliseHex(stored);
-    /** What the field shows: the normalised hex, or whatever is stored when that is not a hex. */
-    const shown = colour ?? stored;
+    /**
+     * What the field shows: the colour in `hexCase` (under `preserve`, exactly as stored), or
+     * whatever is stored when that is not a hex.
+     */
+    const shown =
+        colour === null ? stored : hexCase === 'preserve' ? stored : (spell(colour) ?? colour);
     const isEmpty = shown.trim() === '';
-    const isCustom = colour !== null && !PALETTE.includes(colour);
+    const isCustom = colour !== null && !swatches.some((s) => s.normal === colour);
+    /** The custom row's text for the held colour: as the field shows it, or empty. */
+    const heldText = colour === null ? '' : shown;
 
     // --- The panel. ---
 
@@ -218,24 +259,25 @@ export function ColourPicker({
     const [customOpen, setCustomOpen] = useState(false);
     const [active, setActive] = useState(0);
     const list = useRef<HTMLDivElement | null>(null);
+    const customToggle = useRef<HTMLButtonElement | null>(null);
 
-    const [typed, setTyped] = useState(colour ?? '');
+    const [typed, setTyped] = useState(heldText);
     const [typedInvalid, setTypedInvalid] = useState(false);
     // The parent giving the field another colour replaces the draft. Adjusted while rendering,
     // from the colour last seen, so no frame draws the old draft beside the new colour.
     const [seenColour, setSeenColour] = useState(colour);
     if (seenColour !== colour) {
         setSeenColour(colour);
-        setTyped(colour ?? '');
+        setTyped(heldText);
         setTypedInvalid(false);
     }
 
     function changeOpen(next: boolean): void {
         if (next) {
             setCustomOpen(isCustom);
-            setTyped(colour ?? '');
+            setTyped(heldText);
             setTypedInvalid(false);
-            const chosen = colour ? PALETTE.indexOf(colour) : -1;
+            const chosen = swatches.findIndex((s) => s.normal === colour);
             setActive(chosen >= 0 ? chosen : 0);
         }
         setOpen(next);
@@ -244,13 +286,23 @@ export function ColourPicker({
     function pick(next: string): void {
         // Clearing is judged against what is stored, not against what parses: a stored value that is
         // not a hex (`red`) has no colour, yet it is not empty, and "No colour" must still replace it.
-        const changed = next === '' ? stored !== '' : next !== colour;
+        // A colour is compared in its normal form, so a pick spelled differently from what is
+        // stored, but the same colour, is not a change and rewrites nothing.
+        const changed = next === '' ? stored !== '' : normaliseHex(next) !== colour;
         if (changed) setModel(next);
         setOpen(false);
     }
 
+    /** The value a swatch emits: its palette spelling, in `hexCase`. */
+    const swatchValue = (swatch: { value: string; normal: string }) =>
+        spell(swatch.value) ?? swatch.normal;
+    /** A swatch's accessible name: its label, or its hex as it would be emitted. */
+    const swatchName = (swatch: { value: string; normal: string; label?: string }) =>
+        swatch.label ?? swatchValue(swatch);
+
     function onListKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
-        const last = PALETTE.length - 1;
+        const last = swatches.length - 1;
+        if (last < 0) return;
         switch (event.key) {
             case 'ArrowLeft':
                 setActive((current) => Math.max(current - 1, 0));
@@ -272,7 +324,7 @@ export function ColourPicker({
                 break;
             case 'Enter':
             case ' ':
-                pick(PALETTE[active]!);
+                pick(swatchValue(swatches[active]!));
                 break;
             default:
                 return;
@@ -283,14 +335,14 @@ export function ColourPicker({
     function onCustomKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
         if (event.key !== 'Enter') return;
         event.preventDefault();
-        const normal = normaliseHex(typed);
-        if (normal === null) {
+        const spelled = spell(typed);
+        if (spelled === null) {
             setTypedInvalid(true);
             return;
         }
         setTypedInvalid(false);
-        setTyped(normal);
-        pick(normal);
+        setTyped(spelled);
+        pick(spelled);
     }
 
     const describedBy =
@@ -329,7 +381,9 @@ export function ColourPicker({
                     // The grid owns focus while the panel is open: the listbox, not the panel.
                     onOpenAutoFocus={(event) => {
                         event.preventDefault();
-                        list.current?.focus();
+                        // With no swatch there is no grid, and the custom row's disclosure is the
+                        // first stop.
+                        (list.current ?? customToggle.current)?.focus();
                     }}
                     trigger={
                         <button
@@ -367,31 +421,34 @@ export function ColourPicker({
                     }
                     panel={
                         <div className="w-[262px] max-w-full">
-                            <div
-                                id={listId}
-                                ref={list}
-                                role="listbox"
-                                tabIndex={0}
-                                aria-label={text.colourPickerChoose}
-                                aria-activedescendant={`${listId}-${active}`}
-                                className="grid grid-cols-10 gap-1.5 rounded-sm p-1 outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset"
-                                onKeyDown={onListKeyDown}
-                            >
-                                {PALETTE.map((swatch, index) => (
-                                    <div
-                                        id={`${listId}-${index}`}
-                                        key={swatch}
-                                        role="option"
-                                        aria-label={swatch}
-                                        aria-selected={colour === swatch}
-                                        data-active={index === active ? 'true' : undefined}
-                                        style={{ backgroundColor: swatch }}
-                                        className="border-foreground/15 size-5 cursor-pointer rounded-full border aria-selected:outline-ring aria-selected:outline-2 aria-selected:outline-offset-2 data-active:ring-2 data-active:ring-foreground data-active:ring-offset-2 data-active:ring-offset-popover"
-                                        onClick={() => pick(swatch)}
-                                    />
-                                ))}
-                            </div>
+                            {swatches.length > 0 ? (
+                                <div
+                                    id={listId}
+                                    ref={list}
+                                    role="listbox"
+                                    tabIndex={0}
+                                    aria-label={text.colourPickerChoose}
+                                    aria-activedescendant={`${listId}-${active}`}
+                                    className="grid grid-cols-10 gap-1.5 rounded-sm p-1 outline-none focus-visible:ring-ring focus-visible:ring-2 focus-visible:ring-inset"
+                                    onKeyDown={onListKeyDown}
+                                >
+                                    {swatches.map((swatch, index) => (
+                                        <div
+                                            id={`${listId}-${index}`}
+                                            key={swatch.normal}
+                                            role="option"
+                                            aria-label={swatchName(swatch)}
+                                            aria-selected={colour === swatch.normal}
+                                            data-active={index === active ? 'true' : undefined}
+                                            style={{ backgroundColor: swatch.normal }}
+                                            className="border-foreground/15 size-5 cursor-pointer rounded-full border aria-selected:outline-ring aria-selected:outline-2 aria-selected:outline-offset-2 data-active:ring-2 data-active:ring-foreground data-active:ring-offset-2 data-active:ring-offset-popover"
+                                            onClick={() => pick(swatchValue(swatch))}
+                                        />
+                                    ))}
+                                </div>
+                            ) : null}
                             <button
+                                ref={customToggle}
                                 type="button"
                                 aria-expanded={customOpen}
                                 aria-controls={customId}
@@ -424,7 +481,8 @@ export function ColourPicker({
                                         aria-label={text.colourPickerCustom}
                                         aria-invalid={typedInvalid ? 'true' : undefined}
                                         className={cn(
-                                            'min-w-0 flex-1 bg-transparent text-sm uppercase tabular-nums outline-none',
+                                            'min-w-0 flex-1 bg-transparent text-sm tabular-nums outline-none',
+                                            hexCase === 'upper' && 'uppercase',
                                             typedInvalid && 'text-destructive',
                                         )}
                                         onChange={(event) => {

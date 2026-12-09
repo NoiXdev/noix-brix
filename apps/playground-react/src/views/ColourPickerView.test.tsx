@@ -80,6 +80,22 @@ describe('the colour picker page', () => {
         );
     });
 
+    it("offers the job palette by name and keeps the palette's spelling", async () => {
+        const { container } = render(<ColourPickerView />);
+        const field = [...container.querySelectorAll<HTMLButtonElement>('button[aria-label]')].find(
+            (b) => b.getAttribute('aria-label')?.endsWith(', Job category'),
+        )!;
+        fireEvent.click(field);
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+        const options = [...panel()!.querySelectorAll<HTMLElement>('[role="option"]')];
+        expect(options).toHaveLength(8);
+        fireEvent.click(options.find((o) => o.getAttribute('aria-label') === 'Repair red')!);
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+        expect(container.querySelector('[data-testid="stored-category"]')!.textContent).toBe(
+            '#c0392b',
+        );
+    });
+
     it('saves from the form and says what happened', () => {
         const { container } = render(<ColourPickerView />);
         fireEvent.submit(container.querySelector('form')!);

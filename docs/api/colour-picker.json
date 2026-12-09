@@ -82,6 +82,24 @@
             "description": "Overrides the three words below member by member; the rest keep the contract's.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "palette",
+            "type": "readonly ColourSwatch[]",
+            "required": false,
+            "default": "undefined",
+            "description": "The swatches on offer, in place of the built-in fifty. Each is a hex and an optional `label` it is announced by; without one it is announced by its hex.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hexCase",
+            "type": "HexCase",
+            "required": false,
+            "default": "'upper'",
+            "description": "How a picked colour is written: `'upper'` (`#RRGGBB`), `'lower'` (`#rrggbb`) or `'preserve'` (a swatch as the palette spells it, a typed hex as typed). `'upper'` by default.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
@@ -89,7 +107,7 @@
           {
             "name": "update:modelValue",
             "payload": "value: string",
-            "description": "The chosen colour as `'#RRGGBB'`, or `''` when no colour is chosen.",
+            "description": "The chosen colour, spelled as `hexCase` says (`'#RRGGBB'` by default), or `''` when no colour is chosen.",
             "source": "brix"
           }
         ],
@@ -156,7 +174,7 @@
             "type": "(value: string) => void",
             "required": false,
             "default": null,
-            "description": "The chosen colour as `'#RRGGBB'`, or `''` when no colour is chosen.",
+            "description": "The chosen colour, spelled as `hexCase` says (`'#RRGGBB'` by default), or `''` when no colour is chosen.",
             "kind": "callback",
             "source": "brix"
           },
@@ -211,6 +229,24 @@
             "required": false,
             "default": null,
             "description": "Overrides the three words below member by member; the rest keep the contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "palette",
+            "type": "readonly ColourSwatch[]",
+            "required": false,
+            "default": null,
+            "description": "The swatches on offer, in place of the built-in fifty. Each is a hex and an optional `label` it is announced by; without one it is announced by its hex.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hexCase",
+            "type": "HexCase",
+            "required": false,
+            "default": "'upper'",
+            "description": "How a picked colour is written: `'upper'` (`#RRGGBB`), `'lower'` (`#rrggbb`) or `'preserve'` (a swatch as the palette spells it, a typed hex as typed). `'upper'` by default.",
             "kind": "prop",
             "source": "brix"
           },

@@ -81,3 +81,59 @@ export function isPaletteColour(hex: string): boolean {
     const normal = normaliseHex(hex);
     return normal !== null && PALETTE.includes(normal);
 }
+
+/** A swatch a consumer offers: its colour as stored, and the name it is announced by. */
+export interface ColourSwatch {
+    /** A hex colour, in three or six digits, with or without the hash. */
+    value: string;
+    /** The swatch's accessible name. Without it the swatch is named by its hex. */
+    label?: string;
+}
+
+/**
+ * How a picked colour is spelled. `upper` and `lower` write `#RRGGBB` and `#rrggbb`; `preserve`
+ * keeps the letters as written, adding the hash and expanding three digits to six.
+ */
+export type HexCase = 'upper' | 'lower' | 'preserve';
+
+/**
+ * Reads a hex colour as `normaliseHex` does and spells it in `hexCase`, or returns `null` when the
+ * text is not one. `upper` is exactly `normaliseHex`.
+ */
+export function spellHex(text: string, hexCase: HexCase): string | null {
+    const trimmed = text.trim();
+    const short = SHORT.exec(trimmed);
+    const digits = short
+        ? `${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`
+        : LONG.exec(trimmed)?.[1];
+    if (digits === undefined) {
+        return null;
+    }
+    if (hexCase === 'upper') {
+        return `#${digits.toUpperCase()}`;
+    }
+    return hexCase === 'lower' ? `#${digits.toLowerCase()}` : `#${digits}`;
+}
+
+/**
+ * The swatches a picker draws from a palette, in its order: each one's `value` as the palette
+ * spells it, its `normal` form (`#RRGGBB`, what values are compared by) and its `label`. A
+ * swatch whose value is not a hex is dropped, and of two that hold the same colour the first is
+ * kept. Without a palette, the built-in fifty.
+ */
+export function resolvePalette(
+    palette?: readonly ColourSwatch[],
+): { value: string; normal: string; label?: string }[] {
+    const source: readonly ColourSwatch[] = palette ?? PALETTE.map((value) => ({ value }));
+    const seen = new Set<string>();
+    const out: { value: string; normal: string; label?: string }[] = [];
+    for (const swatch of source) {
+        const normal = normaliseHex(swatch.value);
+        if (normal === null || seen.has(normal)) {
+            continue;
+        }
+        seen.add(normal);
+        out.push({ value: swatch.value, normal, label: swatch.label });
+    }
+    return out;
+}

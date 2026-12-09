@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { PALETTE, normaliseHex } from '@noix-dev/brix-core';
+import { normaliseHex, resolvePalette, spellHex } from '@noix-dev/brix-core';
+import type { ColourSwatch, HexCase } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { computed, nextTick, ref, useAttrs, useId, useTemplateRef, watch } from 'vue';
 import type { HTMLAttributes } from 'vue';
@@ -73,6 +74,19 @@ import { PopoverPanel } from '../popover-panel';
  * on a filled swatch, whose colour is what tells swatches apart, and is recorded rather than
  * raised.
  *
+ * YOUR OWN PALETTE. `palette` replaces the built-in fifty with the consumer's swatches, each a hex
+ * and an optional `label` it is announced by (without one, by its hex). The grid keeps its ten
+ * columns and its look, so a palette of another length fills rows of ten. A swatch whose value is
+ * not a hex is not drawn, and of two that hold the same colour the first is. An empty palette
+ * draws no grid, and opening the panel focuses the custom row's disclosure.
+ *
+ * THE STORED SPELLING. `hexCase` decides how a picked colour is written: `upper` (`#RRGGBB`, the
+ * default and today's output), `lower` (`#rrggbb`), or `preserve`, where a swatch emits its value
+ * as the palette spells it and a typed hex emits as typed, with the hash added and three digits
+ * expanded. Under `preserve` the field shows a stored value exactly as stored. Values are still
+ * compared in their normal form, so picking the swatch a differently spelled stored value already
+ * names emits nothing: a stored value is never rewritten by reading it, only by a pick.
+ *
  * WORDING comes from the labels contract (`colourPickerChoose`, `colourPickerNone`,
  * `colourPickerCustom`); `labels` overrides member by member and the rest keep the contract's.
  *
@@ -113,6 +127,17 @@ const props = withDefaults(
         hint?: string;
         /** Overrides the three words below member by member; the rest keep the contract's. */
         labels?: Partial<ColourPickerLabels>;
+        /**
+         * The swatches on offer, in place of the built-in fifty. Each is a hex and an optional
+         * `label` it is announced by; without one it is announced by its hex.
+         */
+        palette?: readonly ColourSwatch[];
+        /**
+         * How a picked colour is written: `'upper'` (`#RRGGBB`), `'lower'` (`#rrggbb`) or
+         * `'preserve'` (a swatch as the palette spells it, a typed hex as typed). `'upper'` by
+         * default.
+         */
+        hexCase?: HexCase;
         class?: HTMLAttributes['class'];
     }>(),
     {
@@ -123,12 +148,17 @@ const props = withDefaults(
         error: undefined,
         hint: undefined,
         labels: undefined,
+        palette: undefined,
+        hexCase: 'upper',
         class: undefined,
     },
 );
 
 const emit = defineEmits<{
-    /** The chosen colour as `'#RRGGBB'`, or `''` when no colour is chosen. */
+    /**
+     * The chosen colour, spelled as `hexCase` says (`'#RRGGBB'` by default), or `''` when no
+     * colour is chosen.
+     */
     (e: 'update:modelValue', value: string): void;
 }>();
 
@@ -164,12 +194,28 @@ const valueId = `${useId()}-value`;
 const listId = useId();
 const customId = useId();
 
+/** The swatches drawn: the consumer's palette, or the built-in one, each with its normal form. */
+const swatches = computed(() => resolvePalette(props.palette));
+/** A hex as `hexCase` spells it; `preserve` keeps what is given, with the hash and six digits. */
+const spell = (text: string) => spellHex(text, props.hexCase);
+
 /** The model in its normalised form; null when it is empty or not a colour at all. */
 const colour = computed(() => normaliseHex(props.modelValue ?? ''));
-/** What the field shows: the normalised hex, or whatever is stored when that is not a hex. */
-const shown = computed(() => colour.value ?? props.modelValue ?? '');
+/**
+ * What the field shows: the colour in `hexCase` (under `preserve`, exactly as stored), or
+ * whatever is stored when that is not a hex.
+ */
+const shown = computed(() =>
+    colour.value === null
+        ? (props.modelValue ?? '')
+        : props.hexCase === 'preserve'
+          ? (props.modelValue ?? '')
+          : (spell(colour.value) ?? colour.value),
+);
 const isEmpty = computed(() => shown.value.trim() === '');
-const isCustom = computed(() => colour.value !== null && !PALETTE.includes(colour.value));
+const isCustom = computed(
+    () => colour.value !== null && !swatches.value.some((s) => s.normal === colour.value),
+);
 
 // --- The panel. ---
 
@@ -177,11 +223,14 @@ const open = ref(false);
 const customOpen = ref(false);
 const active = ref(0);
 const list = useTemplateRef<HTMLElement>('list');
+const customToggle = useTemplateRef<HTMLButtonElement>('customToggle');
 
-const typed = ref(colour.value ?? '');
+/** The custom row's text for the held colour: as the field shows it, or empty. */
+const heldText = () => (colour.value === null ? '' : shown.value);
+const typed = ref(heldText());
 const typedInvalid = ref(false);
-watch(colour, (current) => {
-    typed.value = current ?? '';
+watch(colour, () => {
+    typed.value = heldText();
     typedInvalid.value = false;
 });
 
@@ -190,26 +239,40 @@ watch(open, async (isOpen) => {
         return;
     }
     customOpen.value = isCustom.value;
-    typed.value = colour.value ?? '';
+    typed.value = heldText();
     typedInvalid.value = false;
-    const chosen = colour.value ? PALETTE.indexOf(colour.value) : -1;
+    const chosen = swatches.value.findIndex((s) => s.normal === colour.value);
     active.value = chosen >= 0 ? chosen : 0;
     await nextTick();
-    list.value?.focus();
+    // With no swatch there is no grid, and the custom row's disclosure is the first stop.
+    (list.value ?? customToggle.value)?.focus();
 });
 
 function pick(next: string): void {
     // Clearing is judged against what is stored, not against what parses: a stored value that is
     // not a hex (`red`) has no colour, yet it is not empty, and "No colour" must still replace it.
-    const changed = next === '' ? (props.modelValue ?? '') !== '' : next !== colour.value;
+    // A colour is compared in its normal form, so a pick spelled differently from what is
+    // stored, but the same colour, is not a change and rewrites nothing.
+    const changed =
+        next === '' ? (props.modelValue ?? '') !== '' : normaliseHex(next) !== colour.value;
     if (changed) {
         emit('update:modelValue', next);
     }
     open.value = false;
 }
 
+/** The value a swatch emits: its palette spelling, in `hexCase`. */
+const swatchValue = (swatch: { value: string; normal: string }) =>
+    spell(swatch.value) ?? swatch.normal;
+/** A swatch's accessible name: its label, or its hex as it would be emitted. */
+const swatchName = (swatch: { value: string; normal: string; label?: string }) =>
+    swatch.label ?? swatchValue(swatch);
+
 function onListKeydown(event: KeyboardEvent): void {
-    const last = PALETTE.length - 1;
+    const last = swatches.value.length - 1;
+    if (last < 0) {
+        return;
+    }
     switch (event.key) {
         case 'ArrowLeft':
             active.value = Math.max(active.value - 1, 0);
@@ -231,7 +294,7 @@ function onListKeydown(event: KeyboardEvent): void {
             break;
         case 'Enter':
         case ' ':
-            pick(PALETTE[active.value]!);
+            pick(swatchValue(swatches.value[active.value]!));
             break;
         default:
             return;
@@ -240,13 +303,13 @@ function onListKeydown(event: KeyboardEvent): void {
 }
 
 function commitTyped(): boolean {
-    const normal = normaliseHex(typed.value);
-    if (normal === null) {
+    const spelled = spell(typed.value);
+    if (spelled === null) {
         typedInvalid.value = true;
         return false;
     }
     typedInvalid.value = false;
-    typed.value = normal;
+    typed.value = spelled;
     return true;
 }
 
@@ -337,6 +400,7 @@ const DOT = 'size-4 flex-none rounded-full border border-foreground/15';
                 <template #panel>
                     <div class="w-[262px] max-w-full">
                         <div
+                            v-if="swatches.length > 0"
                             :id="listId"
                             ref="list"
                             role="listbox"
@@ -347,19 +411,20 @@ const DOT = 'size-4 flex-none rounded-full border border-foreground/15';
                             @keydown="onListKeydown"
                         >
                             <div
-                                v-for="(swatch, index) in PALETTE"
+                                v-for="(swatch, index) in swatches"
                                 :id="`${listId}-${index}`"
-                                :key="swatch"
+                                :key="swatch.normal"
                                 role="option"
-                                :aria-label="swatch"
-                                :aria-selected="colour === swatch"
+                                :aria-label="swatchName(swatch)"
+                                :aria-selected="colour === swatch.normal"
                                 :data-active="index === active || undefined"
-                                :style="{ backgroundColor: swatch }"
+                                :style="{ backgroundColor: swatch.normal }"
                                 class="border-foreground/15 size-5 cursor-pointer rounded-full border aria-selected:outline-ring aria-selected:outline-2 aria-selected:outline-offset-2 data-active:ring-2 data-active:ring-foreground data-active:ring-offset-2 data-active:ring-offset-popover"
-                                @click="pick(swatch)"
+                                @click="pick(swatchValue(swatch))"
                             />
                         </div>
                         <button
+                            ref="customToggle"
                             type="button"
                             :aria-expanded="customOpen"
                             :aria-controls="customId"
@@ -396,7 +461,8 @@ const DOT = 'size-4 flex-none rounded-full border border-foreground/15';
                                 :aria-invalid="typedInvalid ? 'true' : undefined"
                                 :class="
                                     cn(
-                                        'min-w-0 flex-1 bg-transparent text-sm uppercase tabular-nums outline-none',
+                                        'min-w-0 flex-1 bg-transparent text-sm tabular-nums outline-none',
+                                        props.hexCase === 'upper' && 'uppercase',
                                         typedInvalid && 'text-destructive',
                                     )
                                 "

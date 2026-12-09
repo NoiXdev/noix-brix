@@ -49,6 +49,18 @@ const openStates: OpenState[] = [
     },
 ];
 
+/** Eight job categories, each colour stored in lower case and named for the person choosing. */
+const jobColours = [
+    { value: '#c0392b', label: 'Repair red' },
+    { value: '#2471a3', label: 'Service blue' },
+    { value: '#1e8449', label: 'Tune-up green' },
+    { value: '#b9770e', label: 'Parts amber' },
+    { value: '#6c3483', label: 'Custom build purple' },
+    { value: '#117a65', label: 'Wheel teal' },
+    { value: '#5d6d7e', label: 'Storage grey' },
+    { value: '#a04000', label: 'Rust brown' },
+];
+
 export function ColourPickerView() {
     const [chosen, setChosen] = useState('#0D4F4F');
     const [empty, setEmpty] = useState('');
@@ -57,6 +69,7 @@ export function ColourPickerView() {
     const [disabled, setDisabled] = useState('#E8732A');
     const [invalid, setInvalid] = useState('');
 
+    const [category, setCategory] = useState('#2471a3');
     const [accent, setAccent] = useState('#E8732A');
     const [trim, setTrim] = useState('');
     const [saved, setSaved] = useState('none yet');
@@ -72,33 +85,55 @@ export function ColourPickerView() {
               when the stored colour is not one of the swatches, so a colour somebody typed is
               never hidden behind a closed toggle."
             variants={
-                <DemoBlock
-                    title="A colour, none, and a colour off the palette"
-                    note="The field shows a dot and the hex, or the word for none. The three fields
+                <>
+                    <DemoBlock
+                        title="A colour, none, and a colour off the palette"
+                        note="The field shows a dot and the hex, or the word for none. The three fields
                       here carry different labels because the button's name is composed from the
                       label, and a page of identical names could not tell them apart."
-                >
-                    <div className="grid max-w-xl gap-4">
-                        <ColourPicker
-                            value={chosen}
-                            onValueChange={setChosen}
-                            label="Brand"
-                            className="w-64"
-                        />
-                        <ColourPicker
-                            value={custom}
-                            onValueChange={setCustom}
-                            label="Highlight"
-                            className="w-64"
-                        />
-                        <ColourPicker
-                            value={empty}
-                            onValueChange={setEmpty}
-                            label="Border"
-                            className="w-64"
-                        />
-                    </div>
-                </DemoBlock>
+                    >
+                        <div className="grid max-w-xl gap-4">
+                            <ColourPicker
+                                value={chosen}
+                                onValueChange={setChosen}
+                                label="Brand"
+                                className="w-64"
+                            />
+                            <ColourPicker
+                                value={custom}
+                                onValueChange={setCustom}
+                                label="Highlight"
+                                className="w-64"
+                            />
+                            <ColourPicker
+                                value={empty}
+                                onValueChange={setEmpty}
+                                label="Border"
+                                className="w-64"
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Your own palette"
+                        note="Eight job categories in place of the fifty, each named. With hexCase
+                      preserve the stored value keeps the palette's lower-case spelling."
+                    >
+                        <div className="grid max-w-xl gap-2">
+                            <ColourPicker
+                                value={category}
+                                onValueChange={setCategory}
+                                label="Job category"
+                                palette={jobColours}
+                                hexCase="preserve"
+                                className="w-64"
+                            />
+                            <p className="text-muted-foreground text-xs">
+                                Stored:{' '}
+                                <code data-testid="stored-category">{category || 'nothing'}</code>
+                            </p>
+                        </div>
+                    </DemoBlock>
+                </>
             }
             states={
                 <DemoBlock
