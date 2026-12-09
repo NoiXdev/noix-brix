@@ -577,6 +577,7 @@ describe('the comment composer door', () => {
         expect(under('components/chart/')).toEqual([]);
         expect(under('components/code-editor/')).toEqual([]);
         expect(under('components/date-picker/')).toEqual([]);
+        expect(under('components/date-range-picker/')).toEqual([]);
         const named = (test: (name: string) => boolean) => [...packages].filter(test);
         expect(named((name) => name.startsWith('@tiptap/'))).toEqual([]);
         expect(named((name) => name === 'chart.js')).toEqual([]);
@@ -664,6 +665,48 @@ describe('the date picker door', () => {
         expect(Object.keys(barrel)).not.toContain('DatePicker');
         expect(Object.keys(barrel)).not.toContain('UntilDatePicker');
         expect(Object.keys(barrel)).not.toContain('provideDateFieldGuard');
+    });
+});
+
+// The date range picker door, restated from the Vue package's own case. It draws the date picker
+// family's calendar and field, so it names none of the three libraries and not `radix-ui` itself:
+// everything it needs comes through `../date-picker/`.
+describe('the date range picker door', () => {
+    const read = (relative: string): string =>
+        readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8');
+    const directory = `${dirname(fileURLToPath(import.meta.url))}/components/date-range-picker/`;
+    const sources = (): string[] =>
+        readdirSync(directory)
+            .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+            .map((file) => readFileSync(`${directory}${file}`, 'utf8'));
+
+    it('exports exactly DateRangePicker', async () => {
+        const door = await import('./components/date-range-picker');
+        expect(Object.keys(door)).toEqual(['DateRangePicker']);
+    });
+
+    it('declares the subpath in the package exports', () => {
+        const manifest: { exports: Record<string, string> } = JSON.parse(read('../package.json'));
+        expect(manifest.exports['./date-range-picker']).toBe(
+            './src/components/date-range-picker/index.ts',
+        );
+    });
+
+    it('takes the calendar from the date picker family and names no library itself', () => {
+        const all = sources();
+        expect(all.length).toBeGreaterThan(1);
+        expect(all.some((source) => /from '\.\.\/date-picker\//.test(source))).toBe(true);
+        for (const source of all) {
+            expect(source).not.toMatch(
+                /from '(?:@internationalized\/date|react-aria|react-stately|radix-ui)(?:\/[^']*)?'/,
+            );
+            expect(source).not.toMatch(/from '@radix-ui\//);
+        }
+    });
+
+    it('is not reachable from the root barrel', () => {
+        expect(read('./index.ts')).not.toMatch(/date-range-picker/);
+        expect(Object.keys(barrel)).not.toContain('DateRangePicker');
     });
 });
 

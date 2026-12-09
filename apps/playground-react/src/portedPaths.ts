@@ -31,6 +31,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/containers', family: 'containers' },
     { path: '/data-table', family: 'data-table' },
     { path: '/date-picker', family: 'date-picker' },
+    { path: '/date-range-picker', family: 'date-range-picker' },
     { path: '/dialog', family: 'dialog' },
     { path: '/dropdown', family: 'dropdown' },
     { path: '/file-preview', family: 'file-preview' },

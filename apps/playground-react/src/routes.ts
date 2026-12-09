@@ -16,6 +16,7 @@ import { ConfirmDialogView } from './views/ConfirmDialogView';
 import { ContainersView } from './views/ContainersView';
 import { DataTableView } from './views/DataTableView';
 import { DatePickerView } from './views/DatePickerView';
+import { DateRangePickerView } from './views/DateRangePickerView';
 import { DialogView } from './views/DialogView';
 import { DropdownView } from './views/DropdownView';
 import { FilePreviewView } from './views/FilePreviewView';
@@ -98,6 +99,7 @@ export const routes: FamilyRoute[] = [
     { path: '/containers', family: 'containers', view: ContainersView },
     { path: '/data-table', family: 'data-table', view: DataTableView },
     { path: '/date-picker', family: 'date-picker', view: DatePickerView },
+    { path: '/date-range-picker', family: 'date-range-picker', view: DateRangePickerView },
     { path: '/dialog', family: 'dialog', view: DialogView },
     { path: '/dropdown', family: 'dropdown', view: DropdownView },
     { path: '/file-preview', family: 'file-preview', view: FilePreviewView },

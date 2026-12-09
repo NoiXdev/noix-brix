@@ -149,14 +149,16 @@ third-party calendar library:
 
 ```tsx
 import { DatePicker, UntilDatePicker } from '@noix-dev/brix-react/date-picker';
+import { DateRangePicker } from '@noix-dev/brix-react/date-range-picker';
 ```
 
 `react-aria` (`^3.54.0`), `react-stately` (`^3.52.0`) and `@internationalized/date` (`^3.12.4`)
 are optional peer dependencies of `@noix-dev/brix-react`. If you render a date field, install them
-yourself. Nothing in the root barrel imports the path or the libraries, so an application that
-never imports it installs and builds without them. The defaults the Vue date fields keep are kept
-here too: month and weekday names follow `<html lang>`, German when it is empty, and the typed
-format is `DD.MM.YYYY` whatever the language.
+yourself. Nothing in the root barrel imports the paths or the libraries, so an application that
+never imports them installs and builds without them. The defaults the Vue date fields keep are kept
+here too: month and weekday names follow `<html lang>`, German when it is empty, the typed format
+is `DD.MM.YYYY` whatever the language, and the range field reads typing back only with `from` /
+`ab` and `until` / `bis`, whatever its labels say.
 
 ## Use the stylesheet
 

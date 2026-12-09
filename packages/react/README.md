@@ -102,9 +102,10 @@ pnpm add react-aria react-stately @internationalized/date
 
 ```tsx
 import { DatePicker, UntilDatePicker } from '@noix-dev/brix-react/date-picker';
+import { DateRangePicker } from '@noix-dev/brix-react/date-range-picker';
 ```
 
-An application that never imports the path installs and builds without the library.
+An application that never imports the paths installs and builds without the library.
 
 ## What is exported today
 
@@ -262,6 +263,17 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   `dateFields.Provider`; the guard and its `Provider` stay the same across renders. `ensureValid()` is `false`, with the first invalid field focused, while any field
   below it shows an error, and `reset()` puts each field's value back. Attributes and the `ref`
   land on the input, `className` and `style` on the outer element.
+- `DateRangePicker`, from `@noix-dev/brix-react/date-range-picker` (see "Families behind their own
+  path" above): a from/to field for list filters, typed as `01.10.2026 – 31.10.2026`, or a start
+  or an end alone (`from …`, `until …`), with a calendar of two months and seven presets beside
+  it, and below 768px a bottom sheet of one month. `from` and `to` carry the two ISO dates, `''`
+  for an open side, with `onFromChange`, `onToChange`, `defaultFrom` and `defaultTo`; the first
+  click in the calendar only starts a range, the second, a preset or "Clear" commits and closes,
+  and closing after the first click commits the start alone. A commit calls `onRangeChange` once
+  with both ends, then `onFromChange` and `onToChange`; one equal to the current range calls
+  none. A parent that stops giving `from` or `to` leaves the field as it is. It joins a
+  `provideDateFieldGuard` guard like the other date fields. Attributes and the `ref` land on the
+  input, `className` and `style` on the outer element.
 - `Comments`: `CommentMessage`, `CommentThread`, `isBlankBody`, `levelByKey`, `levelOptions`,
   `levelTone`, `narrowestLevel` and `toneInk`, with the types `CommentNode` and `CommentLevel`,
   and `CommentComposer` from `@noix-dev/brix-react/comment-composer` (see "Families behind their

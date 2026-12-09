@@ -6,7 +6,7 @@
   "summary": "A from/to date field for list filters: one text field (`01.10.2026 – 31.10.2026`, `from …`, `until …`) that can be typed into, and a calendar with presets and two months.",
   "playground": {
     "vue": "/date-range-picker",
-    "react": null
+    "react": "/date-range-picker"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -76,5 +76,116 @@
     "types": [],
     "example": "<script setup lang=\"ts\">\nimport { DateRangePicker } from '@noix-dev/brix-vue/date-range-picker';\nimport { ref } from 'vue';\n\nconst from = ref('2026-12-10');\nconst to = ref('2026-12-14');\n</script>\n\n<template>\n    <DateRangePicker v-model:from=\"from\" v-model:to=\"to\" aria-label=\"Workshop booking period\" />\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react/date-range-picker",
+    "peers": ["@internationalized/date", "react-aria", "react-stately"],
+    "components": [
+      {
+        "name": "DateRangePicker",
+        "importPath": "@noix-dev/brix-react/date-range-picker",
+        "peers": ["@internationalized/date", "react-aria", "react-stately"],
+        "description": "A from/to date field for list filters: one text field (`01.10.2026 – 31.10.2026`, `from …`, `until …`) that can be typed into, and a calendar with presets and two months. The values are two ISO dates ('YYYY-MM-DD'), `''` when empty, and either side may be empty on its own: `from`, `onFromChange` and `defaultFrom`, `to`, `onToChange` and `defaultTo`. `id`, `name`, `data-testid`, `aria-*`, `required` and `ref` land on the inner text input; `className` and `style` on the outer element.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "from",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The start of the range as ISO `'YYYY-MM-DD'`, or `''` for an open start.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onFromChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The committed start, after `onRangeChange`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultFrom",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The start the field begins with while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "to",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The end of the range as ISO `'YYYY-MM-DD'`, or `''` for an open end.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onToChange",
+            "type": "(value: string) => void",
+            "required": false,
+            "default": null,
+            "description": "The committed end, after `onRangeChange` and `onFromChange`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultTo",
+            "type": "string",
+            "required": false,
+            "default": "''",
+            "description": "The end the field begins with while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRangeChange",
+            "type": "(range: DateRange) => void",
+            "required": false,
+            "default": null,
+            "description": "Both ends in one call, once per commit: what a filter view binds.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Greys the field out; it cannot be typed into and the calendar does not open.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer element.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { DateRangePicker } from '@noix-dev/brix-react/date-range-picker';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [from, setFrom] = useState('2026-12-10');\n    const [to, setTo] = useState('2026-12-14');\n    return (\n        <DateRangePicker\n            from={from}\n            to={to}\n            onFromChange={setFrom}\n            onToChange={setTo}\n            aria-label=\"Workshop booking period\"\n        />\n    );\n}\n"
+  }
 }

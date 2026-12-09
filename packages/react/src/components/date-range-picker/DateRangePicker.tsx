@@ -1,0 +1,317 @@
+import {
+    formatRange,
+    parseRangeInput,
+    RANGE_PRESETS,
+    rangePreset,
+    type RangePresetKey,
+} from '@noix-dev/brix-core';
+import {
+    useLayoutEffect,
+    useRef,
+    useState,
+    type ComponentPropsWithRef,
+    type CSSProperties,
+} from 'react';
+import { useUiLabels } from '../../labels';
+import { cn } from '../../lib/cn';
+import { useControllableState } from '../../lib/useControllableState';
+import { useMediaQuery } from '../../lib/useMediaQuery';
+import { CalendarPanel, type CalendarPanelHandle } from '../date-picker/CalendarPanel';
+import { DateField, type DateFieldHandle } from '../date-picker/DateField';
+import { useDateField } from '../date-picker/useDateField';
+
+interface DateRange {
+    from: string;
+    to: string;
+}
+
+export type DateRangePickerProps = Omit<
+    ComponentPropsWithRef<'input'>,
+    'value' | 'defaultValue' | 'disabled' | 'className' | 'style' | 'children'
+> & {
+    /** The start of the range as ISO `'YYYY-MM-DD'`, or `''` for an open start. */
+    from?: string;
+    /** The committed start, after `onRangeChange`. */
+    onFromChange?: (value: string) => void;
+    /** The start the field begins with while it keeps its own. */
+    defaultFrom?: string;
+    /** The end of the range as ISO `'YYYY-MM-DD'`, or `''` for an open end. */
+    to?: string;
+    /** The committed end, after `onRangeChange` and `onFromChange`. */
+    onToChange?: (value: string) => void;
+    /** The end the field begins with while it keeps its own. */
+    defaultTo?: string;
+    /** Both ends in one call, once per commit: what a filter view binds. */
+    onRangeChange?: (range: DateRange) => void;
+    /** Greys the field out; it cannot be typed into and the calendar does not open. */
+    disabled?: boolean;
+    /** Lands on the outer element. */
+    className?: string;
+    /** Lands on the outer element. */
+    style?: CSSProperties;
+};
+
+/**
+ * A from/to date field for list filters: one text field (`01.10.2026 – 31.10.2026`, `from …`,
+ * `until …`) that can be typed into, and a calendar with presets and two months. The values are
+ * two ISO dates ('YYYY-MM-DD'), `''` when empty, and either side may be empty on its own: `from`,
+ * `onFromChange` and `defaultFrom`, `to`, `onToChange` and `defaultTo`. `id`, `name`,
+ * `data-testid`, `aria-*`, `required` and `ref` land on the inner text input; `className` and
+ * `style` on the outer element.
+ *
+ * Picking the end day or a preset commits and closes. Closing after only a start was picked
+ * commits that start alone. Nothing is committed on the first click, so a filter does not
+ * reload on a half-finished choice, and a commit equal to the current range reports nothing. A
+ * commit calls `onRangeChange`, then `onFromChange`, then `onToChange`, once each. A parent that
+ * stops giving `from` or `to` leaves the field as it stands and is told nothing.
+ *
+ * Imported from `@noix-dev/brix-react/date-range-picker`, and not through the root barrel: it
+ * draws the calendar, which needs the optional peers `react-aria`, `react-stately` and
+ * `@internationalized/date` (ADR 0014).
+ *
+ * Hidden default: when `document.documentElement.lang` is empty, the calendar panel falls back
+ * to the `'de'` locale for its month and weekday names. Set `<html lang>` to get another one.
+ * The typed format is day first (`DD.MM.YYYY`) whatever the language.
+ *
+ * The words in the field come from the `dateRangeFrom` and `dateRangeTo` labels, but typing is
+ * parsed by the core with `from` / `ab` and `until` / `bis` only: a catalogue that words them
+ * differently shows text this field then rejects.
+ */
+export function DateRangePicker({
+    from,
+    onFromChange,
+    defaultFrom = '',
+    to,
+    onToChange,
+    defaultTo = '',
+    onRangeChange,
+    disabled = false,
+    className,
+    style,
+    ref,
+    ...rest
+}: DateRangePickerProps) {
+    const labels = useUiLabels();
+
+    const [fromModel, setFromModel] = useControllableState({
+        value: from,
+        defaultValue: defaultFrom,
+        onChange: onFromChange,
+        keepOnRelease: true,
+    });
+    const [toModel, setToModel] = useControllableState({
+        value: to,
+        defaultValue: defaultTo,
+        onChange: onToChange,
+        keepOnRelease: true,
+    });
+
+    const fieldRef = useRef<DateFieldHandle>(null);
+    const panelRef = useRef<CalendarPanelHandle>(null);
+
+    const { open, setOpen, error, setError, dropError } = useDateField(
+        () => fieldRef.current?.input,
+        seed,
+    );
+
+    /** The range this field last showed as committed: the values, or what it just reported. */
+    const [current, setCurrent] = useState<DateRange>({ from: fromModel, to: toModel });
+    /** Set between the first and the second click: a start that is picked but not committed. */
+    const [draft, setDraftState] = useState<DateRange | null>(null);
+    /**
+     * The draft as last set, for a close that asks before the next render: Escape in the input
+     * closes the layer twice in one keydown (the field's own handler, then the engine's), and
+     * only the first may commit the start. Written in handlers and after every commit, never in
+     * render.
+     */
+    const draftNow = useRef<DateRange | null>(null);
+    useLayoutEffect(() => {
+        draftNow.current = draft;
+    }, [draft]);
+
+    function setDraft(next: DateRange | null): void {
+        draftNow.current = next;
+        setDraftState(next);
+    }
+    /** What the field and the calendar show: the draft while a start is being picked. */
+    const shown = draft ?? current;
+
+    const [text, setText] = useState(() => formatRange(fromModel, toModel, labels));
+
+    /** Shows the values and drops a pending error or pick. Also a date field guard's `reset()`. */
+    function seed(): void {
+        setCurrent({ from: fromModel, to: toModel });
+        setDraft(null);
+        setText(formatRange(fromModel, toModel, labels));
+        setError(false);
+    }
+
+    // A form that re-seeds or resets replaces what is shown, and drops a pending error or pick.
+    // Derived during render from the values as they change; only state is set here.
+    const [seeded, setSeeded] = useState<DateRange>({ from: fromModel, to: toModel });
+    if (seeded.from !== fromModel || seeded.to !== toModel) {
+        setSeeded({ from: fromModel, to: toModel });
+        setCurrent({ from: fromModel, to: toModel });
+        setDraftState(null);
+        setText(formatRange(fromModel, toModel, labels));
+        dropError();
+    }
+
+    /** Commits a range. One equal to the current one only tidies up: a filter would reload for nothing. */
+    function emitRange(range: DateRange): void {
+        const unchanged = range.from === current.from && range.to === current.to;
+        setCurrent(range);
+        setDraft(null);
+        setText(formatRange(range.from, range.to, labels));
+        setError(false);
+        if (unchanged) {
+            return;
+        }
+        onRangeChange?.({ from: range.from, to: range.to });
+        setFromModel(range.from);
+        setToModel(range.to);
+    }
+
+    /**
+     * Reads the typed text from the input itself: an Enter that submits a form submits this
+     * value, and the keydown comes before any render of what was typed.
+     */
+    function commit(): void {
+        const typed = fieldRef.current?.input?.value ?? text;
+        const unchanged = formatRange(shown.from, shown.to, labels);
+        if (typed.trim() === unchanged) {
+            setText(unchanged);
+            setError(false);
+            return;
+        }
+        const parsed = parseRangeInput(typed);
+        if (parsed.kind === 'empty') {
+            emitRange({ from: '', to: '' });
+        } else if (parsed.kind === 'invalid') {
+            setText(typed);
+            setError(true);
+        } else {
+            emitRange({ from: parsed.from, to: parsed.to });
+        }
+    }
+
+    // --- The calendar: a popover, or a bottom sheet below 768px (the popover is about 724px wide). ---
+
+    const narrow = useMediaQuery('(max-width: 767px)');
+
+    /**
+     * The layer asks to open or close (the button, ArrowDown, Escape, a click outside). Closed
+     * with only a start picked, that start is the value. A pick, a preset and "Clear" commit
+     * first and close with `setOpen` itself, so they never reach this.
+     */
+    function onOpenChange(next: boolean): void {
+        const start = draftNow.current;
+        if (!next && start !== null) {
+            emitRange({ from: start.from, to: '' });
+        }
+        setOpen(next);
+    }
+
+    /** A day was clicked: the first click starts a range, the second ends it (earlier = swapped). */
+    function pick(iso: string): void {
+        const start = draftNow.current;
+        if (start === null) {
+            setDraft({ from: iso, to: '' });
+            setText(formatRange(iso, '', labels));
+            setError(false);
+            return;
+        }
+        emitRange(iso < start.from ? { from: iso, to: start.from } : { from: start.from, to: iso });
+        setOpen(false);
+    }
+
+    function pickPreset(key: RangePresetKey): void {
+        emitRange(rangePreset(key, new Date()));
+        setOpen(false);
+    }
+
+    function reset(): void {
+        emitRange({ from: '', to: '' });
+        setOpen(false);
+    }
+
+    const presetLabels: Record<RangePresetKey, string> = {
+        today: labels.datePresetToday,
+        thisWeek: labels.datePresetThisWeek,
+        thisMonth: labels.datePresetThisMonth,
+        lastMonth: labels.datePresetLastMonth,
+        last30Days: labels.datePresetLast30Days,
+        thisYear: labels.datePresetThisYear,
+        lastYear: labels.datePresetLastYear,
+    };
+
+    /** The preset the shown range equals, if any (the open calendar marks it). */
+    const now = new Date();
+    const activePreset =
+        RANGE_PRESETS.find((key) => {
+            const range = rangePreset(key, now);
+            return range.from === shown.from && range.to === shown.to;
+        }) ?? null;
+
+    return (
+        <DateField
+            {...rest}
+            ref={fieldRef}
+            inputRef={ref}
+            open={open}
+            onOpenChange={onOpenChange}
+            text={text}
+            onTextChange={setText}
+            slotName="date-range-picker"
+            className={className}
+            style={style}
+            placeholder={labels.dateRangePlaceholder}
+            narrow={narrow}
+            keyboard="text"
+            error={error}
+            disabled={disabled}
+            onCommit={commit}
+            onClear={() => emitRange({ from: '', to: '' })}
+            onOpened={() => panelRef.current?.focus()}
+        >
+            {/* On a phone (the sheet): one month, and the presets as chips above it. */}
+            <div className={cn('flex', narrow ? 'flex-col gap-2.5' : 'gap-3.5')}>
+                <div
+                    className={cn(
+                        'flex gap-0.5',
+                        narrow
+                            ? 'flex-wrap'
+                            : 'border-border min-w-37.5 shrink-0 flex-col border-r pr-2.5',
+                    )}
+                >
+                    {RANGE_PRESETS.map((key) => (
+                        <button
+                            key={key}
+                            type="button"
+                            data-testid={`date-range-preset-${key}`}
+                            aria-pressed={activePreset === key ? 'true' : 'false'}
+                            className={cn(
+                                'hover:bg-primary/10 rounded-md px-2 py-1.5 text-left text-[12.5px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                                narrow && 'px-2.5 py-1.5',
+                                activePreset === key && 'bg-primary/10 text-primary font-semibold',
+                            )}
+                            onClick={() => pickPreset(key)}
+                        >
+                            {presetLabels[key]}
+                        </button>
+                    ))}
+                </div>
+                <CalendarPanel
+                    ref={panelRef}
+                    large={narrow}
+                    months={narrow ? 1 : 2}
+                    selected=""
+                    range={shown}
+                    hint={draft !== null ? labels.dateRangePickEnd : ''}
+                    onPick={pick}
+                    onClear={reset}
+                />
+            </div>
+        </DateField>
+    );
+}
