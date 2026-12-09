@@ -17,20 +17,24 @@ import { Tooltip } from '../tooltip';
  * content and the exact time comes after it, so a screen reader reads the same two things in the
  * same order a sighted reader sees them.
  *
- * THE WORDING IS THE RUNTIME'S (`Intl.RelativeTimeFormat`, short style, `numeric: 'auto'`), so
- * the label catalogue gains nothing and every language the browser knows is covered. Units are
- * elapsed time, truncated toward zero: under a minute "now", then minutes, hours, days (a full
- * day reads "yesterday"), months of 30 days and years of 365. With no `absoluteAfter` the text
- * stays relative for ever ("3 yr. ago"); with one, a moment that far away in either direction is
- * drawn as its date (`absoluteFormat`, date only by default) instead. The tooltip's text is
- * `exactFormat` (a long date and a short time by default) in `timeZone`.
+ * THE WORDING IS THE RUNTIME'S (`Intl.RelativeTimeFormat`, short style), so the label catalogue
+ * gains nothing and every language the browser knows is covered. Under a day the units are
+ * elapsed time, truncated toward zero: under a minute "now", then minutes and hours. From a full
+ * day on the count is of calendar days in `timeZone`, so a calendar word is true ("yesterday" is
+ * the day before today there, and 26 hours back across two midnights is "2 days ago"); months of
+ * 30 days and years of 365 are always numbers ("1 mo. ago", never "last mo."). With no
+ * `absoluteAfter` the text stays relative for ever ("3 yr. ago"); with one, a moment that far away
+ * in either direction is drawn as its date (`absoluteFormat`, date only by default) instead. The
+ * tooltip's text is `exactFormat` (a long date and a short time by default) in `timeZone`.
  *
  * IT TICKS ON ONE CLOCK for the whole document, shared with every other instance and with the
  * React package: each instance asks for a refresh every 10 s while it is under a minute away,
- * every minute under an hour, and every hour beyond, and the shared timer runs at the fastest
- * of them and stops when nothing is subscribed. Give `now` and the instance subscribes to
- * nothing and uses it as is: for a test, a fixture, or a caller who owns the clock. A change of
- * text is never announced: there is no `aria-live` and no role.
+ * every minute under an hour, and every hour beyond, cut short to the moment its text next changes
+ * (a count rolling over, a unit changing, midnight in `timeZone`, `absoluteAfter` reached), and
+ * the shared timer is armed for the earliest of every instance's and stops when nothing is
+ * subscribed. A new `datetime` is measured against the clock at once. Give `now` and the instance
+ * subscribes to nothing and uses it as is: for a test, a fixture, or a caller who owns the clock.
+ * A change of text is never announced: there is no `aria-live` and no role.
  *
  * `focusable` (default on) makes the element a tab stop with the focus ring, because the exact
  * time is otherwise reachable by pointer alone. Turn it off where the row already opens the
@@ -53,7 +57,7 @@ const props = withDefaults(
         now?: Date | number | string;
         /** BCP 47 tag. Left out: the document's `lang` where set, else the runtime's. */
         locale?: string;
-        /** IANA zone for the exact and the absolute text. Left out: the runtime's. */
+        /** IANA zone for the exact and absolute text and the day count. Default: the runtime's. */
         timeZone?: string;
         /** Milliseconds of distance, either direction, from which the date is drawn instead. */
         absoluteAfter?: number;
@@ -99,6 +103,17 @@ watch(given, (now, was) => {
     if (was && !now) ticked.value = Date.now();
 });
 
+// The moment shown has changed: measure it against the clock, not against the last tick, which
+// can be an hour old. Keyed on the moment alone, which moves only with the prop, so the read
+// cannot start a loop; `sync` so the render that shows the new moment already has the new time.
+watch(
+    at,
+    (moment) => {
+        if (!given.value && moment !== null) ticked.value = Date.now();
+    },
+    { flush: 'sync' },
+);
+
 // One subscription per cadence and moment: replaced when the distance crosses a minute or an hour,
 // and left when the instance unmounts or is given a `now`. The clock asks for the wait itself.
 watch(
@@ -109,7 +124,14 @@ watch(
             subscribeRelativeTimeClock(
                 every,
                 (next) => (ticked.value = next),
-                () => relativeTimeRefreshMs(moment - Date.now()),
+                () => {
+                    const present = Date.now();
+                    return relativeTimeRefreshMs(moment - present, {
+                        now: present,
+                        timeZone: props.timeZone,
+                        absoluteAfter: props.absoluteAfter,
+                    });
+                },
             ),
         );
     },

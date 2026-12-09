@@ -9,7 +9,10 @@ export interface RelativeTimeOptions {
      * the runtime's.
      */
     locale?: string;
-    /** IANA zone for the exact and the absolute text. Left out: the runtime's. */
+    /**
+     * IANA zone for the exact and the absolute text, and the calendar days are counted in. Left
+     * out: the runtime's.
+     */
     timeZone?: string;
     /**
      * Milliseconds of distance (either direction) from which the text is the absolute date. Left
@@ -105,33 +108,91 @@ function makeDateFormatter(
     return new Intl.DateTimeFormat(undefined, format);
 }
 
-/** The relative wording of a signed distance, in the unit its size calls for. */
-function relativeWords(locale: string | undefined, distance: number): string {
-    const format = cached(JSON.stringify(['relative', locale]), () =>
+/** A relative formatter for `locale`, short style, with calendar words or without. */
+function relativeFormatter(
+    locale: string | undefined,
+    numeric: 'auto' | 'always',
+): Intl.RelativeTimeFormat {
+    return cached(JSON.stringify(['relative', locale, numeric]), () =>
         lenient(
             (withLocale) =>
                 new Intl.RelativeTimeFormat(withLocale ? locale : undefined, {
-                    numeric: 'auto',
+                    numeric,
                     style: 'short',
                 }),
         ),
     );
+}
+
+/** The wall clock of `time` in `zone`, as numbers. */
+function wallClock(
+    time: number,
+    zone: string | undefined,
+): { year: number; month: number; day: number; hour: number; minute: number; second: number } {
+    const parts = dateFormatter('en-US', zone, {
+        calendar: 'gregory',
+        numberingSystem: 'latn',
+        hourCycle: 'h23',
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: 'numeric',
+        second: 'numeric',
+    }).formatToParts(new Date(time));
+    const read = (type: Intl.DateTimeFormatPartTypes): number =>
+        Number(parts.find((part) => part.type === type)?.value ?? 0);
+    return {
+        year: read('year'),
+        month: read('month'),
+        day: read('day'),
+        hour: read('hour') % 24,
+        minute: read('minute'),
+        second: read('second'),
+    };
+}
+
+/** How many calendar days in `zone` lie between `now` and `time`: negative for a past time. */
+function calendarDays(time: number, now: number, zone: string | undefined): number {
+    const date = (ms: number): number => {
+        const wall = wallClock(ms, zone);
+        return Date.UTC(wall.year, wall.month - 1, wall.day);
+    };
+    return Math.round((date(time) - date(now)) / DAY);
+}
+
+/**
+ * The relative wording of a moment `distance` away from `now`, in the unit its size calls for.
+ * Under a day the units are elapsed time; from a day on they are calendar days in `zone`, so a
+ * calendar word ("yesterday", "vorgestern") is true, and months and years are worded as numbers.
+ */
+function relativeWords(
+    locale: string | undefined,
+    distance: number,
+    now: number,
+    zone: string | undefined,
+): string {
+    const format = relativeFormatter(locale, 'auto');
     const size = Math.abs(distance);
     if (size < MINUTE) return format.format(0, 'second');
     if (size < HOUR) return format.format(Math.trunc(distance / MINUTE), 'minute');
     if (size < DAY) return format.format(Math.trunc(distance / HOUR), 'hour');
-    const days = Math.trunc(distance / DAY);
+    const days = calendarDays(now + distance, now, zone);
     if (Math.abs(days) < 30) return format.format(days, 'day');
-    if (Math.abs(days) < 365) return format.format(Math.trunc(days / 30), 'month');
-    return format.format(Math.trunc(days / 365), 'year');
+    const counted = relativeFormatter(locale, 'always');
+    if (Math.abs(days) < 365) return counted.format(Math.trunc(days / 30), 'month');
+    return counted.format(Math.trunc(days / 365), 'year');
 }
 
 /**
  * Words a moment against `options.now` for a reader: "5 min. ago", "yesterday", "in 2 hr.", or,
  * past `absoluteAfter`, a date. The wording is the runtime's (`Intl.RelativeTimeFormat`, short
- * style, `numeric: 'auto'`), in units of elapsed time truncated toward zero: under a minute is
- * "now", under an hour minutes, under a day hours, under 30 days days (so one full day reads
- * "yesterday"), under 365 days months of 30 days, then years of 365.
+ * style). Under a day the units are elapsed time truncated toward zero: under a minute is "now",
+ * under an hour minutes, under a day hours. From a full day on the count is of calendar days in
+ * `timeZone` (`numeric: 'auto'`, so a calendar word is used and is true: 26 hours back across two
+ * midnights is two days, never "yesterday"); from 30 days on it is months of 30 days and from 365
+ * years of 365, always as a number ("1 mo. ago", "1 yr. ago"), because a count of elapsed months is
+ * not a calendar month.
  *
  * `exact` is the same moment in full ({@link RelativeTimeOptions.exactFormat}) and `iso` is its
  * machine value. Returns `null` for a value that does not parse to a finite time. A locale or a
@@ -163,7 +224,7 @@ export function formatRelativeTime(
               options.timeZone,
               options.absoluteFormat ?? { dateStyle: 'medium' },
           ).format(date)
-        : relativeWords(locale, distance);
+        : relativeWords(locale, distance, options.now, options.timeZone);
     return { text, exact, iso: date.toISOString(), absolute };
 }
 
@@ -188,42 +249,73 @@ export function relativeTimeCadenceMs(distanceMs: number): number {
     return size < MINUTE ? 10_000 : size < HOUR ? MINUTE : HOUR;
 }
 
+/** What {@link relativeTimeRefreshMs} can take into account besides the distance. */
+export interface RelativeTimeRefreshOptions {
+    /**
+     * The present, in epoch milliseconds. Given, a moment a day or more away waits for the next
+     * midnight in `timeZone` at the most, which is when its count of calendar days changes.
+     */
+    now?: number;
+    /** The zone the days are counted in, as given to {@link formatRelativeTime}. */
+    timeZone?: string;
+    /** The threshold given to {@link formatRelativeTime}: the wait ends where the text switches. */
+    absoluteAfter?: number;
+}
+
 /**
  * How long a relative text needs before it is drawn again, for a moment `distanceMs` away from
  * now: positive for a future moment, negative for a past one. The base is every 10 s under a
  * minute, every minute under an hour and every hour beyond, and it is cut short to the time left
  * until the text would change (a count rolling over, or a unit changing), so a shrinking future
- * time never shows "in 1 hr." with one minute left. The answer is never under a second.
+ * time never shows "in 1 hr." with one minute left. With `options` it is also cut to the next
+ * midnight in the time zone (for a count of calendar days) and to the moment `absoluteAfter`
+ * switches between the words and the date. The answer is never under a second.
  */
-export function relativeTimeRefreshMs(distanceMs: number): number {
+export function relativeTimeRefreshMs(
+    distanceMs: number,
+    options: RelativeTimeRefreshOptions = {},
+): number {
     const size = Math.abs(distanceMs);
     const base = relativeTimeCadenceMs(distanceMs);
     const unit = unitOf(size);
     const whole = Math.floor(size / unit);
     // A past time grows into the next whole unit; a future one shrinks below the current one, and
     // under a minute a future time reads "now" until it has become a minute in the past.
-    const wait =
+    const waits = [
+        base,
         distanceMs > 0
             ? size < MINUTE
                 ? size + MINUTE
                 : size - whole * unit + 1
-            : (whole + 1) * unit - size;
-    return Math.max(1_000, Math.min(base, wait));
+            : (whole + 1) * unit - size,
+    ];
+    const { now, timeZone, absoluteAfter } = options;
+    if (now !== undefined && Number.isFinite(now) && size >= DAY) {
+        const wall = wallClock(now, timeZone);
+        const since = ((wall.hour * 60 + wall.minute) * 60 + wall.second) * 1_000 + (now % 1_000);
+        waits.push(DAY - since + 1);
+    }
+    if (absoluteAfter !== undefined && Number.isFinite(absoluteAfter)) {
+        // A past moment grows into the date; a future one shrinks back into words.
+        if (distanceMs <= 0 && size < absoluteAfter) waits.push(absoluteAfter - size);
+        if (distanceMs > 0 && size >= absoluteAfter) waits.push(size - absoluteAfter + 1);
+    }
+    return Math.max(1_000, Math.min(...waits));
 }
 
 /**
  * Calls `listener` with `Date.now()` on a clock the whole document shares: one `setTimeout`
- * chain, whose period is the smallest `everyMs` among the subscribers. It is re-armed when a
- * subscriber joins or leaves, runs nothing while no one is subscribed, and a tab that becomes
- * visible again reads at once, so a hidden tab never shows stale text. Returns the function that
- * unsubscribes; calling it twice is harmless.
+ * chain, armed for the earliest of every subscriber's `everyMs` and, when it gives one, its
+ * `waitMs()` (how long until its text next changes, asked again after each tick; never under a
+ * second). It is re-armed when a subscriber joins or leaves, runs nothing while no one is
+ * subscribed, and a tab that becomes visible again reads at once, so a hidden tab never shows
+ * stale text. A listener that throws is reported (`reportError`, else `console.error`) and the
+ * others and the clock go on. Returns the function that unsubscribes; calling it twice is harmless.
  *
- * `waitMs`, when given, says how long until the subscriber's text next changes; the timer is armed
- * for the earliest of every subscriber's `everyMs` and `waitMs()` (never under a second) and the
- * question is asked again after each tick. A subscriber therefore keys its subscription on the
- * steady `everyMs` ({@link relativeTimeCadenceMs}) and lets `waitMs` follow the clock, which does
- * not restart anything: pass `() => relativeTimeRefreshMs(moment - Date.now())`. `everyMs` is clamped to what a timer takes: at least
- * 1, at most 2 147 483 647, and 1 000 for a `NaN`.
+ * A subscriber keys its subscription on the steady `everyMs` ({@link relativeTimeCadenceMs}) and
+ * lets `waitMs` follow the clock, which does not restart anything: pass `() =>
+ * relativeTimeRefreshMs(moment - Date.now(), { now: Date.now(), timeZone })`. `everyMs` is clamped
+ * to what a timer takes: at least 1, at most 2 147 483 647, and 1 000 for a `NaN`.
  */
 export function subscribeRelativeTimeClock(
     everyMs: number,

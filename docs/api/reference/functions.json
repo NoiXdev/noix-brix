@@ -1596,7 +1596,7 @@
             "kind": "function",
             "signature": "(value: Date | number | string, options: RelativeTimeOptions) => RelativeTimeText | null",
             "value": null,
-            "description": "Words a moment against `options.now` for a reader: \"5 min. ago\", \"yesterday\", \"in 2 hr.\", or, past `absoluteAfter`, a date. The wording is the runtime's (`Intl.RelativeTimeFormat`, short style, `numeric: 'auto'`), in units of elapsed time truncated toward zero: under a minute is \"now\", under an hour minutes, under a day hours, under 30 days days (so one full day reads \"yesterday\"), under 365 days months of 30 days, then years of 365."
+            "description": "Words a moment against `options.now` for a reader: \"5 min. ago\", \"yesterday\", \"in 2 hr.\", or, past `absoluteAfter`, a date. The wording is the runtime's (`Intl.RelativeTimeFormat`, short style). Under a day the units are elapsed time truncated toward zero: under a minute is \"now\", under an hour minutes, under a day hours. From a full day on the count is of calendar days in `timeZone` (`numeric: 'auto'`, so a calendar word is used and is true: 26 hours back across two midnights is two days, never \"yesterday\"); from 30 days on it is months of 30 days and from 365 years of 365, always as a number (\"1 mo. ago\", \"1 yr. ago\"), because a count of elapsed months is not a calendar month."
           },
           {
             "name": "relativeTimeCadenceMs",
@@ -1608,19 +1608,19 @@
           {
             "name": "relativeTimeRefreshMs",
             "kind": "function",
-            "signature": "(distanceMs: number) => number",
+            "signature": "(distanceMs: number, options?: RelativeTimeRefreshOptions) => number",
             "value": null,
-            "description": "How long a relative text needs before it is drawn again, for a moment `distanceMs` away from now: positive for a future moment, negative for a past one. The base is every 10 s under a minute, every minute under an hour and every hour beyond, and it is cut short to the time left until the text would change (a count rolling over, or a unit changing), so a shrinking future time never shows \"in 1 hr.\" with one minute left. The answer is never under a second."
+            "description": "How long a relative text needs before it is drawn again, for a moment `distanceMs` away from now: positive for a future moment, negative for a past one. The base is every 10 s under a minute, every minute under an hour and every hour beyond, and it is cut short to the time left until the text would change (a count rolling over, or a unit changing), so a shrinking future time never shows \"in 1 hr.\" with one minute left. With `options` it is also cut to the next midnight in the time zone (for a count of calendar days) and to the moment `absoluteAfter` switches between the words and the date. The answer is never under a second."
           },
           {
             "name": "subscribeRelativeTimeClock",
             "kind": "function",
             "signature": "(everyMs: number, listener: (now: number) => void, waitMs?: () => number) => () => void",
             "value": null,
-            "description": "Calls `listener` with `Date.now()` on a clock the whole document shares: one `setTimeout` chain, whose period is the smallest `everyMs` among the subscribers. It is re-armed when a subscriber joins or leaves, runs nothing while no one is subscribed, and a tab that becomes visible again reads at once, so a hidden tab never shows stale text. Returns the function that unsubscribes; calling it twice is harmless."
+            "description": "Calls `listener` with `Date.now()` on a clock the whole document shares: one `setTimeout` chain, armed for the earliest of every subscriber's `everyMs` and, when it gives one, its `waitMs()` (how long until its text next changes, asked again after each tick; never under a second). It is re-armed when a subscriber joins or leaves, runs nothing while no one is subscribed, and a tab that becomes visible again reads at once, so a hidden tab never shows stale text. A listener that throws is reported (`reportError`, else `console.error`) and the others and the clock go on. Returns the function that unsubscribes; calling it twice is harmless."
           }
         ],
-        "types": ["RelativeTimeOptions", "RelativeTimeText"]
+        "types": ["RelativeTimeOptions", "RelativeTimeRefreshOptions", "RelativeTimeText"]
       },
       {
         "id": "time-of-day",

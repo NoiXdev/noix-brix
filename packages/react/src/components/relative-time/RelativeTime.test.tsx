@@ -176,6 +176,38 @@ describe('RelativeTime', () => {
         expect(vi.getTimerCount()).toBe(1);
     });
 
+    it('reads the clock again when the moment it shows changes', async () => {
+        // A stamp shown for a while, then set to the present (a record saved just now): the new
+        // moment is measured against the clock, not against the last tick, an hour back.
+        const { rerender } = show({ datetime: T - 3 * HOUR - MIN });
+        expect(time().textContent).toBe('3 hr. ago');
+        await settle(50 * MIN);
+        expect(vi.mocked(subscribeRelativeTimeClock)).toHaveBeenCalledTimes(1);
+        rerender(<RelativeTime datetime={Date.now()} locale="en" timeZone="UTC" />);
+        expect(time().textContent).toBe('now');
+        await settle();
+        expect(vi.mocked(subscribeRelativeTimeClock)).toHaveBeenCalledTimes(2);
+        await settle(3 * MIN);
+        expect(time().textContent).toBe('3 min. ago');
+        expect(vi.mocked(subscribeRelativeTimeClock)).toHaveBeenCalledTimes(3);
+        expect(vi.getTimerCount()).toBe(1);
+    });
+
+    it('turns into the date when absoluteAfter is reached, not at the next unit', async () => {
+        show({ datetime: T - 70 * MIN, absoluteAfter: 90 * MIN });
+        expect(time().textContent).toBe('1 hr. ago');
+        await settle(20 * MIN);
+        expect(time().hasAttribute('data-absolute')).toBe(true);
+    });
+
+    it('changes the count of days at midnight in its time zone', async () => {
+        vi.setSystemTime(Date.UTC(2026, 11, 9, 23, 30));
+        show({ datetime: Date.UTC(2026, 11, 7, 23, 0) });
+        expect(time().textContent).toBe('2 days ago');
+        await settle(30 * MIN + 1);
+        expect(time().textContent).toBe('3 days ago');
+    });
+
     it('treats a now that is not a time as no now', () => {
         show({ now: 'never', datetime: T - 5 * MIN });
         expect(time().textContent).toBe('5 min. ago');

@@ -2001,15 +2001,26 @@ ring, and the exact time in a tooltip that is the element's description (decisio
 text is the content, the exact time comes after it). No threshold by default (decision 3): the text
 stays relative for ever until the caller gives `absoluteAfter`. The wording is the runtime's
 (decision 4): the label catalogue gains nothing. The wording, the clock and the formats are
-framework-free helpers in core (`formatRelativeTime`, `relativeTimeRefreshMs`,
-`subscribeRelativeTimeClock`); both components draw from them and share one timer.
+framework-free helpers in core (`formatRelativeTime`, `relativeTimeCadenceMs`,
+`relativeTimeRefreshMs`, `subscribeRelativeTimeClock`); both components draw from them and share one
+timer.
 
 **Where it departs from the mockup.**
 
-- **Units are elapsed time.** The mockup's "yesterday" row is 17 hours back and prints "yesterday";
-  here that reads "17 hr. ago", and "yesterday" needs a full day (a calendar rule would need the
-  reader's zone and a start of day, and would make the text depend on the time zone).
-- **The words are `Intl`'s short style**: "5 min. ago", "3 hr. ago", "last mo.", not the mockup's
+- **Under a day the units are elapsed time; from a day on they are calendar days** (decided in the
+  fix wave after the final review). The mockup prints calendar words, so a calendar word has to be
+  true: from a full day of elapsed time on, the count is the difference of calendar dates in
+  `timeZone` (the runtime's when unset) and is worded with `numeric: 'auto'`, so "yesterday" is the
+  day before today there and 26 hours back across two midnights reads "2 days ago" ("vorgestern"
+  in `de`). Months (of 30 days) and years (of 365) are always numbers, `numeric: 'always'`: "1 mo.
+  ago", "1 yr. ago", never "last mo." or "last yr.", because a count of elapsed months is not a
+  calendar month (720 days back is two calendar years and read "last yr." before). The mockup's
+  "yesterday" row is 17 hours back, which still reads "17 hr. ago": under a day the hours stay, so
+  a calendar word never stands for less than a day. The first version counted days of elapsed
+  time and said "yesterday" for a moment two calendar days back about half the time. The refresh
+  is cut to the next midnight in `timeZone` once days are counted, so the count changes then and
+  not at the next hourly tick. The owner item is in `docs/residuals.md`.
+- **The words are `Intl`'s short style**: "5 min. ago", "3 hr. ago", "1 mo. ago", not the mockup's
   "5 min ago" and "3 h ago".
 - **The exact time is `Intl`'s long date with a short time** ("December 9, 2026 at 6:41 AM" in
   `en`), not the mockup's "9 December 2026, 06:41". A caller who wants another shape gives

@@ -52,7 +52,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "IANA zone for the exact and the absolute text. Left out: the runtime's.",
+            "description": "IANA zone for the exact and absolute text and the day count. Default: the runtime's.",
             "kind": "prop",
             "source": "brix"
           },
@@ -146,7 +146,7 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "IANA zone for the exact and the absolute text. Left out: the runtime's.",
+            "description": "IANA zone for the exact and absolute text and the day count. Default: the runtime's.",
             "kind": "prop",
             "source": "brix"
           },

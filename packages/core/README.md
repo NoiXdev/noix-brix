@@ -1,7 +1,7 @@
 # @noix-dev/brix-core
 
 The framework-free half of Brix, a small design system for Tailwind CSS 4
-applications. Six things, no dependencies:
+applications. Seven things, no dependencies:
 
 - **Appearance.** Applies the four choices a user makes about how an interface
   looks — the named theme, the colour mode, and the two density axes — to
@@ -27,6 +27,11 @@ applications. Six things, no dependencies:
 - **Focus return.** `holdFocusReturn`, `takeFocusReturn` and `returnFocusTo` hand a dialog the
   element to give the focus back to when the one it was opened from has left the document — a
   menu's trigger, when a row of the menu opened the dialog.
+- **Relative time.** `formatRelativeTime` words a moment against the present ("5 min. ago",
+  "yesterday", a date past a threshold) with the browser's own wording, counting days in the
+  calendar of a time zone; `relativeTimeCadenceMs` and `relativeTimeRefreshMs` say how often and
+  how soon such a text changes, and `subscribeRelativeTimeClock` is the one timer the whole document
+  shares to keep every such text current.
 
 Plain TypeScript, shipped as source, with no framework peer. Providing labels
 to a component tree and reading the toast queue are the job of the component

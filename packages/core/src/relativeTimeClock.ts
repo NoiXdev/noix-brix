@@ -15,10 +15,22 @@ let armedMs = 0;
 const MIN_WAIT_MS = 1_000;
 let watching = false;
 
+/** An error a listener threw, handed to the host without stopping anything. */
+function report(error: unknown): void {
+    if (typeof reportError === 'function') reportError(error);
+    else console.error(error);
+}
+
+/** Calls every listener; one that throws is reported and the rest are still called. */
 function notify(): void {
     const now = Date.now();
     for (const subscriber of [...subscribers]) {
-        if (subscribers.has(subscriber)) subscriber.listener(now);
+        if (!subscribers.has(subscriber)) continue;
+        try {
+            subscriber.listener(now);
+        } catch (error) {
+            report(error);
+        }
     }
 }
 
@@ -54,8 +66,11 @@ function arm(): void {
     armedMs = every;
     timer = setTimeout(function tick() {
         timer = undefined;
-        notify();
-        arm();
+        try {
+            notify();
+        } finally {
+            arm();
+        }
     }, every);
 }
 

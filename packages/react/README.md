@@ -158,8 +158,8 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   "yesterday", "in 2 hr."), kept current on one timer shared by every instance. The wording is the
   browser's (`Intl`), the exact time is in a tooltip and is the element's description, and
   `absoluteAfter` switches to a date past a distance. `now` stops the clock; `focusable={false}`
-  drops the tab stop. Its helpers `formatRelativeTime`, `relativeTimeRefreshMs` and
-  `subscribeRelativeTimeClock` are in `@noix-dev/brix-core`.
+  drops the tab stop. Its helpers `formatRelativeTime`, `relativeTimeCadenceMs`,
+  `relativeTimeRefreshMs` and `subscribeRelativeTimeClock` are in `@noix-dev/brix-core`.
 - `Card`, with `CardHeader`, `CardTitle`, `CardDescription`, `CardAction`, `CardContent` and
   `CardFooter`, and `cardTitleVariants` with the type `CardTitleVariants`: a surface of seven
   parts that compose, in two sizes.

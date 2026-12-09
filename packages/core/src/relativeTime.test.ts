@@ -41,11 +41,39 @@ describe('formatRelativeTime', () => {
         expect(words(MIN)?.text).toBe('in 1 min.');
     });
 
-    it('uses months and years once days run out', () => {
-        expect(words(-45 * DAY)?.text).toBe('last mo.');
+    it('uses months and years once days run out, never as calendar words', () => {
+        expect(words(-45 * DAY)?.text).toBe('1 mo. ago');
         expect(words(-100 * DAY)?.text).toBe('3 mo. ago');
-        expect(words(-400 * DAY)?.text).toBe('last yr.');
+        expect(words(-400 * DAY)?.text).toBe('1 yr. ago');
         expect(words(-800 * DAY)?.text).toBe('2 yr. ago');
+        expect(words(45 * DAY)?.text).toBe('in 1 mo.');
+        expect(words(400 * DAY)?.text).toBe('in 1 yr.');
+    });
+
+    it('counts days as calendar days in the time zone, so a calendar word is true', () => {
+        // Now: Thursday 2026-12-10 01:00 UTC.
+        const now = Date.UTC(2026, 11, 10, 1);
+        const at = (iso: string, extra: Record<string, unknown> = {}) =>
+            formatRelativeTime(iso, { now, locale: 'en', timeZone: 'UTC', ...extra })?.text;
+        // 26 h back, across two midnights: Tuesday, the day before yesterday.
+        expect(at('2026-12-08T23:00:00Z')).toBe('2 days ago');
+        expect(at('2026-12-08T23:00:00Z', { locale: 'de' })).toBe('vorgestern');
+        // 50 h back: Monday, three calendar days.
+        expect(at('2026-12-07T23:00:00Z')).toBe('3 days ago');
+        expect(at('2026-12-07T23:00:00Z', { locale: 'de' })).toBe('vor 3 Tagen');
+        // A full day back that is the calendar yesterday.
+        expect(at('2026-12-09T00:30:00Z')).toBe('yesterday');
+        // The calendar is the time zone's: two days back in UTC is yesterday 14 h ahead of it
+        // (Wednesday 13:00 against Thursday 15:00) and 8 h behind it (Tuesday 01:00 against
+        // Wednesday 17:00, from a moment 40 h back).
+        expect(at('2026-12-08T23:00:00Z', { timeZone: 'Pacific/Kiritimati' })).toBe('yesterday');
+        expect(at('2026-12-08T09:00:00Z')).toBe('2 days ago');
+        expect(at('2026-12-08T09:00:00Z', { timeZone: 'America/Los_Angeles' })).toBe('yesterday');
+        // 720 days back reads one year, not "last year" (two calendar years ago).
+        expect(at('2024-12-20T00:00:00Z')).toBe('1 yr. ago');
+        // A future moment 26 h ahead, across two midnights.
+        expect(at('2026-12-11T03:00:00Z')).toBe('tomorrow');
+        expect(at('2026-12-12T00:30:00Z')).toBe('in 2 days');
     });
 
     it('stays relative for ever without a threshold', () => {
@@ -130,6 +158,33 @@ describe('relativeTimeRefreshMs', () => {
         expect(relativeTimeRefreshMs(-(59 * MIN + 30_000))).toBe(30_000);
         // 55 s ago reads "now"; in 5 s it reads "1 min. ago".
         expect(relativeTimeRefreshMs(-55_000)).toBe(5_000);
+    });
+
+    it('cuts the wait to the next midnight in the time zone once days are counted', () => {
+        // 23:30 UTC, a moment two days back: the count changes at midnight, half an hour away.
+        const now = Date.UTC(2026, 11, 9, 23, 30);
+        const moment = now - 2 * DAY;
+        expect(relativeTimeRefreshMs(moment - now, { now, timeZone: 'UTC' })).toBe(30 * MIN + 1);
+        // Without `now` the steady hourly refresh stands.
+        expect(relativeTimeRefreshMs(moment - now)).toBe(HOUR);
+        const before = formatRelativeTime(moment, { now, locale: 'en', timeZone: 'UTC' })?.text;
+        const wait = relativeTimeRefreshMs(moment - now, { now, timeZone: 'UTC' });
+        const after = formatRelativeTime(moment, {
+            now: now + wait,
+            locale: 'en',
+            timeZone: 'UTC',
+        })?.text;
+        expect([before, after]).toEqual(['2 days ago', '3 days ago']);
+    });
+
+    it('cuts the wait to the moment absoluteAfter switches the text', () => {
+        const limit = 90 * MIN;
+        // 70 min back reads "1 hr. ago" and becomes a date 20 min later, not at the 2 h tick.
+        expect(relativeTimeRefreshMs(-70 * MIN, { absoluteAfter: limit })).toBe(20 * MIN);
+        // 100 min ahead is a date and reads "in 1 hr." once it is under 90 min away.
+        expect(relativeTimeRefreshMs(100 * MIN, { absoluteAfter: limit })).toBe(10 * MIN + 1);
+        // Past the threshold a past moment stays a date: nothing to cut for.
+        expect(relativeTimeRefreshMs(-3 * HOUR, { absoluteAfter: limit })).toBe(HOUR);
     });
 
     it('is the text of the next tick: what it waits for has changed by then', () => {
@@ -249,6 +304,32 @@ describe('subscribeRelativeTimeClock', () => {
         vi.advanceTimersByTime(1);
         expect(listener).toHaveBeenCalledTimes(2);
         stop();
+    });
+
+    it('keeps the clock and the other listeners going when one listener throws', () => {
+        vi.useFakeTimers();
+        const failure = new Error('listener failed');
+        const report = vi.fn();
+        vi.stubGlobal('reportError', report);
+        try {
+            const first = vi.fn(() => {
+                throw failure;
+            });
+            const second = vi.fn();
+            const stopFirst = subscribeRelativeTimeClock(10_000, first);
+            const stopSecond = subscribeRelativeTimeClock(10_000, second);
+            vi.advanceTimersByTime(10_000);
+            expect(second).toHaveBeenCalledTimes(1);
+            expect(report).toHaveBeenCalledWith(failure);
+            expect(vi.getTimerCount()).toBe(1);
+            vi.advanceTimersByTime(10_000);
+            expect(first).toHaveBeenCalledTimes(2);
+            expect(second).toHaveBeenCalledTimes(2);
+            stopFirst();
+            stopSecond();
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 
     it('does not restart the timer for a subscriber that has not changed', () => {

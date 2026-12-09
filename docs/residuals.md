@@ -2128,12 +2128,36 @@ Listed only so this file is not read as the whole picture.
   open.** A reader who never focuses or hovers the element is not given it, and an instance that
   is not focusable (a cell in a table) is reached by the pointer alone. The visible text is
   always there; only the fuller time is behind the tooltip.
-- **The clock keeps ticking in a hidden tab.** The shared timer runs at the fastest cadence among
-  its subscribers whether or not the page is visible; a tab that becomes visible again re-reads at
-  once, so it never shows stale text, but nothing pauses the timer while it is hidden.
+- **The clock keeps ticking in a hidden tab.** The shared timer is armed for the earliest moment
+  any subscriber's text changes (its steady cadence, cut to the next change of its text) whether
+  or not the page is visible; a tab that becomes visible again re-reads at once, so it never shows
+  stale text, but nothing pauses the timer while it is hidden.
+- **A machine that sleeps.** A visible tab gets no `visibilitychange` when the machine wakes, so a
+  text can be stale until the armed wait runs out (an hour at most, for a moment a day or more
+  away). Not tried on a real machine.
 - **The wording is the runtime's, so it differs between engines and versions.** The suites pin the
-  English words of the Node runtime they run on ("5 min. ago", "last mo."); another engine may
-  word a unit differently, and no figure here says how.
+  English and German words of the Node runtime they run on ("5 min. ago", "1 mo. ago",
+  "vorgestern"); another engine may word a unit differently, and no figure here says how.
+- **Owner item: calendar days, decided in the fix wave.** The final review found that days counted
+  as elapsed time and worded with `numeric: 'auto'` said "yesterday" for a moment two calendar
+  days back (26 hours across two midnights), "vorgestern" for three, and "last yr." for two
+  calendar years. The mockup prints a calendar word, so the controller's ruling was taken: from a
+  full day on the count is of calendar days in `timeZone`, and months and years are always numbers
+  ("1 mo. ago", "1 yr. ago"). Under a day the hours stay ("17 hr. ago" for the mockup's 17-hour
+  "yesterday" row). The owner may prefer the other ruling the review offered, elapsed days worded
+  as numbers from the day unit up ("1 day ago", never a calendar word), which needs no time zone.
+  The text now depends on `timeZone` (or the runtime's) from a day on, as the exact time already
+  did. The refresh is cut to the next midnight there, read from the zone's wall clock; across a
+  daylight-saving change before midnight the cut is up to an hour off and the hourly tick after it
+  corrects it.
+- **A subscriber with no `waitMs` is re-phased by every join and leave.** The shared clock re-arms
+  for the full `everyMs` when a subscriber joins or leaves, so a plain subscriber of the public
+  `subscribeRelativeTimeClock` under steady churn faster than its period is never called. The
+  components pass `waitMs`, which is an absolute target, so they are not affected; a listener that
+  throws is reported and no longer stops the others or the clock. Owner note, no code.
+- **Server rendering.** The Vue family subscribes in setup through an immediate watcher; under
+  server rendering Vue 3.5 runs it once and stops it, which runs the cleanup (read from Vue's
+  source, not run). Server rendering is not promised. Owner note.
 - **The `?dev` instrument was not run** on the two pages, and nothing was seen in a browser: the
   suites run under jsdom.
 
