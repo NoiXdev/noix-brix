@@ -84,6 +84,26 @@ describe('the icon picker page', () => {
         );
     });
 
+    it('heads the remapped groups by their own words and folds digraphs in the search', async () => {
+        const { container } = render(<IconPickerView />);
+        expect(container.textContent).toContain('Your own group ids');
+        const sign = triggers(container).find((b) =>
+            b.getAttribute('aria-label')?.endsWith(', Workshop sign'),
+        )!;
+        fireEvent.click(sign);
+        await act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+        const headings = [...panel()!.querySelectorAll('[role="group"] > p')].map((p) =>
+            p.textContent?.trim(),
+        );
+        expect(headings).toEqual(expect.arrayContaining(['Locations', 'Paperwork', 'Signs']));
+        expect(headings).not.toContain('Places');
+        fireEvent.change(panel()!.querySelector('input')!, { target: { value: 'fahrraeder' } });
+        const found = [...panel()!.querySelectorAll('[role="option"]')].map((o) =>
+            o.textContent?.trim(),
+        );
+        expect(found).toEqual(['🚴']);
+    });
+
     it('saves from the form and says what happened', () => {
         const { container } = render(<IconPickerView />);
         fireEvent.submit(container.querySelector('form')!);

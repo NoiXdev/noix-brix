@@ -1594,6 +1594,13 @@
             "description": "The built-in symbols: each one with the group it is browsed under and the keys it is searched by. A consumer's own set, where one is given, takes their place."
           },
           {
+            "name": "remapIconGroups",
+            "kind": "function",
+            "signature": "(mapping: Readonly<Partial<Record<IconGroup, string>>>, icons?: readonly IconEntry[]) => { icons: IconEntry[]; groupOrder: string[]; }",
+            "value": null,
+            "description": "A set with its group ids renamed, for an application that stores groups under ids of its own: the built-in catalogue (or `icons`) with each entry's group passed through `mapping`, an id the mapping does not name kept as it is, and the order carried over to the new ids. Several groups mapped onto one id take the place of the first of them, and their symbols follow in catalogue order. Spread the result onto the picker's `icons` and `groupOrder`; the headings for the new ids are the picker's `groupNames`. The catalogue itself is not changed."
+          },
+          {
             "name": "resolveGroupOrder",
             "kind": "function",
             "signature": "(icons?: readonly IconEntry[], order?: readonly string[]) => readonly string[]",

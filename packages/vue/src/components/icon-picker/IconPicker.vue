@@ -88,8 +88,20 @@ import { PopoverPanel } from '../popover-panel';
  *
  * YOUR OWN SYMBOLS. `icons` replaces the built-in catalogue and `groupOrder` orders its groups
  * (see the props). Both default to what ships, so a form that sets neither is unchanged. A
- * consumer's group takes its heading from the labels contract where its identifier is one of the
- * built-in ones and is headed by the identifier itself everywhere else.
+ * consumer's group takes its heading from `groupNames` where that names it, else from the labels
+ * contract where its identifier is one of the built-in ones, else from the identifier itself.
+ *
+ * YOUR OWN GROUP IDS. An application that stores groups under ids of its own maps the built-in
+ * ones with core's `remapIconGroups` and heads them with `groupNames`:
+ *
+ *   <IconPicker v-bind="remapIconGroups({ places: 'locations' })"
+ *       :group-names="{ locations: 'Locations' }" />
+ *
+ * The heading `groupNames` gives is also what the search matches as the group's name.
+ *
+ * UMLAUTS AND THEIR DIGRAPHS. `foldDigraphs` adds a second spelling to every term and key (`ä`,
+ * `ö`, `ü` written `ae`, `oe`, `ue`), so `fahrraeder` finds a symbol searched as `fahrräder`. It
+ * only adds matches. It is off by default, which keeps today's results exactly.
  *
  * THE SEARCH FIELD KEEPS ITS CARET. Left and Right walk the grid only when the caret is collapsed
  * at the matching end of the text (at the start for Left, at the end for Right), and any chord
@@ -125,6 +137,12 @@ import { PopoverPanel } from '../popover-panel';
  * @slot clear-icon - - The glyph on the "No symbol" entry, in place of the cross.
  */
 defineOptions({ inheritAttrs: false });
+
+/**
+ * Whether the search folds umlauts to their digraphs when `foldDigraphs` is not given. One
+ * constant, so the default is changed in one place.
+ */
+const FOLD_DIGRAPHS_BY_DEFAULT = false;
 
 /** The contract key that names each group. */
 const GROUP_LABEL = {
@@ -190,6 +208,17 @@ const props = withDefaults(
          * with `icons` and no order, the order of first use does.
          */
         groupOrder?: readonly string[];
+        /**
+         * A group id mapped to its heading. It wins over the contract's heading for a built-in id
+         * and over the id itself for any other, and it is what the search matches as the group's
+         * name.
+         */
+        groupNames?: Record<string, string>;
+        /**
+         * Also matches a term and a key with `ä`, `ö` and `ü` written `ae`, `oe` and `ue`, so
+         * `baeume` finds `bäume` and the other way round. It only adds matches. `false` by default.
+         */
+        foldDigraphs?: boolean;
         class?: HTMLAttributes['class'];
     }>(),
     {
@@ -203,6 +232,8 @@ const props = withDefaults(
         searchNames: undefined,
         icons: undefined,
         groupOrder: undefined,
+        groupNames: undefined,
+        foldDigraphs: undefined,
         class: undefined,
     },
 );
@@ -261,17 +292,28 @@ const active = ref(0);
 const list = useTemplateRef<HTMLElement>('list');
 
 const order = computed(() => resolveGroupOrder(props.icons, props.groupOrder));
-/** A group's heading: its word in the labels contract, or its identifier where there is none. */
+/**
+ * A group's heading: the consumer's `groupNames` entry, else its word in the labels contract, else
+ * its identifier.
+ */
 function headingFor(group: string): string {
+    const given =
+        props.groupNames && Object.hasOwn(props.groupNames, group)
+            ? props.groupNames[group]
+            : undefined;
+    if (given !== undefined) {
+        return given;
+    }
     return Object.hasOwn(GROUP_LABEL, group) ? text.value[GROUP_LABEL[group as IconGroup]] : group;
 }
-const groupNames = computed(() =>
+const headings = computed(() =>
     Object.fromEntries(order.value.map((group) => [group, headingFor(group)])),
 );
 const matches = computed(() =>
-    searchIcons(query.value, groupNames.value, props.searchNames, {
+    searchIcons(query.value, headings.value, props.searchNames, {
         icons: props.icons,
         groupOrder: props.groupOrder,
+        digraphs: props.foldDigraphs ?? FOLD_DIGRAPHS_BY_DEFAULT,
     }),
 );
 

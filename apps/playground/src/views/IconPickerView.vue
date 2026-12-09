@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { remapIconGroups } from '@noix-dev/brix-core';
 import { Button, IconPicker } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
@@ -12,6 +13,11 @@ const empty = ref('');
 const foreign = ref('🪁');
 const disabled = ref('🎯');
 const invalid = ref('');
+
+/** The built-in groups under ids an application stores, headed by its own words. */
+const ownGroups = remapIconGroups({ places: 'locations', office: 'paperwork', symbols: 'signs' });
+const ownHeadings = { locations: 'Locations', paperwork: 'Paperwork', signs: 'Signs' };
+const ride = ref('🚴');
 
 const badge = ref('🎉');
 const sign = ref('');
@@ -88,6 +94,22 @@ const openStates: OpenState[] = [
                     <IconPicker v-model="foreign" label="Kite" class="w-64" />
                     <IconPicker v-model="empty" label="Pin" class="w-64" />
                 </div>
+            </DemoBlock>
+            <DemoBlock
+                title="Your own group ids"
+                note="The built-in groups under the ids an application stores (places, office and
+                      symbols as locations, paperwork and signs), headed by its own words. The
+                      search folds umlauts to their digraphs here: try fahrraeder."
+            >
+                <IconPicker
+                    v-model="ride"
+                    v-bind="ownGroups"
+                    label="Workshop sign"
+                    :group-names="ownHeadings"
+                    :search-names="{ '🚴': ['fahrräder'] }"
+                    fold-digraphs
+                    class="w-64"
+                />
             </DemoBlock>
         </template>
 

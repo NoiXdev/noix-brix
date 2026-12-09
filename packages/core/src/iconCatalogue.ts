@@ -288,6 +288,30 @@ function fold(value: string): string {
     return value.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/\p{M}/gu, '');
 }
 
+/**
+ * The second spelling `digraphs` adds: lower-case, `ä`, `ö` and `ü` written as `ae`, `oe` and
+ * `ue`, `ß` as `ss`, and any other diacritic stripped, so `Bäume` and `baeume` meet. Decomposed
+ * first, so an umlaut typed as a letter and a combining diaeresis folds the same way.
+ */
+function expand(value: string): string {
+    return value
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/([aou])\u0308/g, '$1e')
+        .replace(/ß/g, 'ss')
+        .replace(/\p{M}/gu, '');
+}
+
+/** The spellings a term or a key is compared in: today's one, and the expanded one with `digraphs`. */
+function spellings(value: string, digraphs: boolean): string[] {
+    const folded = fold(value);
+    if (!digraphs) {
+        return [folded];
+    }
+    const expanded = expand(value);
+    return expanded === folded ? [folded] : [folded, expanded];
+}
+
 /** The rank of one entry against one term: 0 for a key that starts with it, 1 for one that merely holds it, null for no match. */
 function rank(terms: readonly string[], term: string): number | null {
     let best: number | null = null;
@@ -314,15 +338,26 @@ function rank(terms: readonly string[], term: string): number | null {
  * own and a search in another language needs no change here. `extraKeys` maps a symbol to
  * further terms, which ADD to its own keys. The symbol itself is not matched. `set` swaps in a
  * consumer's own symbols and group order for the built-in ones (see `resolveGroupOrder`).
+ *
+ * `set.digraphs` (`false` when absent) compares every term and every key in a second spelling as
+ * well, with `ä`, `ö` and `ü` written `ae`, `oe` and `ue`: a term matches a key when either of its
+ * spellings is found in either of the key's, at the better rank of the two. So `baeume`, `bäume`
+ * and `baume` all find a key `bäume`, and `bäume` finds a key spelled `baeume`. It only adds
+ * matches: no query that matches without it stops matching with it.
  */
 export function searchIcons(
     query: string,
     names: Partial<Record<string, string | undefined>>,
     extraKeys: Readonly<Record<string, readonly string[]>> = {},
-    set: { icons?: readonly IconEntry[]; groupOrder?: readonly string[] } = {},
+    set: { icons?: readonly IconEntry[]; groupOrder?: readonly string[]; digraphs?: boolean } = {},
 ): IconEntry[] {
+    const digraphs = set.digraphs ?? false;
     const extra = new Map(Object.entries(extraKeys).map(([k, v]) => [bare(k), v] as const));
-    const terms = fold(query).split(/\s+/).filter(Boolean);
+    // Split before folding, so each term keeps both of its spellings together.
+    const terms = query
+        .split(/\s+/)
+        .filter((term) => fold(term) !== '')
+        .map((term) => spellings(term, digraphs));
     // Without a set of its own the catalogue and its order are the built-in ones.
     const icons = set.icons ?? ICONS;
     const order = resolveGroupOrder(set.icons, set.groupOrder);
@@ -337,12 +372,16 @@ export function searchIcons(
             ...(extra.get(bare(entry.symbol)) ?? []),
             names[entry.group] ?? '',
         ]
-            .map(fold)
+            .flatMap((key) => spellings(key, digraphs))
             .filter(Boolean);
         let total = 0;
         let hit = true;
         for (const term of terms) {
-            const found = rank(haystack, term);
+            // A term matches in either of its spellings, and takes the better rank of the two.
+            const ranks = term
+                .map((spelling) => rank(haystack, spelling))
+                .filter((r): r is number => r !== null);
+            const found = ranks.length > 0 ? Math.min(...ranks) : null;
             if (found === null) {
                 hit = false;
                 break;
@@ -355,4 +394,32 @@ export function searchIcons(
     }
     // `sort` is stable, so group order and then catalogue order decide within a rank.
     return scored.sort((a, b) => a.total - b.total).map((s) => s.entry);
+}
+
+/**
+ * A set with its group ids renamed, for an application that stores groups under ids of its own:
+ * the built-in catalogue (or `icons`) with each entry's group passed through `mapping`, an id the
+ * mapping does not name kept as it is, and the order carried over to the new ids. Several groups
+ * mapped onto one id take the place of the first of them, and their symbols follow in catalogue
+ * order. Spread the result onto the picker's `icons` and `groupOrder`; the headings for the new
+ * ids are the picker's `groupNames`. The catalogue itself is not changed.
+ */
+export function remapIconGroups(
+    mapping: Readonly<Partial<Record<IconGroup, string>>>,
+    icons?: readonly IconEntry[],
+): { icons: IconEntry[]; groupOrder: string[] } {
+    const rename = (group: string): string =>
+        Object.hasOwn(mapping, group) ? (mapping[group as IconGroup] ?? group) : group;
+    const groupOrder: string[] = [];
+    for (const group of resolveGroupOrder(icons)) {
+        const next = rename(group);
+        if (!groupOrder.includes(next)) {
+            groupOrder.push(next);
+        }
+    }
+
+    return {
+        icons: (icons ?? ICONS).map((entry) => ({ ...entry, group: rename(entry.group) })),
+        groupOrder,
+    };
 }

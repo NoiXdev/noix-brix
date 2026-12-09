@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { remapIconGroups } from '@noix-dev/brix-core';
 import { Button, IconPicker } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -22,6 +23,11 @@ import { closePicker, inside, openPicker } from '../../../playground/src/lib/pop
  * Each opens by a click on the field's own button, found by the field's label, and throws
  * when the panel does not appear or the thing the state exists to show is not in it.
  */
+/** The built-in groups under ids an application stores, headed by its own words. */
+const ownGroups = remapIconGroups({ places: 'locations', office: 'paperwork', symbols: 'signs' });
+const ownHeadings = { locations: 'Locations', paperwork: 'Paperwork', signs: 'Signs' };
+const rideNames = { '🚴': ['fahrräder'] };
+
 const openStates: OpenState[] = [
     {
         name: 'the icon panel open on a catalogue symbol',
@@ -61,6 +67,7 @@ export function IconPickerView() {
     const [disabled, setDisabled] = useState('🎯');
     const [invalid, setInvalid] = useState('');
 
+    const [ride, setRide] = useState('🚴');
     const [badge, setBadge] = useState('🎉');
     const [sign, setSign] = useState('');
     const [saved, setSaved] = useState('none yet');
@@ -76,32 +83,51 @@ export function IconPickerView() {
               not hold is kept, and shown in a group of its own at the top of the panel, so the
               field never loses what it was given."
             variants={
-                <DemoBlock
-                    title="A symbol, none, and a symbol outside the catalogue"
-                    note="Open the second to see the top group. The three fields carry different
+                <>
+                    <DemoBlock
+                        title="A symbol, none, and a symbol outside the catalogue"
+                        note="Open the second to see the top group. The three fields carry different
                       labels because the button's name is composed from the label."
-                >
-                    <div className="grid max-w-xl gap-4">
+                    >
+                        <div className="grid max-w-xl gap-4">
+                            <IconPicker
+                                value={chosen}
+                                onValueChange={setChosen}
+                                label="Trophy"
+                                className="w-64"
+                            />
+                            <IconPicker
+                                value={foreign}
+                                onValueChange={setForeign}
+                                label="Kite"
+                                className="w-64"
+                            />
+                            <IconPicker
+                                value={empty}
+                                onValueChange={setEmpty}
+                                label="Pin"
+                                className="w-64"
+                            />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="Your own group ids"
+                        note="The built-in groups under the ids an application stores (places, office and
+                      symbols as locations, paperwork and signs), headed by its own words. The
+                      search folds umlauts to their digraphs here: try fahrraeder."
+                    >
                         <IconPicker
-                            value={chosen}
-                            onValueChange={setChosen}
-                            label="Trophy"
+                            value={ride}
+                            onValueChange={setRide}
+                            {...ownGroups}
+                            label="Workshop sign"
+                            groupNames={ownHeadings}
+                            searchNames={rideNames}
+                            foldDigraphs
                             className="w-64"
                         />
-                        <IconPicker
-                            value={foreign}
-                            onValueChange={setForeign}
-                            label="Kite"
-                            className="w-64"
-                        />
-                        <IconPicker
-                            value={empty}
-                            onValueChange={setEmpty}
-                            label="Pin"
-                            className="w-64"
-                        />
-                    </div>
-                </DemoBlock>
+                    </DemoBlock>
+                </>
             }
             states={
                 <DemoBlock

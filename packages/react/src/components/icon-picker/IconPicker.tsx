@@ -79,6 +79,17 @@ export type IconPickerProps = Omit<
      * with `icons` and no order, the order of first use does.
      */
     groupOrder?: readonly string[];
+    /**
+     * A group id mapped to its heading. It wins over the contract's heading for a built-in id
+     * and over the id itself for any other, and it is what the search matches as the group's
+     * name.
+     */
+    groupNames?: Record<string, string>;
+    /**
+     * Also matches a term and a key with `ä`, `ö` and `ü` written `ae`, `oe` and `ue`, so
+     * `baeume` finds `bäume` and the other way round. It only adds matches. `false` by default.
+     */
+    foldDigraphs?: boolean;
     /** Lands on the outer element. */
     className?: string;
     /** Lands on the outer element. */
@@ -97,6 +108,12 @@ export type IconPickerProps = Omit<
 
 /** Cells in a row. Fixed rather than measured, so a vertical move is arithmetic and not geometry. */
 const COLUMNS = 6;
+
+/**
+ * Whether the search folds umlauts to their digraphs when `foldDigraphs` is not given. One
+ * constant, so the default is changed in one place.
+ */
+const FOLD_DIGRAPHS_BY_DEFAULT = false;
 
 interface Section {
     key: string;
@@ -193,8 +210,22 @@ interface Section {
  *
  * YOUR OWN SYMBOLS. `icons` replaces the built-in catalogue and `groupOrder` orders its groups
  * (see the props). Both default to what ships, so a form that sets neither is unchanged. A
- * consumer's group takes its heading from the labels contract where its identifier is one of the
- * built-in ones and is headed by the identifier itself everywhere else. A group that holds no
+ * consumer's group takes its heading from `groupNames` where that names it, else from the labels
+ * contract where its identifier is one of the built-in ones, else from the identifier itself.
+ *
+ * YOUR OWN GROUP IDS. An application that stores groups under ids of its own maps the built-in
+ * ones with core's `remapIconGroups` and heads them with `groupNames`:
+ *
+ *   <IconPicker {...remapIconGroups({ places: 'locations' })}
+ *       groupNames={{ locations: 'Locations' }} />
+ *
+ * The heading `groupNames` gives is also what the search matches as the group's name.
+ *
+ * UMLAUTS AND THEIR DIGRAPHS. `foldDigraphs` adds a second spelling to every term and key (`ä`,
+ * `ö`, `ü` written `ae`, `oe`, `ue`), so `fahrraeder` finds a symbol searched as `fahrräder`. It
+ * only adds matches. It is off by default, which keeps today's results exactly.
+ *
+ * A group that holds no
  * symbol (named by the order and used by none, or emptied by the held symbol or by the query) has
  * no heading.
  *
@@ -244,6 +275,8 @@ export function IconPicker({
     searchNames,
     icons,
     groupOrder,
+    groupNames,
+    foldDigraphs = FOLD_DIGRAPHS_BY_DEFAULT,
     className,
     style,
     chevronIcon,
@@ -297,12 +330,24 @@ export function IconPicker({
     const [moves, setMoves] = useState(0);
 
     const order = resolveGroupOrder(icons, groupOrder);
-    /** A group's heading: its word in the labels contract, or its identifier where there is none. */
+    /**
+     * A group's heading: the consumer's `groupNames` entry, else its word in the labels contract,
+     * else its identifier.
+     */
     function headingFor(group: string): string {
+        const given =
+            groupNames && Object.hasOwn(groupNames, group) ? groupNames[group] : undefined;
+        if (given !== undefined) {
+            return given;
+        }
         return Object.hasOwn(GROUP_LABEL, group) ? text[GROUP_LABEL[group as IconGroup]] : group;
     }
-    const groupNames = Object.fromEntries(order.map((group) => [group, headingFor(group)]));
-    const matches = searchIcons(query, groupNames, searchNames, { icons, groupOrder });
+    const headings = Object.fromEntries(order.map((group) => [group, headingFor(group)]));
+    const matches = searchIcons(query, headings, searchNames, {
+        icons,
+        groupOrder,
+        digraphs: foldDigraphs,
+    });
 
     /** Rendered groups: the held symbol first while no query is typed, then each group with matches. */
     const sections: Section[] = (() => {

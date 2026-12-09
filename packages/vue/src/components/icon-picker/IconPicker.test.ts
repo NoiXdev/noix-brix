@@ -1,4 +1,4 @@
-import { GROUP_ORDER, ICONS } from '@noix-dev/brix-core';
+import { GROUP_ORDER, ICONS, remapIconGroups } from '@noix-dev/brix-core';
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
@@ -376,6 +376,85 @@ describe('IconPicker', () => {
             } finally {
                 logged.mockRestore();
             }
+        });
+    });
+
+    describe("group ids and headings of the consumer's own", () => {
+        it("keeps today's output without the new props", async () => {
+            mountPicker();
+            await open();
+            expect(groups().map(headingOf)).toEqual([
+                'Sport',
+                'Events',
+                'Places',
+                'Office',
+                'People',
+                'Awards',
+                'Culture',
+                'Food',
+                'Nature',
+                'Symbols',
+            ]);
+            expect(symbols()).toEqual(ICONS.map((entry) => entry.symbol.trim()));
+        });
+
+        it('heads a group by groupNames', async () => {
+            mountPicker({
+                icons: [
+                    { symbol: 'A', group: 'letters', keys: [] },
+                    { symbol: '🏀', group: 'sport', keys: [] },
+                ],
+                groupNames: { letters: 'Letters', sport: 'Games' },
+            });
+            await open();
+            expect(groups().map(headingOf)).toEqual(['Letters', 'Games']);
+        });
+
+        it('searches the groupNames heading', async () => {
+            mountPicker({ groupNames: { food: 'Snacks on the bench' } });
+            await open();
+            await type('snacks');
+            expect(symbols()).toEqual(inCatalogue('food').map((e) => e.symbol));
+        });
+
+        it('takes a remapped set', async () => {
+            mountPicker({
+                ...remapIconGroups({ places: 'locations', office: 'paperwork' }),
+                groupNames: { locations: 'Locations', paperwork: 'Paperwork' },
+            });
+            await open();
+            expect(groups().map(headingOf)).toEqual([
+                'Sport',
+                'Events',
+                'Locations',
+                'Paperwork',
+                'People',
+                'Awards',
+                'Culture',
+                'Food',
+                'Nature',
+                'Symbols',
+            ]);
+            await type('paperwork');
+            expect(symbols()).toEqual(inCatalogue('office').map((e) => e.symbol));
+        });
+
+        it('does not fold digraphs by default', async () => {
+            mountPicker({ searchNames: { '🚴': ['fahrräder'] } });
+            await open();
+            await type('fahrraeder');
+            expect(symbols()).toEqual([]);
+            await type('fahrrader');
+            expect(symbols()).toEqual(['🚴']);
+        });
+
+        it('folds digraphs when foldDigraphs is set', async () => {
+            mountPicker({ searchNames: { '🚴': ['fahrräder'] }, foldDigraphs: true });
+            await open();
+            await type('fahrraeder');
+            expect(symbols()).toEqual(['🚴']);
+            await type('fahrräder');
+            expect(symbols()).toEqual(['🚴']);
         });
     });
 

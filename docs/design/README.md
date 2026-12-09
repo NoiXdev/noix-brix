@@ -2801,3 +2801,46 @@ A part composed from approved parts: `Select`, `SelectTrigger`, `SelectValue`, `
 `SelectItem`, drawn as they are. Full width (`w-full` on the trigger, merged over its `w-fit`) is
 the only change, and a consumer's class still wins. `SelectTrigger` keeps `w-fit`, so no shipped
 composition changes. The placeholder is the label contract's new `selectPlaceholder`.
+
+## IconPicker: group ids and headings of the consumer's own (stage 3, 2026-12-09)
+
+No new look. `groupNames` changes only the text of a group heading the panel already draws, and
+`foldDigraphs` changes only which symbols a query finds. `remapIconGroups` in core hands the picker
+the built-in catalogue under the consumer's ids, so the grid, the headings and the order are the
+ones that ship. **Not taken:** folding digraphs by default. `foldDigraphs` is off unless set, and the
+default is one constant per package (`FOLD_DIGRAPHS_BY_DEFAULT`), for the owner to decide.
+
+## ColourPicker: the consumer's palette and its spelling (stage 3, 2026-12-09)
+
+No new look. `palette` draws the consumer's swatches in the same ten-column grid, the same swatch
+and the same rings, so a palette of eight fills one short row. An empty palette draws no grid: the
+custom row's disclosure is then the panel's first part and keeps its `mt-2`, so the panel opens
+with that small gap above it rather than a class that changes with the palette. `hexCase` changes
+only the spelling of the emitted value, the field's text and the custom field's text; under
+`lower` and `preserve` the custom field does not draw `uppercase`, so it shows what will be stored.
+**Not drawn:** a native colour input as a "mix your own" row (mockup item M3).
+
+## AddressField: an extra line and a default country (stage 3, 2026-12-09)
+
+No new look. With `withAddition` the dialog holds one more row, a `FormField` around the shipped
+`Textarea` (two rows), across the grid (`col-span-full`) as the country row is, after the street
+and number. The summary draws the extra line's lines as further lines of the same text. Without it
+the dialog is today's five inputs. `defaultCountry` changes only what the country input holds on
+opening and what counts as no address; it draws nothing.
+
+## PinField: one input under the boxes (stage 3, 2026-12-09)
+
+No new look. With `variant="single"` the boxes are spans in the interactive box's own classes
+(the `--muted-foreground` edge, the transparent ground, `dark:bg-input/30`), and the focus ring is
+the interactive box's own recipe ring, drawn on the box where the next digit lands while the
+transparent input over the row matches `:focus-visible`. A disabled field fades the boxes with
+`opacity-50`, as the read-only boxes do. `autocomplete` draws nothing.
+
+## SwitchField: the radio option row with a switch (stage 3, 2026-12-09)
+
+No new look. The row is the radio option row's shape (`RadioGroup`'s option: the same gaps, the
+label's and the description's classes) with the switch in the leading column, an `auto` column
+for its width. The `sm` switch sits `mt-0.5` to centre on the 20px label line; the default
+switch is 20px and needs none. A disabled row fades its label with the recipe's `opacity-50`, and
+the switch fades itself. The settings row with the switch at the trailing end and a full-width
+hit area (mockup item M4) is not drawn and waits for the owner.
