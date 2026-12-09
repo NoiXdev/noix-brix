@@ -1,0 +1,805 @@
+import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
+import { StrictMode, createRef, useEffect, useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { UiLabelsProvider } from '../../labels';
+import { installDomShims } from '../../test/dom';
+import { Dialog } from '../dialog';
+import { DateTimePicker, type DateTimePickerProps } from './DateTimePicker';
+
+// The suite reads local wall-clock time, so the zone is pinned: the spring-forward case needs
+// one that has a gap.
+process.env.TZ = 'Europe/Berlin';
+
+installDomShims();
+
+const ERROR_TEXT = 'Enter a valid date (DD.MM.YYYY).';
+
+beforeEach(() => {
+    // Only Date is faked (see DatePicker.test.tsx): the engines run on real timers, and the clock
+    // keeps moving. Today is 03.11.2026; the zone is the one this file pins at its top.
+    vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 10, 3, 12));
+    document.documentElement.lang = 'en';
+});
+
+afterEach(() => {
+    cleanup();
+    document.body.innerHTML = '';
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    document.documentElement.lang = '';
+});
+
+type Props = Partial<DateTimePickerProps> & Record<string, unknown>;
+
+/**
+ * Rendered with the value wired back, as a parent holding it in state would. `emitted` is every
+ * value reported, in order, and `setProps` re-renders it with props of its own.
+ */
+function renderPicker(props: Props = {}, strict = false) {
+    const emitted: (string | null)[] = [];
+    const held: { set?: (next: Props) => void; value: string | null } = {
+        value: (props.value as string | null | undefined) ?? null,
+    };
+    const expose = (set: (next: Props) => void) => {
+        held.set = set;
+    };
+    function Harness() {
+        const [extra, setExtra] = useState<Props>({});
+        const [value, setValue] = useState<string | null>(held.value);
+        useEffect(() => {
+            expose((next) => {
+                setExtra((was) => ({ ...was, ...next }));
+                if ('value' in next) setValue(next.value as string | null);
+            });
+        }, []);
+        held.value = value;
+        return (
+            <DateTimePicker
+                {...props}
+                {...extra}
+                value={value}
+                onValueChange={(next) => {
+                    emitted.push(next);
+                    setValue(next);
+                }}
+            />
+        );
+    }
+    const result = render(
+        strict ? (
+            <StrictMode>
+                <Harness />
+            </StrictMode>
+        ) : (
+            <Harness />
+        ),
+    );
+    const setProps = (next: Props) => act(() => held.set!(next));
+    return { ...result, emitted, held, setProps };
+}
+
+function input(container: HTMLElement): HTMLInputElement {
+    return container.querySelector('input')!;
+}
+
+/** Puts `text` in the field as a paste would, and leaves the field. */
+function type(el: HTMLInputElement, text: string): void {
+    fireEvent.change(el, { target: { value: text } });
+    fireEvent.blur(el);
+}
+
+function errorText(container: HTMLElement): HTMLElement | null {
+    return container.querySelector('[data-testid="date-field-error"]');
+}
+
+const panel = () => document.body.querySelector<HTMLElement>('[data-testid="date-picker-panel"]');
+
+function find(selector: string): HTMLElement {
+    const element = document.body.querySelector<HTMLElement>(selector);
+    if (element === null) {
+        throw new Error(`nothing matches ${selector}`);
+    }
+    return element;
+}
+
+function day(iso: string): HTMLButtonElement {
+    return find(`[data-date="${iso}"]`) as HTMLButtonElement;
+}
+
+function time(value: string): HTMLButtonElement {
+    return find(`[data-time="${value}"]`) as HTMLButtonElement;
+}
+
+function timeList(): HTMLElement {
+    return find('[data-testid="date-time-picker-times"]');
+}
+
+async function open(container: HTMLElement): Promise<void> {
+    fireEvent.click(container.querySelector('[data-testid="date-field-open"]')!);
+    await waitFor(() => expect(panel()).not.toBeNull());
+    // The layer hands focus to the calendar and scrolls the time list a microtask later.
+    await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+}
+
+async function closed(): Promise<void> {
+    await waitFor(() => expect(panel()).toBeNull());
+}
+
+/** The ISO instant for a local wall-clock time, as the component converts it. */
+function isoOf(local: string): string {
+    return new Date(local).toISOString();
+}
+
+/** A stand-in for window.matchMedia that answers every query with `matches`. */
+function stubMatchMedia(matches: boolean) {
+    const matchMedia = vi.fn((media: string) => ({
+        matches,
+        media,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+    }));
+    vi.stubGlobal('matchMedia', matchMedia);
+    return matchMedia;
+}
+
+describe('DateTimePicker typing', () => {
+    it('shows the value in local time as day.month.year hours:minutes', () => {
+        const { container } = renderPicker({ value: '2026-11-05T13:30:00.000Z' });
+        expect(input(container).value).toBe('05.11.2026 14:30');
+    });
+
+    it('emits the ISO instant for a typed local time and shows any minute exactly', () => {
+        const { container, emitted } = renderPicker();
+        type(input(container), '05.11.2026 14:07');
+
+        expect(emitted).toEqual([isoOf('2026-11-05T14:07')]);
+        expect(emitted).toEqual(['2026-11-05T13:07:00.000Z']);
+        expect(input(container).value).toBe('05.11.2026 14:07');
+    });
+
+    it('shows a stored 14:07 as 14:07', () => {
+        const { container } = renderPicker({ value: '2026-11-05T13:07:00.000Z' });
+        expect(input(container).value).toBe('05.11.2026 14:07');
+    });
+
+    it('takes a typed date without a time as 09:00', () => {
+        const { container, emitted } = renderPicker();
+        type(input(container), '5.11.26');
+
+        expect(emitted).toEqual([isoOf('2026-11-05T09:00')]);
+        expect(input(container).value).toBe('05.11.2026 09:00');
+    });
+
+    it('commits a date typed without a time as a whole moment at the declared 09:00', () => {
+        const { container, emitted } = renderPicker();
+        type(input(container), '12.11.2026');
+
+        // One report, a full ISO instant with its time part (not a bare date), and the field
+        // shows the default time rather than an empty one.
+        expect(emitted).toEqual([isoOf('2026-11-12T09:00')]);
+        expect(emitted[0]).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+        expect(input(container).value).toBe('12.11.2026 09:00');
+    });
+
+    it('commits a picked day with no time as a whole moment at 09:00', async () => {
+        const { container, emitted } = renderPicker();
+        await open(container);
+        fireEvent.click(day('2026-11-20'));
+
+        expect(emitted).toEqual([isoOf('2026-11-20T09:00')]);
+        expect(emitted[0]).toMatch(/T\d{2}:\d{2}:00\.000Z$/);
+        expect(input(container).value).toBe('20.11.2026 09:00');
+    });
+
+    it('runs in the zone the suite pins', () => {
+        expect(new Date(2026, 10, 5, 14, 30).toISOString()).toBe('2026-11-05T13:30:00.000Z');
+    });
+
+    it('keeps unreadable text, shows the error and emits nothing', () => {
+        const { container, emitted } = renderPicker({ value: '2026-11-05T13:30:00.000Z' });
+        type(input(container), '05.11.2026 25:00');
+
+        const error = errorText(container)!;
+        expect(error.textContent).toBe(ERROR_TEXT);
+        expect(emitted).toEqual([]);
+        expect(input(container).value).toBe('05.11.2026 25:00');
+        expect(input(container).getAttribute('aria-invalid')).toBe('true');
+        expect(input(container).getAttribute('aria-describedby')).toBe(error.getAttribute('id'));
+        expect(input(container).validationMessage).toBe(ERROR_TEXT);
+    });
+
+    it('emits null when the text is cleared', () => {
+        const { container, emitted } = renderPicker({ value: '2026-11-05T13:30:00.000Z' });
+        type(input(container), '');
+
+        expect(emitted).toEqual([null]);
+    });
+
+    it('does not emit when the text is left unchanged', () => {
+        const { container, emitted } = renderPicker({ value: '2026-11-05T13:30:00.000Z' });
+        fireEvent.blur(input(container));
+
+        expect(emitted).toEqual([]);
+    });
+
+    it('does not emit when the typed value equals the stored one', () => {
+        const { container, emitted } = renderPicker({ value: '2026-11-05T13:30:00.000Z' });
+        type(input(container), '5.11.2026 14:30');
+
+        expect(emitted).toEqual([]);
+        expect(input(container).value).toBe('05.11.2026 14:30');
+    });
+
+    it('replaces the text and clears the error when the value changes from outside', () => {
+        const { container, setProps } = renderPicker();
+        type(input(container), 'nonsense');
+        expect(errorText(container)).not.toBeNull();
+
+        setProps({ value: '2026-11-05T13:30:00.000Z' });
+
+        expect(input(container).value).toBe('05.11.2026 14:30');
+        expect(errorText(container)).toBeNull();
+        expect(input(container).validationMessage).toBe('');
+    });
+
+    it('commits on Enter before the form submits, without preventing the submit', () => {
+        const submitted: (string | null)[] = [];
+        const latest: { value: string | null } = { value: null };
+        function Harness() {
+            const [value, setValue] = useState<string | null>(null);
+            latest.value = value;
+            return (
+                <form
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        submitted.push(latest.value);
+                    }}
+                >
+                    <DateTimePicker value={value} onValueChange={setValue} />
+                </form>
+            );
+        }
+        const { container } = render(<Harness />);
+        const field = input(container);
+        fireEvent.change(field, { target: { value: '05.11.2026 14:07' } });
+
+        const enter = new KeyboardEvent('keydown', {
+            key: 'Enter',
+            bubbles: true,
+            cancelable: true,
+        });
+        act(() => {
+            field.dispatchEvent(enter);
+        });
+        fireEvent.submit(container.querySelector('form')!);
+
+        expect(enter.defaultPrevented).toBe(false);
+        expect(submitted).toEqual([isoOf('2026-11-05T14:07')]);
+    });
+});
+
+describe('DateTimePicker calendar and time list', () => {
+    it('picking a day with no time set sets 09:00 and keeps the panel open', async () => {
+        const { container, emitted } = renderPicker();
+        await open(container);
+        fireEvent.click(day('2026-11-12'));
+
+        expect(emitted).toEqual([isoOf('2026-11-12T09:00')]);
+        expect(input(container).value).toBe('12.11.2026 09:00');
+        expect(panel()).not.toBeNull();
+        expect(time('09:00').getAttribute('aria-pressed')).toBe('true');
+        // The selected row's fill is --primary, so its focus ring is the fill's own ink.
+        expect(time('09:00').className).toContain('focus-visible:ring-primary-foreground');
+        expect(time('09:15').className).not.toContain('focus-visible:ring-primary-foreground');
+    });
+
+    it('picking a day keeps a time that is already set, and the panel open', async () => {
+        const { container, emitted } = renderPicker({ value: '2026-11-05T13:07:00.000Z' });
+        await open(container);
+        fireEvent.click(day('2026-11-12'));
+
+        expect(emitted).toEqual([isoOf('2026-11-12T14:07')]);
+        expect(input(container).value).toBe('12.11.2026 14:07');
+        expect(panel()).not.toBeNull();
+    });
+
+    it('picking a time commits and closes', async () => {
+        const { container, emitted } = renderPicker({ value: '2026-11-05T13:30:00.000Z' });
+        await open(container);
+        fireEvent.click(time('14:15'));
+
+        expect(emitted).toEqual([isoOf('2026-11-05T14:15')]);
+        expect(input(container).value).toBe('05.11.2026 14:15');
+        await closed();
+    });
+
+    it('a day then a time: two commits, then closed', async () => {
+        const { container, emitted } = renderPicker();
+        await open(container);
+        fireEvent.click(day('2026-11-12'));
+        fireEvent.click(time('14:15'));
+
+        expect(emitted).toEqual([isoOf('2026-11-12T09:00'), isoOf('2026-11-12T14:15')]);
+        await closed();
+    });
+
+    it('a time before any day waits for the day, which then commits both and closes', async () => {
+        const { container, emitted } = renderPicker();
+        await open(container);
+        fireEvent.click(time('14:15'));
+
+        expect(emitted).toEqual([]);
+        expect(panel()).not.toBeNull();
+        expect(time('14:15').getAttribute('aria-pressed')).toBe('true');
+
+        fireEvent.click(day('2026-11-12'));
+
+        expect(emitted).toEqual([isoOf('2026-11-12T14:15')]);
+        expect(input(container).value).toBe('12.11.2026 14:15');
+        await closed();
+    });
+
+    it('forgets a time picked without a day when the panel closes', async () => {
+        const { container, emitted } = renderPicker();
+        await open(container);
+        fireEvent.click(time('14:15'));
+        fireEvent.keyDown(input(container), { key: 'Escape' });
+        await closed();
+        await open(container);
+        fireEvent.click(day('2026-11-12'));
+
+        expect(emitted).toEqual([isoOf('2026-11-12T09:00')]);
+        expect(panel()).not.toBeNull();
+    });
+
+    it('does not emit when the picked day is the stored one', async () => {
+        const { container, emitted } = renderPicker({ value: '2026-11-05T13:30:00.000Z' });
+        await open(container);
+        fireEvent.click(day('2026-11-05'));
+
+        expect(emitted).toEqual([]);
+        expect(panel()).not.toBeNull();
+    });
+
+    it('keeps DST days exact', async () => {
+        const { container, emitted } = renderPicker({ value: '2026-03-10T08:00:00.000Z' });
+        await open(container);
+        fireEvent.click(day('2026-03-29'));
+        expect(emitted.at(-1)).toBe('2026-03-29T07:00:00.000Z');
+        expect(input(container).value).toBe('29.03.2026 09:00');
+
+        type(input(container), '25.10.2026 09:00');
+        expect(emitted.at(-1)).toBe('2026-10-25T08:00:00.000Z');
+        expect(input(container).value).toBe('25.10.2026 09:00');
+    });
+
+    it('pins a typed time inside the spring-forward gap: 02:30 emits 01:30Z, shown as 03:30', () => {
+        // 29.03.2026 02:00–03:00 does not exist in Europe/Berlin; Date moves it forward an hour.
+        const { container, emitted } = renderPicker();
+        type(input(container), '29.03.2026 02:30');
+
+        expect(emitted).toEqual(['2026-03-29T01:30:00.000Z']);
+        // The parent gives the value back (renderPicker wires it): the field shows 03:30.
+        expect(input(container).value).toBe('29.03.2026 03:30');
+    });
+
+    it('drops a time picked before any day once a full date and time is typed', async () => {
+        const { container, emitted } = renderPicker();
+        await open(container);
+        fireEvent.click(time('14:15'));
+        type(input(container), '05.11.2026 10:00');
+        expect(emitted).toEqual([isoOf('2026-11-05T10:00')]);
+        expect(panel()).not.toBeNull();
+        expect(time('14:15').getAttribute('aria-pressed')).toBe('false');
+        expect(time('10:00').getAttribute('aria-pressed')).toBe('true');
+
+        fireEvent.click(day('2026-11-12'));
+
+        expect(emitted.at(-1)).toBe(isoOf('2026-11-12T10:00'));
+        // No time waited for this day, so the panel stays open for one.
+        expect(panel()).not.toBeNull();
+    });
+
+    it('lists 96 times from 00:00 to 23:45 under the "Time" heading', async () => {
+        const { container } = renderPicker();
+        await open(container);
+
+        const times = [...timeList().querySelectorAll('[data-time]')].map((b) =>
+            b.getAttribute('data-time'),
+        );
+        expect(times).toHaveLength(96);
+        expect(times[0]).toBe('00:00');
+        expect(times[1]).toBe('00:15');
+        expect(times.at(-1)).toBe('23:45');
+        expect(timeList().getAttribute('aria-label')).toBe('Time');
+        expect(find('[data-testid="date-time-picker-time-heading"]').textContent?.trim()).toBe(
+            'Time',
+        );
+    });
+
+    it('marks only an exact stored time in the list', async () => {
+        const { container } = renderPicker({ value: '2026-11-05T13:07:00.000Z' });
+        await open(container);
+
+        expect(timeList().querySelectorAll('[aria-pressed="true"]')).toHaveLength(0);
+    });
+
+    describe('scrolling', () => {
+        // jsdom lays nothing out: each time row is 30px high, the list shows 300px.
+        beforeEach(() => {
+            vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (
+                this: HTMLElement,
+            ) {
+                const value = this.dataset.time;
+                if (value === undefined) {
+                    return 0;
+                }
+                const [hours, minutes] = value.split(':').map(Number);
+                return (hours! * 4 + minutes! / 15) * 30;
+            });
+            vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(30);
+            vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+        });
+
+        /** The scrollTop that centres the row for `value`. */
+        function centred(value: string): number {
+            const [hours, minutes] = value.split(':').map(Number);
+            return (hours! * 4 + minutes! / 15) * 30 - (300 - 30) / 2;
+        }
+
+        it('scrolls the selected time into view', async () => {
+            const { container } = renderPicker({ value: '2026-11-05T13:30:00.000Z' });
+            await open(container);
+
+            expect(timeList().scrollTop).toBe(centred('14:30'));
+        });
+
+        it('scrolls to 08:00 when no time is set', async () => {
+            const { container } = renderPicker();
+            await open(container);
+
+            expect(timeList().scrollTop).toBe(centred('08:00'));
+        });
+
+        it('scrolls to the quarter hour before a time off the list', async () => {
+            const { container } = renderPicker({ value: '2026-11-05T13:07:00.000Z' });
+            await open(container);
+
+            expect(timeList().scrollTop).toBe(centred('14:00'));
+        });
+    });
+
+    it('is one tab stop: the set time (else 08:00), with ↑ / ↓ moving between times', async () => {
+        const { container } = renderPicker({ value: '2026-11-05T13:30:00.000Z' });
+        await open(container);
+
+        const stops = [...timeList().querySelectorAll('[tabindex="0"]')];
+        expect(stops).toEqual([time('14:30')]);
+
+        act(() => time('14:30').focus());
+        const down = new KeyboardEvent('keydown', {
+            key: 'ArrowDown',
+            bubbles: true,
+            cancelable: true,
+        });
+        act(() => {
+            time('14:30').dispatchEvent(down);
+        });
+        expect(down.defaultPrevented).toBe(true);
+        expect(document.activeElement).toBe(time('14:45'));
+
+        fireEvent.keyDown(time('14:45'), { key: 'ArrowUp' });
+        fireEvent.keyDown(time('14:30'), { key: 'ArrowUp' });
+        expect(document.activeElement).toBe(time('14:15'));
+    });
+
+    it('makes 08:00 the tab stop when no time is set', async () => {
+        const { container } = renderPicker();
+        await open(container);
+
+        expect([...timeList().querySelectorAll('[tabindex="0"]')]).toEqual([time('08:00')]);
+    });
+
+    it('"Today" picks today like a day: 09:00, still open', async () => {
+        const { container, emitted } = renderPicker();
+        await open(container);
+        fireEvent.click(find('[data-testid="date-picker-today"]'));
+
+        expect(emitted).toEqual([isoOf('2026-11-03T09:00')]);
+        expect(panel()).not.toBeNull();
+    });
+
+    it('opens on ArrowDown with focus on the selected day', async () => {
+        const { container } = renderPicker({ value: '2026-11-05T13:30:00.000Z' });
+        act(() => input(container).focus());
+        fireEvent.keyDown(input(container), { key: 'ArrowDown' });
+
+        await waitFor(() => expect(panel()).not.toBeNull());
+        await waitFor(() => expect(document.activeElement).toBe(day('2026-11-05')));
+    });
+});
+
+describe('DateTimePicker clearing', () => {
+    it('clears from the × button', () => {
+        const { container, emitted } = renderPicker({ value: '2026-11-05T13:30:00.000Z' });
+        fireEvent.click(container.querySelector('[data-testid="date-field-clear"]')!);
+
+        expect(emitted).toEqual([null]);
+        expect(input(container).value).toBe('');
+    });
+
+    it('clears and closes from "Clear"', async () => {
+        const { container, emitted } = renderPicker({ value: '2026-11-05T13:30:00.000Z' });
+        await open(container);
+        fireEvent.click(find('[data-testid="date-picker-reset"]'));
+
+        expect(emitted).toEqual([null]);
+        expect(input(container).value).toBe('');
+        await closed();
+    });
+});
+
+describe('DateTimePicker attributes', () => {
+    it('puts id, data-testid, required and aria-invalid on the inner input', () => {
+        const { container } = renderPicker({
+            id: 'remind-at',
+            'data-testid': 'reminder-field',
+            required: true,
+            'aria-invalid': 'true',
+            style: { width: '300px' },
+        });
+        const field = input(container);
+        const outer = container.firstElementChild as HTMLElement;
+
+        expect(field.getAttribute('id')).toBe('remind-at');
+        expect(field.getAttribute('data-testid')).toBe('reminder-field');
+        expect(field.required).toBe(true);
+        expect(field.getAttribute('aria-invalid')).toBe('true');
+        expect(field.getAttribute('type')).toBe('text');
+        // Not the number pad: iOS has no '.', space or ':' there (Ruling Y).
+        expect(field.getAttribute('inputmode')).toBe('text');
+        expect(field.getAttribute('placeholder')).toBe('DD.MM.YYYY HH:MM');
+        expect(outer.getAttribute('id')).toBeNull();
+        expect(outer.getAttribute('data-slot')).toBe('date-time-picker');
+        // style goes to the outer element, not the input
+        expect(outer.style.width).toBe('300px');
+        expect(field.getAttribute('style')).toBeNull();
+        expect(errorText(container)).toBeNull();
+    });
+
+    it('keeps the text keyboard over a forwarded inputMode', () => {
+        const { container } = renderPicker({ inputMode: 'numeric' });
+        expect(input(container).getAttribute('inputmode')).toBe('text');
+    });
+
+    it('puts a caller className on the outer element', () => {
+        const { container } = renderPicker({ className: 'w-56' });
+        expect((container.firstElementChild as HTMLElement).classList).toContain('w-56');
+        expect(input(container).classList).not.toContain('w-56');
+    });
+
+    it('disables the input and both buttons for a disabled attribute', async () => {
+        const { container } = renderPicker({ value: '2026-11-05T13:30:00.000Z', disabled: true });
+
+        expect(input(container).disabled).toBe(true);
+        expect(
+            container.querySelector<HTMLButtonElement>('[data-testid="date-field-open"]')!.disabled,
+        ).toBe(true);
+        expect(
+            container.querySelector<HTMLButtonElement>('[data-testid="date-field-clear"]')!
+                .disabled,
+        ).toBe(true);
+        // Positive control: the same key opens an enabled picker.
+        const enabled = render(<DateTimePicker value={null} />);
+        fireEvent.keyDown(input(enabled.container), { key: 'ArrowDown' });
+        await waitFor(() => expect(panel()).not.toBeNull());
+        enabled.unmount();
+        await closed();
+
+        fireEvent.keyDown(input(container), { key: 'ArrowDown' });
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(panel()).toBeNull();
+    });
+
+    it('takes the placeholder and the time heading from the ui labels', async () => {
+        const { container } = render(
+            <UiLabelsProvider labels={{ dateTimePlaceholder: 'Pick a moment', dateTime: 'Clock' }}>
+                <DateTimePicker value={null} />
+            </UiLabelsProvider>,
+        );
+        expect(input(container).getAttribute('placeholder')).toBe('Pick a moment');
+
+        await open(container);
+        expect(timeList().getAttribute('aria-label')).toBe('Clock');
+    });
+});
+
+describe('DateTimePicker inside a dialog', () => {
+    function renderInDialog(withValue = true) {
+        const state: { dialogOpen: boolean; value: string | null } = {
+            dialogOpen: true,
+            value: null,
+        };
+        function Harness() {
+            const [dialogOpen, setDialogOpen] = useState(true);
+            const [value, setValue] = useState<string | null>(null);
+            state.dialogOpen = dialogOpen;
+            state.value = value;
+            return (
+                <Dialog open={dialogOpen} onOpenChange={setDialogOpen} title="Reminder">
+                    {withValue ? (
+                        <DateTimePicker value={value} onValueChange={setValue} />
+                    ) : (
+                        <DateTimePicker value={null} />
+                    )}
+                </Dialog>
+            );
+        }
+        render(<Harness />);
+        return state;
+    }
+
+    it('picking a day and a time does not close the dialog', async () => {
+        const state = renderInDialog();
+        await waitFor(() => expect(document.body.querySelector('[role="dialog"]')).not.toBeNull());
+
+        fireEvent.click(find('[data-testid="date-field-open"]'));
+        await waitFor(() => expect(panel()).not.toBeNull());
+        expect(document.body.querySelector('[role="dialog"]')!.contains(panel())).toBe(false);
+
+        for (const target of [() => day('2026-11-12'), () => time('14:15')]) {
+            fireEvent.pointerDown(target());
+            fireEvent.click(target());
+        }
+
+        expect(state.value).toBe(isoOf('2026-11-12T14:15'));
+        await closed();
+        expect(state.dialogOpen).toBe(true);
+    });
+
+    it('closes only the popover on Escape and claims the key', async () => {
+        const state = renderInDialog(false);
+        await waitFor(() => expect(document.body.querySelector('[role="dialog"]')).not.toBeNull());
+        fireEvent.click(find('[data-testid="date-field-open"]'));
+        await waitFor(() => expect(panel()).not.toBeNull());
+
+        const escape = new KeyboardEvent('keydown', {
+            key: 'Escape',
+            bubbles: true,
+            cancelable: true,
+        });
+        act(() => {
+            find('input').dispatchEvent(escape);
+        });
+
+        expect(escape.defaultPrevented).toBe(true);
+        await closed();
+        expect(state.dialogOpen).toBe(true);
+    });
+});
+
+describe('DateTimePicker on a phone', () => {
+    it('opens a bottom sheet with large days and the time list below 640px', async () => {
+        const matchMedia = stubMatchMedia(true);
+        const { container, emitted } = renderPicker({ value: '2026-11-05T13:30:00.000Z' });
+        await open(container);
+
+        expect(matchMedia).toHaveBeenCalledWith('(max-width: 639px)');
+        const sheet = find('[data-testid="date-field-sheet"]');
+        expect(sheet.contains(panel())).toBe(true);
+        expect(sheet.contains(timeList())).toBe(true);
+        expect(day('2026-11-05').className).toContain('h-10');
+
+        fireEvent.click(time('16:00'));
+        expect(emitted).toEqual([isoOf('2026-11-05T16:00')]);
+        await waitFor(() =>
+            expect(document.body.querySelector('[data-testid="date-field-sheet"]')).toBeNull(),
+        );
+    });
+});
+
+describe('DateTimePicker with the calendar open', () => {
+    it('drops a time waiting for a day when the parent sets another value', async () => {
+        const { container, emitted, setProps } = renderPicker();
+        await open(container);
+        fireEvent.click(time('14:15'));
+        expect(time('14:15').getAttribute('aria-pressed')).toBe('true');
+
+        setProps({ value: '2026-11-05T09:00:00.000Z' });
+
+        // As on a typed commit: the given value carries its own time, and nothing waits now.
+        expect(emitted).toEqual([]);
+        expect(input(container).value).toBe('05.11.2026 10:00');
+        expect(panel()).not.toBeNull();
+        expect(time('14:15').getAttribute('aria-pressed')).toBe('false');
+        expect(time('10:00').getAttribute('aria-pressed')).toBe('true');
+
+        fireEvent.click(day('2026-11-12'));
+
+        expect(emitted).toEqual([isoOf('2026-11-12T10:00')]);
+        // No time waited for this day, so the panel stays open for one.
+        expect(panel()).not.toBeNull();
+    });
+});
+
+describe('DateTimePicker and a parent that lets go', () => {
+    // Ruling 7: a withdrawn value keeps what the field shows, and reports nothing.
+    it('keeps the shown moment when the value is withdrawn, and reports nothing', () => {
+        const onValueChange = vi.fn();
+        const { container, rerender } = render(
+            <DateTimePicker value="2026-11-05T13:30:00.000Z" onValueChange={onValueChange} />,
+        );
+
+        rerender(<DateTimePicker onValueChange={onValueChange} />);
+        expect(input(container).value).toBe('05.11.2026 14:30');
+        expect(onValueChange).not.toHaveBeenCalled();
+
+        // It goes on reporting from the moment it kept, so an unchanged commit stays silent.
+        type(input(container), '5.11.2026 14:30');
+        expect(onValueChange).not.toHaveBeenCalled();
+
+        type(input(container), '5.11.2026 15:00');
+        expect(onValueChange.mock.calls).toEqual([[isoOf('2026-11-05T15:00')]]);
+        expect(input(container).value).toBe('05.11.2026 15:00');
+    });
+
+    it('takes null as a value, not as "not given"', () => {
+        const { container, rerender } = render(<DateTimePicker value="2026-11-05T13:30:00.000Z" />);
+        rerender(<DateTimePicker value={null} />);
+        expect(input(container).value).toBe('');
+    });
+
+    it('keeps its own moment when no value is given', () => {
+        const onValueChange = vi.fn();
+        const { container } = render(
+            <DateTimePicker
+                defaultValue="2026-11-05T13:30:00.000Z"
+                onValueChange={onValueChange}
+            />,
+        );
+        expect(input(container).value).toBe('05.11.2026 14:30');
+
+        type(input(container), '6.11.2026 08:15');
+
+        expect(onValueChange.mock.calls).toEqual([[isoOf('2026-11-06T08:15')]]);
+        expect(input(container).value).toBe('06.11.2026 08:15');
+    });
+
+    it('hands its ref to the inner input', () => {
+        const ref = createRef<HTMLInputElement>();
+        const { container } = render(<DateTimePicker value={null} ref={ref} />);
+        expect(ref.current).toBe(input(container));
+    });
+});
+
+describe('DateTimePicker under StrictMode', () => {
+    it('a day then a time: two commits, then closed', async () => {
+        const { container, emitted } = renderPicker({}, true);
+        await open(container);
+        fireEvent.click(day('2026-11-12'));
+        fireEvent.click(time('14:15'));
+
+        expect(emitted).toEqual([isoOf('2026-11-12T09:00'), isoOf('2026-11-12T14:15')]);
+        await closed();
+    });
+
+    it('a time before any day commits once, with the day', async () => {
+        const { container, emitted } = renderPicker({}, true);
+        await open(container);
+        fireEvent.click(time('14:15'));
+        fireEvent.click(day('2026-11-12'));
+
+        expect(emitted).toEqual([isoOf('2026-11-12T14:15')]);
+        await closed();
+    });
+});

@@ -6,7 +6,7 @@
   "summary": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means 09:00) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours).",
   "playground": {
     "vue": "/date-time-picker",
-    "react": null
+    "react": "/date-time-picker"
   },
   "vue": {
     "package": "@noix-dev/brix-vue",
@@ -55,5 +55,80 @@
     "types": [],
     "example": "<script setup lang=\"ts\">\nimport { DateTimePicker } from '@noix-dev/brix-vue/date-time-picker';\nimport { ref } from 'vue';\n\nconst pickup = ref<string | null>('2026-12-10T14:30:00Z');\n</script>\n\n<template>\n    <DateTimePicker v-model=\"pickup\" aria-label=\"Bike pickup date and time\" />\n</template>\n"
   },
-  "react": null
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react/date-time-picker",
+    "peers": ["@internationalized/date", "react-aria", "react-stately"],
+    "components": [
+      {
+        "name": "DateTimePicker",
+        "importPath": "@noix-dev/brix-react/date-time-picker",
+        "peers": ["@internationalized/date", "react-aria", "react-stately"],
+        "description": "A date and time field: type `DD.MM.YYYY HH:MM` (any minute; a date alone means 09:00) or pick a day from the calendar and a time from the list beside it (00:00–23:45 in quarter hours). The value is an ISO 8601 instant or `null`, as `value`, `onValueChange` and `defaultValue`; the field shows and takes local time. `id`, `name`, `data-testid`, `aria-*`, `required`, `disabled` and `ref` land on the inner text input; `className` and `style` on the outer element.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "string | null",
+            "required": false,
+            "default": null,
+            "description": "The moment as an ISO 8601 instant, or `null` for none; shown and typed in local time.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(value: string | null) => void",
+            "required": false,
+            "default": null,
+            "description": "The committed moment as an ISO 8601 instant, or `null` when the field is cleared.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "string | null",
+            "required": false,
+            "default": "null",
+            "description": "The moment the field starts on while it keeps its own.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The id of the inner text input, so a `<label for>` can name it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "className",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer element.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "style",
+            "type": "CSSProperties",
+            "required": false,
+            "default": null,
+            "description": "Lands on the outer element.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { DateTimePicker } from '@noix-dev/brix-react/date-time-picker';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [pickup, setPickup] = useState<string | null>('2026-12-10T14:30:00Z');\n    return (\n        <DateTimePicker\n            value={pickup}\n            onValueChange={setPickup}\n            aria-label=\"Bike pickup date and time\"\n        />\n    );\n}\n"
+  }
 }

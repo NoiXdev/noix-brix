@@ -14,6 +14,7 @@
     "./comment-composer": "./src/components/comments/composer.ts",
     "./date-picker": "./src/components/date-picker/index.ts",
     "./date-range-picker": "./src/components/date-range-picker/index.ts",
+    "./date-time-picker": "./src/components/date-time-picker/index.ts",
     "./image-crop-dialog": "./src/components/image-crop-dialog/index.ts",
     "./image-upload": "./src/components/image-upload/index.ts",
     "./rich-editor": "./src/components/rich-editor/index.ts",
