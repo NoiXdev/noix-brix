@@ -242,20 +242,143 @@ export function formatTimeTick(
 
 /**
  * The text of one moment, as a chart's readout heads its values: the weekday, the day, the month
- * and the time (`Wed 9 Dec, 15:00` in `en-GB`), in `locale` and `timeZone`.
+ * and the time (`Wed 9 Dec, 15:00` in `en-GB`), in `locale` and `timeZone`. `date: 'day'` leaves
+ * the weekday out (`9 Dec, 15:00`), as a dated tick or a window's end prints it; `date: 'none'`
+ * prints the time alone (`15:00`). The day is the zone's, so an instant late in the evening in UTC
+ * can be the next day's.
  */
 export function formatTimePoint(
     ms: number,
-    options: { locale?: string; timeZone?: string } = {},
+    options: { locale?: string; timeZone?: string; date?: 'weekday' | 'day' | 'none' } = {},
 ): string {
-    const { locale, timeZone } = options;
+    const { locale, timeZone, date = 'weekday' } = options;
+    const time = { hour: '2-digit', minute: '2-digit' } as const;
+    if (date === 'none') return textFormat(locale, timeZone, 'time', time).format(ms);
+    if (date === 'day') {
+        return textFormat(locale, timeZone, 'dayTime', {
+            day: 'numeric',
+            month: 'short',
+            ...time,
+        }).format(ms);
+    }
     return textFormat(locale, timeZone, 'point', {
         weekday: 'short',
         day: 'numeric',
         month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
+        ...time,
     }).format(ms);
+}
+
+/** The calendar day of an instant in a zone, as a number that two instants share on one day. */
+function dayOf(ms: number, timeZone: string | undefined): number {
+    const wall = wallOf(ms, timeZone);
+    return Date.UTC(wall.year, wall.month - 1, wall.day);
+}
+
+/**
+ * Whether two instants fall on different calendar days of `timeZone` (the runtime's own when none
+ * is given). A day is the zone's wall-clock day, so the 25-hour day summer time ends on is one day.
+ */
+export function spansDays(a: number, b: number, options: { timeZone?: string } = {}): boolean {
+    return dayOf(a, options.timeZone) !== dayOf(b, options.timeZone);
+}
+
+const SUB_DAY = new Set<TimeStep>(['minute', '5m', '15m', '30m', 'hour', '3h', '6h', '12h']);
+
+/**
+ * The text of every tick of a time axis, by `formatTimeTick`, except that over a window
+ * (`[min, max]`) that spans more than one calendar day of the zone, a step under a day marks each
+ * day: the first tick of a day carries its date (`10 Dec, 00:00`, `formatTimePoint`'s `day` form)
+ * and the ticks after it on that day print the time alone. A step of a day or more already prints
+ * a date and is left as it is.
+ */
+export function formatTimeTicks(
+    ticks: readonly number[],
+    step: TimeStep,
+    options: { locale?: string; timeZone?: string; window?: readonly [number, number] } = {},
+): string[] {
+    const { locale, timeZone, window } = options;
+    const marked =
+        SUB_DAY.has(step) && window !== undefined && spansDays(window[0], window[1], { timeZone });
+    let previous: number | null = null;
+    return ticks.map((ms) => {
+        if (!marked) return formatTimeTick(ms, step, { locale, timeZone });
+        const day = dayOf(ms, timeZone);
+        const first = day !== previous;
+        previous = day;
+        return first
+            ? formatTimePoint(ms, { locale, timeZone, date: 'day' })
+            : formatTimeTick(ms, step, { locale, timeZone });
+    });
+}
+
+/**
+ * The two ends of a time window as a summary names them: as their ticks would print them
+ * (`06:00`), or, when the step is under a day and the window spans more than one calendar day of
+ * the zone, with their dates (`8 Dec, 14:32`), so a "last 24 hours" window is not described as
+ * running from a time to the same time.
+ */
+export function formatTimeWindow(
+    min: number,
+    max: number,
+    step: TimeStep,
+    options: { locale?: string; timeZone?: string } = {},
+): { start: string; end: string } {
+    const { locale, timeZone } = options;
+    const dated = SUB_DAY.has(step) && spansDays(min, max, { timeZone });
+    const text = (ms: number) =>
+        dated
+            ? formatTimePoint(ms, { locale, timeZone, date: 'day' })
+            : formatTimeTick(ms, step, { locale, timeZone });
+    return { start: text(min), end: text(max) };
+}
+
+/** Half the smallest tick step: the room a window of one timestamp gets on either side. */
+const LONE_PAD = MINUTE / 2;
+
+/**
+ * The x window of a chart over ascending timestamps: the first to the last. One timestamp (or
+ * several equal ones) is a window of no length, which no axis can draw on, so it gets half a
+ * minute, half the smallest tick step, on either side and its point sits in the middle. `null`
+ * for no timestamps.
+ */
+export function timeWindow(timestamps: readonly number[]): { min: number; max: number } | null {
+    if (timestamps.length === 0) return null;
+    const min = timestamps[0]!;
+    const max = timestamps[timestamps.length - 1]!;
+    if (min !== max) return { min, max };
+    return { min: min - LONE_PAD, max: max + LONE_PAD };
+}
+
+/**
+ * The suggested ends of a value axis that has to show thresholds, for chart.js's `suggestedMin`
+ * and `suggestedMax`: every threshold is inside the plot, and the outermost one has room for its
+ * band and its label. The range is the lowest to the highest of the values and the thresholds
+ * (gaps left out); a threshold at or past the highest value is given a third of that range above
+ * it, one at or past the lowest a third below it (the picture: values to 10 and a capacity of 12
+ * give an axis to 16). Where every value and threshold is at or above zero, the room below stops
+ * at zero. A threshold inside the values is only asked to be on the axis. No thresholds, no
+ * suggestion.
+ */
+export function thresholdRange(
+    values: readonly (number | null)[],
+    levels: readonly number[],
+): { suggestedMin?: number; suggestedMax?: number } {
+    if (levels.length === 0) return {};
+    const present = values.filter(
+        (value): value is number => typeof value === 'number' && Number.isFinite(value),
+    );
+    const top = Math.max(...levels);
+    const bottom = Math.min(...levels);
+    const dataTop = present.length > 0 ? Math.max(...present) : -Infinity;
+    const dataBottom = present.length > 0 ? Math.min(...present) : Infinity;
+    const high = Math.max(top, dataTop);
+    const low = Math.min(bottom, dataBottom);
+    const room = (high - low || Math.abs(high) || 1) / 3;
+    const suggestedMax = top >= dataTop ? top + room : top;
+    let suggestedMin = bottom <= dataBottom ? bottom - room : bottom;
+    if (low >= 0) suggestedMin = Math.max(0, suggestedMin);
+    return { suggestedMin, suggestedMax };
 }
 
 /**

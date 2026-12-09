@@ -15,6 +15,7 @@ interface Recorded {
     data: LineData;
     options: ChartOptions<'line'>;
     plugins: unknown[];
+    canvas: HTMLCanvasElement;
     destroys: number;
 }
 const { built } = vi.hoisted(() => ({ built: [] as Recorded[] }));
@@ -26,13 +27,14 @@ vi.mock('chart.js', async (importOriginal) => {
         data: LineData;
         options: ChartOptions<'line'>;
         plugins: unknown[];
+        canvas: HTMLCanvasElement;
         destroys = 0;
         // What the readout asks to place itself: an x scale, the plot area and the width.
         scales = { x: { getPixelForValue: () => 100 } };
         chartArea = { top: 10 };
         width = 400;
         constructor(
-            _canvas: HTMLCanvasElement,
+            canvas: HTMLCanvasElement,
             config: {
                 type: string;
                 data: LineData;
@@ -40,6 +42,7 @@ vi.mock('chart.js', async (importOriginal) => {
                 plugins: unknown[];
             },
         ) {
+            this.canvas = canvas;
             this.type = config.type;
             this.data = config.data;
             this.options = config.options;
@@ -132,6 +135,44 @@ describe('LineChart', () => {
         );
         expect(only().type).toBe('line');
         expect(only().plugins).toHaveLength(2);
+    });
+
+    it('builds its chart when data arrives after an empty mount', () => {
+        const view = render(<LineChart label="L" timestamps={[]} series={[]} />);
+        expect(built).toEqual([]);
+        view.rerender(<LineChart label="L" timestamps={STAMPS} series={SERIES} />);
+        expect(only().canvas).toBe(document.querySelector('canvas'));
+        expect(only().data.datasets).toHaveLength(3);
+    });
+
+    it('destroys its chart with the canvas and builds one on the new canvas', () => {
+        const view = render(<LineChart label="L" timestamps={STAMPS} series={SERIES} />);
+        const first = only();
+        view.rerender(<LineChart label="L" timestamps={[]} series={[]} />);
+        expect(first.destroys).toBe(1);
+        expect(live()).toEqual([]);
+        view.rerender(<LineChart label="L" timestamps={STAMPS} series={SERIES} />);
+        expect(only()).not.toBe(first);
+        expect(only().canvas).toBe(document.querySelector('canvas'));
+        expect(built.every((chart) => chart.destroys <= 1)).toBe(true);
+    });
+
+    it('keeps exactly one chart alive under StrictMode, from empty to data and back', () => {
+        const strict = (stamps: number[], series: LineSeries[]) => (
+            <StrictMode>
+                <LineChart label="L" timestamps={stamps} series={series} />
+            </StrictMode>
+        );
+        const view = render(strict([], []));
+        expect(live()).toEqual([]);
+        view.rerender(strict(STAMPS, SERIES));
+        expect(only().canvas).toBe(document.querySelector('canvas'));
+        view.rerender(strict([], []));
+        expect(live()).toEqual([]);
+        view.rerender(strict(STAMPS, SERIES));
+        expect(only().canvas).toBe(document.querySelector('canvas'));
+        view.unmount();
+        expect(live()).toEqual([]);
     });
 
     it('passes gaps as gaps', () => {
@@ -367,8 +408,100 @@ describe('LineChart', () => {
             }),
             expect.objectContaining({ label: 'Too few', line: '#cc0000', ink: '#880000' }),
         ]);
-        // The thresholds widen the automatic domain so a level above the data is still drawn.
-        expect(options().scales!.y).toMatchObject({ suggestedMin: 2, suggestedMax: 12 });
+        // The values run from 2 to 8: the capacity at 12 gets a third of the range 2..12 above
+        // it, and the floor at 2 the same below it, stopped at zero.
+        const y = options().scales!.y as { suggestedMin: number; suggestedMax: number };
+        expect(y.suggestedMax).toBeCloseTo(12 + 10 / 3);
+        expect(y.suggestedMin).toBe(0);
+    });
+
+    it('takes the room above a threshold from the shown series only', () => {
+        mountChart({
+            series: [
+                { id: 'low', label: 'Low', values: [0, 4, 10, 6] },
+                { id: 'high', label: 'High', values: [30, 30, 30, 30] },
+            ],
+            hiddenSeries: ['high'],
+            thresholds: [{ value: 12, label: 'Bench capacity 12', tone: 'warning', band: 'above' }],
+        });
+        expect(options().scales!.y).toMatchObject({ suggestedMax: 16 });
+    });
+
+    it('draws one timestamp as a point in the middle of a real window', () => {
+        const at = Date.parse('2026-12-09T14:32+01:00');
+        mountChart({
+            timestamps: [at],
+            series: [{ id: 'bench', label: 'On the bench', values: [6] }],
+        });
+        const x = options().scales!.x!;
+        expect(x.min).toBe(at - 30_000);
+        expect(x.max).toBe(at + 30_000);
+        expect(data().datasets[0]!.pointRadius).toEqual([3.5]);
+        const scale = { ticks: [] as { value: number }[] };
+        (x as { afterBuildTicks: (s: unknown) => void }).afterBuildTicks(scale);
+        expect(scale.ticks.map((tick) => tick.value)).toEqual([at]);
+    });
+
+    it('dates the summary and the day changes of a window across days', () => {
+        const from = Date.parse('2026-12-08T14:00+01:00');
+        const stamps = Array.from({ length: 25 }, (_, i) => from + i * HOUR);
+        mountChart({
+            timestamps: stamps,
+            series: [{ id: 'bench', label: 'On the bench', values: stamps.map(() => 5) }],
+        });
+        const id = plot().getAttribute('aria-describedby')!;
+        expect(document.getElementById(id)?.textContent).toBe(
+            '8 Dec, 14:00 to 9 Dec, 14:00, 1 series',
+        );
+        const x = options().scales!.x!;
+        const scale = { ticks: [] as { value: number }[] };
+        (x as { afterBuildTicks: (s: unknown) => void }).afterBuildTicks(scale);
+        const xTick = (x.ticks as { callback: (v: number) => string }).callback;
+        expect(scale.ticks.map((tick) => xTick(tick.value))).toEqual([
+            '8 Dec, 18:00',
+            '9 Dec, 00:00',
+            '06:00',
+            '12:00',
+        ]);
+    });
+
+    it('steps through a repeated timestamp by keys', () => {
+        mountChart({
+            timestamps: [STAMPS[0]!, STAMPS[1]!, STAMPS[1]!, STAMPS[2]!],
+            series: [{ id: 'a', label: 'A', values: [1, 2, 3, 4] }],
+        });
+        const status = () => $('[data-slot="line-chart-status"]').textContent;
+        for (let i = 0; i < 4; i += 1) press('ArrowRight');
+        expect(status()).toBe('Wed 9 Dec, 15:00: A 4');
+        press('ArrowLeft');
+        expect(status()).toBe('Wed 9 Dec, 14:00: A 3');
+        expect(options().plugins.brixCrosshair).toMatchObject({ index: 2 });
+        press('ArrowLeft');
+        expect(status()).toBe('Wed 9 Dec, 14:00: A 2');
+    });
+
+    it('leaves out a timestamp that is not a time, with its values', () => {
+        mountChart({
+            timestamps: ['not a time', STAMPS[0]!, STAMPS[1]!],
+            series: [{ id: 'a', label: 'A', values: [9, 1, 2] }],
+        });
+        expect(data().datasets[0]!.data).toEqual([
+            { x: STAMPS[0], y: 1 },
+            { x: STAMPS[1], y: 2 },
+        ]);
+        press('ArrowRight');
+        press('ArrowRight');
+        expect($('[data-slot="line-chart-status"]').textContent).toBe('Wed 9 Dec, 14:00: A 2');
+    });
+
+    it('hides a crosshair the keys set when focus leaves the plot', () => {
+        mountChart();
+        press('Home');
+        expect($('[data-slot="line-chart-readout"]')).not.toBeNull();
+        fireEvent.blur(plot());
+        expect($('[data-slot="line-chart-readout"]')).toBeNull();
+        expect(options().plugins.brixCrosshair.timestamp).toBeNull();
+        expect($('[data-slot="line-chart-status"]').textContent).toBe('');
     });
 
     it('repaints on an appearance change', () => {
@@ -390,7 +523,9 @@ describe('LineChart', () => {
         mountChart({ series: [{ id: 'a', label: 'A', values: [null, null] }] });
         expect(document.querySelector('canvas')).toBeNull();
         expect(document.body.textContent).toContain('No data in this window');
-        expect(plot().getAttribute('role')).toBeNull();
+        expect(plot().getAttribute('role')).toBe('group');
+        expect(plot().getAttribute('aria-label')).toBe('Bikes in the workshop');
+        expect(plot().getAttribute('tabindex')).toBeNull();
         expect(plot().className).toContain('h-64');
         expect($('[data-slot="line-chart-legend"]')).toBeNull();
     });

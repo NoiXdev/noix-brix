@@ -32,9 +32,13 @@ import {
     formatLabel,
     formatTimePoint,
     formatTimeTick,
+    formatTimeTicks,
+    formatTimeWindow,
     isolatedPoints,
     nearestIndex,
+    thresholdRange,
     timeTicks,
+    timeWindow,
 } from '@noix-dev/brix-core';
 import { computed, ref, useId, useSlots } from 'vue';
 import { Line } from 'vue-chartjs';
@@ -69,8 +73,19 @@ import {
  * said through a polite status line. A pointer moves it too and says nothing. The legend below is a
  * group of toggle buttons (`aria-pressed`, pressed = shown); a hidden series is an empty ring.
  *
- * The crosshair stands on a timestamp, not an index: points appended keep it where it is, and it
- * hides when its timestamp leaves the data.
+ * The crosshair stands on a timestamp: points appended keep it where it is, and it hides when its
+ * timestamp leaves the data. The keys move it by position, so a repeated timestamp is two stops.
+ *
+ * TIME. `timestamps` are ascending; a repeated one is a second point at the same x. A number is
+ * epoch ms; a string is read by `Date.parse`, so one without an offset is read in the runtime's
+ * zone (a date alone, `2026-12-09`, as UTC). A timestamp that is not a time is left out with its
+ * values. One timestamp is drawn as a point in the middle of a minute-wide window (core's
+ * `timeWindow`). Over a window across days of `timeZone`, the summary dates its ends and a step
+ * under a day dates the first tick of each day (core's `formatTimeWindow`, `formatTimeTicks`).
+ *
+ * VALUE AXIS. Automatic from the shown series, or `yDomain`. Thresholds are always inside it: the
+ * outermost one gets a third of the range past it for its band and label (core's
+ * `thresholdRange`). A band of a threshold outside a fixed `yDomain` is clamped to the plot.
  *
  * Known limits: with no document the chart draws nothing but its box (as the bar charts). Inside
  * a `Card`, the plot's outset focus ring is clipped by the card's `overflow-hidden`.
@@ -158,13 +173,19 @@ function toMs(value: number | string | Date): number {
     return Date.parse(value);
 }
 
-const stamps = computed(() => props.timestamps.map(toMs));
+/** The positions whose timestamp is a time: one that is not is left out with its values. */
+const kept = computed(() =>
+    props.timestamps
+        .map((value, at) => ({ ms: toMs(value), at }))
+        .filter((entry) => Number.isFinite(entry.ms)),
+);
+const stamps = computed(() => kept.value.map((entry) => entry.ms));
 const ROLE = /^--[\w-]+$/;
 
 /** Each series with its slot's role, its dash and its values padded to the timestamps. */
 const lines = computed(() =>
     props.series.map((series, index) => {
-        const values = stamps.value.map((_, at) => {
+        const values = kept.value.map(({ at }) => {
             const value = series.values[at];
             return typeof value === 'number' && Number.isFinite(value) ? value : null;
         });
@@ -191,16 +212,32 @@ const span = computed(() => {
     const list = stamps.value;
     return list.length === 0 ? null : { min: list[0]!, max: list[list.length - 1]! };
 });
+/** The x axis' window: the data's span, or a minute around a single timestamp. */
+const xWindow = computed(() => timeWindow(stamps.value));
 const axis = computed(() => {
-    const range = span.value;
+    const range = xWindow.value;
     if (range === null) return { ticks: [] as number[], step: 'hour' as const };
     const computedTicks = timeTicks(range.min, range.max, { timeZone: props.timeZone });
     return { ticks: props.ticks ?? computedTicks.ticks, step: computedTicks.step };
 });
+/** Each tick's text: the first tick of each day is dated over a window across days. */
+const tickTexts = computed(() => {
+    const range = xWindow.value;
+    const { ticks, step } = axis.value;
+    const texts = formatTimeTicks(ticks, step, {
+        locale: props.locale,
+        timeZone: props.timeZone,
+        window: range === null ? undefined : [range.min, range.max],
+    });
+    return new Map(ticks.map((tick, at) => [tick, texts[at]!]));
+});
 
 function tickText(ms: number): string {
     if (props.formatTime) return props.formatTime(ms);
-    return formatTimeTick(ms, axis.value.step, { locale: props.locale, timeZone: props.timeZone });
+    return (
+        tickTexts.value.get(ms) ??
+        formatTimeTick(ms, axis.value.step, { locale: props.locale, timeZone: props.timeZone })
+    );
 }
 function pointText(ms: number): string {
     if (props.formatTime) return props.formatTime(ms);
@@ -217,11 +254,13 @@ const description = computed(() => {
     if (props.summary !== undefined) return props.summary;
     const range = span.value;
     if (range === null) return '';
-    return formatLabel(labels.value.lineChartSummary, {
-        start: tickText(range.min),
-        end: tickText(range.max),
-        count: props.series.length,
-    });
+    const ends = props.formatTime
+        ? { start: props.formatTime(range.min), end: props.formatTime(range.max) }
+        : formatTimeWindow(range.min, range.max, axis.value.step, {
+              locale: props.locale,
+              timeZone: props.timeZone,
+          });
+    return formatLabel(labels.value.lineChartSummary, { ...ends, count: props.series.length });
 });
 
 /*
@@ -274,11 +313,19 @@ const chartData = computed<ChartData<'line', { x: number; y: number | null }[]>>
     }),
 }));
 
-/** The crosshair's timestamp: it stays on a time, and hides when that time leaves the data. */
-const active = ref<number | null>(null);
-const activeIndex = computed(() =>
-    active.value === null ? -1 : stamps.value.indexOf(active.value),
-);
+/**
+ * The crosshair's place: its position and its timestamp. It stays on the position while that still
+ * holds the timestamp (a repeated timestamp is two places), follows the timestamp when the data
+ * moves under it, and hides when the timestamp leaves the data.
+ */
+const active = ref<{ index: number; stamp: number } | null>(null);
+const activeIndex = computed(() => {
+    const place = active.value;
+    if (place === null) return -1;
+    return stamps.value[place.index] === place.stamp
+        ? place.index
+        : stamps.value.indexOf(place.stamp);
+});
 const keyed = ref(false);
 
 const chartOptions = computed<ChartOptions<'line'>>(() => {
@@ -294,13 +341,14 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
         };
     });
     const levels = props.thresholds.map((threshold) => threshold.value);
-    const range = span.value;
+    const range = xWindow.value;
     const tickValues = axis.value.ticks;
     const y = props.yDomain
         ? { min: props.yDomain[0], max: props.yDomain[1] }
-        : levels.length > 0
-          ? { suggestedMin: Math.min(...levels), suggestedMax: Math.max(...levels) }
-          : {};
+        : thresholdRange(
+              lines.value.filter((line) => line.shown).flatMap((line) => line.values),
+              levels,
+          );
     return {
         responsive: true,
         maintainAspectRatio: false,
@@ -311,7 +359,8 @@ const chartOptions = computed<ChartOptions<'line'>>(() => {
             legend: { display: false },
             tooltip: { enabled: false },
             brixCrosshair: {
-                timestamp: activeIndex.value === -1 ? null : active.value,
+                timestamp: activeIndex.value === -1 ? null : stamps.value[activeIndex.value]!,
+                index: activeIndex.value === -1 ? null : activeIndex.value,
                 color: colours.value.tick,
                 ground: colours.value.ground,
             } satisfies CrosshairOptions,
@@ -387,7 +436,8 @@ const readoutStyle = computed(() => {
 function move(next: number): void {
     const list = stamps.value;
     if (list.length === 0) return;
-    active.value = list[Math.max(0, Math.min(list.length - 1, next))]!;
+    const index = Math.max(0, Math.min(list.length - 1, next));
+    active.value = { index, stamp: list[index]! };
     keyed.value = true;
 }
 
@@ -414,13 +464,20 @@ function onPointermove(event: PointerEvent): void {
     if (value === undefined) return;
     const index = nearestIndex(stamps.value, value);
     if (index === -1) return;
-    active.value = stamps.value[index]!;
+    active.value = { index, stamp: stamps.value[index]! };
     keyed.value = false;
 }
 
 function onPointerleave(): void {
     if (keyed.value) return;
     active.value = null;
+}
+
+/** A crosshair the keys set goes with the focus, so the readout does not stay over the plot. */
+function onFocusout(): void {
+    if (!keyed.value) return;
+    active.value = null;
+    keyed.value = false;
 }
 
 const showEmptySlot = computed(() => hasContent(slots.empty));
@@ -438,6 +495,8 @@ const LEGEND_BUTTON =
         <div
             v-if="empty"
             data-slot="line-chart-plot"
+            role="group"
+            :aria-label="props.label"
             :class="cn('relative h-64 w-full grid place-items-center', props.class)"
         >
             <slot v-if="showEmptySlot" name="empty" />
@@ -454,6 +513,7 @@ const LEGEND_BUTTON =
             @keydown="onKeydown"
             @pointermove="onPointermove"
             @pointerleave="onPointerleave"
+            @focusout="onFocusout"
         >
             <Line
                 v-if="hasDocument"

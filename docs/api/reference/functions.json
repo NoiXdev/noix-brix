@@ -2001,9 +2001,9 @@
           {
             "name": "formatTimePoint",
             "kind": "function",
-            "signature": "(ms: number, options?: { locale?: string; timeZone?: string; }) => string",
+            "signature": "(ms: number, options?: { locale?: string; timeZone?: string; date?: \"weekday\" | \"day\" | \"none\"; }) => string",
             "value": null,
-            "description": "The text of one moment, as a chart's readout heads its values: the weekday, the day, the month and the time (`Wed 9 Dec, 15:00` in `en-GB`), in `locale` and `timeZone`."
+            "description": "The text of one moment, as a chart's readout heads its values: the weekday, the day, the month and the time (`Wed 9 Dec, 15:00` in `en-GB`), in `locale` and `timeZone`. `date: 'day'` leaves the weekday out (`9 Dec, 15:00`), as a dated tick or a window's end prints it; `date: 'none'` prints the time alone (`15:00`). The day is the zone's, so an instant late in the evening in UTC can be the next day's."
           },
           {
             "name": "formatTimeTick",
@@ -2011,6 +2011,20 @@
             "signature": "(ms: number, step: TimeStep, options?: { locale?: string; timeZone?: string; }) => string",
             "value": null,
             "description": "The text of a tick, by its step: the time of day for a step under a day (`06:00`), the day and the month for a day, two days or a week (`7 Dec`), the month and the year for a month or a quarter (`Dec 2026`), the year for a year. In `locale` and `timeZone`, the runtime's own when they are not given."
+          },
+          {
+            "name": "formatTimeTicks",
+            "kind": "function",
+            "signature": "(ticks: readonly number[], step: TimeStep, options?: { locale?: string; timeZone?: string; window?: readonly [number, number]; }) => string[]",
+            "value": null,
+            "description": "The text of every tick of a time axis, by `formatTimeTick`, except that over a window (`[min, max]`) that spans more than one calendar day of the zone, a step under a day marks each day: the first tick of a day carries its date (`10 Dec, 00:00`, `formatTimePoint`'s `day` form) and the ticks after it on that day print the time alone. A step of a day or more already prints a date and is left as it is."
+          },
+          {
+            "name": "formatTimeWindow",
+            "kind": "function",
+            "signature": "(min: number, max: number, step: TimeStep, options?: { locale?: string; timeZone?: string; }) => { start: string; end: string; }",
+            "value": null,
+            "description": "The two ends of a time window as a summary names them: as their ticks would print them (`06:00`), or, when the step is under a day and the window spans more than one calendar day of the zone, with their dates (`8 Dec, 14:32`), so a \"last 24 hours\" window is not described as running from a time to the same time."
           },
           {
             "name": "isolatedPoints",
@@ -2027,11 +2041,32 @@
             "description": "The index of the timestamp nearest `x` in an ascending list, the earlier one on a tie; the first or last when `x` lies outside the list. `-1` for an empty list."
           },
           {
+            "name": "spansDays",
+            "kind": "function",
+            "signature": "(a: number, b: number, options?: { timeZone?: string; }) => boolean",
+            "value": null,
+            "description": "Whether two instants fall on different calendar days of `timeZone` (the runtime's own when none is given). A day is the zone's wall-clock day, so the 25-hour day summer time ends on is one day."
+          },
+          {
+            "name": "thresholdRange",
+            "kind": "function",
+            "signature": "(values: readonly (number | null)[], levels: readonly number[]) => { suggestedMin?: number; suggestedMax?: number; }",
+            "value": null,
+            "description": "The suggested ends of a value axis that has to show thresholds, for chart.js's `suggestedMin` and `suggestedMax`: every threshold is inside the plot, and the outermost one has room for its band and its label. The range is the lowest to the highest of the values and the thresholds (gaps left out); a threshold at or past the highest value is given a third of that range above it, one at or past the lowest a third below it (the picture: values to 10 and a capacity of 12 give an axis to 16). Where every value and threshold is at or above zero, the room below stops at zero. A threshold inside the values is only asked to be on the axis. No thresholds, no suggestion."
+          },
+          {
             "name": "timeTicks",
             "kind": "function",
             "signature": "(min: number, max: number, options?: { timeZone?: string; target?: number; }) => { ticks: number[]; step: TimeStep; }",
             "value": null,
             "description": "Ticks for a time axis from `min` to `max` (epoch ms, both included when they fall on a tick)."
+          },
+          {
+            "name": "timeWindow",
+            "kind": "function",
+            "signature": "(timestamps: readonly number[]) => { min: number; max: number; } | null",
+            "value": null,
+            "description": "The x window of a chart over ascending timestamps: the first to the last. One timestamp (or several equal ones) is a window of no length, which no axis can draw on, so it gets half a minute, half the smallest tick step, on either side and its point sits in the middle. `null` for no timestamps."
           }
         ],
         "types": ["TimeStep"]

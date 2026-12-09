@@ -52,6 +52,27 @@ describe('the crosshair plugin', () => {
         expect(calls).toContainEqual(['set strokeStyle', '#ffffff']);
     });
 
+    it('reads the point at its index, so a repeated timestamp shows its own values', () => {
+        const { chart, calls } = fakeChart([
+            {
+                data: [
+                    { x: 40, y: 10 },
+                    { x: 40, y: 30 },
+                ],
+                borderColor: '#111111',
+            },
+        ]);
+        run(crosshairPlugin.afterDatasetsDraw, chart, {
+            timestamp: 40,
+            index: 1,
+            color: '#666666',
+            ground: '#ffffff',
+        });
+        expect(calls.filter((call) => call[0] === 'arc')).toEqual([
+            ['arc', 40, 70, 4, 0, Math.PI * 2],
+        ]);
+    });
+
     it('draws nothing while hidden', () => {
         const { chart, calls } = fakeChart([]);
         run(crosshairPlugin.afterDatasetsDraw, chart, {
@@ -95,6 +116,46 @@ describe('the threshold plugin', () => {
         expect(calls).toContainEqual(['fillRect', 0, 30, 100, 70]);
         expect(calls).toContainEqual(['set textBaseline', 'top']);
         expect(calls).toContainEqual(['fillText', 'Low', 96, 34]);
+    });
+});
+
+describe('the threshold plugin at the edges of the plot', () => {
+    const line = { line: '#c00', ink: '#800', wash: 'w' };
+    it('fills the whole plot with a band that covers it from a line outside it', () => {
+        const { chart, calls } = fakeChart([]);
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            lines: [{ value: 120, label: 'High', band: 'below', ...line }],
+        });
+        expect(calls).toContainEqual(['fillRect', 0, 0, 100, 100]);
+        expect(calls.filter((call) => call[0] === 'lineTo' || call[0] === 'fillText')).toEqual([]);
+    });
+
+    it('draws nothing of a line outside the plot whose band lies outside too', () => {
+        const { chart, calls } = fakeChart([]);
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            lines: [{ value: 120, label: 'High', band: 'above', ...line }],
+        });
+        expect(
+            calls.filter((call) => ['fillRect', 'lineTo', 'fillText'].includes(call[0])),
+        ).toEqual([]);
+    });
+
+    it('writes a label that would leave the top of the plot below its line', () => {
+        const { chart, calls } = fakeChart([]);
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            lines: [{ value: 95, label: 'Near the top', ...line }],
+        });
+        expect(calls).toContainEqual(['set textBaseline', 'top']);
+        expect(calls).toContainEqual(['fillText', 'Near the top', 96, 9]);
+    });
+
+    it('writes a label that would leave the bottom of the plot above its line', () => {
+        const { chart, calls } = fakeChart([]);
+        run(thresholdPlugin.beforeDatasetsDraw, chart, {
+            lines: [{ value: 5, label: 'Near the floor', band: 'below', ...line }],
+        });
+        expect(calls).toContainEqual(['set textBaseline', 'bottom']);
+        expect(calls).toContainEqual(['fillText', 'Near the floor', 96, 91]);
     });
 });
 

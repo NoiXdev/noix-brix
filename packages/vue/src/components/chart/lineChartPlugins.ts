@@ -8,9 +8,13 @@ import type { Chart, Plugin } from 'chart.js';
  * keeps state. Every colour arrives as a value the canvas can paint, already read from its role.
  */
 
-/** The crosshair's state: the timestamp it stands on, or `null` while it is hidden. */
+/**
+ * The crosshair's state: the timestamp it stands on, or `null` while it is hidden, and the index of
+ * that timestamp, which picks each series' point (a repeated timestamp has a point per index).
+ */
 export interface CrosshairOptions {
     timestamp: number | null;
+    index?: number | null;
     /** The line's colour (`--muted-foreground`). */
     color: string;
     /** The ground the points are ringed in, so a point stays round over a line. */
@@ -33,6 +37,10 @@ export interface ThresholdLine {
 export interface ThresholdOptions {
     lines: ThresholdLine[];
 }
+
+/** The height a label takes on the canvas, at 11px, and its distance from its line. */
+const LABEL_HEIGHT = 11;
+const LABEL_GAP = 4;
 
 /** The font the canvas writes a label in: the page's own family, at 11px and weight 600. */
 function labelFont(chart: Chart): string {
@@ -60,9 +68,11 @@ export const crosshairPlugin: Plugin<'line', CrosshairOptions> = {
         ctx.stroke();
         chart.data.datasets.forEach((dataset, index) => {
             if (!chart.isDatasetVisible(index)) return;
-            const point = (dataset.data as { x: number; y: number | null }[]).find(
-                (entry) => entry.x === options.timestamp,
-            );
+            const points = dataset.data as { x: number; y: number | null }[];
+            const point =
+                typeof options.index === 'number'
+                    ? points[options.index]
+                    : points.find((entry) => entry.x === options.timestamp);
             if (point === undefined || point.y === null) return;
             ctx.beginPath();
             ctx.arc(x, yScale.getPixelForValue(point.y), 4, 0, Math.PI * 2);
@@ -87,13 +97,24 @@ export const thresholdPlugin: Plugin<'line', ThresholdOptions> = {
         ctx.save();
         for (const threshold of lines) {
             const y = yScale.getPixelForValue(threshold.value);
-            if (y < chartArea.top - 0.5 || y > chartArea.bottom + 0.5) continue;
+            const inside = y >= chartArea.top - 0.5 && y <= chartArea.bottom + 0.5;
             if (threshold.band !== undefined) {
-                ctx.fillStyle = threshold.wash;
-                const top = threshold.band === 'above' ? chartArea.top : y;
-                const bottom = threshold.band === 'above' ? y : chartArea.bottom;
-                ctx.fillRect(chartArea.left, top, chartArea.right - chartArea.left, bottom - top);
+                // A band is clamped to the plot: a line above a fixed domain still has its whole
+                // "below" band inside it, and one outside on the band's own side has none.
+                const edge = Math.min(Math.max(y, chartArea.top), chartArea.bottom);
+                const top = threshold.band === 'above' ? chartArea.top : edge;
+                const bottom = threshold.band === 'above' ? edge : chartArea.bottom;
+                if (bottom > top) {
+                    ctx.fillStyle = threshold.wash;
+                    ctx.fillRect(
+                        chartArea.left,
+                        top,
+                        chartArea.right - chartArea.left,
+                        bottom - top,
+                    );
+                }
             }
+            if (!inside) continue;
             ctx.strokeStyle = threshold.line;
             ctx.lineWidth = 1.5;
             ctx.setLineDash([6, 4]);
@@ -106,10 +127,18 @@ export const thresholdPlugin: Plugin<'line', ThresholdOptions> = {
             ctx.font = labelFont(chart);
             ctx.textAlign = 'right';
             // The label sits on its band, the ground its contract pair is measured on; with no
-            // band it sits above the line, on the bare ground.
-            const below = threshold.band === 'below';
+            // band it sits above the line, on the bare ground. Where that side has no room for it
+            // inside the plot, it goes to the other side of the line.
+            const room = LABEL_GAP + LABEL_HEIGHT;
+            let below = threshold.band === 'below';
+            if (below && y + room > chartArea.bottom) below = false;
+            else if (!below && y - room < chartArea.top) below = true;
             ctx.textBaseline = below ? 'top' : 'bottom';
-            ctx.fillText(threshold.label, chartArea.right - 4, below ? y + 4 : y - 4);
+            ctx.fillText(
+                threshold.label,
+                chartArea.right - LABEL_GAP,
+                below ? y + LABEL_GAP : y - LABEL_GAP,
+            );
         }
         ctx.restore();
     },

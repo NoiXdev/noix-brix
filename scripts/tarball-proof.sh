@@ -382,7 +382,7 @@ import { ImageUpload } from '@noix-dev/brix-vue/image-upload';
 // `vue-chartjs`, installed in this application (declared above); the scenario at the end does not
 // declare them. It also reaches `@noix-dev/brix-tokens/canvasColor` from inside the packed package, so
 // a `dependencies` entry that did not survive `pnpm pack` fails this build and names the import.
-import { BarChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
+import { BarChart, LineChart, StackedBarChart } from '@noix-dev/brix-vue/chart';
 // Both editors, through their own subpaths: the doors that carry the eight editor packages,
 // installed in this application (declared above); the scenario at the end declares none of them.
 // The code editor's door also lets out two values that are not components — the eight syntax role
@@ -442,6 +442,7 @@ createApp({
             // Both charts, used so a bundler resolves them. Nothing runs, so no colour is read here.
             h(BarChart, { labels: ['A'], values: [1] }),
             h(StackedBarChart, { labels: ['A'], datasets: [{ label: 'S', values: [1] }] }),
+            h(LineChart, { label: 'L', timestamps: [0, 1], series: [{ id: 'a', label: 'A', values: [1, 2] }] }),
             // One of slice F's five, through the ROOT barrel with no subpath: the family hangs its
             // panel on the shared popover shell, which brings reka's popover with it, and none
             // of that is optional, so the slice needed no door of its own (compare the three
@@ -596,6 +597,9 @@ grep -q 'cropper-canvas' "${JS_FILES[@]}" ||
 # minifier cannot rename, so it is in the bundle only if the door carried a chart family.
 grep -q 'maxBarThickness' "${JS_FILES[@]}" ||
     fail "built JS has no bar chart: @noix-dev/brix-vue/chart did not carry the family"
+# The line chart's plot `data-slot`, written in `LineChart.vue` alone.
+grep -q 'line-chart-plot' "${JS_FILES[@]}" ||
+    fail "built JS has no line chart: @noix-dev/brix-vue/chart did not carry LineChart"
 # The two editor doors, each with a witness from the component and one from its library, the way
 # the cropper's three read. The component's is its own `data-slot`, written in one file each; the
 # library's is a class name only that library writes, which is the half that shows the optional
@@ -1067,7 +1071,7 @@ import { ImageCropDialog } from '@noix-dev/brix-react/image-crop-dialog';
 import { ImageUpload } from '@noix-dev/brix-react/image-upload';
 // The two bar charts, through their own subpath: the door that carries `chart.js`, and reaches
 // `@noix-dev/brix-tokens/canvasColor` from inside the packed package at run time.
-import { BarChart, StackedBarChart } from '@noix-dev/brix-react/chart';
+import { BarChart, LineChart, StackedBarChart } from '@noix-dev/brix-react/chart';
 // Both editors, through their own subpaths. The code editor's door also lets out the eight syntax
 // role names, so a `files` list that dropped `syntaxTheme.ts` fails this build.
 import { CodeEditor, SYNTAX_ROLES } from '@noix-dev/brix-react/code-editor';
@@ -1166,6 +1170,7 @@ createRoot(document.getElementById('app')).render(
             run, so no colour is read and no editor is constructed. */}
         <BarChart labels={['Mon', 'Tue']} values={[4, 7]} />
         <StackedBarChart labels={['Mon']} datasets={[{ label: 'Repairs', values: [3] }]} />
+        <LineChart label="Bench" timestamps={[0, 1]} series={[{ id: 'a', label: 'A', values: [1, 2] }]} />
         <CodeEditor defaultValue="const wheel = 28;" contentAttributes={{ 'aria-label': 'Job script' }} />
         <RichEditor defaultValue="<p>Rear wheel truing</p>" contentAttributes={{ 'aria-label': 'Job notes' }} />
         <CommentComposer
@@ -1388,7 +1393,8 @@ grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
 # The four other doors, four families and five components behind them, each imported from its
 # subpath above. A witness is held to the one-writer rule (checked just below, on the source tree):
 # `give it a role in its color` is the end of the error `components/chart/StackedBarChart.tsx`
-# throws for a series past the palette, `insertAtCursor` the handle method
+# throws for a series past the palette, `line-chart-plot` the plot's `data-slot` in
+# `components/chart/LineChart.tsx`, `insertAtCursor` the handle method
 # `components/code-editor/CodeEditor.tsx` exposes (a property name, which the minifier keeps),
 # `rich-editor-toolbar` the toolbar's `data-testid` in `components/rich-editor/RichEditor.tsx`
 # and `comment-composer-header` the header's `data-slot` in
@@ -1410,6 +1416,7 @@ grep -qF 'cropper-shade' "${REACT_JS_FILES[@]}" ||
 REACT_DOOR_FAMILY_WITNESSES=(
     'maxBarThickness: 28|maxBarThickness:28|BarChart|chart'
     'give it a role in its color|give it a role in its color|StackedBarChart|chart'
+    'line-chart-plot|line-chart-plot|LineChart|chart'
     'insertAtCursor|insertAtCursor|CodeEditor|code-editor'
     'rich-editor-toolbar|rich-editor-toolbar|RichEditor|rich-editor'
     'comment-composer-header|comment-composer-header|CommentComposer|comment-composer'

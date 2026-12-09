@@ -101,12 +101,6 @@ describe('package exports', () => {
         expect(typeof barrel.formatShare).toBe('function');
     });
 
-    it("offers a segmented bar's share helpers from the barrel", async () => {
-        const barrel = await import('./index');
-        expect(typeof barrel.segmentShares).toBe('function');
-        expect(typeof barrel.formatShare).toBe('function');
-    });
-
     it('offers the toast clock from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.startToastClock).toBe('function');

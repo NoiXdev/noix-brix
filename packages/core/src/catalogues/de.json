@@ -260,7 +260,7 @@
   "sparklineRangeText": "{min} bis {max}",
   "sparklineFlatText": "durchgehend {value}",
   "sparklineEmpty": "keine Daten",
-  "lineChartSummary": "{start} bis {end}, {count} Reihen",
+  "lineChartSummary": "{start} bis {end}, Reihen: {count}",
   "lineChartSeries": "Reihen",
   "lineChartEmptyTitle": "Keine Daten in diesem Zeitraum",
   "lineChartReadout": "{time}: {values}",

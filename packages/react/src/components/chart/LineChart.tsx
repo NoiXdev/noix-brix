@@ -1,12 +1,16 @@
-import type { ChartData, ChartOptions, Scale } from 'chart.js';
+import type { ChartData, ChartOptions, Plugin, Scale } from 'chart.js';
 import { Chart, LinearScale, LineController, LineElement, PointElement } from 'chart.js';
 import {
     formatLabel,
     formatTimePoint,
     formatTimeTick,
+    formatTimeTicks,
+    formatTimeWindow,
     isolatedPoints,
     nearestIndex,
+    thresholdRange,
     timeTicks,
+    timeWindow,
 } from '@noix-dev/brix-core';
 import {
     type ComponentProps,
@@ -106,6 +110,35 @@ function toMs(value: number | string | Date): number {
     return Date.parse(value);
 }
 
+type LinePoints = { x: number; y: number | null }[];
+type LiveLineChart = Chart<'line', LinePoints>;
+
+/**
+ * The canvas and its chart: rendered only while there is something to draw, so the chart's
+ * lifetime is the canvas's own. It is built when this mounts, with the canvas there, and destroyed
+ * when it unmounts with the canvas.
+ */
+function LineCanvas({
+    data,
+    options,
+    plugins,
+    onChart,
+}: {
+    data: ChartData<'line', LinePoints>;
+    options: ChartOptions<'line'>;
+    plugins: Plugin<'line'>[];
+    onChart: (chart: LiveLineChart | null) => void;
+}) {
+    const canvasRef = useChartInstance(data, options, { type: 'line', plugins, onChart });
+    // The canvas the Vue wrapper renders: an image role with no name, and an empty fallback
+    // paragraph.
+    return (
+        <canvas ref={canvasRef} data-slot="line-chart-canvas" role="img">
+            <p />
+        </canvas>
+    );
+}
+
 const PLOT =
     'relative h-64 w-full rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 const READOUT =
@@ -130,8 +163,23 @@ const LEGEND_BUTTON =
  * said through a polite status line. A pointer moves it too and says nothing. The legend below is a
  * group of toggle buttons (`aria-pressed`, pressed = shown); a hidden series is an empty ring.
  *
- * The crosshair stands on a timestamp, not an index: points appended keep it where it is, and it
- * hides when its timestamp leaves the data.
+ * The crosshair stands on a timestamp: points appended keep it where it is, and it hides when its
+ * timestamp leaves the data. The keys move it by position, so a repeated timestamp is two stops.
+ *
+ * TIME. `timestamps` are ascending; a repeated one is a second point at the same x. A number is
+ * epoch ms; a string is read by `Date.parse`, so one without an offset is read in the runtime's
+ * zone (a date alone, `2026-12-09`, as UTC). A timestamp that is not a time is left out with its
+ * values. One timestamp is drawn as a point in the middle of a minute-wide window (core's
+ * `timeWindow`). Over a window across days of `timeZone`, the summary dates its ends and a step
+ * under a day dates the first tick of each day (core's `formatTimeWindow`, `formatTimeTicks`).
+ *
+ * VALUE AXIS. Automatic from the shown series, or `yDomain`. Thresholds are always inside it: the
+ * outermost one gets a third of the range past it for its band and label (core's
+ * `thresholdRange`). A band of a threshold outside a fixed `yDomain` is clamped to the plot.
+ *
+ * The chart is built whenever its canvas is in the document and destroyed when the canvas leaves
+ * it, so a chart that mounts with no data, or passes through an empty window, gets one live chart
+ * on the canvas it shows.
  *
  * Known limits: with no document the chart draws nothing but its box (as the bar charts). Inside
  * a `Card`, the plot's outset focus ring is clipped by the card's `overflow-hidden`.
@@ -172,14 +220,22 @@ export function LineChart({
     const toggle = (id: string) =>
         setHidden(hiddenSet.has(id) ? hidden.filter((entry) => entry !== id) : [...hidden, id]);
 
-    const stamps = useMemo(() => timestamps.map(toMs), [timestamps]);
+    /** The positions whose timestamp is a time: one that is not is left out with its values. */
+    const kept = useMemo(
+        () =>
+            timestamps
+                .map((value, at) => ({ ms: toMs(value), at }))
+                .filter((entry) => Number.isFinite(entry.ms)),
+        [timestamps],
+    );
+    const stamps = useMemo(() => kept.map((entry) => entry.ms), [kept]);
 
     /** Each series with its slot's role, its dash and its values padded to the timestamps. */
     const lines = useMemo(
         () =>
             series.map((line, index) => ({
                 ...line,
-                values: stamps.map((_, at) => {
+                values: kept.map(({ at }) => {
                     const value = line.values[at];
                     return typeof value === 'number' && Number.isFinite(value) ? value : null;
                 }),
@@ -190,7 +246,7 @@ export function LineChart({
                 dashed: index >= SERIES_ROLES.length,
                 shown: !hiddenSet.has(line.id),
             })),
-        [series, stamps, hiddenSet],
+        [series, kept, hiddenSet],
     );
 
     const empty =
@@ -200,14 +256,22 @@ export function LineChart({
         [stamps],
     );
 
+    /** The x axis' window: the data's span, or a minute around a single timestamp. */
+    const xWindow = useMemo(() => timeWindow(stamps), [stamps]);
     const axis = useMemo(() => {
-        if (span === null) return { ticks: [] as number[], step: 'hour' as const };
-        const computed = timeTicks(span.min, span.max, { timeZone });
+        if (xWindow === null) return { ticks: [] as number[], step: 'hour' as const };
+        const computed = timeTicks(xWindow.min, xWindow.max, { timeZone });
         return { ticks: ticks ?? computed.ticks, step: computed.step };
-    }, [span, timeZone, ticks]);
-
-    const tickText = (ms: number) =>
-        formatTime ? formatTime(ms) : formatTimeTick(ms, axis.step, { locale, timeZone });
+    }, [xWindow, timeZone, ticks]);
+    /** Each tick's text: the first tick of each day is dated over a window across days. */
+    const tickTexts = useMemo(() => {
+        const texts = formatTimeTicks(axis.ticks, axis.step, {
+            locale,
+            timeZone,
+            window: xWindow === null ? undefined : [xWindow.min, xWindow.max],
+        });
+        return new Map(axis.ticks.map((tick, at) => [tick, texts[at]!]));
+    }, [axis, xWindow, locale, timeZone]);
     const pointText = (ms: number) =>
         formatTime ? formatTime(ms) : formatTimePoint(ms, { locale, timeZone });
     const numberFormat = useMemo(() => new Intl.NumberFormat(locale), [locale]);
@@ -222,8 +286,9 @@ export function LineChart({
         (span === null
             ? ''
             : formatLabel(labels.lineChartSummary, {
-                  start: tickText(span.min),
-                  end: tickText(span.max),
+                  ...(formatTime
+                      ? { start: formatTime(span.min), end: formatTime(span.max) }
+                      : formatTimeWindow(span.min, span.max, axis.step, { locale, timeZone })),
                   count: series.length,
               }));
 
@@ -255,10 +320,19 @@ export function LineChart({
         };
     }, [hasDocument, empty, revision, roles, tones, ground]);
 
-    /** The crosshair's timestamp: it stays on a time, and hides when that time leaves the data. */
-    const [active, setActive] = useState<number | null>(null);
+    /**
+     * The crosshair's place: its position and its timestamp. It stays on the position while that
+     * still holds the timestamp (a repeated timestamp is two places), follows the timestamp when
+     * the data moves under it, and hides when the timestamp leaves the data.
+     */
+    const [active, setActive] = useState<{ index: number; stamp: number } | null>(null);
     const [keyed, setKeyed] = useState(false);
-    const activeIndex = active === null ? -1 : stamps.indexOf(active);
+    const activeIndex =
+        active === null
+            ? -1
+            : stamps[active.index] === active.stamp
+              ? active.index
+              : stamps.indexOf(active.stamp);
 
     const chartData = useMemo<ChartData<'line', { x: number; y: number | null }[]>>(
         () => ({
@@ -289,7 +363,8 @@ export function LineChart({
         [lines, stamps, colours],
     );
 
-    const crosshairAt = activeIndex === -1 ? null : active;
+    const crosshairAt = activeIndex === -1 ? null : stamps[activeIndex]!;
+    const crosshairIndex = activeIndex === -1 ? null : activeIndex;
     const chartOptions = useMemo<ChartOptions<'line'>>(() => {
         const thresholdLines = thresholds.flatMap((threshold) => {
             const tone = threshold.tone === 'danger' ? colours?.danger : colours?.warning;
@@ -308,12 +383,15 @@ export function LineChart({
         const levels = thresholds.map((threshold) => threshold.value);
         const y = yDomain
             ? { min: yDomain[0], max: yDomain[1] }
-            : levels.length > 0
-              ? { suggestedMin: Math.min(...levels), suggestedMax: Math.max(...levels) }
-              : {};
+            : thresholdRange(
+                  lines.filter((line) => line.shown).flatMap((line) => line.values),
+                  levels,
+              );
         const tickValues = axis.ticks;
         const xTick = (ms: number) =>
-            formatTime ? formatTime(ms) : formatTimeTick(ms, axis.step, { locale, timeZone });
+            formatTime
+                ? formatTime(ms)
+                : (tickTexts.get(ms) ?? formatTimeTick(ms, axis.step, { locale, timeZone }));
         return {
             responsive: true,
             maintainAspectRatio: false,
@@ -325,6 +403,7 @@ export function LineChart({
                 tooltip: { enabled: false },
                 brixCrosshair: {
                     timestamp: crosshairAt,
+                    index: crosshairIndex,
                     color: colours?.tick ?? '',
                     ground: colours?.ground ?? '',
                 } satisfies CrosshairOptions,
@@ -333,8 +412,8 @@ export function LineChart({
             scales: {
                 x: {
                     type: 'linear',
-                    min: span?.min,
-                    max: span?.max,
+                    min: xWindow?.min,
+                    max: xWindow?.max,
                     grid: { display: false },
                     border: { color: colours?.grid },
                     afterBuildTicks: (scale: Scale) => {
@@ -370,21 +449,17 @@ export function LineChart({
         locale,
         timeZone,
         crosshairAt,
-        span,
+        crosshairIndex,
+        xWindow,
+        tickTexts,
+        lines,
         formatValue,
         numberFormat,
     ]);
 
     // The live chart, kept as state so the readout's position can ask it during render.
-    const [chart, setChart] = useState<Chart<'line', { x: number; y: number | null }[]> | null>(
-        null,
-    );
-    const plugins = useMemo(() => [crosshairPlugin, thresholdPlugin], []);
-    const canvasRef = useChartInstance(chartData, chartOptions, {
-        type: 'line',
-        plugins,
-        onChart: setChart,
-    });
+    const [chart, setChart] = useState<LiveLineChart | null>(null);
+    const plugins = useMemo<Plugin<'line'>[]>(() => [crosshairPlugin, thresholdPlugin], []);
 
     /** The shown series' values at the crosshair, for the readout and the status line. */
     const readout =
@@ -418,7 +493,8 @@ export function LineChart({
 
     const move = (next: number) => {
         if (stamps.length === 0) return;
-        setActive(stamps[Math.max(0, Math.min(stamps.length - 1, next))]!);
+        const index = Math.max(0, Math.min(stamps.length - 1, next));
+        setActive({ index, stamp: stamps[index]! });
         setKeyed(true);
     };
 
@@ -443,7 +519,7 @@ export function LineChart({
         if (value === undefined) return;
         const index = nearestIndex(stamps, value);
         if (index === -1) return;
-        setActive(stamps[index]!);
+        setActive({ index, stamp: stamps[index]! });
         setKeyed(false);
     };
 
@@ -451,11 +527,20 @@ export function LineChart({
         if (!keyed) setActive(null);
     };
 
+    /** A crosshair the keys set goes with the focus, so the readout does not stay over the plot. */
+    const onBlur = () => {
+        if (!keyed) return;
+        setActive(null);
+        setKeyed(false);
+    };
+
     return (
         <div {...rest} data-slot="line-chart" className="w-full">
             {empty ? (
                 <div
                     data-slot="line-chart-plot"
+                    role="group"
+                    aria-label={label}
                     className={cn('relative h-64 w-full grid place-items-center', className)}
                 >
                     {nodeOr(emptyNode, <EmptyState title={labels.lineChartEmptyTitle} />)}
@@ -471,13 +556,15 @@ export function LineChart({
                     onKeyDown={onKeyDown}
                     onPointerMove={onPointerMove}
                     onPointerLeave={onPointerLeave}
+                    onBlur={onBlur}
                 >
-                    {/* The canvas the Vue wrapper renders: an image role with no name, and an
-                        empty fallback paragraph. */}
                     {hasDocument ? (
-                        <canvas ref={canvasRef} data-slot="line-chart-canvas" role="img">
-                            <p />
-                        </canvas>
+                        <LineCanvas
+                            data={chartData}
+                            options={chartOptions}
+                            plugins={plugins}
+                            onChart={setChart}
+                        />
                     ) : null}
                     {readout ? (
                         <div
