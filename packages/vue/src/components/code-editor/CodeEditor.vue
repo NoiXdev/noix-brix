@@ -100,13 +100,12 @@ const emit = defineEmits<{
 // `emit` alone cannot say whether the error was heard).
 const instance = getCurrentInstance();
 
-// The three keys Vue's own `emit` looks a handler up under: `@load-error` and `@loadError` land on
-// `onLoadError` (a handler or an array of them), `.once` on `onLoadErrorOnce`, and a hyphenated
-// key is the spelling a render function can write. Anything else would be told "no listener" and
-// logged, while `emit` itself would have called it.
+// The keys Vue's own `emit` looks a handler up under: `@load-error` and `@loadError` land on
+// `onLoadError` (a handler or an array of them), and `.once` on `onLoadErrorOnce`. Asking about
+// any other key would say "listener" where `emit` finds nothing, and the error would vanish.
 function hasLoadErrorListener(): boolean {
     const given = instance?.vnode.props;
-    return Boolean(given && (given.onLoadError || given.onLoadErrorOnce || given['onLoad-error']));
+    return Boolean(given && (given.onLoadError || given.onLoadErrorOnce));
 }
 
 const host = ref<HTMLElement | null>(null);

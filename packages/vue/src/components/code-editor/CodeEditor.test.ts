@@ -513,7 +513,7 @@ describe('CodeEditor', () => {
             expect(unhandled).toEqual([]);
         });
 
-        it('calls every handler of an array, and a camelCase render-function listener', async () => {
+        it('calls every handler of an array of handlers', async () => {
             failTheImport();
             const log = vi.spyOn(console, 'error').mockImplementation(() => {});
             const first = vi.fn();
@@ -529,6 +529,22 @@ describe('CodeEditor', () => {
             expect(second).toHaveBeenCalledTimes(1);
             expect(log).not.toHaveBeenCalled();
             expect(wrapper.element.querySelector('.cm-content')).toBeNull();
+        });
+
+        // Vue's `emit` reads a hyphenated key only for `update:*` model listeners, so this is not a
+        // listener and the failure must be logged rather than swallowed.
+        it('logs a failure when the only prop is a hyphenated `onLoad-error`', async () => {
+            failTheImport();
+            const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const handler = vi.fn();
+            mountEditor({ modelValue: 'a', 'onLoad-error': handler } as never);
+
+            await settle();
+            await settle();
+
+            expect(handler).not.toHaveBeenCalled();
+            expect(log).toHaveBeenCalledTimes(1);
+            expect(log).toHaveBeenCalledWith(boom);
         });
 
         it('logs the value with console.error when nothing listens', async () => {

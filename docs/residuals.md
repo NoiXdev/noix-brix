@@ -335,7 +335,7 @@ failure there can sit unseen through many runs — it has already done so once.
 `packages/vue/package.json` lists `codemirror` in `peerDependenciesMeta` beside
 `@codemirror/language`, `@codemirror/state` and `@codemirror/view`. An earlier revision of this
 entry said no module under `packages/vue/src` imports the bare package; that was false.
-`components/code-editor/CodeEditor.vue:149` imports it inside the mount, for `basicSetup` and
+`components/code-editor/CodeEditor.vue:148` imports it inside the mount, for `basicSetup` and
 `EditorView`, as a dynamic `import()`, which a search for static imports does not see; the React
 editor does the same (`packages/react/src/components/code-editor/useEditorView.ts:89`). The
 declaration is needed, and it is frozen into `packages/vue/src/entry.test.ts`'s exact set.
@@ -1711,7 +1711,7 @@ it, from the suite:
 - **A parent that stops giving `value` leaves the text as it is, on both editors and the composer.**
   The Vue `modelValue` is required (`string`) on all three, so the case does not arise under its
   types; given `undefined` anyway, the Vue code editor empties its document (`value ?? ''`,
-  `packages/vue/src/components/code-editor/CodeEditor.vue:290-291`; read from the code, not probed).
+  `packages/vue/src/components/code-editor/CodeEditor.vue:321-322`; read from the code, not probed).
   Here the rich editor stops re-seeding (`rich-editor/useEditorInstance.ts:111-114`, pinned at
   `RichEditor.test.tsx:462`), and the code editor and the composer pass `keepOnRelease` to
   `lib/useControllableState.ts`, whose own copy follows the parent's value while it is given
