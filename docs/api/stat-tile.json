@@ -52,7 +52,16 @@
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The secondary line, beside the trend.",
+            "description": "The secondary line, beside the trend. The `detail` slot wins over it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "noValueLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The words a missing value is read as. Empty means the label contract's own word.",
             "kind": "prop",
             "source": "brix"
           },
@@ -137,6 +146,11 @@
         ],
         "slots": [
           {
+            "name": "detail",
+            "props": "",
+            "description": "Drawn in the detail line in place of the `detail` prop: a node such as a `RelativeTime`."
+          },
+          {
             "name": "chart",
             "props": "",
             "description": "Drawn under the detail line, in the `tile` size only: a decorative `Sparkline`, or a meter."
@@ -216,10 +230,19 @@
           },
           {
             "name": "detail",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The secondary line, beside the trend: a string, or a node such as a `RelativeTime`.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "noValueLabel",
             "type": "string",
             "required": false,
             "default": null,
-            "description": "The secondary line, beside the trend.",
+            "description": "The words a missing value is read as. Empty means the label contract's own word.",
             "kind": "prop",
             "source": "brix"
           },

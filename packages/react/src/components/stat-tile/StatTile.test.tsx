@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { StatSummary } from './StatSummary';
 import { StatTile } from './StatTile';
+import { RelativeTime } from '../relative-time';
 import type { StatTileProps } from './StatTile';
 
 afterEach(() => {
@@ -394,5 +395,86 @@ describe('StatSummary', () => {
             expect(root.classList.contains(word), word).toBe(true);
         }
         expect(root.querySelectorAll('[data-slot="stat-tile"]')).toHaveLength(2);
+    });
+});
+
+describe('StatTile, the no-value words and a node detail', () => {
+    const detailNode = () => (
+        <RelativeTime
+            datetime={new Date(Date.now() - 12 * 60_000).toISOString()}
+            focusable={false}
+        />
+    );
+
+    it('changes nothing when no new prop is given', () => {
+        const root = tile({ label: 'Bench time', value: null });
+        expect(root.querySelector(slot('value'))!.querySelector('.sr-only')?.textContent).toBe(
+            'No data',
+        );
+        expect(root.querySelector(slot('detail'))).toBeNull();
+    });
+
+    it("reads a missing value with the caller's words", () => {
+        const root = tile({ label: 'Bench time', value: null, noValueLabel: 'Not reported yet' });
+        expect(root.querySelector(slot('value'))!.textContent).toBe('—Not reported yet');
+        cleanup();
+        const link = tile({
+            label: 'Bench time',
+            value: null,
+            noValueLabel: 'Not reported yet',
+            to: '/bench',
+        });
+        expect(link.getAttribute('aria-label')).toBe('Bench time, Not reported yet');
+    });
+
+    it("falls back to the contract's word for an empty noValueLabel, and ignores it with a value", () => {
+        const empty = tile({ label: 'Bench time', value: null, noValueLabel: '' });
+        expect(empty.querySelector(slot('value'))!.textContent).toBe('—No data');
+        cleanup();
+        const given = tile({
+            label: 'Bench time',
+            value: '31.5',
+            noValueLabel: 'Not reported yet',
+        });
+        expect(given.querySelector(slot('value'))!.textContent).toBe('31.5');
+    });
+
+    it('draws 0 as a value, not as the dash', () => {
+        expect(
+            tile({ label: 'Jobs waiting', value: 0 }).querySelector(slot('value'))!.textContent,
+        ).toBe('0');
+    });
+
+    it('draws a node in the detail line', () => {
+        const root = tile({ label: 'Bench time', value: '31.5', unit: 'h', detail: detailNode() });
+        expect(root.querySelector(slot('detail'))!.querySelector('time')).not.toBeNull();
+    });
+
+    it('draws no detail line for a null node', () => {
+        const root = tile({ label: 'Bench time', value: '31.5', detail: null });
+        expect(root.querySelector(slot('detail'))).toBeNull();
+    });
+
+    it("keeps a node detail out of an interactive tile's name", () => {
+        const root = tile({
+            label: 'Bench time',
+            value: '31.5',
+            unit: 'h',
+            to: '/bench',
+            detail: detailNode(),
+        });
+        expect(root.getAttribute('aria-label')).toBe('Bench time, 31.5 h');
+        expect(root.querySelector('time')?.hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('keeps a string detail in that name, as today', () => {
+        const root = tile({
+            label: 'Bench time',
+            value: '31.5',
+            unit: 'h',
+            to: '/bench',
+            detail: 'since Monday',
+        });
+        expect(root.getAttribute('aria-label')).toBe('Bench time, 31.5 h, since Monday');
     });
 });

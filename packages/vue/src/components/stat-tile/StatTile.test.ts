@@ -5,6 +5,7 @@ import { defineComponent, h, nextTick } from 'vue';
 import { provideUiLabels } from '../../labels';
 import StatSummary from './StatSummary.vue';
 import StatTile from './StatTile.vue';
+import RelativeTime from '../relative-time/RelativeTime.vue';
 
 const mounted: VueWrapper[] = [];
 afterEach(() => {
@@ -370,5 +371,88 @@ describe('StatSummary', () => {
             expect(root.classList.contains(word), word).toBe(true);
         }
         expect(root.querySelectorAll('[data-slot="stat-tile"]')).toHaveLength(2);
+    });
+});
+
+describe('StatTile, the no-value words and a node detail', () => {
+    const detailNode = () =>
+        h(RelativeTime, {
+            datetime: new Date(Date.now() - 12 * 60_000).toISOString(),
+            focusable: false,
+        });
+
+    it('changes nothing when no new prop is given', () => {
+        const wrapper = tile({ label: 'Bench time', value: null });
+        const dd = wrapper.element.querySelector(slot('value'))!;
+        expect(dd.querySelector('.sr-only')?.textContent).toBe('No data');
+        expect(wrapper.element.querySelector(slot('detail'))).toBeNull();
+    });
+
+    it("reads a missing value with the caller's words", () => {
+        const wrapper = tile({
+            label: 'Bench time',
+            value: null,
+            noValueLabel: 'Not reported yet',
+        });
+        expect(wrapper.element.querySelector(slot('value'))!.textContent).toBe('—Not reported yet');
+        const link = tile(
+            { label: 'Bench time', value: null, noValueLabel: 'Not reported yet', to: '/bench' },
+            { global: { stubs: {} } },
+        );
+        expect(link.element.getAttribute('aria-label')).toBe('Bench time, Not reported yet');
+    });
+
+    it("falls back to the contract's word for an empty noValueLabel, and ignores it with a value", () => {
+        const empty = tile({ label: 'Bench time', value: null, noValueLabel: '' });
+        expect(empty.element.querySelector(slot('value'))!.textContent).toBe('—No data');
+        const given = tile({
+            label: 'Bench time',
+            value: '31.5',
+            noValueLabel: 'Not reported yet',
+        });
+        expect(given.element.querySelector(slot('value'))!.textContent).toBe('31.5');
+    });
+
+    it('draws 0 as a value, not as the dash', () => {
+        const wrapper = tile({ label: 'Jobs waiting', value: 0 });
+        expect(wrapper.element.querySelector(slot('value'))!.textContent).toBe('0');
+    });
+
+    it('draws a node in the detail line, over the detail prop', () => {
+        const wrapper = tile(
+            { label: 'Bench time', value: '31.5', unit: 'h', detail: 'since Monday' },
+            { slots: { detail: detailNode } },
+        );
+        const detail = wrapper.element.querySelector(slot('detail'))!;
+        expect(detail.querySelector('time')).not.toBeNull();
+        expect(detail.textContent).not.toContain('since Monday');
+    });
+
+    it('draws no detail line for a slot that renders nothing', () => {
+        const wrapper = tile(
+            { label: 'Bench time', value: '31.5' },
+            { slots: { detail: () => [] } },
+        );
+        expect(wrapper.element.querySelector(slot('detail'))).toBeNull();
+    });
+
+    it("keeps a node detail out of an interactive tile's name", () => {
+        const wrapper = tile(
+            { label: 'Bench time', value: '31.5', unit: 'h', to: '/bench', detail: 'since Monday' },
+            { slots: { detail: detailNode } },
+        );
+        expect(wrapper.element.getAttribute('aria-label')).toBe('Bench time, 31.5 h');
+        expect(wrapper.element.querySelector('time')?.hasAttribute('tabindex')).toBe(false);
+    });
+
+    it('keeps a string detail in that name, as today', () => {
+        const wrapper = tile({
+            label: 'Bench time',
+            value: '31.5',
+            unit: 'h',
+            to: '/bench',
+            detail: 'since Monday',
+        });
+        expect(wrapper.element.getAttribute('aria-label')).toBe('Bench time, 31.5 h, since Monday');
     });
 });

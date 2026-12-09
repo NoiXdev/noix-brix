@@ -2458,6 +2458,10 @@ Listed only so this file is not read as the whole picture.
   work was done without a browser: the row of four at the grid's breakpoints, the equal heights of
   tiles with and without a chart, the focus ring around a link tile and the summary strip's wrap
   are read from the markup, not seen.
+- **A node detail is not in an interactive tile's name.** The name is built from strings, so a
+  `detail` slot (Vue) or a non-string `detail` (React) is left out of it and the age of a value is
+  not heard unless the caller gives the tile its own `aria-label`; nothing checks that one was
+  given.
 
 ## Timer chip: what the work did not see
 

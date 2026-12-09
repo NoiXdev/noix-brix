@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { Card, FormField, Input, Sparkline, StatSummary, StatTile } from '@noix-dev/brix-react';
+import {
+    Card,
+    FormField,
+    Input,
+    RelativeTime,
+    Sparkline,
+    StatSummary,
+    StatTile,
+} from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import { followRow, hrefFor } from '../lib/navigation';
@@ -22,6 +30,9 @@ const num = (text: string) => {
     return Number.isFinite(n) && n > 0 ? n : 0;
 };
 const money = (n: number) => n.toFixed(2);
+
+// The last reading of the stale tiles: twelve minutes before the page was opened.
+const lastReading = new Date(Date.now() - 12 * 60_000).toISOString();
 
 export function StatTileView() {
     const [retries, setRetries] = useState(0);
@@ -172,6 +183,55 @@ export function StatTileView() {
                             <StatTile size="summary" label="Parts" value="61.40" />
                             <StatTile size="summary" label="Total" value="96.50" />
                         </StatSummary>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="No reading yet"
+                        note="`noValueLabel` says what the dash is read as; the visible reason is the
+                      detail line."
+                    >
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                            <StatTile
+                                data-demo="no-reading"
+                                label="Bench time"
+                                value={null}
+                                noValueLabel="Not reported yet"
+                                detail="Waiting for the first reading"
+                            />
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="A stale value"
+                        note="`detail` takes the value's age as a `RelativeTime`. The stale tile is
+                      neutral; the warning tile's line takes `--warning`. Inside the link the age is
+                      not focusable, and the tile names itself with its own `aria-label`."
+                    >
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                            <StatTile
+                                data-demo="stale"
+                                label="Tyre pressure, bench 2"
+                                value="4.5"
+                                unit="bar"
+                                state={{ label: 'Stale', tone: 'neutral' }}
+                                detail={<RelativeTime datetime={lastReading} />}
+                            />
+                            <StatTile
+                                label="Jobs waiting"
+                                value={7}
+                                state={{ label: 'High', tone: 'warning' }}
+                                chart={<Sparkline decorative values={waiting} color="--warning" />}
+                            />
+                            <StatTile
+                                label="Bench time"
+                                value="31.5"
+                                unit="h"
+                                to={HERE}
+                                onNavigate={followRow}
+                                aria-label="Bench time, 31.5 h, read 12 minutes ago"
+                                detail={<RelativeTime datetime={lastReading} focusable={false} />}
+                            />
+                        </div>
                     </DemoBlock>
                 </>
             }

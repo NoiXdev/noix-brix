@@ -2470,6 +2470,14 @@ error ink (`--destructive` on a card, from the stepper) and the skeleton's `--mu
 **Not shown here, and not proposed:** a hover readout, an animation when a value changes, a
 second tone treatment for the whole tile (alternative B).
 
+**Added in stage 3, with no new look.** `noValueLabel` gives the words a missing value is read as
+(the hidden text beside the dash and the value part of an interactive tile's name), and the
+detail line takes a node: a `detail` slot over the string prop in Vue, `detail` widened to a node
+in React. Both draw in today's detail line with today's classes; a node is left out of an
+interactive tile's name. The playground shows a missing reading and a stale value with its age as
+a `RelativeTime`, beside a warning tile whose sparkline takes `--warning`. A toned value or a
+toned tile, and an all-neutral stale tile, stay mockup items.
+
 ## Timer chip (`stage-2c-status.html`, "TimerChip")
 
 Shipped as alternative A, running takes the info tone, in both packages, with `timerElapsedMs` and

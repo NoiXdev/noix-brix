@@ -38,7 +38,8 @@ describe('the stat tile page', () => {
         const page = mount(StatTileView, { attachTo: document.body });
         await flushPromises();
 
-        expect(page.findAll('[data-slot="stat-tile-chart"]').length).toBe(4);
+        // Four in the row, and the warning tile beside the stale value.
+        expect(page.findAll('[data-slot="stat-tile-chart"]').length).toBe(5);
         expect(page.find('[data-slot="stat-tile"] [aria-busy="true"]').exists()).toBe(true);
         expect(page.text()).toContain('No data');
     });
@@ -55,5 +56,16 @@ describe('the stat tile page', () => {
         const hours = page.findAll('form input')[0]!;
         await hours.setValue('4');
         expect(totals()).toContain('77.40');
+    });
+
+    it('words the missing reading and draws the age of a stale value', async () => {
+        const page = mount(StatTileView, { attachTo: document.body });
+        await flushPromises();
+        const missing = page.get('[data-demo="no-reading"]');
+        expect(missing.get('[data-slot="stat-tile-value"]').text()).toBe('—Not reported yet');
+        expect(missing.text()).toContain('Waiting for the first reading');
+        const stale = page.get('[data-demo="stale"]');
+        expect(stale.find('[data-slot="stat-tile-detail"] time').exists()).toBe(true);
+        expect(stale.text()).toContain('Stale');
     });
 });

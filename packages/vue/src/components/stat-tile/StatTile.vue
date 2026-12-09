@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue';
 import { formatLabel } from '@noix-dev/brix-core';
-import { onMounted, ref, useAttrs, watch } from 'vue';
+import { onMounted, ref, useAttrs, useSlots, watch } from 'vue';
 import { cn } from '../../lib/cn';
 import { consumerFirst } from '../../lib/consumerFirst';
 import { useListened } from '../../lib/listened';
 import { useLinkDoor } from '../../lib/routerLink';
+import { hasContent } from '../../lib/slotContent';
 import { useUiLabels } from '../../labels';
 import { Badge } from '../badge';
 import { Skeleton } from '../empty-state';
@@ -26,6 +27,19 @@ import type { StatTileState, StatTileTrend } from './types';
  * trend, detail, state", for example "Bench time, 31.5 h, Up +2, since Monday, Low" (a missing
  * value reads the label contract's no-data word, an error its text). A consumer's own
  * `aria-label` wins.
+ *
+ * NO VALUE. `no-value-label` gives the words a missing value is read as, in place of the label
+ * contract's "No data": the hidden text beside the dash and the value part of an interactive
+ * tile's name. An empty string means the contract's word, and it is not read while the tile has
+ * a value, is loading or is in error. The visible reason goes in `detail` ("Waiting for the first
+ * reading"); the dash keeps the tile's size.
+ *
+ * A DETAIL THAT IS A NODE. The `detail` slot wins over the `detail` prop and is drawn in the same
+ * line, after the trend: the age of a value, say, as a `RelativeTime`. A slot that renders nothing
+ * draws no line when there is no trend either. An interactive tile's name is built from strings,
+ * so a slot is left out of it: give the tile your own `aria-label` when the age must be heard.
+ * Inside a link or a button a `RelativeTime` must be `:focusable="false"`, because a tab stop
+ * inside a control is not allowed.
  *
  * TREND AND STATE. `trend` is an arrow, a hidden direction word and a label in a badge in the
  * tone the caller names (`neutral` by default): the family never decides that up is good. `state`
@@ -56,12 +70,16 @@ import type { StatTileState, StatTileTrend } from './types';
  *
  * CHART. The `chart` slot is wrapped `aria-hidden`: it is decorative unless `chartDecorative` is
  * `false`, so a chart never lands in a control's name or reads out beside the figure by accident.
+ * A `Sparkline` follows a toned tile by its `color`: `state.tone` `warning` takes
+ * `color="--warning"` and `danger` takes `color="--destructive"`, both lines the contract holds at
+ * 3:1 against `--card`.
  *
  * SIZE. `tile` (default) is the card. `summary` draws no card: a cell of a `StatSummary`, with
  * a 16px value. It draws no chart.
  *
  * The attributes you pass and `class` land on the root.
  *
+ * @slot detail - - Drawn in the detail line in place of the `detail` prop: a node such as a `RelativeTime`.
  * @slot chart - - Drawn under the detail line, in the `tile` size only: a decorative `Sparkline`, or a meter.
  */
 defineOptions({ inheritAttrs: false });
@@ -74,8 +92,10 @@ const props = withDefaults(
         value?: string | number | null;
         /** Drawn beside the value: `h`, `%`. */
         unit?: string;
-        /** The secondary line, beside the trend. */
+        /** The secondary line, beside the trend. The `detail` slot wins over it. */
         detail?: string;
+        /** The words a missing value is read as. Empty means the label contract's own word. */
+        noValueLabel?: string;
         /** The change over time. */
         trend?: StatTileTrend;
         /** A dotted badge at the end of the label line. */
@@ -116,6 +136,11 @@ function kind(): Kind {
 }
 
 const errorText = () => props.error || labels.value.statTileError;
+const slots = useSlots();
+/** The words a missing value is read as: the caller's, else the contract's. */
+const noValueWord = () => props.noValueLabel || labels.value.statTileNoValue;
+/** Whether the `detail` slot draws something; it then wins over the prop. */
+const slotDetail = () => hasContent(slots.detail);
 
 /** The name of a control, in one order: label, value and unit, trend, detail, state. */
 function controlName(): string {
@@ -128,10 +153,11 @@ function controlName(): string {
                 ? props.unit
                     ? `${props.value} ${props.unit}`
                     : String(props.value)
-                : labels.value.statTileNoValue,
+                : noValueWord(),
         );
         if (props.trend) parts.push(`${trendWord()} ${props.trend.label}`);
-        if (props.detail) parts.push(props.detail);
+        // A slot's node is not a string: it is left out of the name.
+        if (props.detail && !slotDetail()) parts.push(props.detail);
         if (props.state) parts.push(props.state.label);
     }
     return parts.join(', ');
@@ -269,7 +295,7 @@ const TREND_ICONS = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: Minu
                         >
                         <template v-else
                             ><span aria-hidden="true">—</span
-                            ><span class="sr-only">{{ labels.statTileNoValue }}</span></template
+                            ><span class="sr-only">{{ noValueWord() }}</span></template
                         >
                     </component>
                 </component>
@@ -296,7 +322,7 @@ const TREND_ICONS = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: Minu
             <template v-else>
                 <component
                     :is="part()"
-                    v-if="props.trend || props.detail"
+                    v-if="props.trend || props.detail || slotDetail()"
                     data-slot="stat-tile-detail"
                     :class="DETAIL"
                 >
@@ -310,7 +336,8 @@ const TREND_ICONS = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: Minu
                             >{{ props.trend.label }}
                         </Badge>
                     </span>
-                    <span v-if="props.detail">{{ props.detail }}</span>
+                    <span v-if="slotDetail()"><slot name="detail" /></span>
+                    <span v-else-if="props.detail">{{ props.detail }}</span>
                 </component>
                 <component
                     :is="part()"

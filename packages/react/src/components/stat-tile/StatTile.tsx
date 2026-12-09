@@ -19,8 +19,10 @@ export type StatTileProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'onC
     value?: string | number | null;
     /** Drawn beside the value: `h`, `%`. */
     unit?: string;
-    /** The secondary line, beside the trend. */
-    detail?: string;
+    /** The secondary line, beside the trend: a string, or a node such as a `RelativeTime`. */
+    detail?: ReactNode;
+    /** The words a missing value is read as. Empty means the label contract's own word. */
+    noValueLabel?: string;
     /** The change over time. */
     trend?: StatTileTrend;
     /** A dotted badge at the end of the label line. */
@@ -122,6 +124,22 @@ const TREND_ICONS = { up: ArrowUpRightIcon, down: ArrowDownRightIcon, flat: Minu
  *
  * CHART. `chart` is wrapped `aria-hidden`: it is decorative unless `chartDecorative` is `false`,
  * so a chart never lands in a control's name or reads out beside the figure by accident.
+ * A `Sparkline` follows a toned tile by its `color`: `state.tone` `warning` takes
+ * `color="--warning"` and `danger` takes `color="--destructive"`, both lines the contract holds at
+ * 3:1 against `--card`.
+ *
+ * NO VALUE. `noValueLabel` gives the words a missing value is read as, in place of the label
+ * contract's "No data": the hidden text beside the dash and the value part of an interactive
+ * tile's name. An empty string means the contract's word, and it is not read while the tile has
+ * a value, is loading or is in error. The visible reason goes in `detail` ("Waiting for the first
+ * reading"); the dash keeps the tile's size.
+ *
+ * A DETAIL THAT IS A NODE. `detail` takes a node as well as a string, drawn in the same line after
+ * the trend: the age of a value, say, as a `RelativeTime`. `null`, `false` and `''` draw no line
+ * when there is no trend either. An interactive tile's name is built from strings, so a node
+ * detail is left out of it: give the tile your own `aria-label` when the age must be heard.
+ * Inside a link or a button a `RelativeTime` must be `focusable={false}`, because a tab stop
+ * inside a control is not allowed.
  *
  * SIZE. `tile` (default) is the card. `summary` draws no card: a cell of a `StatSummary`, with a
  * 16px value. It draws no chart.
@@ -133,6 +151,7 @@ export function StatTile({
     value,
     unit,
     detail,
+    noValueLabel,
     trend,
     state,
     loading = false,
@@ -197,6 +216,8 @@ export function StatTile({
               : labels.statTileFlat
         : '';
     const errorText = error || labels.statTileError;
+    const noValueWord = noValueLabel || labels.statTileNoValue;
+    const hasDetail = detail !== null && detail !== undefined && detail !== false && detail !== '';
 
     // The name of a control, in one order: label, value and unit, trend, detail, state.
     if (interactive) {
@@ -209,10 +230,11 @@ export function StatTile({
                     ? unit
                         ? `${value} ${unit}`
                         : String(value)
-                    : labels.statTileNoValue,
+                    : noValueWord,
             );
             if (trend) parts.push(`${trendWord} ${trend.label}`);
-            if (detail) parts.push(detail);
+            // A node is not a string: it is left out of the name.
+            if (typeof detail === 'string' && detail) parts.push(detail);
             if (state) parts.push(state.label);
         }
         own['aria-label'] = (rest as Record<string, unknown>)['aria-label'] ?? parts.join(', ');
@@ -279,9 +301,7 @@ export function StatTile({
                                     ) : (
                                         <>
                                             <span aria-hidden="true">—</span>
-                                            <span className="sr-only">
-                                                {labels.statTileNoValue}
-                                            </span>
+                                            <span className="sr-only">{noValueWord}</span>
                                         </>
                                     )}
                                 </Definition>
@@ -311,7 +331,7 @@ export function StatTile({
                         </>
                     ) : (
                         <>
-                            {trend || detail ? (
+                            {trend || hasDetail ? (
                                 <Part data-slot="stat-tile-detail" className={DETAIL}>
                                     {trend && TrendIcon ? (
                                         <span data-slot="stat-tile-trend" className={TREND}>
@@ -325,7 +345,7 @@ export function StatTile({
                                             </Badge>
                                         </span>
                                     ) : null}
-                                    {detail ? <span>{detail}</span> : null}
+                                    {hasDetail ? <span>{detail}</span> : null}
                                 </Part>
                             ) : null}
                             {size === 'tile' && chart ? (

@@ -36,7 +36,8 @@ describe('the stat tile page', () => {
     it('draws a chart in the row of four and a dash for a missing value', () => {
         const { container } = render(<StatTileView />);
 
-        expect(container.querySelectorAll('[data-slot="stat-tile-chart"]').length).toBe(4);
+        // Four in the row, and the warning tile beside the stale value.
+        expect(container.querySelectorAll('[data-slot="stat-tile-chart"]').length).toBe(5);
         expect(
             container.querySelector('[data-slot="stat-tile"] [aria-busy="true"]'),
         ).not.toBeNull();
@@ -56,5 +57,17 @@ describe('the stat tile page', () => {
         expect(totals()).toContain('72.40');
         fireEvent.change(container.querySelectorAll('form input')[0]!, { target: { value: '4' } });
         expect(totals()).toContain('77.40');
+    });
+
+    it('words the missing reading and draws the age of a stale value', () => {
+        const { container } = render(<StatTileView />);
+        const missing = container.querySelector('[data-demo="no-reading"]')!;
+        expect(missing.querySelector('[data-slot="stat-tile-value"]')!.textContent).toBe(
+            '—Not reported yet',
+        );
+        expect(missing.textContent).toContain('Waiting for the first reading');
+        const stale = container.querySelector('[data-demo="stale"]')!;
+        expect(stale.querySelector('[data-slot="stat-tile-detail"] time')).not.toBeNull();
+        expect(stale.textContent).toContain('Stale');
     });
 });

@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { Card, FormField, Input, Sparkline, StatSummary, StatTile } from '@noix-dev/brix-vue';
+import {
+    Card,
+    FormField,
+    Input,
+    RelativeTime,
+    Sparkline,
+    StatSummary,
+    StatTile,
+} from '@noix-dev/brix-vue';
 import { computed, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
@@ -11,6 +19,9 @@ const open = [3, 5, 4, 7, 6, 9, 8, 7, 9, 10, 12, 11, 14, 15];
 const waiting = [2, 3, 3, 4, 3, 5, 4, 6, 5, 6, 7, 6, 7, 7];
 const bench = [30, 32, 31, 33, 30, 32, 31, 32, 31, 33, 30, 32, 31, 31];
 const overdue = [5, 5, 4, 4, 4, 3, 3, 3, 3, 2, 3, 2, 2, 2];
+
+// The last reading of the stale tiles: twelve minutes before the page was opened.
+const lastReading = new Date(Date.now() - 12 * 60_000).toISOString();
 
 const retries = ref(0);
 const pressed = ref(0);
@@ -168,6 +179,61 @@ const money = (n: number) => n.toFixed(2);
                     <StatTile size="summary" label="Parts" value="61.40" />
                     <StatTile size="summary" label="Total" value="96.50" />
                 </StatSummary>
+            </DemoBlock>
+
+            <DemoBlock
+                title="No reading yet"
+                note="`no-value-label` says what the dash is read as; the visible reason is the
+                      detail line."
+            >
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <StatTile
+                        data-demo="no-reading"
+                        label="Bench time"
+                        :value="null"
+                        no-value-label="Not reported yet"
+                        detail="Waiting for the first reading"
+                    />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="A stale value"
+                note="The `detail` slot takes the value's age as a `RelativeTime`. The stale tile is
+                      neutral; the warning tile's line takes `--warning`. Inside the link the age is
+                      not focusable, and the tile names itself with its own `aria-label`."
+            >
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <StatTile
+                        data-demo="stale"
+                        label="Tyre pressure, bench 2"
+                        value="4.5"
+                        unit="bar"
+                        :state="{ label: 'Stale', tone: 'neutral' }"
+                    >
+                        <template #detail><RelativeTime :datetime="lastReading" /></template>
+                    </StatTile>
+                    <StatTile
+                        label="Jobs waiting"
+                        :value="7"
+                        :state="{ label: 'High', tone: 'warning' }"
+                    >
+                        <template #chart>
+                            <Sparkline decorative :values="waiting" color="--warning" />
+                        </template>
+                    </StatTile>
+                    <StatTile
+                        label="Bench time"
+                        value="31.5"
+                        unit="h"
+                        :to="HERE"
+                        aria-label="Bench time, 31.5 h, read 12 minutes ago"
+                    >
+                        <template #detail
+                            ><RelativeTime :datetime="lastReading" :focusable="false"
+                        /></template>
+                    </StatTile>
+                </div>
             </DemoBlock>
         </template>
 
