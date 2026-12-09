@@ -164,6 +164,28 @@ describe('the navigation page', () => {
         expect(document.querySelector('[data-testid="nav-drawer"]')).toBeNull();
     });
 
+    it('pins a footer below thirty scrolling rows, and closes the drawer on navigation', async () => {
+        // Reddened by: dropping the `#footer` slot, or `close-on-navigate` from the drawer.
+        const page = await mountPage();
+        const column = page.get('[data-testid="footer-column"] [data-slot="nav-sidebar"]');
+        const rows = column.get('[data-slot="nav-sidebar-rows"]');
+        expect(rows.findAll('[data-slot="nav-item"]')).toHaveLength(30);
+        const footer = column.get('[data-slot="nav-sidebar-footer"]');
+        expect(footer.find('[data-slot="idle-timer"]').exists()).toBe(true);
+        expect(footer.text()).toContain('Sign out');
+
+        const states = await declared();
+        await states[1]!.open();
+        const drawer = document.querySelector('[data-testid="nav-drawer"]')!;
+        const row = drawer.querySelector<HTMLElement>('[data-slot="nav-item"][href]')!;
+        const stop = (event: Event) => event.preventDefault();
+        document.addEventListener('click', stop);
+        row.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        document.removeEventListener('click', stop);
+        await flushPromises();
+        expect(document.querySelector('[data-testid="nav-drawer"]')).toBeNull();
+    });
+
     it('draws a shut group that names the page it holds', async () => {
         // The detail the record says a rebuild drops first as decoration. Reddened by: starting
         // `shutGroupOpen` at true, which draws the current row one level in and takes the label

@@ -110,6 +110,7 @@ import IdleTimer from './components/session/IdleTimer.vue';
 import SessionDialogs from './components/session/SessionDialogs.vue';
 import Table from './components/table/Table.vue';
 import NavItem from './components/nav/NavItem.vue';
+import NavSidebar from './components/nav/NavSidebar.vue';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1264,6 +1265,27 @@ const ROWS: Row[] = [
     ...DIALOG_CONTENTS,
     ...PANEL_CONTENT,
     ...LIST_CONTENTS,
+    {
+        family: 'nav',
+        part: 'a row in a drawer that closes on navigation',
+        mount: () =>
+            h(
+                NavSidebar,
+                {
+                    drawer: true,
+                    open: true,
+                    closeOnNavigate: true,
+                    'aria-label': 'Workshop',
+                    'onUpdate:open': note('open'),
+                },
+                { default: () => h(NavItem, { to: '/bench', ...on('click') }, () => 'Bench') },
+            ),
+        target: (root) => $(root, '[data-slot="nav-item"]'),
+        event: 'click',
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'engine',
+    },
 ];
 
 type AncestorRow = {
@@ -1622,7 +1644,7 @@ const KEEPS_ACTING: Record<string, string> = {
 const ENGINE_INTERNAL: Record<string, string> = {
     dialog: "The content's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters; they stay the engine's and run before a consumer's capture listener of the same name. The content's keydown runs the consumer first (rows above), and so do the four families that draw one.",
     menu: "The panel's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters, and its keydown starts with the focus scope's, which in a modal menu prevents Tab's default ahead of a consumer's handler whenever Tab would leave the panel (the panel itself holding the focus, or the last tabbable element inside it), the default the menu's own handler prevents on Tab anyway; both stay the engine's. The menu's own key handler runs after the consumer's (row above), and a sub-panel's scope never traps.",
-    nav: "A NavItem with `to`, alone or in NavSidebar's slot, in an application that registers a RouterLink: the consumer's listeners fall through to the RouterLink, which draws the anchor with its own click handler ahead of them. Measured against vue-router 4.6.5: the router starts the navigation first and calls preventDefault(), then the consumer's click handler runs, and its preventDefault() vetoes nothing. Bringing it under the rule would mean drawing the anchor through the router's custom slot and restating the active classes the router writes; not done. With no router the row is a plain anchor with no listener of its own; a listener given to NavSidebar itself lands on the column (ancestor list).",
+    nav: "A NavItem with `to`, alone or in NavSidebar's slot, in an application that registers a RouterLink: the consumer's listeners fall through to the RouterLink, which draws the anchor with its own click handler ahead of them. Measured against vue-router 4.6.5: the router starts the navigation first and calls preventDefault(), then the consumer's click handler runs, and its preventDefault() vetoes nothing. Bringing it under the rule would mean drawing the anchor through the router's custom slot and restating the active classes the router writes; not done. With no router the row is a plain anchor with no listener of its own, except in a drawer that closes on navigation, where its own click runs after the consumer's (row above); a listener given to NavSidebar itself lands on the column (ancestor list).",
     'popover-panel':
         "The panel's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters; they stay the engine's and run before a consumer's capture listener of the same name. The panel's keydown runs the consumer first (rows above).",
     select: "The list's capture-phase pointerdown, focus and blur listeners are the dismissable layer's flag setters and stay the engine's; and the item-aligned list never hands its listeners to a child, so its keydown is consumer-first in effect only, the engine's own order (row above), with the consumer's handler guarded to run once per event.",
@@ -1980,6 +2002,7 @@ describe('the families', () => {
             'popover-panel: the panel on Escape, keydown',
             'select: the list, keydown',
             'menu: the panel, keydown',
+            'nav: a row in a drawer that closes on navigation, click',
         ]);
     });
 

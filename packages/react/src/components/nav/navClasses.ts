@@ -182,6 +182,28 @@ export const navSidebarRailClass =
     'w-14 items-center px-1.5 [&>[data-slot=nav-section]:not([data-slot=nav-section]~[data-slot=nav-section])>[data-slot=nav-section-rail-sep]]:hidden';
 /** In a drawer the column fills the panel, which is already the menu's own width. */
 export const navSidebarDrawerClass = 'min-h-full max-w-full';
+/**
+ * A COLUMN WITH A FOOTER. The `<nav>` stops scrolling (`overflow-hidden`, read after
+ * `navSidebarClass`, so `twMerge` drops its `overflow-y-auto`), the rows and the `top` slot move
+ * into an inner scroller and the footer sits below it, where it never scrolls. Without a footer
+ * none of these is drawn and the `<nav>` is its own scroller, as it always was.
+ *
+ * THE SCROLLER TAKES THE COLUMN'S GUTTER BACK. A scroller clips both axes, and the current row's
+ * bar hangs 8px outside the row's start edge (6px in the rail), into the column's padding. So the
+ * scroller reaches back over that padding with a negative margin and restores it as its own
+ * padding (`-mx-2 px-2`, the rail's `-mx-1.5 px-1.5`), the pattern `Tabs` uses for its focus ring:
+ * the bar stays inside the clip and nothing moves.
+ *
+ * The rail's first-band rule addresses the sections as children of whatever holds them, so it is
+ * restated for the scroller, which holds them here; the rail's `items-center` is restated too,
+ * and `self-stretch` keeps the scroller, and its scrollbar, as wide as the column. The footer
+ * draws no edge or ground of its own.
+ */
+export const navSidebarFooteredClass = 'overflow-hidden';
+export const navSidebarRowsClass = 'flex min-h-0 flex-1 flex-col gap-px overflow-y-auto -mx-2 px-2';
+export const navSidebarRailRowsClass =
+    '-mx-1.5 px-1.5 items-center self-stretch [&>[data-slot=nav-section]:not([data-slot=nav-section]~[data-slot=nav-section])>[data-slot=nav-section-rail-sep]]:hidden';
+export const navSidebarFooterClass = 'shrink-0';
 /** The record's `.railsep`: 22px by 1px with 6px above and below. */
 export const navSectionRailSepClass =
     'my-1.5 h-px w-[22px] flex-none justify-self-center bg-sidebar-border';

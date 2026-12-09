@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
     Button,
     FormField,
+    IdleTimer,
     Input,
     NavGroup,
     NavItem,
@@ -198,6 +199,17 @@ const openStates: OpenState[] = [
     },
 ];
 
+/** Thirty repair jobs, more than the footer column's height holds, so its rows scroll. */
+const jobRows: NavNode[] = basedNodes([
+    {
+        section: 'Repair jobs',
+        children: Array.from({ length: 30 }, (_, index) => ({
+            label: `Job #${1042 + index}`,
+            to: `/jobs/${1042 + index}`,
+        })),
+    },
+]);
+
 export function NavView() {
     /**
      * The markup door's open state, set to what the object door works out for itself with
@@ -210,6 +222,8 @@ export function NavView() {
     const [wheelsOpen, setWheelsOpen] = useState(false);
     /** The drawer is the consumer's state (ADR 0017), so it lives here. */
     const [drawerOpen, setDrawerOpen] = useState(false);
+    /** The footer column's rail, so the footer can be seen shrinking with it. */
+    const [footerRail, setFooterRail] = useState(false);
     /** The two rails of the band-separator demonstration, one with `top` and one without. */
     const [topSlotRail, setTopSlotRail] = useState(true);
     const [plainRail, setPlainRail] = useState(true);
@@ -297,7 +311,8 @@ export function NavView() {
                         note="The shipped edge `Dialog` holds it, so the scrim, the focus trap and
                       dismissal are not written twice. The panel is the menu's own `w-54` capped
                       at `max-w-[85vw]`, and a drawer is always the expanded column. Narrow the
-                      window to a phone width to see the cap do something."
+                      window to a phone width to see the cap do something. With
+                      `closeOnNavigate`, following a row closes the drawer."
                     >
                         <div className="flex items-center gap-3">
                             <Button
@@ -318,10 +333,52 @@ export function NavView() {
                             data-testid={DRAWER}
                             aria-label="Workshop, in a drawer"
                             drawer
+                            closeOnNavigate
                             items={items}
                             current={hrefFor('/rims')}
                             onNavigate={followRow}
                         />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="A footer pinned below the rows"
+                        note="`footer` sits below the rows and never scrolls: the rows and `top` move
+                      into a scroller of their own. Given as a function it is handed `collapsed`,
+                      so it can shrink with the rail. It draws no edge or ground of its own."
+                    >
+                        <div className="flex items-start gap-3">
+                            <div
+                                data-testid="footer-column"
+                                className="border-border flex h-[360px] overflow-hidden rounded-xl border"
+                            >
+                                <NavSidebar
+                                    collapsed={footerRail}
+                                    onCollapsedChange={setFooterRail}
+                                    aria-label="Workshop, with a footer"
+                                    items={jobRows}
+                                    current={hrefFor('/jobs/1042')}
+                                    onNavigate={followRow}
+                                    footer={({ collapsed }) => (
+                                        <>
+                                            <IdleTimer
+                                                remainingMs={25 * 60_000}
+                                                collapsed={collapsed}
+                                            />
+                                            <NavItem to={hrefFor('/sign-out')} label="Sign out">
+                                                Sign out
+                                            </NavItem>
+                                        </>
+                                    )}
+                                />
+                            </div>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setFooterRail(!footerRail)}
+                            >
+                                {footerRail ? 'Widen the column' : 'Collapse the column'}
+                            </Button>
+                        </div>
                     </DemoBlock>
 
                     <DemoBlock

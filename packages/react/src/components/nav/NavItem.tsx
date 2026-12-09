@@ -17,7 +17,7 @@ import {
 } from './navClasses';
 import { NAV_CHAIN } from './navChain';
 import { given } from './navNode';
-import { NAV_COLLAPSED, NAV_DEPTH, NAV_GROUP, NAV_NAVIGATE } from './navRegistry';
+import { NAV_COLLAPSED, NAV_DEPTH, NAV_FOLLOWED, NAV_GROUP, NAV_NAVIGATE } from './navRegistry';
 import type { NavNavigate } from './navRegistry';
 
 export type NavItemProps = Omit<AnchorHTMLAttributes<HTMLElement>, 'children'> & {
@@ -120,6 +120,7 @@ export function NavItem({
     const collapsed = use(NAV_COLLAPSED);
     const group = use(NAV_GROUP);
     const delivered = use(NAV_NAVIGATE);
+    const followed = use(NAV_FOLLOWED);
     // Inside a flyout panel, where a current row draws no bar (see `navRowBarlessClass`).
     const inPanel = use(NAV_CHAIN) !== null;
     const navigate = onNavigate ?? delivered;
@@ -175,8 +176,11 @@ export function NavItem({
 
     function handleClick(event: MouseEvent<HTMLElement>) {
         onClick?.(event);
-        if (!to || !navigate || event.defaultPrevented || !followsInPlace(event)) return;
-        navigate(to, event as MouseEvent<HTMLAnchorElement>);
+        if (!to || event.defaultPrevented || !followsInPlace(event)) return;
+        navigate?.(to, event as MouseEvent<HTMLAnchorElement>);
+        // A drawer that closes on navigation is told after the routing, whether or not the
+        // routing cancelled the press.
+        followed?.();
     }
 
     // An anchor or a `div`, which take the same props here; the element type is chosen at run

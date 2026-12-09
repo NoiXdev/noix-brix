@@ -1008,6 +1008,15 @@ clipped. Measured on `/nav`, all three places are clear:
 On method, the trap this page already warns about: `:focus-visible` came from a real Tab keypress,
 because a programmatic `.focus()` leaves it false, which was confirmed again here.
 
+**The footer region (stage 3, issue 66) is drawn with no look of its own.** `NavSidebar`'s
+`footer` sits below an inner scroller that takes the rows; the record has no footer, and its edge,
+ground and spacing wait for the drawer-chrome mockup. What it does draw: the scroller reaches back
+over the column's gutter (`-mx-2 px-2`, the rail's `-mx-1.5 px-1.5`) so the current row's bar,
+which hangs into that gutter, stays inside the scroller's clip; the rail's `items-center` and
+first-band rule are restated on the scroller. None of it has been looked at in a browser: the bar's
+clearance, the scrollbar's place and whether the footer stays pinned in a drawer (where the column
+is `min-h-full` rather than a fixed height) are unread.
+
 ## `wave-3-addendum.html` — the shell parts' mockup, filed without an approval
 
 This is the mockup the already-shipped shell parts were drawn from: the five dialog sizes, one

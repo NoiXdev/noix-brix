@@ -2654,3 +2654,58 @@ Object]`. A caller formats such a value first.
   where a phone's address bar retracts.
 - **Document mode is measured in jsdom only.** The sticky bar, the sticky column at the measured
   height and the footer in the flow are class assertions; no browser has drawn them.
+
+## Navigation footer and drawer closing (stage 3)
+
+- **`closeAbove` is not built.** It reads `useBreakpoint`, which another change adds; until both
+  are in one tree a drawer left open while the window widens stays open. Refs #66.
+- **A router row in a drawer always closes it.** The router cancels the press it follows before
+  any consumer handler runs, so in Vue `defaultPrevented` cannot say a consumer vetoed it; the
+  "not prevented" condition is read for a plain anchor only.
+- **A Vue consumer who routes a plain anchor by hand keeps the drawer open.** Its
+  `@click.prevent` is the veto the "not prevented" condition reads, so the drawer cannot tell it
+  from a press the consumer meant to stop; the consumer sets `open` to false itself. The React
+  drawer closes after `onNavigate` cancels, because that cancel is the family's own door. Reading
+  it otherwise would be a special case in ADR 0025's order rule.
+- **The footer is pinned only where the column's height is bounded**: by the consumer's box in
+  the page, by the dialog body's row in a drawer (`h-full`, derived from the grid, not seen).
+- **The footer was not looked at in a browser, and the `?dev` instrument was not run on it.**
+  See `docs/design/README.md` for what is unread.
+
+## User menu link and radio rows (stage 3)
+
+- **A route object as `to` is not taken**; `to` is a path string (issue 49).
+- **A Vue `to` row draws the application's `RouterLink` as the engine's as-child.** Measured in
+  jsdom with a stand-in router link only; not with vue-router and not in a browser.
+- **In React `onNavigate` runs before `onSelect`**: the anchor's own click is composed ahead of the
+  library's select, and a row `onNavigate` cancelled is selected and closed by the family after it
+  (the library skips its own select on a cancelled click). Nothing depends on the order today.
+- **The new rows were not looked at in a browser, and the `?dev` instrument was not run on them.**
+  The radio rows are `Dropdown`'s and the link rows are the action row's classes on an anchor.
+
+## Notification list unread count (stage 3)
+
+- **`unreadCount` feeds the trigger's badge, its `cap` and its name, and nothing else.** The
+  mark-all button stays ungated by a count, as it was (its docblock says why), and the unread
+  chip's own `count` is still the consumer's.
+- **The development warning for a count that is not a finite number (`NaN`, either infinity)
+  fires once per arrival of the value**, not once per instance; a value that stays so does not
+  warn again. `null` is read as no count given, with no warning.
+- **The phone presentation is not built** (provisional decision).
+
+## Session timings, optional requests and the confirmation at zero (stage 3)
+
+- **The monitor exists twice** (`packages/vue/src/lib/sessionMonitor.ts`,
+  `packages/react/src/sessionMonitor.ts`), so every option was added to both, with one suite each.
+- **An `alive` answer restarts the clock in the asking tab only.** It writes no activity to
+  storage, because the tab saw none; another tab that reached zero asks for itself.
+- **A failed confirmation is asked again on the first tick 10 seconds later**, not on a timer of
+  its own, so the retry is late by up to one tick.
+- **While the confirmation is out the warning stays open at zero**, and "stay signed in" still
+  works; an answer that arrives after the clock was restarted is dropped.
+- **`SESSION_WARNING_MS` and the other constants keep their values and names**; a consumer who
+  passes `warningMs` to the monitor passes it to `SessionDialogs` too, or the bar measures the
+  default window. Nothing joins the two.
+- **The ended dialog's body slot and its "signed in again" state are not built** (provisional
+  decision); `endedText` replaces the reason sentence and nothing else.
+- **Nothing was looked at in a browser.**

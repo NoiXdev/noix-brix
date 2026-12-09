@@ -176,6 +176,31 @@ describe('the navigation page', () => {
         expect(byTestId('nav-drawer')).toBeNull();
     });
 
+    it('pins a footer below thirty scrolling rows, and closes the drawer on navigation', async () => {
+        // Reddened by: dropping `footer`, or `closeOnNavigate` from the drawer.
+        mountPage();
+        const column = document.querySelector(
+            '[data-testid="footer-column"] [data-slot="nav-sidebar"]',
+        )!;
+        const rows = column.querySelector('[data-slot="nav-sidebar-rows"]')!;
+        expect(rows.querySelectorAll('[data-slot="nav-item"]')).toHaveLength(30);
+        const footer = column.querySelector('[data-slot="nav-sidebar-footer"]')!;
+        expect(footer.querySelector('[data-slot="idle-timer"]')).not.toBeNull();
+        expect(footer.textContent).toContain('Sign out');
+
+        const states = declared.current!;
+        await act(async () => {
+            await states[1]!.open();
+        });
+        const row = byTestId('nav-drawer')!.querySelector<HTMLElement>('[data-slot="nav-item"]')!;
+        await act(async () => {
+            row.dispatchEvent(
+                new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }),
+            );
+        });
+        expect(byTestId('nav-drawer')).toBeNull();
+    });
+
     it('draws a shut group that names the page it holds', () => {
         // Reddened by: starting `shutGroupOpen` at true, which draws the current row one level in
         // and takes the label away.

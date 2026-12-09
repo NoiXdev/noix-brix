@@ -574,6 +574,205 @@ describe('NavSidebar', () => {
         });
     });
 
+    describe('the footer', () => {
+        // Fails if: a column without a footer changes shape: the `<nav>` stops being the scroller
+        // or the rows move into a wrapper nobody asked for.
+        it('keeps today’s column without a footer', () => {
+            const nav = get(render(<NavSidebar items={MENU} />).container, COLUMN);
+            expect(classesOf(nav)).toContain('overflow-y-auto');
+            expect(classesOf(nav)).not.toContain('overflow-hidden');
+            expect(get(nav, '[data-slot="nav-sidebar-rows"]')).toBeNull();
+            expect(get(nav, '[data-slot="nav-sidebar-footer"]')).toBeNull();
+            const children = [...nav.children].map((el) => el.getAttribute('data-slot'));
+            expect(children).toEqual(['nav-section', 'nav-section']);
+        });
+
+        // Fails if: the footer scrolls with the rows, or the rows stop scrolling.
+        it('pins a footer below the rows', () => {
+            const nav = get(
+                render(
+                    <NavSidebar
+                        items={MENU}
+                        top={() => <i data-testid="search" />}
+                        footer={<b data-testid="sign-out">Sign out</b>}
+                    />,
+                ).container,
+                COLUMN,
+            );
+            expect(classesOf(nav)).toContain('overflow-hidden');
+            expect(classesOf(nav)).not.toContain('overflow-y-auto');
+            const children = [...nav.children].map((el) => el.getAttribute('data-slot'));
+            expect(children).toEqual(['nav-sidebar-rows', 'nav-sidebar-footer']);
+            const rows = get(nav, '[data-slot="nav-sidebar-rows"]');
+            expect(classesOf(rows)).toEqual(
+                expect.arrayContaining(['min-h-0', 'flex-1', 'overflow-y-auto']),
+            );
+            expect(get(rows, '[data-testid="search"]')).not.toBeNull();
+            expect(all(rows, '[data-slot="nav-section"]')).toHaveLength(2);
+            const footer = get(nav, '[data-slot="nav-sidebar-footer"]');
+            expect(classesOf(footer)).toContain('shrink-0');
+            expect(get(footer, '[data-testid="sign-out"]')).not.toBeNull();
+            expect(get(rows, '[data-testid="sign-out"]')).toBeNull();
+        });
+
+        // Fails if: the footer cannot learn that the column has narrowed to its rail.
+        it('hands the footer the rail', () => {
+            const seen: boolean[] = [];
+            const footer = (state: { collapsed: boolean }) => {
+                seen.push(state.collapsed);
+                return <i />;
+            };
+            render(<NavSidebar collapsed footer={footer} />);
+            cleanup();
+            render(<NavSidebar collapsed={false} footer={footer} />);
+            expect(seen).toEqual([true, false]);
+        });
+
+        // Fails if: the rail's first-band rule stays addressed to the column's children, which
+        // the sections no longer are once a footer moves them into the scroller. Classes only:
+        // jsdom cannot evaluate the selector, which is read in the browser.
+        it('hides the first separator in a rail with a footer', () => {
+            const nav = get(
+                render(<NavSidebar collapsed items={MENU} footer={<i />} />).container,
+                COLUMN,
+            );
+            const rows = get(nav, '[data-slot="nav-sidebar-rows"]');
+            expect(classesOf(rows)).toContain(
+                '[&>[data-slot=nav-section]:not([data-slot=nav-section]~[data-slot=nav-section])>[data-slot=nav-section-rail-sep]]:hidden',
+            );
+            expect(classesOf(rows)).toEqual(expect.arrayContaining(['-mx-1.5', 'px-1.5']));
+        });
+
+        it('draws the footer in the drawer', () => {
+            render(
+                <NavSidebar
+                    drawer
+                    open
+                    items={MENU}
+                    aria-label="Main"
+                    footer={<b data-testid="sign-out" />}
+                />,
+            );
+            const footer = get(document, '[role="dialog"] [data-slot="nav-sidebar-footer"]');
+            expect(footer).not.toBeNull();
+            expect(get(footer, '[data-testid="sign-out"]')).not.toBeNull();
+        });
+    });
+
+    describe('closing the drawer', () => {
+        const row = (name: string) =>
+            all(document, ITEM).find((el) => el.textContent?.includes(name))!;
+        const press = (el: HTMLElement, init: MouseEventInit = {}) =>
+            act(() => {
+                fireEvent.click(el, { button: 0, ...init });
+            });
+
+        it('closes the drawer on navigation', () => {
+            const onOpenChange = vi.fn();
+            const onNavigate = vi.fn((_to: string, event: { preventDefault(): void }) =>
+                event.preventDefault(),
+            );
+            render(
+                <NavSidebar
+                    drawer
+                    open
+                    closeOnNavigate
+                    items={MENU}
+                    onNavigate={onNavigate}
+                    onOpenChange={onOpenChange}
+                    aria-label="Main"
+                />,
+            );
+            press(row('Customers'));
+            expect(onNavigate).toHaveBeenCalledTimes(1);
+            expect(onOpenChange.mock.calls).toEqual([[false]]);
+            // After the row's own routing, not before it.
+            expect(onNavigate.mock.invocationCallOrder[0]!).toBeLessThan(
+                onOpenChange.mock.invocationCallOrder[0]!,
+            );
+        });
+
+        it('closes the drawer on navigation without onNavigate', () => {
+            const onOpenChange = vi.fn();
+            render(
+                <NavSidebar
+                    drawer
+                    open
+                    closeOnNavigate
+                    items={MENU}
+                    onOpenChange={onOpenChange}
+                    aria-label="Main"
+                />,
+            );
+            press(row('Customers'));
+            expect(onOpenChange.mock.calls).toEqual([[false]]);
+        });
+
+        it('does not close on a modified press or a new-tab target', () => {
+            const onOpenChange = vi.fn();
+            render(
+                <NavSidebar
+                    drawer
+                    open
+                    closeOnNavigate
+                    onOpenChange={onOpenChange}
+                    aria-label="Main"
+                >
+                    <NavItem to="/jobs">Repair jobs</NavItem>
+                    <NavItem to="/hub" target="_blank">
+                        Workshop hub
+                    </NavItem>
+                </NavSidebar>,
+            );
+            press(row('Repair jobs'), { metaKey: true });
+            press(row('Repair jobs'), { button: 1 });
+            press(row('Workshop hub'));
+            expect(onOpenChange).not.toHaveBeenCalled();
+        });
+
+        it('does not close on a press the consumer prevented', () => {
+            const onOpenChange = vi.fn();
+            render(
+                <NavSidebar
+                    drawer
+                    open
+                    closeOnNavigate
+                    onOpenChange={onOpenChange}
+                    aria-label="Main"
+                >
+                    <NavItem to="/jobs" onClick={(event) => event.preventDefault()}>
+                        Repair jobs
+                    </NavItem>
+                </NavSidebar>,
+            );
+            press(row('Repair jobs'));
+            expect(onOpenChange).not.toHaveBeenCalled();
+        });
+
+        it('does not close without closeOnNavigate', () => {
+            const onOpenChange = vi.fn();
+            render(
+                <NavSidebar
+                    drawer
+                    open
+                    items={MENU}
+                    onOpenChange={onOpenChange}
+                    aria-label="Main"
+                />,
+            );
+            press(row('Customers'));
+            expect(onOpenChange).not.toHaveBeenCalled();
+        });
+
+        // Fails if: a row in the page (not a drawer) asks for a close nobody is showing.
+        it('asks nothing of a column in the page', () => {
+            const onOpenChange = vi.fn();
+            render(<NavSidebar closeOnNavigate items={MENU} onOpenChange={onOpenChange} />);
+            press(row('Customers'));
+            expect(onOpenChange).not.toHaveBeenCalled();
+        });
+    });
+
     // Fails if: NavSidebar.tsx's, NavNodes.tsx's, NavItem.tsx's or NavGroup.tsx's own source
     // carries a colour utility, inline or inside an arbitrary variant. Every colour of this
     // family lives in navClasses. Pattern copied from NavSection.test.tsx. Comments are stripped

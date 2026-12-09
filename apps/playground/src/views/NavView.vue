@@ -2,6 +2,7 @@
 import {
     Button,
     FormField,
+    IdleTimer,
     Input,
     NavGroup,
     NavItem,
@@ -119,6 +120,19 @@ const wheelsOpen = ref(false);
 
 /** The drawer is the consumer's state (ADR 0017), so it lives here. */
 const drawerOpen = ref(false);
+
+/** Thirty repair jobs, more than the footer column's height holds, so its rows scroll. */
+const jobRows: NavNode[] = [
+    {
+        section: 'Repair jobs',
+        children: Array.from({ length: 30 }, (_, index) => ({
+            label: `Job #${1042 + index}`,
+            to: `/jobs/${1042 + index}`,
+        })),
+    },
+];
+/** The footer column's rail, so the footer can be seen shrinking with it. */
+const footerRail = ref(false);
 /** The two rails of the band-separator demonstration, one with a `#top` slot and one without. */
 const topSlotRail = ref(true);
 const plainRail = ref(true);
@@ -292,7 +306,8 @@ const openStates: OpenState[] = [
                 note="The shipped edge `Dialog` holds it, so the scrim, the focus trap and
                       dismissal are not written twice. The panel is the menu's own `w-54` capped
                       at `max-w-[85vw]`, and a drawer is always the expanded column. Narrow the
-                      window to a phone width to see the cap do something."
+                      window to a phone width to see the cap do something. With
+                      `close-on-navigate`, following a row closes the drawer."
             >
                 <div class="flex items-center gap-3">
                     <Button data-testid="drawer-open" size="sm" @click="drawerOpen = true">
@@ -308,9 +323,39 @@ const openStates: OpenState[] = [
                     :data-testid="DRAWER"
                     aria-label="Workshop, in a drawer"
                     drawer
+                    close-on-navigate
                     :items="items"
                     current="/rims"
                 />
+            </DemoBlock>
+
+            <DemoBlock
+                title="A footer pinned below the rows"
+                note="The `#footer` slot sits below the rows and never scrolls: the rows and the
+                      `#top` slot move into a scroller of their own. It is handed `collapsed`, so
+                      it can shrink with the rail. It draws no edge or ground of its own."
+            >
+                <div class="flex items-start gap-3">
+                    <div
+                        data-testid="footer-column"
+                        class="border-border flex h-[360px] overflow-hidden rounded-xl border"
+                    >
+                        <NavSidebar
+                            v-model:collapsed="footerRail"
+                            aria-label="Workshop, with a footer"
+                            :items="jobRows"
+                            current="/jobs/1042"
+                        >
+                            <template #footer="{ collapsed }">
+                                <IdleTimer :remaining-ms="25 * 60_000" :collapsed="collapsed" />
+                                <NavItem to="/sign-out" label="Sign out">Sign out</NavItem>
+                            </template>
+                        </NavSidebar>
+                    </div>
+                    <Button size="sm" variant="outline" @click="footerRail = !footerRail">
+                        {{ footerRail ? 'Widen the column' : 'Collapse the column' }}
+                    </Button>
+                </div>
             </DemoBlock>
 
             <DemoBlock

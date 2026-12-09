@@ -15,6 +15,7 @@ import {
     watch,
 } from 'vue';
 import { cn } from '../../lib/cn';
+import { consumerFirst } from '../../lib/consumerFirst';
 import { useLinkDoor } from '../../lib/routerLink';
 import { NAV_CHAIN } from './navChain';
 import {
@@ -30,7 +31,7 @@ import {
     navRowDepthClass,
     navRowInteractiveClass,
 } from './navClasses';
-import { NAV_COLLAPSED, NAV_DEPTH, NAV_GROUP } from './navRegistry';
+import { NAV_COLLAPSED, NAV_DEPTH, NAV_FOLLOWED, NAV_GROUP, followsInPlace } from './navRegistry';
 import type { NavEntry } from './navRegistry';
 
 /**
@@ -74,6 +75,11 @@ import type { NavEntry } from './navRegistry';
  * prohibits `aria-label`, so it keeps the label as visually hidden text instead (and a `title`
  * for the pointer).
  *
+ * A DRAWER THAT CLOSES ON NAVIGATION (`NavSidebar`'s `closeOnNavigate`) is told by the row when a
+ * press on its link follows it in place (see `followsInPlace` in `navRegistry.ts`). Only then does
+ * the row bind a click listener of its own, and it runs after the consumer's (ADR 0025); a row
+ * anywhere else binds none.
+ *
  * @slot icon - - The leading glyph. A row in a rail needs one.
  * @slot default - - The row's text, hidden in a rail.
  */
@@ -97,6 +103,21 @@ const linkDoor = useLinkDoor();
 
 const is = computed(() => (!props.to ? 'div' : linkDoor(props.to).is));
 const destination = computed(() => (!props.to ? {} : linkDoor(props.to).bind));
+
+const followed = inject(NAV_FOLLOWED, ref(null));
+// The row's attributes, with its own click after the consumer's where a drawer asks to be told.
+// A function called on every render, because attrs are not reactive.
+function bound(): Record<string, unknown> {
+    const all = { ...attrs, ...destination.value };
+    const tell = followed.value;
+    if (!props.to || !tell) return all;
+    const router = is.value !== 'a';
+    return consumerFirst(all, {
+        onClick: (event: Event) => {
+            if (followsInPlace(event, router)) tell();
+        },
+    });
+}
 
 const depth = inject(NAV_DEPTH, ref(0));
 const collapsed = inject(NAV_COLLAPSED, ref(false));
@@ -207,7 +228,7 @@ onBeforeUnmount(stopNameCheck);
 <template>
     <component
         :is="is"
-        v-bind="{ ...$attrs, ...destination }"
+        v-bind="bound()"
         data-slot="nav-item"
         :aria-current="current ? 'page' : undefined"
         :aria-label="collapsed && to && text ? text : undefined"

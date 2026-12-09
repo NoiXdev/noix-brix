@@ -2,10 +2,18 @@ import { useState } from 'react';
 import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { Dialog } from '../dialog';
-import { navSidebarClass, navSidebarDrawerClass, navSidebarRailClass } from './navClasses';
+import {
+    navSidebarClass,
+    navSidebarDrawerClass,
+    navSidebarFooterClass,
+    navSidebarFooteredClass,
+    navSidebarRailClass,
+    navSidebarRailRowsClass,
+    navSidebarRowsClass,
+} from './navClasses';
 import type { NavNode } from './navNode';
 import { NavNodes } from './NavNodes';
-import { NAV_COLLAPSED, NAV_NAVIGATE } from './navRegistry';
+import { NAV_COLLAPSED, NAV_FOLLOWED, NAV_NAVIGATE } from './navRegistry';
 import type { NavNavigate } from './navRegistry';
 
 export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
@@ -19,12 +27,20 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
     drawer?: boolean;
     /** Whether the drawer is open. The consumer owns it. */
     open?: boolean;
-    /** Asked for when the drawer is dismissed (Escape, a press on the scrim). */
+    /**
+     * Asked for when the drawer is dismissed (Escape, a press on the scrim), and with
+     * `closeOnNavigate` when a row in it is followed.
+     */
     onOpenChange?: (open: boolean) => void;
     /** The object door. Absent means the markup door. */
     items?: NavNode[];
     /** The object door's current page, matched against a node's `to`. */
     current?: string;
+    /**
+     * In a drawer, ask for `onOpenChange(false)` when a row is followed in place. Absent, the
+     * drawer stays open until it is dismissed.
+     */
+    closeOnNavigate?: boolean;
     /**
      * Delivered to every row the column draws, in the column, in the drawer and in every flyout
      * panel of the rail; a row's own `onNavigate` stands in for it. Called with the destination
@@ -36,6 +52,11 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
     onNavigate?: NavNavigate;
     /** Drawn above the rows, handed the rail state and a `toggle` that asks for the other one. */
     top?: (state: { collapsed: boolean; toggle: () => void }) => ReactNode;
+    /**
+     * Pinned below the rows, outside their scroller, such as a sign-out row: a node, or a function
+     * handed the rail state that returns one (the Vue `#footer` slot).
+     */
+    footer?: ReactNode | ((state: { collapsed: boolean }) => ReactNode);
     /** The markup door's rows, or a function handed the rail state that returns them. */
     children?: ReactNode | ((state: { collapsed: boolean }) => ReactNode);
 };
@@ -88,6 +109,18 @@ export type NavSidebarProps = Omit<ComponentProps<'nav'>, 'children'> & {
  *
  * A ROW IN THE RAIL NEEDS AN ICON (see `NavItem`): the rail prints no labels.
  *
+ * THE FOOTER. `footer` is pinned below the rows and never scrolls: the `<nav>` stops scrolling,
+ * `top` and the rows move into an inner scroller (`data-slot="nav-sidebar-rows"`) and the footer
+ * sits below it in `data-slot="nav-sidebar-footer"`. Given as a function it is handed
+ * `{ collapsed }`, like the children, so it can shrink with the rail, and it is drawn in a drawer
+ * as well, below the rows. It draws no edge or ground of its own. Without it the column is drawn
+ * as it always was, the `<nav>` its own scroller (see `navSidebarFooteredClass`).
+ *
+ * CLOSING THE DRAWER ON NAVIGATION. With `closeOnNavigate`, a drawer asks for
+ * `onOpenChange(false)` when one of its rows is followed in place: a primary press without
+ * modifier keys on a row with `to` and no `target` other than `_self`, not prevented by the
+ * row's own `onClick`. It is asked for after that `onClick` and after `onNavigate`.
+ *
  * The consumer's props are spread before `data-slot`, so they cannot overwrite the selector
  * anchor.
  */
@@ -99,8 +132,10 @@ export function NavSidebar({
     onOpenChange,
     items,
     current,
+    closeOnNavigate,
     onNavigate,
     top,
+    footer,
     className,
     children,
     ...rest
@@ -125,35 +160,69 @@ export function NavSidebar({
         return text || undefined;
     }
 
+    const footed = footer !== undefined && footer !== null && footer !== false;
+    const followed = drawer && open && closeOnNavigate ? () => onOpenChange?.(false) : undefined;
+
+    const rows = (
+        <>
+            {top?.({ collapsed: rail, toggle: () => onCollapsedChange?.(!rail) })}
+            {items ? (
+                <NavNodes
+                    nodes={items}
+                    current={current}
+                    state={openState}
+                    onStateChange={(key, value) =>
+                        setOpenState((state) => ({ ...state, [key]: value }))
+                    }
+                />
+            ) : typeof children === 'function' ? (
+                children({ collapsed: rail })
+            ) : (
+                children
+            )}
+        </>
+    );
+
     const column = (
         <NAV_COLLAPSED value={rail}>
             <NAV_NAVIGATE value={onNavigate}>
-                <nav
-                    {...rest}
-                    data-slot="nav-sidebar"
-                    className={cn(
-                        navSidebarClass,
-                        rail && navSidebarRailClass,
-                        drawer && navSidebarDrawerClass,
-                        className,
-                    )}
-                >
-                    {top?.({ collapsed: rail, toggle: () => onCollapsedChange?.(!rail) })}
-                    {items ? (
-                        <NavNodes
-                            nodes={items}
-                            current={current}
-                            state={openState}
-                            onStateChange={(key, value) =>
-                                setOpenState((state) => ({ ...state, [key]: value }))
-                            }
-                        />
-                    ) : typeof children === 'function' ? (
-                        children({ collapsed: rail })
-                    ) : (
-                        children
-                    )}
-                </nav>
+                <NAV_FOLLOWED value={followed}>
+                    <nav
+                        {...rest}
+                        data-slot="nav-sidebar"
+                        className={cn(
+                            navSidebarClass,
+                            footed && navSidebarFooteredClass,
+                            rail && navSidebarRailClass,
+                            drawer && navSidebarDrawerClass,
+                            className,
+                        )}
+                    >
+                        {footed ? (
+                            <>
+                                <div
+                                    data-slot="nav-sidebar-rows"
+                                    className={cn(
+                                        navSidebarRowsClass,
+                                        rail && navSidebarRailRowsClass,
+                                    )}
+                                >
+                                    {rows}
+                                </div>
+                                <div
+                                    data-slot="nav-sidebar-footer"
+                                    className={navSidebarFooterClass}
+                                >
+                                    {typeof footer === 'function'
+                                        ? footer({ collapsed: rail })
+                                        : footer}
+                                </div>
+                            </>
+                        ) : (
+                            rows
+                        )}
+                    </nav>
+                </NAV_FOLLOWED>
             </NAV_NAVIGATE>
         </NAV_COLLAPSED>
     );

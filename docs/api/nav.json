@@ -206,6 +206,15 @@
             "description": "The object door's current page, matched against a node's `to`.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "closeOnNavigate",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "In a drawer, ask for `update:open(false)` when a row is followed in place. Absent, the drawer stays open until it is dismissed.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:open", "v-model:collapsed"],
@@ -213,7 +222,7 @@
           {
             "name": "update:open",
             "payload": "boolean",
-            "description": "Asked for when the drawer is dismissed (Escape, a press on the scrim).",
+            "description": "Asked for when the drawer is dismissed (Escape, a press on the scrim), and with `closeOnNavigate` when a row in it is followed.",
             "source": "brix"
           },
           {
@@ -233,6 +242,11 @@
             "name": "default",
             "props": "{ collapsed: boolean; }",
             "description": "The column's `NavSection`, `NavGroup` and `NavItem` rows, handed whether it is a rail. Not drawn when `items` is given."
+          },
+          {
+            "name": "footer",
+            "props": "{ collapsed: boolean; }",
+            "description": "Pinned below the rows, outside their scroller, such as a sign-out row; handed whether the column is a rail."
           }
         ],
         "exposed": []
@@ -459,7 +473,7 @@
             "type": "(open: boolean) => void",
             "required": false,
             "default": null,
-            "description": "Asked for when the drawer is dismissed (Escape, a press on the scrim).",
+            "description": "Asked for when the drawer is dismissed (Escape, a press on the scrim), and with `closeOnNavigate` when a row in it is followed.",
             "kind": "callback",
             "source": "brix"
           },
@@ -482,6 +496,15 @@
             "source": "brix"
           },
           {
+            "name": "closeOnNavigate",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "In a drawer, ask for `onOpenChange(false)` when a row is followed in place. Absent, the drawer stays open until it is dismissed.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
             "name": "onNavigate",
             "type": "NavNavigate",
             "required": false,
@@ -496,6 +519,15 @@
             "required": false,
             "default": null,
             "description": "Drawn above the rows, handed the rail state and a `toggle` that asks for the other one.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "footer",
+            "type": "ReactNode | ((state: { collapsed: boolean }) => ReactNode)",
+            "required": false,
+            "default": null,
+            "description": "Pinned below the rows, outside their scroller, such as a sign-out row: a node, or a function handed the rail state that returns one (the Vue `#footer` slot).",
             "kind": "render",
             "source": "brix"
           },

@@ -41,3 +41,10 @@ export type NavNavigate = LinkNavigate;
 
 /** The column's `onNavigate`, delivered to every row it draws. */
 export const NAV_NAVIGATE = createContext<NavNavigate | undefined>(undefined);
+
+/**
+ * What a row calls after its own handlers and `onNavigate` when a press on its link follows it
+ * in place (`followsInPlace`, not prevented), provided by `NavSidebar` only while it is an open
+ * drawer that closes on navigation.
+ */
+export const NAV_FOLLOWED = createContext<(() => void) | undefined>(undefined);

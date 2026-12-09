@@ -96,7 +96,7 @@ Things that would make this a failure even if every component compiled:
 
 ## What exists today, measured
 
-brix: 72 families, 79,080 lines, counted as `scripts/family-facts.mjs` counts them:
+brix: 72 families, 79,865 lines, counted as `scripts/family-facts.mjs` counts them:
 newlines in every file of a family's directory, tests included — `address-field`, `appearance-picker`, `autofill`, `badge`, `breadcrumbs`, `build-stamp`, `button`, `callout`, `card`, `change-diff`, `chart`, `checkbox`, `chip`,
 `code-editor`, `colour-picker`, `combobox`, `comments`, `confirm-dialog`, `containers`, `copy`, `data-table`, `date-picker`, `date-range-picker`, `date-time-picker`, `description-list`, `dialog`, `disclosure`, `dropdown`, `empty-state`, `file-preview`, `file-upload`, `filter-check-menu`, `form-field`, `frames`, `icon-picker`, `image-crop-dialog`, `image-upload`, `input`, `keycap`, `label`,
 `menu`, `morph-select`, `nav`, `notification-list`, `pagination`, `pin-field`, `popover-panel`, `radio-group`, `rating`, `record-avatar`, `relative-time`, `result-window`, `rich-editor`, `row-actions`, `search-select`,
@@ -115,7 +115,7 @@ longer be a pair and saying what each figure was a figure OF is the whole of the
 `lib/` is a further directory no family owns, and the one the figures above leave out: it is public
 API (`createSessionMonitor`, `createUpdateCheck`), `scripts/family-facts.mjs` walks only
 `src/components/`, and so the session family's bar says nothing of the module behind it. It holds
-3,442 lines in `packages/vue/src/lib/`, tests included, gated like the figures above but read from the
+3,748 lines in `packages/vue/src/lib/`, tests included, gated like the figures above but read from the
 directory itself because the facts file does not carry it. `appearance-picker`,
 `badge`, `button`, `card` and `input` were the whole of brix when this
 document was written (4,322 lines, measured before the facts script existed, so

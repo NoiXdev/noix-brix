@@ -1,13 +1,21 @@
 <script setup lang="ts">
 import { createReusableTemplate } from '@vueuse/core';
 import type { HTMLAttributes } from 'vue';
-import { computed, provide, reactive, useAttrs } from 'vue';
+import { computed, provide, reactive, useAttrs, useSlots } from 'vue';
 import { cn } from '../../lib/cn';
 import { Dialog } from '../dialog';
-import { navSidebarClass, navSidebarDrawerClass, navSidebarRailClass } from './navClasses';
+import {
+    navSidebarClass,
+    navSidebarDrawerClass,
+    navSidebarFooterClass,
+    navSidebarFooteredClass,
+    navSidebarRailClass,
+    navSidebarRailRowsClass,
+    navSidebarRowsClass,
+} from './navClasses';
 import type { NavNode } from './navNode';
 import { NavNodes } from './NavNodes';
-import { NAV_COLLAPSED } from './navRegistry';
+import { NAV_COLLAPSED, NAV_FOLLOWED } from './navRegistry';
 
 /**
  * The navigation column, in three widths: 216px in the page, the 56px rail, and a drawer over
@@ -56,6 +64,19 @@ import { NAV_COLLAPSED } from './navRegistry';
  *
  * A ROW IN THE RAIL NEEDS AN ICON (see `NavItem`): the rail prints no labels.
  *
+ * THE FOOTER. A `#footer` slot is pinned below the rows and never scrolls: the `<nav>` stops
+ * scrolling, the `#top` slot and the rows move into an inner scroller
+ * (`data-slot="nav-sidebar-rows"`) and the footer sits below it in `data-slot="nav-sidebar-footer"`.
+ * It is handed `{ collapsed }`, like the default slot, so it can shrink with the rail, and it is
+ * drawn in a drawer as well, below the rows. It draws no edge or ground of its own. Without it the
+ * column is drawn as it always was, the `<nav>` its own scroller (see `navSidebarFooteredClass`).
+ *
+ * CLOSING THE DRAWER ON NAVIGATION. With `closeOnNavigate`, a drawer asks for `update:open(false)`
+ * when one of its rows is followed in place: the primary button, no modifier, no `target` other
+ * than `_self`, and, for a plain anchor, not prevented by the consumer's own click handler. It is
+ * asked for after the row's own handlers. A router link is followed before any consumer handler
+ * runs (`handlerOrder.test.ts`), so a press on one always closes the drawer it is in.
+ *
  * `v-bind="$attrs"` comes before `data-slot` so a consumer attribute cannot overwrite the
  * selector anchor.
  *
@@ -63,6 +84,8 @@ import { NAV_COLLAPSED } from './navRegistry';
  * handed whether the column is a rail and a `toggle` that asks for the other width.
  * @slot default { collapsed: boolean } - The column's `NavSection`, `NavGroup` and `NavItem` rows,
  * handed whether it is a rail. Not drawn when `items` is given.
+ * @slot footer { collapsed: boolean } - Pinned below the rows, outside their scroller, such as a
+ * sign-out row; handed whether the column is a rail.
  */
 defineOptions({ inheritAttrs: false });
 
@@ -79,6 +102,11 @@ const props = defineProps<{
     items?: NavNode[];
     /** The object door's current page, matched against a node's `to`. */
     current?: string;
+    /**
+     * In a drawer, ask for `update:open(false)` when a row is followed in place. Absent, the
+     * drawer stays open until it is dismissed.
+     */
+    closeOnNavigate?: boolean;
     class?: HTMLAttributes['class'];
 }>();
 const emit = defineEmits<{
@@ -87,7 +115,10 @@ const emit = defineEmits<{
      * the rail.
      */
     'update:collapsed': [boolean];
-    /** Asked for when the drawer is dismissed (Escape, a press on the scrim). */
+    /**
+     * Asked for when the drawer is dismissed (Escape, a press on the scrim), and with
+     * `closeOnNavigate` when a row in it is followed.
+     */
     'update:open': [boolean];
 }>();
 
@@ -112,11 +143,26 @@ function dialogName(): string | undefined {
 const openState = reactive<Record<string, boolean>>({});
 const rail = computed(() => !props.drawer && !!props.collapsed);
 provide(NAV_COLLAPSED, rail);
+provide(
+    NAV_FOLLOWED,
+    computed(() =>
+        props.drawer && props.open && props.closeOnNavigate
+            ? () => emit('update:open', false)
+            : null,
+    ),
+);
+const slots = useSlots();
 
 const [DefineColumn, ReuseColumn] = createReusableTemplate();
+const [DefineRows, ReuseRows] = createReusableTemplate();
 </script>
 
 <template>
+    <DefineRows>
+        <slot name="top" :collapsed="rail" :toggle="() => emit('update:collapsed', !rail)" />
+        <NavNodes v-if="items" :nodes="items" :current="current" :state="openState" />
+        <slot v-else :collapsed="rail" />
+    </DefineRows>
     <DefineColumn>
         <nav
             v-bind="$attrs"
@@ -124,15 +170,24 @@ const [DefineColumn, ReuseColumn] = createReusableTemplate();
             :class="
                 cn(
                     navSidebarClass,
+                    slots.footer && navSidebarFooteredClass,
                     rail && navSidebarRailClass,
                     drawer && navSidebarDrawerClass,
                     props.class,
                 )
             "
         >
-            <slot name="top" :collapsed="rail" :toggle="() => emit('update:collapsed', !rail)" />
-            <NavNodes v-if="items" :nodes="items" :current="current" :state="openState" />
-            <slot v-else :collapsed="rail" />
+            <div
+                v-if="$slots.footer"
+                data-slot="nav-sidebar-rows"
+                :class="cn(navSidebarRowsClass, rail && navSidebarRailRowsClass)"
+            >
+                <ReuseRows />
+            </div>
+            <ReuseRows v-else />
+            <div v-if="$slots.footer" data-slot="nav-sidebar-footer" :class="navSidebarFooterClass">
+                <slot name="footer" :collapsed="rail" />
+            </div>
         </nav>
     </DefineColumn>
     <Dialog

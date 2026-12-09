@@ -3,7 +3,7 @@ import type { VueWrapper } from '@vue/test-utils';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { Dialog } from '../dialog';
 import NavGroup from './NavGroup.vue';
@@ -471,6 +471,199 @@ describe('NavSidebar', () => {
         expect(nav.className).not.toContain('w-14');
         expect(nav.textContent).toContain('Customers');
         wrapper.unmount();
+    });
+
+    describe('the footer', () => {
+        // Fails if: a column without a footer changes shape: the `<nav>` stops being the scroller
+        // or the rows move into a wrapper nobody asked for.
+        it('keeps today’s column without a footer', () => {
+            const nav = mount(NavSidebar, { props: { items: MENU } }).get(COLUMN);
+            expect(nav.classes()).toContain('overflow-y-auto');
+            expect(nav.classes()).not.toContain('overflow-hidden');
+            expect(nav.find('[data-slot="nav-sidebar-rows"]').exists()).toBe(false);
+            expect(nav.find('[data-slot="nav-sidebar-footer"]').exists()).toBe(false);
+            const children = [...nav.element.children].map((el) => el.getAttribute('data-slot'));
+            expect(children).toEqual(['nav-section', 'nav-section']);
+        });
+
+        // Fails if: the footer scrolls with the rows, or the rows stop scrolling.
+        it('pins a footer below the rows', () => {
+            const nav = mount(NavSidebar, {
+                props: { items: MENU },
+                slots: {
+                    top: () => h('i', { 'data-testid': 'search' }),
+                    footer: () => h('b', { 'data-testid': 'sign-out' }, 'Sign out'),
+                },
+            }).get(COLUMN);
+            expect(nav.classes()).toContain('overflow-hidden');
+            expect(nav.classes()).not.toContain('overflow-y-auto');
+            const children = [...nav.element.children].map((el) => el.getAttribute('data-slot'));
+            expect(children).toEqual(['nav-sidebar-rows', 'nav-sidebar-footer']);
+            const rows = nav.get('[data-slot="nav-sidebar-rows"]');
+            expect(rows.classes()).toEqual(
+                expect.arrayContaining(['min-h-0', 'flex-1', 'overflow-y-auto']),
+            );
+            expect(rows.find('[data-testid="search"]').exists()).toBe(true);
+            expect(rows.findAll('[data-slot="nav-section"]')).toHaveLength(2);
+            const footer = nav.get('[data-slot="nav-sidebar-footer"]');
+            expect(footer.classes()).toContain('shrink-0');
+            expect(footer.find('[data-testid="sign-out"]').exists()).toBe(true);
+            expect(rows.find('[data-testid="sign-out"]').exists()).toBe(false);
+        });
+
+        // Fails if: the footer cannot learn that the column has narrowed to its rail.
+        it('hands the footer the rail', () => {
+            const seen: boolean[] = [];
+            const footer = (scope: { collapsed: boolean }) => {
+                seen.push(scope.collapsed);
+                return h('i');
+            };
+            mount(NavSidebar, { props: { collapsed: true }, slots: { footer } });
+            mount(NavSidebar, { props: { collapsed: false }, slots: { footer } });
+            expect(seen).toEqual([true, false]);
+        });
+
+        // Fails if: the rail's first-band rule stays addressed to the column's children, which
+        // the sections no longer are once a footer moves them into the scroller. Classes only:
+        // jsdom cannot evaluate the selector, which is read in the browser.
+        it('hides the first separator in a rail with a footer', () => {
+            const nav = mount(NavSidebar, {
+                props: { collapsed: true, items: MENU },
+                slots: { footer: () => h('i') },
+            }).get(COLUMN);
+            const rows = nav.get('[data-slot="nav-sidebar-rows"]');
+            expect(rows.classes()).toContain(
+                '[&>[data-slot=nav-section]:not([data-slot=nav-section]~[data-slot=nav-section])>[data-slot=nav-section-rail-sep]]:hidden',
+            );
+            expect(rows.classes()).toEqual(expect.arrayContaining(['-mx-1.5', 'px-1.5']));
+        });
+
+        it('draws the footer in the drawer', async () => {
+            const wrapper = mount(NavSidebar, {
+                props: { drawer: true, open: true, items: MENU },
+                attrs: { 'aria-label': 'Main' },
+                slots: { footer: () => h('b', { 'data-testid': 'sign-out' }) },
+                attachTo: document.body,
+            });
+            await flushPromises();
+            const footer = document.querySelector(
+                '[role="dialog"] [data-slot="nav-sidebar-footer"]',
+            );
+            expect(footer).not.toBeNull();
+            expect(footer!.querySelector('[data-testid="sign-out"]')).not.toBeNull();
+            wrapper.unmount();
+        });
+    });
+
+    describe('closing the drawer', () => {
+        const drawer = async (props: Record<string, unknown>) => {
+            const wrapper = mount(NavSidebar, {
+                props: { drawer: true, open: true, items: MENU, ...props },
+                attrs: { 'aria-label': 'Main' },
+                attachTo: document.body,
+            });
+            await flushPromises();
+            return wrapper;
+        };
+        const row = (name: string) =>
+            [...document.querySelectorAll<HTMLElement>(ITEM)].find((el) =>
+                el.textContent?.includes(name),
+            )!;
+        // Cancelled here so jsdom does not try to follow the anchor; the family reads
+        // `defaultPrevented` only after the consumer's handlers, so the press below is
+        // prevented by nobody until the listener on the document, which runs last.
+        const press = (el: HTMLElement, init: MouseEventInit = {}) =>
+            el.dispatchEvent(
+                new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...init }),
+            );
+        const stopFollowing = (event: Event) => event.preventDefault();
+        beforeEach(() => document.addEventListener('click', stopFollowing));
+        afterEach(() => document.removeEventListener('click', stopFollowing));
+
+        it('closes the drawer on navigation', async () => {
+            const wrapper = await drawer({ closeOnNavigate: true });
+            press(row('Customers'));
+            expect(wrapper.emitted('update:open')).toEqual([[false]]);
+            wrapper.unmount();
+        });
+
+        it('does not close on a modified press or a new-tab target', async () => {
+            const wrapper = await drawer({ closeOnNavigate: true });
+            press(row('Customers'), { metaKey: true });
+            press(row('Customers'), { button: 1 });
+            row('Profile').setAttribute('target', '_blank');
+            press(row('Profile'));
+            expect(wrapper.emitted('update:open')).toBeUndefined();
+            wrapper.unmount();
+        });
+
+        it('does not close on a press the consumer prevented', async () => {
+            const wrapper = mount(
+                defineComponent({
+                    components: { NavSidebar, NavItem },
+                    emits: ['open'],
+                    template: `<NavSidebar drawer open close-on-navigate aria-label="Main"
+                        @update:open="$emit('open', $event)">
+                        <NavItem to="/jobs" @click="(e) => e.preventDefault()">Repair jobs</NavItem>
+                    </NavSidebar>`,
+                }),
+                { attachTo: document.body },
+            );
+            await flushPromises();
+            press(row('Repair jobs'));
+            expect(wrapper.emitted('open')).toBeUndefined();
+            wrapper.unmount();
+        });
+
+        // The router cancels the press it follows, so a router row cannot be told apart from a
+        // vetoed one by `defaultPrevented`; it is followed, and the drawer closes.
+        it('closes after a router link has followed the row', async () => {
+            const RouterLink = defineComponent({
+                name: 'RouterLink',
+                props: { to: { type: String, required: true } },
+                setup(props, { slots }) {
+                    return () =>
+                        h(
+                            'a',
+                            {
+                                href: props.to,
+                                onClick: (event: MouseEvent) => {
+                                    if (!event.defaultPrevented) event.preventDefault();
+                                },
+                            },
+                            slots.default?.(),
+                        );
+                },
+            });
+            const wrapper = mount(NavSidebar, {
+                props: { drawer: true, open: true, items: MENU, closeOnNavigate: true },
+                attrs: { 'aria-label': 'Main' },
+                global: { components: { RouterLink } },
+                attachTo: document.body,
+            });
+            await flushPromises();
+            press(row('Customers'));
+            expect(wrapper.emitted('update:open')).toEqual([[false]]);
+            wrapper.unmount();
+        });
+
+        it('does not close without closeOnNavigate', async () => {
+            const wrapper = await drawer({});
+            press(row('Customers'));
+            expect(wrapper.emitted('update:open')).toBeUndefined();
+            wrapper.unmount();
+        });
+
+        // Fails if: a row in the page (not a drawer) asks for a close nobody is showing.
+        it('asks nothing of a column in the page', () => {
+            const wrapper = mount(NavSidebar, {
+                props: { items: MENU, closeOnNavigate: true },
+                attachTo: document.body,
+            });
+            press(row('Customers'));
+            expect(wrapper.emitted('update:open')).toBeUndefined();
+            wrapper.unmount();
+        });
     });
 
     // Fails if: NavSidebar.vue's or NavNodes.ts's own source carries a colour utility, inline or
