@@ -59,7 +59,8 @@ describe('the pagination page', () => {
         expect(text).toContain('Your own sizes and wording');
         expect(text).toContain('Its own glyphs');
         expect(text).toContain('Under a list that a filter narrows');
-        expect(document.body.querySelectorAll('[data-slot="pagination"]')).toHaveLength(10);
+        expect(text).toContain('With numbered page buttons');
+        expect(document.body.querySelectorAll('[data-slot="pagination"]')).toHaveLength(12);
         // The unoffered size reads as itself, and the caller's wording replaces the range.
         expect(text).toContain('200 per page');
         expect(text).toContain('1–100 of 412 jobs');
@@ -102,6 +103,17 @@ describe('the pagination page', () => {
             }
         });
         expect(String(failure)).toMatch(/no size button with data-testid "page-size-select"/);
+    });
+
+    it('moves both shelf pagers to the page a number asks for', async () => {
+        render(<PaginationView />);
+        await settle();
+        const block = at('pagination-page-buttons')!;
+        expect(block.querySelectorAll('nav')).toHaveLength(2);
+        const eight = block.querySelector<HTMLButtonElement>('button[aria-label="Page 8"]')!;
+        await drive(() => eight.click());
+        const current = block.querySelectorAll('[aria-current="page"]');
+        expect(Array.from(current, (el) => el.textContent)).toEqual(['8', '8']);
     });
 
     it('applies a page and a size the first pager asks for', async () => {

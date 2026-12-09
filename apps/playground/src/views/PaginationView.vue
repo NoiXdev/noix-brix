@@ -42,6 +42,11 @@ function setOwnPerPage(choice: (typeof ownSizes)[number] | 'all'): void {
     ownPage.value = 1;
 }
 
+// Numbered page buttons: the parts on the shelf, 287 of them, twelve pages of 25.
+const shelfTotal = 287;
+const shelfPage = ref(7);
+const shelfLastPage = Math.ceil(shelfTotal / 25);
+
 function setPerPage(choice: PerPageChoice): void {
     showAll.value = choice === 'all';
     perPage.value = choice === 'all' ? SHOW_ALL_LIMIT : choice;
@@ -195,6 +200,35 @@ const openStates: OpenState[] = [
                         @update:per-page="setPerPage"
                     />
                     <Pagination :current-page="2" :last-page="4" :total="83" :per-page="25" />
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="With numbered page buttons"
+                note="The page text becomes a row of page buttons: seven places at most, the first
+                      and the last page always, the current one with a primary edge, an ellipsis
+                      for the pages left out. The arrows stay. The second pager sits in a narrow
+                      card: below 30rem of its own width the row folds back to the page text."
+            >
+                <div class="grid max-w-xl gap-4" data-testid="pagination-page-buttons">
+                    <Pagination
+                        :current-page="shelfPage"
+                        :last-page="shelfLastPage"
+                        :total="shelfTotal"
+                        :per-page="25"
+                        page-buttons
+                        @update:page="shelfPage = $event"
+                    />
+                    <div class="border-border max-w-64 rounded-lg border p-3">
+                        <Pagination
+                            :current-page="shelfPage"
+                            :last-page="shelfLastPage"
+                            :total="shelfTotal"
+                            :per-page="25"
+                            page-buttons
+                            @update:page="shelfPage = $event"
+                        />
+                    </div>
                 </div>
             </DemoBlock>
         </template>

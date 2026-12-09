@@ -100,6 +100,15 @@
             "description": "Replaces the range text: receives the first and the last entry shown and the total, and `(0, 0, 0)` for an empty list.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "pageButtons",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Replaces the page text with a row of numbered page buttons, folded on a narrow pager.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model:perPage"],
@@ -276,6 +285,15 @@
             "default": null,
             "description": "The glyph on the next-page arrow. Defaults to the character ›.",
             "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "pageButtons",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Replaces the page text with a row of numbered page buttons, folded on a narrow pager.",
+            "kind": "prop",
             "source": "brix"
           }
         ],

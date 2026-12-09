@@ -540,12 +540,12 @@
       "icon": { "deps": [], "files": 65, "fixed": 0, "lines": 2090, "roles": 0, "tests": 1 }
     },
     "deps": ["@noix-dev/brix-core"],
-    "files": 3,
+    "files": 4,
     "fixed": 0,
-    "lines": 1330,
-    "roles": 6,
+    "lines": 1557,
+    "roles": 10,
     "source": "brix",
-    "tests": 1
+    "tests": 2
   },
   "pin-field": {
     "composes": {},

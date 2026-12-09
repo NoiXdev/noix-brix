@@ -153,6 +153,8 @@ export function PaginationView() {
         setOwnPage(1);
     }
 
+    // Numbered page buttons: the parts on the shelf, 287 of them, twelve pages of 25.
+    const [shelfPage, setShelfPage] = useState(7);
     const [filter, setFilter] = useState('');
     const [partsPage, setPartsPage] = useState(3);
     const matching = spareParts.filter((part) =>
@@ -175,28 +177,58 @@ export function PaginationView() {
               page, the size and the fetching are the list's. It never shows a page that does not
               exist, and picking every entry asks first, because that loads five hundred rows."
             variants={
-                <DemoBlock
-                    title="With the size switch, and without"
-                    note="The first has the switch: a button that names the size in use opens a short
+                <>
+                    <DemoBlock
+                        title="With the size switch, and without"
+                        note="The first has the switch: a button that names the size in use opens a short
                       menu above it, with a tick on the current size and 'show all' set apart below
                       a line. Arrow keys walk the rows and commit nothing; Enter or a click
                       chooses. Choosing 'show all' asks first. The second has no switch."
-                >
-                    <div className="grid max-w-xl gap-4">
-                        <Pagination
-                            data-testid={MEASURED}
-                            currentPage={page}
-                            lastPage={lastPage}
-                            total={total}
-                            perPage={perPage}
-                            showAll={showAll}
-                            pageSizeSwitch
-                            onPageChange={setPage}
-                            onPerPageChange={setPerPage}
-                        />
-                        <Pagination currentPage={2} lastPage={4} total={83} perPage={25} />
-                    </div>
-                </DemoBlock>
+                    >
+                        <div className="grid max-w-xl gap-4">
+                            <Pagination
+                                data-testid={MEASURED}
+                                currentPage={page}
+                                lastPage={lastPage}
+                                total={total}
+                                perPage={perPage}
+                                showAll={showAll}
+                                pageSizeSwitch
+                                onPageChange={setPage}
+                                onPerPageChange={setPerPage}
+                            />
+                            <Pagination currentPage={2} lastPage={4} total={83} perPage={25} />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="With numbered page buttons"
+                        note="The page text becomes a row of page buttons: seven places at most, the first
+                      and the last page always, the current one with a primary edge, an ellipsis
+                      for the pages left out. The arrows stay. The second pager sits in a narrow
+                      card: below 30rem of its own width the row folds back to the page text."
+                    >
+                        <div className="grid max-w-xl gap-4" data-testid="pagination-page-buttons">
+                            <Pagination
+                                currentPage={shelfPage}
+                                lastPage={12}
+                                total={287}
+                                perPage={25}
+                                pageButtons
+                                onPageChange={setShelfPage}
+                            />
+                            <div className="border-border max-w-64 rounded-lg border p-3">
+                                <Pagination
+                                    currentPage={shelfPage}
+                                    lastPage={12}
+                                    total={287}
+                                    perPage={25}
+                                    pageButtons
+                                    onPageChange={setShelfPage}
+                                />
+                            </div>
+                        </div>
+                    </DemoBlock>
+                </>
             }
             states={
                 <>

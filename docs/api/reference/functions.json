@@ -1573,7 +1573,7 @@
           {
             "name": "treeKeyAction",
             "kind": "function",
-            "signature": "(key: string, row: TreeRow<unknown>) => TreeKeyAction | null",
+            "signature": "(key: string, row: TreeRow<unknown>, dir?: \"ltr\" | \"rtl\") => TreeKeyAction | null",
             "value": null,
             "description": "What a key pressed on a tree row asks for, or `null`: the treegrid pattern's two keys. `ArrowRight` opens a closed row that has children and moves into an open one (to its first child); `ArrowLeft` closes an open row and otherwise moves to the row's parent. A row without children has nothing to open, and a row at level 1 has no parent to move to. Every other key is `null`, for the caller's own handling (the arrows up and down, Home, End, Enter)."
           },
@@ -2039,6 +2039,22 @@
           }
         ],
         "types": ["OptionLike", "OptionSection"]
+      },
+      {
+        "id": "page-buttons",
+        "title": "Page buttons",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "pageButtons",
+            "kind": "function",
+            "signature": "(current: number, last: number) => readonly PageButton[]",
+            "value": null,
+            "description": "The places of a pager's row of numbered page buttons: seven at most. With seven pages or fewer every page has one. Otherwise the first and the last page always do, the current page and one on each side of it, and an ellipsis stands for the two or more pages left out between them; near either end the five first (or last) pages are shown instead, so the row keeps seven places wherever the reader is and no button moves under the pointer while they page through."
+          }
+        ],
+        "types": ["PageButton"]
       },
       {
         "id": "page-size",

@@ -43,6 +43,8 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.pagerPage).toBe('Page {current} / {last}');
         expect(DEFAULT_UI_LABELS.pagerPrevious).toBe('Previous page');
         expect(DEFAULT_UI_LABELS.pagerNext).toBe('Next page');
+        expect(DEFAULT_UI_LABELS.pagerPages).toBe('Pages');
+        expect(DEFAULT_UI_LABELS.pagerPageButton).toBe('Page {page}');
         expect(formatLabel(DEFAULT_UI_LABELS.pagerPage, { current: 2, last: 4 })).toBe(
             'Page 2 / 4',
         );

@@ -3,11 +3,13 @@ import {
     asPageSize,
     formatLabel,
     PAGE_SIZE_OPTIONS,
+    pageButtons as pagePlaces,
     type PageSize,
     SHOW_ALL_LIMIT,
 } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
-import { computed, ref, watch } from 'vue';
+import { computed, type FunctionalComponent, h, nextTick, ref, watch } from 'vue';
+import { cn } from '../../lib/cn';
 import { Button } from '../button';
 import { ConfirmDialog } from '../confirm-dialog';
 import { ChevronDownIcon } from '../icon';
@@ -94,6 +96,18 @@ import {
  * `rangeLabel` replaces the range text in every state: it is called with the shown range and the
  * total, and with `(0, 0, 0)` for an empty list.
  *
+ * PAGE BUTTONS (`pageButtons`). The page text between the arrows becomes a row of numbered
+ * page buttons, the pager's own `xs` outline buttons, in seven places at most (`pageButtons` in
+ * core: the first, the last, the current page and one on each side, an ellipsis for two or more
+ * pages left out, the five first or last near an end). The arrows and the row are a `nav` named
+ * by `pagerPages`; each button is named by `pagerPageButton`. The current page carries
+ * `aria-current="page"`, stays focusable, and is drawn with the chosen edge (`--primary`, a 1px
+ * border and a 1px inset ring) at weight 700; a press on it asks for nothing, a press on another
+ * page asks for it (`update:page`) once. The ellipses are `aria-hidden`. After a press the focus
+ * stays on the pressed number once the row re-renders, and is put back there if it fell to the
+ * document. The pager's root is then a size container: below `PAGE_ROW_MIN` (30rem) the row
+ * folds to the page text between the arrows, exactly as without the prop.
+ *
  * Test ids are fixed (`page-range`, `page-prev`, `page-next`, `page-size-select`,
  * `page-size-option-{size|all}`, `page-limit-hint`, `page-show-all-dialog`), because the family
  * is one fixed shape; `data-testid` and `class` given to `Pagination` itself reach its root.
@@ -126,8 +140,11 @@ const props = withDefaults(
          * `(0, 0, 0)` for an empty list.
          */
         rangeLabel?: (from: number, to: number, total: number) => string;
+        /** Replaces the page text with a row of numbered page buttons, folded on a narrow pager. */
+        pageButtons?: boolean;
     }>(),
     {
+        pageButtons: false,
         pageLabel: undefined,
         pageSizeSwitch: false,
         showAll: false,
@@ -269,6 +286,68 @@ function pick(value: string): void {
     );
 }
 
+// PAGE BUTTONS. The container width below which the row folds to the page text is
+// `PAGE_ROW_MIN`, 30rem: written into the two class strings, because Tailwind compiles only a
+// class it can read whole. The current page's edge is the chosen edge of a choice card: a 1px
+// `--primary` border (restated for dark, where the outline variant's `dark:border-input` would
+// win) and a 1px inset ring, 2px in all, with no shift of layout.
+const PAGE_ROW = 'hidden items-center gap-1 @min-[30rem]:flex';
+const PAGE_FOLD = 'px-1 @min-[30rem]:hidden';
+const PAGE_BUTTON = 'text-foreground min-w-6 px-1.5 tabular-nums';
+const PAGE_CURRENT = 'border-primary dark:border-primary inset-ring-1 inset-ring-primary font-bold';
+const PAGE_GAP = 'text-muted-foreground inline-grid min-w-4 place-items-center';
+
+const places = computed(() => (props.pageButtons ? pagePlaces(current.value, last.value) : []));
+
+function pageName(page: number): string {
+    return formatLabel(labels.value.pagerPageButton, { page });
+}
+
+const rootEl = ref<HTMLElement | null>(null);
+// The number last pressed, kept until the row has re-rendered with it.
+let pressed: number | null = null;
+
+function goTo(page: number): void {
+    if (page === current.value) {
+        return;
+    }
+    pressed = page;
+    emit('update:page', page);
+}
+
+// The focus stays on the pressed number: the row is keyed by page, so the button is kept, and
+// if the focus fell to the document meanwhile it is put back on that number, or the nearest one.
+watch(current, async () => {
+    const want = pressed;
+    pressed = null;
+    if (want === null) {
+        return;
+    }
+    await nextTick();
+    const active = document.activeElement;
+    if (active !== null && active !== document.body) {
+        return;
+    }
+    const buttons = Array.from(rootEl.value?.querySelectorAll<HTMLElement>('[data-page]') ?? []);
+    const nearest = buttons.reduce<HTMLElement | undefined>((best, el) => {
+        const d = Math.abs(Number(el.dataset.page) - want);
+        return best === undefined || d < Math.abs(Number(best.dataset.page) - want) ? el : best;
+    }, undefined);
+    nearest?.focus();
+});
+
+// The arrows and the row of a pager with page buttons sit in one `nav`; without them the arrows
+// are drawn where they always were.
+const PagesFrame: FunctionalComponent<{ on: boolean; label: string }> = (frame, { slots }) =>
+    frame.on
+        ? h(
+              'nav',
+              { 'aria-label': frame.label, class: 'ml-auto flex items-center gap-1' },
+              slots.default?.(),
+          )
+        : slots.default?.();
+PagesFrame.props = ['on', 'label'];
+
 function confirmShowAll(): void {
     confirmOpen.value = false;
     emit('update:perPage', 'all');
@@ -276,7 +355,16 @@ function confirmShowAll(): void {
 </script>
 
 <template>
-    <div data-slot="pagination" class="text-muted-foreground flex flex-col gap-1.5 pt-1 text-xs">
+    <div
+        ref="rootEl"
+        data-slot="pagination"
+        :class="
+            cn(
+                'text-muted-foreground flex flex-col gap-1.5 pt-1 text-xs',
+                pageButtons && '@container',
+            )
+        "
+    >
         <p
             v-if="showLimitHint"
             data-testid="page-limit-hint"
@@ -327,31 +415,57 @@ function confirmShowAll(): void {
                     </MenuRadioGroup>
                 </MenuContent>
             </MenuRoot>
-            <span class="ml-auto">{{ pageText }}</span>
-            <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                data-testid="page-prev"
-                :aria-label="labels.pagerPrevious"
-                :disabled="isFirst"
-                class="text-foreground"
-                @click="emit('update:page', current - 1)"
-            >
-                <slot name="previous-icon"><span aria-hidden="true">‹</span></slot>
-            </Button>
-            <Button
-                type="button"
-                variant="outline"
-                size="xs"
-                data-testid="page-next"
-                :aria-label="labels.pagerNext"
-                :disabled="isLast"
-                class="text-foreground"
-                @click="emit('update:page', current + 1)"
-            >
-                <slot name="next-icon"><span aria-hidden="true">›</span></slot>
-            </Button>
+            <PagesFrame :on="pageButtons" :label="labels.pagerPages">
+                <span v-if="!pageButtons" class="ml-auto">{{ pageText }}</span>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    data-testid="page-prev"
+                    :aria-label="labels.pagerPrevious"
+                    :disabled="isFirst"
+                    class="text-foreground"
+                    @click="emit('update:page', current - 1)"
+                >
+                    <slot name="previous-icon"><span aria-hidden="true">‹</span></slot>
+                </Button>
+                <template v-if="pageButtons">
+                    <span data-slot="pagination-fold" :class="PAGE_FOLD">{{ pageText }}</span>
+                    <span data-slot="pagination-pages" :class="PAGE_ROW">
+                        <template
+                            v-for="place in places"
+                            :key="place.kind === 'page' ? place.page : place.key"
+                        >
+                            <Button
+                                v-if="place.kind === 'page'"
+                                type="button"
+                                variant="outline"
+                                size="xs"
+                                :data-page="place.page"
+                                :aria-label="pageName(place.page)"
+                                :aria-current="place.page === current ? 'page' : undefined"
+                                :class="cn(PAGE_BUTTON, place.page === current && PAGE_CURRENT)"
+                                @click="goTo(place.page)"
+                            >
+                                {{ place.page }}
+                            </Button>
+                            <span v-else aria-hidden="true" :class="PAGE_GAP">…</span>
+                        </template>
+                    </span>
+                </template>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    data-testid="page-next"
+                    :aria-label="labels.pagerNext"
+                    :disabled="isLast"
+                    class="text-foreground"
+                    @click="emit('update:page', current + 1)"
+                >
+                    <slot name="next-icon"><span aria-hidden="true">›</span></slot>
+                </Button>
+            </PagesFrame>
         </div>
         <ConfirmDialog
             v-if="pageSizeSwitch"

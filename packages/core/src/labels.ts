@@ -378,6 +378,10 @@ export interface UiLabels {
     /** The accessible names of the two arrow buttons, which show only a glyph. */
     pagerPrevious: string;
     pagerNext: string;
+    /** The name of the row of numbered page buttons. */
+    pagerPages: string;
+    /** The accessible name of one numbered page button; `{page}` is filled in. */
+    pagerPageButton: string;
     datePlaceholder: string;
     dateTimePlaceholder: string;
     dateRangePlaceholder: string;
@@ -939,6 +943,8 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     pagerPage: 'Page {current} / {last}',
     pagerPrevious: 'Previous page',
     pagerNext: 'Next page',
+    pagerPages: 'Pages',
+    pagerPageButton: 'Page {page}',
     datePlaceholder: 'DD.MM.YYYY',
     dateTimePlaceholder: 'DD.MM.YYYY HH:MM',
     dateRangePlaceholder: 'Select a period',

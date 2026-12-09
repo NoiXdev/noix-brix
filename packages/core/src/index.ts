@@ -15,6 +15,7 @@ export * from './labels';
 export * from './lineDiff';
 export * from './logView';
 export * from './optionList';
+export * from './pageButtons';
 export * from './pageSize';
 export * from './panelFocus';
 export * from './pointerDrag';

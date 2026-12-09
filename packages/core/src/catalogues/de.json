@@ -33,6 +33,8 @@
   "pagerPage": "Seite {current} / {last}",
   "pagerPrevious": "Vorherige Seite",
   "pagerNext": "Nächste Seite",
+  "pagerPages": "Seiten",
+  "pagerPageButton": "Seite {page}",
   "datePlaceholder": "TT.MM.JJJJ",
   "dateTimePlaceholder": "TT.MM.JJJJ HH:MM",
   "dateRangePlaceholder": "Zeitraum wählen",

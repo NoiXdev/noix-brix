@@ -2,10 +2,19 @@ import {
     asPageSize,
     formatLabel,
     PAGE_SIZE_OPTIONS,
+    pageButtons as pagePlaces,
     type PageSize,
     SHOW_ALL_LIMIT,
 } from '@noix-dev/brix-core';
-import { useEffect, useRef, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
+import {
+    Fragment,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type ComponentPropsWithRef,
+    type ReactNode,
+} from 'react';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
@@ -65,7 +74,20 @@ export type PaginationProps<S extends number = PageSize> = Omit<
     previousIcon?: ReactNode;
     /** The glyph on the next-page arrow. Defaults to the character ›. */
     nextIcon?: ReactNode;
+    /** Replaces the page text with a row of numbered page buttons, folded on a narrow pager. */
+    pageButtons?: boolean;
 };
+
+// PAGE BUTTONS. The container width below which the row folds to the page text is
+// `PAGE_ROW_MIN`, 30rem: written into the two class strings, because Tailwind compiles only a
+// class it can read whole. The current page's edge is the chosen edge of a choice card: a 1px
+// `--primary` border (restated for dark, where the outline variant's `dark:border-input` would
+// win) and a 1px inset ring, 2px in all, with no shift of layout.
+const PAGE_ROW = 'hidden items-center gap-1 @min-[30rem]:flex';
+const PAGE_FOLD = 'px-1 @min-[30rem]:hidden';
+const PAGE_BUTTON = 'text-foreground min-w-6 px-1.5 tabular-nums';
+const PAGE_CURRENT = 'border-primary dark:border-primary inset-ring-1 inset-ring-primary font-bold';
+const PAGE_GAP = 'text-muted-foreground inline-grid min-w-4 place-items-center';
 
 type Inputs = readonly [number, number, number, number];
 
@@ -152,6 +174,18 @@ type Inputs = readonly [number, number, number, number];
  * `rangeLabel` replaces the range text in every state: it is called with the shown range and the
  * total, and with `(0, 0, 0)` for an empty list.
  *
+ * PAGE BUTTONS (`pageButtons`). The page text between the arrows becomes a row of numbered
+ * page buttons, the pager's own `xs` outline buttons, in seven places at most (`pageButtons` in
+ * core: the first, the last, the current page and one on each side, an ellipsis for two or more
+ * pages left out, the five first or last near an end). The arrows and the row are a `nav` named
+ * by `pagerPages`; each button is named by `pagerPageButton`. The current page carries
+ * `aria-current="page"`, stays focusable, and is drawn with the chosen edge (`--primary`, a 1px
+ * border and a 1px inset ring) at weight 700; a press on it asks for nothing, a press on another
+ * page asks for it (`onPageChange`) once. The ellipses are `aria-hidden`. After a press the focus
+ * stays on the pressed number once the row re-renders, and is put back there if it fell to the
+ * document. The pager's root is then a size container: below `PAGE_ROW_MIN` (30rem) the row
+ * folds to the page text between the arrows, exactly as without the prop.
+ *
  * Test ids are fixed (`page-range`, `page-prev`, `page-next`, `page-size-select`,
  * `page-size-option-{size|all}`, `page-limit-hint`, `page-show-all-dialog`), because the family
  * is one fixed shape; `data-testid`, `className` and any other attribute given to `Pagination`
@@ -172,10 +206,13 @@ export function Pagination<S extends number = PageSize>({
     triggerIcon,
     previousIcon,
     nextIcon,
+    pageButtons = false,
     className,
     ...rest
 }: PaginationProps<S>) {
     const labels = useUiLabels();
+    // The number last pressed and the row it was pressed in, kept until the row re-renders.
+    const pressed = useRef<{ page: number; row: Element | null } | null>(null);
 
     /** There is always a last page, even for an empty result: "page 1 of 1", never "0 / 0". */
     const last = Math.max(1, lastPage);
@@ -271,16 +308,77 @@ export function Pagination<S extends number = PageSize>({
         );
     }
 
+    const places = pageButtons ? pagePlaces(current, last) : [];
+
+    function goTo(page: number, button: HTMLElement): void {
+        if (page === current) {
+            return;
+        }
+        pressed.current = { page, row: button.parentElement };
+        onPageChange?.(page);
+    }
+
+    // The focus stays on the pressed number: the row is keyed by page, so the button is kept, and
+    // if the focus fell to the document meanwhile it is put back on that number, or the nearest.
+    useLayoutEffect(() => {
+        const press = pressed.current;
+        pressed.current = null;
+        const active = document.activeElement;
+        if (press === null || (active !== null && active !== document.body)) {
+            return;
+        }
+        const want = press.page;
+        const buttons = Array.from(press.row?.querySelectorAll<HTMLElement>('[data-page]') ?? []);
+        const nearest = buttons.reduce<HTMLElement | undefined>((best, el) => {
+            const d = Math.abs(Number(el.dataset.page) - want);
+            return best === undefined || d < Math.abs(Number(best.dataset.page) - want) ? el : best;
+        }, undefined);
+        nearest?.focus();
+    }, [current]);
+
     function confirmShowAll(): void {
         setConfirmOpen(false);
         onPerPageChange?.('all');
     }
 
+    const previousButton = (
+        <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            data-testid="page-prev"
+            aria-label={labels.pagerPrevious}
+            disabled={isFirst}
+            className="text-foreground"
+            onClick={() => onPageChange?.(current - 1)}
+        >
+            {nodeOr(previousIcon, <span aria-hidden="true">‹</span>)}
+        </Button>
+    );
+    const nextButton = (
+        <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            data-testid="page-next"
+            aria-label={labels.pagerNext}
+            disabled={isLast}
+            className="text-foreground"
+            onClick={() => onPageChange?.(current + 1)}
+        >
+            {nodeOr(nextIcon, <span aria-hidden="true">›</span>)}
+        </Button>
+    );
+
     return (
         <div
             {...rest}
             data-slot="pagination"
-            className={cn('text-muted-foreground flex flex-col gap-1.5 pt-1 text-xs', className)}
+            className={cn(
+                'text-muted-foreground flex flex-col gap-1.5 pt-1 text-xs',
+                pageButtons && '@container',
+                className,
+            )}
         >
             {showLimitHint && (
                 <p
@@ -334,31 +432,49 @@ export function Pagination<S extends number = PageSize>({
                         </MenuContent>
                     </MenuRoot>
                 )}
-                <span className="ml-auto">{pageText}</span>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    data-testid="page-prev"
-                    aria-label={labels.pagerPrevious}
-                    disabled={isFirst}
-                    className="text-foreground"
-                    onClick={() => onPageChange?.(current - 1)}
-                >
-                    {nodeOr(previousIcon, <span aria-hidden="true">‹</span>)}
-                </Button>
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    data-testid="page-next"
-                    aria-label={labels.pagerNext}
-                    disabled={isLast}
-                    className="text-foreground"
-                    onClick={() => onPageChange?.(current + 1)}
-                >
-                    {nodeOr(nextIcon, <span aria-hidden="true">›</span>)}
-                </Button>
+                {pageButtons ? (
+                    <nav aria-label={labels.pagerPages} className="ml-auto flex items-center gap-1">
+                        {previousButton}
+                        <span data-slot="pagination-fold" className={PAGE_FOLD}>
+                            {pageText}
+                        </span>
+                        <span data-slot="pagination-pages" className={PAGE_ROW}>
+                            {places.map((place) =>
+                                place.kind === 'page' ? (
+                                    <Button
+                                        key={place.page}
+                                        type="button"
+                                        variant="outline"
+                                        size="xs"
+                                        data-page={place.page}
+                                        aria-label={formatLabel(labels.pagerPageButton, {
+                                            page: place.page,
+                                        })}
+                                        aria-current={place.page === current ? 'page' : undefined}
+                                        className={cn(
+                                            PAGE_BUTTON,
+                                            place.page === current && PAGE_CURRENT,
+                                        )}
+                                        onClick={(event) => goTo(place.page, event.currentTarget)}
+                                    >
+                                        {place.page}
+                                    </Button>
+                                ) : (
+                                    <span key={place.key} aria-hidden="true" className={PAGE_GAP}>
+                                        …
+                                    </span>
+                                ),
+                            )}
+                        </span>
+                        {nextButton}
+                    </nav>
+                ) : (
+                    <Fragment>
+                        <span className="ml-auto">{pageText}</span>
+                        {previousButton}
+                        {nextButton}
+                    </Fragment>
+                )}
             </div>
             {pageSizeSwitch && (
                 <ConfirmDialog

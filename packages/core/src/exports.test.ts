@@ -51,6 +51,7 @@ describe('package exports', () => {
         expect(typeof barrel.rowPanelId).toBe('function');
         expect(typeof barrel.treeRows).toBe('function');
         expect(typeof barrel.treeKeyAction).toBe('function');
+        expect(typeof barrel.pageButtons).toBe('function');
     });
 
     it('offers the pointer drag engine from the barrel', async () => {
