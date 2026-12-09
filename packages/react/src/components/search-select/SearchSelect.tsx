@@ -22,6 +22,7 @@ import { nodeOr } from '../../lib/slotContent';
 import { useClickOutside } from '../../lib/useClickOutside';
 import { useControllableState } from '../../lib/useControllableState';
 import { useDebouncedCallback } from '../../lib/useDebouncedCallback';
+import { useEscapeGuard } from '../../lib/useEscapeGuard';
 import { ChevronDownIcon, SearchIcon, XIcon } from '../icon';
 import {
     OPTION_CREATE,
@@ -166,7 +167,10 @@ interface Placed {
  * while a value is chosen, a real clear button. Opening moves focus into the search field.
  * From there: ArrowDown and ArrowUp move and stop at the ends (ArrowUp with nothing
  * highlighted enters at the last row), Home and End jump, Enter chooses the
- * highlighted entry, Escape closes, and Tab closes and carries on from the trigger. Whatever
+ * highlighted entry, Escape closes, and Tab closes and carries on from the trigger. Inside the
+ * package's `Dialog` one Escape closes the list and leaves the dialog open: while the list is
+ * open an Escape aimed inside the root is cancelled from a capture-phase listener on `window`,
+ * so a consumer's `onKeyDown` sees it already cancelled (`lib/useEscapeGuard.ts`). Whatever
  * closes it from the keyboard or from a click inside it puts focus back on the trigger, so the
  * keyboard is never left on a field that has just been removed.
  *
@@ -610,6 +614,9 @@ export function SearchSelect({
     }
 
     useClickOutside(rootRef, () => closeMenu(), open);
+    // The package's `Dialog` hears Escape before this field's handler does; while the list is
+    // open the key is cancelled first, so the dialog leaves it to the list.
+    useEscapeGuard(rootRef, open);
 
     // One row, drawn from two places: inside a group and in the unheaded run.
     function renderRow(option: SearchSelectOption, index: number) {
