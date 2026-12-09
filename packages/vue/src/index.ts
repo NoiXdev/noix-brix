@@ -157,6 +157,7 @@ export {
 export { SplitButton, type SplitButtonItem } from './components/split-button';
 export { Switch, SwitchField } from './components/switch';
 export { Sparkline } from './components/sparkline';
+export { Spinner } from './components/spinner';
 export {
     StatTile,
     StatSummary,

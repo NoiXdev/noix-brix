@@ -40,6 +40,7 @@ import { ImageCropDialogView } from './views/ImageCropDialogView';
 import { ImageUploadView } from './views/ImageUploadView';
 import { InputView } from './views/InputView';
 import { KeycapView } from './views/KeycapView';
+import { SpinnerView } from './views/SpinnerView';
 import { LabelView } from './views/LabelView';
 import { MenuView } from './views/MenuView';
 import { MorphSelectView } from './views/MorphSelectView';
@@ -144,6 +145,7 @@ export const routes: FamilyRoute[] = [
     { path: '/image-upload', family: 'image-upload', view: ImageUploadView },
     { path: '/input', family: 'input', view: InputView },
     { path: '/keycap', family: 'keycap', view: KeycapView },
+    { path: '/spinner', family: 'spinner', view: SpinnerView },
     { path: '/label', family: 'label', view: LabelView },
     { path: '/menu', family: 'menu', view: MenuView },
     { path: '/morph-select', family: 'morph-select', view: MorphSelectView },

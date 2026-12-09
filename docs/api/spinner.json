@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "family": "spinner",
+  "title": "Spinner",
+  "group": "Display",
+  "summary": "A small turning arc that says work is under way, alone or beside a few words.",
+  "playground": {
+    "vue": "/spinner",
+    "react": "/spinner"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Spinner",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A small turning arc that says work is under way, alone or beside a few words.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "size",
+            "type": "'sm' | 'default'",
+            "required": false,
+            "default": "'default'",
+            "description": "`sm` (14px, inside a button) or `default` (16px, alone).",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [
+          {
+            "name": "default",
+            "props": "",
+            "description": "The words beside the spinner. Given, they make the spinner a status line."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { Button, Spinner } from '@noix-dev/brix-vue';\n</script>\n\n<template>\n    <form>\n        <Button type=\"submit\">Save job</Button>\n        <Button type=\"button\" variant=\"outline\">Cancel</Button>\n        <Spinner>Saving…</Spinner>\n    </form>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Spinner",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A small turning arc that says work is under way, alone or beside a few words.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "size",
+            "type": "'sm' | 'default'",
+            "required": false,
+            "default": "'default'",
+            "description": "`sm` (14px, inside a button) or `default` (16px, alone).",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "children",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The words beside the spinner. Given, they make the spinner a status line.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { Button, Spinner } from '@noix-dev/brix-react';\n\nexport function Example() {\n    return (\n        <form>\n            <Button type=\"submit\">Save job</Button>\n            <Button type=\"button\" variant=\"outline\">\n                Cancel\n            </Button>\n            <Spinner>Saving…</Spinner>\n        </form>\n    );\n}\n"
+  }
+}

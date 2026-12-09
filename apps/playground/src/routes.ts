@@ -229,6 +229,12 @@ export const routes = [
         component: () => import('./views/KeycapView.vue'),
     },
     {
+        path: '/spinner',
+        name: 'spinner',
+        meta: { nav: 'Spinner' },
+        component: () => import('./views/SpinnerView.vue'),
+    },
+    {
         path: '/callout',
         name: 'callout',
         meta: { nav: 'Callout' },

@@ -56,6 +56,7 @@ export const portedPages: readonly PortedPage[] = [
     { path: '/image-upload', family: 'image-upload' },
     { path: '/input', family: 'input' },
     { path: '/keycap', family: 'keycap' },
+    { path: '/spinner', family: 'spinner' },
     { path: '/label', family: 'label' },
     { path: '/menu', family: 'menu' },
     { path: '/morph-select', family: 'morph-select' },

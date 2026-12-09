@@ -2424,6 +2424,17 @@ Listed only so this file is not read as the whole picture.
 - **React takes no `aria-label` on the svg**: the type leaves it out and the name comes from `label`
   and the summary. The Vue twin lets a fallthrough `aria-label` win, as its attributes do.
 
+## Spinner: what the work did not see
+
+- **Three families still draw a spinning glyph of their own** (the toast, the file preview and the
+  table's empty row, through the icon door's `LoaderCircleIcon` or their own markup). They were not
+  moved onto `Spinner`, which arrived after them; moving them changes their drawing and is its own
+  change.
+- **The turning and its stop under reduced motion were not seen**: the work was done without a
+  browser, so `animate-[spin_0.8s_linear_infinite]` and `motion-reduce:animate-none` are read from
+  the class strings and the suites, not watched. Nor was a screen reader heard announcing a status
+  line; the `status` role is asserted, the announcement reasoned from it.
+
 ## Stat tile: what the work did not see
 
 - **The hover ground is measured by hand, not by the gate.** An interactive tile hovers to

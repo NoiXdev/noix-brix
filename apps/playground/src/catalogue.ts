@@ -68,6 +68,7 @@ export const catalogue: CatalogueGroup[] = [
             shipped('Record avatar', 'record-avatar'),
             shipped('Keycap', 'keycap'),
             shipped('Relative time', 'relative-time'),
+            shipped('Spinner', 'spinner'),
         ],
     },
     {

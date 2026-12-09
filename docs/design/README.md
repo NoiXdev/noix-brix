@@ -2965,3 +2965,93 @@ calendar footer's Clear under the pointer); each is fixed in its family's own co
 
 **What is not recorded yet.** Each family adds its own section to this file when it ships, with
 the places it departs from its mockup.
+
+## Spinner (`stage-3b-inputs.html`, "Button: the loading state")
+
+The owner approved the page's look for the loading state (alternative A, OD19); the page itself is
+an approval document kept outside this tree. `Spinner` is the part it draws, shipped as its own
+family in both packages. It is one `svg` on a `0 0 16 16` box: a track circle and an arc, `r=6`,
+`stroke-width` 2.5 and `stroke="currentColor"`, the track at `opacity-25`, the arc
+`[stroke-dasharray:15_100]` with round caps, turning `animate-[spin_0.8s_linear_infinite]` and
+still under `motion-reduce:animate-none`. `size` is `sm` (`size-3.5`, 14px) or `default`
+(`size-4`, 16px, alone); inside a busy button the spinner takes the button's glyph box instead,
+with `p-px`, so its arc is drawn 1px inside that box. The drawing is always `aria-hidden`. With words (the default slot,
+`children` in React) the drawing and the words are wrapped in `inline-flex items-center gap-1.5
+text-[12.5px] text-muted-foreground` with `role="status"` and `data-slot="spinner-status"`; the
+page's `.saving` line. Words that render nothing draw that region alone, with no arc, so a caller
+can keep it mounted and let the words arrive in it, which is the change a screen reader announces
+reliably. The class and any attribute land on the outermost element.
+
+No contract entry: the arc is whatever ink the spinner sits in, and an arc owes the 3:1 of a
+non-text indicator, which it clears on every ground the shipped families draw it on (3.58 at the
+thinnest, a destructive button hovered on a panel in graphite dark, whose ink is a recorded and not
+an enforced pairing; 4.73 at worst on a status line), and the track is decoration (1.96 1.57 2.04 1.50 1.64 1.47 on a default button, the
+page's figures).
+
+**Where it departs from the page.** In a button, the page's `svg` is 14px; ours is the button's
+glyph box (16px at the default size) with the 14px arc centred in it by `p-px`, so the arc is the
+page's and a leading icon's box is kept (under "Button loading"). Nowhere else in what the page
+draws. Not drawn by the page and not built: a spinner with no words that announces itself (a caller that wants something said gives it
+words), and moving the families that draw a spinning glyph of their own today (toast, file preview,
+the table's empty row) onto it.
+
+## Button loading (`stage-3b-inputs.html`, "Button: the loading state")
+
+Shipped as alternative A (OD19) in both packages: `loading` on `Button`. While loading the button
+carries `aria-busy="true"`, `aria-disabled="true"` and `data-loading`, adds `aria-busy:cursor-progress
+aria-busy:[&>[data-icon=inline-start]:not([data-slot=spinner])]:hidden` (on the four `icon`
+sizes `aria-busy:[&>:not([data-slot=spinner])]:sr-only` instead), and draws a `Spinner` with
+`data-icon="inline-start"` as its first child, in the box the button draws an unsized glyph at
+(`size-4` at the default size, `lg` and the `icon`, `icon-sm` and `icon-lg` squares, `size-3` at
+`xs` and `icon-xs`, `size-3.5` at `sm`, `size-[18px]` at `xl`), with `p-px`, so the arc is drawn
+1px inside that box: 14px at the default size, the page's "14px in a button", and by the same rule
+14px at `lg` and the three larger squares, 10px at `xs` and `icon-xs`, 12px at `sm` and 16px at `xl`.
+So the spinner takes a marked leading icon's place and the button keeps its exact width, and an
+iconless button grows by the box and the gap, less what the start padding gives back: 20px at the
+default size, the page's figure (16 + 6 - 2), and `lg`; 14px at `xs` (12 + 4 - 2); 14px at `sm`
+(14 + 4 - 4); 28px at `xl` (18 + 10). On an icon size the spinner replaces the glyph, which stays in
+the DOM visually hidden, and the square keeps its size; a bare text among its children (`×`, a
+digit) is wrapped in a `span` while busy, so the same rule hides it, and a button that is not busy
+draws its children unwrapped. Capture-phase guards refuse the
+click, the middle click, Enter, Space, ArrowDown, ArrowUp and the pointer going down (the last
+keeps its default, so a press still focuses), so a press or a key does nothing: no submit, no
+navigation, no consumer handler, and a busy trigger opens no menu, select or popover. The button keeps the focus and its tab
+stop, and it is drawn at full strength, the recipe's one named exception to `opacity-50`
+(CLAUDE.md, "Disabled"; faded, a default button's label reads 2.59 3.45 2.56 2.54 2.20 2.54
+against its fill, the page's figures). No contract entry: the label is the variant's own ink on
+its own fill, with the pairings it has without `loading`, and the arc is that ink, measured rather
+than gated: 3.58 at the thinnest (the "Spinner" record above), over the 3:1 an arc owes.
+
+**Where it departs from the page.**
+
+- **The loading classes are added only while loading**, not written into the base string the plan
+  names, so a button without `loading` renders exactly today's classes and DOM; the result while
+  loading is the same.
+- **`asChild` draws no spinner.** The attributes, the cursor class and the guard land on the child,
+  but its content is the caller's: no spinner is put into it and nothing of it is hidden, at any size
+  (a square's rule would leave it blank). `as="a"` draws the spinner as any
+  button does. The page draws neither.
+- **The spinner's box** is the button's glyph box, not the page's 14px: the 14px arc is centred in
+  it by `p-px`, because a 14px box in place of a 16px leading icon would narrow the button by 2px,
+  and the page asks for both "14px in a button" and an unchanged width. The page draws the default
+  size only; the arc at every other size is derived by the same 1px inset (a ruling the owner can
+  reverse).
+- **An icon button** is not drawn by the page. Busy, its spinner replaces the glyph in the same
+  square, the obvious reading of the page's "the spinner takes the icon's place" (a ruling the owner
+  can reverse).
+- **`disabled` with `loading`** is natively disabled (faded, out of the tab order) and still
+  `aria-busy`, as the spec says; the page does not draw it, and the playground's "Busy" block shows
+  it beside the three busy buttons.
+
+## Split button loading (`stage-3b-inputs.html`, "The spinner as a part, and the split button")
+
+Shipped as the page draws it (OD20) in both packages: `loading` on `SplitButton` is handed to the
+main part's `Button`, so it is busy as above and emits nothing. The arrow takes
+`aria-disabled="true"` and `opacity-50` and its menu does not open: the family refuses the engine's
+request to open, from a press or from Enter, Space or ArrowDown, so the arrow keeps its tab stop
+(it is not natively disabled). A menu that is open when `loading` turns on closes at once, as it
+does for `disabled`. No contract entry: the faded arrow is the disabled look the recipe already
+draws, and the page's own reason for it is that its menu would offer the same request again.
+
+**Where it departs from the page.** Nowhere in what the page draws. The arrow's faded glyph on its
+fill is the recipe's `opacity-50`, whose figures are the faded button's above.
