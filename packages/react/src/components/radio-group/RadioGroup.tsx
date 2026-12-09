@@ -20,7 +20,11 @@ export type RadioGroupProps = Omit<
     ComponentPropsWithRef<'div'>,
     'defaultValue' | 'onChange' | 'children' | 'role'
 > & {
-    /** The value of the chosen option. Give it and the caller owns it; leave it out and the group keeps its own. */
+    /**
+     * The value of the chosen option. Give it and the caller owns it; leave it out and the group
+     * keeps its own. Once a value has been given the caller owns it, and a later `undefined` is
+     * nothing chosen.
+     */
     value?: string;
     /** The value the group starts on while it keeps its own. */
     defaultValue?: string;
@@ -36,7 +40,11 @@ export type RadioGroupProps = Omit<
     disabled?: boolean;
     /** Sets `aria-required` on the group. */
     required?: boolean;
-    /** When given, a hidden input of this name carries the value for a native form. */
+    /**
+     * When given, a hidden input of this name carries the value for a native form, while an option
+     * that is still among the options is chosen and the group is enabled; otherwise nothing is
+     * submitted, as with native radios. `required` blocks no submit.
+     */
     name?: string;
 };
 
@@ -71,7 +79,11 @@ export function RadioGroup({
         value,
         defaultValue,
         onChange: onValueChange as ((next: string | undefined) => void) | undefined,
+        // Once given a value, the caller keeps it: a later `undefined` is nothing chosen.
+        latch: true,
     });
+    // What the hidden input submits: a chosen option still among the options, in an enabled group.
+    const submitted = !disabled && options.some((o) => o.value === current) ? current : undefined;
     const uid = useId();
     const buttons = useRef<Array<HTMLButtonElement | null>>([]);
     const tabStop = tabStopValue(options, current, disabled);
@@ -95,6 +107,8 @@ export function RadioGroup({
             event.preventDefault();
             return;
         }
+        // An arrow held with a modifier is the browser's or the system's (history, a text command).
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
         const target = keyTarget(event.key, options, disabled, index);
         if (target === null) {
             return;
@@ -187,8 +201,8 @@ export function RadioGroup({
                     ) : null}
                 </button>
             ))}
-            {name ? (
-                <input type="hidden" data-slot="radio-input" name={name} value={current ?? ''} />
+            {name && submitted !== undefined ? (
+                <input type="hidden" data-slot="radio-input" name={name} value={submitted} />
             ) : null}
         </div>
     );

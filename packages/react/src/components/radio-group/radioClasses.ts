@@ -21,9 +21,22 @@ export const RADIO_INDICATOR =
 export const RADIO_INDICATOR_FOCUS =
     'group-focus-visible:ring-2 group-focus-visible:ring-ring group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-background';
 
-/** The invalid edge, read from the group's `aria-invalid`, at full strength: on a circle or a card. */
+/*
+ * The invalid state, read from the group's `aria-invalid`. Each rule that has to win here wins by
+ * specificity, never by where Tailwind emits it: a chosen circle's or card's edge is restated one
+ * variant deeper (`aria-checked`), and so is the focus ring (`focus-visible`), whose width and
+ * colour the halo would otherwise replace, in light and in dark; the restated ring carries the
+ * recipe's whole gap, so each string is the recipe on its own. `radioCascade.test.ts` compiles
+ * these strings and resolves every state in both rule orders.
+ */
+
+/** The invalid edge of a circle, chosen or not, at full strength; its halo; the ring over it. */
 export const RADIO_INVALID =
-    'group-aria-invalid/rg:border-destructive group-aria-invalid/rg:ring-3 group-aria-invalid/rg:ring-destructive/20 dark:group-aria-invalid/rg:ring-destructive/40';
+    'group-aria-invalid/rg:border-destructive group-aria-invalid/rg:group-aria-checked:border-destructive group-aria-invalid/rg:ring-3 group-aria-invalid/rg:ring-destructive/20 dark:group-aria-invalid/rg:ring-destructive/40 group-aria-invalid/rg:group-focus-visible:ring-2 group-aria-invalid/rg:group-focus-visible:ring-ring dark:group-aria-invalid/rg:group-focus-visible:ring-ring group-aria-invalid/rg:group-focus-visible:ring-offset-2 group-aria-invalid/rg:group-focus-visible:ring-offset-background';
+
+/** The invalid edge of a card, chosen, hovered or not, at full strength; its halo; the ring over it. */
+export const CARD_INVALID =
+    'group-aria-invalid/rg:border-destructive group-aria-invalid/rg:aria-checked:border-destructive group-aria-invalid/rg:aria-checked:inset-ring-destructive group-aria-invalid/rg:ring-3 group-aria-invalid/rg:ring-destructive/20 dark:group-aria-invalid/rg:ring-destructive/40 group-aria-invalid/rg:focus-visible:ring-2 group-aria-invalid/rg:focus-visible:ring-ring dark:group-aria-invalid/rg:focus-visible:ring-ring group-aria-invalid/rg:focus-visible:ring-offset-2 group-aria-invalid/rg:focus-visible:ring-offset-background';
 
 /** The dot inside a chosen circle. */
 export const RADIO_DOT =
@@ -38,9 +51,13 @@ export const RADIO_DESCRIPTION = 'col-start-2 text-[12.5px] text-muted-foregroun
 /** The cards' group: as many columns as fit. */
 export const CARD_GROUP = 'group/rg grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-3';
 
-/** One card: the whole card is the hit area, and a chosen one has a 2px `--primary` edge, no wash. */
+/**
+ * One card: the whole card is the hit area, and a chosen one has a 2px `--primary` edge, no wash.
+ * The hover edge is drawn only on a card that is enabled, not chosen and in a valid group, so it
+ * meets none of the other edges.
+ */
 export const CARD =
-    'group relative grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 rounded-xl border border-border bg-card p-3.5 text-start text-[13.5px] text-foreground outline-none hover:border-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-checked:border-primary aria-checked:inset-ring-1 aria-checked:inset-ring-primary aria-checked:hover:border-primary aria-disabled:cursor-not-allowed';
+    'group relative grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 rounded-xl border border-border bg-card p-3.5 text-start text-[13.5px] text-foreground outline-none group-not-aria-invalid/rg:not-aria-checked:not-aria-disabled:hover:border-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-checked:border-primary aria-checked:inset-ring-1 aria-checked:inset-ring-primary aria-disabled:cursor-not-allowed';
 
 /** The glyph's tile, drawn only when an icon is given. */
 export const CARD_ICON =

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId } from 'vue';
 import { cn } from '../../lib/cn';
+import { latchedModel } from '../../lib/latchedModel';
 import type { RadioOption } from './radioOption';
 import { isOff, keyTarget, tabStopValue } from './radioKeys';
 import {
@@ -31,7 +32,10 @@ import {
  */
 const props = withDefaults(
     defineProps<{
-        /** The value of the chosen option, as `v-model`. With none given the group keeps its own. */
+        /**
+         * The value of the chosen option, as `v-model`. With none given the group keeps its own.
+         * Once a value has been given the parent owns it, and a later `undefined` is nothing chosen.
+         */
         modelValue?: string;
         /** The options: each a `value` and a `label`, optionally a description, a reason and `disabled`. */
         options: RadioOption[];
@@ -43,7 +47,11 @@ const props = withDefaults(
         disabled?: boolean;
         /** Sets `aria-required` on the group. */
         required?: boolean;
-        /** When given, a hidden input of this name carries the value for a native form. */
+        /**
+         * When given, a hidden input of this name carries the value for a native form, while an
+         * option that is still among the options is chosen and the group is enabled; otherwise
+         * nothing is submitted, as with native radios. `required` blocks no submit.
+         */
         name?: string;
         /** The group's `id`, for a `FormField`'s label and message. */
         id?: string;
@@ -65,8 +73,15 @@ const emit = defineEmits<{
     (e: 'update:modelValue', value: string): void;
 }>();
 
-const own = ref<string | undefined>(undefined);
-const current = computed(() => props.modelValue ?? own.value);
+// Once the parent has given a value, it owns it: a later `undefined` is nothing chosen.
+const model = latchedModel(() => props.modelValue);
+const current = model.current;
+/** What the hidden input submits: a chosen option still among the options, in an enabled group. */
+const submitted = computed(() =>
+    !props.disabled && props.options.some((o) => o.value === current.value)
+        ? current.value
+        : undefined,
+);
 const tabStop = computed(() => tabStopValue(props.options, current.value, props.disabled));
 const uid = useId();
 const root = ref<HTMLElement | null>(null);
@@ -75,7 +90,7 @@ function choose(option: RadioOption): void {
     if (isOff(option, props.disabled) || option.value === current.value) {
         return;
     }
-    own.value = option.value;
+    model.set(option.value);
     emit('update:modelValue', option.value);
 }
 
@@ -91,6 +106,8 @@ function onKeydown(event: KeyboardEvent, index: number): void {
         event.preventDefault();
         return;
     }
+    // An arrow held with a modifier is the browser's or the system's (history, a text command).
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const target = keyTarget(event.key, props.options, props.disabled, index);
     if (target === null) {
         return;
@@ -179,11 +196,11 @@ function onKeyup(event: KeyboardEvent): void {
             >
         </button>
         <input
-            v-if="props.name"
+            v-if="props.name && submitted !== undefined"
             type="hidden"
             data-slot="radio-input"
             :name="props.name"
-            :value="current ?? ''"
+            :value="submitted"
         />
     </div>
 </template>

@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { defineComponent, h, ref } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { afterEach, describe, expect, it } from 'vitest';
 import ChoiceCards from './ChoiceCards.vue';
 import type { RadioOption } from './radioOption';
@@ -62,6 +62,70 @@ describe('ChoiceCards', () => {
         expect(checked(wrapper)).toEqual([]);
         await cards(wrapper)[1]!.trigger('click');
         expect(checked(wrapper)).toEqual(['Phone call']);
+    });
+
+    it('shows a v-model set back to undefined as nothing chosen, and submits nothing', async () => {
+        const value = ref<string | undefined>(undefined);
+        const Host = defineComponent({
+            setup: () => () =>
+                h(ChoiceCards, {
+                    options: OPTIONS,
+                    groupLabel: 'How should we tell the customer?',
+                    name: 'contact',
+                    modelValue: value.value,
+                    'onUpdate:modelValue': (next: string) => (value.value = next),
+                }),
+        });
+        const wrapper = mount(Host, { attachTo: document.body });
+        mounted.push(wrapper);
+        await cards(wrapper)[1]!.trigger('click');
+        expect(checked(wrapper)).toEqual(['Phone call']);
+        expect(wrapper.find('[data-slot="radio-input"]').exists()).toBe(true);
+        value.value = undefined;
+        await nextTick();
+        expect(checked(wrapper)).toEqual([]);
+        expect(wrapper.find('[data-slot="radio-input"]').exists()).toBe(false);
+    });
+
+    it('holds a value given without a listener', async () => {
+        const wrapper = make({ modelValue: 'sms' });
+        await cards(wrapper)[1]!.trigger('click');
+        expect(wrapper.emitted('update:modelValue')).toEqual([['phone']]);
+        expect(checked(wrapper)).toEqual(['Text message']);
+    });
+
+    it('asks for nothing when the chosen option is pressed again', async () => {
+        const wrapper = make({ modelValue: 'phone' });
+        await cards(wrapper)[1]!.trigger('click');
+        await cards(wrapper)[1]!.trigger('keydown', { key: ' ' });
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    });
+
+    it('submits nothing while nothing is chosen, the group is disabled or the choice is gone', async () => {
+        expect(make({ name: 'contact' }).find('[data-slot="radio-input"]').exists()).toBe(false);
+        const off = make({ name: 'contact', modelValue: 'phone', disabled: true });
+        expect(off.find('[data-slot="radio-input"]').exists()).toBe(false);
+        const gone = make({ name: 'contact', modelValue: 'phone' });
+        expect(gone.find('[data-slot="radio-input"]').exists()).toBe(true);
+        await gone.setProps({ options: OPTIONS.filter((o) => o.value !== 'phone') });
+        expect(checked(gone)).toEqual([]);
+        expect(gone.find('[data-slot="radio-input"]').exists()).toBe(false);
+    });
+
+    it('leaves an arrow pressed with a modifier to the browser', async () => {
+        const wrapper = make({ modelValue: 'sms' });
+        for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+            const event = new KeyboardEvent('keydown', {
+                key: 'ArrowDown',
+                bubbles: true,
+                cancelable: true,
+                [modifier]: true,
+            });
+            cards(wrapper)[0]!.element.dispatchEvent(event);
+            expect(event.defaultPrevented, modifier).toBe(false);
+        }
+        await nextTick();
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined();
     });
 
     it('moves and chooses with the arrows', async () => {
@@ -247,7 +311,7 @@ describe('ChoiceCards', () => {
         ])
             expect(card.classes()).toContain(cls);
         expect(card.classes().some((c) => c.includes('bg-primary/'))).toBe(false);
-        expect(card.classes().some((c) => c.includes('ring-inset'))).toBe(false);
+        expect(card.classes().join(' ')).not.toMatch(/\bring-in(?:set)\b/);
         expect(card.classes()).toContain('bg-card');
     });
 
@@ -292,6 +356,33 @@ describe('ChoiceCards', () => {
         expect(
             document.getElementById(cards(wrapper)[0]!.attributes('aria-labelledby')!)?.textContent,
         ).toBe('Repair');
+    });
+
+    it('reads the badge with the card, after its description and before its reason', () => {
+        const wrapper = make({
+            options: [
+                {
+                    value: 'repair',
+                    label: 'Repair',
+                    description: 'We fix what is broken.',
+                    badge: 'Most common',
+                    disabled: true,
+                    reason: 'The bench is full this week.',
+                },
+                { value: 'service', label: 'Service', badge: 'New' },
+            ],
+        });
+        const said = (card: ReturnType<typeof cards>[number]) =>
+            card
+                .attributes('aria-describedby')!
+                .split(' ')
+                .map((id) => document.getElementById(id)!.textContent!.trim());
+        expect(said(cards(wrapper)[0]!)).toEqual([
+            'We fix what is broken.',
+            'Most common',
+            'The bench is full this week.',
+        ]);
+        expect(said(cards(wrapper)[1]!)).toEqual(['New']);
     });
 
     it('draws the icon tile only when an icon is given', () => {

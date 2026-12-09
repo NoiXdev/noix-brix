@@ -10,20 +10,24 @@ import {
     CARD_DESCRIPTION,
     CARD_GROUP,
     CARD_ICON,
+    CARD_INVALID,
     CARD_REASON,
     CARD_TEXT_PLAIN,
     CARD_TITLE,
     CARD_TITLE_PLAIN,
     RADIO_DOT,
     RADIO_INDICATOR,
-    RADIO_INVALID,
 } from './radioClasses';
 
 export type ChoiceCardsProps = Omit<
     ComponentPropsWithRef<'div'>,
     'defaultValue' | 'onChange' | 'children' | 'role'
 > & {
-    /** The value of the chosen option. Give it and the caller owns it; leave it out and the group keeps its own. */
+    /**
+     * The value of the chosen option. Give it and the caller owns it; leave it out and the group
+     * keeps its own. Once a value has been given the caller owns it, and a later `undefined` is
+     * nothing chosen.
+     */
     value?: string;
     /** The value the group starts on while it keeps its own. */
     defaultValue?: string;
@@ -37,7 +41,11 @@ export type ChoiceCardsProps = Omit<
     disabled?: boolean;
     /** Sets `aria-required` on the group. */
     required?: boolean;
-    /** When given, a hidden input of this name carries the value for a native form. */
+    /**
+     * When given, a hidden input of this name carries the value for a native form, while an option
+     * that is still among the options is chosen and the group is enabled; otherwise nothing is
+     * submitted, as with native radios. `required` blocks no submit.
+     */
     name?: string;
     /** A glyph in the card's tile, given the option. No tile is drawn without it. */
     icon?: (option: RadioOption) => ReactNode;
@@ -51,7 +59,8 @@ export type ChoiceCardsProps = Omit<
  * It takes the same `options` as `RadioGroup` and behaves the same way: a radiogroup named by
  * `groupLabel`, one tab stop, arrows that move and choose and wrap, Home and End, Space to choose,
  * Enter does nothing, disabled cards skipped with their `reason` read with them, and a hidden
- * input when `name` is given. `badge` draws an info badge after the title.
+ * input when `name` is given. `badge` draws an info badge after the title, read with the card after
+ * its description and before its reason.
  */
 export function ChoiceCards({
     value,
@@ -70,7 +79,11 @@ export function ChoiceCards({
         value,
         defaultValue,
         onChange: onValueChange as ((next: string | undefined) => void) | undefined,
+        // Once given a value, the caller keeps it: a later `undefined` is nothing chosen.
+        latch: true,
     });
+    // What the hidden input submits: a chosen option still among the options, in an enabled group.
+    const submitted = !disabled && options.some((o) => o.value === current) ? current : undefined;
     const uid = useId();
     const buttons = useRef<Array<HTMLButtonElement | null>>([]);
     const tabStop = tabStopValue(options, current, disabled);
@@ -94,6 +107,8 @@ export function ChoiceCards({
             event.preventDefault();
             return;
         }
+        // An arrow held with a modifier is the browser's or the system's (history, a text command).
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
         const target = keyTarget(event.key, options, disabled, index);
         if (target === null) {
             return;
@@ -133,13 +148,14 @@ export function ChoiceCards({
                     aria-describedby={
                         [
                             option.description ? `${uid}-${index}-description` : undefined,
+                            option.badge ? `${uid}-${index}-badge` : undefined,
                             option.reason ? `${uid}-${index}-reason` : undefined,
                         ]
                             .filter(Boolean)
                             .join(' ') || undefined
                     }
                     tabIndex={option.value === tabStop ? 0 : -1}
-                    className={cn(CARD, RADIO_INVALID)}
+                    className={cn(CARD, CARD_INVALID)}
                     onClick={() => choose(option)}
                     onKeyDown={(event) => onKeyDown(event, index)}
                     onKeyUp={(event) => {
@@ -160,7 +176,11 @@ export function ChoiceCards({
                         <span id={`${uid}-${index}-label`} data-slot="radio-label">
                             {option.label}
                         </span>
-                        {option.badge ? <Badge tone="info">{option.badge}</Badge> : null}
+                        {option.badge ? (
+                            <Badge id={`${uid}-${index}-badge`} tone="info">
+                                {option.badge}
+                            </Badge>
+                        ) : null}
                     </span>
                     <span
                         data-slot="radio-indicator"
@@ -189,8 +209,8 @@ export function ChoiceCards({
                     ) : null}
                 </button>
             ))}
-            {name ? (
-                <input type="hidden" data-slot="radio-input" name={name} value={current ?? ''} />
+            {name && submitted !== undefined ? (
+                <input type="hidden" data-slot="radio-input" name={name} value={submitted} />
             ) : null}
         </div>
     );

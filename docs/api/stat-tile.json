@@ -123,15 +123,15 @@
         "models": [],
         "events": [
           {
-            "name": "retry",
-            "payload": "",
-            "description": "The \"Try again\" button of a static tile in error was pressed.",
-            "source": "brix"
-          },
-          {
             "name": "press",
             "payload": "event: MouseEvent",
             "description": "The button tile was pressed (a tile with this listener and no `to`).",
+            "source": "brix"
+          },
+          {
+            "name": "retry",
+            "payload": "",
+            "description": "The \"Try again\" button of a static tile in error was pressed.",
             "source": "brix"
           }
         ],

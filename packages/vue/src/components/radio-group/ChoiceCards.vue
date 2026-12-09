@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, useSlots } from 'vue';
 import { cn } from '../../lib/cn';
+import { latchedModel } from '../../lib/latchedModel';
 import { Badge } from '../badge';
 import type { RadioOption } from './radioOption';
 import { isOff, keyTarget, tabStopValue } from './radioKeys';
@@ -9,13 +10,13 @@ import {
     CARD_DESCRIPTION,
     CARD_GROUP,
     CARD_ICON,
+    CARD_INVALID,
     CARD_REASON,
     CARD_TEXT_PLAIN,
     CARD_TITLE,
     CARD_TITLE_PLAIN,
     RADIO_DOT,
     RADIO_INDICATOR,
-    RADIO_INVALID,
 } from './radioClasses';
 
 /**
@@ -26,13 +27,17 @@ import {
  * It takes the same `options` as `RadioGroup` and behaves the same way: a radiogroup named by
  * `groupLabel`, one tab stop, arrows that move and choose and wrap, Home and End, Space to choose,
  * Enter does nothing, disabled cards skipped with their `reason` read with them, and a hidden
- * input when `name` is given. `badge` draws an info badge after the title.
+ * input when `name` is given. `badge` draws an info badge after the title, read with the card after
+ * its description and before its reason.
  *
  * @slot icon - - A glyph in the card's tile, given the `option`. No tile is drawn without it.
  */
 const props = withDefaults(
     defineProps<{
-        /** The value of the chosen option, as `v-model`. With none given the group keeps its own. */
+        /**
+         * The value of the chosen option, as `v-model`. With none given the group keeps its own.
+         * Once a value has been given the parent owns it, and a later `undefined` is nothing chosen.
+         */
         modelValue?: string;
         /** The options: each a `value` and a `label`, optionally a description, badge, reason and `disabled`. */
         options: RadioOption[];
@@ -42,7 +47,11 @@ const props = withDefaults(
         disabled?: boolean;
         /** Sets `aria-required` on the group. */
         required?: boolean;
-        /** When given, a hidden input of this name carries the value for a native form. */
+        /**
+         * When given, a hidden input of this name carries the value for a native form, while an
+         * option that is still among the options is chosen and the group is enabled; otherwise
+         * nothing is submitted, as with native radios. `required` blocks no submit.
+         */
         name?: string;
         /** The group's `id`, for a `FormField`'s label and message. */
         id?: string;
@@ -64,8 +73,15 @@ const emit = defineEmits<{
 }>();
 
 const slots = useSlots();
-const own = ref<string | undefined>(undefined);
-const current = computed(() => props.modelValue ?? own.value);
+// Once the parent has given a value, it owns it: a later `undefined` is nothing chosen.
+const model = latchedModel(() => props.modelValue);
+const current = model.current;
+/** What the hidden input submits: a chosen option still among the options, in an enabled group. */
+const submitted = computed(() =>
+    !props.disabled && props.options.some((o) => o.value === current.value)
+        ? current.value
+        : undefined,
+);
 const tabStop = computed(() => tabStopValue(props.options, current.value, props.disabled));
 const uid = useId();
 const root = ref<HTMLElement | null>(null);
@@ -74,7 +90,7 @@ function choose(option: RadioOption): void {
     if (isOff(option, props.disabled) || option.value === current.value) {
         return;
     }
-    own.value = option.value;
+    model.set(option.value);
     emit('update:modelValue', option.value);
 }
 
@@ -90,6 +106,8 @@ function onKeydown(event: KeyboardEvent, index: number): void {
         event.preventDefault();
         return;
     }
+    // An arrow held with a modifier is the browser's or the system's (history, a text command).
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const target = keyTarget(event.key, props.options, props.disabled, index);
     if (target === null) {
         return;
@@ -135,13 +153,14 @@ function onKeyup(event: KeyboardEvent): void {
             :aria-describedby="
                 [
                     option.description ? `${uid}-${index}-description` : undefined,
+                    option.badge ? `${uid}-${index}-badge` : undefined,
                     option.reason ? `${uid}-${index}-reason` : undefined,
                 ]
                     .filter(Boolean)
                     .join(' ') || undefined
             "
             :tabindex="option.value === tabStop ? 0 : -1"
-            :class="cn(CARD, RADIO_INVALID)"
+            :class="cn(CARD, CARD_INVALID)"
             @click="choose(option)"
             @keydown="onKeydown($event, index)"
             @keyup="onKeyup"
@@ -155,7 +174,9 @@ function onKeyup(event: KeyboardEvent): void {
                 ><span :id="`${uid}-${index}-label`" data-slot="radio-label">{{
                     option.label
                 }}</span
-                ><Badge v-if="option.badge" tone="info">{{ option.badge }}</Badge></span
+                ><Badge v-if="option.badge" :id="`${uid}-${index}-badge`" tone="info">{{
+                    option.badge
+                }}</Badge></span
             >
             <span data-slot="radio-indicator" aria-hidden="true" :class="RADIO_INDICATOR">
                 <span data-slot="radio-dot" :class="RADIO_DOT" />
@@ -176,11 +197,11 @@ function onKeyup(event: KeyboardEvent): void {
             >
         </button>
         <input
-            v-if="props.name"
+            v-if="props.name && submitted !== undefined"
             type="hidden"
             data-slot="radio-input"
             :name="props.name"
-            :value="current ?? ''"
+            :value="submitted"
         />
     </div>
 </template>

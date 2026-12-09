@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
-import { defineComponent, h, ref } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { afterEach, describe, expect, it } from 'vitest';
 import RadioGroup from './RadioGroup.vue';
 import type { RadioOption } from './radioOption';
@@ -83,6 +83,70 @@ describe('RadioGroup', () => {
         expect(checked(wrapper)).toEqual([]);
         await radios(wrapper)[1]!.trigger('click');
         expect(checked(wrapper)).toEqual(['Phone call']);
+    });
+
+    it('shows a v-model set back to undefined as nothing chosen, and submits nothing', async () => {
+        const value = ref<string | undefined>(undefined);
+        const Host = defineComponent({
+            setup: () => () =>
+                h(RadioGroup, {
+                    options: OPTIONS,
+                    groupLabel: 'How should we tell the customer?',
+                    name: 'contact',
+                    modelValue: value.value,
+                    'onUpdate:modelValue': (next: string) => (value.value = next),
+                }),
+        });
+        const wrapper = mount(Host, { attachTo: document.body });
+        mounted.push(wrapper);
+        await radios(wrapper)[1]!.trigger('click');
+        expect(checked(wrapper)).toEqual(['Phone call']);
+        expect(wrapper.find('[data-slot="radio-input"]').exists()).toBe(true);
+        value.value = undefined;
+        await nextTick();
+        expect(checked(wrapper)).toEqual([]);
+        expect(wrapper.find('[data-slot="radio-input"]').exists()).toBe(false);
+    });
+
+    it('holds a value given without a listener', async () => {
+        const wrapper = make({ modelValue: 'sms' });
+        await radios(wrapper)[1]!.trigger('click');
+        expect(wrapper.emitted('update:modelValue')).toEqual([['phone']]);
+        expect(checked(wrapper)).toEqual(['Text message']);
+    });
+
+    it('asks for nothing when the chosen option is pressed again', async () => {
+        const wrapper = make({ modelValue: 'phone' });
+        await radios(wrapper)[1]!.trigger('click');
+        await radios(wrapper)[1]!.trigger('keydown', { key: ' ' });
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined();
+    });
+
+    it('submits nothing while nothing is chosen, the group is disabled or the choice is gone', async () => {
+        expect(make({ name: 'contact' }).find('[data-slot="radio-input"]').exists()).toBe(false);
+        const off = make({ name: 'contact', modelValue: 'phone', disabled: true });
+        expect(off.find('[data-slot="radio-input"]').exists()).toBe(false);
+        const gone = make({ name: 'contact', modelValue: 'phone' });
+        expect(gone.find('[data-slot="radio-input"]').exists()).toBe(true);
+        await gone.setProps({ options: OPTIONS.filter((o) => o.value !== 'phone') });
+        expect(checked(gone)).toEqual([]);
+        expect(gone.find('[data-slot="radio-input"]').exists()).toBe(false);
+    });
+
+    it('leaves an arrow pressed with a modifier to the browser', async () => {
+        const wrapper = make({ modelValue: 'sms' });
+        for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+            const event = new KeyboardEvent('keydown', {
+                key: 'ArrowDown',
+                bubbles: true,
+                cancelable: true,
+                [modifier]: true,
+            });
+            radios(wrapper)[0]!.element.dispatchEvent(event);
+            expect(event.defaultPrevented, modifier).toBe(false);
+        }
+        await nextTick();
+        expect(wrapper.emitted('update:modelValue')).toBeUndefined();
     });
 
     it('moves and chooses with the arrows', async () => {

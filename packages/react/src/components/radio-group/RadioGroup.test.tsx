@@ -87,6 +87,80 @@ describe('RadioGroup', () => {
         expect(checked(none.container)).toEqual([]);
     });
 
+    it('shows a value set back to undefined as nothing chosen, and submits nothing', () => {
+        function Host() {
+            const [value, setValue] = useState<string | undefined>(undefined);
+            return (
+                <>
+                    <RadioGroup
+                        options={OPTIONS}
+                        groupLabel="g"
+                        name="contact"
+                        value={value}
+                        onValueChange={setValue}
+                    />
+                    <button type="button" onClick={() => setValue(undefined)}>
+                        Reset
+                    </button>
+                </>
+            );
+        }
+        const { container, getByText } = render(<Host />);
+        fireEvent.click(radios(container)[1]!);
+        expect(checked(container)).toEqual(['Phone call']);
+        expect(container.querySelector('[data-slot="radio-input"]')).not.toBeNull();
+        fireEvent.click(getByText('Reset'));
+        expect(checked(container)).toEqual([]);
+        expect(container.querySelector('[data-slot="radio-input"]')).toBeNull();
+    });
+
+    it('holds a value given without onValueChange', () => {
+        const { container } = make({ value: 'sms' });
+        fireEvent.click(radios(container)[1]!);
+        expect(checked(container)).toEqual(['Text message']);
+    });
+
+    it('asks for nothing when the chosen option is pressed again', () => {
+        const onValueChange = vi.fn();
+        const { container } = make({ value: 'phone', onValueChange });
+        fireEvent.click(radios(container)[1]!);
+        fireEvent.keyDown(radios(container)[1]!, { key: ' ' });
+        expect(onValueChange).not.toHaveBeenCalled();
+    });
+
+    it('submits nothing while nothing is chosen, the group is disabled or the choice is gone', () => {
+        const input = (c: HTMLElement) => c.querySelector('[data-slot="radio-input"]');
+        expect(input(make({ name: 'contact' }).container)).toBeNull();
+        expect(
+            input(make({ name: 'contact', value: 'phone', disabled: true }).container),
+        ).toBeNull();
+        const { container, rerender } = make({ name: 'contact', value: 'phone' });
+        expect(input(container)).not.toBeNull();
+        rerender(
+            <RadioGroup
+                options={OPTIONS.filter((o) => o.value !== 'phone')}
+                groupLabel={GROUP_LABEL}
+                name="contact"
+                value="phone"
+            />,
+        );
+        expect(checked(container)).toEqual([]);
+        expect(input(container)).toBeNull();
+    });
+
+    it('leaves an arrow pressed with a modifier to the browser', () => {
+        const onValueChange = vi.fn();
+        const { container } = make({ value: 'sms', onValueChange });
+        for (const modifier of ['altKey', 'ctrlKey', 'metaKey']) {
+            const allowed = fireEvent.keyDown(radios(container)[0]!, {
+                key: 'ArrowDown',
+                [modifier]: true,
+            });
+            expect(allowed, modifier).toBe(true);
+        }
+        expect(onValueChange).not.toHaveBeenCalled();
+    });
+
     it('moves and chooses with the arrows', () => {
         const { container } = render(<Controlled />);
         fireEvent.keyDown(radios(container)[0]!, { key: 'ArrowDown' });

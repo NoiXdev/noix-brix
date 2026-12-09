@@ -69,7 +69,6 @@ const ICONS = [
     ['ListIcon', ListIcon],
     ['ListOrderedIcon', ListOrderedIcon],
     ['LoaderCircleIcon', LoaderCircleIcon],
-    ['LockIcon', LockIcon],
     ['ArrowRightIcon', ArrowRightIcon],
     ['CopyIcon', CopyIcon],
     ['EyeIcon', EyeIcon],
