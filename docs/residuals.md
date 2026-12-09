@@ -3840,3 +3840,65 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   the label's end, or a controlled `view`.
 - **The repeatable rows pages were not looked at in a browser, and the `?dev` instrument was not
   run on them.**
+
+## File upload: the stored file and uploading (stage 3d)
+
+- **The readout's thumbnail is decorative.** The `sm` `FilePreview` in a stored file's row is
+  `aria-hidden` with `alt=""`, its pending frame included; the name beside it carries the file.
+  A caller whose thumbnail says more than the name has no way to name it.
+- **"Uploaded" is said only when the stored file arrives with the end of the upload or before
+  it.** The status says `uploadDone` when a stored file the field did not hold appears while
+  `uploading` is set, or in the same update that clears it. A caller that clears `uploading` in
+  one update and hands over the file in a later one gets no announcement.
+- **A stored file is told apart by its name and its `url`.** A removal counts as carried out once
+  no stored file has the removed one's name and address; a caller that swaps a file for another of
+  the same name and address in one update gets neither the focus move nor the announcement.
+- **Not seen in a browser.** The readout, the slim dropzone and the busy dropzone were checked in
+  jsdom only: the focus move after a removal, the `progress` cursor and the spinner under reduced
+  motion were not looked at in a real browser.
+- **The spinner's arc has no contract entry.** Its ground is washed twice (10% `--primary` over
+  the 50% `--muted` dropzone), which an indicator's bare-role ground cannot spell; its hand figures
+  (7.59 9.67 7.87 5.35 4.83 6.27 against 3:1) are in `docs/design/README.md`. Beside the
+  calendar's today ring: both close when an indicator's ground can carry a share and a backdrop.
+- **One removal at a time.** With `multiple`, Remove on one file and then on another before the
+  caller drops the first forgets the first: only the last press is announced and moves focus.
+- **Two arrivals in one upload say "Uploaded" once.** With `multiple`, a second stored file that
+  arrives in a later update while `uploading` stays set leaves the status unchanged, so nothing
+  is said again. A press in the field clears the status; nothing else does.
+- **A declined removal is forgotten only at the next change.** A caller that keeps a file after a
+  press, and changes nothing, leaves the press pending until the stored files or `uploading` next
+  change; it is then dropped without a word.
+- **Only direction controls are dropped from a shown name.** Other look-alike characters (a
+  zero-width space, a homoglyph) are drawn as they are; the accessible names keep the name as given.
+- **The `sm` type word is held to four letters by reckoning, not measurement.** A five-letter word
+  at 12px semibold was judged about as wide as the 40px frame; no browser measured a four-letter
+  word (`DOCX`, `HEIC`) inside it.
+- **Download opens a new tab for a cross-origin address** the browser will not save (no
+  attachment disposition): the form is kept, and the file opens beside it instead of saving.
+
+## Time picker footer (stage 3d)
+
+- **Not seen in a browser.** The footer's hover, focus landing in the input after Clear and
+  Done, and the tab order were checked in jsdom only.
+- **Firefox may stop on the scrolling columns.** Both lists are `overflow-auto`; Firefox puts a
+  scrollable box in the tab sequence, so with `footer` Tab from the column's stop may land on the
+  minute list's scroller (no ring is drawn on it) before Clear. Read from the code, not probed;
+  `tabindex="-1"` on the two lists would close it, at the cost of the no-footer markup.
+- **Focus into the input after Clear and Done rests on the engine's `close-auto-focus`** (React
+  `onCloseAutoFocus`), which `PopoverPanel` lists only as what the engine offers; a third
+  in-house caller now leans on it.
+- **The Vue time picker page has no suite.** The playground's footer block is driven by the
+  React page's case only.
+
+## Crop dialog: Use as is (stage 3d)
+
+- **`ImageUpload` forwards two words it cannot draw.** `cropUseOriginal` and `cropUseOriginalHint`
+  are in `ImageUploadLabels` because its suite holds that no string of the dialog is unreachable,
+  but `ImageUpload` passes no `allowOriginal`, so no consumer of it reaches the button.
+- **Use as is has no in-flight state of its own.** A caller that keeps the dialog open more than
+  half a second after `apply-original` (awaiting an upload) can be handed a second one, or an
+  `apply` after it; Apply in rect mode has the same shape.
+- **An unreadable `aspectRatio` counts as free** (spec 7.1): a typo in a forced ratio together
+  with `allowOriginal` offers the whole picture.
+- **The shown hint was not seen in a browser.** Where the muted line falls in a narrow dialog's
+  wrapping footer was read from the classes only.

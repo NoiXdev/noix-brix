@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { Button, FileUpload, FormField } from '@noix-dev/brix-vue';
+import type { StoredFile } from '@noix-dev/brix-vue';
 import { onBeforeUnmount, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import type { OpenState } from '../lib/measureContrast';
 import { appears, dropFiles, fileOf, goes, need, until } from '../lib/mediaDrive';
+import { portrait } from '../lib/sampleImages';
 
 const received = ref('nothing yet');
 const saved = ref('none yet');
@@ -24,6 +26,41 @@ function pretendUpload(file: File): void {
     }, UPLOAD_MS);
 }
 onBeforeUnmount(() => clearTimeout(uploadTimer));
+
+/**
+ * The stored-file demo: the field holds a photo of the damage. A pick is pretended to upload for
+ * two seconds and then becomes the stored file; Remove drops it, as a caller would after deleting
+ * it on its own side. The family itself sends and deletes nothing.
+ */
+const damagePhoto: StoredFile = {
+    name: 'rear-hub-crack.jpg',
+    size: 1_200_000,
+    type: 'image/jpeg',
+    url: portrait,
+    previewUrl: portrait,
+};
+const storedPhoto = ref<StoredFile | null>(damagePhoto);
+const replacing = ref(false);
+let replaceTimer: ReturnType<typeof setTimeout> | undefined;
+function pretendReplace(file: File): void {
+    replacing.value = true;
+    replaceTimer = setTimeout(() => {
+        replacing.value = false;
+        storedPhoto.value = {
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            url: portrait,
+            previewUrl: portrait,
+        };
+    }, UPLOAD_MS);
+}
+onBeforeUnmount(() => clearTimeout(replaceTimer));
+
+const jobFiles = ref<StoredFile[]>([
+    damagePhoto,
+    { name: 'quote-job-1042.pdf', size: 84_000, type: 'application/pdf', url: '#quote-job-1042' },
+]);
 
 /** The limit the over-limit demo carries, in bytes: small, so the drive needs no big file. */
 const SMALL_LIMIT = 1024;
@@ -162,10 +199,12 @@ const openStates: OpenState[] = [
 
             <DemoBlock
                 title="Uploading"
-                note="`uploading` blocks the dropzone as `loading` does, and says so: the headline
-                      reads the contract's `uploadUploading` (or `uploading-label`), the hint stays,
-                      the dropzone is `aria-busy`, and a visually hidden status region announces it
-                      once. Pick a file: the upload is pretended for two seconds."
+                note="`uploading` blocks picking and dropping as `loading` does, and says so: the
+                      headline reads the contract's `uploadUploading` (or `uploading-label`), the
+                      hint stays, the dropzone is `aria-busy` and `aria-disabled`, and a visually
+                      hidden status region announces it once. Busy is drawn at full strength: no
+                      fade, a spinner in the tile, the `progress` cursor. Pick a file: the upload
+                      is pretended for two seconds."
             >
                 <div class="max-w-xl">
                     <FileUpload
@@ -176,6 +215,40 @@ const openStates: OpenState[] = [
                     />
                 </div>
                 <p class="text-muted-foreground mt-2 text-xs">Uploaded: {{ uploaded }}</p>
+            </DemoBlock>
+
+            <DemoBlock
+                title="The stored file"
+                note="`file` is the file the field already holds, drawn above a slim dropzone that
+                      now says it replaces it: a small decorative preview, the name, its type and
+                      size, Open in a new tab and Download, the `actions` slot and Remove. Remove
+                      emits `remove` and deletes nothing; once the caller drops the file, focus
+                      moves to the dropzone and the status says so. Pick a file: the upload is
+                      pretended for two seconds and the status says Uploaded. With `multiple`,
+                      `files` is a row each and the dropzone keeps its words."
+            >
+                <div class="grid max-w-xl gap-6">
+                    <FileUpload
+                        data-testid="file-upload-stored"
+                        accept="image/*"
+                        :file="storedPhoto"
+                        :uploading="replacing"
+                        replace-label="Replace the photo"
+                        @select="pretendReplace"
+                        @remove="storedPhoto = null"
+                    >
+                        <template #actions>
+                            <Button type="button" variant="outline" size="sm">Crop</Button>
+                        </template>
+                    </FileUpload>
+                    <FileUpload
+                        data-testid="file-upload-stored-many"
+                        multiple
+                        label="Add files to the job"
+                        :files="jobFiles"
+                        @remove="(gone) => (jobFiles = jobFiles.filter((f) => f !== gone))"
+                    />
+                </div>
             </DemoBlock>
         </template>
 

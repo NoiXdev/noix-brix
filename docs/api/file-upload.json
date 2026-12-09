@@ -100,10 +100,43 @@
             "description": "Files above this size are not handed on; a message under the dropzone names them.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "file",
+            "type": "StoredFile | null",
+            "required": false,
+            "default": "null",
+            "description": "The file the field holds, shown above the dropzone; picking or dropping replaces it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "files",
+            "type": "readonly StoredFile[]",
+            "required": false,
+            "default": "undefined",
+            "description": "With `multiple`, the files the field holds, one row each above the dropzone.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "replaceLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The headline while a stored file is shown; the contract's `uploadReplace` when left out.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": [],
         "events": [
+          {
+            "name": "remove",
+            "payload": "file: StoredFile",
+            "description": "The remove button of a stored file was pressed; the field deletes nothing itself.",
+            "source": "brix"
+          },
           {
             "name": "select",
             "payload": "file: File",
@@ -113,9 +146,14 @@
         ],
         "slots": [
           {
+            "name": "actions",
+            "props": "{ file: StoredFile; }",
+            "description": "The stored file's own actions, before its remove button."
+          },
+          {
             "name": "icon",
             "props": "",
-            "description": "The plus in the dropzone."
+            "description": "The plus in the dropzone (the upload arrow while a stored file is replaced)."
           },
           {
             "name": "warning-icon",
@@ -126,7 +164,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["StoredFile"],
     "example": "<script setup lang=\"ts\">\nimport { FileUpload } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst received = ref('no photo yet');\n</script>\n\n<template>\n    <FileUpload @select=\"received = $event.name\" />\n    <p>Received: {{ received }}</p>\n</template>\n"
   },
   "react": {
@@ -232,11 +270,56 @@
             "source": "brix"
           },
           {
+            "name": "file",
+            "type": "StoredFile | null",
+            "required": false,
+            "default": "null",
+            "description": "The file the field holds, shown above the dropzone; picking or dropping replaces it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "files",
+            "type": "readonly StoredFile[]",
+            "required": false,
+            "default": null,
+            "description": "With `multiple`, the files the field holds, one row each above the dropzone.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "replaceLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The headline while a stored file is shown; the contract's `uploadReplace` when left out.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onRemove",
+            "type": "(file: StoredFile) => void",
+            "required": false,
+            "default": null,
+            "description": "The remove button of a stored file was pressed; the field deletes nothing itself.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "(file: StoredFile) => ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The stored file's own actions, before its remove button.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
             "name": "icon",
             "type": "ReactNode",
             "required": false,
             "default": null,
-            "description": "The plus in the dropzone. Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the default `PlusIcon`, as a Vue slot that renders nothing falls back to its default; `0` is content.",
+            "description": "The plus in the dropzone (the upload arrow while a stored file is replaced). Anything that draws nothing (`undefined`, `null`, `false`, `true`, an empty or whitespace-only string, an empty fragment) draws the default `PlusIcon`, as a Vue slot that renders nothing falls back to its default; `0` is content.",
             "kind": "render",
             "source": "brix"
           },
@@ -256,7 +339,7 @@
         "exposed": []
       }
     ],
-    "types": [],
+    "types": ["StoredFile"],
     "example": "import { FileUpload } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [received, setReceived] = useState('no photo yet');\n    return (\n        <>\n            <FileUpload onSelect={(file) => setReceived(file.name)} />\n            <p>Received: {received}</p>\n        </>\n    );\n}\n"
   }
 }

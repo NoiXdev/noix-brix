@@ -103,6 +103,7 @@ export type { DialogEdge, DialogSize } from './components/dialog';
 export { Dropdown, type DropdownItem } from './components/dropdown';
 export { FilePreview } from './components/file-preview';
 export { FileUpload } from './components/file-upload';
+export type { StoredFile } from './components/file-upload';
 export { FilterCheckMenu, type FilterCheckOption } from './components/filter-check-menu';
 export {
     FormField,

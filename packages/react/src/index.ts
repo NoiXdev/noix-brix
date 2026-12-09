@@ -193,6 +193,7 @@ export { StatusDot, type StatusDotTone } from './components/status-dot';
 export { RecordAvatar } from './components/record-avatar';
 export { FilePreview } from './components/file-preview';
 export { FileUpload } from './components/file-upload';
+export type { StoredFile } from './components/file-upload';
 export {
     Box,
     Section,

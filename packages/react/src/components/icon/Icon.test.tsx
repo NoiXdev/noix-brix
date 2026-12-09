@@ -63,6 +63,10 @@ import { Heading5Icon } from './Heading5Icon';
 import { Heading6Icon } from './Heading6Icon';
 import { Undo2Icon } from './Undo2Icon';
 import { XIcon } from './XIcon';
+import { ExternalLinkIcon } from './ExternalLinkIcon';
+import { DownloadIcon } from './DownloadIcon';
+import { UploadIcon } from './UploadIcon';
+import { Trash2Icon } from './Trash2Icon';
 import { ZoomInIcon } from './ZoomInIcon';
 import { ZoomOutIcon } from './ZoomOutIcon';
 
@@ -130,6 +134,10 @@ const ICONS = [
     ['Heading6Icon', Heading6Icon],
     ['Undo2Icon', Undo2Icon],
     ['XIcon', XIcon],
+    ['ExternalLinkIcon', ExternalLinkIcon],
+    ['DownloadIcon', DownloadIcon],
+    ['UploadIcon', UploadIcon],
+    ['Trash2Icon', Trash2Icon],
     ['ZoomInIcon', ZoomInIcon],
     ['ZoomOutIcon', ZoomOutIcon],
 ] as const;

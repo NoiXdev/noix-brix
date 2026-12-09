@@ -37,4 +37,18 @@ describe('the file upload page', () => {
         expect(zone.attributes('aria-busy')).toBeUndefined();
         expect(page.text()).toContain('Uploaded: invoice-114.pdf');
     });
+
+    it('shows the stored photo, drops it on Remove and moves focus to the dropzone', async () => {
+        const page = mount(FileUploadView, { attachTo: document.body });
+        await flushPromises();
+        const zone = page.get('[data-testid="file-upload-stored"]');
+        expect(zone.text()).toContain('Replace the photo');
+        await page.get('button[aria-label="Remove rear-hub-crack.jpg"]').trigger('click');
+        await flushPromises();
+        expect(page.find('button[aria-label="Remove rear-hub-crack.jpg"]').exists()).toBe(true);
+        expect(document.activeElement).toBe(zone.element);
+        expect(zone.text()).toContain('Choose a file or drag it here');
+        const many = page.get('[data-testid="file-upload-stored-many"]');
+        expect(many.text()).toContain('Add files to the job');
+    });
 });

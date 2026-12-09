@@ -198,4 +198,14 @@ describe('the file upload page', () => {
         fireEvent.drop(zone, { dataTransfer: { files: [bigFile('x.pdf', 2048)] } });
         expect(byTestId(container, 'file-upload-too-large')!.textContent).toContain('x.pdf');
     });
+
+    it('shows the stored photo, drops it on Remove and moves focus to the dropzone', () => {
+        const { container, getAllByRole } = render(<FileUploadView />);
+        const zone = container.querySelector<HTMLElement>('[data-testid="file-upload-stored"]')!;
+        expect(zone.textContent).toContain('Replace the photo');
+        fireEvent.click(getAllByRole('button', { name: 'Remove rear-hub-crack.jpg' })[0]!);
+        expect(document.activeElement).toBe(zone);
+        expect(zone.textContent).toContain('Choose a file or drag it here');
+        expect(getAllByRole('button', { name: 'Remove rear-hub-crack.jpg' })).toHaveLength(1);
+    });
 });

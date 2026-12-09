@@ -103,7 +103,7 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **four** kinds of entry — **63**
+theme, in light and under both dark preludes. It holds **four** kinds of entry — **67**
 `pairs`, ink on a ground at 4.5:1, **58** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
@@ -632,7 +632,7 @@ chosen row carries the same 2.90 (`--ring` against `--accent`, recorded) and tra
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 63 pairings
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 67 pairings
 over nineteen inks (`--primary-on-wash` nine times — on its own 10% wash over `--background`, over
 `--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
@@ -646,16 +646,16 @@ resting row's label and a hovered row's where the theme leaves that ink unchange
 recorded at 4.46 rather than enforced, a navigation section heading on the column itself, plain on the
 page, on a card and on a popover, the paused timer chip's ink on a 40% wash of `--muted` over the page and over a
 card, and a target or chosen table row's secondary text, or a flat tree row's path on a hovered
-row, on a 50% wash over the same two, `--foreground` six times, on `--muted`, on `--background`, on a card, on `--accent`, and the paused
-chip's time and the copy field's value on the same two 40% washes, `--code-foreground` six times, on
+row, on a 50% wash over the same two (the dropzone's hint on the one over the page), `--foreground` eight times, on `--muted`, on `--background`, on a card, on `--accent`, the paused
+chip's time and the copy field's value on the same two 40% washes, the dropzone's headline on the 50% one over the page, and the calendar's and the time picker's Clear on the 10% `--primary` hover wash over a popover, `--code-foreground` six times, on
 `--code-surface`, on a 10% wash of `--destructive` and of `--success` over it, where a diff
 marks a line, on an 8% band of itself, where a diff folds a run and a log draws a heading, and on
 a 20% and a 30% wash of `--syntax-attribute`, where a log marks a search hit and the current one,
 `--syntax-meta` once, a diff's hunk header on that band, `--code-surface` once, the log's Jump to
 latest pill on a fill of the code ink, `--accent-foreground` once, on `--accent`, `--background` twice, on `--foreground` and on a solid `--destructive` count,
-`--primary` twice, a link on the page and on a card,
+`--primary` four times, a link on the page and on a card, and the time picker's Done and the calendar's Today plain on `--popover` and on their 10% hover wash over it,
 `--destructive` five times, over the page, a card, a popover, the column and a board's tray, and
-`--destructive-on-wash`, which carries six of the 63: the resting wash over the page, over a card and over a
+`--destructive-on-wash`, which carries six of the 67: the resting wash over the page, over a card and over a
 popover, the hover wash over the page and over a card, and an 8% wash over a card), but the system still draws four more
 that it does not, and one hover state that fails, because no component names the new ink yet
 (the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
@@ -740,7 +740,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 63 entries and a gate that is
+Knowing this is the difference between a gate with 67 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 
@@ -1233,13 +1233,14 @@ and a visible seam beats an invisible ring. The cost is measured and small: in l
 are **1.08–1.10** apart.
 
 **The exception, and `grep -rn ring-inset packages/vue/src` is the whole list.** Nine kinds of
-site keep `ring-2 ring-inset`, with no offset and no gap — **thirty-three declarations**, out of
-the **fifty-eight** lines that grep prints. One more is a declaration but not of a focus ring: the
+site keep `ring-2 ring-inset`, with no offset and no gap — **thirty-four declarations**, out of
+the **sixty-one** lines that grep prints. One more is a declaration but not of a focus ring: the
 board tray's 1px `--warning` edge past its limit (`board/boardClasses.ts`, `BOARD_COLUMN_OVER`), an
-edge and not this exception. The other twenty-four are not declarations:
-twenty-two assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
+edge and not this exception. The other twenty-six are not declarations:
+twenty-four assertions, comments and snapshot lines in the suites (`portability.test.ts` three, one
 each in `SplitButton`, `Menu`, `Select`, `ColumnMenu`, `AutoFillDialog`, `SearchSelect`, the last
-an inline snapshot, and `DiffView`, two in `JsonViewer`'s, three in `DataTable`'s and seven in its
+an inline snapshot, and `DiffView`, two in `JsonViewer`'s, two in `TimePicker`'s, an assertion and
+an inline snapshot, three in `DataTable`'s and seven in its
 tree suite's, `DataTable.tree.test.ts`, where the pinned flat tables' snapshots carry the row ring)
 and two comments in production source,
 `menuClasses.ts`'s own note and the deviation comment on the sort head below. **That last one
@@ -1271,9 +1272,9 @@ which is exactly why the ring is there. Measured inset against the row's own was
 for the menu row, all three of them noix light at the bottom; against the popover beyond the
 row, **3.28–12.11**.
 
-**The third kind is a control inside a popover panel, and it is thirteen declarations in five
-families** (the slice that added the colour, icon and time pickers, slice G's column menu, and
-the notification list's panel):
+**The third kind is a control inside a popover panel, and it is fourteen declarations in five
+families** (the slice that added the colour, icon and time pickers, slice G's column menu, the
+notification list's panel, and the time picker's footer):
 `ColourPicker.vue`'s
 listbox, its "Custom" disclosure and its "No colour" entry;
 `TimePicker.vue`'s option rows; `IconPicker.vue`'s search field, which draws it behind
@@ -1283,6 +1284,8 @@ input draws no edge of its own;
 `notification-list/NotificationList.vue`'s filter chips, its mark-all button, its row buttons and
 its mark-one-read buttons, four declarations in a panel that is `p-0`, where an outset ring clips
 harder than at any other site; and
+`TimePicker.vue`'s footer buttons, Clear and Done, one declaration in the calendar footer's
+restated string, kept inset so the panel's controls draw one ring; and
 `TimePicker.vue`'s clock button, which is the one with a reason of its own, below. The
 panel (`PopoverPanel`) is `overflow-y-auto` with `p-2`, and a scrolling axis clips the other one
 too; inside it the time columns (`overflow-auto`, no padding) and the symbol list (`p-0.5`, 2px)
@@ -1362,12 +1365,12 @@ measures; `--ring` reads under 3:1 against the surface in two light themes.
 **The React package draws the same kinds from the same class strings**, the first included now
 that its date families are ported, with the same `focus-visible:ring-primary-foreground` branches
 on a selected day, a selected time row and a pressed open-end button.
-`grep -rn ring-inset packages/react/src` prints **sixty-three** lines: **thirty-three**
+`grep -rn ring-inset packages/react/src` prints **sixty-six** lines: **thirty-four**
 declarations (the first kind's eight, in the same five files as the Vue package's, the second
-kind's five, the third kind's thirteen, one each of the fourth to the eighth, and the ninth's
+kind's five, the third kind's fourteen, one each of the fourth to the eighth, and the ninth's
 two), the board tray's over-limit edge, which is not a focus ring, **three**
 comments in production source (`menuClasses.ts`'s note, the sort head's deviation comment and a
-docblock in `AutoFillDialog.tsx`) and **twenty-six** lines in the suites, three of them in
+docblock in `AutoFillDialog.tsx`) and **twenty-eight** lines in the suites, three of them in
 `DataTable.tree.test.tsx`. The counts above are the
 Vue package's; do not fold these into them.
 
@@ -1403,11 +1406,16 @@ the words that explain it: the reason a disabled option gives stays at full stre
 `RadioGroup` and `ChoiceCards`, and so does a list option's description, which is read text
 rather than part of the control (a card's description fades with its card).
 
-`loading` is the one named exception: a busy control is working, not unavailable, so it stays at
-full strength with `aria-disabled` and ignores its presses and the keys that would start one
-(faded, a default button's label reads 2.20-3.45 against its fill). `Button` and the main part of `SplitButton` draw it; `disabled` beside
-it still fades and disables natively. The split button's arrow is not the busy control: while the
-main part is busy it fades to `opacity-50`, `aria-disabled` and still focusable, and opens nothing.
+`loading` and busy are the named exception: a busy control is working, not unavailable, so it stays
+at full strength with `aria-disabled` and ignores its presses and the keys that would start one
+(faded, a default button's label reads 2.20-3.45 against its fill). Three sites draw it. `Button`
+and the main part of `SplitButton` draw it for `loading`; `disabled` beside it still fades and
+disables natively. The split button's arrow is not the busy control: while the main part is busy
+it fades to `opacity-50`, `aria-disabled` and still focusable, and opens nothing. `FileUpload`
+draws it while `uploading`: the dropzone carries `aria-busy="true"` and `aria-disabled="true"`,
+stays focusable, takes no new file, and its cursor is `progress` and its glyph a spinner. **The
+asymmetry is deliberate and worth knowing:** `FileUpload`'s own `loading` (the stored files are
+still being fetched) **fades**, with `disabled`, where `Button`'s `loading` does not.
 
 ### Invalid
 
@@ -1814,9 +1822,10 @@ code:
   `packages/core/src/panelFocus.ts`, with the suite beside them, and both component packages
   import them from `@noix-dev/brix-core`, so a fix reaches both. They are in core's barrel and so
   part of its public API. The panel keyboard they serve is the Vue family's, not a rule of the
-  shell: `FilterCheckMenu` closes on Tab, `TimePicker` keeps Tab and Shift+Tab, cancelled, on
-  its one stop, and the other popover families loop focus inside the panel, each as its Vue twin
-  does. The toast's clock is the same kind of helper: `toastClockLength` and `startToastClock`
+  shell: `FilterCheckMenu` closes on Tab, `TimePicker` without `footer` keeps Tab and Shift+Tab,
+  cancelled, on its one stop (with `footer` its stops are the column's one, Clear and Done, and
+  the loop takes Tab on Done and Shift+Tab on the column), and the other popover families loop
+  focus inside the panel, each as its Vue twin does. The toast's clock is the same kind of helper: `toastClockLength` and `startToastClock`
   are in `packages/core/src/toastClock.ts`, and both `ToastHost`s draw their countdown from it.
   The data table's five pure modules (`types`, `columns`, `rowActivation`, `selection`, `sort`)
   are such helpers too, in `packages/core/src/dataTable/`, with their suites beside them; both

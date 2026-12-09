@@ -459,4 +459,216 @@ describe('FileUpload', () => {
             expect(w.get('[data-slot="file-upload-status"]').text()).toBe('Wird hochgeladen…');
         });
     });
+
+    // Stage 3d: the stored file above the dropzone, and uploading at full strength.
+    describe('the stored file', () => {
+        const stored = {
+            name: 'rear-hub-crack.jpg',
+            size: 1_200_000,
+            type: 'image/jpeg',
+            url: '/files/7',
+            previewUrl: '/thumbs/7',
+        };
+        const zone = (w: VueWrapper) => w.get('[role="button"]');
+        const status = (w: VueWrapper) => w.get('[data-slot="file-upload-status"]');
+        const headline = (w: VueWrapper): string => zone(w).get('.font-semibold').text();
+
+        it('draws what it drew without the new props', () => {
+            const html = (props: Record<string, unknown>) => mount(FileUpload, { props }).html();
+            expect(html({})).toMatchInlineSnapshot(`
+              "<div>
+                <div role="button" tabindex="0" aria-disabled="false" class="group/dropzone bg-muted/50 text-muted-foreground flex items-center gap-3 rounded-xl border-2 border-dashed px-4 py-3.5 transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary-on-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background border-border aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 cursor-pointer"><input type="file" class="hidden"><span class="bg-primary/10 text-primary-on-wash flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span>
+                  <div class="min-w-0">
+                    <div class="text-foreground text-sm font-semibold">Choose a file or drag it here</div>
+                    <div class="text-muted-foreground text-xs group-hover/dropzone:text-primary-on-wash">JPG, PNG or PDF · max. 100 MB</div>
+                  </div>
+                </div>
+                <p role="status" data-slot="file-upload-status" class="sr-only"></p>
+              </div>"
+            `);
+            expect(html({ disabled: true })).toMatchInlineSnapshot(`
+              "<div>
+                <div role="button" tabindex="0" aria-disabled="true" class="group/dropzone bg-muted/50 text-muted-foreground flex items-center gap-3 rounded-xl border-2 border-dashed px-4 py-3.5 transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary-on-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background border-border aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 pointer-events-none cursor-not-allowed opacity-50"><input type="file" class="hidden" disabled=""><span class="bg-primary/10 text-primary-on-wash flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span>
+                  <div class="min-w-0">
+                    <div class="text-foreground text-sm font-semibold">Choose a file or drag it here</div>
+                    <div class="text-muted-foreground text-xs group-hover/dropzone:text-primary-on-wash">JPG, PNG or PDF · max. 100 MB</div>
+                  </div>
+                </div>
+                <p role="status" data-slot="file-upload-status" class="sr-only"></p>
+              </div>"
+            `);
+            expect(html({ loading: true })).toMatchInlineSnapshot(`
+              "<div>
+                <div role="button" tabindex="0" aria-disabled="true" class="group/dropzone bg-muted/50 text-muted-foreground flex items-center gap-3 rounded-xl border-2 border-dashed px-4 py-3.5 transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary-on-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background border-border aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 pointer-events-none cursor-not-allowed opacity-50"><input type="file" class="hidden" disabled=""><span class="bg-primary/10 text-primary-on-wash flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="size-5"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></span>
+                  <div class="min-w-0">
+                    <div class="text-foreground text-sm font-semibold">Choose a file or drag it here</div>
+                    <div class="text-muted-foreground text-xs group-hover/dropzone:text-primary-on-wash">JPG, PNG or PDF · max. 100 MB</div>
+                  </div>
+                </div>
+                <p role="status" data-slot="file-upload-status" class="sr-only"></p>
+              </div>"
+            `);
+            expect(html({ file: null, files: [] })).toBe(html({}));
+        });
+
+        it('opens the file in a new tab and downloads it, named with the file', () => {
+            const w = mount(FileUpload, { props: { file: stored }, attachTo: document.body });
+            const open = w.get('a[aria-label="Open rear-hub-crack.jpg, in a new tab"]');
+            expect(open.text()).toBe('Open');
+            expect(open.attributes('href')).toBe('/files/7');
+            expect(open.attributes('target')).toBe('_blank');
+            expect(open.attributes('rel')).toBe('noopener');
+            const download = w.get('a[aria-label="Download rear-hub-crack.jpg"]');
+            expect(download.attributes('href')).toBe('/files/7');
+            expect(download.attributes()).toHaveProperty('download');
+            w.unmount();
+        });
+
+        it('downloads from downloadUrl when it is given, and draws no link without an address', () => {
+            const w = mount(FileUpload, {
+                props: { file: { ...stored, downloadUrl: '/files/7?download' } },
+            });
+            expect(w.get('a[download]').attributes('href')).toBe('/files/7?download');
+            const bare = mount(FileUpload, { props: { file: { name: 'notes.txt' } } });
+            expect(bare.findAll('a')).toHaveLength(0);
+        });
+
+        it('says the type and the size, and cuts a long name', () => {
+            const w = mount(FileUpload, { props: { file: stored } });
+            expect(w.text()).toContain('JPEG · 2 MB');
+            expect(w.find('.truncate').text()).toBe('rear-hub-crack.jpg');
+        });
+
+        it('draws the readout before the dropzone, with a small decorative preview', () => {
+            const w = mount(FileUpload, { props: { file: stored } });
+            const row = w.get('li');
+            expect(
+                row.element.compareDocumentPosition(zone(w).element) &
+                    Node.DOCUMENT_POSITION_FOLLOWING,
+            ).toBeTruthy();
+            const preview = row.get('img');
+            expect(preview.attributes('alt')).toBe('');
+            expect(preview.attributes('src')).toBe('/thumbs/7');
+            expect(preview.element.parentElement!.className).toContain('size-10');
+            expect(preview.element.parentElement!.getAttribute('aria-hidden')).toBe('true');
+        });
+
+        it('emits remove with the file and deletes nothing itself', async () => {
+            const w = mount(FileUpload, { props: { file: stored } });
+            await w.get('button[aria-label="Remove rear-hub-crack.jpg"]').trigger('click');
+            expect(w.emitted('remove')).toEqual([[expect.objectContaining({ name: stored.name })]]);
+            expect(w.find('li').exists()).toBe(true);
+            expect(status(w).text()).toBe('');
+        });
+
+        it('moves focus to the dropzone and says so once the caller drops the file', async () => {
+            const w = mount(FileUpload, { props: { file: stored }, attachTo: document.body });
+            await w.get('button[aria-label="Remove rear-hub-crack.jpg"]').trigger('click');
+            await w.setProps({ file: null });
+            await w.vm.$nextTick();
+            expect(document.activeElement).toBe(zone(w).element);
+            expect(status(w).text()).toBe('rear-hub-crack.jpg removed');
+            w.unmount();
+        });
+
+        it('slims the dropzone and words it as a replacement', () => {
+            const w = mount(FileUpload, { props: { file: stored } });
+            expect(headline(w)).toBe('Replace the file');
+            expect(zone(w).classes()).toContain('py-2.5');
+            expect(zone(w).classes()).not.toContain('py-3.5');
+            const own = mount(FileUpload, {
+                props: { file: stored, replaceLabel: 'Replace the photo' },
+            });
+            expect(headline(own)).toBe('Replace the photo');
+        });
+
+        it('lists every stored file with multiple, and keeps the label', () => {
+            const w = mount(FileUpload, {
+                props: {
+                    multiple: true,
+                    label: 'Add photos of the damage',
+                    files: [stored, { name: 'quote-job-1042.pdf', type: 'application/pdf' }],
+                },
+            });
+            expect(w.findAll('li')).toHaveLength(2);
+            expect(headline(w)).toBe('Add photos of the damage');
+            expect(w.findAll('li')[1]!.text()).toContain('PDF');
+        });
+
+        it('takes the actions slot for each file', () => {
+            const w = mount(FileUpload, {
+                props: { file: stored },
+                slots: {
+                    actions: ({ file }: { file: { name: string } }) =>
+                        h('button', `Crop ${file.name}`),
+                },
+            });
+            expect(w.get('li').text()).toContain('Crop rear-hub-crack.jpg');
+        });
+
+        it('words the readout in German', async () => {
+            const de = (await import('@noix-dev/brix-core/catalogues/de.json')).default;
+            const Host = defineComponent({
+                setup() {
+                    provideUiLabels(de);
+                    return () => h(FileUpload, { file: stored });
+                },
+            });
+            const w = mount(Host);
+            expect(
+                w.find('a[aria-label="rear-hub-crack.jpg in einem neuen Tab öffnen"]').exists(),
+            ).toBe(true);
+            expect(w.find('button[aria-label="rear-hub-crack.jpg entfernen"]').exists()).toBe(true);
+            expect(w.get('[role="button"] .font-semibold').text()).toBe('Datei ersetzen');
+        });
+    });
+
+    describe('uploading at full strength', () => {
+        const zone = (w: VueWrapper) => w.get('[role="button"]');
+        const status = (w: VueWrapper) => w.get('[data-slot="file-upload-status"]');
+
+        it('does not fade, is busy and unavailable, and shows progress', () => {
+            const w = mount(FileUpload, { props: { uploading: true } });
+            expect(zone(w).classes()).not.toContain('opacity-50');
+            expect(zone(w).classes()).not.toContain('pointer-events-none');
+            expect(zone(w).classes()).toContain('cursor-progress');
+            expect(zone(w).attributes('aria-busy')).toBe('true');
+            expect(zone(w).attributes('aria-disabled')).toBe('true');
+            expect(zone(w).attributes('tabindex')).toBe('0');
+        });
+
+        it('draws the spinner in the tile in place of the plus', () => {
+            const w = mount(FileUpload, { props: { uploading: true } });
+            const spinner = zone(w).get('.animate-spin');
+            expect(spinner.classes()).toEqual(
+                expect.arrayContaining([
+                    'border-border',
+                    'border-t-primary',
+                    'motion-reduce:animate-none',
+                ]),
+            );
+            expect(zone(w).find('svg').exists()).toBe(false);
+        });
+
+        it('keeps the fade for loading, and for loading while uploading', () => {
+            for (const props of [{ loading: true }, { loading: true, uploading: true }]) {
+                const w = mount(FileUpload, { props });
+                expect(zone(w).classes()).toContain('opacity-50');
+                expect(zone(w).classes()).not.toContain('cursor-progress');
+            }
+        });
+
+        it('says Uploaded when a stored file arrives after uploading', async () => {
+            const w = mount(FileUpload, { props: { uploading: true } });
+            expect(status(w).text()).toBe('Uploading…');
+            await w.setProps({ uploading: false, file: { name: 'rear-hub-crack.jpg' } });
+            expect(status(w).text()).toBe('Uploaded');
+        });
+
+        it('says nothing when an upload ends without a file', async () => {
+            const w = mount(FileUpload, { props: { uploading: true } });
+            await w.setProps({ uploading: false });
+            expect(status(w).text()).toBe('');
+        });
+    });
 });

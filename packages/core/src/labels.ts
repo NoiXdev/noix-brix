@@ -463,6 +463,22 @@ export interface UiLabels {
     uploadPreviewPending: string;
     /** The dropzone headline while an upload runs, and what its status region announces. */
     uploadUploading: string;
+    /** The dropzone headline while a stored file is shown above it: dropping or picking replaces it. */
+    uploadReplace: string;
+    /** The stored file's link that opens it in a new tab. */
+    uploadOpen: string;
+    /** The open link's name; `{name}` is the file's. */
+    uploadOpenName: string;
+    /** The stored file's download link. */
+    uploadDownload: string;
+    /** The download link's name; `{name}` is the file's. */
+    uploadDownloadName: string;
+    /** The stored file's remove button; `{name}` is the file's. */
+    uploadRemoveName: string;
+    /** Announced once the caller has dropped a removed file; `{name}` is its name. */
+    uploadRemoved: string;
+    /** Announced when a stored file arrives after an upload. */
+    uploadDone: string;
     cancel: string;
     close: string;
     confirm: string;
@@ -1087,6 +1103,14 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     uploadDropzone: 'Choose a file or drag it here',
     uploadPreviewPending: 'Creating preview…',
     uploadUploading: 'Uploading…',
+    uploadReplace: 'Replace the file',
+    uploadOpen: 'Open',
+    uploadOpenName: 'Open {name}, in a new tab',
+    uploadDownload: 'Download',
+    uploadDownloadName: 'Download {name}',
+    uploadRemoveName: 'Remove {name}',
+    uploadRemoved: '{name} removed',
+    uploadDone: 'Uploaded',
     cancel: 'Cancel',
     close: 'Close',
     confirm: 'Confirm',

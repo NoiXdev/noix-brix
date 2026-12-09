@@ -1,10 +1,38 @@
 <script setup lang="ts">
-import { fileTooLarge, formatLabel, formatMegabytes, MAX_UPLOAD_BYTES } from '@noix-dev/brix-core';
+import {
+    fileTooLarge,
+    fileTypeLabel,
+    formatLabel,
+    formatMegabytes,
+    MAX_UPLOAD_BYTES,
+} from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import type { HTMLAttributes } from 'vue';
-import { computed, ref, useAttrs } from 'vue';
+import { computed, nextTick, ref, useAttrs, watch } from 'vue';
 import { cn } from '../../lib/cn';
-import { PlusIcon, TriangleAlertIcon } from '../icon';
+import { Button } from '../button';
+import { FilePreview } from '../file-preview';
+import {
+    DownloadIcon,
+    ExternalLinkIcon,
+    PlusIcon,
+    Trash2Icon,
+    TriangleAlertIcon,
+    UploadIcon,
+} from '../icon';
+import {
+    DROPZONE_SLIM,
+    READOUT_ACTIONS,
+    READOUT_LINK,
+    READOUT_LIST,
+    READOUT_META,
+    READOUT_NAME,
+    READOUT_ROW,
+    READOUT_SUB,
+    storedKey,
+    UPLOAD_SPINNER,
+} from './readout';
+import type { StoredFile } from './readout';
 
 /**
  * A dropzone: click it, press Enter or Space on it, or drop files onto it. It hands each
@@ -17,11 +45,28 @@ import { PlusIcon, TriangleAlertIcon } from '../icon';
  * as wording in the contract's hint (turning `accept` into prose is editorial); pass `hint`
  * to say something else.
  *
- * UPLOADING. `uploading` blocks the dropzone exactly as `loading` does, and says so: the headline
+ * UPLOADING. `uploading` blocks picking and dropping as `loading` does, and says so: the headline
  * shows `uploadingLabel` (the contract's `uploadUploading` when left out) while the hint line
- * stays, the dropzone carries `aria-busy="true"`, and a visually hidden `role="status"` region
- * after it, always rendered and empty at rest, holds the same words while the upload runs, so
- * the state is announced once. `loading` keeps its meaning and its look.
+ * stays, the dropzone carries `aria-busy="true"` and `aria-disabled="true"`, and a visually hidden
+ * `role="status"` region after it, always rendered and empty at rest, holds the same words while
+ * the upload runs, so the state is announced once. Busy is drawn at full strength: nothing fades,
+ * the tile's glyph becomes the pending frame's spinner, the cursor is `progress`, and the dropzone
+ * stays focusable. `loading` keeps its meaning and its fade, and wins when both are set. The
+ * family never uploads anything itself: the caller sends the file it was handed through `select`,
+ * sets `uploading` while it does, and gives the stored file back through `file`; the status says
+ * `uploadDone` when a stored file the field did not hold arrives while `uploading` is set or in
+ * the same update that clears it. A failed upload is the caller's to say (an `aria-invalid` from
+ * a `FormField`, or its own message): the field keeps whatever `file` it is given, and a picked
+ * file that never became a stored one leaves nothing behind. There is no cancel control: an
+ * upload is the caller's request, so it is the caller's to cancel.
+ *
+ * THE STORED FILE. `file` (and, with `multiple`, `files`) is a file the field already holds,
+ * shown as a card row above the dropzone: a small preview (decorative, `alt=""`: the name beside
+ * it says what it is), the name, its type and size, "Open" in a new tab and "Download" when it
+ * has an address, the `actions` slot, and a remove button that emits `remove` with the file. The
+ * component deletes nothing: once the caller drops the file, focus moves to the dropzone and the
+ * status says `uploadRemoved`. While one is stored the dropzone is slim and, without `multiple`,
+ * its headline is `replaceLabel` (the contract's `uploadReplace`) and its glyph the upload arrow.
  *
  * ICONS. Both glyphs sit behind named slots (ADR 0013): `icon` is the plus in the dropzone and
  * `warning-icon` the triangle before each refusal message.
@@ -35,7 +80,8 @@ import { PlusIcon, TriangleAlertIcon } from '../icon';
  * is refused outright, not let through with a caution: the component draws one kind of limit,
  * a hard one, so there is no soft limit for `warning` to name. Nothing here is a swatch.
  *
- * @slot icon - - The plus in the dropzone.
+ * @slot icon - - The plus in the dropzone (the upload arrow while a stored file is replaced).
+ * @slot actions { file: StoredFile } - The stored file's own actions, before its remove button.
  * @slot warning-icon - - The triangle before each refusal message.
  */
 
@@ -66,16 +112,27 @@ const props = withDefaults(
         hint?: string;
         /** Files above this size are not handed on; a message under the dropzone names them. */
         maxBytes?: number;
+        /** The file the field holds, shown above the dropzone; picking or dropping replaces it. */
+        file?: StoredFile | null;
+        /** With `multiple`, the files the field holds, one row each above the dropzone. */
+        files?: readonly StoredFile[];
+        /** The headline while a stored file is shown; the contract's `uploadReplace` when left out. */
+        replaceLabel?: string;
         class?: HTMLAttributes['class'];
     }>(),
     {
         maxBytes: MAX_UPLOAD_BYTES,
+        file: null,
+        files: undefined,
+        replaceLabel: undefined,
     },
 );
 
 const emit = defineEmits<{
     /** Handed on, one file at a time, for every file that fits `maxBytes`. */
     (e: 'select', file: File): void;
+    /** The remove button of a stored file was pressed; the field deletes nothing itself. */
+    (e: 'remove', file: StoredFile): void;
 }>();
 
 const labels = useUiLabels();
@@ -84,9 +141,65 @@ const isDragging = ref(false);
 /** One message per file of the last pick that was too large. */
 const tooLarge = ref<string[]>([]);
 
+const dropzoneRef = ref<HTMLElement>();
+
+/** The stored files shown above the dropzone: `files` with `multiple`, else `file`. */
+const stored = computed<readonly StoredFile[]>(() => {
+    if (props.multiple && props.files !== undefined) return props.files;
+    return props.file ? [props.file] : [];
+});
+/**
+ * The readout's one list, or none. The template walks it with a `v-for` rather than testing it
+ * with a `v-if`: an empty `v-for` leaves no node behind, where a `v-if` leaves a comment, so a
+ * field with no stored file renders exactly the markup it rendered before the readout existed.
+ */
+const readoutLists = computed(() => (stored.value.length > 0 ? [stored.value] : []));
+/** A single stored file: the dropzone then replaces it. */
+const replacing = computed(() => !props.multiple && stored.value.length > 0);
+
 const uploadingText = computed(() => props.uploadingLabel ?? labels.value.uploadUploading);
-const shownLabel = computed(() =>
-    props.uploading ? uploadingText.value : (props.label ?? labels.value.uploadDropzone),
+const shownLabel = computed(() => {
+    if (props.uploading) return uploadingText.value;
+    if (replacing.value) return props.replaceLabel ?? labels.value.uploadReplace;
+    return props.label ?? labels.value.uploadDropzone;
+});
+
+/**
+ * What the status region says beyond the upload's own words: a removal the caller has carried
+ * out, or a stored file that arrived from an upload. Cleared when a new upload starts.
+ */
+const announced = ref<string | null>(null);
+const statusText = computed(() => announced.value ?? (props.uploading ? uploadingText.value : ''));
+/** The file whose remove button was pressed, until the caller drops it. */
+const removing = ref<StoredFile | null>(null);
+
+function details(file: StoredFile): string {
+    return [
+        fileTypeLabel(file.name, file.type),
+        file.size != null ? formatMegabytes(file.size) : null,
+    ]
+        .filter((part) => part !== null)
+        .join(' · ');
+}
+
+function remove(file: StoredFile): void {
+    removing.value = file;
+    emit('remove', file);
+}
+
+watch(
+    () => [stored.value.map(storedKey), props.uploading === true] as const,
+    ([keys, uploading], [before, wasUploading]) => {
+        if (uploading && !wasUploading) announced.value = null;
+        const gained = keys.some((key) => !before.includes(key));
+        if (gained && (uploading || wasUploading)) announced.value = labels.value.uploadDone;
+        const gone = removing.value;
+        if (gone !== null && !keys.includes(storedKey(gone))) {
+            removing.value = null;
+            announced.value = formatLabel(labels.value.uploadRemoved, { name: gone.name });
+            void nextTick(() => dropzoneRef.value?.focus());
+        }
+    },
 );
 const shownHint = computed(
     () =>
@@ -120,7 +233,9 @@ function handOn(files: File[]): void {
 const hintClass = computed(() =>
     cn(
         'text-muted-foreground text-xs',
-        tooLarge.value.length === 0 && 'group-hover/dropzone:text-primary-on-wash',
+        tooLarge.value.length === 0 &&
+            !props.uploading &&
+            'group-hover/dropzone:text-primary-on-wash',
         isDragging.value && 'text-primary-on-wash',
     ),
 );
@@ -144,6 +259,8 @@ const isInvalid = (): boolean => tooLarge.value.length > 0 || hostInvalid();
 
 const isInactive = (): boolean =>
     props.disabled === true || props.loading === true || props.uploading === true;
+/** Disabled and loading fade; uploading alone is drawn at full strength. */
+const isFaded = (): boolean => props.disabled === true || props.loading === true;
 
 function openPicker(): void {
     if (isInactive()) {
@@ -190,7 +307,63 @@ function onChange(event: Event): void {
 
 <template>
     <div>
+        <ul v-for="(list, at) in readoutLists" :key="at" :class="READOUT_LIST">
+            <li
+                v-for="(entry, index) in list"
+                :key="`${index}:${storedKey(entry)}`"
+                :class="READOUT_ROW"
+            >
+                <FilePreview
+                    :preview-url="entry.previewUrl ?? null"
+                    has-file
+                    :name="entry.name"
+                    :type="entry.type"
+                    size="sm"
+                    alt=""
+                    :label="labels.uploadPreviewPending"
+                    aria-hidden="true"
+                />
+                <div :class="READOUT_META">
+                    <span :class="READOUT_NAME">{{ entry.name }}</span>
+                    <span :class="READOUT_SUB">
+                        <span v-if="details(entry) !== ''">{{ details(entry) }}</span>
+                        <a
+                            v-if="entry.url"
+                            :href="entry.url"
+                            target="_blank"
+                            rel="noopener"
+                            :aria-label="formatLabel(labels.uploadOpenName, { name: entry.name })"
+                            :class="READOUT_LINK"
+                            ><ExternalLinkIcon class="size-3" />{{ labels.uploadOpen }}</a
+                        >
+                        <a
+                            v-if="entry.downloadUrl ?? entry.url"
+                            :href="entry.downloadUrl ?? entry.url"
+                            download
+                            :aria-label="
+                                formatLabel(labels.uploadDownloadName, { name: entry.name })
+                            "
+                            :class="READOUT_LINK"
+                            ><DownloadIcon class="size-3" />{{ labels.uploadDownload }}</a
+                        >
+                    </span>
+                </div>
+                <div :class="READOUT_ACTIONS">
+                    <slot name="actions" :file="entry" />
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        :aria-label="formatLabel(labels.uploadRemoveName, { name: entry.name })"
+                        @click="remove(entry)"
+                    >
+                        <Trash2Icon />
+                    </Button>
+                </div>
+            </li>
+        </ul>
         <div
+            ref="dropzoneRef"
             v-bind="$attrs"
             role="button"
             tabindex="0"
@@ -203,6 +376,7 @@ function onChange(event: Event): void {
                 cn(
                     'group/dropzone bg-muted/50 text-muted-foreground flex items-center gap-3 rounded-xl border-2 border-dashed px-4 py-3.5 transition-colors',
                     !isInvalid() &&
+                        !uploading &&
                         'hover:border-primary hover:bg-primary/5 hover:text-primary-on-wash',
                     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                     'border-border',
@@ -213,8 +387,12 @@ function onChange(event: Event): void {
                     // not left to it. It follows the attribute, so a host's mark draws it too.
                     'aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
                     isDragging && 'border-primary bg-primary/5 text-primary-on-wash',
-                    isInactive() && 'pointer-events-none cursor-not-allowed opacity-50',
+                    isFaded() && 'pointer-events-none cursor-not-allowed opacity-50',
+                    // Busy is drawn at full strength (the recipe's busy sentence): the cursor
+                    // says the field is working, and picking and dropping stay blocked.
+                    uploading && !isFaded() && 'cursor-progress',
                     !isInactive() && 'cursor-pointer',
+                    stored.length > 0 && DROPZONE_SLIM,
                     props.class,
                 )
             "
@@ -238,7 +416,10 @@ function onChange(event: Event): void {
             <span
                 class="bg-primary/10 text-primary-on-wash flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
             >
-                <slot name="icon"><PlusIcon class="size-5" /></slot>
+                <span v-if="uploading" :class="UPLOAD_SPINNER" />
+                <slot v-else name="icon"
+                    ><UploadIcon v-if="replacing" class="size-5" /><PlusIcon v-else class="size-5"
+                /></slot>
             </span>
             <div class="min-w-0">
                 <div class="text-foreground text-sm font-semibold">{{ shownLabel }}</div>
@@ -246,7 +427,7 @@ function onChange(event: Event): void {
             </div>
         </div>
         <p role="status" data-slot="file-upload-status" class="sr-only">
-            {{ uploading ? uploadingText : '' }}
+            {{ statusText }}
         </p>
         <p
             v-for="(message, index) in tooLarge"

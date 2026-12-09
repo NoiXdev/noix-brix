@@ -144,6 +144,25 @@ describe('ui labels', () => {
         expect(de.uploadHintImages).toBe('JPG oder PNG · max. {max}');
     });
 
+    // Stage 3d: the stored file beside the dropzone, and what the field announces about it.
+    it('ships the stored-file wording, with the name as a template', async () => {
+        expect(DEFAULT_UI_LABELS).toMatchObject({
+            uploadReplace: 'Replace the file',
+            uploadOpen: 'Open',
+            uploadOpenName: 'Open {name}, in a new tab',
+            uploadDownload: 'Download',
+            uploadDownloadName: 'Download {name}',
+            uploadRemoveName: 'Remove {name}',
+            uploadRemoved: '{name} removed',
+            uploadDone: 'Uploaded',
+        });
+        const de = (await import('./catalogues/de.json')).default as Record<string, string>;
+        expect(de.uploadReplace).toBe('Datei ersetzen');
+        expect(de.uploadOpenName).toBe('{name} in einem neuen Tab öffnen');
+        expect(de.uploadRemoved).toBe('{name} entfernt');
+        expect(de.uploadDone).toBe('Hochgeladen');
+    });
+
     // This case asserts only what nothing else can, and the rest is deliberately left to the
     // generic cases in `catalogues.test.ts`, which are stronger because they cover every key:
     // "covers every contract key in both languages" (presence), "mirrors the English defaults

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, FileUpload, FormField } from '@noix-dev/brix-react';
+import type { StoredFile } from '@noix-dev/brix-react';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
@@ -11,11 +12,31 @@ import {
     need,
     until,
 } from '../../../playground/src/lib/mediaDrive';
+import { portrait } from '../../../playground/src/lib/sampleImages';
 
 const describe = (file: File): string => `${file.name} (${file.size} bytes)`;
 
 /** The uploading demo: a pick holds the dropzone busy for two seconds, then names the file. */
 const UPLOAD_MS = 2000;
+
+/**
+ * The stored-file demo: the field holds a photo of the damage. A pick is pretended to upload for
+ * two seconds and then becomes the stored file; Remove drops it, as a caller would after deleting
+ * it on its own side. The family itself sends and deletes nothing.
+ */
+const damagePhoto: StoredFile = {
+    name: 'rear-hub-crack.jpg',
+    size: 1_200_000,
+    type: 'image/jpeg',
+    url: portrait,
+    previewUrl: portrait,
+};
+const quote: StoredFile = {
+    name: 'quote-job-1042.pdf',
+    size: 84_000,
+    type: 'application/pdf',
+    url: '#quote-job-1042',
+};
 
 /** The limit the over-limit demo carries, in bytes: small, so the drive needs no big file. */
 const SMALL_LIMIT = 1024;
@@ -86,6 +107,24 @@ export function FileUploadView() {
     const [uploaded, setUploaded] = useState('none yet');
     const uploadTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     useEffect(() => () => clearTimeout(uploadTimer.current), []);
+    const [storedPhoto, setStoredPhoto] = useState<StoredFile | null>(damagePhoto);
+    const [replacing, setReplacing] = useState(false);
+    const [jobFiles, setJobFiles] = useState<StoredFile[]>([damagePhoto, quote]);
+    const replaceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    useEffect(() => () => clearTimeout(replaceTimer.current), []);
+    function pretendReplace(file: File): void {
+        setReplacing(true);
+        replaceTimer.current = setTimeout(() => {
+            setReplacing(false);
+            setStoredPhoto({
+                name: file.name,
+                size: file.size,
+                type: file.type,
+                url: portrait,
+                previewUrl: portrait,
+            });
+        }, UPLOAD_MS);
+    }
     function pretendUpload(file: File): void {
         setUploading(true);
         uploadTimer.current = setTimeout(() => {
@@ -175,10 +214,12 @@ export function FileUploadView() {
 
                     <DemoBlock
                         title="Uploading"
-                        note="`uploading` blocks the dropzone as `loading` does, and says so: the headline
-                      reads the contract's `uploadUploading` (or `uploadingLabel`), the hint stays,
-                      the dropzone is `aria-busy`, and a visually hidden status region announces it
-                      once. Pick a file: the upload is pretended for two seconds."
+                        note="`uploading` blocks picking and dropping as `loading` does, and says so: the
+                      headline reads the contract's `uploadUploading` (or `uploadingLabel`), the
+                      hint stays, the dropzone is `aria-busy` and `aria-disabled`, and a visually
+                      hidden status region announces it once. Busy is drawn at full strength: no
+                      fade, a spinner in the tile, the `progress` cursor. Pick a file: the upload
+                      is pretended for two seconds."
                     >
                         <div className="max-w-xl">
                             <FileUpload
@@ -189,6 +230,43 @@ export function FileUploadView() {
                             />
                         </div>
                         <p className="text-muted-foreground mt-2 text-xs">Uploaded: {uploaded}</p>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="The stored file"
+                        note="`file` is the file the field already holds, drawn above a slim dropzone that
+                      now says it replaces it: a small decorative preview, the name, its type and
+                      size, Open in a new tab and Download, `actions` and Remove. Remove calls
+                      `onRemove` and deletes nothing; once the caller drops the file, focus moves to
+                      the dropzone and the status says so. Pick a file: the upload is pretended for
+                      two seconds and the status says Uploaded. With `multiple`, `files` is a row
+                      each and the dropzone keeps its words."
+                    >
+                        <div className="grid max-w-xl gap-6">
+                            <FileUpload
+                                data-testid="file-upload-stored"
+                                accept="image/*"
+                                file={storedPhoto}
+                                uploading={replacing}
+                                replaceLabel="Replace the photo"
+                                onSelect={pretendReplace}
+                                onRemove={() => setStoredPhoto(null)}
+                                actions={() => (
+                                    <Button type="button" variant="outline" size="sm">
+                                        Crop
+                                    </Button>
+                                )}
+                            />
+                            <FileUpload
+                                data-testid="file-upload-stored-many"
+                                multiple
+                                label="Add files to the job"
+                                files={jobFiles}
+                                onRemove={(gone) =>
+                                    setJobFiles((list) => list.filter((f) => f !== gone))
+                                }
+                            />
+                        </div>
                     </DemoBlock>
                 </>
             }

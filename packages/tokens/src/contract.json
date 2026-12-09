@@ -522,7 +522,7 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue; empty-state/EmptyState.vue — secondary text on a card: a tile's label, an empty state's description"
+      "site": "stat-tile/StatTile.vue; empty-state/EmptyState.vue — secondary text on a card: a tile's label, an empty state's description; file-upload/FileUpload.vue — a stored file's type and size line, on its card row"
     },
     {
       "text": "--background",
@@ -564,14 +564,14 @@
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — the tile's value, in the heading font at 28px, on a card"
+      "site": "stat-tile/StatTile.vue — the tile's value, in the heading font at 28px, on a card; file-upload/FileUpload.vue — a stored file's name, on its card row"
     },
     {
       "text": "--primary-on-wash",
       "on": "--card",
       "over": "--card",
       "min": 4.5,
-      "site": "stat-tile/StatTile.vue — the retry link of a tile in its error state, on a card; change-diff/ChangeDiff.vue — the Show more button, unwashed, where the list sits on a card; 5.79 at worst, noix light"
+      "site": "stat-tile/StatTile.vue — the retry link of a tile in its error state, on a card; change-diff/ChangeDiff.vue — the Show more button, unwashed, where the list sits on a card; 5.79 at worst, noix light; file-upload/FileUpload.vue — the stored file's Open and Download links, on its card row"
     },
     {
       "text": "--muted-foreground",
@@ -631,7 +631,7 @@
       "on": "--popover",
       "over": "--popover",
       "min": 4.5,
-      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line; menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel"
+      "site": "search-select/SearchSelect.vue — a resting row's description and hint, and a group's heading, on the list's --popover panel; result-window/ — the command palette's secondary lines; blocking-screen/ — the overlay's message and countdown; session/ — the panel's secondary text; notification-list/ — the panel's foot line; menu/ — a row's hint; dialog/ — a sheet's labels, all on a --popover panel; date-picker/CalendarPanel.vue and time-picker/TimePicker.vue — the footer's Clear at rest, on the panel"
     },
     {
       "text": "--accent-foreground",
@@ -784,6 +784,37 @@
       "mix": 0.4,
       "min": 4.5,
       "site": "board/Board.vue — the over-limit line under a column's header: --warning-on-wash on the column's 40% --muted tray over the page; 7.67 at worst, noix light"
+    },
+    {
+      "text": "--foreground",
+      "on": "--muted",
+      "over": "--background",
+      "mix": 0.5,
+      "min": 4.5,
+      "site": "file-upload/FileUpload.vue — the dropzone's headline on its 50% --muted ground over the page; rich-editor/RichEditor.vue — a table's header row on the same ground; 13.79 at worst, graphite dark"
+    },
+    {
+      "text": "--foreground",
+      "on": "--primary",
+      "over": "--popover",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "date-picker/CalendarPanel.vue — the calendar footer's Clear while the pointer is over it, on the footer button's 10% --primary hover wash in the popover. Its resting ink is --muted-foreground, which read 4.00 on that hover in kingfisher light; on hover it takes --foreground. Also time-picker/TimePicker.vue — the footer's Clear, the same string on the same panel ground"
+    },
+    {
+      "text": "--primary",
+      "on": "--popover",
+      "over": "--popover",
+      "min": 4.5,
+      "site": "time-picker/TimePicker.vue — the footer's Done, plain on the panel; and date-picker/CalendarPanel.vue — the calendar footer's Today, the same ink on the same ground, unmeasured until this entry"
+    },
+    {
+      "text": "--primary",
+      "on": "--primary",
+      "over": "--popover",
+      "mix": 0.1,
+      "min": 4.5,
+      "site": "time-picker/TimePicker.vue — the footer's Done under the pointer, on the footer button's 10% --primary hover wash; and date-picker/CalendarPanel.vue — the calendar's Today on the same hover"
     }
   ],
   "indicators": [
@@ -1064,7 +1095,7 @@
       "ink": "--muted",
       "against": "--card",
       "min": 3,
-      "site": "empty-state/Skeleton.vue — a placeholder block (`bg-muted`) read against the --card it lies on",
+      "site": "empty-state/Skeleton.vue — a placeholder block (`bg-muted`) read against the --card it lies on; file-upload/FileUpload.vue — the `sm` preview's --muted well against the card row it sits in",
       "enforced": false,
       "why": "A skeleton block is a deliberately faint tint of its card, the same shape as the toast's track against its panel: --muted reads 1.09 to 1.18 against --card in all three themes and both modes, under 3:1 everywhere. The block says a value is on its way by its shape and its pulse, not by contrast, so it is recorded to keep a theme that bound --muted to the card's own value (1.00, a skeleton nobody can see) from passing unnoticed.",
       "recorded": [1.09, 1.18]
@@ -1145,7 +1176,7 @@
       "ink": "--muted-foreground",
       "against": "--muted",
       "min": 3,
-      "site": "result-window/ — the command palette's icon tile: a glyph, a graphic, read against the tile's --muted fill"
+      "site": "result-window/ — the command palette's icon tile: a glyph, a graphic, read against the tile's --muted fill; file-upload/FileUpload.vue and file-preview/FilePreview.vue — the file glyph drawn in place of a picture, read against the --muted well"
     },
     {
       "ink": "--muted-foreground",
