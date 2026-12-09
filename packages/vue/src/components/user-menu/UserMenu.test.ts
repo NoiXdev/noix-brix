@@ -589,7 +589,8 @@ describe('UserMenu', () => {
             expect(hub.getAttribute('href')).toBe('https://accounts.example.test/security');
             expect(hub.getAttribute('target')).toBe('_blank');
             expect(hub.getAttribute('rel')).toBe('noopener noreferrer');
-            expect(hub.getAttribute('data-slot')).toBe('user-menu-link');
+            // A link row is a menu row like any other: it carries the row's own slot.
+            expect(hub.getAttribute('data-slot')).toBe('menu-item');
             expect(row('account').getAttribute('href')).toBe('/account');
             expect(row('account').getAttribute('rel')).toBeNull();
         });

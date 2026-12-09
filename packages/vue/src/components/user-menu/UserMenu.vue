@@ -231,7 +231,6 @@ const initials = computed(() =>
                     <component
                         :is="linkOf(item).is"
                         v-bind="linkOf(item).bind"
-                        data-slot="user-menu-link"
                         :data-testid="`user-menu-${item.id}`"
                         :target="item.target"
                         :rel="linkOf(item).rel"

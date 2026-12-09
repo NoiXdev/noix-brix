@@ -1,4 +1,4 @@
-import { useId, type ComponentPropsWithRef, type MouseEvent } from 'react';
+import { useId, useState, type ComponentPropsWithRef, type MouseEvent } from 'react';
 import { cn } from '../../lib/cn';
 import { followsInPlace, type LinkNavigate } from '../../lib/linkPress';
 import {
@@ -46,9 +46,11 @@ export type UserMenuProps = Omit<
     onChoose?: (id: string, value: string) => void;
     /**
      * Called for a primary press without modifier keys on a link row with `to` and no `target`
-     * other than `_self`, as the press reaches the row; cancel the event and route. Not given, the row
-     * is a plain anchor. A row with `href` is never handed to it. React-only, as `NavSidebar`'s is:
-     * the Vue rows hand `to` to the application's registered `RouterLink`.
+     * other than `_self`, as the press reaches the row; cancel the event and route. A row it cancels
+     * still calls `onSelect` with its id, after `onNavigate`, and closes the menu, as a row the
+     * library chooses does. Not given, the row is a plain anchor. A row with `href` is never handed
+     * to it. React-only, as `NavSidebar`'s is: the Vue rows hand `to` to the application's
+     * registered `RouterLink`.
      */
     onNavigate?: LinkNavigate;
     /** Called with what the menu asks for as it opens and closes. The menu keeps its own state. */
@@ -157,10 +159,17 @@ export function UserMenu({
 }: UserMenuProps) {
     const initials = initialsOf(name);
     const uid = useId();
+    // Held here only so a routed row can close the menu: the library skips its own select on a
+    // click `onNavigate` cancelled (the breadcrumbs' folded rows do the same).
+    const [open, setOpen] = useState(false);
+    const change = (next: boolean): void => {
+        setOpen(next);
+        onOpenChange?.(next);
+    };
     const hintId = (index: number): string => `${uid}-hint-i:${index}`;
 
     return (
-        <MenuRoot modal={false} onOpenChange={onOpenChange}>
+        <MenuRoot modal={false} open={open} onOpenChange={change}>
             <MenuTrigger asChild>
                 <button
                     {...rest}
@@ -238,7 +247,6 @@ export function UserMenu({
                             >
                                 <a
                                     href={hrefOf(item)}
-                                    data-slot="user-menu-link"
                                     data-testid={`user-menu-${item.id}`}
                                     target={item.target}
                                     rel={relOf(item.target)}
@@ -247,6 +255,9 @@ export function UserMenu({
                                         if (event.defaultPrevented || !followsInPlace(event))
                                             return;
                                         onNavigate(to, event);
+                                        if (!event.defaultPrevented) return;
+                                        onSelect?.(item.id);
+                                        change(false);
                                     }}
                                 >
                                     <span>{item.label}</span>

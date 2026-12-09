@@ -7,6 +7,8 @@
  * (the registered `RouterLink`, else a plain anchor), and `href`, which is always a plain anchor,
  * for another origin. A `target` other than `_self` adds `rel="noopener noreferrer"`. Choosing it
  * follows it and still emits `select`. A disabled link row draws no destination at all.
+ * It carries the row's own `data-slot="menu-item"`, as an action row does, so a selector for the
+ * menu's rows finds it too.
  *
  * A `radio` row is a labelled set of options, the shape `Dropdown`'s `radio` kind ships; a choice
  * emits `choose` with the row's `id` and the option's value. The list is controlled: pass the new

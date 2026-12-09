@@ -1645,12 +1645,16 @@ code:
   `click` opens nothing, which all five suites pin. A data table head with `sortChoices` is a
   sixth: its menu opens the same way (probed), and its suite opens it with `pointerDown` and pins
   the bare click too.
-- **The navigation family takes one prop the Vue family does not.** The Vue row resolves the
-  application's router link and the React package knows no router, so `NavSidebar` (and a lone
-  `NavItem`) take `onNavigate(to, event)`: called for a primary press without modifier keys on a
-  row with `to` and no `target` other than `_self`, after the consumer's own `onClick` and not
-  when that prevented the default. The consumer cancels the event and routes. It reaches every
-  row the column draws, in the drawer and in every flyout panel (`docs/residuals.md`).
+- **The families that draw a `to` link take one prop the Vue families do not.** The Vue row
+  resolves the application's router link and the React package knows no router, so `NavSidebar`
+  (and a lone `NavItem`), `Breadcrumbs`, `StatTile`, `TimerChip` and `UserMenu` take
+  `onNavigate(to, event)`: called for a primary press without modifier keys on a link with `to`
+  and no `target` other than `_self`, after the consumer's own `onClick` and not when that
+  prevented the default. The consumer cancels the event and routes. In the navigation it reaches
+  every row the column draws, in the drawer and in every flyout panel (`docs/residuals.md`). A
+  menu row it cancels (a folded crumb, a `UserMenu` link row) is closed by the family itself,
+  because the menu library skips its own select on a cancelled click, and the `UserMenu` row
+  still calls `onSelect`.
 - **The label context does not meet the Vue key.** It is created once and kept on `globalThis`
   under `Symbol.for('noix.brix.ui-labels.react')`, for the reason invariant 7 gives. A Vue
   provider does not feed a React tree, on purpose (ADR 0020).

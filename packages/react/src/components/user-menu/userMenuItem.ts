@@ -6,6 +6,8 @@
  * give exactly one of `to`, an in-application path handed to `UserMenu`'s `onNavigate` (a plain
  * anchor without it), and `href`, which is always a plain anchor, for another origin. A `target` other than `_self` adds `rel="noopener noreferrer"`. Choosing it
  * follows it and still calls `onSelect`. A disabled link row draws no destination at all.
+ * It carries the row's own `data-slot="menu-item"`, as an action row does, so a selector for the
+ * menu's rows finds it too.
  *
  * A `radio` row is a labelled set of options, the shape `Dropdown`'s `radio` kind ships; a choice
  * calls `onChoose` with the row's `id` and the option's value. The list is controlled: pass the new

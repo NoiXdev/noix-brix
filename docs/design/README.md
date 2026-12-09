@@ -1310,6 +1310,11 @@ as its own family in the application group. Plan:
 - **The leaving row is `--destructive` at rest** and takes the menu's ordinary highlighted ink
   while highlighted, as the row-actions danger row does (the destructive ink on the `--accent`
   wash is 4.495 in kingfisher light). The page's third open state puts the pointer on it.
+- **Link and radio rows (stage 3, issue 70) draw nothing new.** A link row is the action row's
+  `MenuItem` drawn over an anchor, with the row's own classes and its own `data-slot="menu-item"`;
+  a radio row is `Dropdown`'s `radio` kind (a labelled `MenuRadioGroup` of `MenuRadioItem`s).
+  `side` and `align` default to where the menu always opened (`bottom`, `end`). None of the
+  three has been looked at in a browser or read with `?dev`.
 
 ## The notification list: no record file, the shell's popover and one slot more than the plan named
 

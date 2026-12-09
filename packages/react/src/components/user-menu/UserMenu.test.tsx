@@ -659,7 +659,8 @@ describe('side and align, link rows and radio rows', () => {
         expect(hub.getAttribute('href')).toBe('https://accounts.example.test/security');
         expect(hub.getAttribute('target')).toBe('_blank');
         expect(hub.getAttribute('rel')).toBe('noopener noreferrer');
-        expect(hub.getAttribute('data-slot')).toBe('user-menu-link');
+        // A link row is a menu row like any other: it carries the row's own slot.
+        expect(hub.getAttribute('data-slot')).toBe('menu-item');
         expect(row('account').getAttribute('href')).toBe('/account');
         expect(row('account').getAttribute('rel')).toBeNull();
     });
@@ -682,6 +683,42 @@ describe('side and align, link rows and radio rows', () => {
         hub.removeAttribute('target');
         await click(hub);
         expect(second).not.toHaveBeenCalled();
+    });
+
+    // Fails if: a routed row, whose press onNavigate cancels as its contract says, leaves the
+    // menu open and reports no choice (the library skips its select on a cancelled click).
+    it('selects and closes after a routed row, by a click and by Enter', async () => {
+        const onNavigate = vi.fn<LinkNavigate>((_to, event) => event.preventDefault());
+        const { onSelect, onOpenChange } = await mountMenu({ items: linkItems, onNavigate });
+        await open();
+        row('account').focus();
+        await click(row('account'));
+        expect(onNavigate).toHaveBeenCalledTimes(1);
+        expect(onSelect.mock.calls).toEqual([['account']]);
+        expect(panel()).toBeNull();
+        expect(onOpenChange.mock.calls).toEqual([[true], [false]]);
+        expect(document.activeElement).toBe(trigger());
+
+        await openByKeyboard();
+        row('account').focus();
+        await press(row('account'), 'Enter');
+        expect(onNavigate).toHaveBeenCalledTimes(2);
+        expect(onSelect.mock.calls).toEqual([['account'], ['account']]);
+        expect(panel()).toBeNull();
+    });
+
+    // Fails if: the routed close also reports a row the library selects by itself twice.
+    it('selects once when onNavigate does not cancel', async () => {
+        const onNavigate = vi.fn();
+        const { onSelect } = await mountMenu({ items: linkItems, onNavigate });
+        await open();
+        const stop = (event: Event) => event.preventDefault();
+        window.addEventListener('click', stop);
+        await click(row('account'));
+        window.removeEventListener('click', stop);
+        expect(onNavigate).toHaveBeenCalledTimes(1);
+        expect(onSelect.mock.calls).toEqual([['account']]);
+        expect(panel()).toBeNull();
     });
 
     it('emits select for a link row', async () => {
