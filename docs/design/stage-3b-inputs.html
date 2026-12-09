@@ -1,0 +1,1300 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 3b, inputs and arrangement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tokens/density.css?v=2">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 3b mockups — inputs and arrangement. A proposal awaiting approval, not
+   a record of one.
+
+   Every colour in this stylesheet is a role. Washes are color-mix in oklab at
+   the share a utility compiles to (`/10`, `/40`). The field box is `Input`'s
+   class string restated: a `--muted-foreground` edge, a transparent ground in
+   light and `--input` at 30 % in dark, the recipe's ring on a `--background`
+   gap, the full-strength destructive edge with its halo, `opacity-50` when
+   disabled. Every new field on this page is that box.
+   --------------------------------------------------------------------------- */
+main{max-width:1180px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+h4{margin:0;font-family:var(--font-heading)}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:78ch}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.cap code,.ns code,.kb code,.lab code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.r{display:flex;flex-wrap:wrap;gap:var(--s5);align-items:flex-start}
+.r.tight{gap:var(--s3)}
+.r.mid{align-items:center}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s5);align-items:start}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s5);align-items:start}
+@media(max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+.g2>*,.g3>*{min-width:0}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:52ch}
+.sub{margin:var(--s6) 0 var(--s3);font-size:var(--t-xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.tok{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--primary-on-wash)}
+.fig{font-variant-numeric:tabular-nums}
+.cap b{white-space:nowrap}
+.alt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;background:var(--foreground);color:var(--background);font-size:11px;font-weight:800}
+.note{margin-top:var(--s5);padding:var(--s4);border-left:3px solid var(--primary);background:var(--muted);border-radius:0 var(--radius) var(--radius) 0}
+.note p{margin:0;max-width:86ch}
+.note p+p{margin-top:var(--s3)}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:6px;max-width:92ch;font-size:13px}
+.kb{margin:var(--s2) 0 0;padding-left:1.1em;display:grid;gap:4px;max-width:92ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:92ch}
+.ns b{color:var(--foreground)}
+.host{padding:var(--s5);border:1px dashed var(--border);border-radius:var(--radius)}
+.oncard{padding:var(--s4);border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4)}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+.bad{color:var(--destructive);font-weight:600}
+.ok{font-weight:600}
+.code{display:block;padding:10px 12px;border-radius:10px;background:var(--code-surface);color:var(--code-foreground);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;line-height:1.6;white-space:pre;overflow:auto}
+.code .cm{color:var(--syntax-comment)}
+
+/* ---- focus: the control-state recipe, live and drawn -------------------- */
+main :is(button,a,[tabindex]):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.fv{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)!important}
+.fvi{box-shadow:inset 0 0 0 2px var(--ring)!important}
+.off{opacity:.5;cursor:not-allowed!important}
+
+/* ---- the one tone vocabulary ------------------------------------------- */
+.t-neutral{--tg:var(--muted);--tb:var(--border);--ti:var(--foreground);--td:var(--muted-foreground)}
+.t-info{--tg:color-mix(in oklab,var(--primary) 10%,transparent);--tb:color-mix(in oklab,var(--primary) 40%,transparent);--ti:var(--primary-on-wash);--td:var(--primary)}
+.t-success{--tg:color-mix(in oklab,var(--success) 10%,transparent);--tb:color-mix(in oklab,var(--success) 40%,transparent);--ti:var(--success-on-wash);--td:var(--success)}
+.t-warning{--tg:color-mix(in oklab,var(--warning) 10%,transparent);--tb:color-mix(in oklab,var(--warning) 40%,transparent);--ti:var(--warning-on-wash);--td:var(--warning)}
+.t-danger{--tg:color-mix(in oklab,var(--destructive) 10%,transparent);--tb:color-mix(in oklab,var(--destructive) 40%,transparent);--ti:var(--destructive-on-wash);--td:var(--destructive)}
+.bdg{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:99px;font-size:10.5px;line-height:15px;font-weight:700;white-space:nowrap;background:var(--tg);color:var(--ti)}
+.bdg .dot{width:6px;height:6px;flex:none;border-radius:50%;background:var(--td)}
+
+/* ---- buttons, as the button family draws them --------------------------- */
+.bt{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:1px solid transparent;border-radius:8px;font:inherit;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;background:transparent;color:var(--foreground);text-decoration:none}
+.bt.solid{background:var(--primary);color:var(--primary-foreground)}
+.bt.outline{border-color:var(--border);background:var(--background)}
+html.dark .bt.outline{border-color:var(--input);background:color-mix(in oklab,var(--input) 30%,transparent)}
+.bt.danger{background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.bt.ghost:hover,.bt.outline:hover{background:var(--muted)}
+.bt.sm{height:28px;font-size:12.8px;padding:0 10px}
+.bt.lg{height:36px}
+.bt.ico{width:32px;padding:0}
+.bt.ico.sm{width:28px}
+.bt.ico.xs{width:24px;height:24px;border-radius:6px}
+.bt.ico.xs .ic{width:13px;height:13px}
+.bt[disabled],.bt.dis{opacity:.5;cursor:not-allowed}
+.bt.busy{cursor:progress}
+.bt.busy.center>.lbl{visibility:hidden}
+.bt.busy.center>.spin{position:absolute;inset:0;margin:auto}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0;cursor:pointer;border-radius:3px;font:inherit;font-weight:600}
+.kbd{display:inline-flex;min-width:1.5em;justify-content:center;padding:1px 6px;border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;background:var(--muted);color:var(--foreground);font-size:10.5px;line-height:16px;font-weight:600}
+.splitb{display:inline-flex}
+.splitb>.bt:first-child{border-radius:8px 0 0 8px}
+.splitb>.bt:last-child{border-radius:0 8px 8px 0;box-shadow:inset 1px 0 0 color-mix(in oklab,var(--primary-foreground) 35%,transparent);width:30px;padding:0}
+
+/* ---- spinner: the small public part ------------------------------------- */
+.spin{width:14px;height:14px;flex:none;animation:spin .8s linear infinite}
+.spin circle{fill:none;stroke:currentColor;stroke-width:2.5}
+.spin .tr{opacity:.25}
+.spin .arc{stroke-dasharray:15 100;stroke-linecap:round}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.spin.still{animation:none}
+.saving{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted-foreground)}
+
+/* ---- the field box: Input's class string -------------------------------- */
+.fld{display:grid;gap:6px;max-width:420px}
+.fld>.lg{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1;font-weight:500}
+.fld>.lg .req{font-weight:600}
+.fld>.lg .req.red{color:var(--destructive)}
+.fld>.lg .opt{font-weight:400;color:var(--muted-foreground)}
+.fld>.hn{font-size:12.5px;color:var(--muted-foreground)}
+.fld>.er{font-size:14px;color:var(--destructive)}
+.fld.dis>.lg,.fld.dis>.fb{opacity:.5}
+.fb{position:relative;display:flex;align-items:center;gap:6px;min-height:32px;width:100%;padding:0 10px;border:1px solid var(--muted-foreground);border-radius:8px;background:transparent;color:var(--foreground);font-size:14px;line-height:20px}
+html.dark .fb{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.fb.fv{border-color:var(--ring)}
+.fb.inv{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+html.dark .fb.inv{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+.fb.inv.fv{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)!important}
+.fb.dis{cursor:not-allowed;background:color-mix(in oklab,var(--input) 50%,transparent)}
+html.dark .fb.dis{background:color-mix(in oklab,var(--input) 80%,transparent)}
+.fb.ro{border-style:dashed}
+.fb .ph{color:var(--muted-foreground)}
+.fb .ad{flex:none;color:var(--muted-foreground)}
+.fb .v{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb .caret{display:inline-block;width:1px;height:16px;background:var(--foreground);vertical-align:middle;margin-left:1px}
+.fb .end{margin-left:auto;display:inline-flex;align-items:center;gap:2px;color:var(--muted-foreground)}
+.fb.num{font-variant-numeric:tabular-nums}
+.fb.num .v{text-align:right}
+.fb.num .ad.pre{margin-left:auto}
+.fb.num .ad.pre+.v{flex:none}
+.fb.multi{flex-wrap:wrap;gap:4px;padding:2px 4px 2px 2px}
+.fb.multi .q{flex:1 1 8ch;min-width:8ch;padding-left:6px;line-height:26px}
+.fb.multi .end{align-self:center;padding-right:4px}
+
+/* ---- chip, as the chip family draws it ---------------------------------- */
+.chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 10px;border:1px solid transparent;border-radius:99px;font:inherit;font-size:12px;line-height:18px;white-space:nowrap;background:var(--tg);color:var(--ti)}
+.chip .ic{width:13px;height:13px}
+.chip .t{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.chip .rm{display:grid;place-items:center;width:16px;height:16px;margin-right:-5px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
+.chip .rm .ic{width:11px;height:11px;stroke-width:2.6}
+.chip .av{display:grid;place-items:center;width:18px;height:18px;margin-left:-7px;border-radius:5px;background:var(--primary);color:var(--primary-foreground);font-size:8.5px;font-weight:800;letter-spacing:.02em}
+.chip.gone .t{font-style:italic}
+.chip.tg{background:transparent;border-color:var(--border);color:var(--foreground);cursor:pointer}
+.chip.tg:hover{background:var(--accent)}
+.chip.tg[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground);font-weight:600}
+.chip.flash{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--warning)}
+
+/* ---- the option panel, as SearchSelect draws it ------------------------- */
+.pnl{width:100%;max-width:420px;margin-top:4px;border:1px solid var(--border);border-radius:6px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 10px 24px color-mix(in oklab,var(--foreground) 14%,transparent);overflow:hidden}
+.pnl .srch{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);font-size:14px;color:var(--muted-foreground)}
+.pnl ul{margin:0;padding:4px;list-style:none;max-height:none}
+.op{display:flex;align-items:flex-start;gap:9px;padding:6px 8px;border-radius:4px;font-size:14px;cursor:pointer}
+.op:hover{background:var(--muted)}
+.op.hl{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+.op .de{display:block;font-size:12.5px;line-height:1.35;color:var(--muted-foreground)}
+.op.hl .de{color:var(--accent-foreground)}
+.op .de.keep{color:var(--muted-foreground)}
+.op .tx{min-width:0}
+.op .tick{margin-left:auto;color:var(--primary)}
+.op[aria-disabled=true]{cursor:not-allowed}
+.op[aria-disabled=true] .cb,.op[aria-disabled=true] .fd{opacity:.5}
+.og{padding:8px 8px 2px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-foreground)}
+.pnl .foot{padding:7px 12px;border-top:1px solid var(--border);font-size:12.5px;color:var(--muted-foreground)}
+.cb{display:grid;place-items:center;width:16px;height:16px;flex:none;margin-top:2px;border:1px solid var(--muted-foreground);border-radius:4px;color:var(--primary-foreground)}
+.cb .ic{width:11px;height:11px;stroke-width:3;visibility:hidden}
+.cb.on{background:var(--primary);border-color:var(--primary)}
+.cb.on .ic{visibility:visible}
+.cb.big{width:20px;height:20px;border-radius:6px;margin-top:0}
+.cb.big .ic{width:14px;height:14px}
+
+/* ---- switch, as the switch family draws it ------------------------------ */
+.sw2{position:relative;display:inline-flex;align-items:center;flex:none;width:36px;height:20px;border:0;padding:0;border-radius:99px;background:var(--muted-foreground);cursor:pointer}
+.sw2::after{content:"";width:16px;height:16px;border-radius:50%;background:var(--background);box-shadow:0 1px 2px color-mix(in oklab,var(--foreground) 25%,transparent);transform:translateX(2px);transition:transform .15s}
+.sw2[aria-checked=true]{background:var(--primary)}
+.sw2[aria-checked=true]::after{background:var(--primary-foreground);transform:translateX(18px)}
+.swf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;align-items:start;padding:12px 14px;cursor:pointer}
+.swf .l{font-size:14px;font-weight:500;line-height:20px}
+.swf .d{grid-column:1;font-size:12.5px;color:var(--muted-foreground)}
+.swf .sw2{grid-row:1;grid-column:2}
+.swf.lead{grid-template-columns:auto minmax(0,1fr)}
+.swf.lead .sw2{grid-column:1}
+.swf.lead .l{grid-column:2;grid-row:1}
+.swf.lead .d{grid-column:2}
+.swf.dis{cursor:not-allowed}
+.swf.dis .l,.swf.dis .sw2{opacity:.5}
+.swl>.swf+.swf{border-top:1px solid var(--border)}
+.cardh{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border)}
+.cardh h4{font-size:14.5px}
+.cardh .sp{margin-left:auto}
+
+/* ---- segmented choice, as shipped --------------------------------------- */
+.segc{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--muted-foreground);border-radius:8px}
+.segc>button{padding:4px 10px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted-foreground);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+.segc>button[aria-checked=true]{border-color:var(--primary);background:var(--accent-tint);color:var(--primary-on-wash)}
+
+/* ---- repeatable rows ---------------------------------------------------- */
+.rr{display:grid;gap:6px;max-width:620px}
+.rr .hd,.rr .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 32px;gap:8px;align-items:start}
+.rr.grip .hd,.rr.grip .row{grid-template-columns:24px minmax(0,1.6fr) 90px 32px}
+.rr .hd{font-size:12px;font-weight:600;color:var(--muted-foreground)}
+.rr .grp2{display:grid;gap:4px}
+.rr .er{font-size:12.5px;color:var(--destructive)}
+.rr .addr{display:flex;align-items:center;gap:12px;margin-top:4px}
+.rr .cnt2{font-size:12.5px;color:var(--muted-foreground)}
+.rr .ghd{display:grid;place-items:center;height:32px;color:var(--muted-foreground);cursor:grab}
+.rre{display:grid;justify-items:start;gap:10px;padding:18px;border:1px dashed var(--border);border-radius:10px;font-size:13px;color:var(--muted-foreground)}
+.ta{display:block;width:100%;min-height:96px;padding:8px 10px;border:1px solid var(--muted-foreground);border-radius:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.6;white-space:pre;color:var(--foreground)}
+html.dark .ta{background:color-mix(in oklab,var(--input) 30%,transparent)}
+.ta.inv{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+html.dark .ta.inv{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+.ta .bad2{text-decoration:underline wavy var(--destructive);text-underline-offset:3px}
+
+/* ---- sortable list ------------------------------------------------------ */
+.sl{margin:0;padding:0;list-style:none;display:grid}
+.sl>li{position:relative;display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 6px 4px 4px;border-radius:8px;font-size:14px;background:var(--card)}
+.sl.rule>li+li{box-shadow:inset 0 1px 0 var(--border)}
+.sl .grip{display:grid;place-items:center;width:24px;height:28px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--muted-foreground);cursor:grab}
+.sl .grip.fixed{cursor:default}
+.sl .nm{flex:1;min-width:0}
+.sl .hid .nm{color:var(--muted-foreground)}
+.sl .mv{display:inline-flex;gap:0}
+.sl li.lift{z-index:1;box-shadow:0 0 0 2px var(--primary),0 8px 20px color-mix(in oklab,var(--foreground) 18%,transparent)}
+.sl li.ghost{opacity:.4}
+.sl .dropl{position:absolute;left:4px;right:4px;height:2px;border-radius:1px;background:var(--primary);pointer-events:none}
+.sl .dropl::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
+.sl .ph2{min-height:40px;border:2px dashed var(--primary);border-radius:8px;background:transparent}
+.sl.inpop>li{background:var(--popover)}
+.hintbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:8px;font-size:12.5px;color:var(--muted-foreground)}
+.live{display:block;margin-top:8px;padding:6px 10px;border:1px dashed var(--border);border-radius:8px;font-size:12px;color:var(--muted-foreground)}
+.live b{color:var(--foreground);font-weight:600}
+.menu2{width:300px;padding:6px;border-radius:8px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 10px 24px color-mix(in oklab,var(--foreground) 14%,transparent)}
+.menu2 .mh{padding:4px 8px 6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-foreground)}
+
+/* ---- board ------------------------------------------------------------- */
+.bd{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 12px;align-items:flex-start}
+.bcol{flex:none;width:250px;display:grid;gap:8px;padding:8px;border-radius:12px;background:color-mix(in oklab,var(--muted) 40%,transparent)}
+.bcol.bare{background:transparent;border-left:1px solid var(--border);border-radius:0;padding:0 8px 0 12px}
+.bcol.bare:first-child{border-left:0;padding-left:0}
+.bcol>header{display:flex;align-items:center;gap:8px;padding:2px 4px;min-height:28px}
+.bcol>header h4{font-size:13.5px}
+.bcol>header .sp{margin-left:auto;display:inline-flex;gap:2px}
+.bcol .cnt{padding:0 7px;border-radius:99px;font-size:11px;line-height:18px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--tg);color:var(--ti)}
+.bcol .wip{font-size:12px;color:var(--warning-on-wash);font-weight:600;padding:0 4px;margin-top:-4px}
+.bcol.over{box-shadow:inset 0 0 0 1px var(--warning)}
+.bc2{display:grid;gap:6px;padding:10px 12px;border-radius:10px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 1px 2px color-mix(in oklab,var(--foreground) 6%,transparent);font-size:13px;cursor:grab}
+.bc2 .ti{font-weight:600}
+.bc2 .mt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--muted-foreground)}
+.bc2 .mt .sp{margin-left:auto}
+.bc2.lift{box-shadow:0 0 0 2px var(--primary),0 10px 24px color-mix(in oklab,var(--foreground) 20%,transparent);transform:rotate(-1.2deg)}
+.bc2.ghost{opacity:.4}
+.bph{min-height:66px;border:2px dashed var(--primary);border-radius:10px}
+.bempty{display:grid;place-items:center;min-height:90px;padding:12px;border:1px dashed var(--border);border-radius:10px;font-size:12.5px;color:var(--muted-foreground);text-align:center}
+.bcol.shut{width:44px;padding:8px 4px;justify-items:center;cursor:pointer}
+.bcol.shut .vt{writing-mode:vertical-rl;font-size:13px;font-weight:700;font-family:var(--font-heading);display:flex;align-items:center;gap:8px}
+.bref{font-size:12.5px;color:var(--destructive);padding:0 4px}
+
+/* ---- touch size ---------------------------------------------------------- */
+.touch .bt{height:48px;padding:0 20px;font-size:18px;border-radius:12px;gap:10px}
+.touch .bt .ic{width:20px;height:20px}
+.touch .fb{min-height:48px;padding:0 16px;font-size:18px;border-radius:12px}
+.touch .fld>.lg{font-size:18px}
+.touch .fld>.hn{font-size:15px}
+.touch .chip{min-height:48px;padding:0 20px;font-size:18px;line-height:24px;gap:8px}
+.touch .chip .ic{width:18px;height:18px}
+.touch .sw2{width:56px;height:32px}
+.touch .sw2::after{width:28px;height:28px}
+.touch .sw2[aria-checked=true]::after{transform:translateX(26px)}
+.touch .swf{padding:14px 16px;min-height:64px;align-items:center}
+.touch .swf .l{font-size:18px;line-height:24px}
+.touch .swf .d{font-size:15px}
+.touch .cb.big{width:28px;height:28px;border-radius:8px}
+.touch .cb.big .ic{width:18px;height:18px}
+.touch .segc>button{min-height:44px;padding:0 18px;font-size:16px}
+.touch .op{min-height:48px;align-items:center;padding:0 14px;font-size:18px}
+.touch .ckrow{display:flex;align-items:center;gap:14px;min-height:48px;font-size:18px}
+.hit{outline:1px dashed color-mix(in oklab,var(--primary) 60%,transparent);outline-offset:0}
+.ruler{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--muted-foreground)}
+.ruler i{display:inline-block;width:2px;height:48px;background:var(--muted-foreground)}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17v.5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 7.6C3.9 9.3 2 12 2 12s3.5 6 10 6c1.5 0 2.9-.3 4.1-.8"/></symbol>
+  <symbol id="i-cols" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.5-8.5"/><path d="M14.5 6.5 17 4"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4h6v3H9z"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Appearance switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>Mode</span><div class="opts" data-bar="mode"></div></div>
+  <div class="grp"><span>Page density</span><div class="opts" data-bar="pd"></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+
+<h1>Stage 3b — inputs and arrangement</h1>
+<p class="lede">Ten things that do not exist yet, drawn for approval before any of them is built: <b>MultiSelect</b>, <b>TagInput</b>, <b>DurationField and MoneyField</b>, <b>RepeatableRows</b>, <b>SwitchField</b>, <b>SortableList</b>, <b>Board</b>, and three additions to shipped families: <b>FormField</b>'s required marker, hint and hidden label, <b>Button</b>'s loading state, and a <b>touch size</b> for the controls. Every new field is the shipped field box (<code>Input</code>'s class string: the <span class="tok">--muted-foreground</span> edge, the recipe's ring on a gap, the full-strength invalid edge with its halo, <code>opacity-50</code> when disabled), every chip is the shipped <code>Chip</code>, every option panel is <code>SearchSelect</code>'s. Where a real choice exists two alternatives are drawn, marked <span class="alt">A</span> and <span class="alt">B</span>, with a recommendation. Figures are contrast ratios computed with the package's own colour maths, in the order kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark.</p>
+<p class="toc"><a class="lk" href="#multi-select">MultiSelect</a><a class="lk" href="#tag-input">TagInput</a><a class="lk" href="#duration-money">DurationField and MoneyField</a><a class="lk" href="#repeatable-rows">RepeatableRows</a><a class="lk" href="#switch-field">SwitchField</a><a class="lk" href="#sortable-list">SortableList</a><a class="lk" href="#board">Board</a><a class="lk" href="#form-field">FormField</a><a class="lk" href="#button-loading">Button loading</a><a class="lk" href="#touch-size">Touch size</a><a class="lk" href="#contract">The contract</a><span>·</span><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= MULTI SELECT ======================= -->
+<section class="sec" id="multi-select">
+  <header>
+    <p class="n">Stage 3b · 1 of 10 · request 5</p>
+    <h2>MultiSelect</h2>
+    <p><code>SearchSelect</code> for several values. The value is an array of string ids in the order they were chosen, and the chips show that order. A chosen option stays in the list, ticked, so it can be unticked there; <kbd class="kbd">Backspace</kbd> in an empty query removes the last chip. The chips are the shipped <code>Chip</code>, removable, in the neutral tone, so a chip looks the same here, in the tag input and in a filter bar.</p>
+  </header>
+
+  <div class="g2">
+    <div>
+      <div class="fld">
+        <span class="lg">Mechanics on the job</span>
+        <div class="fb multi fv" role="presentation">
+          <span class="sr" id="ms-list">Chosen mechanics: 3</span>
+          <span class="chip t-neutral"><span class="av" aria-hidden="true">ML</span><span class="t">Mara Linden</span><button class="rm" type="button" aria-label="Remove Mara Linden"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="chip t-neutral"><span class="av" aria-hidden="true">HV</span><span class="t">Hannah Voss</span><button class="rm" type="button" aria-label="Remove Hannah Voss"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="chip t-neutral"><span class="av" aria-hidden="true">PI</span><span class="t">Pavel Idris</span><button class="rm" type="button" aria-label="Remove Pavel Idris"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="q">to<span class="caret"></span></span>
+          <span class="end"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span>
+        </div>
+        <div class="pnl" role="presentation">
+          <ul role="listbox" aria-multiselectable="true" aria-label="Mechanics">
+            <li class="og" role="presentation">Bench</li>
+            <li class="op" role="option" aria-selected="true" data-tick><span class="cb on"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span class="tx">Mara Linden<span class="de">Wheels and brakes</span></span></li>
+            <li class="op hl" role="option" aria-selected="false" data-tick><span class="cb"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span class="tx">Tomás Oyelaran<span class="de">Suspension, e-bikes</span></span></li>
+            <li class="op" role="option" aria-selected="true" data-tick><span class="cb on"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span class="tx">Pavel Idris<span class="de">Frames and paint</span></span></li>
+            <li class="og" role="presentation">Front desk</li>
+            <li class="op" role="option" aria-selected="true" data-tick><span class="cb on"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span class="tx">Hannah Voss<span class="de">Pick-up and quotes</span></span></li>
+            <li class="op" role="option" aria-selected="false" aria-disabled="true"><span class="cb"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span class="tx"><span class="fd">Jonas Brandt</span><span class="de keep">On holiday until 6 January</span></span></li>
+          </ul>
+        </div>
+      </div>
+      <p class="lab">Open, with the query "to" typed. The field has the focus (its ring and its edge in <span class="tok">--ring</span>); the highlighted row is Tomás Oyelaran (the inset ring of every listbox row). Rows are grouped and carry a description, as request 41 asks of the single select. The disabled row keeps its reason at full strength.</p>
+    </div>
+    <div style="display:grid;gap:var(--s5)">
+      <div class="fld">
+        <span class="lg">Mechanics on the job</span>
+        <div class="fb multi">
+          <span class="chip t-neutral"><span class="av" aria-hidden="true">ML</span><span class="t">Mara Linden</span><button class="rm" type="button" aria-label="Remove Mara Linden"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="chip t-neutral"><span class="av" aria-hidden="true">HV</span><span class="t">Hannah Voss</span><button class="rm fv" type="button" aria-label="Remove Hannah Voss"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="chip t-neutral"><span class="av" aria-hidden="true">PI</span><span class="t">Pavel Idris</span><button class="rm" type="button" aria-label="Remove Pavel Idris"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="q ph">Limit reached</span>
+          <span class="end"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span>
+        </div>
+        <span class="hn">Up to 3 mechanics. Remove one to choose another.</span>
+      </div>
+      <p class="lab" style="margin-top:-12px"><b>At <code>max</code></b>: the picker is shut and its text says so; the hint carries the reason and is announced. The chips stay removable, and the second one's remove button has the keyboard focus.</p>
+
+      <div class="fld">
+        <span class="lg">Parts fitted</span>
+        <div class="fb multi">
+          <span class="chip t-neutral"><span class="t">Brake pads, disc</span><button class="rm" type="button" aria-label="Remove Brake pads, disc"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="chip t-neutral gone"><span class="t">Chain, 10-speed (no longer stocked)</span><button class="rm" type="button" aria-label="Remove Chain, 10-speed (no longer stocked)"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <button class="chip tg" type="button" aria-label="Show 4 more chosen parts">+4 more</button>
+          <span class="q ph">Search parts</span>
+          <span class="end"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span>
+        </div>
+      </div>
+      <p class="lab" style="margin-top:-12px"><b>A value the options do not hold</b> stays, with the label the caller gives (<code>missingLabel(id)</code>), in italic. <b>Overflow</b>: past <code>maxVisible</code> (or when the chips would take a second line in a narrow field), a "+4 more" toggle chip opens the field to show them all.</p>
+
+      <div class="r tight">
+        <div class="fld" style="flex:1;min-width:180px">
+          <span class="lg">Mechanics</span>
+          <div class="fb multi dis"><span class="chip t-neutral"><span class="t">Mara Linden</span></span><span class="q ph">Search people</span></div>
+        </div>
+        <div class="fld" style="flex:1;min-width:180px">
+          <span class="lg">Mechanics</span>
+          <div class="fb multi ro"><span class="chip t-neutral"><span class="t">Mara Linden</span></span><span class="chip t-neutral"><span class="t">Pavel Idris</span></span></div>
+        </div>
+      </div>
+      <p class="lab" style="margin-top:-12px"><b>Disabled</b> (left): the whole field fades, no chip can be removed. <b>Read only</b> (right): the chips stay at full strength without remove buttons and the edge is dashed; the field still takes the focus, so the values can be read.</p>
+    </div>
+  </div>
+
+  <p class="sub">Where the chips sit</p>
+  <div class="g2">
+    <div>
+      <div class="fb multi">
+        <span class="chip t-neutral"><span class="t">Mara Linden</span><button class="rm" type="button" aria-label="Remove Mara Linden"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+        <span class="chip t-neutral"><span class="t">Hannah Voss</span><button class="rm" type="button" aria-label="Remove Hannah Voss"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+        <span class="q ph">Search people</span><span class="end"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span>
+      </div>
+      <div class="cap"><span class="alt">A</span><b>inside the field</b><span>the chips wrap inside the box, the query input follows the last one. One edge, one focus ring, one invalid edge for the whole value.</span></div>
+    </div>
+    <div>
+      <div class="fb"><span class="v ph">Search people</span><span class="end"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></div>
+      <div class="r tight" style="margin-top:8px;gap:6px">
+        <span class="chip t-neutral"><span class="t">Mara Linden</span><button class="rm" type="button" aria-label="Remove Mara Linden"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+        <span class="chip t-neutral"><span class="t">Hannah Voss</span><button class="rm" type="button" aria-label="Remove Hannah Voss"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+      </div>
+      <div class="cap"><span class="alt">B</span><b>below the field</b><span>a plain <code>SearchSelect</code> box with the chips as a list under it. The box keeps one height; the chips are outside the edge that says "invalid".</span></div>
+    </div>
+  </div>
+  <div class="note">
+    <p><b>Recommendation: A.</b> B is the workaround request 5 describes leaving behind: two things for one value, and an invalid edge that does not enclose what is wrong. A keeps the chip's 26px inside the 32px box (2px of padding), so a field with one line of chips is exactly as tall as an <code>Input</code> beside it, and a second line grows the box by 30px rather than pushing the hint away from its control. The neutral chip draws no edge (a filled chip is a fact), so in the box it is told apart from the ground by its fill only: <span class="tok">--muted</span> against the field ground reads <span class="fig">1.09 1.21 1.09 1.12 1.09 1.10</span>. That is decoration, as on every filled chip; its words are the gated neutral pair.</p>
+  </div>
+
+  <p class="sub">The option row</p>
+  <div class="g2">
+    <div class="pnl" style="margin:0">
+      <ul role="listbox" aria-multiselectable="true" aria-label="Mechanics">
+        <li class="op" role="option" aria-selected="true"><span class="cb on"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span class="tx">Mara Linden</span></li>
+        <li class="op hl" role="option" aria-selected="false"><span class="cb"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span class="tx">Tomás Oyelaran</span></li>
+        <li class="op" role="option" aria-selected="false"><span class="cb"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span class="tx">Ilse Okafor</span></li>
+      </ul>
+    </div>
+    <div class="pnl" style="margin:0">
+      <ul role="listbox" aria-multiselectable="true" aria-label="Mechanics">
+        <li class="op" role="option" aria-selected="true" style="font-weight:600"><span class="tx">Mara Linden</span><span class="tick"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span></li>
+        <li class="op hl" role="option" aria-selected="false"><span class="tx">Tomás Oyelaran</span></li>
+        <li class="op" role="option" aria-selected="false"><span class="tx">Ilse Okafor</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="r" style="margin-top:0">
+    <div class="cap" style="flex:1"><span class="alt">A</span><b>a box per row</b><span>the checkbox's shape at 16px: an empty box on every row says "you may pick several" before anything is picked.</span></div>
+    <div class="cap" style="flex:1"><span class="alt">B</span><b>a tick at the end</b><span>the single select's row, with a <span class="tok">--primary</span> tick and the bold weight on a chosen row.</span></div>
+  </div>
+  <div class="note">
+    <p><b>Recommendation: A.</b> B is how a single select already says "this is the one", so a list in B reads as single until the second pick. A's empty box is <span class="tok">--muted-foreground</span>, the resting edge of every field and of <code>Checkbox</code>; against the panel it is <span class="fig">4.74 6.94 5.60 7.20 5.54 7.61</span> and on a highlighted row (<span class="tok">--accent</span>) <span class="fig">4.35 5.86 4.90 5.72 4.89 6.00</span>, over the 3:1 an indicator needs. The ticked box is <span class="tok">--primary</span>: <span class="fig">9.34 12.12 9.65 6.46 5.79 7.51</span> against the panel, <span class="fig">8.57 10.23 8.44 5.14 5.11 5.92</span> on the highlight. A ticked row takes no fill: with five chosen, a filled block would read as one highlighted region.</p>
+  </div>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="kb">
+    <li><b>Roles.</b> The query input is a <code>combobox</code> with <code>aria-expanded</code>, <code>aria-controls</code> and <code>aria-activedescendant</code>, as <code>SearchSelect</code>'s; the panel is a <code>listbox</code> with <code>aria-multiselectable="true"</code>, rows are <code>option</code> with <code>aria-selected</code>. The chips are a <code>list</code> named by <code>listLabel</code> ("Chosen mechanics"), and a hidden count after it reads "3".</li>
+    <li><b>Focus order.</b> Each chip's remove button (in chip order), then the query input. The remove buttons are ordinary tab stops, which is what keeps the chips removable when the picker is shut at <code>max</code> or by <code>pickerDisabled</code>.</li>
+    <li><b>Keys in the input.</b> <kbd class="kbd">↓</kbd>/<kbd class="kbd">↑</kbd> open and move, clamping at the ends (the listbox rule). <kbd class="kbd">Enter</kbd> ticks or unticks the highlighted row and keeps the panel open. <kbd class="kbd">Esc</kbd> closes. <kbd class="kbd">Backspace</kbd> in an empty query removes the last removable chip. <kbd class="kbd">←</kbd> at the start of an empty query moves the focus to the last chip's remove button.</li>
+    <li><b>Keys on a remove button.</b> <kbd class="kbd">Enter</kbd>, <kbd class="kbd">Space</kbd>, <kbd class="kbd">Backspace</kbd> and <kbd class="kbd">Delete</kbd> remove; focus goes to the next chip's button, or to the input after the last one.</li>
+    <li><b>Announcements</b> (a polite live region the family owns): "Hannah Voss added. 3 chosen." and "Hannah Voss removed. 2 chosen." The field label is not repeated.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>A or B for where the chips sit</b>, and <b>A or B for the option row</b>. Proposed: both A.</li>
+    <li><b>Two disabled props.</b> <code>disabled</code> shuts everything; <code>pickerDisabled</code> (with <code>pickerDisabledReason</code>) shuts only the picker and leaves the chips removable. <code>max</code> sets the second one by itself, with the reason "Up to N …" from the label contract.</li>
+    <li><b>A value the options do not hold</b> stays as a chip, labelled by <code>missingLabel(id)</code>; without that prop the chip prints the id. Proposed: in italic, so it is visibly not a current option, with no tone.</li>
+    <li><b>Overflow.</b> Proposed: <code>maxVisible</code> (no default); past it a "+N more" toggle chip expands the field in place, rather than a popover of its own.</li>
+    <li><b>The avatar</b> is <code>RecordAvatar</code> at 18px (drawn here as a plain <span class="tok">--primary</span> square with initials, which is the avatar's fill and ink), through an <code>option.avatar</code> field, so the family imports the avatar and nothing else.</li>
+    <li><b>The highlighted row's description.</b> On <span class="tok">--accent</span> the description ink <span class="tok">--muted-foreground</span> reads <span class="fig bad">4.35</span> 5.86 4.90 5.72 4.89 6.00: under 4.5 in kingfisher light. Proposed and drawn: a highlighted row's description takes <span class="tok">--accent-foreground</span> (<span class="fig">16.44 14.50 12.80 11.22 12.75 11.50</span>), so the row's two lines differ by size and weight there. The same fix is owed by request 41's descriptions in <code>SearchSelect</code>. A disabled row's reason keeps its own ink (it cannot be highlighted).</li>
+    <li><b>One family, one importer.</b> The panel is <code>SearchSelect</code>'s, restated or shared; proposed: lift the panel into a private part both families draw, so a fix reaches both.</li>
+  </ol>
+  <p class="ns"><b>Not shown.</b> Async loading (the shipped "Loading…" row), <code>creatable</code> (the shipped dashed create row), the panel flipping above the field, and a chip whose label is cut (it truncates at the field's width and its full text goes into the remove button's name).</p>
+</section>
+
+<!-- ======================= TAG INPUT ======================= -->
+<section class="sec" id="tag-input">
+  <header>
+    <p class="n">Stage 3b · 2 of 10 · request 25 (the tag input)</p>
+    <h2>TagInput</h2>
+    <p>A field whose value is a list of free-text tags (<code>string[]</code>). Typing and <kbd class="kbd">Enter</kbd> or <kbd class="kbd">,</kbd> commits a tag; a paste of several values is split on commas and newlines; <kbd class="kbd">Backspace</kbd> in an empty input removes the last removable tag. It is MultiSelect's box with a free-text input instead of a query, and the shipped chip's removable and locked kinds.</p>
+  </header>
+
+  <div class="g2">
+    <div style="display:grid;gap:var(--s5)">
+      <div class="fld">
+        <span class="lg">Job tags</span>
+        <div class="fb multi fv">
+          <span class="chip t-neutral"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg><span class="t">booked-online</span><span class="sr">, set by the booking form</span></span>
+          <span class="chip t-neutral"><span class="t">warranty</span><button class="rm" type="button" aria-label="Remove tag warranty"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="chip t-neutral"><span class="t">e-bike</span><button class="rm" type="button" aria-label="Remove tag e-bike"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="q">customer-wai<span class="caret"></span></span>
+        </div>
+        <span class="hn">Press Enter or a comma to add a tag.</span>
+      </div>
+      <p class="lab" style="margin-top:-12px"><b>Typing</b>, with the focus in the field. The first tag is <b>locked</b>: the chip's lock glyph and no remove button, and its reason ("set by the booking form") in hidden text after the label. <kbd class="kbd">Backspace</kbd> skips it.</p>
+
+      <div class="fld">
+        <span class="lg">Job tags</span>
+        <div class="fb multi inv">
+          <span class="chip t-neutral"><span class="t">warranty</span><button class="rm" type="button" aria-label="Remove tag warranty"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="q">Rear Brake!<span class="caret"></span></span>
+        </div>
+        <span class="er" role="alert">Tags take lowercase letters, digits and dashes.</span>
+      </div>
+      <p class="lab" style="margin-top:-12px"><b>Refused</b> by <code>validate(tag)</code>: the text stays in the input, the box takes the invalid edge, the message is the field's error line (through <code>FormField</code>). It clears on the next keystroke.</p>
+    </div>
+    <div style="display:grid;gap:var(--s5)">
+      <div class="fld">
+        <span class="lg">Job tags</span>
+        <div class="fb multi">
+          <span class="chip t-neutral flash"><span class="t">warranty</span><button class="rm" type="button" aria-label="Remove tag warranty"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="chip t-neutral"><span class="t">e-bike</span><button class="rm" type="button" aria-label="Remove tag e-bike"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="q">warranty<span class="caret"></span></span>
+        </div>
+        <span class="hn">warranty is already a tag.</span>
+      </div>
+      <p class="lab" style="margin-top:-12px"><b>A duplicate</b> is not an error: nothing is added, the text stays, the existing chip is marked for a moment (a 2px <span class="tok">--warning</span> ring on the gap, 1.2&nbsp;s, none under reduced motion) and the hint line says so. Case-insensitive by default.</p>
+
+      <div class="fld">
+        <span class="lg">Job tags</span>
+        <div class="fb multi fv">
+          <span class="chip t-neutral"><span class="t">warranty</span><button class="rm" type="button" aria-label="Remove tag warranty"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="q">wh<span class="caret"></span></span>
+        </div>
+        <div class="pnl" style="margin-top:0">
+          <ul role="listbox" aria-label="Suggested tags">
+            <li class="op hl" role="option" aria-selected="false"><span class="tx">wheel-true</span></li>
+            <li class="op" role="option" aria-selected="false"><span class="tx">wheel-build</span></li>
+          </ul>
+          <div class="foot">Enter adds "wh" as typed; ↓ picks a suggestion.</div>
+        </div>
+      </div>
+      <p class="lab" style="margin-top:-12px"><b>Suggestions</b> (<code>suggestions</code>, in <code>SearchSelect</code>'s option model): the panel of the select, opened by typing. Nothing is highlighted until an arrow key is pressed, so <kbd class="kbd">Enter</kbd> always commits what was typed unless a suggestion was chosen on purpose. Drawn here after one <kbd class="kbd">↓</kbd>.</p>
+    </div>
+  </div>
+
+  <p class="sub">Paste and the limit</p>
+  <div class="g2">
+    <div>
+      <div class="fb multi">
+        <span class="chip t-neutral"><span class="t">warranty</span><button class="rm" type="button" aria-label="Remove tag warranty"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+        <span class="chip t-neutral"><span class="t">tubeless</span><button class="rm" type="button" aria-label="Remove tag tubeless"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+        <span class="chip t-neutral"><span class="t">wheel-true</span><button class="rm" type="button" aria-label="Remove tag wheel-true"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+        <span class="q">Rush!<span class="caret"></span></span>
+      </div>
+      <p class="lab">Pasted <code>tubeless, wheel-true⏎Rush!</code>: the two valid parts became chips, the refused part stays in the input with the error line, and the announcement says "2 tags added, 1 refused".</p>
+    </div>
+    <div>
+      <div class="fld">
+        <div class="fb multi">
+          <span class="chip t-neutral"><span class="t">warranty</span><button class="rm" type="button" aria-label="Remove tag warranty"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="chip t-neutral"><span class="t">tubeless</span><button class="rm" type="button" aria-label="Remove tag tubeless"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="chip t-neutral"><span class="t">rush</span><button class="rm" type="button" aria-label="Remove tag rush"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+          <span class="q ph">3 of 3 tags</span>
+        </div>
+      </div>
+      <p class="lab">At <code>max</code> the input is read only and its placeholder says so; the chips stay removable, as in MultiSelect.</p>
+    </div>
+  </div>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="kb">
+    <li><b>Roles.</b> A plain text <code>input</code> (a <code>combobox</code> only when <code>suggestions</code> is given), named by the field's label. The chips are a <code>list</code> named by <code>listLabel</code> ("Tags"), as in MultiSelect. A locked chip's reason is hidden text inside it, so it is read with its label.</li>
+    <li><b>Focus order.</b> Each removable chip's remove button, then the input. A locked chip has no tab stop.</li>
+    <li><b>Keys in the input.</b> <kbd class="kbd">Enter</kbd> and <kbd class="kbd">,</kbd> commit (a comma never becomes part of a tag; <code>separators</code> can change the set); <kbd class="kbd">Tab</kbd> leaves the text uncommitted, in the input; <kbd class="kbd">Backspace</kbd> in an empty input removes the last removable tag; <kbd class="kbd">←</kbd> at the start moves to the last remove button.</li>
+    <li><b>Announcements</b>: "Tag e-bike added", "Tag e-bike removed", "warranty is already a tag", "2 tags added, 1 refused". A refusal's message is the field's alert.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>A duplicate is a hint, not an error</b>, and the existing chip is marked with a <span class="tok">--warning</span> ring (<span class="fig">5.02 10.62 5.02 9.73 5.02 10.07</span> against the page and <span class="fig">5.02 9.62 5.02 8.98 5.02 9.21</span> against a card). Proposed: yes, case-insensitive, with <code>caseSensitive</code> to turn it off.</li>
+    <li><b>Tab does not commit.</b> Proposed: text left in the input on blur stays there and is not part of the value; <code>commitOnBlur</code> turns that on. The alternative (commit on blur by default) silently adds half-typed tags.</li>
+    <li><b>Where the chip family's locked reason lives.</b> The shipped chip already writes it as hidden text (<code>CHIP_LOCKED_REASON</code>); the tag input passes <code>lockedReason</code> per tag through.</li>
+    <li><b>Normalising.</b> Proposed: the family trims and nothing else; lowercasing or slugging is the caller's, in <code>validate</code> or a <code>normalise</code> prop.</li>
+  </ol>
+  <p class="ns"><b>Not shown.</b> The disabled and read-only boxes (MultiSelect's, above), a long tag (truncated at the field's width, full text in the remove button's name).</p>
+</section>
+
+<!-- ======================= DURATION AND MONEY ======================= -->
+<section class="sec" id="duration-money">
+  <header>
+    <p class="n">Stage 3b · 3 of 10 · request 11</p>
+    <h2>DurationField and MoneyField</h2>
+    <p>Two <code>Input</code>s that read what people type. <b>DurationField</b>'s value is whole minutes; it accepts <code>h:mm</code>, <code>1,5</code>, <code>1.5</code>, <code>90m</code> and <code>1h 30m</code>, and writes <code>h:mm</code> on blur. <b>MoneyField</b>'s value is minor units plus a currency code; it accepts either decimal separator, ignores grouping, and shows the locale's form on blur. Both are right-aligned in tabular figures, and both keep invalid text where it is and say why through <code>FormField</code>.</p>
+  </header>
+
+  <p class="sub">DurationField</p>
+  <div class="g2">
+    <div style="display:grid;gap:var(--s4)">
+      <div class="fld"><span class="lg">Labour time</span><div class="fb num fv"><span class="v">1,5<span class="caret"></span></span><span class="ad">h</span></div></div>
+      <div class="fld"><span class="lg">Labour time</span><div class="fb num"><span class="v">1:30</span><span class="ad">h</span></div></div>
+      <div class="cap" style="margin-top:0"><span class="alt">A</span><b>normalise on blur</b><span>top: typing "1,5" with the focus in the field; bottom: the same field after blur, now "1:30". Nothing says what "1,5" means until the focus leaves.</span></div>
+    </div>
+    <div style="display:grid;gap:var(--s4)">
+      <div class="fld"><span class="lg">Labour time</span><div class="fb num fv"><span class="v">90m<span class="caret"></span></span><span class="ad" aria-hidden="true">= 1:30 h</span></div></div>
+      <div class="fld"><span class="lg">Labour time</span><div class="fb num"><span class="v">1:30</span><span class="ad">h</span></div></div>
+      <div class="cap" style="margin-top:0"><span class="alt">B</span><b>show the reading while typing</b><span>top: "90m" with the reading "= 1:30 h" in the unit's place; bottom: after blur. The reading is quiet text, hidden from assistive technology, which hears the normalised value after blur.</span></div>
+    </div>
+  </div>
+  <div class="note">
+    <p><b>Recommendation: B.</b> The point of accepting five spellings is that people type the one in their head, and the one they type is the one that is easiest to misread ("1.30": ninety minutes or an hour and eighteen?). B answers before the field is left, in the place the unit already occupies, so the box does not grow. The reading is <span class="tok">--muted-foreground</span> on the field's ground, which is the placeholder's pairing: <span class="fig">4.74 7.07 5.60 6.95 5.54 7.23</span> on the page and <span class="fig">4.74 6.23 5.60 6.46 5.54 6.65</span> on a card (in dark the ground is <span class="tok">--input</span> at 30&nbsp;%). "1.30" is read as 1&nbsp;h&nbsp;18&nbsp;min (a decimal), "1:30" as 1&nbsp;h&nbsp;30&nbsp;min, and B shows the difference.</p>
+  </div>
+
+  <div class="g3" style="margin-top:var(--s5)">
+    <div class="fld"><span class="lg">Labour time</span><div class="fb num inv"><span class="v">1h 75</span><span class="ad">h</span></div><span class="er" role="alert">Type a duration such as 1:30, 1,5 or 90m.</span></div>
+    <div class="fld"><span class="lg">Labour time</span><div class="fb num inv"><span class="v">14:00</span><span class="ad">h</span></div><span class="er" role="alert">At most 12:00 h.</span></div>
+    <div class="fld"><span class="lg">Labour time</span><div class="fb num"><span class="v">0:45</span><span class="ad">h</span></div><span class="hn">Rounded up to the next 15 minutes (typed 0:38).</span></div>
+  </div>
+  <p class="lab">Left: text it cannot read, kept as typed. Middle: over <code>max</code>. Right: with <code>step</code> 15, rounding is said, not silent.</p>
+
+  <p class="sub">MoneyField</p>
+  <div class="g3">
+    <div class="fld"><span class="lg">Price</span><div class="fb num"><span class="v">1.234,50</span><span class="ad">€</span></div><span class="hn">de-DE: grouped with points, suffix</span></div>
+    <div class="fld"><span class="lg">Price</span><div class="fb num"><span class="ad pre">£</span><span class="v">1,234.50</span></div><span class="hn">en-GB: grouped with commas, prefix</span></div>
+    <div class="fld"><span class="lg">Credit to the customer</span><div class="fb num"><span class="v">−12,00</span><span class="ad">€</span></div><span class="hn">With <code>allowNegative</code>: a true minus sign, no colour</span></div>
+  </div>
+  <div class="g3" style="margin-top:var(--s4)">
+    <div class="fld"><span class="lg">Price</span><div class="fb num fv"><span class="v">1234.5<span class="caret"></span></span><span class="ad">€</span></div><span class="hn">Typing: no grouping is forced while the focus is in the field</span></div>
+    <div class="fld"><span class="lg">Price</span><div class="fb num inv"><span class="v">12,3,4</span><span class="ad">€</span></div><span class="er" role="alert">Type an amount such as 12,50.</span></div>
+    <div class="fld"><span class="lg">Price</span><div class="fb num inv"><span class="v">−5,00</span><span class="ad">€</span></div><span class="er" role="alert">The amount cannot be negative.</span></div>
+  </div>
+  <p class="lab">The currency mark is an adornment in <span class="tok">--muted-foreground</span>, placed where <code>Intl.NumberFormat</code> puts it for the locale; it is not part of the input's text, and the input's name ends with the currency ("Price, euros", from the label contract).</p>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="kb">
+    <li><b>Roles.</b> A text <code>input</code> with <code>inputmode="decimal"</code> (duration: <code>inputmode="text"</code>, because "1h 30m" needs letters). Not <code>type="number"</code>, which rejects a comma in most browsers and scrolls the value under a wheel. No <code>spinbutton</code> role: there are no arrow steps.</li>
+    <li><b>Name.</b> The field label, plus the unit from the label contract ("Labour time, hours and minutes"; "Price, euros"). The adornment itself is hidden.</li>
+    <li><b>Keys.</b> None of its own: it is a text field. Normalising happens on blur and on <kbd class="kbd">Enter</kbd>; a form submit reads the parsed value.</li>
+    <li><b>After blur</b> the field's value is the normalised text, which is what a screen reader reads back. An error is the field's alert.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>A or B for DurationField.</b> Proposed: B, and the same reading for MoneyField would be redundant (the number is the number), so it has none.</li>
+    <li><b>"1.30" is 1&nbsp;h&nbsp;18&nbsp;min</b> (dot and comma are both decimals; only a colon separates hours from minutes). Proposed: yes, and B shows it.</li>
+    <li><b>Hours past 24</b> stay hours ("26:15"); there is no day unit. <code>max</code> is in minutes.</li>
+    <li><b>The value of an empty field</b> is <code>null</code> in both. MoneyField's value is <code>{ amount: number | null, currency: string }</code>, or the amount alone with a <code>currency</code> prop. Proposed: the amount alone (integer minor units), currency a prop, because the currency is rarely typed in the same field.</li>
+    <li><b>Minor units by currency</b> come from <code>Intl.NumberFormat</code>'s fraction digits (0 for yen, 2 for euros); the field never assumes 100.</li>
+    <li><b>Negative ink.</b> Proposed: none; a credit is not an error, and colour would be the only signal. A caller who wants red wraps it.</li>
+    <li><b>The parsers are exported from core</b> (<code>parseDuration</code>, <code>formatDuration</code>, <code>parseMoney</code>, <code>formatMoney</code>), so a table cell formats the same way the field does.</li>
+  </ol>
+  <p class="ns"><b>Not shown.</b> The disabled and read-only fields (the field box's), a currency picker beside the amount (not asked for), and the labels in German (<code>UiLabelsProvider</code>).</p>
+</section>
+
+<!-- ======================= REPEATABLE ROWS ======================= -->
+<section class="sec" id="repeatable-rows">
+  <header>
+    <p class="n">Stage 3b · 4 of 10 · request 24</p>
+    <h2>RepeatableRows</h2>
+    <p>A field for a list of rows: "add a row", "remove this one", each row a small group of inputs. The simple case is built in, a key and a value per row (<code>KeyValueRows</code>); any other row is the caller's, rendered in a slot with the row's index and its errors. Optional <code>min</code>, <code>max</code>, reorder (SortableList's model, below) and an "Edit as text" view.</p>
+  </header>
+
+  <div class="g2" data-view-host>
+    <div class="oncard">
+      <div class="r mid" style="justify-content:space-between;margin-bottom:12px">
+        <span style="font-size:14px;font-weight:500" id="rr-l">Bike details</span>
+        <span class="segc" role="radiogroup" aria-label="Edit bike details as"><button type="button" role="radio" aria-checked="true" data-v="rows">Rows</button><button type="button" role="radio" aria-checked="false" data-v="text">Text</button></span>
+      </div>
+      <div data-view="rows">
+        <div class="rr" role="group" aria-labelledby="rr-l">
+          <div class="hd" aria-hidden="true"><span>Name</span><span>Value</span><span></span></div>
+          <div class="row"><div class="fb"><span class="v">frame size</span></div><div class="fb"><span class="v">56 cm</span></div><button class="bt ghost ico" type="button" aria-label="Remove row 1: frame size=56 cm"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+          <div class="row"><div class="grp2"><div class="fb inv"><span class="v">wheel</span></div><span class="er">Each name is used once.</span></div><div class="fb"><span class="v">28 in</span></div><button class="bt ghost ico" type="button" aria-label="Remove row 2: wheel=28 in"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+          <div class="row"><div class="fb inv"><span class="v">wheel</span></div><div class="grp2"><div class="fb fv"><span class="v"><span class="caret"></span></span></div></div><button class="bt ghost ico" type="button" aria-label="Remove row 3: wheel"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+          <div class="addr"><button class="bt outline sm" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add a row</button><span class="cnt2">3 of 10</span></div>
+        </div>
+        <p class="lab">The focus is in the new third row's value (where <b>Add a row</b> put it). Both "wheel" rows carry the duplicate error on their key; the message is drawn once, under the first. Press <b>Text</b> above to see the second view.</p>
+      </div>
+      <div data-view="text" hidden>
+        <div class="ta inv" role="textbox" aria-multiline="true" aria-label="Bike details as text" tabindex="0">frame size=56 cm
+wheel=28 in
+<span class="bad2">gears 11-speed</span></div>
+        <p class="er" style="margin-top:6px;font-size:14px;color:var(--destructive)" role="alert">Line 3: a row needs a = between the name and the value.</p>
+        <p class="lab">One row per line, as <code>format</code> writes it and <code>parse</code> reads it (both the caller's). While the text does not parse, the view cannot be switched back and the text is kept.</p>
+      </div>
+    </div>
+    <div style="display:grid;gap:var(--s5)">
+      <div>
+        <span style="font-size:14px;font-weight:500">Bike details</span>
+        <div class="rre" style="margin-top:8px">
+          <span>No details yet.</span>
+          <button class="bt outline sm" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add a row</button>
+        </div>
+        <p class="lab">Empty: the add action is in the empty state, the only control. The dashed <span class="tok">--border</span> edge is decoration (<span class="fig">1.26 1.26 1.28 1.44 1.26 1.57</span>, the recorded <code>--border</code> figures); the words carry it.</p>
+      </div>
+      <div>
+        <span style="font-size:14px;font-weight:500">Parts on the order</span>
+        <div class="rr grip" style="margin-top:8px">
+          <div class="hd" aria-hidden="true"><span></span><span>Part</span><span>Qty</span><span></span></div>
+          <div class="row"><button class="ghd bt ghost" type="button" aria-label="Reorder row 1: Brake pads, disc" style="width:24px;padding:0"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><div class="fb"><span class="v">Brake pads, disc</span><span class="end"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></div><div class="fb num"><span class="v">2</span></div><button class="bt ghost ico" type="button" aria-label="Remove row 1: Brake pads, disc" disabled><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg></button></div>
+          <div class="addr"><button class="bt outline sm" type="button" disabled><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add a row</button><span class="cnt2">1 of 1 (at least 1)</span></div>
+        </div>
+        <p class="lab">A caller-rendered row (a select and a quantity) with the reorder handle. <code>min</code> 1 and <code>max</code> 1 drawn together: remove is disabled at the minimum, add at the maximum, and the count line says why.</p>
+      </div>
+    </div>
+  </div>
+
+  <p class="sub">The view switch</p>
+  <div class="g2">
+    <div>
+      <div class="r mid" style="justify-content:space-between"><span style="font-size:14px;font-weight:500">Bike details</span><span class="segc" role="radiogroup" aria-label="Edit bike details as"><button type="button" role="radio" aria-checked="true">Rows</button><button type="button" role="radio" aria-checked="false">Text</button></span></div>
+      <div class="cap"><span class="alt">A</span><b>a segmented choice</b><span>the shipped <code>SegmentedChoice</code>, beside the field's label: two views of one value.</span></div>
+    </div>
+    <div>
+      <span style="font-size:14px;font-weight:500">Bike details</span>
+      <div class="addr" style="display:flex;gap:16px;margin-top:8px"><button class="bt outline sm" type="button"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>Add a row</button><button class="lk" type="button" style="font-size:13px">Edit as text</button></div>
+      <div class="cap"><span class="alt">B</span><b>a link beside "Add a row"</b><span>a text button at the foot; in text view it reads "Edit as rows".</span></div>
+    </div>
+  </div>
+  <div class="note">
+    <p><b>Recommendation: A.</b> The two views are one value seen two ways, which is what a segmented choice says; B reads as an action that does something to the rows. A also states the current view at all times, which B does not. The selected segment is the shipped pairing (<span class="tok">--primary-on-wash</span> on <span class="tok">--accent-tint</span>), with the shipped limit: it cannot be measured in kingfisher dark (the tint is a <code>color-mix()</code>).</p>
+  </div>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="kb">
+    <li><b>Roles.</b> The whole is a <code>group</code> named by the field's label. Each row is a <code>group</code> named "Row 2 of 3"; each input's name is its column and row ("Name, row 2"), because the column headings are visual only.</li>
+    <li><b>Focus order.</b> Row by row: handle (when reorder is on), inputs, remove; then <b>Add a row</b>; the view switch comes first, beside the label.</li>
+    <li><b>Add.</b> Focus moves to the first input of the new row. <b>Remove</b>: focus moves to the same column of the row that took its place, else the row above, else <b>Add a row</b>. Announced: "Row 3 added", "Row 2 removed: wheel=28 in".</li>
+    <li><b>Errors.</b> A per-field error sets <code>aria-invalid</code> on that input and is joined to its <code>aria-describedby</code>; a per-row error is joined to every input of the row; the field's own error (for example "At least one row") is the <code>FormField</code> error.</li>
+    <li><b>Reorder</b> is SortableList's keyboard, on the handle.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>A or B for the view switch.</b> Proposed: A.</li>
+    <li><b>Two components or one.</b> Proposed: <code>RepeatableRows</code> (slot-rendered rows) and <code>KeyValueRows</code> (the built-in pair, drawn on top of it), one family.</li>
+    <li><b>Duplicate keys</b> are the caller's to refuse, through <code>validate(rows)</code> returning per-row and per-field messages; the family does not decide that a duplicate is wrong.</li>
+    <li><b>The text view cannot be left while it does not parse.</b> The alternative, dropping the unparsed lines, loses work. Proposed: the switch is disabled with the parse error as its reason.</li>
+    <li><b>The remove button</b> is a ghost icon button (<code>icon</code> size), named "Remove row N: key=value" (the built-in row) or "Remove row N" plus the caller's <code>rowLabel(row)</code>.</li>
+    <li><b>Empty rows on submit</b>: a row whose inputs are all empty is dropped from the value by default (<code>keepEmpty</code> to keep it). Proposed: yes, because "Add a row" then submit is the common accident.</li>
+  </ol>
+  <p class="ns"><b>Not shown.</b> Drag reordering in progress (SortableList's look, below), a disabled field (every input and button at <code>opacity-50</code>), and rows wrapping to two lines at phone width (key above value).</p>
+</section>
+
+<!-- ======================= SWITCH FIELD ======================= -->
+<section class="sec" id="switch-field">
+  <header>
+    <p class="n">Stage 3b · 5 of 10 · request 58</p>
+    <h2>SwitchField</h2>
+    <p>The shipped <code>Switch</code> with its label and an optional description: the whole row toggles, the description is announced through <code>aria-describedby</code>, and a switch with no visible label takes <code>ariaLabel</code>. <code>modelValue</code> is optional and starts at <code>false</code>. Test tools find it with <code>getByRole('switch', {&nbsp;name&nbsp;})</code>.</p>
+  </header>
+
+  <div class="g2">
+    <div>
+      <div class="oncard swl" style="padding:0">
+        <div class="swf" data-switch-row><span class="l" id="sf1">Text the customer when the job is done</span><span class="d" id="sf1d">Sends one message to the phone number on the job.</span><button class="sw2" type="button" role="switch" aria-checked="true" aria-labelledby="sf1" aria-describedby="sf1d"></button></div>
+        <div class="swf" data-switch-row><span class="l" id="sf2">Ask for a signature on pick-up</span><button class="sw2 fv" type="button" role="switch" aria-checked="false" aria-labelledby="sf2"></button></div>
+        <div class="swf dis" data-switch-row><span class="l" id="sf3">Add the safety check to every job</span><span class="d" id="sf3d">Always on for warranty jobs. Change it in the warranty settings.</span><button class="sw2" type="button" role="switch" aria-checked="true" aria-disabled="true" aria-labelledby="sf3" aria-describedby="sf3d"></button></div>
+      </div>
+      <div class="cap"><span class="alt">A</span><b>switch at the end</b><span>the settings row: label and description on the left, the switch right-aligned. Second row: keyboard focus on the switch. Third: disabled, its reason in the description at full strength. The rows are live.</span></div>
+    </div>
+    <div>
+      <div class="oncard swl" style="padding:0">
+        <div class="swf lead" data-switch-row><button class="sw2" type="button" role="switch" aria-checked="true" aria-labelledby="sg1" aria-describedby="sg1d"></button><span class="l" id="sg1">Text the customer when the job is done</span><span class="d" id="sg1d">Sends one message to the phone number on the job.</span></div>
+        <div class="swf lead" data-switch-row><button class="sw2" type="button" role="switch" aria-checked="false" aria-labelledby="sg2"></button><span class="l" id="sg2">Ask for a signature on pick-up</span></div>
+      </div>
+      <div class="cap"><span class="alt">B</span><b>switch first</b><span>the checkbox's order: control, then label, then the description under the label.</span></div>
+    </div>
+  </div>
+  <div class="note">
+    <p><b>Recommendation: A, with B as <code>side="start"</code>.</b> A settings row is read label-first and scanned down the right edge, where the switches line up whatever the label's length; that is the layout request 45's settings row is built on. Inside a form, among checkboxes, B lines up with them, so it is worth a prop rather than a second family. The off track is the shipped switch's (<span class="tok">--muted-foreground</span>, <span class="fig">4.74 6.94 5.60 7.20 5.54 7.61</span> against a card), the description is the gated <span class="tok">--muted-foreground</span> on a card.</p>
+  </div>
+
+  <p class="sub">No visible label, in a card header</p>
+  <div class="g2">
+    <div class="oncard" style="padding:0">
+      <div class="cardh"><h4>Rush jobs</h4><span class="bdg t-warning"><span class="dot"></span>3 waiting</span><span class="sp"><button class="sw2" type="button" role="switch" aria-checked="true" aria-label="Put rush jobs first"></button></span></div>
+      <div style="padding:12px 14px;font-size:13px;color:var(--muted-foreground)">Rush jobs go to the top of the bench list.</div>
+    </div>
+    <div><p class="lab" style="margin-top:0">The switch is named by <code>ariaLabel</code> ("Put rush jobs first"), not by the heading. Only the switch toggles here: with no label there is no row to press. <code>ariaLabel</code> and <code>label</code> are exclusive, and a SwitchField with neither fails in development with a console error, because a nameless switch is the bug this family exists to prevent.</p></div>
+  </div>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="kb">
+    <li><b>Roles.</b> The switch is <code>&lt;button role="switch" aria-checked&gt;</code>, as shipped. The label is a <code>&lt;label for&gt;</code> pointing at it (so a press on the label toggles natively); the row's empty space toggles through the same handler. The description is joined by <code>aria-describedby</code>.</li>
+    <li><b>Focus.</b> One tab stop, the switch; the ring is the switch's own recipe ring. <kbd class="kbd">Space</kbd> and <kbd class="kbd">Enter</kbd> toggle.</li>
+    <li><b>Disabled with a reason</b>: <code>aria-disabled="true"</code> rather than <code>disabled</code>, so the switch stays focusable and its description, which holds the reason, is still read. Presses are ignored.</li>
+    <li><b>Inside a <code>FormField</code></b>: the field's label names the group of switches, not each one; a single SwitchField does not need a FormField.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>A with <code>side="start"</code> for B</b>, or one of them only. Proposed: A by default, B by prop.</li>
+    <li><b>A new family or props on <code>Switch</code>.</b> Proposed: a family, <code>SwitchField</code>, because <code>Switch</code> stays the bare control a table cell needs; <code>Switch</code>'s <code>modelValue</code> becomes optional with a <code>false</code> default in the same change.</li>
+    <li><b>Disabled with a reason uses <code>aria-disabled</code></b>, which the shipped switch does not do (it sets <code>disabled</code>). Proposed: SwitchField does it when a <code>disabledReason</code> is given, and the label and the switch fade while the reason does not (the recipe's "what fades is the control").</li>
+    <li><b>No hover fill on the row.</b> The row is pressable but is not a list row; a fill would make a stack of settings look like a menu. Proposed: none.</li>
+  </ol>
+  <p class="ns"><b>Not shown.</b> The <code>sm</code> switch in a SwitchField (same row, smaller control), and the touch size (below).</p>
+</section>
+
+<!-- ======================= SORTABLE LIST ======================= -->
+<section class="sec" id="sortable-list">
+  <header>
+    <p class="n">Stage 3b · 6 of 10 · request 12</p>
+    <h2>SortableList</h2>
+    <p>Reorder by drag, by keyboard and by buttons. The order is the caller's: <code>items</code> in, <code>onReorder(newOrder)</code> out. Each row has a handle, and only the handle starts a drag, so a row can carry a checkbox, a switch or row actions. Rows can be fixed (they cannot move, and nothing can be dropped above a fixed first row). It works inside a dialog and inside a popover panel without closing it.</p>
+  </header>
+
+  <div class="g2">
+    <div>
+      <div class="oncard" style="padding:6px">
+        <ul class="sl rule" aria-label="Repair checklist">
+          <li><button class="grip" type="button" aria-label="Reorder Inspect frame, position 1 of 5" aria-describedby="sl-help"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="nm">Inspect frame</span><button class="bt ghost ico xs" type="button" aria-label="Actions for Inspect frame"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></button></li>
+          <li><button class="grip" type="button" aria-label="Reorder True wheels, position 2 of 5"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="nm">True wheels</span><button class="bt ghost ico xs" type="button" aria-label="Actions for True wheels"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></button></li>
+          <li class="ghost"><button class="grip" type="button" tabindex="-1" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="nm">Lube chain</span><button class="bt ghost ico xs" type="button" tabindex="-1" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></button></li>
+          <li><button class="grip" type="button" aria-label="Reorder Adjust brakes, position 4 of 5"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="nm">Adjust brakes</span><button class="bt ghost ico xs" type="button" aria-label="Actions for Adjust brakes"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></button><span class="dropl" style="bottom:-1px"></span></li>
+          <li><button class="grip" type="button" aria-label="Reorder Test ride, position 5 of 5"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="nm">Test ride</span><button class="bt ghost ico xs" type="button" aria-label="Actions for Test ride"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></button></li>
+        </ul>
+      </div>
+      <div class="cap"><span class="alt">A</span><b>a drop line</b><span>by pointer: "Lube chain" is being dragged (its row stays as a 40&nbsp;% ghost where it was; the dragged copy follows the pointer and is not drawn here), and a 2px <span class="tok">--primary</span> line with a dot marks where it lands, below "Adjust brakes".</span></div>
+    </div>
+    <div>
+      <div class="oncard" style="padding:6px">
+        <ul class="sl rule" aria-label="Repair checklist">
+          <li><button class="grip" type="button"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="nm">Inspect frame</span><button class="bt ghost ico xs" type="button" aria-label="Actions for Inspect frame"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></button></li>
+          <li><button class="grip" type="button"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="nm">True wheels</span><button class="bt ghost ico xs" type="button" aria-label="Actions for True wheels"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></button></li>
+          <li><button class="grip" type="button"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="nm">Adjust brakes</span><button class="bt ghost ico xs" type="button" aria-label="Actions for Adjust brakes"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></button></li>
+          <li class="ph2" aria-hidden="true"></li>
+          <li><button class="grip" type="button"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="nm">Test ride</span><button class="bt ghost ico xs" type="button" aria-label="Actions for Test ride"><svg class="ic" aria-hidden="true"><use href="#i-dots"/></svg></button></li>
+        </ul>
+      </div>
+      <div class="cap"><span class="alt">B</span><b>a gap</b><span>the rows part while the pointer moves, leaving a dashed slot of the dragged row's height where it will land.</span></div>
+    </div>
+  </div>
+  <div class="note">
+    <p><b>Recommendation: A for the list, B for the board.</b> In a list of 40px rows, B moves every row under the pointer on every crossing, and in a narrow popover that is the fiddliness request 12's comment complains of; A moves nothing until the drop. On the board (below) cards are tall and uneven, and a line between two of them is hard to aim at, so the board takes B. Both marks are <span class="tok">--primary</span>, enforced against a card and the page already, and against a popover <span class="fig">9.34 12.12 9.65 6.46 5.79 7.51</span> (the toast's entry).</p>
+  </div>
+
+  <p class="sub">By keyboard</p>
+  <div class="g2">
+    <div>
+      <div class="oncard" style="padding:6px">
+        <ul class="sl rule" aria-label="Repair checklist">
+          <li><button class="grip" type="button" aria-label="Reorder Inspect frame"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="nm">Inspect frame</span></li>
+          <li class="lift"><button class="grip fv" type="button" aria-label="Reorder Lube chain" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="nm">Lube chain</span><span class="mv"><button class="bt ghost ico xs" type="button" aria-label="Move Lube chain up"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></button><button class="bt ghost ico xs" type="button" aria-label="Move Lube chain down"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button></span></li>
+          <li><button class="grip" type="button" aria-label="Reorder True wheels"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="nm">True wheels</span></li>
+          <li><button class="grip" type="button" aria-label="Reorder Adjust brakes"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="nm">Adjust brakes</span></li>
+          <li><button class="grip" type="button" aria-label="Reorder Test ride"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="nm">Test ride</span></li>
+        </ul>
+      </div>
+      <div class="hintbar" id="sl-help"><span class="kbd">↑</span><span class="kbd">↓</span> move · <span class="kbd">Space</span> drop · <span class="kbd">Esc</span> cancel</div>
+      <span class="live"><b>Live region:</b> "Lube chain picked up, position 3 of 5." → <kbd class="kbd">↑</kbd> → "Position 2 of 5." · <kbd class="kbd">Space</kbd> → "Lube chain dropped at position 2 of 5." · <kbd class="kbd">Esc</kbd> → "Cancelled. Lube chain is back at position 3 of 5."</span>
+      <p class="lab">Picked up with <kbd class="kbd">Space</kbd> on its handle and moved up once. The lifted row takes a 2px <span class="tok">--primary</span> edge and a shadow, and no wash. Here the row also shows the optional move buttons (<code>moveButtons</code>), which are always present when that prop is on; they are drawn on the lifted row only to keep the picture short.</p>
+    </div>
+    <div>
+      <p class="sub" style="margin-top:0">In a popover panel: the column menu</p>
+      <div class="menu2" role="dialog" aria-label="Columns">
+        <div class="mh">Columns</div>
+        <ul class="sl inpop" aria-label="Column order">
+          <li><span class="grip fixed" aria-hidden="true" style="display:grid;place-items:center;width:24px"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></span><span class="cb big on" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span class="nm">Job</span><span class="sr">, always shown, stays first</span></li>
+          <li><button class="grip" type="button" aria-label="Reorder Customer, position 2 of 6"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="cb big on" role="checkbox" aria-checked="true" aria-label="Show Customer" tabindex="0"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span class="nm">Customer</span><span class="mv"><button class="bt ghost ico xs" type="button" aria-label="Move Customer up" disabled><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></button><button class="bt ghost ico xs" type="button" aria-label="Move Customer down"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button></span></li>
+          <li class="hid"><button class="grip" type="button" aria-label="Reorder Status, position 3 of 6, hidden"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="cb big" role="checkbox" aria-checked="false" aria-label="Show Status" tabindex="0"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span class="nm">Status</span><span class="mv"><button class="bt ghost ico xs" type="button" aria-label="Move Status up"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></button><button class="bt ghost ico xs" type="button" aria-label="Move Status down"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button></span></li>
+          <li><button class="grip" type="button" aria-label="Reorder Bike, position 4 of 6"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="cb big on" role="checkbox" aria-checked="true" aria-label="Show Bike" tabindex="0"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span class="nm">Bike</span><span class="mv"><button class="bt ghost ico xs" type="button" aria-label="Move Bike up"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></button><button class="bt ghost ico xs" type="button" aria-label="Move Bike down"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button></span></li>
+          <li><button class="grip" type="button" aria-label="Reorder Due, position 5 of 6"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="cb big on" role="checkbox" aria-checked="true" aria-label="Show Due" tabindex="0"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span class="nm">Due</span><span class="mv"><button class="bt ghost ico xs" type="button" aria-label="Move Due up"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></button><button class="bt ghost ico xs" type="button" aria-label="Move Due down"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button></span></li>
+          <li><button class="grip" type="button" aria-label="Reorder Mechanic, position 6 of 6"><svg class="ic" aria-hidden="true"><use href="#i-grip"/></svg></button><span class="cb big on" role="checkbox" aria-checked="true" aria-label="Show Mechanic" tabindex="0"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><span class="nm">Mechanic</span><span class="mv"><button class="bt ghost ico xs" type="button" aria-label="Move Mechanic up"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></button><button class="bt ghost ico xs" type="button" aria-label="Move Mechanic down" disabled><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button></span></li>
+        </ul>
+      </div>
+      <p class="lab">"Job" is <b>fixed</b>: a lock instead of a handle, no move buttons, and "Customer" cannot move above it (its up button is disabled). "Status" is <b>hidden</b> (unticked) and keeps its place: its name drops to <span class="tok">--muted-foreground</span>, so it can still be moved. The checkboxes keep working, and a drop does not close the panel.</p>
+    </div>
+  </div>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="kb">
+    <li><b>Roles.</b> A <code>list</code> of <code>listitem</code>s named by <code>label</code>. Each handle is a <code>button</code> named "Reorder <i>item</i>, position N of M", described by the instruction line; while an item is picked up its handle carries <code>aria-pressed="true"</code>. No <code>application</code> role and no <code>aria-grabbed</code> (deprecated).</li>
+    <li><b>Focus order.</b> Per row: handle, then the row's own controls, then the move buttons if on.</li>
+    <li><b>Keys on a handle.</b> <kbd class="kbd">Space</kbd> or <kbd class="kbd">Enter</kbd> picks up; <kbd class="kbd">↑</kbd>/<kbd class="kbd">↓</kbd> move one place and clamp at the ends and at a fixed row; <kbd class="kbd">Home</kbd>/<kbd class="kbd">End</kbd> go to the first and last free place; <kbd class="kbd">Space</kbd> or <kbd class="kbd">Enter</kbd> drops; <kbd class="kbd">Esc</kbd> puts it back and is consumed, so it does not close the dialog or panel around the list. <kbd class="kbd">Tab</kbd> while picked up drops first, then moves on. The focus stays on the moved row's handle.</li>
+    <li><b>Move buttons</b> move one place and keep the focus on the same button of the moved row; at an end the button is disabled and the focus goes to its twin.</li>
+    <li><b>Announcements</b> as drawn above, in a polite live region inside the list's own subtree, so that it is announced inside a modal dialog too. The words are the label contract's.</li>
+    <li><b>Pointer.</b> A drag starts after 4px of movement on a handle (so a click on the handle does not reorder), auto-scrolls the nearest scrolling ancestor within 40px of its edge, and a touch drag starts after a 250&nbsp;ms press, so the list still scrolls under a finger.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>A for the list, B for the board.</b> Proposed as drawn.</li>
+    <li><b>The engine.</b> Proposed: drawn by the package, with pointer events and no drag library, in core as a framework-free controller both packages drive (the panel focus helpers' precedent). A library would be one more door per package for a list of ten rows.</li>
+    <li><b>The lifted row takes no wash.</b> A 5&nbsp;% <span class="tok">--primary</span> wash would put the row's secondary text, <span class="tok">--muted-foreground</span>, at <span class="fig bad">4.36</span> 6.27 5.17 6.64 5.17 7.04 (the choice card's finding again). The 2px edge is <span class="tok">--primary</span> against a card, enforced already.</li>
+    <li><b>Hidden items keep their place</b> is the caller's data (the list never removes an item); the column menu draws the unticked row's name in <span class="tok">--muted-foreground</span>, <span class="fig">4.74 6.94 5.60 7.20 5.54 7.61</span> on the popover, which no entry measures yet (it is the empty-state body's ink on a third ground).</li>
+    <li><b><code>ColumnMenu</code> takes the reorder in the same slice</b> (request 12's comment, request 40 item 2), or later. Proposed: later, its own change, once this family is approved.</li>
+  </ol>
+  <p class="ns"><b>Not shown.</b> The dragged copy under the pointer (a lifted row as in the keyboard picture), auto-scroll, a touch press in progress, and a list inside a dialog (the same list; only <kbd class="kbd">Esc</kbd>'s consumption differs).</p>
+</section>
+
+<!-- ======================= BOARD ======================= -->
+<section class="sec" id="board">
+  <header>
+    <p class="n">Stage 3b · 7 of 10 · request 14</p>
+    <h2>Board</h2>
+    <p>Columns with a heading and a count, and cards the caller renders. Cards move within a column and between columns by drag and by keyboard, with SortableList's announcements. The data is the caller's: <code>onMove(card, toColumn, toIndex)</code> may refuse, and a refused card goes back. Optional per-column limit (a warning tone past it), collapsible columns, and the board scrolls sideways.</p>
+  </header>
+
+  <div class="bd" role="presentation">
+    <section class="bcol t-neutral" aria-labelledby="bc1">
+      <header><h4 id="bc1">Waiting</h4><span class="cnt" aria-label="3 jobs">3</span><span class="sp"><button class="bt ghost ico xs" type="button" aria-label="Collapse Waiting"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></span></header>
+      <div class="bc2 fv" tabindex="0"><span class="ti">#1046 · Hannah Voss</span><span>Gravel bike, tubeless set-up</span><span class="mt"><span>Due Fri</span></span></div>
+      <div class="bc2"><span class="ti">#1047 · Ilse Okafor</span><span>Kids' bike, new chain</span><span class="mt"><span>Due Mon</span></span></div>
+      <div class="bc2 ghost"><span class="ti">#1044 · Pavel Idris</span><span>Road bike, bar tape</span><span class="mt"><span>Due today</span></span></div>
+    </section>
+    <section class="bcol t-warning over" aria-labelledby="bc2">
+      <header><h4 id="bc2">On the bench</h4><span class="cnt" aria-label="5 jobs, limit 4">5 / 4</span><span class="sp"><button class="bt ghost ico xs" type="button" aria-label="Collapse On the bench"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></span></header>
+      <span class="wip">One over the limit of 4</span>
+      <div class="bc2"><span class="ti">#1042 · Mara Linden</span><span>City bike, brake service</span><span class="mt"><span class="bdg t-danger"><span class="dot"></span>Rush</span><span class="sp">ML</span></span></div>
+      <div class="bc2"><span class="ti">#1043 · Tomás Oyelaran</span><span>E-bike, motor check</span><span class="mt"><span>Due today</span><span class="sp">TO</span></span></div>
+      <div class="bph" aria-hidden="true"></div>
+      <div class="bc2"><span class="ti">#1040 · Jonas Brandt</span><span>Tandem, wheel true</span><span class="mt"><span>Due Thu</span></span></div>
+      <div class="bc2"><span class="ti">#1041 · Mara Linden</span><span>Folding bike, hinge</span><span class="mt"><span>Due Thu</span></span></div>
+    </section>
+    <section class="bcol t-neutral" aria-labelledby="bc3">
+      <header><h4 id="bc3">Waiting for parts</h4><span class="cnt" aria-label="0 jobs">0</span><span class="sp"><button class="bt ghost ico xs" type="button" aria-label="Collapse Waiting for parts"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></span></header>
+      <div class="bempty">No jobs are waiting for parts.</div>
+      <span class="bref" role="presentation">#1045 cannot go here: it has no parts on order.</span>
+    </section>
+    <section class="bcol t-neutral" aria-labelledby="bc4">
+      <header><h4 id="bc4">Ready for pick-up</h4><span class="cnt" aria-label="2 jobs">2</span><span class="sp"><button class="bt ghost ico xs" type="button" aria-label="Collapse Ready for pick-up"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></span></header>
+      <div class="bc2"><span class="ti">#1038 · Hannah Voss</span><span>Cargo bike, service</span><span class="mt"><span class="bdg t-success"><span class="dot"></span>Paid</span></span></div>
+      <div class="bc2"><span class="ti">#1039 · Pavel Idris</span><span>Road bike, fitting</span><span class="mt"><span>Since Tue</span></span></div>
+    </section>
+    <button class="bcol shut t-neutral" type="button" aria-expanded="false" aria-label="Collected, 41 jobs, collapsed" style="border:0;color:inherit;font:inherit"><span class="cnt">41</span><span class="vt">Collected</span></button>
+  </div>
+  <p class="lab" style="max-width:96ch">Pointer drag in progress: "#1044" is dragged from <b>Waiting</b> (its ghost stays) towards <b>On the bench</b>, where a dashed <span class="tok">--primary</span> slot opens. <b>On the bench</b> is over its limit: the count reads "5 / 4" in the warning tone, a line says so in words, and the column takes a 1px <span class="tok">--warning</span> edge. <b>Waiting for parts</b> is empty, and shows the line a refused drop leaves for 6&nbsp;s. <b>Collected</b> is collapsed to a 44px strip. The first card in <b>Waiting</b> takes the focus with the recipe ring.</p>
+
+  <p class="sub">The column's ground</p>
+  <div class="g2">
+    <div class="bd" style="padding:0">
+      <section class="bcol t-neutral" style="width:220px"><header><h4>Waiting</h4><span class="cnt">2</span></header><div class="bc2"><span class="ti">#1046 · Hannah Voss</span><span>Gravel bike</span></div><div class="bc2"><span class="ti">#1047 · Ilse Okafor</span><span>Kids' bike</span></div></section>
+      <section class="bcol t-neutral" style="width:220px"><header><h4>On the bench</h4><span class="cnt">1</span></header><div class="bc2"><span class="ti">#1042 · Mara Linden</span><span>City bike</span></div></section>
+    </div>
+    <div class="bd" style="padding:0">
+      <section class="bcol bare t-neutral" style="width:220px"><header><h4>Waiting</h4><span class="cnt">2</span></header><div class="bc2"><span class="ti">#1046 · Hannah Voss</span><span>Gravel bike</span></div><div class="bc2"><span class="ti">#1047 · Ilse Okafor</span><span>Kids' bike</span></div></section>
+      <section class="bcol bare t-neutral" style="width:220px"><header><h4>On the bench</h4><span class="cnt">1</span></header><div class="bc2"><span class="ti">#1042 · Mara Linden</span><span>City bike</span></div></section>
+    </div>
+  </div>
+  <div class="r" style="margin-top:0">
+    <div class="cap" style="flex:1"><span class="alt">A</span><b>a 40&nbsp;% <span class="tok">--muted</span> ground</b><span>each column a rounded tray, the timer chip's resting wash.</span></div>
+    <div class="cap" style="flex:1"><span class="alt">B</span><b>no ground</b><span>columns on the page, a <span class="tok">--border</span> rule between them.</span></div>
+  </div>
+  <div class="note">
+    <p><b>Recommendation: A.</b> A drop target needs an extent: in B the space under a short column is page, and nothing says it belongs to that column. A's tray is that extent, and it is the one ground on this page whose text pairs the contract already holds: the heading is <span class="tok">--foreground</span> on 40&nbsp;% <span class="tok">--muted</span> over the page (<span class="fig">19.13 17.50 17.20 14.11 16.76 14.74</span>) and the quiet lines are <span class="tok">--muted-foreground</span> there (<span class="fig">4.58 7.07 5.41 7.20 5.34 7.69</span>), both enforced. The cost is the card's edge: in light a card is the page's colour, so on the tray it is told apart by its 10&nbsp;% ring and a 2px shadow, the ring reading <span class="fig">1.24 1.31 1.23 1.32 1.22 1.30</span> against the tray — decoration, as every card's ring in the catalogue is (1.13–1.32, recorded).</p>
+  </div>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="kb">
+    <li><b>Roles.</b> Each column is a <code>section</code> named by its heading, holding a <code>list</code>; each card is a <code>listitem</code> whose focusable element is the caller's card (a link or a button) or, if it has none, the card itself (<code>tabindex="0"</code>). The count's name is "5 jobs, limit 4" (label contract), not "5 / 4".</li>
+    <li><b>Focus order.</b> One tab stop per column: the last focused card of that column (a roving stop), then the column's collapse button. <kbd class="kbd">↑</kbd>/<kbd class="kbd">↓</kbd> move between cards in a column, clamping; <kbd class="kbd">←</kbd>/<kbd class="kbd">→</kbd> move to the nearest card by position in the neighbouring column (a collapsed column is skipped); <kbd class="kbd">Enter</kbd> is the card's own action.</li>
+    <li><b>Moving.</b> <kbd class="kbd">Space</kbd> picks the focused card up ("#1044 picked up, Waiting, position 3 of 3"); <kbd class="kbd">↑</kbd>/<kbd class="kbd">↓</kbd> move it in its column, <kbd class="kbd">←</kbd>/<kbd class="kbd">→</kbd> carry it to the neighbouring column at the nearest position ("On the bench, position 3 of 6"); <kbd class="kbd">Space</kbd> drops and asks <code>onMove</code>; <kbd class="kbd">Esc</kbd> cancels. A move into a column over its limit is allowed and announced ("On the bench is over its limit of 4").</li>
+    <li><b>Refused.</b> The card goes back, the focus stays on it, and the caller's reason is announced assertively and drawn at the foot of the column it was refused by ("#1045 cannot go here: it has no parts on order.").</li>
+    <li><b>Collapsed column.</b> A button with <code>aria-expanded="false"</code>, named "Collected, 41 jobs, collapsed"; <kbd class="kbd">←</kbd>/<kbd class="kbd">→</kbd> while carrying a card skip it.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>A or B for the ground.</b> Proposed: A.</li>
+    <li><b>The over-limit look.</b> Proposed as drawn: the count in the warning tone (<span class="tok">--warning-on-wash</span> on a 10&nbsp;% wash over the tray, <span class="fig">6.72 9.12 6.72 8.25 6.69 8.65</span>, a new pair), a line in words, and a 1px <span class="tok">--warning</span> edge on the tray (<span class="fig">4.85 9.80 4.85 8.98 4.84 9.30</span> against it, a new indicator). Not a refusal: the board never refuses on its own.</li>
+    <li><b>The refusal line</b> is <span class="tok">--destructive</span> on the tray, <span class="fig">4.74 6.36 6.35 5.83 5.48 6.93</span>, a new pair. A danger-tone wash there was tried and fails: <span class="tok">--destructive-on-wash</span> on a 10&nbsp;% wash over the tray is <span class="fig bad">4.47</span> in kingfisher light. The line clears after 6&nbsp;s or on the next move. The family raises no toast.</li>
+    <li><b>The drop slot</b> is a dashed 2px <span class="tok">--primary</span> edge against the tray, <span class="fig">9.03 12.34 9.32 6.46 5.58 7.59</span>, a new indicator.</li>
+    <li><b>Cards are the caller's</b>, inside the family's card shell (the <code>Card</code> surface at 10px radius). Proposed: the shell is the family's, so the lift, the ghost and the focus look the same on every board; its content is a slot.</li>
+    <li><b>Columns' width</b> is fixed (default 272px, a prop) and the board scrolls sideways in its own box, which pays the recipe's 4px of ring room (<code>py-1 -my-1</code>). Auto-scroll during a drag, as in the list.</li>
+    <li><b>One engine with SortableList.</b> Proposed: the same core controller, with a second axis.</li>
+  </ol>
+  <p class="ns"><b>Not shown.</b> A keyboard carry between columns (the lifted card as in the list, in the neighbouring column), a collapsed column opening, the board at phone width (one column at a time, swiped), and a card with its own row actions.</p>
+</section>
+
+<!-- ======================= FORM FIELD ======================= -->
+<section class="sec" id="form-field">
+  <header>
+    <p class="n">Stage 3b · 8 of 10 · request 51</p>
+    <h2>FormField: required, hint, a hidden label, and the state it hands on</h2>
+    <p>Additions to the shipped <code>FormField</code>. <code>required</code> draws a marker after the label, hidden from assistive technology, and hands <code>required</code> to the control. <code>error</code> hands <code>invalid</code> on, so the control draws its edge without a binding at each site. A <code>hint</code> prop joins <code>describedBy</code>. <code>labelHidden</code> keeps the label as the name but does not draw it. <code>disabled</code> is handed on too. The slot props become <code>{&nbsp;id, describedBy, invalid, required, disabled&nbsp;}</code>.</p>
+  </header>
+
+  <div class="g2">
+    <div style="display:grid;gap:var(--s5)">
+      <div class="fld"><span class="lg">Customer name<span class="req" aria-hidden="true">*</span></span><div class="fb"><span class="v">Mara Linden</span></div></div>
+      <div class="fld"><span class="lg">Phone number<span class="req" aria-hidden="true">*</span></span><div class="fb inv"><span class="v">0176 12</span></div><span class="hn">We text this number when the bike is ready.</span><span class="er" role="alert">That number is too short.</span></div>
+      <div class="cap" style="margin-top:0"><span class="alt">A</span><b>the marker in the label's ink</b><span>a bold asterisk, <span class="tok">--foreground</span>, 2px after the label.</span></div>
+    </div>
+    <div style="display:grid;gap:var(--s5)">
+      <div class="fld"><span class="lg">Customer name<span class="req red" aria-hidden="true">*</span></span><div class="fb"><span class="v">Mara Linden</span></div></div>
+      <div class="fld"><span class="lg">Phone number<span class="req red" aria-hidden="true">*</span></span><div class="fb inv"><span class="v">0176 12</span></div><span class="hn">We text this number when the bike is ready.</span><span class="er" role="alert">That number is too short.</span></div>
+      <div class="cap" style="margin-top:0"><span class="alt">B</span><b>the marker in <span class="tok">--destructive</span></b><span>the convention most forms use.</span></div>
+    </div>
+  </div>
+  <div class="note">
+    <p><b>Recommendation: A.</b> In this system <span class="tok">--destructive</span> under a field means "this is wrong", and B puts it on every required label before anything is typed, so an untouched form reads half-broken, and a real error beside it no longer stands out. Both are readable (<span class="tok">--destructive</span> on the page is the enforced <span class="fig">4.90 6.89 6.57 6.32 5.69 7.50</span>, <span class="tok">--foreground</span> <span class="fig">19.80 18.97 17.80 15.29 17.39 15.95</span>); the difference is meaning, not contrast. The marker is not the requirement's only carrier either way: the control gets <code>required</code>, and the field's name is read with "required" by every screen reader.</p>
+  </div>
+
+  <p class="sub">Hint and error together</p>
+  <div class="g2">
+    <div>
+      <div class="fld"><span class="lg">Labour time<span class="req" aria-hidden="true">*</span></span><div class="fb num inv"><span class="v">1h 75</span><span class="ad">h</span></div><span class="hn">Type 1:30, 1,5 or 90m.</span><span class="er" role="alert">Type a duration such as 1:30, 1,5 or 90m.</span></div>
+      <div class="cap"><span class="alt">A</span><b>both stay</b><span>the hint above the error, both in <code>describedBy</code> (hint first, which is reading order). This is what the <code>note</code> slot does today.</span></div>
+    </div>
+    <div>
+      <div class="fld"><span class="lg">Labour time<span class="req" aria-hidden="true">*</span></span><div class="fb num inv"><span class="v">1h 75</span><span class="ad">h</span></div><span class="er" role="alert">Type a duration such as 1:30, 1,5 or 90m.</span></div>
+      <div class="cap"><span class="alt">B</span><b>the error replaces the hint</b><span>one line under the control at a time; <code>describedBy</code> names the error only.</span></div>
+    </div>
+  </div>
+  <div class="note">
+    <p><b>Recommendation: A, one rule for <code>hint</code> and <code>note</code>.</b> A hint is often what tells the person how to fix the error (a format, a limit), and B takes it away exactly then. A also keeps the field the same height when the error appears, less one line, instead of swapping one line for another of a different length. If a server's message repeats the hint, that is the caller's wording to fix.</p>
+  </div>
+
+  <p class="sub">Hidden label, optional, disabled</p>
+  <div class="g3">
+    <div>
+      <div class="r tight mid" style="gap:8px"><div class="fb" style="max-width:240px"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="v ph">Search jobs</span></div><button class="bt outline" type="button">Filter</button></div>
+      <p class="lab"><code>labelHidden</code>: the label is in the DOM as visually hidden text (so <code>for</code> and the name still work), the hint and the error still draw. Not <code>aria-label</code>: one mechanism for every field.</p>
+    </div>
+    <div>
+      <div class="fld"><span class="lg">Frame number <span class="opt">(optional)</span></span><div class="fb"><span class="v ph">e.g. WTU123456</span></div></div>
+      <p class="lab"><code>optional</code>: in a form where most fields are required, the few that are not say so instead, in <span class="tok">--muted-foreground</span>. The two props are exclusive.</p>
+    </div>
+    <div>
+      <div class="fld dis"><span class="lg">Customer number</span><div class="fb dis"><span class="v">C-20418</span></div><span class="hn">Given by the till; it cannot be changed here.</span></div>
+      <p class="lab"><code>disabled</code>: the label and the control fade, the hint does not (it is often the reason), as the radio group's reasons do.</p>
+    </div>
+  </div>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="kb">
+    <li><b>Required</b>: the marker is <code>aria-hidden</code>; the control receives <code>required</code> (a native input) or <code>aria-required="true"</code> (everything else), and is read "Phone number, required".</li>
+    <li><b>Invalid</b>: the control receives <code>aria-invalid="true"</code> while <code>error</code> is set. Where a control routes its attributes inward (the date field, the multi-select box), it goes on both the inner control and the bordered wrapper, as the recipe says.</li>
+    <li><b><code>describedBy</code></b> names hint, then note, then error, each only while rendered.</li>
+    <li><b>The self-labelled controls</b> (<code>TimePicker</code>, <code>ColourPicker</code>, <code>IconPicker</code>, <code>PinField</code>): proposed, they accept the same slot props from a surrounding <code>FormField</code> and stop drawing their own label when one surrounds them, which they detect through an injection key; drawn alone they keep their own.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>A or B for the marker</b>, and <b>A or B for hint and error</b>. Proposed: both A.</li>
+    <li><b><code>optional</code> beside <code>required</code></b>, or <code>required</code> only. Proposed: both, exclusive; the label contract carries "optional".</li>
+    <li><b>The self-labelled controls</b> take the surrounding field's wiring (above), or the docs list which pattern each follows. Proposed: the first; it is a change to four families and goes in the same slice.</li>
+    <li><b>The <code>FileUpload</code> comment</b> becomes true with this change rather than being corrected.</li>
+    <li><b><code>labelHidden</code></b> rather than an optional <code>label</code>: a field with no label at all is the bug. Proposed: <code>label</code> stays required, <code>labelHidden</code> hides it.</li>
+  </ol>
+  <p class="ns"><b>Not shown.</b> The <code>caps</code> label variant with a marker (the marker follows the caps label's size), and every shipped control with the handed-on state (each draws its own shipped invalid edge).</p>
+</section>
+
+<!-- ======================= BUTTON LOADING ======================= -->
+<section class="sec" id="button-loading">
+  <header>
+    <p class="n">Stage 3b · 9 of 10 · request 50</p>
+    <h2>Button: the loading state</h2>
+    <p>A <code>loading</code> prop on <code>Button</code> and on <code>SplitButton</code>'s main part: the button ignores presses, carries <code>aria-busy="true"</code>, draws a spinner, and keeps its label readable. The spinner is a small public part (<code>Spinner</code>). Not drawn because it does not show: <code>type="button"</code> becomes the default on a <code>&lt;button&gt;</code> with no <code>type</code>.</p>
+  </header>
+
+  <div class="g2">
+    <div>
+      <div class="host r mid" style="gap:12px">
+        <button class="bt solid busy" type="button" aria-busy="true" aria-disabled="true"><svg class="spin" viewBox="0 0 16 16" aria-hidden="true"><circle class="tr" cx="8" cy="8" r="6"/><circle class="arc" cx="8" cy="8" r="6"/></svg><span class="lbl">Save job</span></button>
+        <button class="bt outline busy" type="button" aria-busy="true" aria-disabled="true"><svg class="spin" viewBox="0 0 16 16" aria-hidden="true"><circle class="tr" cx="8" cy="8" r="6"/><circle class="arc" cx="8" cy="8" r="6"/></svg><span class="lbl">Send quote</span></button>
+        <button class="bt danger busy fv" type="button" aria-busy="true" aria-disabled="true"><svg class="spin" viewBox="0 0 16 16" aria-hidden="true"><circle class="tr" cx="8" cy="8" r="6"/><circle class="arc" cx="8" cy="8" r="6"/></svg><span class="lbl">Delete job</span></button>
+      </div>
+      <div class="host r mid" style="gap:12px;margin-top:8px">
+        <button class="bt solid" type="button">Save job</button>
+        <button class="bt outline" type="button"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>Send quote</button>
+        <button class="bt danger" type="button"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Delete job</button>
+      </div>
+      <div class="cap"><span class="alt">A</span><b>a leading spinner, label kept</b><span>top: loading; bottom: idle. The spinner takes the leading icon's place, so "Send quote" and "Delete job" keep their width; "Save job", which has no icon, grows by 20px. The third has the keyboard focus, which loading does not take away.</span></div>
+    </div>
+    <div>
+      <div class="host r mid" style="gap:12px">
+        <button class="bt solid busy center" type="button" aria-busy="true" aria-disabled="true"><span class="lbl">Save job</span><svg class="spin" viewBox="0 0 16 16" aria-hidden="true"><circle class="tr" cx="8" cy="8" r="6"/><circle class="arc" cx="8" cy="8" r="6"/></svg></button>
+        <button class="bt outline busy center" type="button" aria-busy="true" aria-disabled="true"><span class="lbl"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>Send quote</span><svg class="spin" viewBox="0 0 16 16" aria-hidden="true"><circle class="tr" cx="8" cy="8" r="6"/><circle class="arc" cx="8" cy="8" r="6"/></svg></button>
+        <button class="bt danger busy center" type="button" aria-busy="true" aria-disabled="true"><span class="lbl"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Delete job</span><svg class="spin" viewBox="0 0 16 16" aria-hidden="true"><circle class="tr" cx="8" cy="8" r="6"/><circle class="arc" cx="8" cy="8" r="6"/></svg></button>
+      </div>
+      <div class="host r mid" style="gap:12px;margin-top:8px">
+        <button class="bt solid" type="button">Save job</button>
+        <button class="bt outline" type="button"><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg>Send quote</button>
+        <button class="bt danger" type="button"><svg class="ic" aria-hidden="true"><use href="#i-trash"/></svg>Delete job</button>
+      </div>
+      <div class="cap"><span class="alt">B</span><b>a centred spinner over a hidden label</b><span>the label is kept in the layout but not painted, so no width changes anywhere; the accessible name is unchanged.</span></div>
+    </div>
+  </div>
+  <div class="note">
+    <p><b>Recommendation: A.</b> Request 50 asks for both "without changing the button's width" and "keeps the label readable"; for a button with no icon the two cannot both hold, and B gives up the second, so a row of three busy buttons is three spinners and no way to tell which save is running. A gives up 20px on an iconless button, once, when the request starts. The loading button is drawn at <b>full strength</b>, not at the recipe's <code>opacity-50</code>: faded, a default button's label reads <span class="fig bad">2.59 3.45 2.56 2.54 2.20 2.54</span> against its own fill, which is the "readable" the request asks for gone. Loading is therefore not <code>disabled</code> but <code>aria-disabled="true"</code> with presses ignored, which also keeps the focus on the button the person pressed (a <code>disabled</code> button drops the focus to the page).</p>
+  </div>
+
+  <p class="sub">The spinner as a part, and the split button</p>
+  <div class="g3">
+    <div class="host"><span class="saving" role="status"><svg class="spin" viewBox="0 0 16 16" aria-hidden="true"><circle class="tr" cx="8" cy="8" r="6"/><circle class="arc" cx="8" cy="8" r="6"/></svg>Saving…</span><p class="lab">An inline line: the spinner in the surrounding ink, the words beside it in a <code>status</code> region.</p></div>
+    <div class="oncard" style="padding:0">
+      <table style="width:100%;border-collapse:collapse;font-size:13px"><tbody>
+        <tr><td style="padding:9px 12px;border-bottom:1px solid var(--border)">#1042</td><td style="padding:9px 12px;border-bottom:1px solid var(--border)">Mara Linden</td></tr>
+        <tr><td colspan="2" style="padding:9px 12px"><span class="saving" role="status"><svg class="spin" viewBox="0 0 16 16" aria-hidden="true"><circle class="tr" cx="8" cy="8" r="6"/><circle class="arc" cx="8" cy="8" r="6"/></svg>Loading more jobs…</span></td></tr>
+      </tbody></table>
+      <p class="lab" style="padding:0 12px 10px">A table's loading row, at the foot of the rows already shown.</p>
+    </div>
+    <div class="host"><span class="splitb"><button class="bt solid busy" type="button" aria-busy="true" aria-disabled="true"><svg class="spin" viewBox="0 0 16 16" aria-hidden="true"><circle class="tr" cx="8" cy="8" r="6"/><circle class="arc" cx="8" cy="8" r="6"/></svg>Save and close</button><button class="bt solid dis" type="button" aria-label="More save options" aria-disabled="true"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button></span><p class="lab"><code>SplitButton</code> loading: the main part as in A, the arrow ignores presses and fades (its menu would offer the same request again).</p></div>
+  </div>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="kb">
+    <li><b>While loading</b>: <code>aria-busy="true"</code> and <code>aria-disabled="true"</code> on the button; the name is unchanged ("Save job"); the spinner is <code>aria-hidden</code>. The button stays in the tab order and keeps the focus; <kbd class="kbd">Enter</kbd>, <kbd class="kbd">Space</kbd> and presses do nothing.</li>
+    <li><b>No announcement by the button.</b> What the request is doing is the caller's to say (a toast, a status line); a <code>Spinner</code> with words is a <code>status</code> region.</li>
+    <li><b>Reduced motion</b>: the arc does not turn; it stays drawn, and the busy state is carried by the unchanged label and the attribute.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>A or B.</b> Proposed: A, accepting the 20px on an iconless button.</li>
+    <li><b>Loading is full strength and <code>aria-disabled</code></b>, the recipe's first named exception to <code>opacity-50</code> (a busy control is not unavailable, it is working). This needs a line in the recipe.</li>
+    <li><b>The spinner</b> is the button's current ink, a 25&nbsp;% track and a full arc, 14px in a button, 16px alone (sizes <code>sm</code>, <code>default</code>). The track is decoration (<span class="fig">1.96 1.57 2.04 1.50 1.64 1.47</span> on a default button), the arc is the button's gated ink.</li>
+    <li><b><code>type="button"</code> by default</b> on a rendered <code>&lt;button&gt;</code> with no <code>type</code>; not for <code>as="a"</code> or <code>asChild</code>. This is a behaviour change for a consumer who relied on a bare <code>Button</code> submitting a form: proposed as a minor version with a changelog line.</li>
+  </ol>
+</section>
+
+<!-- ======================= TOUCH SIZE ======================= -->
+<section class="sec" id="touch-size">
+  <header>
+    <p class="n">Stage 3b · 10 of 10 · request 52, and request 25's quick picks</p>
+    <h2>A touch size for the controls</h2>
+    <p>One size above normal, for a kiosk screen used standing, and for touch-first pages: every interactive control at a 48px hit target with 18px type, the panels that open from a control with 48px rows, set once for the application or for a part of the page. Below it, request 25's quick picks: toggle chips whose pressed state the host derives, in a named group, at touch size.</p>
+  </header>
+
+  <div class="g2">
+    <div>
+      <div class="code"><span class="cm">&lt;!-- per control, with a default from a provider --&gt;</span>
+&lt;ControlSizeProvider size="touch"&gt;
+  &lt;Input /&gt; &lt;Button&gt;Book&lt;/Button&gt;
+  &lt;Switch size="default" /&gt;  <span class="cm">&lt;!-- one back to normal --&gt;</span>
+&lt;/ControlSizeProvider&gt;</div>
+      <div class="cap"><span class="alt">A</span><b>a <code>size="touch"</code> prop</b><span>on every interactive control, with a provider for the default: the shape request 52 names first. Each family grows a branch of its own class strings.</span></div>
+    </div>
+    <div>
+      <div class="code"><span class="cm">&lt;!-- an appearance attribute, on the root or any subtree --&gt;</span>
+&lt;main data-brix-control-size="touch"&gt;
+  &lt;Input /&gt; &lt;Button&gt;Book&lt;/Button&gt;
+&lt;/main&gt;
+<span class="cm">// core: applyControlSize('touch'), no stored key</span></div>
+      <div class="cap"><span class="alt">B</span><b>a third axis beside the two densities</b><span>written like them (deleted for <code>normal</code>), read by one stylesheet in the token package, settable on a subtree.</span></div>
+    </div>
+  </div>
+  <div class="note">
+    <p><b>Recommendation: B, as its own axis, not as a density level.</b> Density is a user's preference and only ever goes smaller (ADR 0012); a touch screen is a property of the device the application runs on, which the application sets and the person does not. So it is neither a fourth density value nor a theme property (the house rule keeps density out of themes, and this out of both). B needs no provider in either package, reaches the panels a control opens (they are portalled, but the attribute can be put on the document root, which a kiosk does), and is one stylesheet both packages share, as <code>density.css</code> is. It follows invariant 5: <code>normal</code> deletes the attribute. Unlike the densities it has no storage key (<code>applyControlSize</code> only), because a person never picks it.</p>
+  </div>
+
+  <p class="sub">The controls at touch size</p>
+  <div class="touch g2">
+    <div class="oncard" style="padding:20px;display:grid;gap:18px">
+      <div class="fld" style="max-width:none"><span class="lg">Your name</span><div class="fb fv"><span class="v">Mara Linden<span class="caret"></span></span></div></div>
+      <div class="fld" style="max-width:none"><span class="lg">What needs doing?</span>
+        <div class="fb"><span class="v ph">Choose a service</span><span class="end"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span></div>
+        <div class="pnl" style="max-width:none" role="presentation"><ul role="listbox" aria-label="Services"><li class="op hl" role="option" aria-selected="false">Brake service</li><li class="op" role="option" aria-selected="false">Puncture repair</li><li class="op" role="option" aria-selected="false">Full service</li></ul></div>
+      </div>
+      <div class="swl" style="margin:0 -16px"><div class="swf" data-switch-row><span class="l" id="tz1">Text me when it is ready</span><button class="sw2" type="button" role="switch" aria-checked="true" aria-labelledby="tz1"></button></div></div>
+      <label class="ckrow"><span class="cb big on" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span>I have read the workshop terms</label>
+      <div class="r tight"><button class="bt outline" type="button">Back</button><button class="bt solid" type="button"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Book drop-off</button></div>
+    </div>
+    <div style="display:grid;gap:var(--s4);align-content:start">
+      <table class="ch" style="margin-top:0">
+        <thead><tr><th>control</th><th>normal</th><th>touch</th></tr></thead>
+        <tbody>
+          <tr><td>Button, Input, Select trigger, SearchSelect, DatePicker, TimePicker</td><td>32px · 14px</td><td><b>48px · 18px</b>, 12px radius</td></tr>
+          <tr><td>Option rows (select, search select, menus, time columns)</td><td>32px · 14px</td><td><b>48px · 18px</b></td></tr>
+          <tr><td>Chip (toggle and removable)</td><td>26px · 12px</td><td><b>48px · 18px</b>; the remove button 32px</td></tr>
+          <tr><td>Switch</td><td>36 × 20</td><td><b>56 × 32</b>, hit target the row</td></tr>
+          <tr><td>Checkbox, radio</td><td>20px</td><td><b>28px</b>, hit target 48px through its label row</td></tr>
+          <tr><td>Segmented choice, tabs</td><td>26px · 11.5px</td><td><b>44px</b> inside a 48px track · 16px</td></tr>
+          <tr><td>PinField box</td><td>46 × 40</td><td><b>64 × 48</b> · 28px</td></tr>
+          <tr><td>Calendar day</td><td>32px</td><td><b>48px</b></td></tr>
+        </tbody>
+      </table>
+      <p class="lab" style="max-width:none">The figures a test pins (request 52: "pinned by a test"): every interactive element under <code>[data-brix-control-size="touch"]</code> measures at least 48 × 48 CSS pixels, its own box or its label row. Colours do not change, so no contract entry is added: every pairing is the normal size's.</p>
+      <div class="r mid" style="gap:10px"><span class="ruler"><i></i>48px</span><span class="touch"><button class="bt solid hit" type="button">Book</button></span><button class="bt solid hit" type="button">Book</button><span class="lab" style="margin:0">touch beside normal, with the hit box outlined</span></div>
+    </div>
+  </div>
+
+  <p class="sub">Quick picks: toggle chips in a named group (request 25's comment)</p>
+  <div class="touch g2">
+    <div>
+      <div role="group" aria-labelledby="qp1" data-single>
+        <p id="qp1" style="font-size:18px;font-weight:500;margin-bottom:10px">When do you bring the bike?</p>
+        <div class="r tight"><button class="chip tg" type="button" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg>Today</button><button class="chip tg" type="button" aria-pressed="false">Tomorrow</button><button class="chip tg fv" type="button" aria-pressed="false">Friday</button><button class="chip tg" type="button" aria-pressed="false">Another day…</button></div>
+      </div>
+      <p class="lab">Live. One pressed at a time because the host derives it (here: the chosen date equals the chip's date); the chip keeps no state of its own and only reports a press. "Friday" has the keyboard focus.</p>
+    </div>
+    <div>
+      <div role="group" aria-labelledby="qp2" data-single>
+        <p id="qp2" style="font-size:18px;font-weight:500;margin-bottom:10px">How long can you leave it?</p>
+        <div class="r tight"><button class="chip tg" type="button" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg>1 hour</button><button class="chip tg" type="button" aria-pressed="true">Half a day</button><button class="chip tg" type="button" aria-pressed="false">A full day</button></div>
+      </div>
+      <p class="lab">The resting chip's edge is <span class="tok">--border</span>, the shipped toggle chip's, recorded at <span class="fig">1.26 1.26 1.28 1.44 1.26 1.57</span> and under 3:1; the pressed chip is the gated <span class="tok">--primary-foreground</span> on <span class="tok">--primary</span>. At a kiosk the resting edge is the thing people aim at, so it is in the owner's list below.</p>
+    </div>
+  </div>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="kb">
+    <li><b>Touch size</b> changes no role, name or key; only geometry.</li>
+    <li><b>Quick picks</b>: a <code>group</code> named by its question (<code>aria-labelledby</code>); each chip a <code>button</code> with <code>aria-pressed</code>, each a tab stop. Not a radio group: the host may allow none or several pressed, and a chip such as "Another day…" opens a picker rather than choosing. Where exactly one must be chosen, the shipped radio group or segmented choice is the right control.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>A or B.</b> Proposed: B, <code>data-brix-control-size="touch"</code>, a new appearance axis with an ADR of its own; ADR 0012 stays as it is.</li>
+    <li><b>The scale</b> in the table: 48px controls and rows, 18px type, 12px radius. Proposed as drawn; the PinField box and a separate <code>NumericKeypad</code> are a follow-up.</li>
+    <li><b>Which families take it in the first slice.</b> Proposed: the fourteen request 52 lists plus their panels, in one slice, because a touch page with one control at normal size is not usable.</li>
+    <li><b>The resting toggle chip's edge at touch size.</b> <span class="tok">--border</span> reads 1.26–1.57 against the page, as it does at normal size today. Proposed: at touch size the resting edge becomes <span class="tok">--muted-foreground</span>, a field's resting edge (<span class="fig">4.74 7.66 5.60 7.80 5.54 8.32</span>), because there the edge is the target; at normal size it stays as approved in stage 2.</li>
+    <li><b>The chip's "host derives the state"</b> is already how the shipped toggle chip works (<code>pressed</code> in, <code>onPressedChange</code> out, no internal state when controlled); the group wrapper is new: proposed <code>ChipGroup</code> with <code>label</code>, nothing else.</li>
+  </ol>
+</section>
+
+<!-- ======================= CONTRACT ======================= -->
+<section class="sec" id="contract">
+  <header>
+    <p class="n">Stage 3b · the contract</p>
+    <h2>The pairings this page draws that the contract does not measure</h2>
+    <p>Everything else on the page is an existing entry: the field's ink and edge, the neutral chip, the option panel's rows, the tones' washes, the 40&nbsp;% <span class="tok">--muted</span> washes, <span class="tok">--primary</span> as an edge against the page, a card and a popover, <span class="tok">--destructive</span> and <span class="tok">--muted-foreground</span> on the page and a card.</p>
+  </header>
+  <table class="ch">
+    <thead><tr><th>family</th><th>pairing</th><th>kind</th><th>figures</th><th>proposed</th></tr></thead>
+    <tbody>
+      <tr><td>MultiSelect, TagInput</td><td><span class="tok">--muted-foreground</span> (option description, group heading, empty box) on <span class="tok">--popover</span></td><td>text</td><td class="fig">4.74 6.94 5.60 7.20 5.54 7.61</td><td>enforced pair</td></tr>
+      <tr><td>MultiSelect</td><td>the empty option box, <span class="tok">--muted-foreground</span> against <span class="tok">--accent</span> (highlighted row)</td><td>indicator</td><td class="fig">4.35 5.86 4.90 5.72 4.89 6.00</td><td>enforced indicator</td></tr>
+      <tr><td>MultiSelect</td><td>the ticked box, <span class="tok">--primary</span> against <span class="tok">--accent</span></td><td>indicator</td><td class="fig">8.57 10.23 8.44 5.14 5.11 5.92</td><td>enforced indicator</td></tr>
+      <tr><td>MultiSelect</td><td><span class="tok">--accent-foreground</span> on <span class="tok">--accent</span> (highlighted row and its description)</td><td>text</td><td class="fig">16.44 14.50 12.80 11.22 12.75 11.50</td><td>enforced pair</td></tr>
+      <tr><td>MultiSelect (rejected)</td><td><span class="tok">--muted-foreground</span> on <span class="tok">--accent</span>, a description on a highlighted row</td><td>text</td><td class="fig"><span class="bad">4.35</span> 5.86 4.90 5.72 4.89 6.00</td><td>not drawn</td></tr>
+      <tr><td>Duration, Money, the multi boxes</td><td><span class="tok">--muted-foreground</span> (adornment, reading) on the field ground, page / card</td><td>text</td><td class="fig">4.74 7.07 5.60 6.95 5.54 7.23<br>4.74 6.23 5.60 6.46 5.54 6.65</td><td>two enforced pairs (the placeholder's too, which nothing measures today)</td></tr>
+      <tr><td>TagInput</td><td>the duplicate mark, <span class="tok">--warning</span> against the page / a card</td><td>indicator</td><td class="fig">5.02 10.62 5.02 9.73 5.02 10.07<br>5.02 9.62 5.02 8.98 5.02 9.21</td><td>enforced indicator (page); card exists</td></tr>
+      <tr><td>SortableList</td><td>the drop line and the lifted edge, <span class="tok">--primary</span> against <span class="tok">--popover</span></td><td>indicator</td><td class="fig">9.34 12.12 9.65 6.46 5.79 7.51</td><td>exists (the toast's entry); add the site</td></tr>
+      <tr><td>SortableList</td><td>the handle, <span class="tok">--muted-foreground</span> against <span class="tok">--popover</span></td><td>indicator</td><td class="fig">4.74 6.94 5.60 7.20 5.54 7.61</td><td>enforced indicator</td></tr>
+      <tr><td>SortableList (rejected)</td><td><span class="tok">--muted-foreground</span> on a 5&nbsp;% <span class="tok">--primary</span> wash over a card</td><td>text</td><td class="fig"><span class="bad">4.36</span> 6.27 5.17 6.64 5.17 7.04</td><td>not drawn</td></tr>
+      <tr><td>Board</td><td>the count over the limit, <span class="tok">--warning-on-wash</span> on a 10&nbsp;% warning wash over the tray</td><td>text</td><td class="fig">6.72 9.12 6.72 8.25 6.69 8.65</td><td>enforced pair</td></tr>
+      <tr><td>Board</td><td>the tray's over-limit edge, <span class="tok">--warning</span> against the tray</td><td>indicator</td><td class="fig">4.85 9.80 4.85 8.98 4.84 9.30</td><td>enforced indicator</td></tr>
+      <tr><td>Board</td><td>the drop slot, <span class="tok">--primary</span> against the tray</td><td>indicator</td><td class="fig">9.03 12.34 9.32 6.46 5.58 7.59</td><td>enforced indicator</td></tr>
+      <tr><td>Board</td><td>the refusal line, <span class="tok">--destructive</span> on the tray</td><td>text</td><td class="fig">4.74 6.36 6.35 5.83 5.48 6.93</td><td>enforced pair</td></tr>
+      <tr><td>Board (rejected)</td><td><span class="tok">--destructive-on-wash</span> on a 10&nbsp;% wash over the tray</td><td>text</td><td class="fig"><span class="bad">4.47</span> 5.62 5.38 5.09 4.68 5.96</td><td>not drawn</td></tr>
+      <tr><td>Board</td><td>a card's ring, <span class="tok">--foreground</span> at 10&nbsp;% against the tray</td><td>indicator</td><td class="fig">1.24 1.31 1.23 1.32 1.22 1.30</td><td>recorded, not enforced (every card's ring)</td></tr>
+      <tr><td>Button</td><td>a default button at <code>opacity-50</code>, label against fill</td><td>text</td><td class="fig"><span class="bad">2.59 3.45 2.56 2.54 2.20 2.54</span></td><td>why loading is not faded</td></tr>
+      <tr><td>Button</td><td>the spinner's track, <span class="tok">--primary-foreground</span> at 25&nbsp;% against <span class="tok">--primary</span></td><td>decoration</td><td class="fig">1.96 1.57 2.04 1.50 1.64 1.47</td><td>none</td></tr>
+      <tr><td>Touch (proposed)</td><td>the resting toggle chip at touch size, <span class="tok">--muted-foreground</span> against the page</td><td>indicator</td><td class="fig">4.74 7.66 5.60 7.80 5.54 8.32</td><td>exists</td></tr>
+    </tbody>
+  </table>
+  <p class="ns"><b>Twelve new entries</b> if every recommendation is taken: six pairs (<span class="tok">--muted-foreground</span> on <span class="tok">--popover</span>, <span class="tok">--accent-foreground</span> on <span class="tok">--accent</span>, <span class="tok">--muted-foreground</span> on the field ground over the page and over a card, the board's over-limit count and its refusal line) and six indicators (the empty and the ticked option box on the highlight, the duplicate mark against the page, the handle on a popover, the tray's over-limit edge, the drop slot), plus a site added to one. All clear their floor today. Figures are the package's colour maths over declared values, not readings of painted pixels.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var DENS=[['normal','Normal'],['compact','Compact'],['dense','Dense']];
+  var state={theme:'kingfisher',mode:'light',pd:'normal'};
+  var q=new URLSearchParams(location.search);
+  ['theme','mode','pd'].forEach(function(k){if(q.get(k))state[k]=q.get(k)});
+
+  function bar(name,items){
+    document.querySelector('[data-bar='+name+']').innerHTML=items.map(function(it){
+      return '<button type="button" data-bar-k="'+name+'" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+    }).join('');
+  }
+  bar('theme',THEMES);bar('mode',[['light','Light'],['dark','Dark']]);bar('pd',DENS);
+  var mq=window.matchMedia('(prefers-color-scheme: dark)');
+
+  // The few live parts: a switch row toggles, a toggle chip presses, a segmented choice is
+  // chosen, an option row ticks.
+  document.addEventListener('click',function(e){
+    var row=e.target.closest('[data-switch-row]');
+    if(row&&!row.classList.contains('dis')){var s=row.querySelector('[role=switch]');s.setAttribute('aria-checked',String(s.getAttribute('aria-checked')!=='true'));return;}
+    var sw=e.target.closest('[role=switch]');
+    if(sw&&!sw.closest('[data-switch-row]')&&!sw.disabled){sw.setAttribute('aria-checked',String(sw.getAttribute('aria-checked')!=='true'));return;}
+    var c=e.target.closest('.chip.tg');
+    if(c&&!c.disabled){
+      var g=c.closest('[data-single]');
+      if(g){g.querySelectorAll('.chip.tg').forEach(function(o){o.setAttribute('aria-pressed',String(o===c))});}
+      else c.setAttribute('aria-pressed',String(c.getAttribute('aria-pressed')!=='true'));
+      return;
+    }
+    var r=e.target.closest('.segc>[role=radio]');
+    if(r){
+      r.parentNode.querySelectorAll('[role=radio]').forEach(function(o){o.setAttribute('aria-checked',String(o===r))});
+      var host=r.closest('[data-view-host]');
+      if(host){host.querySelectorAll('[data-view]').forEach(function(v){v.hidden=v.getAttribute('data-view')!==r.getAttribute('data-v')});}
+      return;
+    }
+    var op=e.target.closest('.op[data-tick]');
+    if(op&&op.getAttribute('aria-disabled')!=='true'){
+      var on=op.getAttribute('aria-selected')!=='true';op.setAttribute('aria-selected',String(on));
+      var box=op.querySelector('.cb');if(box)box.classList.toggle('on',on);return;
+    }
+    var b=e.target.closest('[data-bar-k]');if(!b)return;
+    state[b.dataset.barK]=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    var dark=state.mode==='dark';
+    root.classList.toggle('dark',dark);
+    if(state.pd==='normal')root.removeAttribute('data-brix-page-density');else root.setAttribute('data-brix-page-density',state.pd);
+    document.querySelectorAll('[data-bar-k]').forEach(function(b){b.setAttribute('aria-pressed',String(state[b.dataset.barK]===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'"'+(dark?' · .dark':'')+(state.pd!=='normal'?' · data-brix-page-density="'+state.pd+'"':'');
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  mq.addEventListener&&mq.addEventListener('change',apply);
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>

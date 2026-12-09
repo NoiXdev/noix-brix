@@ -2938,3 +2938,30 @@ hit area (mockup item M4) is not drawn and waits for the owner.
   the arrows step over it. Its hover tint is `enabled:hover:bg-primary/10`, so a disabled row
   stays as it is under the pointer; a disabled button takes no pointer events from the arrows and
   none from a click. Without bounds no row is disabled and nothing moves.
+
+## `stage-3a-data-views.html`, `stage-3b-inputs.html`, `stage-3c-page-and-shell.html`, `stage-3d-additions.html` — what they show
+
+Four pages of mockups for the second round of stage 3: families that did not exist when they
+were drawn (the data views, the inputs and arrangements, the page parts and the shell) and new
+looks on shipped families. Each is drawn on the role tokens under the review bar, so theme, mode
+and page density change it as they would the component.
+
+**The approval.** The owner approved all four pages on 2026-12-09. Where a page draws two
+alternatives marked A and B, the recommended one is what is built. Each section's "Decisions for
+the owner" list is NOT settled by that approval: a stream acts on the page's recommendation,
+lists every decision it acted on, and the owner can reverse each before the stage is released.
+
+**Five decisions the owner took by name on the same day.** A pointer drag engine is built in the
+framework-free package rather than taken from a library. The touch size is an axis on the
+document root, like the two densities, and not a prop of each control. The layer scale gains a
+rung at 70 for a screen that blocks the whole application. A form field's hint stays visible
+beside its error, as the inputs page draws it, which changes what a field with both rendered
+before. And the pages themselves are the picture to build.
+
+**What the figures are.** Every contrast figure on the pages is a declared-value reading from the
+package's colour maths, not a reading of painted pixels. Two figures on the additions page are
+defects of shipped families the page found while drawing them (a pending file's label, and the
+calendar footer's Clear under the pointer); each is fixed in its family's own commit.
+
+**What is not recorded yet.** Each family adds its own section to this file when it ships, with
+the places it departs from its mockup.

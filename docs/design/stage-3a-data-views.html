@@ -1,0 +1,1570 @@
+<!doctype html>
+<html lang="en" data-brix-theme="kingfisher">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>brix mockups — stage 3a, data views</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="tokens/kingfisher.css?v=2">
+<link rel="stylesheet" href="tokens/graphite.css?v=2">
+<link rel="stylesheet" href="tokens/noix.css?v=2">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tokens/density.css?v=2">
+<style>
+/* ---------------------------------------------------------------------------
+   Stage 3a mockups — a proposal awaiting approval, not a record of one.
+   The stylesheet starts as the approved stage 2 pages' own, unchanged, and
+   adds a block of its own at the end.
+
+   Every colour in this stylesheet is a role, with one labelled exception: the
+   block under "today's hue tones" restates the five fixed-palette badge tones
+   the badge ships today, so the proposed tones can be judged beside them.
+   Washes are color-mix in oklab at the share the contract gates (10%), which
+   is what a `/10` utility compiles to.
+
+   The stage 2 part is inlined unchanged, so a class drawn on both stages
+   means the same thing on both.
+   --------------------------------------------------------------------------- */
+main{max-width:1180px;margin:0 auto;padding:var(--s6) var(--s5) var(--s8)}
+h1{font-size:28px;letter-spacing:-.015em}
+h4{margin:0;font-family:var(--font-heading)}
+.lede{margin-top:var(--s2);color:var(--muted-foreground);max-width:78ch}
+.toc{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:var(--s4);font-size:13px}
+.sec>header code,.note code,.dec code,.cap code,.ns code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em}
+.r{display:flex;flex-wrap:wrap;gap:var(--s5);align-items:flex-start}
+.r.tight{gap:var(--s3)}
+.r.mid{align-items:center}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s5);align-items:start}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s5);align-items:start}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s4)}
+@media(max-width:900px){.g2,.g3{grid-template-columns:1fr}.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lab{margin-top:var(--s2);font-size:var(--t-xs);color:var(--muted-foreground);max-width:46ch}
+.sub{margin:var(--s6) 0 var(--s3);font-size:var(--t-xs);font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground)}
+.tok{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;color:var(--primary-on-wash)}
+.fig{font-variant-numeric:tabular-nums}
+.cap b{white-space:nowrap}
+.alt{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:5px;background:var(--foreground);color:var(--background);font-size:11px;font-weight:800}
+.note{margin-top:var(--s5);padding:var(--s4);border-left:3px solid var(--primary);background:var(--muted);border-radius:0 var(--radius) var(--radius) 0}
+.note p{margin:0;max-width:86ch}
+.note p+p{margin-top:var(--s3)}
+.dh{margin-top:var(--s5);font-size:var(--t-sm);font-weight:700}
+.dec{margin:var(--s2) 0 0;padding-left:1.3em;display:grid;gap:6px;max-width:92ch;font-size:13px}
+.ns{margin-top:var(--s4);font-size:13px;color:var(--muted-foreground);max-width:92ch}
+.ns b{color:var(--foreground)}
+.host{padding:var(--s5);border:1px dashed var(--border);border-radius:var(--radius)}
+.oncard{padding:var(--s4);border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent)}
+.ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+table.ch{width:100%;border-collapse:collapse;font-size:var(--t-xs);margin-top:var(--s4)}
+table.ch th,table.ch td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+table.ch th{font-weight:600;color:var(--muted-foreground);white-space:nowrap}
+table.ch td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.bad{color:var(--destructive);font-weight:600}
+.ok{font-weight:600}
+
+/* ---- focus: the control-state recipe, live and drawn -------------------- */
+main :is(button,a,[tabindex]):focus-visible{outline:none;box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+.fv{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)!important}
+.fvi{box-shadow:inset 0 0 0 2px var(--ring)!important}
+.off{opacity:.5;cursor:not-allowed!important}
+
+/* ---- the one tone vocabulary ------------------------------------------- */
+.t-neutral{--tg:var(--muted);--tb:var(--border);--ti:var(--foreground);--td:var(--muted-foreground)}
+.t-info{--tg:color-mix(in oklab,var(--primary) 10%,transparent);--tb:color-mix(in oklab,var(--primary) 40%,transparent);--ti:var(--primary-on-wash);--td:var(--primary)}
+.t-success{--tg:color-mix(in oklab,var(--success) 10%,transparent);--tb:color-mix(in oklab,var(--success) 40%,transparent);--ti:var(--success-on-wash);--td:var(--success)}
+.t-warning{--tg:color-mix(in oklab,var(--warning) 10%,transparent);--tb:color-mix(in oklab,var(--warning) 40%,transparent);--ti:var(--warning-on-wash);--td:var(--warning)}
+.t-danger{--tg:color-mix(in oklab,var(--destructive) 10%,transparent);--tb:color-mix(in oklab,var(--destructive) 40%,transparent);--ti:var(--destructive-on-wash);--td:var(--destructive)}
+.t-neutral-a{--tg:var(--muted);--tb:var(--border);--ti:var(--muted-foreground);--td:var(--muted-foreground)}
+
+/* ---- buttons, as the button family draws them --------------------------- */
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 10px;border:1px solid transparent;border-radius:8px;font-size:14px;font-weight:500;white-space:nowrap;cursor:pointer;background:transparent;color:var(--foreground);text-decoration:none}
+.bt.solid{background:var(--primary);color:var(--primary-foreground)}
+.bt.outline{border-color:var(--border);background:var(--background)}
+.bt.ghost:hover,.bt.outline:hover{background:var(--muted)}
+.bt.sm{height:28px;font-size:12.8px}
+.bt.ico{width:32px;padding:0}
+.bt.ico.sm{width:28px}
+.bt.ico.xs{width:24px;height:24px;border-radius:6px}
+.bt.ico.xs .ic{width:13px;height:13px}
+.lk{color:var(--primary-on-wash);font-weight:600;text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:0;cursor:pointer;border-radius:3px}
+.kbd{display:inline-flex;min-width:1.5em;justify-content:center;padding:1px 6px;border:1px solid var(--border);border-bottom-width:2px;border-radius:6px;background:var(--muted);color:var(--foreground);font-size:10.5px;line-height:16px;font-weight:600}
+
+/* ---- tooltip ------------------------------------------------------------ */
+.tipw{display:inline-flex;flex-direction:column;align-items:center;gap:7px}
+.tipw.below{flex-direction:column-reverse}
+.tipw.left{flex-direction:row}
+.tipw.right{flex-direction:row-reverse}
+.tip{position:relative;display:inline-flex;align-items:center;gap:8px;padding:5px 9px;border-radius:6px;font-size:12px;font-weight:500;line-height:1.35;background:var(--foreground);color:var(--background);white-space:nowrap}
+.tip.wrap{white-space:normal;max-width:240px}
+.tip::after{content:"";position:absolute;width:8px;height:8px;background:inherit;transform:rotate(45deg);left:calc(50% - 4px);bottom:-3px}
+.tipw.below>.tip::after{bottom:auto;top:-3px}
+.tipw.left>.tip::after{left:auto;right:-3px;bottom:calc(50% - 4px)}
+.tipw.right>.tip::after{left:-3px;bottom:calc(50% - 4px)}
+.tip.pop{background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 4px 12px color-mix(in oklab,var(--foreground) 16%,transparent)}
+.tip.pop::after{display:none}
+time.rt{border-radius:3px}
+
+/* ---- callout ------------------------------------------------------------ */
+.co{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 12px;align-items:start;padding:12px 14px;border:1px solid var(--tb);border-radius:var(--radius);background:var(--tg);color:var(--ti);font-size:13px;line-height:1.45}
+.co>.ic{width:18px;height:18px;margin-top:1px}
+.co .ti{display:block;font-weight:700}
+.co .ti+.bd{margin-top:2px}
+.co .ac{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:10px}
+.co .lk{color:inherit}
+.co .x{display:grid;place-items:center;width:24px;height:24px;margin:-3px -5px 0 0;border:0;border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+.co.fg .bd{color:var(--foreground)}
+.co.banner{border-width:0 0 1px;border-radius:0;align-items:center;padding:9px 16px}
+.co.banner .ac{margin-top:0}
+.co.banner .row1{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+.co.banner .x{margin-top:0}
+.co.solid{border-color:transparent}
+.co.solid.t-warning{background:var(--warning);color:var(--warning-foreground)}
+.co.solid.t-success{background:var(--success);color:var(--success-foreground)}
+.co.solid.t-info{background:var(--primary);color:var(--primary-foreground)}
+.shell{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--background)}
+.topbar{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 16px;border-bottom:1px solid var(--border);background:var(--background);font-size:13px}
+.topbar .brand{font-weight:700}
+.topbar .sp{margin-left:auto}
+.pagearea{padding:var(--s4) var(--s5)}
+
+/* ---- empty and page states ---------------------------------------------- */
+.es{display:grid;justify-items:center;text-align:center;gap:6px;padding:32px 24px}
+.es .tile{display:grid;place-items:center;width:44px;height:44px;margin-bottom:6px;border-radius:12px;background:var(--muted);color:var(--muted-foreground)}
+.es .tile.tone{background:var(--tg);color:var(--ti)}
+.es .tile .ic{width:20px;height:20px}
+.es.bare .tile{background:transparent;width:auto;height:auto}
+.es.bare .tile .ic{width:28px;height:28px}
+.es h4{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.es p{font-size:13px;color:var(--muted-foreground);max-width:44ch}
+.es .ac{display:flex;gap:8px;margin-top:10px}
+.es.page{padding:72px 24px}
+.es.page .tile{width:56px;height:56px;border-radius:16px}
+.es.page .tile .ic{width:26px;height:26px}
+.es.page h4{font-size:20px}
+.es.page p{font-size:14px}
+.sk{display:block;height:10px;border-radius:5px;background:var(--muted)}
+.skrows{display:grid;gap:14px;padding:18px 16px}
+.skrows>div{display:grid;grid-template-columns:60px 1.2fr 1fr 80px;gap:16px;align-items:center}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{height:36px;padding:0 12px;text-align:left;font-size:12px;font-weight:600;color:var(--muted-foreground);border-bottom:1px solid var(--border)}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--border)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl td.num{font-variant-numeric:tabular-nums;text-align:right}
+
+/* ---- disclosure --------------------------------------------------------- */
+.ds>button{display:flex;width:100%;align-items:center;gap:8px;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--foreground);font-size:13.5px;font-weight:600;text-align:left;cursor:pointer}
+.ds>button:hover{background:var(--muted)}
+.ds .car{width:15px;height:15px;opacity:.5;stroke-width:2.5;transition:transform .15s}
+.ds[data-open=false] .car{transform:rotate(-90deg)}
+.ds .end{display:inline-flex;align-items:center;gap:8px;margin-left:auto}
+.ds .pn{padding:2px 10px 12px 33px;font-size:13px;color:var(--muted-foreground)}
+.ds[data-open=false] .pn{display:none}
+.ds.endcar .pn{padding-left:10px}
+.dsl>.ds+.ds{border-top:1px solid var(--border)}
+.dsl>.ds{padding:2px 0}
+
+/* ---- badge and chip ------------------------------------------------------ */
+.bdg{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:99px;font-size:10.5px;line-height:15px;font-weight:700;white-space:nowrap;background:var(--tg);color:var(--ti)}
+.bdg .dot,.dot{width:6px;height:6px;flex:none;border-radius:50%;background:var(--td)}
+.bdg .ic{width:11px;height:11px;stroke-width:2.6}
+/* today's hue tones: the fixed-palette values the badge family ships, restated */
+.hue-neutral{background:var(--muted);color:var(--muted-foreground)}
+.hue-gray{background:oklch(96.7% 0.003 264.542);color:oklch(44.6% 0.03 256.802)}
+.hue-blue{background:oklch(97% 0.014 254.604);color:oklch(48.8% 0.243 264.376)}
+.hue-teal{background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary-on-wash)}
+.hue-orange{background:color-mix(in oklab,var(--brand-alt) 10%,transparent);color:var(--brand-alt-dark)}
+.hue-purple{background:oklch(97.7% 0.014 308.299);color:oklch(49.6% 0.265 301.924)}
+.hue-green{background:oklch(98.2% 0.018 155.826);color:oklch(52.7% 0.154 150.069)}
+.hue-red{background:oklch(97.1% 0.013 17.38);color:oklch(50.5% 0.213 27.518)}
+html.dark .hue-gray{background:color-mix(in oklab,white 10%,transparent);color:color-mix(in oklab,white 70%,transparent)}
+html.dark .hue-blue{background:color-mix(in oklab,oklch(62.3% 0.214 259.815) 15%,transparent);color:oklch(80.9% 0.105 251.813)}
+html.dark .hue-teal{background:color-mix(in oklab,var(--primary) 15%,transparent)}
+html.dark .hue-orange{background:color-mix(in oklab,var(--brand-alt) 15%,transparent);color:var(--brand-alt-light)}
+html.dark .hue-purple{background:color-mix(in oklab,oklch(62.7% 0.265 303.9) 15%,transparent);color:oklch(82.7% 0.119 306.383)}
+html.dark .hue-green{background:color-mix(in oklab,oklch(72.3% 0.219 149.579) 15%,transparent);color:oklch(87.1% 0.15 154.449)}
+html.dark .hue-red{background:color-mix(in oklab,oklch(63.7% 0.237 25.331) 15%,transparent);color:oklch(80.8% 0.114 19.571)}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border)}
+.tabs>span{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:2px solid transparent;margin-bottom:-1px;font-size:12.5px;font-weight:600;color:var(--muted-foreground)}
+.tabs>span.on{color:var(--primary-on-wash);border-bottom-color:var(--primary);font-weight:700}
+.cnt{padding:0 6px;border-radius:99px;font-size:10px;line-height:16px;font-weight:800;font-variant-numeric:tabular-nums;background:var(--tg);color:var(--ti)}
+.cnt.today{background:var(--accent-tint);color:var(--primary-on-wash)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid transparent;border-radius:99px;font:inherit;font-size:12px;line-height:18px;white-space:nowrap;background:var(--tg);color:var(--ti)}
+.chip .ic{width:13px;height:13px}
+.chip .n{font-variant-numeric:tabular-nums;font-weight:700}
+.chip .rm{display:grid;place-items:center;width:16px;height:16px;margin-right:-5px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;cursor:pointer}
+.chip .rm .ic{width:11px;height:11px;stroke-width:2.6}
+.chip.tg{background:transparent;border-color:var(--border);color:var(--foreground);cursor:pointer}
+.chip.tg:hover{background:var(--accent)}
+.chip.tg[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground);font-weight:600}
+.chip.tg.wash[aria-pressed=true]{background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary-on-wash)}
+.chip.tg .ck{display:none}
+.chip.tg.wash[aria-pressed=true] .ck{display:block}
+.chip.tg[aria-pressed=true].fv{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)!important}
+
+/* ---- copy --------------------------------------------------------------- */
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.cf{display:flex;align-items:center;gap:2px;height:36px;padding:0 4px 0 10px;border:1px solid var(--border);border-radius:8px;background:color-mix(in oklab,var(--muted) 40%,transparent);max-width:440px}
+.cf code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--foreground)}
+.cf .bt{color:var(--muted-foreground)}
+.cf .bt:hover{color:var(--foreground)}
+.done-ink{color:var(--success)!important}
+.sel{background:Highlight;color:HighlightText}
+.snip{position:relative;max-width:560px;padding:12px 48px 12px 14px;border-radius:10px;background:var(--code-surface);color:var(--code-foreground);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.6;white-space:pre;overflow:auto}
+.snip .cm{color:var(--syntax-comment)}
+.snip .kw{color:var(--syntax-keyword)}
+.snip .st{color:var(--syntax-string)}
+.snip .bt{position:absolute;top:6px;right:6px;color:var(--code-foreground)}
+.snip .bt:hover{background:color-mix(in oklab,var(--code-foreground) 14%,transparent)}
+.snip .bt.fvc{box-shadow:0 0 0 2px var(--code-surface),0 0 0 4px var(--code-foreground)}
+.once{max-width:440px;border:1px solid color-mix(in oklab,var(--warning) 40%,transparent);border-radius:10px;overflow:hidden}
+.once .wn{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash);font-size:12.5px}
+.once .wn .ic{margin-top:1px}
+.once .cf{border:0;border-radius:0;max-width:none;background:transparent}
+.hint{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;color:var(--muted-foreground)}
+.hint.warn{color:var(--warning-on-wash)}
+
+/* ---- description list --------------------------------------------------- */
+dl.dl{display:grid;gap:10px 24px;margin:0;font-size:13.5px}
+dl.dl.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+dl.dl>div{min-width:0}
+dl.dl dt{font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+dl.dl dd{display:flex;align-items:center;gap:4px;min-width:0;margin:0}
+dl.dl dd>.v{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:3px}
+dl.dl dd .bt{color:var(--muted-foreground);margin:-4px 0}
+dl.dl.side{gap:0}
+dl.dl.side>div{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:12px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--border)}
+dl.dl.side>div:last-child{border-bottom:0}
+dl.dl.side dt{font-size:12.5px;font-weight:500}
+.ph{color:var(--muted-foreground)}
+.hovonly .bt{visibility:hidden}
+.hovonly>div:hover .bt,.hovonly .bt:focus-visible,.hovonly .show .bt{visibility:visible}
+
+/* ---- change diff -------------------------------------------------------- */
+.cd{display:grid;gap:8px;font-size:13px}
+.cd .rw{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:12px;align-items:baseline}
+.cd .f{font-size:12px;font-weight:600;color:var(--muted-foreground)}
+.cd .v{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 6px;min-width:0}
+.cd del{color:var(--muted-foreground);text-decoration:line-through}
+.cd ins{text-decoration:none;font-weight:600;color:var(--foreground)}
+.cd .ar{width:13px;height:13px;align-self:center;color:var(--muted-foreground)}
+.cd .none{font-style:italic;color:var(--muted-foreground)}
+.cd.col del{padding:0 5px;border-radius:4px;background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.cd.col ins{padding:0 5px;border-radius:4px;background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+.cd.inline{display:inline-flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline}
+.cd .more{font-size:12px}
+
+/* ---- radio group and choice cards --------------------------------------- */
+.fld{display:grid;gap:8px;max-width:420px}
+.fld>.lg{font-size:13.5px;font-weight:500}
+.fld>.hn{font-size:12.5px;color:var(--muted-foreground);margin-top:-4px}
+.fld>.er{font-size:13.5px;color:var(--destructive)}
+.rg{display:grid;gap:10px}
+.rg.h{display:flex;flex-wrap:wrap;gap:8px 22px}
+.ro{display:grid;grid-template-columns:20px minmax(0,1fr);gap:1px 10px;align-items:start;font-size:13.5px;cursor:pointer}
+.ro .rd{display:grid;place-items:center;width:20px;height:20px;border:1px solid var(--muted-foreground);border-radius:50%}
+.ro .rd::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--primary);display:none}
+.ro[aria-checked=true] .rd{border-color:var(--primary)}
+.ro[aria-checked=true] .rd::after{display:block}
+.fill .ro[aria-checked=true] .rd{background:var(--primary)}
+.fill .ro[aria-checked=true] .rd::after{width:8px;height:8px;background:var(--primary-foreground)}
+.ro .lb{font-weight:500;line-height:20px}
+.ro .de{grid-column:2;font-size:12.5px;color:var(--muted-foreground)}
+.ro[aria-disabled=true]{cursor:not-allowed}
+.ro[aria-disabled=true] .rd,.ro[aria-disabled=true] .lb{opacity:.5}
+.rg.inv .rd{border-color:var(--destructive);box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 20%,transparent)}
+html.dark .rg.inv .rd{box-shadow:0 0 0 3px color-mix(in oklab,var(--destructive) 40%,transparent)}
+.ccs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media(max-width:900px){.ccs{grid-template-columns:1fr}}
+.cc{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:start;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--card-foreground);cursor:pointer;font-size:13.5px}
+.cc[aria-checked=true]{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
+.cc .ict{grid-row:span 2;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--muted);color:var(--foreground)}
+.cc .ict .ic{width:18px;height:18px}
+.cc .tt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600}
+.cc .de{grid-column:2;font-size:12.5px;color:var(--muted-foreground)}
+.cc .why{grid-column:2;margin-top:4px;font-size:12.5px;color:var(--muted-foreground)}
+.cc[aria-disabled=true]{cursor:not-allowed}
+.cc[aria-disabled=true]>:not(.why){opacity:.5}
+.cc .rd{display:grid;place-items:center;width:20px;height:20px;border:1px solid var(--muted-foreground);border-radius:50%}
+.cc[aria-checked=true] .rd{border-color:var(--primary);background:var(--primary)}
+.cc[aria-checked=true] .rd::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--primary-foreground)}
+.cc .ckb{display:none;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--primary);color:var(--primary-foreground)}
+.cc .ckb .ic{width:12px;height:12px;stroke-width:3}
+.cc[aria-checked=true] .ckb{display:grid}
+
+/* ---- breadcrumbs -------------------------------------------------------- */
+.bc{min-width:0}
+.bc ol{display:flex;align-items:center;gap:2px;min-width:0;margin:0;padding:0;list-style:none;font-size:13px}
+.bc li{display:flex;align-items:center;gap:2px;min-width:0}
+.bc li.keep{flex:none}
+.bc a{padding:2px 5px;border-radius:5px;color:var(--muted-foreground);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc a:hover{color:var(--foreground);text-decoration:underline}
+.bc .sep{width:13px;height:13px;color:var(--muted-foreground);opacity:.6;transform:rotate(-90deg)}
+.bc .sl{padding:0 3px;color:var(--muted-foreground);opacity:.6}
+.bc [aria-current]{padding:2px 5px;font-weight:600;color:var(--foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bc .cut{max-width:16ch}
+.menu{display:inline-grid;min-width:220px;padding:4px;border-radius:8px;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 4px 12px color-mix(in oklab,var(--foreground) 14%,transparent)}
+.menu .mi{padding:8px 10px;border-radius:6px;font-size:12.5px}
+.menu .mi.hl{background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 2px var(--ring)}
+
+/* ---- stepper ------------------------------------------------------------ */
+.stp{display:grid;margin:0;padding:0;list-style:none}
+.stp li{position:relative;display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 12px;padding-bottom:22px}
+.stp li:last-child{padding-bottom:0}
+.stp li:not(:last-child)::before{content:"";position:absolute;left:11px;top:28px;bottom:4px;width:2px;border-radius:1px;background:var(--border)}
+.stp li.done:not(:last-child)::before{background:var(--primary)}
+.mk{display:grid;place-items:center;width:24px;height:24px;border:1px solid var(--muted-foreground);border-radius:50%;font-size:11.5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
+.mk .ic{width:13px;height:13px;stroke-width:3}
+.done .mk{border-color:var(--primary);background:var(--primary);color:var(--primary-foreground)}
+.cur .mk{border:2px solid var(--primary);background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary-on-wash)}
+.err .mk{border-color:var(--destructive);background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.stp .lb{font-size:13.5px;font-weight:600;line-height:24px}
+.stp a.lb{color:var(--foreground);text-decoration:none;border-radius:3px;justify-self:start}
+.stp a.lb:hover{text-decoration:underline}
+.stp .upc .lb{font-weight:500;color:var(--muted-foreground)}
+.stp .de{grid-column:2;font-size:12.5px;color:var(--muted-foreground)}
+.stp .err .de{color:var(--destructive)}
+.stp .stw{font-weight:600}
+.stp.h{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.stp.h li{grid-template-columns:minmax(0,1fr);gap:6px 0;padding:0 12px 0 0}
+.stp.h li:not(:last-child)::before{left:32px;right:8px;top:11px;bottom:auto;width:auto;height:2px}
+.stp.h .de{grid-column:1}
+.stp.h .lb{line-height:1.3}
+.stp.dots .mk{width:12px;height:12px;margin:6px;font-size:0}
+.stp.dots .mk .ic{display:none}
+.stp.dots .cur .mk{background:var(--background)}
+.stp.dots .err .mk{background:var(--destructive)}
+.stpc{display:grid;gap:6px;max-width:300px;font-size:13px}
+.stpc .of{color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.stpc .trk{height:4px;border-radius:2px;overflow:hidden;background:var(--muted)}
+.stpc .trk>i{display:block;height:100%;background:var(--primary)}
+
+/* ---- sparkline and stat tile -------------------------------------------- */
+.spk{display:block;width:100%;height:28px;overflow:visible}
+.spk polyline,.spk path.ln{fill:none;stroke:var(--series-1);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.spk path.ar{fill:color-mix(in oklab,var(--series-1) 12%,transparent);stroke:none}
+.spk circle{fill:var(--series-1)}
+.spk.cell{width:96px;height:20px}
+.spk.t-warning polyline{stroke:var(--warning)}
+.spk.t-danger polyline{stroke:var(--destructive)}
+.spkbox{outline:1px dashed var(--border);outline-offset:3px}
+.stt{display:grid;gap:4px;align-content:start;min-width:0;padding:14px 16px;border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);text-decoration:none}
+.stt .l{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--muted-foreground)}
+.stt .v{font-family:var(--font-heading);font-size:28px;line-height:1.15;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.stt .u{margin-left:4px;font-size:13px;font-weight:600;letter-spacing:0;color:var(--muted-foreground)}
+.stt .s{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:12px;color:var(--muted-foreground)}
+.stt .spk{margin-top:8px}
+.stt.wash{background:var(--tg);box-shadow:0 0 0 1px var(--tb)}
+.stt.wash .l,.stt.wash .s,.stt.wash .v,.stt.wash .u{color:var(--ti)}
+a.stt:hover{background:color-mix(in oklab,var(--muted) 50%,var(--card))}
+.sumrow{display:flex;flex-wrap:wrap;border:1px solid var(--border);border-radius:10px}
+.sumrow>div{flex:1;min-width:140px;padding:8px 14px;border-left:1px solid var(--border)}
+.sumrow>div:first-child{border-left:0}
+.sumrow .l{font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.sumrow .v{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.sumrow .u{margin-left:3px;font-size:12px;font-weight:600;color:var(--muted-foreground)}
+
+/* ---- timer chip, beside the idle-timer chip it must match --------------- */
+.tm{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:color-mix(in oklab,var(--muted) 40%,transparent);color:var(--muted-foreground);font-size:12px;line-height:16px;font-variant-numeric:tabular-nums}
+.tm b{font-weight:600}
+.tm.warn{border-color:color-mix(in oklab,var(--warning) 40%,transparent);background:color-mix(in oklab,var(--warning) 10%,transparent);color:var(--warning-on-wash)}
+.tc{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 3px 0 8px;border:1px solid var(--border);border-radius:6px;background:color-mix(in oklab,var(--muted) 40%,transparent);color:var(--muted-foreground);font-size:12px;line-height:16px;font-variant-numeric:tabular-nums;max-width:100%}
+.tc b{font-weight:600;color:var(--foreground)}
+.tc .what{max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:inherit;text-decoration:underline;text-underline-offset:2px;border-radius:3px}
+.tc .tb{display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:4px;background:transparent;color:inherit;cursor:pointer}
+.tc .tb:hover{background:color-mix(in oklab,var(--foreground) 10%,transparent)}
+.tc .tb .ic{width:12px;height:12px}
+.tc .tbs{display:inline-flex;gap:1px}
+.tc.run{border-color:color-mix(in oklab,var(--primary) 40%,transparent);background:color-mix(in oklab,var(--primary) 10%,transparent);color:var(--primary-on-wash)}
+.tc.run b{color:inherit}
+.tc .live{width:7px;height:7px;border-radius:50%;background:var(--primary)}
+.tc.start{padding:0 9px 0 7px;background:var(--background);color:var(--foreground);font-weight:500;cursor:pointer}
+.tc.nb{padding-right:8px}
+
+/* ===========================================================================
+   Stage 3a additions. Everything above this line is the stage 2 stylesheet,
+   unchanged, so a class drawn on both stages means the same thing on both.
+   =========================================================================== */
+.k3{display:grid;gap:4px;margin:var(--s2) 0 0;padding-left:1.3em;max-width:92ch;font-size:13px}
+.k3 b{white-space:nowrap}
+.inp{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--muted-foreground);border-radius:8px;background:transparent;color:var(--foreground);font-size:13px}
+.inp .ic{width:14px;height:14px;color:var(--muted-foreground)}
+.inp .ph{font-size:13px}
+.segc{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--muted-foreground);border-radius:8px}
+.segc>button{padding:4px 10px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted-foreground);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
+.segc>button[aria-checked=true]{border-color:var(--primary);background:var(--accent-tint);color:var(--primary-on-wash)}
+.rot180{transform:rotate(180deg)}
+.rotl{transform:rotate(90deg)}
+.rotr{transform:rotate(-90deg)}
+
+/* ---- the code surface documents: JSON, diff, log ------------------------ */
+.cdoc{position:relative;border-radius:10px;background:var(--code-surface);color:var(--code-foreground);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:20px}
+.cdoc .scr{overflow:auto;padding:8px 0;border-radius:10px}
+.cdoc .ln{display:grid;align-items:start;white-space:pre;min-width:max-content}
+.cdoc .gn{padding:0 10px 0 12px;text-align:right;color:color-mix(in oklab,var(--code-foreground) 55%,transparent);user-select:none;font-variant-numeric:tabular-nums}
+.cdoc .gn.act{color:var(--code-foreground)}
+.sy-k{color:var(--syntax-keyword)}
+.sy-s{color:var(--syntax-string)}
+.sy-n{color:var(--syntax-number)}
+.sy-c{color:var(--syntax-comment);font-style:italic}
+.sy-m{color:var(--syntax-meta)}
+.sy-a{color:var(--syntax-attribute)}
+.sy-i{color:var(--syntax-invalid)}
+.cb{display:inline-grid;place-items:center;width:22px;height:20px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--code-foreground);cursor:pointer;vertical-align:top}
+.cb:hover{background:color-mix(in oklab,var(--code-foreground) 14%,transparent)}
+.cb .ic{width:13px;height:13px}
+.fvc{box-shadow:0 0 0 2px var(--code-surface),0 0 0 4px var(--code-foreground)!important}
+.fvci{box-shadow:inset 0 0 0 2px var(--code-foreground)!important}
+.cdoc :is(button,[tabindex]):focus-visible{box-shadow:inset 0 0 0 2px var(--code-foreground);outline:none}
+.cdoc .scr:focus-visible{box-shadow:0 0 0 2px var(--background),0 0 0 4px var(--ring)}
+
+/* JSON */
+.jv .ln{grid-template-columns:var(--gw,4.2ch) 20px minmax(0,1fr) auto;padding-right:8px}
+.jv .fo{display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:transparent;color:color-mix(in oklab,var(--code-foreground) 55%,transparent);cursor:pointer}
+.jv .fo:hover{color:var(--code-foreground)}
+.jv .fo .ic{width:13px;height:13px;stroke-width:2.6;transition:transform .15s}
+.jv .fo[aria-expanded=false] .ic{transform:rotate(-90deg)}
+.jv .ra{display:inline-flex;gap:2px;margin-left:16px;visibility:hidden}
+.jv .ln:hover .ra,.jv .ln:focus-within .ra,.jv .ln.show .ra{visibility:visible}
+.jv .row-on{box-shadow:inset 0 0 0 2px var(--code-foreground);border-radius:4px}
+.mask{color:var(--syntax-attribute);font-style:italic}
+.mask .ic{width:12px;height:12px;vertical-align:-1px;margin-right:4px}
+.mask.pill{padding:0 6px;border-radius:4px;background:color-mix(in oklab,var(--syntax-attribute) 15%,transparent);font-style:normal}
+.jv [hidden]{display:none}
+
+/* diff */
+.dv .ln{grid-template-columns:4.4ch 4.4ch 2.2ch minmax(0,1fr);padding-right:12px}
+.dv .gn{padding:0 6px 0 8px}
+.dv .mrk{user-select:none;text-align:center}
+.dv .del{background:color-mix(in oklab,var(--destructive) 10%,transparent)}
+.dv .add{background:color-mix(in oklab,var(--success) 10%,transparent)}
+.dv .hk{display:block;padding:0 12px;background:color-mix(in oklab,var(--code-foreground) 8%,transparent);color:var(--syntax-meta)}
+.dv .xp{display:flex;align-items:center;gap:8px;width:100%;height:24px;padding:0 12px;border:0;background:color-mix(in oklab,var(--code-foreground) 8%,transparent);color:var(--code-foreground);font:inherit;text-align:left;cursor:pointer}
+.dv .xp .ic{width:13px;height:13px}
+.dv .xp:hover{background:color-mix(in oklab,var(--code-foreground) 14%,transparent)}
+.dv.sbs .pane{min-width:0}
+.dv.sbs .panes{display:grid;grid-template-columns:1fr 1fr}
+.dv.sbs .pane+.pane{box-shadow:inset 1px 0 0 color-mix(in oklab,var(--code-foreground) 14%,transparent)}
+.dv.sbs .ln{grid-template-columns:4.4ch 2.2ch minmax(0,1fr)}
+.dv .fill{background:color-mix(in oklab,var(--code-foreground) 4%,transparent)}
+.dvB{border-radius:10px;background:var(--card);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;line-height:20px;padding:8px 0;color:var(--foreground)}
+.dvB .ln{display:grid;grid-template-columns:4.4ch 4.4ch 2.2ch minmax(0,1fr);white-space:pre}
+.dvB .gn{padding:0 6px 0 8px;text-align:right;color:var(--muted-foreground)}
+.dvB .mrk{text-align:center}
+.dvB .del{background:color-mix(in oklab,var(--destructive) 10%,transparent);color:var(--destructive-on-wash)}
+.dvB .add{background:color-mix(in oklab,var(--success) 10%,transparent);color:var(--success-on-wash)}
+.dvB .del .gn,.dvB .add .gn{color:inherit}
+
+/* log */
+.lv .ln{grid-template-columns:calc(var(--gw,2ch) + 22px) auto 5ch minmax(0,1fr);padding-right:12px}
+.lv .ts{padding-right:12px;color:color-mix(in oklab,var(--code-foreground) 55%,transparent);font-variant-numeric:tabular-nums}
+.lv .lvl{font-weight:700}
+.lv .t-ok{color:var(--syntax-string)}
+.lv .t-warn{color:var(--syntax-attribute)}
+.lv .t-fail{color:var(--syntax-invalid)}
+.lv .t-mute{color:var(--syntax-comment)}
+.lvA .t-ok{color:var(--success)}
+.lvA .t-warn{color:var(--warning)}
+.lvA .t-fail{color:var(--destructive)}
+.lvA .t-mute{color:var(--muted-foreground)}
+.lv .lh{display:flex;align-items:center;gap:8px;margin:6px 0 2px;padding:2px 12px;background:color-mix(in oklab,var(--code-foreground) 8%,transparent);font-weight:700}
+.lv .lh .gn{padding:0;font-weight:400}
+.lv .hit{border-radius:2px;background:color-mix(in oklab,var(--syntax-attribute) 20%,transparent);color:var(--code-foreground);box-shadow:inset 0 -2px 0 var(--syntax-attribute)}
+.lv .hit.cur{background:color-mix(in oklab,var(--syntax-attribute) 30%,transparent);outline:1px solid var(--code-foreground)}
+.lv .scr{max-height:292px}
+.jump{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border:0;border-radius:99px;background:var(--code-foreground);color:var(--code-surface);font-family:var(--font-body,inherit);font-size:12px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgb(0 0 0 / .35)}
+.jump .ic{width:14px;height:14px}
+.jump.fv{box-shadow:0 0 0 2px var(--code-surface),0 0 0 4px var(--code-foreground)!important}
+.dtb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+.dtb .n3{font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.dtb .gap{margin-left:auto}
+.ansi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 18px;font-size:12px}
+.ansi>div{display:flex;align-items:center;gap:8px}
+.ansi .chipc{display:inline-block;min-width:68px;padding:1px 6px;border-radius:4px;background:var(--code-surface);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}
+
+/* ---- timeline ------------------------------------------------------------ */
+.tl-dh{margin:var(--s4) 0 var(--s2);font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-foreground)}
+.tl-dh:first-child{margin-top:0}
+.tl{display:grid;margin:0;padding:0;list-style:none}
+.tl>li{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);gap:0 12px;padding-bottom:16px}
+.tl>li:not(:last-child)::before{content:"";position:absolute;left:13px;top:32px;bottom:2px;width:2px;border-radius:1px;background:var(--border)}
+.tl-mk{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--tg);color:var(--ti)}
+.tl-mk .ic{width:14px;height:14px}
+.tl-mk.solid{color:var(--sf)}
+.tl-mk.av{background:linear-gradient(135deg,var(--primary),color-mix(in oklab,var(--primary) 65%,var(--brand-alt)));color:var(--primary-foreground);font-size:10.5px;font-weight:700}
+.tl-l1{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;min-height:28px;padding-top:4px;font-size:13.5px;line-height:20px}
+.tl-l1 b{font-weight:600}
+.tl-l1 a{color:var(--primary-on-wash);font-weight:500;text-decoration:underline;text-underline-offset:3px;border-radius:3px}
+.tl-l1 time{font-size:12px;color:var(--muted-foreground);border-radius:3px}
+.tl-tr{display:inline-flex;align-items:center;gap:6px}
+.tl-tr .ar{width:12px;height:12px;color:var(--muted-foreground)}
+.tl-bd{margin-top:6px;padding:8px 10px;border-radius:8px;background:color-mix(in oklab,var(--muted) 40%,transparent);font-size:13px;color:var(--foreground);max-width:60ch}
+.tl.cmp>li{grid-template-columns:16px minmax(0,1fr);gap:0 8px;padding-bottom:6px}
+.tl.cmp>li:not(:last-child)::before{left:7.5px;top:16px;bottom:-2px;width:1px}
+.tl.cmp .tl-mk{width:16px;height:20px;background:transparent}
+.tl.cmp .tl-mk::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--td)}
+.tl.cmp .tl-mk .ic{display:none}
+.tl.cmp .tl-l1{display:block;min-height:0;padding-top:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl.cmp .tl-bd{display:none}
+.sol-info{--sf:var(--primary-foreground);background:var(--primary)!important}
+.sol-success{--sf:var(--success-foreground);background:var(--success)!important}
+.sol-warning{--sf:var(--warning-foreground);background:var(--warning)!important}
+.sol-danger{--sf:var(--background);background:var(--destructive)!important}
+.sol-neutral{--sf:var(--background);background:var(--muted-foreground)!important}
+.sk-c{display:block;width:28px;height:28px;border-radius:50%;background:var(--muted)}
+
+/* ---- line chart ------------------------------------------------------------ */
+.lc{position:relative}
+.lc>svg{display:block;width:100%;height:auto;overflow:visible}
+.lc .gr{stroke:var(--border);stroke-width:1}
+.lc .tk{fill:var(--muted-foreground);font-size:11px;font-family:var(--font-body,inherit)}
+.lc .s1{stroke:var(--series-1)}.lc .s2{stroke:var(--series-2)}.lc .s3{stroke:var(--series-3)}.lc .s4{stroke:var(--series-4)}.lc .s5{stroke:var(--series-5)}
+.lc .f1{fill:var(--series-1)}.lc .f2{fill:var(--series-2)}.lc .f3{fill:var(--series-3)}.lc .f4{fill:var(--series-4)}.lc .f5{fill:var(--series-5)}
+.lc .ln2{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.lc .dash{stroke-dasharray:5 4}
+.lc .th{stroke:var(--warning);stroke-width:1.5;stroke-dasharray:6 4}
+.lc .thd{stroke:var(--destructive);stroke-width:1.5;stroke-dasharray:6 4}
+.lc .thb{fill:color-mix(in oklab,var(--warning) 8%,transparent)}
+.lc .thl{fill:var(--warning-on-wash);font-size:11px;font-weight:600;font-family:var(--font-body,inherit)}
+.lc .xh{stroke:var(--muted-foreground);stroke-width:1}
+.lc .pt{stroke:var(--card);stroke-width:2}
+.lc-tt{position:absolute;display:grid;gap:4px;min-width:170px;padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.35;background:var(--popover);color:var(--popover-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent),0 4px 12px color-mix(in oklab,var(--foreground) 14%,transparent);pointer-events:none}
+.lc-tt .h{font-weight:700;margin-bottom:2px}
+.lc-tt .r3{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:8px;align-items:center}
+.lc-tt .v{font-variant-numeric:tabular-nums;font-weight:600}
+.lc-tt .m{color:var(--muted-foreground)}
+.lc-tt.inv{background:var(--foreground);color:var(--background);box-shadow:none}
+.lc-tt.inv .m{color:inherit;opacity:1}
+.sw3{display:block;width:14px;height:10px}
+.sw3 line{stroke-width:2.5;stroke-linecap:round}
+.sw3 circle{stroke:none}
+.lc-lg{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:10px}
+.lc-li{display:inline-flex;align-items:center;gap:7px;padding:3px 8px;border:0;border-radius:6px;background:transparent;color:var(--foreground);font:inherit;font-size:12.5px;cursor:pointer}
+.lc-li:hover{background:var(--muted)}
+.lc-li .sw3 .ring{display:none}
+.lc-li[aria-pressed=false]{color:var(--muted-foreground)}
+.lc-li[aria-pressed=false] .sw3 line,.lc-li[aria-pressed=false] .sw3 .dotf{display:none}
+.lc-li[aria-pressed=false] .sw3 .ring{display:inline}
+.lc .hid{display:none}
+
+/* ---- segmented bar ---------------------------------------------------------- */
+.sbar{display:flex;gap:2px;height:10px}
+.sbar>i{display:block;min-width:4px;height:100%}
+.sbar>i:first-child{border-radius:5px 0 0 5px}
+.sbar>i:last-child{border-radius:0 5px 5px 0}
+.sbar.tall{height:14px}
+.sb-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px;font-size:13px}
+.sb-h b{font-weight:600}
+.sb-h .tot{font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
+.sb-lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px 20px;margin:12px 0 0;padding:0;list-style:none;font-size:12.5px}
+.sb-lg li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:center}
+.sb-lg .sq{width:10px;height:10px;border-radius:3px}
+.sb-lg .v{font-variant-numeric:tabular-nums;font-weight:600}
+.sb-lg .pc{color:var(--muted-foreground);font-weight:400;margin-left:4px}
+.st1{background:var(--primary)}
+.st2{background:color-mix(in oklab,var(--primary) 80%,var(--card))}
+.st3{background:color-mix(in oklab,var(--primary) 65%,var(--card))}
+.st4{background:color-mix(in oklab,var(--primary) 50%,var(--card))}
+.st5{background:color-mix(in oklab,var(--primary) 35%,var(--card))}
+.se1{background:var(--series-1)}.se2{background:var(--series-2)}.se3{background:var(--series-3)}.se4{background:var(--series-4)}.se5{background:var(--series-5)}
+
+/* ---- calendar view -------------------------------------------------------------- */
+.cv-tb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.cv-tb h3{margin:0 6px;font-size:16px;font-weight:700;letter-spacing:-.01em}
+.cv-tb .gap{margin-left:auto}
+.cv-m{border-radius:12px;background:var(--card);color:var(--card-foreground);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);overflow:hidden;font-size:12px}
+.cv-hd{display:grid;grid-template-columns:var(--wk,0px) repeat(7,minmax(0,1fr));border-bottom:1px solid var(--border)}
+.cv-hd>span{padding:7px 8px;font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.cv-wk{display:grid;grid-template-columns:var(--wk,0px) repeat(7,minmax(0,1fr));grid-template-rows:28px repeat(3,20px) 1fr;min-height:108px;border-bottom:1px solid var(--border)}
+.cv-wk:last-child{border-bottom:0}
+.cv-wn{grid-row:1/-1;grid-column:1;padding:7px 6px 0;font-size:10.5px;color:var(--muted-foreground);font-variant-numeric:tabular-nums;border-right:1px solid var(--border)}
+.cv-d{grid-row:1/-1;border-left:1px solid var(--border);padding:4px 6px;border-radius:2px}
+.cv-d.first{border-left:0}
+.cv-dn{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 4px;border-radius:99px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.cv-d.out .cv-dn{color:var(--muted-foreground);font-weight:500}
+.cv-d.today .cv-dn{box-shadow:inset 0 0 0 1.5px var(--brand-alt)}
+html.dark .cv-d.today .cv-dn{box-shadow:inset 0 0 0 1.5px var(--brand-alt-light)}
+.cv-e{z-index:1;display:flex;align-items:center;gap:5px;min-width:0;margin:1px 4px;padding:0 6px;border:0;border-radius:4px;font:inherit;font-size:11.5px;line-height:18px;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;background:transparent;color:var(--foreground)}
+.cv-e>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cv-e>.tm3,.cv-e>.dot{flex:none}
+.cv-e .tm3{color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.cv-e .dot{width:7px;height:7px}
+.cv-e:hover{background:color-mix(in oklab,var(--muted) 60%,transparent)}
+.cv-e.chip3{background:var(--tg);color:var(--ti);font-weight:600}
+.cv-e.chip3 .tm3{color:inherit;font-weight:500}
+.cv-e.bar3{background:var(--tg);color:var(--ti);font-weight:600;box-shadow:inset 3px 0 0 var(--td)}
+.cv-e.bar3.cont{border-radius:0 4px 4px 0;box-shadow:none;margin-left:0}
+.cv-e.bar3.open{border-radius:4px 0 0 4px;margin-right:0}
+.cv-more{z-index:1;margin:1px 4px;padding:0 6px;border:0;background:transparent;color:var(--primary-on-wash);font:inherit;font-size:11.5px;font-weight:600;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer;border-radius:4px;justify-self:start}
+.cv-w{display:grid;grid-template-columns:52px repeat(7,minmax(0,1fr));border-radius:12px;background:var(--card);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);overflow:hidden;font-size:12px}
+.cv-w .wh{padding:7px 8px;border-left:1px solid var(--border);border-bottom:1px solid var(--border);font-size:11.5px;font-weight:600;color:var(--muted-foreground)}
+.cv-w .wh b{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:4px;border-radius:99px;color:var(--foreground);font-size:12px}
+.cv-w .wh.today b{box-shadow:inset 0 0 0 1.5px var(--brand-alt)}
+html.dark .cv-w .wh.today b{box-shadow:inset 0 0 0 1.5px var(--brand-alt-light)}
+.cv-w .corner{border-bottom:1px solid var(--border)}
+.cv-w .ad{padding:3px 0;border-left:1px solid var(--border);border-bottom:1px solid var(--border);min-height:26px}
+.cv-w .adl{padding:6px 6px 0;font-size:10.5px;color:var(--muted-foreground);border-bottom:1px solid var(--border);text-align:right}
+.cv-w .hrs{display:grid;grid-template-rows:repeat(7,40px)}
+.cv-w .hrs>span{padding:0 6px;font-size:10.5px;color:var(--muted-foreground);text-align:right;transform:translateY(-6px);font-variant-numeric:tabular-nums}
+.cv-w .col{position:relative;border-left:1px solid var(--border);background-image:repeating-linear-gradient(to bottom,transparent 0 39px,var(--border) 39px 40px)}
+.cv-b{position:absolute;left:3px;right:3px;display:grid;align-content:start;gap:1px;padding:3px 6px;border:0;border-radius:5px;background:var(--tg);color:var(--ti);box-shadow:inset 3px 0 0 var(--td);font:inherit;font-size:11.5px;line-height:15px;text-align:left;overflow:hidden;cursor:pointer}
+.cv-b b{font-weight:700}
+.cv-b .tm3{font-variant-numeric:tabular-nums}
+.cv-now{position:absolute;left:0;right:0;height:2px;background:var(--primary);z-index:2}
+.cv-now::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
+.cv-a{border-radius:12px;background:var(--card);box-shadow:0 0 0 1px color-mix(in oklab,var(--foreground) 10%,transparent);padding:6px 16px 14px}
+.cv-a h4{margin:12px 0 6px;font-size:12.5px;font-weight:700}
+.cv-a h4 .bdg{margin-left:8px;vertical-align:1px}
+.cv-a ol{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+.cv-ar{display:grid;grid-template-columns:96px 10px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;padding:6px 8px;border:0;border-radius:6px;background:transparent;color:var(--foreground);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.cv-ar:hover{background:color-mix(in oklab,var(--muted) 50%,transparent)}
+.cv-ar .tm3{font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.cv-ar .dot{width:8px;height:8px}
+
+/* ---- status dot -------------------------------------------------------------- */
+.sdt{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.sdd{width:7px;height:7px;flex:none;border-radius:50%;background:var(--td)}
+.sdt.t-neutral .sdd{background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted-foreground)}
+.sdt .w{font-weight:600}
+.side3{display:flex;flex-direction:column;width:216px;min-height:220px;border:1px solid var(--border);border-radius:var(--radius);background:var(--sidebar);color:var(--sidebar-foreground);overflow:hidden}
+.side3 .nv{display:grid;gap:2px;padding:10px 8px;font-size:13px}
+.side3 .nv span{padding:6px 10px;border-radius:6px}
+.side3 .nv span.on3{background:var(--sidebar-accent);color:var(--primary-on-wash);font-weight:600}
+.side3 .ft{margin-top:auto;border-top:1px solid var(--sidebar-border)}
+.bs3{margin:0;padding:6px 10px;font-size:10px;line-height:16px;color:var(--muted-foreground)}
+.bs3 .mn{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.bs3 .sep3{margin:0 4px}
+.bs3 .sdd{width:6px;height:6px}
+.bs3.stack{display:grid;gap:2px}
+.bs3 .items{display:inline-flex;flex-wrap:wrap;gap:2px 10px}
+.foot3{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;border-top:1px solid var(--border);background:var(--background)}
+.cv-w .hrs>span:first-child{transform:none;padding-top:2px}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17v.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16v.5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5z"/><path d="M9 12h6M9 16h4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 17 17 7M9 7h8v8"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 7l10 10M17 9v8H9"/></symbol>
+  <symbol id="i-flat" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5 5h14l2 8v6H3v-6z"/></symbol>
+  <symbol id="i-retry" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 2.5 5.8"/><path d="M4 19v-5h5"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.5 6.5a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.5-8.5"/><path d="M14.5 6.5 17 4"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3 4 7v10l8 4 8-4V7z"/><path d="m4 7 8 4 8-4M12 11v10"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-5 8-5s6.5 1 8 5"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><path d="M7.5 8h.01"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-down2" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="m7 15 4-4 3 3 5-6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+</svg>
+
+<div class="bar" id="bar" role="toolbar" aria-label="Appearance switchers (review tool, not part of the design)">
+  <b>Review bar</b>
+  <div class="grp"><span>Theme</span><div class="opts" data-bar="theme"></div></div>
+  <div class="grp"><span>Mode</span><div class="opts" data-bar="mode"></div></div>
+  <div class="grp"><span>Page density</span><div class="opts" data-bar="pd"></div></div>
+  <span class="tag" id="bar-state"></span>
+</div>
+
+<main>
+<h1>Stage 3a — data views</h1>
+<p class="lede">Eight families that do not exist yet, drawn for approval before any of them is built: <b>Timeline</b>, <b>JsonViewer</b>, <b>DiffView</b>, <b>LogViewer</b>, <b>LineChart</b>, <b>SegmentedBar</b>, <b>CalendarView</b> and <b>StatusDot</b> with a status line beside the build stamp. Everything is drawn on the role tokens, so the review bar changes it as it would change the component. Where a real choice exists two alternatives are drawn, marked <span class="alt">A</span> and <span class="alt">B</span>, with a recommendation. Figures are contrast ratios computed with the package's own colour maths, in the order kingfisher light, kingfisher dark, graphite light, graphite dark, noix light, noix dark. Three of the families sit on the code surface, which stays dark in both modes; that one fact decides most of their colours.</p>
+<p class="toc"><a class="lk" href="#timeline">Timeline</a><a class="lk" href="#json-viewer">JsonViewer</a><a class="lk" href="#diff-view">DiffView</a><a class="lk" href="#log-viewer">LogViewer</a><a class="lk" href="#line-chart">LineChart</a><a class="lk" href="#segmented-bar">SegmentedBar</a><a class="lk" href="#calendar-view">CalendarView</a><a class="lk" href="#status-dot">StatusDot</a><span>·</span><a class="lk" href="stage-2a-feedback.html">Stage 2a</a><a class="lk" href="stage-2b-values.html">Stage 2b</a><a class="lk" href="stage-2c-status.html">Stage 2c</a><a class="lk" href="index.html">Index</a></p>
+
+<!-- ======================= TIMELINE ======================= -->
+<section class="sec" id="timeline">
+  <header>
+    <p class="n">Stage 3a · 1 of 8 · issue 8</p>
+    <h2>Timeline</h2>
+    <p>A vertical list of events in the order the caller gives them: a marker (an event type's glyph in a tone, or the actor's avatar), the actor, the action with links to records, the time, and an optional body. Grouped by day under a heading. An entry can carry a state change, drawn as two badges with an arrow.</p>
+  </header>
+
+  <div class="g2">
+    <div class="oncard">
+      <h3 class="tl-dh">Today</h3>
+      <ol class="tl">
+        <li><span class="tl-mk av" aria-hidden="true">ML</span><div><div class="tl-l1"><b>Mara Linden</b><span>commented on</span><a href="#timeline">Job #1042</a><time datetime="2026-12-09T14:12" class="rt">12 min ago</time></div><div class="tl-bd">The rear hub still clicks after the bearing swap. Can you look at the freehub too?</div></div></li>
+        <li><span class="tl-mk t-info" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></span><div><div class="tl-l1"><b>Jonas</b><span>changed the status</span><span class="tl-tr"><span class="bdg t-warning">Waiting for parts</span><svg class="ic ar" aria-hidden="true"><use href="#i-arrow"/></svg><span class="sr">to</span><span class="bdg t-success">Ready</span></span><time datetime="2026-12-09T11:40" class="rt fv" tabindex="0">11:40</time></div></div></li>
+        <li><span class="tl-mk t-success" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg></span><div><div class="tl-l1"><b>Parts desk</b><span>received</span><a href="#timeline">Freehub body, 11-speed</a><time datetime="2026-12-09T09:05" class="rt">09:05</time></div></div></li>
+      </ol>
+      <h3 class="tl-dh">Yesterday</h3>
+      <ol class="tl">
+        <li><span class="tl-mk t-danger" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span><div><div class="tl-l1"><b>Card reader</b><span>refused a payment for</span><a href="#timeline">Invoice 2026-311</a><time datetime="2026-12-08T17:31" class="rt">17:31</time></div></div></li>
+        <li><span class="tl-mk t-warning" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></span><div><div class="tl-l1"><b>Workshop</b><span>moved the pick-up of</span><a href="#timeline">Job #1042</a><span>to Friday</span><time datetime="2026-12-08T16:02" class="rt">16:02</time></div><div class="tl-bd">The supplier ships the freehub on Wednesday.</div></div></li>
+        <li><span class="tl-mk t-neutral" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></span><div><div class="tl-l1"><b>Mara Linden</b><span>was added as a customer</span><time datetime="2026-12-08T10:20" class="rt">10:20</time></div></div></li>
+      </ol>
+      <div style="margin-top:4px"><button class="bt outline sm" type="button">Load older activity</button></div>
+    </div>
+    <div style="display:grid;gap:var(--s4)">
+      <div>
+        <div class="oncard" style="padding:12px 14px">
+          <ol class="tl cmp" aria-label="Activity on Job #1042">
+            <li><span class="tl-mk t-neutral" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg></span><div class="tl-l1"><b>Mara Linden</b> commented · <time datetime="2026-12-09T14:12">12 min ago</time></div></li>
+            <li><span class="tl-mk t-success" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></span><div class="tl-l1"><b>Jonas</b> Waiting for parts → Ready · <time datetime="2026-12-09T11:40">11:40</time></div></li>
+            <li><span class="tl-mk t-success" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-box"/></svg></span><div class="tl-l1"><b>Parts desk</b> received Freehub body, 11-speed · <time datetime="2026-12-09T09:05">09:05</time></div></li>
+            <li><span class="tl-mk t-danger" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span><div class="tl-l1"><b>Card reader</b> refused a payment for Invoice 2026-311 · <time datetime="2026-12-08T17:31">yesterday</time></div></li>
+            <li><span class="tl-mk t-warning" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></span><div class="tl-l1"><b>Workshop</b> moved the pick-up to Friday · <time datetime="2026-12-08T16:02">yesterday</time></div></li>
+          </ol>
+        </div>
+        <div class="cap"><b>compact density</b><span>for a side panel: an 8px dot of the tone instead of the glyph, one line per entry cut with an ellipsis, the body not drawn, no day headings (the time says the day). The state change is written as text with an arrow.</span></div>
+      </div>
+      <div>
+        <div class="oncard">
+          <ol class="tl" aria-busy="true" aria-label="Loading activity">
+            <li><span class="sk-c"></span><div style="display:grid;gap:8px;padding-top:6px"><span class="sk" style="width:70%"></span><span class="sk" style="width:40%"></span></div></li>
+            <li><span class="sk-c"></span><div style="display:grid;gap:8px;padding-top:6px"><span class="sk" style="width:55%"></span></div></li>
+          </ol>
+        </div>
+        <div class="cap"><b>loading</b><span>skeleton entries in the timeline's own shape, the empty state's skeleton block. While older entries load under "Load older activity", the button shows its busy state and the list keeps what it has.</span></div>
+      </div>
+      <div>
+        <div class="oncard"><div class="es" style="padding:20px 16px"><div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></div><h4>No activity yet</h4><p>Changes, comments and payments on this job will be listed here.</p></div></div>
+        <div class="cap"><b>empty</b><span>the empty state family, unchanged, as the timeline's empty slot.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="g2 block">
+    <div>
+      <div class="oncard">
+        <ol class="tl">
+          <li><span class="tl-mk t-info" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></span><div class="tl-l1"><b>Jonas</b> started work<time>10:02</time></div></li>
+          <li><span class="tl-mk t-success" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div class="tl-l1"><b>Jonas</b> finished the test ride<time>11:31</time></div></li>
+          <li><span class="tl-mk t-warning" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></span><div class="tl-l1"><b>Workshop</b> moved the pick-up<time>16:02</time></div></li>
+          <li><span class="tl-mk t-danger" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span><div class="tl-l1"><b>Card reader</b> refused a payment<time>17:31</time></div></li>
+          <li><span class="tl-mk t-neutral" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg></span><div class="tl-l1"><b>Workshop</b> printed the invoice<time>17:40</time></div></li>
+        </ol>
+      </div>
+      <div class="cap"><span class="alt">A</span><b>the glyph on its tone's wash</b><span>a 10&nbsp;% wash of the role with the role's on-wash ink, the badge's tone in a 28px circle.</span></div>
+    </div>
+    <div>
+      <div class="oncard">
+        <ol class="tl">
+          <li><span class="tl-mk solid sol-info" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-wrench"/></svg></span><div class="tl-l1"><b>Jonas</b> started work<time>10:02</time></div></li>
+          <li><span class="tl-mk solid sol-success" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></span><div class="tl-l1"><b>Jonas</b> finished the test ride<time>11:31</time></div></li>
+          <li><span class="tl-mk solid sol-warning" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-clock"/></svg></span><div class="tl-l1"><b>Workshop</b> moved the pick-up<time>16:02</time></div></li>
+          <li><span class="tl-mk solid sol-danger" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></span><div class="tl-l1"><b>Card reader</b> refused a payment<time>17:31</time></div></li>
+          <li><span class="tl-mk solid sol-neutral" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg></span><div class="tl-l1"><b>Workshop</b> printed the invoice<time>17:40</time></div></li>
+        </ol>
+      </div>
+      <div class="cap"><span class="alt">B</span><b>the glyph on a solid fill</b><span>the role at full strength with its foreground ink; danger and neutral have no foreground role and borrow <span class="tok">--background</span>.</span></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <p><b>Recommendation: A.</b> Every marker in A is a pairing the contract already gates (the four washed tones over a card and over the page, and neutral as <span class="tok">--foreground</span> on <span class="tok">--muted</span>), and it is the badge's tone, so a state-change badge beside the marker reads as the same vocabulary. B draws five loud discs down the side of a record, borrows an ink for danger and neutral that no role promises (<span class="tok">--background</span> on <span class="tok">--destructive</span>: <span class="fig">4.90 6.89 6.57 6.32 5.69 7.50</span>), and a consumer's own <code>{ wash, ink }</code> tone would need a third colour to be drawn in B at all.</p>
+  </div>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="k3">
+    <li>One <code>ol</code> per day under an <code>h3</code> (level is a prop, as the empty state's); each entry an <code>li</code>. The marker is <code>aria-hidden</code>; the event type is read from the action text, never from the glyph.</li>
+    <li>A state change reads "Waiting for parts to Ready": the arrow is hidden and a hidden "to" stands in for it, the change diff's precedent.</li>
+    <li>Times are <code>&lt;time datetime&gt;</code> drawn by the relative-time family, so each is a tab stop with the exact time as its tooltip (the second entry has the focus). The links in the action text are the only other stops. Tab order is reading order; there is no roving focus.</li>
+    <li>"Load older activity" is a button after the last list; when the new entries arrive, focus stays on the button and a polite status line says "12 more entries". Loading marks the list <code>aria-busy</code>.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>Order is the caller's.</b> The family never sorts, and day groups follow the order given: a day heading is drawn whenever the day changes from one entry to the next. Equal timestamps are not a problem because nothing compares them.</li>
+    <li><b>The tone vocabulary</b> is the one five (<code>neutral · info · success · warning · danger</code>), with <code>neutral</code> standing for "unknown", plus the badge's consumer <code>{ wash, ink }</code> pair for a caller's own role (warranty work, say). The family maps nothing from event types itself: the caller passes <code>tone</code> and <code>icon</code> per entry.</li>
+    <li><b>The state change is the badge pair</b>, two badges in their tones with the change diff's arrow, not a new shape, so the field-level change diff and the timeline say a change the same way. The compact density writes it as text with the arrow.</li>
+    <li><b>Marker A or B</b>, above. An actor's avatar is the record avatar at 28px, round (it is a person); an entry takes a glyph or an avatar, never both.</li>
+    <li><b>Composing with the comment thread</b>: the thread takes timeline entries in compact density between its messages (a "system event" row), rather than the timeline drawing comments. That keeps one owner for the message look; it needs a slot on the comment thread, which is a change to a shipped family and is not drawn here.</li>
+    <li><b>Paging is the caller's</b>: <code>hasMore</code>, <code>loadingMore</code> and an <code>onLoadMore</code> listener. No infinite scroll.</li>
+  </ol>
+
+  <h3 class="dh">Contract</h3>
+  <p class="ns">Nothing new. The markers are the gated tone pairs over <span class="tok">--card</span> and <span class="tok">--background</span>; the actor and action are <span class="tok">--foreground</span>, the links <span class="tok">--primary-on-wash</span> unwashed, the time <span class="tok">--muted-foreground</span> (all entries on both grounds); the body is <span class="tok">--foreground</span> on a 40&nbsp;% <span class="tok">--muted</span> wash, the copy field's entry. The rail is <span class="tok">--border</span>, decoration, recorded under 3:1. The compact dots are indicators against the card and the page: <span class="tok">--primary</span>, <span class="tok">--success</span>, <span class="tok">--warning</span>, <span class="tok">--destructive</span> and <span class="tok">--muted-foreground</span> against <span class="tok">--card</span> are all entries already; against <span class="tok">--background</span>, <span class="tok">--warning</span> <span class="fig">5.02 10.62 5.02 9.73 5.02 10.07</span> and <span class="tok">--destructive</span> <span class="fig">4.90 6.89 6.57 6.32 5.69 7.50</span> are not, and clear 3:1.</p>
+</section>
+
+<!-- ======================= JSON VIEWER ======================= -->
+<section class="sec" id="json-viewer">
+  <header>
+    <p class="n">Stage 3a · 2 of 8 · issue 19</p>
+    <h2>JsonViewer</h2>
+    <p>A parsed value drawn read-only like the code editor: the code surface, the editor's gutter, the eight syntax roles. Every non-empty object and array folds; a folded node shows its count. Masked paths never reach the page. Copy value and copy path per line.</p>
+  </header>
+
+  <div class="cdoc jv" id="jv-a">
+    <div class="scr" tabindex="0" role="region" aria-label="Job payload, JSON">
+      <div class="ln"><span class="gn">1</span><button class="fo" type="button" aria-expanded="true" aria-label="Collapse the document" data-fold="jv1"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button><span>{</span><span class="ra"><button class="cb" type="button" aria-label="Copy the document"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button></span></div>
+      <div data-fold-body="jv1">
+      <div class="ln"><span class="gn">2</span><span></span><span>  <span class="sy-k">"job"</span>: <span class="sy-n">1042</span>,</span><span class="ra"><button class="cb" type="button" aria-label="Copy value of job"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><button class="cb" type="button" aria-label="Copy path job"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></span></div>
+      <div class="ln"><span class="gn">3</span><button class="fo" type="button" aria-expanded="true" aria-label="Collapse customer" data-fold="jv2"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button><span>  <span class="sy-k">"customer"</span>: {</span><span class="ra"><button class="cb" type="button" aria-label="Copy value of customer"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><button class="cb" type="button" aria-label="Copy path customer"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></span></div>
+      <div data-fold-body="jv2">
+      <div class="ln"><span class="gn">4</span><span></span><span>    <span class="sy-k">"name"</span>: <span class="sy-s">"Mara Linden"</span>,</span><span class="ra"><button class="cb" type="button" aria-label="Copy value of customer.name"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><button class="cb" type="button" aria-label="Copy path customer.name"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></span></div>
+      <div class="ln show"><span class="gn">5</span><span></span><span>    <span class="sy-k">"phone"</span>: <span class="mask"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>hidden</span>,</span><span class="ra"><button class="cb" type="button" aria-label="Copy path customer.phone"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></span></div>
+      <div class="ln"><span class="gn">6</span><span></span><span>    <span class="sy-k">"account_pin"</span>: <span class="mask"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>hidden</span></span><span class="ra"><button class="cb" type="button" aria-label="Copy path customer.account_pin"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></span></div>
+      <div class="ln"><span class="gn">7</span><span></span><span>  },</span><span></span></div>
+      </div>
+      <div class="ln"><span class="gn">8</span><button class="fo" type="button" aria-expanded="true" aria-label="Collapse bike" data-fold="jv3"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button><span>  <span class="sy-k">"bike"</span>: {</span><span class="ra"><button class="cb" type="button" aria-label="Copy value of bike"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><button class="cb" type="button" aria-label="Copy path bike"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></span></div>
+      <div data-fold-body="jv3">
+      <div class="ln"><span class="gn">9</span><span></span><span>    <span class="sy-k">"frame"</span>: <span class="sy-s">"Steel touring, 56 cm"</span>,</span><span class="ra"><button class="cb" type="button" aria-label="Copy value of bike.frame"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><button class="cb" type="button" aria-label="Copy path bike.frame"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></span></div>
+      <div class="ln"><span class="gn">10</span><span></span><span>    <span class="sy-k">"wheels"</span>: <span class="sy-n">700</span>,</span><span class="ra"><button class="cb" type="button" aria-label="Copy value of bike.wheels"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><button class="cb" type="button" aria-label="Copy path bike.wheels"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></span></div>
+      <div class="ln"><span class="gn">11</span><span></span><span>    <span class="sy-k">"electric"</span>: <span class="sy-n">false</span></span><span class="ra"><button class="cb" type="button" aria-label="Copy value of bike.electric"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><button class="cb" type="button" aria-label="Copy path bike.electric"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></span></div>
+      <div class="ln"><span class="gn">12</span><span></span><span>  },</span><span></span></div>
+      </div>
+      <div class="ln show"><span class="gn">13</span><button class="fo fvci" type="button" aria-expanded="false" aria-label="Expand parts" data-fold="jv4"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button><span>  <span class="sy-k">"parts"</span>: [<span class="sy-c">…</span>] <span class="sy-c">3 items</span>,</span><span class="ra"><button class="cb" type="button" aria-label="Copy value of parts"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><button class="cb" type="button" aria-label="Copy path parts"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></span></div>
+      <div data-fold-body="jv4" hidden>
+      <div class="ln"><span class="gn">14</span><span></span><span>    <span class="sy-s">"Freehub body, 11-speed"</span>,</span><span></span></div>
+      <div class="ln"><span class="gn">15</span><span></span><span>    <span class="sy-s">"Brake pads, front"</span>,</span><span></span></div>
+      <div class="ln"><span class="gn">16</span><span></span><span>    <span class="sy-s">"Chain, 11-speed"</span></span><span></span></div>
+      <div class="ln"><span class="gn">17</span><span></span><span>  ],</span><span></span></div>
+      </div>
+      <div class="ln"><span class="gn">18</span><button class="fo" type="button" aria-expanded="false" aria-label="Expand labour" data-fold="jv5"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button><span>  <span class="sy-k">"labour"</span>: {<span class="sy-c">…</span>} <span class="sy-c">4 keys</span>,</span><span class="ra"><button class="cb" type="button" aria-label="Copy value of labour"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><button class="cb" type="button" aria-label="Copy path labour"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></span></div>
+      <div class="ln"><span class="gn">19</span><span></span><span>  <span class="sy-k">"notes"</span>: <span class="sy-n">null</span>,</span><span class="ra"><button class="cb" type="button" aria-label="Copy value of notes"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><button class="cb" type="button" aria-label="Copy path notes"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></span></div>
+      <div class="ln"><span class="gn">20</span><span></span><span>  <span class="sy-k">"tags"</span>: []</span><span class="ra"><button class="cb" type="button" aria-label="Copy value of tags"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><button class="cb" type="button" aria-label="Copy path tags"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></span></div>
+      </div>
+      <div class="ln"><span class="gn">21</span><span></span><span>}</span><span></span></div>
+    </div>
+  </div>
+  <div class="cap"><b>live</b><span>the carets fold and unfold (try them). Keys in <span class="tok">--syntax-keyword</span>, strings in <span class="tok">--syntax-string</span>, numbers, booleans and <code>null</code> in <span class="tok">--syntax-number</span>, punctuation in the code ink: the editor's own mapping. "parts" is folded and its toggle has the keyboard focus, so its line shows its copy buttons; line 5 shows them as a pointer would on hover. Two values are masked. An empty array has no toggle.</span></div>
+
+  <div class="g2 block">
+    <div>
+      <div class="cdoc jv"><div class="scr">
+        <div class="ln"><span class="gn">3</span><button class="fo fvci" type="button" aria-expanded="true" aria-label="Collapse customer"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button><span>  <span class="sy-k">"customer"</span>: {</span><span class="ra" style="visibility:visible"><button class="cb" type="button" aria-label="Copy value of customer"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><button class="cb" type="button" aria-label="Copy path customer"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></span></div>
+        <div class="ln"><span class="gn">4</span><span></span><span>    <span class="sy-k">"name"</span>: <span class="sy-s">"Mara Linden"</span>,</span><span></span></div>
+      </div></div>
+      <div class="cap"><span class="alt">A</span><b>buttons in the Tab order</b><span>the issue's model: each toggle is a button named by its path ("Collapse customer"), and each line's two copy buttons follow it in the Tab order. They are drawn while any control on the line has focus or the pointer is over it. A 40-line document is about 90 stops.</span></div>
+    </div>
+    <div>
+      <div class="cdoc jv"><div class="scr">
+        <div class="ln row-on"><span class="gn act">3</span><span class="fo" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></span><span>  <span class="sy-k">"customer"</span>: {</span><span class="ra" style="visibility:visible"><button class="cb" type="button" tabindex="-1" aria-label="Copy value of customer"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button><button class="cb" type="button" tabindex="-1" aria-label="Copy path customer"><svg class="ic" aria-hidden="true"><use href="#i-link"/></svg></button></span></div>
+        <div class="ln"><span class="gn">4</span><span></span><span>    <span class="sy-k">"name"</span>: <span class="sy-s">"Mara Linden"</span>,</span><span></span></div>
+      </div></div>
+      <div class="cap"><span class="alt">B</span><b>one tab stop, a tree</b><span><code>role="tree"</code>: the document is one stop, the arrows walk the lines, Right and Left fold, <span class="kbd">C</span> copies the value and <span class="kbd">P</span> the path of the active line. The carets are drawn, not buttons.</span></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <p><b>Recommendation: A</b>, because it is what the issue asks for and it needs no key a user has to discover: every action is a named button. Its cost is the length of the Tab sequence, and it is paid only by a document that is unfolded: a folded subtree is not mounted, so its buttons are not in the sequence either, and <code>initiallyCollapsed</code> is the caller's control over that length. B is the right shape if the owner expects documents of hundreds of lines to be read by keyboard; it is a different public shape (a tree, single-key shortcuts), so it is a choice now rather than later.</p>
+  </div>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="k3">
+    <li>The document is a scrolling <code>region</code> named by the caller ("Job payload, JSON"), a tab stop of its own, so it can be scrolled with the arrow keys and Page keys without a pointer. Its ring is the recipe's, on the page outside the surface.</li>
+    <li>In A, inside it: per line, the fold toggle (where there is one), then "Copy value of <i>path</i>", then "Copy path <i>path</i>". A toggle carries <code>aria-expanded</code>. The ring inside the surface is inset, in <span class="tok">--code-foreground</span>: the surface scrolls, and <span class="tok">--ring</span> reads 1.74 to 1.92 against it in two light themes (stage 2b's finding).</li>
+    <li>A masked value is read as "hidden"; its line has "Copy path" only, never "Copy value". A copy announces "Copied" through the copy family's live region, no toast.</li>
+    <li>Line numbers are <code>aria-hidden</code>; a line is read as its text. A folded node reads "parts, 3 items, collapsed" from its toggle.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>The masked ink is <span class="tok">--syntax-attribute</span>, not a state role.</b> The issue asks for the warning ink, and the warning roles are measured on light grounds: <span class="tok">--warning</span> on the code surface reads <span class="fig bad">3.57 9.61 3.33 8.98 3.42 9.21</span>, under 4.5 in every light mode, because the surface stays dark while the role does not. <span class="tok">--syntax-attribute</span> is the amber of the eight, gated at 4.5 against the surface (<span class="fig">10.05 10.05 9.39 9.39 9.63 9.63</span>), and the lock glyph is the second cue. A pill (a 15&nbsp;% wash of the same role behind it: <span class="fig">7.35 7.35 6.87 6.87 7.07 7.07</span>) was considered and not drawn: it makes a hidden value look like a value.</li>
+    <li><b>Masking</b>: <code>maskedPaths</code> (dot paths, <code>*</code> for any key or index) or an <code>isMasked(path, value)</code> predicate; both may be given. The value is never rendered, not even hidden; "Copy value" is absent on a masked line.</li>
+    <li><b>Folding</b>: <code>initiallyCollapsed</code> takes paths or a depth (<code>2</code> folds everything below the second level). A folded subtree is not mounted, which is also how a large document stays light. No raw-text switch in this family; a caller who wants it puts a code snippet beside it.</li>
+    <li><b>The count</b> is the label contract's ("3 items", "4 keys", "1 key") in <span class="tok">--syntax-comment</span>, italic as the editor draws comments, after the folded brackets.</li>
+    <li><b>A or B</b> above: buttons in the Tab order or a tree.</li>
+    <li><b>Line numbers</b> are on by default (the issue's "like a read-only editor"), <code>lineNumbers=false</code> turns them off. Long strings do not wrap; the surface scrolls sideways, as the editor does.</li>
+  </ol>
+
+  <h3 class="dh">Contract</h3>
+  <p class="ns">The syntax roles and the code ink are gated against <span class="tok">--code-surface</span> already; the caret, like the line numbers, is 55&nbsp;% of the code ink, which is the gutter's entry (<span class="fig">5.91 5.91 5.15 5.15 5.26 5.26</span>, held at 4.5 as text) and gets this family's name in its site. The inset focus ring is the code-surface ring entry (<span class="fig">17.16 17.16 14.11 14.11 14.59 14.59</span>). The copy buttons are the code snippet's. <b>No new entry.</b></p>
+</section>
+
+<!-- ======================= DIFF VIEW ======================= -->
+<section class="sec" id="diff-view">
+  <header>
+    <p class="n">Stage 3a · 3 of 8 · issue 20</p>
+    <h2>DiffView</h2>
+    <p>Two versions of a text, line by line: the old and new line numbers, a <code>+</code> or <code>−</code> that is part of the text, removed and added lines washed in the destructive and success roles, hunk headers, and runs of unchanged lines folded to a row that opens them. Unified by default, split on request.</p>
+  </header>
+
+  <div class="dtb"><span class="segc" role="radiogroup" aria-label="Layout"><button type="button" role="radio" aria-checked="true">Unified</button><button type="button" role="radio" aria-checked="false">Split</button></span><span class="n3">service-checklist.txt · 3 removed, 4 added</span></div>
+  <div class="cdoc dv"><div class="scr" tabindex="0" role="region" aria-label="Changes to service-checklist.txt">
+    <span class="hk">@@ -1,4 +1,5 @@ Service checklist</span>
+    <div class="ln"><span class="gn">1</span><span class="gn">1</span><span class="mrk"> </span><span>Check the tyre pressure, front and rear</span></div>
+    <div class="ln del"><span class="gn">2</span><span class="gn"></span><span class="mrk">−<span class="sr">removed</span></span><span>Clean and oil the chain</span></div>
+    <div class="ln add"><span class="gn"></span><span class="gn">2</span><span class="mrk">+<span class="sr">added</span></span><span>Clean the chain; measure wear with the gauge</span></div>
+    <div class="ln add"><span class="gn"></span><span class="gn">3</span><span class="mrk">+<span class="sr">added</span></span><span>Oil the chain after the test ride, not before</span></div>
+    <div class="ln"><span class="gn">3</span><span class="gn">4</span><span class="mrk"> </span><span>Check both brakes for pad wear</span></div>
+    <div class="ln"><span class="gn">4</span><span class="gn">5</span><span class="mrk"> </span><span>Check the headset for play</span></div>
+    <button class="xp fvci" type="button" aria-expanded="false"><svg class="ic rotr" aria-hidden="true"><use href="#i-chev"/></svg>Show 14 unchanged lines</button>
+    <span class="hk">@@ -19,6 +20,7 @@ Before the customer picks up</span>
+    <div class="ln"><span class="gn">19</span><span class="gn">20</span><span class="mrk"> </span><span>Test ride, at least 2 km</span></div>
+    <div class="ln del"><span class="gn">20</span><span class="gn"></span><span class="mrk">−<span class="sr">removed</span></span><span>Wipe the frame</span></div>
+    <div class="ln del"><span class="gn">21</span><span class="gn"></span><span class="mrk">−<span class="sr">removed</span></span><span>Note the mileage on the job card</span></div>
+    <div class="ln add"><span class="gn"></span><span class="gn">21</span><span class="mrk">+<span class="sr">added</span></span><span>Wipe the frame and the rims</span></div>
+    <div class="ln add"><span class="gn"></span><span class="gn">22</span><span class="mrk">+<span class="sr">added</span></span><span>Note the mileage and the parts used on the job card</span></div>
+    <div class="ln"><span class="gn">22</span><span class="gn">23</span><span class="mrk"> </span><span>Hang the bike on the pick-up rail</span></div>
+  </div></div>
+  <div class="cap"><b>unified</b><span>the code surface, the editor's gutter, a 10&nbsp;% wash of <span class="tok">--destructive</span> or <span class="tok">--success</span> under the code ink. The marker is in the text and in the code ink; the hidden word after it is what a screen reader hears. The folded run has the keyboard focus.</span></div>
+
+  <div class="block">
+    <div class="cdoc dv sbs"><div class="panes">
+      <div class="pane"><div class="scr">
+        <span class="hk">@@ -1,4 @@</span>
+        <div class="ln"><span class="gn">1</span><span class="mrk"> </span><span>Check the tyre pressure, front and rear</span></div>
+        <div class="ln del"><span class="gn">2</span><span class="mrk">−<span class="sr">removed</span></span><span>Clean and oil the chain</span></div>
+        <div class="ln fill"><span class="gn"></span><span class="mrk"></span><span> </span></div>
+        <div class="ln"><span class="gn">3</span><span class="mrk"> </span><span>Check both brakes for pad wear</span></div>
+      </div></div>
+      <div class="pane"><div class="scr">
+        <span class="hk">@@ +1,5 @@</span>
+        <div class="ln"><span class="gn">1</span><span class="mrk"> </span><span>Check the tyre pressure, front and rear</span></div>
+        <div class="ln add"><span class="gn">2</span><span class="mrk">+<span class="sr">added</span></span><span>Clean the chain; measure wear with the gauge</span></div>
+        <div class="ln add"><span class="gn">3</span><span class="mrk">+<span class="sr">added</span></span><span>Oil the chain after the test ride, not before</span></div>
+        <div class="ln"><span class="gn">4</span><span class="mrk"> </span><span>Check both brakes for pad wear</span></div>
+      </div></div>
+    </div></div>
+    <div class="cap"><b>split</b><span>old on the left, new on the right, lines paired by the hunk; a side with no counterpart gets an empty filler row (a 4&nbsp;% wash of the code ink) so the two sides stay level. Under 40rem of container width split falls back to unified.</span></div>
+  </div>
+
+  <div class="g2 block">
+    <div>
+      <div class="r mid" style="gap:12px"><span class="n3" style="font-size:12.5px;color:var(--muted-foreground)">Showing 400 of 1 280 lines.</span><button class="bt outline sm" type="button">Show all</button></div>
+      <div class="cap"><b>the visible-line limit</b><span>below the surface: what is shown and a button that lifts the limit. Default 400 lines.</span></div>
+    </div>
+    <div>
+      <div class="co t-warning"><svg class="ic" aria-hidden="true"><use href="#i-warn"/></svg><div><span class="ti">This diff is too large to show</span><span class="bd">48 210 changed lines; the first 20 000 are shown. The full texts are unchanged.</span></div><span></span></div>
+      <div class="cap"><b>the hard cap</b><span>a warning callout above the surface, and the diff cut at 20 000 lines. "Show all" is not offered past the cap.</span></div>
+    </div>
+  </div>
+
+  <div class="g2 block">
+    <div>
+      <div class="cdoc dv"><div class="scr">
+        <div class="ln del"><span class="gn">20</span><span class="gn"></span><span class="mrk">−</span><span>Wipe the frame</span></div>
+        <div class="ln add"><span class="gn"></span><span class="gn">21</span><span class="mrk">+</span><span>Wipe the frame and the rims</span></div>
+        <div class="ln"><span class="gn">22</span><span class="gn">23</span><span class="mrk"> </span><span>Hang the bike on the pick-up rail</span></div>
+      </div></div>
+      <div class="cap"><span class="alt">A</span><b>on the code surface</b><span>as the issue asks, beside the JSON viewer and the log viewer: one surface for every monospace document.</span></div>
+    </div>
+    <div>
+      <div class="dvB">
+        <div class="ln del"><span class="gn">20</span><span class="gn"></span><span class="mrk">−</span><span>Wipe the frame</span></div>
+        <div class="ln add"><span class="gn"></span><span class="gn">21</span><span class="mrk">+</span><span>Wipe the frame and the rims</span></div>
+        <div class="ln"><span class="gn">22</span><span class="gn">23</span><span class="mrk"> </span><span>Hang the bike on the pick-up rail</span></div>
+      </div>
+      <div class="cap"><span class="alt">B</span><b>on a card, in the tone vocabulary</b><span>the danger and success washes with their on-wash inks, the look stage 2b named for a line-level diff.</span></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <p><b>Recommendation: A.</b> Both are readable, and B's inks are gated pairs, but B's line numbers cannot stay <span class="tok">--muted-foreground</span> on the washes (<span class="fig bad">3.97</span> on the danger wash and <span class="fig bad">4.12</span> on the success wash in kingfisher light), so B inks them in the tone too, and a removed line becomes one red block. A keeps the code ink on every line (<span class="fig">16.45 15.10 13.46 12.30 13.81 12.51</span> on the danger wash, <span class="fig">15.87 14.36 13.02 11.67 13.43 12.09</span> on the success one) and the gutter at 55&nbsp;% clears 4.5 on both washes in every theme and mode. What A gives up is the colour of the band itself: against the bare surface the 10&nbsp;% washes read only <span class="fig">1.04–1.21</span>, so the <code>+</code> and <code>−</code> carry the difference, which is what the issue asks of them anyway.</p>
+  </div>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="k3">
+    <li>The diff is one scrolling <code>region</code>, a tab stop, named "Changes to <i>name</i>". Inside, the only stops are the "Show <i>n</i> unchanged lines" buttons, in document order, each with <code>aria-expanded</code>. Opening one draws the run in its place; the button is gone, so focus moves to the region itself and a polite status line says "14 lines shown".</li>
+    <li>Each changed line reads its marker and a hidden "removed" or "added" (label contract); line numbers are hidden. A hunk header is read as text.</li>
+    <li>"Show all" and the cap's callout are outside the surface, after it.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>The wash is 10&nbsp;%, not more.</b> At 15&nbsp;% the gutter on the success wash falls to <span class="fig bad">4.32</span> in graphite dark; at 20&nbsp;% to <span class="fig bad">4.04</span>. 10&nbsp;% is also the share the tone vocabulary uses everywhere else.</li>
+    <li><b>The marker is the code ink, not a colour.</b> <span class="tok">--destructive</span> and <span class="tok">--success</span> as marker inks read <span class="fig bad">2.36–3.37</span> and <span class="fig bad">2.68–2.88</span> on their washes in light mode (the surface is dark, the roles are not); <span class="tok">--syntax-invalid</span> on the danger wash reads <span class="fig bad">4.07</span> in graphite dark. No coloured marker clears everywhere.</li>
+    <li><b>Input</b>: <code>before</code>/<code>after</code> (the family computes a line diff) or <code>diff</code>, a prepared unified diff string; never both. No word-level highlighting within a line in this slice.</li>
+    <li><b>Limits</b>: <code>visibleLines</code> (400) with "Show all", and a hard <code>maxLines</code> (20 000) past which the callout replaces the button. The numbers are the issue's; both are props.</li>
+    <li><b>Context</b>: three unchanged lines either side of a change; longer runs fold to a button. Hunk headers in <span class="tok">--syntax-meta</span> on an 8&nbsp;% band of the code ink, the folded row on the same band.</li>
+    <li><b>A or B</b>, above.</li>
+  </ol>
+
+  <h3 class="dh">Contract</h3>
+  <p class="ns">New pairs, if A is approved, all over <span class="tok">--code-surface</span>, which has no wash entry today:</p>
+  <table class="ch">
+    <tr><th>ink</th><th>ground</th><th>figures</th><th>proposed</th></tr>
+    <tr><td><span class="tok">--code-foreground</span></td><td>10&nbsp;% <span class="tok">--destructive</span> over the surface</td><td class="num">16.45 15.10 13.46 12.30 13.81 12.51</td><td>pair, enforced</td></tr>
+    <tr><td><span class="tok">--code-foreground</span></td><td>10&nbsp;% <span class="tok">--success</span> over the surface</td><td class="num">15.87 14.36 13.02 11.67 13.43 12.09</td><td>pair, enforced</td></tr>
+    <tr><td><span class="tok">--code-foreground</span> 55&nbsp;%</td><td>the danger wash</td><td class="num">5.76 5.50 5.05 4.80 5.14 4.87</td><td>indicator at 4.5 (text), enforced</td></tr>
+    <tr><td><span class="tok">--code-foreground</span> 55&nbsp;%</td><td>the success wash</td><td class="num">5.67 5.35 4.93 4.63 5.03 4.74</td><td>indicator at 4.5 (text), enforced</td></tr>
+    <tr><td><span class="tok">--syntax-meta</span></td><td>8&nbsp;% <span class="tok">--code-foreground</span> over the surface</td><td class="num">6.69 6.69 6.28 6.28 6.40 6.40</td><td>pair, enforced (shared with the log's headings)</td></tr>
+    <tr><td><span class="tok">--code-foreground</span></td><td>the same 8&nbsp;% band</td><td class="num">13.93 13.93 11.51 11.51 11.84 11.84</td><td>pair, enforced</td></tr>
+    <tr><td>the danger and success bands</td><td>against the surface</td><td class="num">1.04 1.14 1.05 1.15 1.06 1.17 · 1.08 1.19 1.08 1.21 1.09 1.21</td><td>recorded, not enforced: the marker carries it</td></tr>
+  </table>
+</section>
+
+
+<!-- ======================= LOG VIEWER ======================= -->
+<section class="sec" id="log-viewer">
+  <header>
+    <p class="n">Stage 3a · 4 of 8 · issue 23</p>
+    <h2>LogViewer</h2>
+    <p>An append-only monospace log on the code surface that follows its tail while lines arrive. Optional line numbers and timestamps, a tone per line, section headings between groups, search, copy all and download. Scrolling up pauses following; a pill brings it back.</p>
+  </header>
+
+  <div class="g2">
+    <div>
+      <div class="dtb">
+        <span class="inp" style="width:200px"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span>chain</span></span>
+        <span class="n3">2 of 5</span>
+        <button class="bt ghost ico sm" type="button" aria-label="Previous match"><svg class="ic rot180" aria-hidden="true"><use href="#i-chev"/></svg></button><button class="bt ghost ico sm" type="button" aria-label="Next match"><svg class="ic" aria-hidden="true"><use href="#i-chev"/></svg></button>
+        <span class="gap"></span>
+        <button class="chip tg" type="button" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Follow</button>
+        <button class="bt ghost ico sm" type="button" aria-label="Copy the whole log"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
+        <button class="bt ghost ico sm" type="button" aria-label="Download the log"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></button>
+      </div>
+      <div class="cdoc lv"><div class="scr" tabindex="0" role="log" aria-label="Stock count import" style="--gw:2ch">
+        <div class="lh"><span>Attempt 1</span><span class="gn">· 14:02:08</span></div>
+        <div class="ln"><span class="gn">1</span><span class="ts">14:02:08</span><span class="lvl t-mute">info</span><span class="t-mute">Reading shelf-scan.csv</span></div>
+        <div class="ln"><span class="gn">2</span><span class="ts">14:02:09</span><span class="lvl t-ok">ok</span><span>Read 412 rows</span></div>
+        <div class="ln"><span class="gn">3</span><span class="ts">14:02:09</span><span class="lvl t-warn">warn</span><span>Row 88: <span class="hit">chain</span> wear gauge has no part number, skipped</span></div>
+        <div class="ln"><span class="gn">4</span><span class="ts">14:02:11</span><span class="lvl t-fail">fail</span><span class="t-fail">Shelf B4 is locked by another count</span></div>
+        <div class="lh"><span>Attempt 2</span><span class="gn">· 14:03:11</span></div>
+        <div class="ln"><span class="gn">5</span><span class="ts">14:03:11</span><span class="lvl t-mute">info</span><span class="t-mute">Reading shelf-scan.csv</span></div>
+        <div class="ln"><span class="gn">6</span><span class="ts">14:03:12</span><span class="lvl t-ok">ok</span><span>Matched <span class="hit cur">Chain</span>, 11-speed: 14 on the shelf, 14 counted</span></div>
+        <div class="ln"><span class="gn">7</span><span class="ts">14:03:12</span><span class="lvl t-ok">ok</span><span>Matched Brake pads, front: 4 on the shelf, 3 counted</span></div>
+        <div class="ln"><span class="gn">8</span><span class="ts">14:03:13</span><span class="lvl t-warn">warn</span><span>Brake pads, front: 1 missing, marked for a recount</span></div>
+        <div class="ln"><span class="gn">9</span><span class="ts">14:03:13</span><span class="lvl t-ok">ok</span><span>Matched Inner tube 700c: 31 on the shelf, 31 counted</span></div>
+        <div class="ln"><span class="gn">10</span><span class="ts">14:03:14</span><span class="lvl"></span><span>Writing the count to the stock book…</span></div>
+      </div></div>
+      <div class="cap"><b>following</b><span>the toolbar sits above the surface, on the page, drawn from shipped parts (the field, ghost icon buttons, the toggle chip pressed). Search marks every hit and rings the current one. Level words are part of each line, so the tone is never colour alone.</span></div>
+    </div>
+    <div>
+      <div class="dtb">
+        <span class="inp" style="width:200px"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg><span class="ph">Search the log</span></span>
+        <span class="gap"></span>
+        <button class="chip tg" type="button" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-pause"/></svg>Follow</button>
+        <button class="bt ghost ico sm" type="button" aria-label="Copy the whole log"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg></button>
+        <button class="bt ghost ico sm" type="button" aria-label="Download the log"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg></button>
+      </div>
+      <div class="cdoc lv"><div class="scr" style="--gw:2ch">
+        <div class="ln"><span class="gn">5</span><span class="ts">14:03:11</span><span class="lvl t-mute">info</span><span class="t-mute">Reading shelf-scan.csv</span></div>
+        <div class="ln"><span class="gn">6</span><span class="ts">14:03:12</span><span class="lvl t-ok">ok</span><span>Matched Chain, 11-speed: 14 on the shelf, 14 counted</span></div>
+        <div class="ln"><span class="gn">7</span><span class="ts">14:03:12</span><span class="lvl t-ok">ok</span><span>Matched Brake pads, front: 4 on the shelf, 3 counted</span></div>
+        <div class="ln"><span class="gn">8</span><span class="ts">14:03:13</span><span class="lvl t-warn">warn</span><span>Brake pads, front: 1 missing, marked for a recount</span></div>
+        <div class="ln"><span class="gn">9</span><span class="ts">14:03:13</span><span class="lvl t-ok">ok</span><span>Matched Inner tube 700c: 31 on the shelf, 31 counted</span></div>
+        <div class="ln"><span class="gn">10</span><span class="ts">14:03:14</span><span class="lvl"></span><span>Writing the count to the stock book…</span></div>
+        <div class="ln"><span class="gn">11</span><span class="ts">14:03:15</span><span class="lvl t-ok">ok</span><span>Wrote 412 rows</span></div>
+        <div class="ln"><span class="gn">12</span><span class="ts">14:03:15</span><span class="lvl t-mute">info</span><span class="t-mute">Waiting for the next shelf</span></div>
+        <div class="ln"><span class="gn">13</span><span class="ts">14:03:16</span><span class="lvl t-ok">ok</span><span>Shelf C1 opened</span></div>
+        <div style="height:40px"></div>
+      </div>
+      <button class="jump fv" type="button"><svg class="ic" aria-hidden="true"><use href="#i-down2"/></svg>Jump to latest · 38 new</button></div>
+      <div class="cap"><b>paused</b><span>the reader scrolled up: following stopped, the chip shows it released, and the pill counts what arrived since. The pill has the keyboard focus. Pressing it, pressing <span class="kbd">End</span> in the log, or pressing the chip resumes following.</span></div>
+    </div>
+  </div>
+
+  <div class="g2 block">
+    <div>
+      <div class="cdoc lv lvA"><div class="scr" style="--gw:1ch">
+        <div class="ln"><span class="gn">1</span><span class="ts">14:02:08</span><span class="lvl t-mute">info</span><span class="t-mute">Reading shelf-scan.csv</span></div>
+        <div class="ln"><span class="gn">2</span><span class="ts">14:02:09</span><span class="lvl t-ok">ok</span><span class="t-ok">Read 412 rows</span></div>
+        <div class="ln"><span class="gn">3</span><span class="ts">14:02:09</span><span class="lvl t-warn">warn</span><span class="t-warn">Row 88 has no part number, skipped</span></div>
+        <div class="ln"><span class="gn">4</span><span class="ts">14:02:11</span><span class="lvl t-fail">fail</span><span class="t-fail">Shelf B4 is locked by another count</span></div>
+      </div></div>
+      <div class="cap"><span class="alt">A</span><b>the state roles</b><span><span class="tok">--success</span>, <span class="tok">--warning</span>, <span class="tok">--destructive</span>, <span class="tok">--muted-foreground</span> as ink on the surface. Switch the review bar to a light mode and read line 4.</span></div>
+    </div>
+    <div>
+      <div class="cdoc lv"><div class="scr" style="--gw:1ch">
+        <div class="ln"><span class="gn">1</span><span class="ts">14:02:08</span><span class="lvl t-mute">info</span><span class="t-mute">Reading shelf-scan.csv</span></div>
+        <div class="ln"><span class="gn">2</span><span class="ts">14:02:09</span><span class="lvl t-ok">ok</span><span class="t-ok">Read 412 rows</span></div>
+        <div class="ln"><span class="gn">3</span><span class="ts">14:02:09</span><span class="lvl t-warn">warn</span><span class="t-warn">Row 88 has no part number, skipped</span></div>
+        <div class="ln"><span class="gn">4</span><span class="ts">14:02:11</span><span class="lvl t-fail">fail</span><span class="t-fail">Shelf B4 is locked by another count</span></div>
+      </div></div>
+      <div class="cap"><span class="alt">B</span><b>the syntax roles</b><span><span class="tok">--syntax-string</span> for success, <span class="tok">--syntax-attribute</span> for warning, <span class="tok">--syntax-invalid</span> for danger, <span class="tok">--syntax-comment</span> for muted: the four of the eight whose hue already says it.</span></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <p><b>Recommendation: B.</b> The code surface stays dark in both modes, so a role tuned for a light page fails on it in every light mode: <span class="tok">--success</span> <span class="fig bad">3.27 9.32 3.05 8.71 3.13 8.93</span>, <span class="tok">--warning</span> <span class="fig bad">3.57 9.61 3.33 8.98 3.42 9.21</span>, <span class="tok">--destructive</span> <span class="fig bad">3.65 6.24 2.55 5.83 3.02 6.86</span>, <span class="tok">--muted-foreground</span> <span class="fig bad">3.79 6.91 2.99 7.20 3.10 7.61</span>. The four syntax roles are gated at 4.5 against the surface and held apart under three simulated dichromacies already (<span class="fig">11.77/11.00/11.27</span>, <span class="fig">10.05/9.39/9.63</span>, <span class="fig">5.00/4.67/4.79</span>, <span class="fig">4.89/4.57/4.69</span>, kingfisher/graphite/noix, the same in both modes). The cost is a name: a theme that recolours its warning role does not recolour the log. The level word stays, so a tone never rests on colour.</p>
+  </div>
+
+  <div class="block">
+    <div class="ansi">
+      <div><span class="chipc" style="color:var(--syntax-invalid)">31 red</span><span class="tok">--syntax-invalid</span></div>
+      <div><span class="chipc" style="color:var(--syntax-string)">32 green</span><span class="tok">--syntax-string</span></div>
+      <div><span class="chipc" style="color:var(--syntax-attribute)">33 yellow</span><span class="tok">--syntax-attribute</span></div>
+      <div><span class="chipc" style="color:var(--syntax-tag)">34 blue</span><span class="tok">--syntax-tag</span></div>
+      <div><span class="chipc" style="color:var(--syntax-keyword)">35 magenta</span><span class="tok">--syntax-keyword</span></div>
+      <div><span class="chipc" style="color:var(--syntax-meta)">36 cyan</span><span class="tok">--syntax-meta</span></div>
+      <div><span class="chipc" style="color:var(--syntax-comment)">90 grey</span><span class="tok">--syntax-comment</span></div>
+      <div><span class="chipc" style="color:var(--code-foreground)">30, 37, 39</span><span class="tok">--code-foreground</span></div>
+    </div>
+    <div class="cap"><b>ANSI colour, mapped onto the roles</b><span>the eight foreground colours and their bright twins land on the same eight roles; bold is weight 700, underline is kept, and every background colour, inverse and 256-colour or true-colour code is dropped, because a ground nothing measures is the one thing this surface cannot take. Off by default (<code>ansi</code>).</span></div>
+  </div>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="k3">
+    <li>Tab order: search field, previous and next match, Follow, copy all, download, then the log itself (one stop, <code>role="log"</code>, named by the caller), then the pill while it is shown. Inside the log nothing else takes focus.</li>
+    <li>In the log: arrows and Page keys scroll; <b>scrolling or pressing <span class="kbd">PageUp</span>, <span class="kbd">↑</span> or <span class="kbd">Home</span> pauses following</b>; <span class="kbd">End</span> jumps to the tail and resumes it. <span class="kbd">Enter</span> and <span class="kbd">Shift</span>+<span class="kbd">Enter</span> in the search field walk the hits; the current hit is scrolled into view, which pauses following too.</li>
+    <li>Follow is a toggle button (<code>aria-pressed</code>), controllable: <code>follow</code> and <code>onFollowChange</code>, so a caller can remember the choice.</li>
+    <li>Politeness: <code>aria-live</code> is <code>off</code> by default; <code>live="polite"</code> turns it on. The family announces only the search count ("2 of 5") and nothing about arriving lines; a summary such as "Import finished: 1 recount" is the caller's to announce.</li>
+    <li>Windowing: lines outside the window are not in the DOM, so a screen reader reads the window; search, copy all and download work on the data, not on the DOM.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>The tones are the syntax roles</b> (B). Per line <code>tone: 'success' | 'warning' | 'danger' | 'muted'</code>; the family maps names to roles, and the level word is the caller's text, not drawn by the family.</li>
+    <li><b>Search highlight</b>: a 20&nbsp;% band of <span class="tok">--syntax-attribute</span> with a 2px underline in the same role, the hit's text in the code ink (<span class="fig">11.19 11.19 9.05 9.05 9.52 9.52</span>); the current hit takes 30&nbsp;% (<span class="fig">8.52 8.52 7.02 7.02 7.34 7.34</span>) and a 1px outline of the code ink. The band alone is <span class="fig bad">1.53</span> against the surface, so the underline (<span class="fig">10.05 9.39 9.63</span>) is the indicator. The selection band (<span class="tok">--code-selection</span>) is not reused: it is the user's selection, and comments on it read 1.67.</li>
+    <li><b>Section headings</b> are a line of their own on an 8&nbsp;% band of the code ink, bold, the diff's hunk band. Collapsible groups are not proposed in this slice.</li>
+    <li><b>The pill</b> is the code ink as a fill under the surface's colour (<span class="fig">17.16 17.16 14.11 14.11 14.59 14.59</span>), with the recipe's ring in the code ink over a gap of the surface. <span class="tok">--primary</span> as a fill was rejected: it reads <span class="fig bad">1.74–2.96</span> against the surface in light mode, so the pill would vanish into it.</li>
+    <li><b>Entries</b>: plain strings, or caller-rendered entries through a render slot; either way each line is mounted once and never re-rendered when a line is appended. Windowing is built in above 2 000 lines; no virtualisation library.</li>
+    <li><b>Copy all and download</b> are the caller's to hide (<code>actions</code>); the download is a text file named by the caller.</li>
+  </ol>
+
+  <h3 class="dh">Contract</h3>
+  <p class="ns">The four tone inks, the timestamps and line numbers (55&nbsp;%, the gutter entry) and the pill's focus ring are gated already. New, if approved: <span class="tok">--code-foreground</span> on a 20&nbsp;% and a 30&nbsp;% <span class="tok">--syntax-attribute</span> band (figures above, two enforced pairs), <span class="tok">--syntax-attribute</span> as the underline against the surface (an indicator, the gated syntax figure, enforced), <span class="tok">--code-surface</span> on <span class="tok">--code-foreground</span> for the pill (one pair, enforced), and the heading band, which is the diff's 8&nbsp;% entry. A tone ink on a search band is not drawn: the hit's text takes the code ink. <span class="tok">--syntax-comment</span> on the 20&nbsp;% band would read <span class="fig bad">3.19 2.93 3.06</span>, which is why.</p>
+</section>
+
+<!-- ======================= LINE CHART ======================= -->
+<section class="sec" id="line-chart">
+  <header>
+    <p class="n">Stage 3a · 5 of 8 · issue 21</p>
+    <h2>LineChart</h2>
+    <p>A time series in the chart door, the bar charts' sibling: the same engine, the same grid in <span class="tok">--border</span>, the same ticks in <span class="tok">--muted-foreground</span>, the series roles in order. <code>null</code> is a gap; a value alone between two gaps gets a point. A crosshair lists every series at the hovered time, and an HTML legend toggles series.</p>
+  </header>
+
+  <div class="g2" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)">
+    <div>
+      <div class="r mid" style="justify-content:space-between;margin-bottom:10px"><b style="font-size:14px">Bikes in the workshop, today</b><span class="segc" role="radiogroup" aria-label="Window"><button type="button" role="radio" aria-checked="false">1 h</button><button type="button" role="radio" aria-checked="true">24 h</button><button type="button" role="radio" aria-checked="false">7 d</button><button type="button" role="radio" aria-checked="false">30 d</button><button type="button" role="radio" aria-checked="false">90 d</button></span></div>
+      <div class="oncard lc" style="padding:12px 14px 10px">
+        <svg viewBox="0 -4 640 222" role="img" aria-label="Bikes in the workshop, today, 06:00 to 22:00, three series. Use the arrow keys to read values." tabindex="0" class="fv" style="border-radius:6px">
+          <rect class="thb" x="40" y="16" width="590" height="46"/>
+          <g class="gr"><line x1="40" x2="630" y1="200" y2="200"/><line x1="40" x2="630" y1="154" y2="154"/><line x1="40" x2="630" y1="108" y2="108"/><line x1="40" x2="630" y1="62" y2="62" style="stroke:none"/><line x1="40" x2="630" y1="16" y2="16"/></g>
+          <g class="tk" text-anchor="end"><text x="32" y="204">0</text><text x="32" y="158">4</text><text x="32" y="112">8</text><text x="32" y="66">12</text><text x="32" y="20">16</text></g>
+          <g class="tk" text-anchor="middle"><text x="40" y="216">06:00</text><text x="113.8" y="216">08:00</text><text x="187.5" y="216">10:00</text><text x="261.2" y="216">12:00</text><text x="335" y="216">14:00</text><text x="408.8" y="216">16:00</text><text x="482.5" y="216">18:00</text><text x="556.2" y="216">20:00</text><text x="630" y="216" text-anchor="end">22:00</text></g>
+          <line class="th" x1="40" x2="630" y1="62" y2="62"/>
+          <text class="thl" x="626" y="56" text-anchor="end">Bench capacity 12</text>
+          <polyline data-s="1" class="ln2 s1" points="40.0,177.0 76.9,165.5 113.8,142.5 150.6,119.5 187.5,108.0 224.4,96.5 261.2,96.5 298.1,108.0 335.0,119.5 371.9,108.0 408.8,96.5 445.6,85.0 482.5,96.5 519.4,119.5 556.2,142.5 593.1,165.5 630.0,177.0"/>
+          <polyline data-s="2" class="ln2 s2" points="40.0,154.0 76.9,154.0 113.8,142.5 150.6,142.5 187.5,131.0 224.4,131.0 261.2,119.5"/>
+          <polyline data-s="2" class="ln2 s2" points="371.9,131.0 408.8,131.0 445.6,142.5 482.5,142.5 519.4,142.5 556.2,154.0 593.1,154.0 630.0,154.0"/>
+          <polyline data-s="3" class="ln2 s3" points="40.0,188.5 76.9,188.5 113.8,177.0"/>
+          <circle data-s="3" class="f3 pt" cx="224.4" cy="165.5" r="3.5"/>
+          <polyline data-s="3" class="ln2 s3" points="335.0,154.0 371.9,142.5 408.8,131.0 445.6,131.0 482.5,119.5 519.4,131.0 556.2,154.0 593.1,177.0 630.0,188.5"/>
+          <line class="xh" x1="371.9" x2="371.9" y1="16" y2="200"/>
+          <circle data-s="1" class="f1 pt" cx="371.9" cy="108" r="4"/><circle data-s="2" class="f2 pt" cx="371.9" cy="131" r="4"/><circle data-s="3" class="f3 pt" cx="371.9" cy="142.5" r="4"/>
+        </svg>
+        <div class="lc-tt" style="left:calc(58% + 14px);top:118px" aria-hidden="true">
+          <span class="h">Wed 9 Dec, 15:00</span>
+          <span class="r3" data-s="1"><svg class="sw3" viewBox="0 0 14 10"><line class="s1" x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-1)"/></svg><span>On the bench</span><span class="v">8</span></span>
+          <span class="r3" data-s="2"><svg class="sw3" viewBox="0 0 14 10"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-2)"/></svg><span>Waiting for parts</span><span class="v">6</span></span>
+          <span class="r3" data-s="3"><svg class="sw3" viewBox="0 0 14 10"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-3)"/></svg><span>Ready for pick-up</span><span class="v">5</span></span>
+        </div>
+        <div class="lc-lg" role="group" aria-label="Series">
+          <button class="lc-li" type="button" aria-pressed="true" data-series="1"><svg class="sw3" viewBox="0 0 14 10" aria-hidden="true"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-1)"/><circle class="ring" cx="7" cy="5" r="3.5" style="fill:none;stroke:var(--muted-foreground);stroke-width:1.5"/></svg>On the bench</button>
+          <button class="lc-li" type="button" aria-pressed="true" data-series="2"><svg class="sw3" viewBox="0 0 14 10" aria-hidden="true"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-2)"/><circle class="ring" cx="7" cy="5" r="3.5" style="fill:none;stroke:var(--muted-foreground);stroke-width:1.5"/></svg>Waiting for parts</button>
+          <button class="lc-li" type="button" aria-pressed="true" data-series="3"><svg class="sw3" viewBox="0 0 14 10" aria-hidden="true"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-3)"/><circle class="ring" cx="7" cy="5" r="3.5" style="fill:none;stroke:var(--muted-foreground);stroke-width:1.5"/></svg>Ready for pick-up</button>
+        </div>
+      </div>
+      <div class="cap"><b>live legend</b><span>press a legend entry to hide its series; the others keep their colours. The chart has the keyboard focus, its crosshair at 15:00. "Waiting for parts" has a gap from 12:00 to 14:00; "Ready for pick-up" has a value alone at 11:00, drawn as a point. The bench capacity is a threshold line in <span class="tok">--warning</span> over an 8&nbsp;% band.</span></div>
+    </div>
+    <div style="display:grid;gap:var(--s5);align-content:start">
+      <div>
+        <div class="r" style="gap:var(--s4)">
+          <div><span class="alt">A</span><div class="lc-tt inv" style="position:relative;margin-top:8px">
+            <span class="h">Wed 9 Dec, 15:00</span>
+            <span class="r3"><svg class="sw3" viewBox="0 0 14 10"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-1)"/></svg><span>On the bench</span><span class="v">8</span></span>
+            <span class="r3"><svg class="sw3" viewBox="0 0 14 10"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-2)"/></svg><span>Waiting for parts</span><span class="v">6</span></span>
+            <span class="r3"><svg class="sw3" viewBox="0 0 14 10"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-3)"/></svg><span>Ready for pick-up</span><span class="v">5</span></span>
+          </div></div>
+          <div><span class="alt">B</span><div class="lc-tt" style="position:relative;margin-top:8px">
+            <span class="h">Wed 9 Dec, 15:00</span>
+            <span class="r3"><svg class="sw3" viewBox="0 0 14 10"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-1)"/></svg><span>On the bench</span><span class="v">8</span></span>
+            <span class="r3"><svg class="sw3" viewBox="0 0 14 10"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-2)"/></svg><span>Waiting for parts</span><span class="v">6</span></span>
+            <span class="r3"><svg class="sw3" viewBox="0 0 14 10"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-3)"/></svg><span>Ready for pick-up</span><span class="v">5</span></span>
+          </div></div>
+        </div>
+        <div class="cap"><b>the crosshair readout</b><span><span class="alt">A</span> the tooltip family's inverted panel; <span class="alt">B</span> the popover panel the menus use.</span></div>
+      </div>
+      <div>
+        <div class="lc-lg" style="margin-top:0">
+          <span class="lc-li"><svg class="sw3" viewBox="0 0 14 10"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-1)"/></svg>Bench 1</span>
+          <span class="lc-li"><svg class="sw3" viewBox="0 0 14 10"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-2)"/></svg>Bench 2</span>
+          <span class="lc-li"><svg class="sw3" viewBox="0 0 14 10"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-3)"/></svg>Bench 3</span>
+          <span class="lc-li"><svg class="sw3" viewBox="0 0 14 10"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-4)"/></svg>Bench 4</span>
+          <span class="lc-li"><svg class="sw3" viewBox="0 0 14 10"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-5)"/></svg>Bench 5</span>
+          <span class="lc-li"><svg class="sw3" viewBox="0 0 14 10"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-1);stroke-dasharray:3 2.5;stroke-linecap:butt"/></svg>Bench 6</span>
+          <span class="lc-li"><svg class="sw3" viewBox="0 0 14 10"><line x1="1" x2="13" y1="5" y2="5" style="stroke:var(--series-2);stroke-dasharray:3 2.5;stroke-linecap:butt"/></svg>Bench 7</span>
+        </div>
+        <div class="cap"><b>past five series</b><span>the second cycle repeats the five roles dashed; a series may name its own role instead. A series keeps its slot when another is hidden.</span></div>
+      </div>
+      <div>
+        <div class="oncard"><div class="es" style="padding:22px 16px"><div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg></div><h4>No data in this window</h4><p>Nothing was recorded between 06:00 and 22:00.</p></div></div>
+        <div class="cap"><b>empty</b><span>the empty state in the chart's own box, which keeps its height.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <p><b>Recommendation: B.</b> A readout is a row of swatches, and a swatch has to be seen against its panel. On the inverted panel the series roles read <span class="fig bad">1.05–6.55</span> (series 1 reads 1.20, 1.08 and 1.05 in the three light modes: a dark line on a dark panel), and no role promises anything there. On the popover panel they read what the <code>series</code> entry already gates against the card (the popover is the card's colour in every theme), <span class="fig">3.02</span> at worst. The readout is also not a tooltip in the tooltip family's sense: it follows the pointer, it is not a description of a control, and it can hold a table.</p>
+  </div>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="k3">
+    <li>The chart is one tab stop, <code>role="img"</code> with the caller's label and a summary ("06:00 to 22:00, three series"). <span class="kbd">←</span> <span class="kbd">→</span> move the crosshair one point, <span class="kbd">Home</span> <span class="kbd">End</span> to the ends, <span class="kbd">Esc</span> hides it. The readout's text is mirrored into a polite live line while the crosshair is driven by keys, so the values are heard; a pointer hover announces nothing.</li>
+    <li>The legend follows the chart in the Tab order: a <code>group</code> named "Series", one toggle button per series (<code>aria-pressed</code>). A hidden series is drawn as an empty ring in <span class="tok">--muted-foreground</span> with its label in that ink, so the state is a shape, not a fade.</li>
+    <li>The range switch is the caller's segmented choice outside the chart; it is not part of the family.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>The time axis needs no date adapter.</b> Proposed: the x scale is linear over epoch milliseconds, and the family chooses its own ticks per window and formats them with <code>Intl.DateTimeFormat</code> in the caller's <code>timeZone</code> and locale. That avoids a second optional peer beside the chart library and a date library's own time-zone handling. The cost is a tick generator the family owns (hours, days, weeks, months).</li>
+    <li><b>Gaps</b>: <code>spanGaps</code> is off and cannot be turned on; a lone value gets a 3.5px point in its role with a 2px ring of the card, so it stays round at any width.</li>
+    <li><b>Hidden series</b>: <code>hiddenSeries</code> / <code>onHiddenSeriesChange</code> by series <code>id</code> (not label), so a caller can store the choice. Hiding never re-colours the others.</li>
+    <li><b>Thresholds</b>: <code>thresholds=[{ value, label, tone: 'warning' | 'danger', band?: 'above' | 'below' }]</code>, a 1.5px dashed line in <span class="tok">--warning</span> or <span class="tok">--destructive</span>, an optional 8&nbsp;% band, and the label in the tone's on-wash ink at the right end.</li>
+    <li><b>The readout, A or B</b>, above.</li>
+    <li><b>Live data</b>: appending points keeps the crosshair on its timestamp, not its index. Repaint on theme and mode, as the bar charts do.</li>
+    <li><b>No zoom or brush</b>, as the issue allows. No area fill (the sparkline's decision).</li>
+  </ol>
+
+  <h3 class="dh">Contract</h3>
+  <p class="ns">Series against the card are the <code>series</code> entry (<span class="fig">3.02</span> at worst, series 5 in light; series 1 in dark <span class="fig">3.61 3.38 3.46</span>); the popover readout is the same colours. The threshold lines are the sparkline's two entries (<span class="tok">--warning</span>, <span class="tok">--destructive</span> against <span class="tok">--card</span>). New: the threshold label, <span class="tok">--warning-on-wash</span> on the 8&nbsp;% band over the card, <span class="fig">7.13 9.27 7.13 8.61 7.13 8.89</span>, and the crosshair, <span class="tok">--muted-foreground</span> against <span class="tok">--card</span>, which is the radio's enforced indicator. The band itself (8&nbsp;%) is decoration. The danger twin of the label (<span class="tok">--destructive-on-wash</span> on an 8&nbsp;% danger band) is not drawn and would be measured with it. Grid and ticks are the bar charts'.</p>
+</section>
+
+<!-- ======================= SEGMENTED BAR ======================= -->
+<section class="sec" id="segmented-bar">
+  <header>
+    <p class="n">Stage 3a · 6 of 8 · issue 46</p>
+    <h2>SegmentedBar</h2>
+    <p>One horizontal bar split into ordered parts, drawn in HTML so it lives in the barrel, with a legend that holds the values. For a breakdown of time or a share of a whole. The issue's second option; the stacked bar chart is not changed.</p>
+  </header>
+
+  <div class="g2">
+    <div>
+      <div class="oncard">
+        <div class="sb-h"><b>Labour on job #1042</b><span class="tot">3 h 30 min</span></div>
+        <div class="sbar" aria-hidden="true"><i class="st1" style="flex:25"></i><i class="st2" style="flex:40"></i><i class="st3" style="flex:110"></i><i class="st4" style="flex:15"></i><i class="st5" style="flex:20"></i></div>
+        <ul class="sb-lg">
+          <li><span class="sq st1"></span><span>Diagnosis</span><span class="v">25 min<span class="pc">12&nbsp;%</span></span></li>
+          <li><span class="sq st2"></span><span>Strip-down</span><span class="v">40 min<span class="pc">19&nbsp;%</span></span></li>
+          <li><span class="sq st3"></span><span>Repair</span><span class="v">1 h 50<span class="pc">52&nbsp;%</span></span></li>
+          <li><span class="sq st4"></span><span>Test ride</span><span class="v">15 min<span class="pc">7&nbsp;%</span></span></li>
+          <li><span class="sq st5"></span><span>Clean-up</span><span class="v">20 min<span class="pc">10&nbsp;%</span></span></li>
+        </ul>
+      </div>
+      <div class="cap"><span class="alt">A</span><b>steps of one role</b><span>the issue's default: <span class="tok">--primary</span> at 100, 80, 65, 50 and 35&nbsp;% over the card, in order.</span></div>
+    </div>
+    <div>
+      <div class="oncard">
+        <div class="sb-h"><b>Labour on job #1042</b><span class="tot">3 h 30 min</span></div>
+        <div class="sbar" aria-hidden="true"><i class="se1" style="flex:25"></i><i class="se2" style="flex:40"></i><i class="se3" style="flex:110"></i><i class="se4" style="flex:15"></i><i class="se5" style="flex:20"></i></div>
+        <ul class="sb-lg">
+          <li><span class="sq se1"></span><span>Diagnosis</span><span class="v">25 min<span class="pc">12&nbsp;%</span></span></li>
+          <li><span class="sq se2"></span><span>Strip-down</span><span class="v">40 min<span class="pc">19&nbsp;%</span></span></li>
+          <li><span class="sq se3"></span><span>Repair</span><span class="v">1 h 50<span class="pc">52&nbsp;%</span></span></li>
+          <li><span class="sq se4"></span><span>Test ride</span><span class="v">15 min<span class="pc">7&nbsp;%</span></span></li>
+          <li><span class="sq se5"></span><span>Clean-up</span><span class="v">20 min<span class="pc">10&nbsp;%</span></span></li>
+        </ul>
+      </div>
+      <div class="cap"><span class="alt">B</span><b>the series roles</b><span>the five categorical roles in order, the stacked bar chart's colours.</span></div>
+    </div>
+  </div>
+
+  <div class="g2 block">
+    <div>
+      <div class="oncard">
+        <div class="sb-h"><b>Shelf value by group</b><span class="tot">4 812.00</span></div>
+        <div class="sbar tall" aria-hidden="true"><i class="se1" style="flex:41"></i><i class="se2" style="flex:31"></i><i class="se3" style="flex:18"></i><i class="se4" style="flex:9.4"></i><i class="se5" style="flex:0.6"></i></div>
+        <ul class="sb-lg">
+          <li><span class="sq se1"></span><span>Tyres and tubes</span><span class="v">41&nbsp;%</span></li>
+          <li><span class="sq se2"></span><span>Drivetrain</span><span class="v">31&nbsp;%</span></li>
+          <li><span class="sq se3"></span><span>Brakes</span><span class="v">18&nbsp;%</span></li>
+          <li><span class="sq se4"></span><span>Cables</span><span class="v">9.4&nbsp;%</span></li>
+          <li><span class="sq se5"></span><span>Bearings</span><span class="v">0.6&nbsp;%</span></li>
+        </ul>
+      </div>
+      <div class="cap"><b>a share of a whole, and a tiny part</b><span>"Bearings" is 0.6&nbsp;% and is drawn at the 4px minimum, so it is there to be seen; the legend says how small it is. The 14px size.</span></div>
+    </div>
+    <div>
+      <table class="tbl oncard" style="padding:0">
+        <thead><tr><th>Job</th><th>Labour</th><th style="text-align:right">Total</th></tr></thead>
+        <tbody>
+          <tr><td>#1042</td><td><div class="sbar" style="width:140px" role="img" aria-label="Diagnosis 25 min, Strip-down 40 min, Repair 1 h 50, Test ride 15 min, Clean-up 20 min"><i class="se1" style="flex:25"></i><i class="se2" style="flex:40"></i><i class="se3" style="flex:110"></i><i class="se4" style="flex:15"></i><i class="se5" style="flex:20"></i></div></td><td class="num">3 h 30</td></tr>
+          <tr><td>#1043</td><td><div class="sbar" style="width:140px" role="img" aria-label="Diagnosis 10 min, Repair 35 min, Test ride 10 min"><i class="se1" style="flex:10"></i><i class="se3" style="flex:35"></i><i class="se4" style="flex:10"></i></div></td><td class="num">55 min</td></tr>
+        </tbody>
+      </table>
+      <div class="cap"><b>without a legend</b><span>in a table cell the legend is off; the bar is then <code>role="img"</code> with the parts and values as its name, built by the family.</span></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <p><b>Recommendation: B as the default, A as <code>palette="steps"</code>.</b> Each part of the bar is a shape the reader must tell from the card and from its neighbours. In A the lighter steps cannot be seen against the card at 3:1 (65&nbsp;%: <span class="fig bad">3.68 5.71 3.67 3.52 2.92 3.89</span>; 50&nbsp;%: <span class="fig bad">2.59 3.91 2.56 2.64 2.20 2.86</span>; 35&nbsp;%: <span class="fig bad">1.89 2.54 1.86 1.94 1.71 2.03</span>), and neighbouring steps are <span class="fig bad">1.71–2.63</span> apart; only the 2px gaps keep them apart. B's roles are gated against the card and apart from one another under three simulated dichromacies. A stays available where an order matters more than telling parts apart (a waterfall of phases), with the legend carrying every value.</p>
+  </div>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="k3">
+    <li>With a legend, the bar is <code>aria-hidden</code> and the legend is the content: a <code>ul</code> of parts, each "Diagnosis, 25 min, 12 %". The heading and total are the caller's text (a <code>label</code> prop and an optional <code>total</code>).</li>
+    <li>Without a legend, the bar is <code>role="img"</code> named by the parts and values. Nothing takes focus; no part has a tooltip.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>Shape</b>: <code>segments=[{ id, label, value, role? }]</code>, a <code>format(value)</code> for the values, <code>unit</code>, <code>legend</code> on by default, <code>size: 'sm' | 'md'</code> (10 and 14px). Percentages are computed and rounded so they add up to 100.</li>
+    <li><b>The default palette</b>, A or B (above). A segment's own <code>role</code> overrides either.</li>
+    <li><b>The minimum width</b> is 4px; a part of value 0 is not drawn and is listed in the legend with its 0.</li>
+    <li><b>Gaps</b> of 2px between parts, in the ground's colour, and rounded ends only on the outer two.</li>
+  </ol>
+
+  <h3 class="dh">Contract</h3>
+  <p class="ns">B needs nothing new: the <code>series</code> entry against <span class="tok">--card</span>. Over the page the roles are the same values except in dark, where the page is darker than the card; not measured here, and the stacked chart has the same open question. A is not gateable as drawn: the steps are <code>color-mix()</code> values, which the gate refuses, so its figures above are by hand with the gate's maths.</p>
+</section>
+
+
+<!-- ======================= CALENDAR VIEW ======================= -->
+<section class="sec" id="calendar-view">
+  <header>
+    <p class="n">Stage 3a · 7 of 8 · issue 28</p>
+    <h2>CalendarView</h2>
+    <p>A read-only display of the caller's events in a month grid, a week time grid or an agenda list. The visible range is the caller's; the toolbar has today, previous, next and the view switch. Today is marked as the date picker marks it. Creating or moving events by dragging is out of scope.</p>
+  </header>
+
+  <div class="cv-tb">
+    <button class="bt outline sm" type="button">Today</button>
+    <button class="bt ghost ico sm" type="button" aria-label="Previous month"><svg class="ic rotl" aria-hidden="true"><use href="#i-chev"/></svg></button><button class="bt ghost ico sm" type="button" aria-label="Next month"><svg class="ic rotr" aria-hidden="true"><use href="#i-chev"/></svg></button>
+    <h3>December 2026</h3>
+    <span class="gap"></span>
+    <span class="segc" role="radiogroup" aria-label="View"><button type="button" role="radio" aria-checked="true">Month</button><button type="button" role="radio" aria-checked="false">Week</button><button type="button" role="radio" aria-checked="false">Agenda</button></span>
+  </div>
+  <div class="cv-m" style="--wk:30px">
+<div class="cv-hd"><span><span class="sr">Week</span></span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+<div class="cv-wk"><span class="cv-wn" aria-hidden="true">49</span><div class="cv-d first out" style="grid-column:2"><span class="cv-dn">30</span></div><div class="cv-d" style="grid-column:3"><span class="cv-dn">1</span></div><div class="cv-d" style="grid-column:4"><span class="cv-dn">2</span></div><div class="cv-d" style="grid-column:5"><span class="cv-dn">3</span></div><div class="cv-d" style="grid-column:6"><span class="cv-dn">4</span></div><div class="cv-d" style="grid-column:7"><span class="cv-dn">5</span></div><div class="cv-d" style="grid-column:8"><span class="cv-dn">6</span></div><button class="cv-e bar3 t-info" type="button" style="grid-column:6/7;grid-row:2"><span>Parts delivery</span></button><button class="cv-e t-success" type="button" style="grid-column:3;grid-row:2"><span class="dot"></span><span class="tm3">09:00</span><span>Service, Mara Linden</span></button><button class="cv-e t-success" type="button" style="grid-column:4;grid-row:2"><span class="dot"></span><span class="tm3">14:00</span><span>Wheel truing</span></button><button class="cv-e t-danger" type="button" style="grid-column:5;grid-row:2"><span class="dot"></span><span class="tm3">10:30</span><span>No-show, Theo Brandt</span></button></div>
+<div class="cv-wk"><span class="cv-wn" aria-hidden="true">50</span><div class="cv-d first" style="grid-column:2"><span class="cv-dn">7</span></div><div class="cv-d" style="grid-column:3"><span class="cv-dn">8</span></div><div class="cv-d today" style="grid-column:4"><span class="cv-dn">9</span></div><div class="cv-d" style="grid-column:5"><span class="cv-dn">10</span></div><div class="cv-d" style="grid-column:6"><span class="cv-dn">11</span></div><div class="cv-d" style="grid-column:7"><span class="cv-dn">12</span></div><div class="cv-d" style="grid-column:8"><span class="cv-dn">13</span></div><button class="cv-e bar3 t-info" type="button" style="grid-column:6/7;grid-row:2"><span>Supplier visit</span></button><button class="cv-e t-success" type="button" style="grid-column:2;grid-row:2"><span class="dot"></span><span class="tm3">09:00</span><span>Brake bleed</span></button><button class="cv-e t-success" type="button" style="grid-column:3;grid-row:2"><span class="dot"></span><span class="tm3">10:00</span><span>Gear service</span></button><button class="cv-e t-warning" type="button" style="grid-column:3;grid-row:3"><span class="dot"></span><span class="tm3">16:00</span><span>Pick-up moved</span></button><button class="cv-e t-success" type="button" style="grid-column:4;grid-row:2"><span class="dot"></span><span class="tm3">09:00</span><span>Service, Mara Linden</span></button><button class="cv-e t-info fvi" type="button" style="grid-column:4;grid-row:3"><span class="dot"></span><span class="tm3">11:30</span><span>Wheel build</span></button><button class="cv-more" type="button" style="grid-column:4;grid-row:4">+2 more</button><button class="cv-e t-neutral" type="button" style="grid-column:5;grid-row:2"><span class="dot"></span><span class="tm3">10:00</span><span>Service, Jan Vogt</span></button><button class="cv-e t-neutral" type="button" style="grid-column:6;grid-row:3"><span class="dot"></span><span class="tm3">13:00</span><span>Group order pick-up</span></button><button class="cv-e t-info" type="button" style="grid-column:7;grid-row:2"><span class="dot"></span><span class="tm3">09:00</span><span>Repair clinic</span></button></div>
+<div class="cv-wk"><span class="cv-wn" aria-hidden="true">51</span><div class="cv-d first" style="grid-column:2"><span class="cv-dn">14</span></div><div class="cv-d" style="grid-column:3"><span class="cv-dn">15</span></div><div class="cv-d" style="grid-column:4"><span class="cv-dn">16</span></div><div class="cv-d" style="grid-column:5"><span class="cv-dn">17</span></div><div class="cv-d" style="grid-column:6"><span class="cv-dn">18</span></div><div class="cv-d" style="grid-column:7"><span class="cv-dn">19</span></div><div class="cv-d" style="grid-column:8"><span class="cv-dn">20</span></div><button class="cv-e bar3 t-warning" type="button" style="grid-column:2/5;grid-row:2"><span>Bench 2 out of use</span></button><button class="cv-e t-neutral" type="button" style="grid-column:5;grid-row:2"><span class="dot"></span><span class="tm3">13:00</span><span>Service, Lea Kranz</span></button></div>
+<div class="cv-wk"><span class="cv-wn" aria-hidden="true">52</span><div class="cv-d first" style="grid-column:2"><span class="cv-dn">21</span></div><div class="cv-d" style="grid-column:3"><span class="cv-dn">22</span></div><div class="cv-d" style="grid-column:4"><span class="cv-dn">23</span></div><div class="cv-d" style="grid-column:5"><span class="cv-dn">24</span></div><div class="cv-d" style="grid-column:6"><span class="cv-dn">25</span></div><div class="cv-d" style="grid-column:7"><span class="cv-dn">26</span></div><div class="cv-d" style="grid-column:8"><span class="cv-dn">27</span></div><button class="cv-e bar3 t-neutral" type="button" style="grid-column:2/5;grid-row:2"><span>Shop closed for stocktake</span></button><button class="cv-e bar3 t-neutral" type="button" style="grid-column:5/6;grid-row:2"><span>Short day, closes 13:00</span></button></div>
+<div class="cv-wk"><span class="cv-wn" aria-hidden="true">53</span><div class="cv-d first" style="grid-column:2"><span class="cv-dn">28</span></div><div class="cv-d" style="grid-column:3"><span class="cv-dn">29</span></div><div class="cv-d" style="grid-column:4"><span class="cv-dn">30</span></div><div class="cv-d" style="grid-column:5"><span class="cv-dn">31</span></div><div class="cv-d out" style="grid-column:6"><span class="cv-dn">1</span></div><div class="cv-d out" style="grid-column:7"><span class="cv-dn">2</span></div><div class="cv-d out" style="grid-column:8"><span class="cv-dn">3</span></div><button class="cv-e t-neutral" type="button" style="grid-column:3;grid-row:2"><span class="dot"></span><span class="tm3">10:00</span><span>Service, Jan Vogt</span></button></div>
+</div>
+  <div class="cap"><b>month</b><span>ISO week numbers on (a prop), Monday first from the locale. Timed events are a row with a dot in the event's tone, the time and the title; all-day and multi-day events are bars in the tone's wash with a 3px start edge of the role, spanning their days. Wednesday 9 is today, ringed as in the date picker, and has more events than fit: "+2 more". One event there has the keyboard focus. Past events carry a result tone; planned ones are neutral.</span></div>
+
+  <div class="block" style="display:grid;gap:var(--s5)">
+    <div>
+      <div class="cv-m" style="--wk:30px">
+<div class="cv-hd"><span><span class="sr">Week</span></span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+<div class="cv-wk"><span class="cv-wn" aria-hidden="true">50</span><div class="cv-d first" style="grid-column:2"><span class="cv-dn">7</span></div><div class="cv-d" style="grid-column:3"><span class="cv-dn">8</span></div><div class="cv-d today" style="grid-column:4"><span class="cv-dn">9</span></div><div class="cv-d fvi" style="grid-column:5"><span class="cv-dn">10</span></div><div class="cv-d" style="grid-column:6"><span class="cv-dn">11</span></div><div class="cv-d" style="grid-column:7"><span class="cv-dn">12</span></div><div class="cv-d" style="grid-column:8"><span class="cv-dn">13</span></div><button class="cv-e bar3 t-info" type="button" style="grid-column:6/7;grid-row:2"><span>Supplier visit</span></button><button class="cv-e chip3 t-success" type="button" style="grid-column:2;grid-row:2"><span class="tm3">09:00</span><span>Brake bleed</span></button><button class="cv-e chip3 t-success" type="button" style="grid-column:3;grid-row:2"><span class="tm3">10:00</span><span>Gear service</span></button><button class="cv-e chip3 t-warning" type="button" style="grid-column:3;grid-row:3"><span class="tm3">16:00</span><span>Pick-up moved</span></button><button class="cv-e chip3 t-success" type="button" style="grid-column:4;grid-row:2"><span class="tm3">09:00</span><span>Service, Mara Linden</span></button><button class="cv-e chip3 t-info" type="button" style="grid-column:4;grid-row:3"><span class="tm3">11:30</span><span>Wheel build</span></button><button class="cv-more" type="button" style="grid-column:4;grid-row:4">+2 more</button><button class="cv-e chip3 t-neutral" type="button" style="grid-column:5;grid-row:2"><span class="tm3">10:00</span><span>Service, Jan Vogt</span></button><button class="cv-e chip3 t-neutral" type="button" style="grid-column:6;grid-row:3"><span class="tm3">13:00</span><span>Group order pick-up</span></button><button class="cv-e chip3 t-info" type="button" style="grid-column:7;grid-row:2"><span class="tm3">09:00</span><span>Repair clinic</span></button></div>
+<div class="cv-wk"><span class="cv-wn" aria-hidden="true">51</span><div class="cv-d first" style="grid-column:2"><span class="cv-dn">14</span></div><div class="cv-d" style="grid-column:3"><span class="cv-dn">15</span></div><div class="cv-d" style="grid-column:4"><span class="cv-dn">16</span></div><div class="cv-d" style="grid-column:5"><span class="cv-dn">17</span></div><div class="cv-d" style="grid-column:6"><span class="cv-dn">18</span></div><div class="cv-d" style="grid-column:7"><span class="cv-dn">19</span></div><div class="cv-d" style="grid-column:8"><span class="cv-dn">20</span></div><button class="cv-e bar3 t-warning" type="button" style="grid-column:2/5;grid-row:2"><span>Bench 2 out of use</span></button><button class="cv-e chip3 t-neutral" type="button" style="grid-column:5;grid-row:2"><span class="tm3">13:00</span><span>Service, Lea Kranz</span></button></div>
+</div>
+      <div class="cap"><span class="alt">A</span><b>every event a chip</b><span>timed events drawn like the bars: the tone's wash and on-wash ink. Thursday 10 has the focus.</span></div>
+    </div>
+    <div>
+      <div class="cv-m" style="--wk:30px">
+<div class="cv-hd"><span><span class="sr">Week</span></span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+<div class="cv-wk"><span class="cv-wn" aria-hidden="true">50</span><div class="cv-d first" style="grid-column:2"><span class="cv-dn">7</span></div><div class="cv-d" style="grid-column:3"><span class="cv-dn">8</span></div><div class="cv-d today" style="grid-column:4"><span class="cv-dn">9</span></div><div class="cv-d fvi" style="grid-column:5"><span class="cv-dn">10</span></div><div class="cv-d" style="grid-column:6"><span class="cv-dn">11</span></div><div class="cv-d" style="grid-column:7"><span class="cv-dn">12</span></div><div class="cv-d" style="grid-column:8"><span class="cv-dn">13</span></div><button class="cv-e bar3 t-info" type="button" style="grid-column:6/7;grid-row:2"><span>Supplier visit</span></button><button class="cv-e t-success" type="button" style="grid-column:2;grid-row:2"><span class="dot"></span><span class="tm3">09:00</span><span>Brake bleed</span></button><button class="cv-e t-success" type="button" style="grid-column:3;grid-row:2"><span class="dot"></span><span class="tm3">10:00</span><span>Gear service</span></button><button class="cv-e t-warning" type="button" style="grid-column:3;grid-row:3"><span class="dot"></span><span class="tm3">16:00</span><span>Pick-up moved</span></button><button class="cv-e t-success" type="button" style="grid-column:4;grid-row:2"><span class="dot"></span><span class="tm3">09:00</span><span>Service, Mara Linden</span></button><button class="cv-e t-info" type="button" style="grid-column:4;grid-row:3"><span class="dot"></span><span class="tm3">11:30</span><span>Wheel build</span></button><button class="cv-more" type="button" style="grid-column:4;grid-row:4">+2 more</button><button class="cv-e t-neutral" type="button" style="grid-column:5;grid-row:2"><span class="dot"></span><span class="tm3">10:00</span><span>Service, Jan Vogt</span></button><button class="cv-e t-neutral" type="button" style="grid-column:6;grid-row:3"><span class="dot"></span><span class="tm3">13:00</span><span>Group order pick-up</span></button><button class="cv-e t-info" type="button" style="grid-column:7;grid-row:2"><span class="dot"></span><span class="tm3">09:00</span><span>Repair clinic</span></button></div>
+<div class="cv-wk"><span class="cv-wn" aria-hidden="true">51</span><div class="cv-d first" style="grid-column:2"><span class="cv-dn">14</span></div><div class="cv-d" style="grid-column:3"><span class="cv-dn">15</span></div><div class="cv-d" style="grid-column:4"><span class="cv-dn">16</span></div><div class="cv-d" style="grid-column:5"><span class="cv-dn">17</span></div><div class="cv-d" style="grid-column:6"><span class="cv-dn">18</span></div><div class="cv-d" style="grid-column:7"><span class="cv-dn">19</span></div><div class="cv-d" style="grid-column:8"><span class="cv-dn">20</span></div><button class="cv-e bar3 t-warning" type="button" style="grid-column:2/5;grid-row:2"><span>Bench 2 out of use</span></button><button class="cv-e t-neutral" type="button" style="grid-column:5;grid-row:2"><span class="dot"></span><span class="tm3">13:00</span><span>Service, Lea Kranz</span></button></div>
+</div>
+      <div class="cap"><span class="alt">B</span><b>timed events as rows, bars for days</b><span>the month above: a dot carries the tone, the text stays <span class="tok">--foreground</span>; only what spans whole days takes a wash. Thursday 10 has the focus.</span></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <p><b>Recommendation: B.</b> A month of chips is a wall of colour in which the multi-day bars, the only thing that spans days, no longer stand out, and every chip's title is cut shorter by its padding. In B the shape says the kind (a row is a moment, a bar is a span) and the tone is still visible on every event. Both draw only gated pairs; B's dot is an indicator the contract already enforces against the card for every tone.</p>
+  </div>
+
+  <div class="block">
+    <div class="cv-tb">
+      <button class="bt outline sm" type="button">Today</button>
+      <button class="bt ghost ico sm" type="button" aria-label="Previous week"><svg class="ic rotl" aria-hidden="true"><use href="#i-chev"/></svg></button><button class="bt ghost ico sm" type="button" aria-label="Next week"><svg class="ic rotr" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <h3>7 – 13 December 2026</h3><span class="n3" style="font-size:12px;color:var(--muted-foreground)">Week 50</span>
+      <span class="gap"></span>
+      <span class="segc" role="radiogroup" aria-label="View"><button type="button" role="radio" aria-checked="false">Month</button><button type="button" role="radio" aria-checked="true">Week</button><button type="button" role="radio" aria-checked="false">Agenda</button></span>
+    </div>
+    <div class="cv-w">
+      <span class="corner"></span>
+      <span class="wh">Mon<b>7</b></span><span class="wh">Tue<b>8</b></span><span class="wh today">Wed<b>9</b></span><span class="wh">Thu<b>10</b></span><span class="wh">Fri<b>11</b></span><span class="wh">Sat<b>12</b></span><span class="wh">Sun<b>13</b></span>
+      <span class="adl">all day</span>
+      <span class="ad"></span><span class="ad"></span><span class="ad"></span><span class="ad"></span><span class="ad"><button class="cv-e bar3 t-info" type="button" style="width:calc(100% - 8px)"><span>Supplier visit</span></button></span><span class="ad"></span><span class="ad"></span>
+      <div class="hrs"><span>08:00</span><span>09:00</span><span>10:00</span><span>11:00</span><span>12:00</span><span>13:00</span><span>14:00</span></div>
+      <div class="col"><button class="cv-b t-success" type="button" style="top:40px;height:38px"><b>Brake bleed</b><span class="tm3">09:00–10:00</span></button></div>
+      <div class="col"><button class="cv-b t-success" type="button" style="top:80px;height:58px"><b>Gear service</b><span class="tm3">10:00–11:30</span></button></div>
+      <div class="col"><span class="cv-now" style="top:107px" aria-hidden="true"></span><button class="cv-b t-success" type="button" style="top:40px;height:58px"><b>Service, Mara Linden</b><span class="tm3">09:00–10:30</span></button><button class="cv-b t-info" type="button" style="top:140px;height:58px;right:50%"><b>Wheel build</b><span class="tm3">11:30–13:00</span></button><button class="cv-b t-neutral" type="button" style="top:160px;height:58px;left:50%"><b>Fitting, Ida Roth</b><span class="tm3">12:00–13:30</span></button></div>
+      <div class="col"><button class="cv-b t-neutral" type="button" style="top:80px;height:38px"><b>Service, Jan Vogt</b><span class="tm3">10:00–11:00</span></button></div>
+      <div class="col"><button class="cv-b t-neutral" type="button" style="top:200px;height:38px"><b>Group order pick-up</b><span class="tm3">13:00–14:00</span></button></div>
+      <div class="col"><button class="cv-b t-info" type="button" style="top:40px;height:118px"><b>Repair clinic</b><span class="tm3">09:00–12:00</span></button></div>
+      <div class="col"></div>
+    </div>
+    <div class="cap"><b>week</b><span>a time grid from the caller's first to last hour (here 08:00 to 15:00; the grid scrolls inside its box for a full day), an all-day row, events as blocks in the tone's wash with the role's start edge. "Wheel build" and "Fitting" overlap and share Wednesday side by side. The 2px line in <span class="tok">--primary</span> is now, 10:40, drawn only in the week that holds today.</span></div>
+  </div>
+
+  <div class="g2 block">
+    <div>
+      <div class="cv-a">
+        <h4>Wednesday, 9 December<span class="bdg t-info">Today</span></h4>
+        <ol>
+          <li><button class="cv-ar t-success" type="button"><span class="tm3">09:00–10:30</span><span class="dot"></span><span>Service, Mara Linden</span><span class="bdg t-success">Done</span></button></li>
+          <li><button class="cv-ar t-info fvi" type="button"><span class="tm3">11:30–13:00</span><span class="dot"></span><span>Wheel build</span><span class="bdg t-info">On the bench</span></button></li>
+          <li><button class="cv-ar t-neutral" type="button"><span class="tm3">12:00–13:30</span><span class="dot"></span><span>Fitting, Ida Roth</span><span></span></button></li>
+          <li><button class="cv-ar t-neutral" type="button"><span class="tm3">16:30</span><span class="dot"></span><span>Pick-up #1042</span><span></span></button></li>
+        </ol>
+        <h4>Thursday, 10 December</h4>
+        <ol><li><button class="cv-ar t-neutral" type="button"><span class="tm3">10:00–11:00</span><span class="dot"></span><span>Service, Jan Vogt</span><span></span></button></li></ol>
+        <h4>Friday, 11 December</h4>
+        <ol>
+          <li><button class="cv-ar t-info" type="button"><span class="tm3">All day</span><span class="dot"></span><span>Supplier visit</span><span></span></button></li>
+          <li><button class="cv-ar t-neutral" type="button"><span class="tm3">13:00–14:00</span><span class="dot"></span><span>Group order pick-up</span><span></span></button></li>
+        </ol>
+      </div>
+      <div class="cap"><b>agenda</b><span>a list of days that have events, each an <code>h4</code>-level heading and a list of event buttons; the caller's status badge is a slot at the end. Days without events are left out. The second row has the focus.</span></div>
+    </div>
+    <div>
+      <div class="cv-a"><div class="es" style="padding:28px 16px"><div class="tile"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg></div><h4>Nothing planned</h4><p>There are no events between 14 and 20 December.</p></div></div>
+      <div class="cap"><b>empty range</b><span>the empty state in the agenda; the month and week grids are simply drawn without events.</span></div>
+    </div>
+  </div>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="k3">
+    <li>Tab order: Today, Previous, Next, the view switch (a segmented choice), then the grid, then whatever follows the calendar. The range title is a heading and a polite live line repeats it when the range changes ("January 2027").</li>
+    <li><b>Month</b>: a <code>grid</code> with one tab stop, the active day (today, or the first day of the range). <span class="kbd">←</span> <span class="kbd">→</span> move a day, <span class="kbd">↑</span> <span class="kbd">↓</span> a week, <span class="kbd">Home</span> <span class="kbd">End</span> the start and end of the week, <span class="kbd">PageUp</span> <span class="kbd">PageDown</span> a month (asking the caller to move the range). <span class="kbd">Enter</span> on a day calls <code>onDayOpen</code> when given.</li>
+    <li><b>Into a day's events</b>: <span class="kbd">Tab</span> from the active day goes to that day's events, in time order, then out of the grid; <span class="kbd">Shift</span>+<span class="kbd">Tab</span> walks back to the day. <span class="kbd">Enter</span> on an event calls <code>onEventOpen(event)</code>. "+2 more" is a button among the events; it opens the day's full list in a popover panel, whose focus returns to it on close.</li>
+    <li>A day's name is the full date, "Wednesday, 9 December, today, 4 events"; an event's is "11:30, Wheel build, On the bench" (the tone's word is the caller's <code>status</code> text, read as part of the name, never the colour). A multi-day bar is reached from each day it covers.</li>
+    <li><b>Week</b>: the same grid, days as columns; the arrow keys move between days and <span class="kbd">Tab</span> enters the day's events in time order, all-day first. <b>Agenda</b>: no grid; day headings and a list of buttons in the Tab order.</li>
+    <li>The inset ring in <span class="tok">--ring</span> marks focus inside the grid, as the calendar panel's cells do: the cells touch, so an outset ring would land on the neighbours.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>Today is the date picker's ring</b>: <span class="tok">--brand-alt</span> in light, <span class="tok">--brand-alt-light</span> in dark, inset 1.5px around the number. It is a rung, used as the picker uses it: a ring, no text read on it.</li>
+    <li><b>Timed events, A or B</b> (above). Bars for all-day and multi-day in both.</li>
+    <li><b>Events</b>: <code>{ id, start, end, title, allDay?, tone?, role?, status? }</code>, instants (ISO strings or epoch milliseconds), drawn in the caller's <code>timeZone</code>; <code>tone</code> is the five, <code>role</code> the badge's consumer pair. The family assigns no tone from time: "planned" and "past" are the caller's tones.</li>
+    <li><b>Range</b>: <code>view</code>, <code>date</code> (any day in the range) and <code>onRangeChange({ view, start, end })</code>, controlled. Week start and day names from the locale unless <code>weekStart</code> is given; <code>weekNumbers</code> off by default.</li>
+    <li><b>Overflow</b>: a month cell shows three rows; the third becomes "+<i>n</i> more" when there are more. The week grid lays overlapping events side by side in equal columns; no overlap cascade.</li>
+    <li><b>Now line</b> in <span class="tok">--primary</span>, not <span class="tok">--destructive</span>: now is not an error.</li>
+    <li><b>Dates</b> need <code>@internationalized/date</code>, which the date doors already carry; the family is therefore a door, <code>@noix-dev/brix-vue/calendar-view</code> and its React twin, not the barrel.</li>
+  </ol>
+
+  <h3 class="dh">Contract</h3>
+  <p class="ns">Every text pairing is an entry already: the tone washes over <span class="tok">--card</span> with their on-wash inks, neutral as <span class="tok">--foreground</span> on <span class="tok">--muted</span>, <span class="tok">--foreground</span> and <span class="tok">--muted-foreground</span> on the card, "+2 more" as <span class="tok">--primary-on-wash</span> on the card. The dots against the card are entries for all five tones. The today ring against <span class="tok">--card</span> (<span class="tok">--brand-alt</span> <span class="fig">3.04 — 5.69 — 6.08 —</span> in light, <span class="tok">--brand-alt-light</span> <span class="fig">— 7.91 — 7.80 — 7.28</span> in dark) is the date picker's two enforced entries: they are read against <span class="tok">--popover</span>, which is the card's colour in every theme and mode, so they hold the same figures and only their site gains this family. <b>New</b>, if approved: the hover ground of an event row (a 50&nbsp;% <span class="tok">--muted</span> over the card, the stat tile's hover mix) under the time in <span class="tok">--muted-foreground</span>, <span class="fig">4.53 6.36 5.37 6.70 5.33 7.07</span>, which clears 4.5 by 0.03 in kingfisher light and cannot be gated (a <code>color-mix()</code> ground). At 60&nbsp;% it would read <span class="fig bad">4.49</span>. The bars' start edges against their washes read <span class="fig">4.11</span> at worst (danger, kingfisher light), decoration beside the wash. Grid lines are <span class="tok">--border</span>, recorded under 3:1.</p>
+</section>
+
+<!-- ======================= STATUS DOT ======================= -->
+<section class="sec" id="status-dot">
+  <header>
+    <p class="n">Stage 3a · 8 of 8 · issue 73</p>
+    <h2>StatusDot, and a status line beside the build stamp</h2>
+    <p>A small dot in a tone beside a label in text; the dot is decoration and the words carry the state. The build stamp takes trailing status items in a slot, so the foot of an application reads "version · commit · Server · Live updates" in one line.</p>
+  </header>
+
+  <div class="g2">
+    <div>
+      <div class="r" style="gap:var(--s5)">
+        <span class="sdt t-success"><span class="sdd"></span>Server</span>
+        <span class="sdt t-warning"><span class="sdd"></span>Server</span>
+        <span class="sdt t-danger"><span class="sdd"></span>Server</span>
+        <span class="sdt t-neutral"><span class="sdd"></span>Server</span>
+      </div>
+      <div class="cap"><span class="alt">A</span><b>the name only</b><span>the issue's footer: one word per item, the state in the dot's colour and in a hidden word ("Server, reachable").</span></div>
+    </div>
+    <div>
+      <div class="r" style="gap:var(--s5)">
+        <span class="sdt t-success"><span class="sdd"></span>Server</span>
+        <span class="sdt t-warning"><span class="sdd"></span>Server <span class="w">slow</span></span>
+        <span class="sdt t-danger"><span class="sdd"></span>Server <span class="w">down</span></span>
+        <span class="sdt t-neutral"><span class="sdd"></span>Server <span class="w">unknown</span></span>
+      </div>
+      <div class="cap"><span class="alt">B</span><b>the state in words when it is not fine</b><span>the healthy state stays one word; any other state prints its word after the name, at weight 600, in the same ink.</span></div>
+    </div>
+  </div>
+
+  <div class="g2 block">
+    <div class="r" style="gap:var(--s5);align-items:stretch">
+      <div class="side3">
+        <div class="nv"><span class="on3">Jobs</span><span>Customers</span><span>Parts</span><span>Calendar</span></div>
+        <div class="ft"><p class="bs3">1.8.2<span class="mn"> · 4f2a91c</span><span class="sep3">·</span><span class="sdt t-success"><span class="sdd"></span>Server</span><span class="sep3">·</span><span class="sdt t-danger"><span class="sdd"></span>Live updates <span class="w">down</span></span></p></div>
+      </div>
+      <div class="side3">
+        <div class="nv"><span class="on3">Jobs</span><span>Customers</span><span>Parts</span><span>Calendar</span></div>
+        <div class="ft"><div class="bs3 stack"><span>1.8.2<span class="mn"> · 4f2a91c</span></span><span class="items"><span class="sdt t-success"><span class="sdd"></span>Server</span><span class="sdt t-danger"><span class="sdd"></span>Live updates <span class="w">down</span></span></span></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="shell"><div class="pagearea" style="min-height:70px;font-size:13px;color:var(--muted-foreground)">Page content</div><div class="foot3"><p class="bs3" style="padding:0">1.8.2<span class="mn"> · 4f2a91c</span><span class="sep3">·</span><span class="sdt t-success"><span class="sdd"></span>Server</span><span class="sep3">·</span><span class="sdt t-warning"><span class="sdd"></span>Live updates <span class="w">slow</span></span></p><span class="bs3" style="padding:0"><span class="sdt t-neutral"><span class="sdd"></span>Printer <span class="w">unknown</span></span></span></div></div>
+      <div class="cap"><b>in a page footer</b><span>the same line on <span class="tok">--background</span>; a status dot can also stand alone.</span></div>
+    </div>
+  </div>
+  <div class="cap"><b>the build stamp's slot</b><span>both columns are the navigation column's 216px. Left: the items run on inline after the version and the line breaks wherever it must, here between two items with a separator left hanging. Right: the items are one group that sits beside the version when it fits (the page footer) and moves under it as a whole when it does not. Both in the stamp's <span class="tok">--muted-foreground</span> on <span class="tok">--sidebar</span>.</span></div>
+
+  <div class="note">
+    <p><b>Recommendation: B, with the items as a group (the right column).</b> In A, "down" and "fine" differ only by the dot's colour, which is exactly what WCAG 1.4.1 rules out; the hidden word helps a screen reader and nobody else. B costs nothing while everything is fine and says it in words the moment it is not. Unknown is also the one hollow dot, so it differs in shape too. The items stay beside the version wherever they fit, as the issue asks; in the 216px column two items already do not, and moving them as one group keeps a separator from hanging at a line end.</p>
+  </div>
+
+  <h3 class="dh">Keyboard and screen reader</h3>
+  <ul class="k3">
+    <li>A status dot is text, not a control: no tab stop, no role. Its accessible text is the label and the state word (the hidden one for the healthy state, from the label contract: "reachable", "slow", "down", "unknown", or the caller's own).</li>
+    <li>The optional <code>title</code> is drawn by the tooltip family, which makes the item a tab stop so the detail ("Checked 12 s ago") is reachable by keyboard. Without a title, nothing is focusable.</li>
+    <li>A change of state is <b>not</b> announced by the dot. A caller who wants it announced raises a toast or uses a live region of its own; a footer that speaks every minute is worse than silence.</li>
+  </ul>
+
+  <h3 class="dh">Decisions for the owner</h3>
+  <ol class="dec">
+    <li><b>The tones are the one vocabulary</b>, with the issue's four as defaults: <code>success</code> for ok, <code>warning</code>, <code>danger</code> for down, <code>neutral</code> for unknown (hollow). <code>info</code> is allowed. The words are the caller's or the label contract's defaults.</li>
+    <li><b>A or B</b>, above, and the slot's wrapping: inline, or as a group (recommended).</li>
+    <li><b>The build stamp's slot</b>: Vue <code>#status</code>, React <code>status</code>, drawn after the version with the stamp's own separator; the stamp's colours and size do not change. A shipped family's change, small and additive.</li>
+    <li><b>No pulse, no ping logic.</b> The family draws a state; polling every 60 seconds and the live-update connection are the application's.</li>
+    <li><b>Size</b>: a 7px dot beside 12px text and a 6px dot in the 10px stamp.</li>
+  </ol>
+
+  <h3 class="dh">Contract</h3>
+  <p class="ns">The words are the build stamp's line, <span class="tok">--muted-foreground</span> on <span class="tok">--sidebar</span>, an entry (<span class="fig">4.53 6.91 5.26 7.20 5.28 7.61</span>), and on the page another. <b>New</b>: the dots against the column, all clear of 3:1 — <span class="tok">--success</span> <span class="fig">5.25 9.32 5.16 8.71 5.22 8.93</span>, <span class="tok">--warning</span> <span class="fig">4.81 9.61 4.72 8.98 4.78 9.21</span>, <span class="tok">--destructive</span> <span class="fig">4.70 6.24 6.18 5.83 5.42 6.86</span>, <span class="tok">--muted-foreground</span> (the hollow ring) <span class="fig">4.53 6.91 5.26 7.20 5.28 7.61</span>; four indicators against <span class="tok">--sidebar</span>, enforced. Against <span class="tok">--background</span> the warning and danger dots are not entries either (<span class="fig">5.02</span> and <span class="fig">4.90</span> at worst, the timeline's compact dots); success and the ring are.</p>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var THEMES=[['kingfisher','Kingfisher'],['graphite','Graphite'],['noix','Noix']];
+  var DENS=[['normal','Normal'],['compact','Compact'],['dense','Dense']];
+  var state={theme:'kingfisher',mode:'light',pd:'normal'};
+  var q=new URLSearchParams(location.search);
+  ['theme','mode','pd'].forEach(function(k){if(q.get(k))state[k]=q.get(k)});
+
+  function bar(name,items){
+    document.querySelector('[data-bar='+name+']').innerHTML=items.map(function(it){
+      return '<button type="button" data-bar-k="'+name+'" data-bar-v="'+it[0]+'" aria-pressed="false">'+it[1]+'</button>';
+    }).join('');
+  }
+  bar('theme',THEMES);bar('mode',[['light','Light'],['dark','Dark']]);bar('pd',DENS);
+  var mq=window.matchMedia('(prefers-color-scheme: dark)');
+
+  // The few live parts: a JSON node folds, a legend entry hides its series,
+  // a toggle chip presses, a radio is chosen.
+  document.addEventListener('click',function(e){
+    var f=e.target.closest('[data-fold]');
+    if(f){var open=f.getAttribute('aria-expanded')!=='true';f.setAttribute('aria-expanded',String(open));
+      var lab=f.getAttribute('aria-label');f.setAttribute('aria-label',(open?'Collapse':'Expand')+lab.replace(/^(Collapse|Expand)/,''));
+      var body=document.querySelector('[data-fold-body="'+f.dataset.fold+'"]');if(body){if(open)body.removeAttribute('hidden');else body.setAttribute('hidden','')}return;}
+    var s=e.target.closest('[data-series]');
+    if(s){var on=s.getAttribute('aria-pressed')!=='true';s.setAttribute('aria-pressed',String(on));
+      s.closest('.lc').querySelectorAll('[data-s="'+s.dataset.series+'"]').forEach(function(el){el.classList.toggle('hid',!on)});return;}
+    var d=e.target.closest('.ds>button');
+    if(d){var open=d.parentNode.getAttribute('data-open')!=='true';d.parentNode.setAttribute('data-open',String(open));d.setAttribute('aria-expanded',String(open));return;}
+    var c=e.target.closest('.chip.tg');
+    if(c&&!c.disabled){c.setAttribute('aria-pressed',String(c.getAttribute('aria-pressed')!=='true'));return;}
+    var r=e.target.closest('[role=radio]');
+    if(r&&r.getAttribute('aria-disabled')!=='true'){
+      r.closest('[role=radiogroup]').querySelectorAll('[role=radio]').forEach(function(o){o.setAttribute('aria-checked',String(o===r))});return;
+    }
+    var b=e.target.closest('[data-bar-k]');if(!b)return;
+    state[b.dataset.barK]=b.dataset.barV;apply();
+  });
+
+  function apply(){
+    root.setAttribute('data-brix-theme',state.theme);
+    var dark=state.mode==='dark';
+    root.classList.toggle('dark',dark);
+    if(state.pd==='normal')root.removeAttribute('data-brix-page-density');else root.setAttribute('data-brix-page-density',state.pd);
+    document.querySelectorAll('[data-bar-k]').forEach(function(b){b.setAttribute('aria-pressed',String(state[b.dataset.barK]===b.dataset.barV))});
+    document.getElementById('bar-state').textContent='data-brix-theme="'+state.theme+'"'+(dark?' · .dark':'')+(state.pd!=='normal'?' · data-brix-page-density="'+state.pd+'"':'');
+    document.body.style.paddingTop=document.getElementById('bar').offsetHeight+'px';
+  }
+  mq.addEventListener&&mq.addEventListener('change',apply);
+  window.addEventListener('resize',apply);
+  apply();
+})();
+</script>
+</body>
+</html>
