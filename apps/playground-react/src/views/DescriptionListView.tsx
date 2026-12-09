@@ -58,14 +58,14 @@ export function DescriptionListView() {
 
                     <DemoBlock
                         title="Two columns"
-                        note="The label left at 8.5rem, the value right, a hairline between rows. It ignores page density. The bike is cut at a narrow width; tab to it."
+                        note="The label left at 8.5rem, the value right, a hairline between rows. It ignores page density. The list is 24rem wide, over the 22rem the columns need, and the bike is cut there; tab to it."
                     >
                         <Card className="max-w-md">
                             <CardContent>
                                 <DescriptionList
                                     items={columned}
                                     layout="columns"
-                                    className="max-w-72"
+                                    className="w-96"
                                 />
                             </CardContent>
                         </Card>
@@ -73,7 +73,7 @@ export function DescriptionListView() {
 
                     <DemoBlock
                         title="Narrow container"
-                        note="The same list in a 20rem box. Under 22rem of container width the two-column layout falls back to stacked rows."
+                        note="The same list in a 20rem box, under the 22rem the columns need on purpose: the two-column layout falls back to stacked rows."
                     >
                         <Card className="w-80">
                             <CardContent>
@@ -106,7 +106,7 @@ export function DescriptionListView() {
             form={
                 <DemoBlock
                     title="Above a form"
-                    note="The facts of a record sit above the fields that change it. The form section carries the page-shape marker, so the page density reaches both."
+                    note="The facts of a record sit above the fields that change it."
                 >
                     <DescriptionList items={columned} columns={2} />
                     <FormField label="Pick-up note">

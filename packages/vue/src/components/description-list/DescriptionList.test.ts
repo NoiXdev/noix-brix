@@ -18,9 +18,13 @@ class Observer {
     observe(target: Element): void {
         this.targets.push(target);
     }
-    unobserve(): void {}
+    unobserve(target: Element): void {
+        this.targets = this.targets.filter((el) => el !== target);
+        unobserved.push(target);
+    }
     disconnect(): void {}
 }
+const unobserved: Element[] = [];
 
 /** The widths every value element reports, in place of a layout engine. */
 const widths = { scroll: 0, client: 0 };
@@ -33,6 +37,7 @@ const original = {
 beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     observers.length = 0;
+    unobserved.length = 0;
     widths.scroll = 0;
     widths.client = 0;
     vi.stubGlobal('ResizeObserver', Observer);
@@ -236,6 +241,36 @@ describe('DescriptionList', () => {
         values()[0]!.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }));
         await settle(600);
         expect(document.querySelector('[data-slot="tooltip"]')).toBeNull();
+    });
+
+    it('stops observing a value that is replaced or removed, not only on unmount', async () => {
+        widths.scroll = 300;
+        widths.client = 120;
+        const wrapper = mountList({ items: [{ label: 'Bike', value: 'Gravel 700c, size 54' }] });
+        await settle();
+        const first = values()[0]!;
+        await wrapper.setProps({ items: [{ label: 'Bike', value: null }] });
+        await settle();
+        expect(unobserved).toContain(first);
+        await wrapper.setProps({ items: [{ label: 'Bike', value: 'Gravel 700c, size 54' }] });
+        await settle();
+        const second = values()[0]!;
+        expect(second).not.toBe(first);
+        expect(observers.some((o) => o.targets.includes(second))).toBe(true);
+        await wrapper.setProps({ items: [] });
+        await settle();
+        expect(unobserved).toContain(second);
+    });
+
+    it('does not make the open tooltip a second description of the value', async () => {
+        widths.scroll = 300;
+        widths.client = 120;
+        mountList({ items: [{ label: 'Bike', value: 'Gravel 700c, size 54' }] });
+        await settle();
+        values()[0]!.focus();
+        await settle();
+        expect(document.querySelector('[data-slot="tooltip"]')).not.toBeNull();
+        expect(values()[0]!.hasAttribute('aria-describedby')).toBe(false);
     });
 
     it('keeps an unbroken long value from widening the list', () => {

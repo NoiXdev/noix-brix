@@ -59,7 +59,7 @@ function Value({ text }: { text: string }) {
 
     return (
         <Tooltip
-            as="description"
+            as={cut ? 'label' : 'description'}
             disabled={!cut}
             trigger={
                 <span
@@ -88,7 +88,10 @@ function Value({ text }: { text: string }) {
  * An empty value (`null`, `undefined` or an empty string) prints a dash that assistive technology
  * reads as "Not set". A long value is cut with an ellipsis on one line. Only while it is actually
  * cut, measured after mount and whenever the value's size changes, the value is a tab stop and the
- * trigger of a tooltip that holds the whole text, on focus and on hover. A value that fits is
+ * trigger of a tooltip that holds the whole text, on focus and on hover. While the value is cut the
+ * tooltip names it rather than describing it (`as="label"`): the value already reads as its own
+ * text, and a description would have a screen reader say it twice. A value that fits has no
+ * tooltip and draws no hidden copy of its text. A value that fits is
  * neither focusable nor a tooltip trigger. A value given through the `value` render prop is drawn
  * as given: it is not measured and has no tooltip; one that renders nothing falls back to the text.
  *
@@ -108,13 +111,11 @@ export function DescriptionList({
 }: DescriptionListProps) {
     const labels = useUiLabels();
     const columned = layout === 'columns';
-    // The density rules know the stacked list by its slot, and not the other.
-    const listSlot = columned ? 'description-rows' : 'record-fields';
 
     return (
         <div {...rest} data-slot="description-list" className={cn(DESCRIPTION_ROOT, className)}>
             <dl
-                data-slot={listSlot}
+                data-slot={columned ? 'description-rows' : 'record-fields'}
                 className={
                     columned
                         ? DESCRIPTION_COLUMNS

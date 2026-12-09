@@ -37,7 +37,10 @@ import type { DescriptionItem } from './descriptionItem';
  * An empty value (`null`, `undefined` or an empty string) prints a dash that assistive technology
  * reads as "Not set". A long value is cut with an ellipsis on one line. Only while it is actually
  * cut, measured after mount and whenever the value's size changes, the value is a tab stop and the
- * trigger of a tooltip that holds the whole text, on focus and on hover. A value that fits is
+ * trigger of a tooltip that holds the whole text, on focus and on hover. While the value is cut the
+ * tooltip names it rather than describing it (`as="label"`): the value already reads as its own
+ * text, and a description would have a screen reader say it twice. A value that fits has no
+ * tooltip and draws no hidden copy of its text. A value that fits is
  * neither focusable nor a tooltip trigger. A value given through the `value` slot is drawn as
  * given: it is not measured and has no tooltip; a slot that renders nothing falls back to the text.
  *
@@ -70,10 +73,7 @@ const isEmpty = (item: DescriptionItem): boolean => item.value == null || item.v
 const keyOf = (item: DescriptionItem, index: number): string =>
     item.key ?? `${index}-${item.label}`;
 
-/** The `dl`'s slot: the density rules know the stacked list by it, and not the other. */
-const listAttrs = computed(() => ({
-    'data-slot': props.layout === 'columns' ? 'description-rows' : 'record-fields',
-}));
+const columned = computed(() => props.layout === 'columns');
 
 const stackedClass = computed(() =>
     cn(
@@ -119,6 +119,8 @@ function measureAll(): void {
 }
 function track(key: string, el: unknown): void {
     if (!(el instanceof HTMLElement)) {
+        // Not unobserved here: a render calls the old ref with null and the new one with the same
+        // element straight after. `release` runs once the render is done.
         elements.delete(key);
         cut.delete(key);
         return;
@@ -130,16 +132,28 @@ function track(key: string, el: unknown): void {
         watched.add(el);
     }
 }
+/** Stops watching the elements no key holds any more: replaced by another, or gone. */
+function release(): void {
+    const live = new Set<Element>(elements.values());
+    for (const el of watched) {
+        if (live.has(el)) continue;
+        observer?.unobserve(el);
+        watched.delete(el);
+    }
+}
 onMounted(measureAll);
-onUpdated(measureAll);
+onUpdated(() => {
+    release();
+    measureAll();
+});
 onBeforeUnmount(() => observer?.disconnect());
 </script>
 
 <template>
     <div data-slot="description-list" :class="cn(DESCRIPTION_ROOT, props.class)">
         <dl
-            v-bind="listAttrs"
-            :class="props.layout === 'columns' ? DESCRIPTION_COLUMNS : stackedClass"
+            :data-slot="columned ? 'description-rows' : 'record-fields'"
+            :class="columned ? DESCRIPTION_COLUMNS : stackedClass"
         >
             <div
                 v-for="row in rows()"
@@ -170,7 +184,11 @@ onBeforeUnmount(() => observer?.disconnect());
                             labels.descriptionEmpty
                         }}</span></span
                     >
-                    <Tooltip v-else as="description" :disabled="!cut.has(row.key)">
+                    <Tooltip
+                        v-else
+                        :as="cut.has(row.key) ? 'label' : 'description'"
+                        :disabled="!cut.has(row.key)"
+                    >
                         <template #trigger>
                             <span
                                 :ref="(el) => track(row.key, el)"
