@@ -358,6 +358,7 @@
   "multiSelectLimitReached": "Limit reached",
   "multiSelectAdded": "{label} added. {count} chosen.",
   "multiSelectRemoved": "{label} removed. {count} chosen.",
+  "multiSelectUnfolded": "All {count} chosen are shown. Backspace again removes {label}.",
   "tagInputListLabel": "Tags",
   "tagInputRemove": "Remove tag {tag}",
   "tagInputAdded": "Tag {tag} added",

@@ -690,6 +690,8 @@ export interface UiLabels {
     multiSelectAdded: string;
     /** What a multi-select announces when a value is removed. */
     multiSelectRemoved: string;
+    /** What a multi-select announces when Backspace unfolds the chips instead of removing one; `{count}` is how many are chosen, `{label}` the chip the next Backspace removes. */
+    multiSelectUnfolded: string;
     /** What a tag input's chips are called in the chip list's name, unless the caller names them. */
     tagInputListLabel: string;
     /** A tag's remove button; `{tag}` is the tag. */
@@ -1074,6 +1076,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     multiSelectLimitReached: 'Limit reached',
     multiSelectAdded: '{label} added. {count} chosen.',
     multiSelectRemoved: '{label} removed. {count} chosen.',
+    multiSelectUnfolded: 'All {count} chosen are shown. Backspace again removes {label}.',
     tagInputListLabel: 'Tags',
     tagInputRemove: 'Remove tag {tag}',
     tagInputAdded: 'Tag {tag} added',

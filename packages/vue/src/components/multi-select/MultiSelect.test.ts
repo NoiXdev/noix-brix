@@ -1,6 +1,7 @@
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
+import { Dialog } from '../dialog';
 import FormField from '../form-field/FormField.vue';
 import MultiSelect from './MultiSelect.vue';
 import type { MultiSelectOption } from './types';
@@ -414,5 +415,164 @@ describe('MultiSelect', () => {
         const empty = render({ emptyText: 'No mechanic by that name.' });
         await empty.input().setValue('zz');
         expect(empty.wrapper.get('[role="listbox"]').text()).toBe('No mechanic by that name.');
+    });
+
+    describe('after the review', () => {
+        async function press(el: Element, key: string, init: KeyboardEventInit = {}) {
+            const event = new KeyboardEvent('keydown', {
+                key,
+                bubbles: true,
+                cancelable: true,
+                ...init,
+            });
+            el.dispatchEvent(event);
+            await nextTick();
+            await nextTick();
+            return event;
+        }
+
+        it('closes the list and keeps a Dialog open on one Escape, and closes it on the next', async () => {
+            const open = ref(true);
+            const Host = defineComponent({
+                setup() {
+                    const value = ref<string[]>([]);
+                    return () =>
+                        h(
+                            Dialog,
+                            {
+                                open: open.value,
+                                title: 'Job',
+                                'onUpdate:open': (next: boolean) => (open.value = next),
+                            },
+                            () =>
+                                h(MultiSelect, {
+                                    modelValue: value.value,
+                                    options: mechanics,
+                                    'onUpdate:modelValue': (next: string[]) => (value.value = next),
+                                }),
+                        );
+                },
+            });
+            mounted.push(mount(Host, { attachTo: document.body }));
+            await wait(20);
+            const input = () =>
+                document.querySelector<HTMLInputElement>('[data-slot="multi-select-input"]')!;
+            await press(input(), 'ArrowDown');
+            expect(document.querySelector('[role="listbox"]')).not.toBeNull();
+            await press(input(), 'Escape');
+            await wait(20);
+            expect(document.querySelector('[role="listbox"]')).toBeNull();
+            expect(open.value).toBe(true);
+            await press(input(), 'Escape');
+            await wait(20);
+            expect(open.value).toBe(false);
+        });
+
+        it('unfolds on the first Backspace and removes only a chip that can be seen', async () => {
+            const { wrapper, input, changes } = render({
+                modelValue: ['mara', 'tomas', 'pavel'],
+                maxVisible: 1,
+            });
+            await press(input().element, 'Backspace');
+            expect(changes).toEqual([]);
+            expect(wrapper.findAll('li [data-slot="chip-label"]')).toHaveLength(3);
+            expect(wrapper.get('[role="status"]').text()).toBe(
+                'All 3 chosen are shown. Backspace again removes Pavel Idris.',
+            );
+            await press(input().element, 'Backspace');
+            expect(changes.at(-1)).toEqual(['mara', 'tomas']);
+        });
+
+        it('removes one chip per press of a held Backspace, and ticks once on a held Enter', async () => {
+            const { input, changes } = render({ modelValue: ['mara', 'tomas'] });
+            await press(input().element, 'Backspace');
+            await press(input().element, 'Backspace', { repeat: true });
+            await press(input().element, 'Backspace', { repeat: true });
+            expect(changes).toEqual([['mara']]);
+            await press(input().element, 'ArrowDown');
+            await press(input().element, 'ArrowDown');
+            await press(input().element, 'ArrowDown');
+            await press(input().element, 'Enter');
+            await press(input().element, 'Enter', { repeat: true });
+            expect(changes).toEqual([['mara'], ['mara', 'pavel']]);
+        });
+
+        it('keeps a ticked row second line in the muted ink the page draws', async () => {
+            const { wrapper, input } = render({ modelValue: ['mara'] });
+            await input().trigger('click');
+            const description = option(wrapper, 'Mara Linden').get('[id$="-description"]');
+            expect(description.classes()).toContain('text-muted-foreground');
+            expect(description.attributes('class')).not.toContain('group-aria-selected/option:');
+        });
+
+        it('draws no chevron when read only or disabled, and no placeholder when read only', () => {
+            const view = render({
+                modelValue: ['mara'],
+                readonly: true,
+                placeholder: 'Add a mechanic',
+            });
+            expect(view.wrapper.find('[data-chevron]').exists()).toBe(false);
+            expect(view.input().attributes('placeholder')).toBeUndefined();
+            const off = render({
+                modelValue: ['mara'],
+                disabled: true,
+                placeholder: 'Add a mechanic',
+            });
+            expect(off.wrapper.find('[data-chevron]').exists()).toBe(false);
+            expect(off.input().attributes('placeholder')).toBe('Add a mechanic');
+        });
+
+        it('says the limit is reached only at the limit', () => {
+            const shut = render({ pickerDisabled: true, placeholder: 'Add a mechanic' });
+            expect(shut.input().attributes('placeholder')).toBe('Add a mechanic');
+            const full = render({ modelValue: ['mara'], max: 1 });
+            expect(full.input().attributes('placeholder')).toBe('Limit reached');
+        });
+
+        it('draws a value that holds one id twice without a duplicate key', async () => {
+            const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+            try {
+                const { model } = render({ modelValue: ['mara', 'tomas'] });
+                // Vue checks keys as it patches a reordered list, so the repeat arrives so.
+                model.value = ['tomas', 'mara', 'pavel', 'mara'];
+                await nextTick();
+                expect(warn.mock.calls.flat().join(' ')).not.toMatch(/Duplicate keys/);
+                expect(removeButtons()).toHaveLength(4);
+            } finally {
+                warn.mockRestore();
+            }
+        });
+
+        it('keeps the fold toggle of a disabled field at the field fade alone', async () => {
+            const { wrapper } = render({
+                modelValue: ['mara', 'tomas', 'pavel'],
+                maxVisible: 1,
+                disabled: true,
+            });
+            const toggle = wrapper.get('button[aria-label="Show 2 more chosen"]');
+            expect(toggle.attributes('disabled')).toBeUndefined();
+            await toggle.trigger('click');
+            expect(wrapper.findAll('li [data-slot="chip-label"]')).toHaveLength(3);
+        });
+
+        it('names the list by the field aria-label when no label element names it', async () => {
+            const { wrapper, input } = render({ 'aria-label': 'Mechanics' });
+            await input().trigger('click');
+            expect(wrapper.get('[role="listbox"]').attributes('aria-label')).toBe('Mechanics');
+        });
+
+        it('closes the list when ArrowLeft leaves the input for a chip, and on Escape there', async () => {
+            const { wrapper, input } = render({ modelValue: ['mara'] });
+            await input().trigger('click');
+            expect(wrapper.find('[role="listbox"]').exists()).toBe(true);
+            await press(input().element, 'ArrowLeft');
+            expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove Mara Linden');
+            expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+            await input().trigger('click');
+            const button = removeButtons()[0]!;
+            button.focus();
+            expect((await press(button, 'Escape')).defaultPrevented).toBe(true);
+            expect(wrapper.find('[role="listbox"]').exists()).toBe(false);
+        });
     });
 });

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render as mount, screen } from '@testing-library/react';
-import { useState } from 'react';
+import { createRef, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Dialog } from '../dialog';
 import { FormField } from '../form-field';
 import { MultiSelect } from './MultiSelect';
 import type { MultiSelectOption } from './types';
@@ -388,5 +389,209 @@ describe('MultiSelect', () => {
         expect(screen.getByRole('list', { name: 'Chosen: 1' })).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: 'Remove Mara Linden' }));
         expect(screen.queryByRole('list')).toBeNull();
+    });
+
+    describe('after the review', () => {
+        const press = (el: Element, key: string, init: KeyboardEventInit = {}): KeyboardEvent => {
+            const event = new KeyboardEvent('keydown', {
+                key,
+                bubbles: true,
+                cancelable: true,
+                ...init,
+            });
+            act(() => {
+                el.dispatchEvent(event);
+            });
+            return event;
+        };
+
+        it('closes the list and keeps a Dialog open on one Escape, and closes it on the next', async () => {
+            const asked: boolean[] = [];
+            function InDialog() {
+                const [open, setOpen] = useState(true);
+                const [value, setValue] = useState<string[]>([]);
+                return (
+                    <Dialog
+                        open={open}
+                        onOpenChange={(next) => {
+                            asked.push(next);
+                            setOpen(next);
+                        }}
+                        title="Job"
+                    >
+                        <MultiSelect value={value} onValueChange={setValue} options={mechanics} />
+                    </Dialog>
+                );
+            }
+            mount(<InDialog />);
+            await wait(20);
+            const input = () =>
+                document.querySelector<HTMLInputElement>('[data-slot="multi-select-input"]')!;
+            press(input(), 'ArrowDown');
+            await wait(20);
+            expect(screen.getByRole('listbox')).toBeTruthy();
+            press(input(), 'Escape');
+            await wait(20);
+            expect(screen.queryByRole('listbox')).toBeNull();
+            expect(asked).toEqual([]);
+            press(input(), 'Escape');
+            await wait(20);
+            expect(asked).toEqual([false]);
+        });
+
+        it('unfolds on the first Backspace and removes only a chip that can be seen', async () => {
+            const { input, onValueChange, container } = render({
+                value: ['mara', 'tomas', 'pavel'],
+                maxVisible: 1,
+            });
+            press(input(), 'Backspace');
+            await wait();
+            expect(onValueChange).not.toHaveBeenCalled();
+            expect(container.querySelectorAll('li [data-slot="chip-label"]')).toHaveLength(3);
+            expect(screen.getByRole('status').textContent).toBe(
+                'All 3 chosen are shown. Backspace again removes Pavel Idris.',
+            );
+            press(input(), 'Backspace');
+            expect(onValueChange).toHaveBeenLastCalledWith(['mara', 'tomas']);
+        });
+
+        it('removes one chip per press of a held Backspace, and ticks once on a held Enter', () => {
+            const { input, onValueChange } = render({ value: ['mara', 'tomas'] });
+            press(input(), 'Backspace');
+            press(input(), 'Backspace', { repeat: true });
+            press(input(), 'Backspace', { repeat: true });
+            expect(onValueChange).toHaveBeenCalledTimes(1);
+            expect(onValueChange).toHaveBeenLastCalledWith(['mara']);
+            press(input(), 'ArrowDown');
+            press(input(), 'ArrowDown');
+            press(input(), 'ArrowDown');
+            press(input(), 'Enter');
+            press(input(), 'Enter', { repeat: true });
+            expect(onValueChange).toHaveBeenCalledTimes(2);
+            expect(onValueChange).toHaveBeenLastCalledWith(['mara', 'pavel']);
+        });
+
+        it('keeps a ticked row second line in the muted ink the page draws', () => {
+            const { input } = render({ value: ['mara'] });
+            fireEvent.click(input());
+            const description = option('Mara Linden').querySelector('[id$="-description"]')!;
+            expect(description.className).toContain('text-muted-foreground');
+            expect(description.className).not.toContain('group-aria-selected/option:');
+        });
+
+        it('draws no chevron when read only or disabled, and no placeholder when read only', () => {
+            const view = render({ value: ['mara'], readonly: true, placeholder: 'Add a mechanic' });
+            expect(view.container.querySelector('[data-chevron]')).toBeNull();
+            expect(view.input().hasAttribute('placeholder')).toBe(false);
+            cleanup();
+            const off = render({ value: ['mara'], disabled: true, placeholder: 'Add a mechanic' });
+            expect(off.container.querySelector('[data-chevron]')).toBeNull();
+            expect(off.input().getAttribute('placeholder')).toBe('Add a mechanic');
+        });
+
+        it('says the limit is reached only at the limit', () => {
+            const shut = render({ pickerDisabled: true, placeholder: 'Add a mechanic' });
+            expect(shut.input().getAttribute('placeholder')).toBe('Add a mechanic');
+            cleanup();
+            const full = render({ value: ['mara'], max: 1 });
+            expect(full.input().getAttribute('placeholder')).toBe('Limit reached');
+        });
+
+        it('draws a value that holds one id twice without a duplicate key', () => {
+            const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+            try {
+                render({ value: ['mara', 'mara'] });
+                expect(errors.mock.calls.flat().join(' ')).not.toMatch(/same key/);
+                expect(removeButtons()).toHaveLength(2);
+            } finally {
+                errors.mockRestore();
+            }
+        });
+
+        it('keeps the fold toggle of a disabled field at the field fade alone', () => {
+            const { container } = render({
+                value: ['mara', 'tomas', 'pavel'],
+                maxVisible: 1,
+                disabled: true,
+            });
+            const toggle = screen.getByRole('button', { name: 'Show 2 more chosen' });
+            expect(toggle.hasAttribute('disabled')).toBe(false);
+            fireEvent.click(toggle);
+            expect(container.querySelectorAll('li [data-slot="chip-label"]')).toHaveLength(3);
+        });
+
+        it('names the list by the field aria-label when no label element names it', () => {
+            const { input } = render({ 'aria-label': 'Mechanics' });
+            fireEvent.click(input());
+            expect(screen.getByRole('listbox').getAttribute('aria-label')).toBe('Mechanics');
+        });
+
+        it('closes the list when ArrowLeft leaves the input for a chip, and on Escape there', () => {
+            const { input } = render({ value: ['mara'] });
+            fireEvent.click(input());
+            expect(screen.getByRole('listbox')).toBeTruthy();
+            press(input(), 'ArrowLeft');
+            expect(document.activeElement?.getAttribute('aria-label')).toBe('Remove Mara Linden');
+            expect(screen.queryByRole('listbox')).toBeNull();
+            fireEvent.click(input());
+            const button = screen.getByRole('button', { name: 'Remove Mara Linden' });
+            button.focus();
+            expect(press(button, 'Escape').defaultPrevented).toBe(true);
+            expect(screen.queryByRole('listbox')).toBeNull();
+        });
+
+        it('runs a consumer onKeyDown and onChange first, and hands its ref the input', () => {
+            const order: string[] = [];
+            const ref = createRef<HTMLInputElement>();
+            const { input } = render({
+                ref,
+                onKeyDown: (event) => order.push(`key ${String(event.defaultPrevented)}`),
+                onChange: () => order.push('change'),
+            });
+            expect(ref.current).toBe(input());
+            fireEvent.keyDown(input(), { key: 'ArrowDown' });
+            fireEvent.change(input(), { target: { value: 'ma' } });
+            expect(order).toEqual(['key false', 'change']);
+            expect(screen.getByRole('listbox')).toBeTruthy();
+        });
+
+        it('closes the list when the picker is shut while it is open', () => {
+            function Shut() {
+                const [shut, setShut] = useState(false);
+                return (
+                    <>
+                        <button type="button" onClick={() => setShut(true)}>
+                            shut
+                        </button>
+                        <MultiSelect options={mechanics} pickerDisabled={shut} />
+                    </>
+                );
+            }
+            const { container } = mount(<Shut />);
+            const field = container.querySelector<HTMLInputElement>(
+                '[data-slot="multi-select-input"]',
+            )!;
+            fireEvent.click(field);
+            expect(screen.getByRole('listbox')).toBeTruthy();
+            fireEvent.click(screen.getByRole('button', { name: 'shut' }));
+            expect(screen.queryByRole('listbox')).toBeNull();
+        });
+
+        it('takes no readOnly, because the field spells it readonly', () => {
+            // @ts-expect-error The DOM spelling would be overwritten by the field's own.
+            const { input } = render({ readOnly: true, value: ['mara'] });
+            expect(removeButtons()).toHaveLength(1);
+            expect(input().hasAttribute('readonly')).toBe(false);
+        });
+
+        it('draws what a controlled parent keeps when it refuses a change', () => {
+            const onValueChange = vi.fn();
+            mount(
+                <MultiSelect options={mechanics} value={['mara']} onValueChange={onValueChange} />,
+            );
+            fireEvent.click(screen.getByRole('button', { name: 'Remove Mara Linden' }));
+            expect(onValueChange).toHaveBeenCalledWith([]);
+            expect(screen.getByRole('button', { name: 'Remove Mara Linden' })).toBeTruthy();
+        });
     });
 });

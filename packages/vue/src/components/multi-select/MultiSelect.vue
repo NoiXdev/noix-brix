@@ -13,10 +13,8 @@ import { RecordAvatar } from '../record-avatar';
 import {
     OPTION_CREATE,
     OPTION_CREATE_ACTIVE,
-    OPTION_DESCRIPTION,
     OPTION_EMPTY,
     OPTION_GROUP,
-    OPTION_HINT,
     OPTION_LABEL,
     OPTION_LIST,
     OPTION_LOADING,
@@ -37,6 +35,8 @@ import {
     MULTI_INPUT,
     MULTI_LIST_NAME,
     MULTI_LIVE,
+    MULTI_OPTION_DESCRIPTION,
+    MULTI_OPTION_HINT,
     MULTI_REASON,
     MULTI_ROOT,
     MULTI_ROW,
@@ -56,24 +56,36 @@ import type { MultiSelectOption } from './types';
  *
  * The query input after the chips is the `combobox`, and it is what a `FormField` wires: every
  * attribute (`id`, `aria-describedby`, `aria-labelledby`, `aria-required`, `aria-invalid`) lands
- * on it, `aria-invalid` on the box too, and `class` on the root. The chips are a list named
+ * on it, `aria-invalid` on the box too, and `class` on the root. The list is named by the
+ * input's `aria-labelledby`, else by its `aria-label`. The chips are a list named
  * "{listLabel}: {count}". Tab reaches each chip's remove button in chip order, then the input.
  *
  * In the input: ArrowDown and ArrowUp open the list and move, stopping at the ends (ArrowUp with
  * nothing highlighted enters at the last row); Home and End jump; Enter ticks or unticks the
- * highlighted row and keeps the list open; Escape closes (and is left alone while it is closed);
- * Backspace in an empty query removes the last chip; ArrowLeft at the start of an empty query goes
+ * highlighted row and keeps the list open, once per press however long Enter is held; Escape
+ * closes the list and nothing else, inside the package's `Dialog` too (and is left alone while
+ * the list is closed); Backspace in an empty query removes the last chip, once per press, and
+ * while chips are folded behind "+N more" it first unfolds them and says so, so it never removes
+ * a value that cannot be seen; ArrowLeft at the start of an empty query closes the list and goes
  * to the last chip's remove button. On a remove button Enter, Space, Delete and Backspace remove
  * the chip, and focus goes to the next chip's button, else to the input; ArrowLeft and ArrowRight
- * move between the buttons, and ArrowRight from the last one goes to the input. Typing opens the
- * list, and so does a press on the box. Closing clears the query. An addition and a removal are
- * announced in a polite live region inside the root, with the count.
+ * move between the buttons, ArrowRight from the last one goes to the input, and Escape closes a
+ * list left open. Typing opens the list, and so does a press on the box. Closing clears the query.
+ * An addition and a removal are announced in a polite live region inside the root, with the count.
  *
- * `disabled` shuts everything: no chip can be removed and the input is disabled. `pickerDisabled`
- * shuts only the picker, and `max` does it by itself once reached: the input is read only, the
- * list does not open, its placeholder says the limit is reached, the reason is drawn under the box
- * and joined to the input's description, and the chips stay removable. `readonly` draws the chips
- * without remove buttons on a dashed edge; the input still takes focus, so the values can be read.
+ * `disabled` shuts everything: no chip can be removed, the input is disabled and the chevron is
+ * not drawn; the "+N more" toggle still unfolds, because it only shows what is chosen, and it
+ * fades once, with the field. `pickerDisabled` shuts only the picker, and `max` does it by itself
+ * once reached: the input is read only, the list does not open, the reason is drawn under the box
+ * and joined to the input's description, and the chips stay removable; the placeholder says the
+ * limit is reached only at `max`. `readonly` draws the chips without remove buttons on a dashed
+ * edge, with no chevron and no placeholder; the input still takes focus, so the values can be
+ * read.
+ *
+ * The value is not posted with a form: `name` and `required` land on the query input like every
+ * other attribute, so `name` posts the typed query and native `required` checks the query, never
+ * the chosen values. Mark a required field with `aria-required` (a `FormField` hands that one),
+ * and send the value from the model.
  *
  * A value the options do not hold stays as a chip, in italic, labelled by `missingLabel(id)`, or
  * by the id without it.
@@ -167,17 +179,26 @@ const announcement = ref('');
 
 const byValue = computed(() => new Map(props.options.map((o) => [o.value, o])));
 
-/** Every chosen id as a chip: its option, or the caller's label for a value no option holds. */
-const chips = computed(() =>
-    props.modelValue.map((id) => {
+const chosen = computed(() => new Set(props.modelValue));
+
+/**
+ * Every chosen id as a chip: its option, or the caller's label for a value no option holds. A
+ * value may hold one id twice; each chip is keyed by its id and which of those it is.
+ */
+const chips = computed(() => {
+    const seen = new Map<string, number>();
+    return props.modelValue.map((id) => {
         const option = byValue.value.get(id);
+        const nth = seen.get(id) ?? 0;
+        seen.set(id, nth + 1);
         return {
             id,
+            key: `${id}#${nth}`,
             option,
             label: option?.label ?? props.missingLabel?.(id) ?? id,
         };
-    }),
-);
+    });
+});
 
 const folds = computed(
     () => props.maxVisible !== undefined && chips.value.length > props.maxVisible,
@@ -206,11 +227,14 @@ const listName = computed(() =>
         count: props.modelValue.length,
     }),
 );
-const inputPlaceholder = computed(() =>
-    limited.value
-        ? labels.value.multiSelectLimitReached
-        : (props.placeholder ?? labels.value.search),
-);
+// Read only, the input searches nothing, so it offers nothing; "Limit reached" is said only at the
+// limit, and a picker the caller shut keeps the caller's placeholder.
+const inputPlaceholder = computed(() => {
+    if (props.readonly) return undefined;
+    if (limited.value)
+        return atMax.value ? labels.value.multiSelectLimitReached : props.placeholder;
+    return props.placeholder ?? labels.value.search;
+});
 const emptyMessage = computed(() => props.emptyText ?? labels.value.noMatches);
 const createText = computed(() =>
     formatLabel(labels.value.createOption, { term: term.value.trim() }),
@@ -266,7 +290,7 @@ const activeDescendant = computed(() =>
 );
 
 function isTicked(option: MultiSelectOption): boolean {
-    return props.modelValue.includes(option.value);
+    return chosen.value.has(option.value);
 }
 function hasParts(option: MultiSelectOption): boolean {
     return Boolean(option.description) || Boolean(option.hint);
@@ -490,6 +514,8 @@ function onInputKeydown(event: Event): void {
             // An open list owns Enter, so it never submits the form around it by accident.
             if (!open.value) return;
             key.preventDefault();
+            // A held Enter ticks once.
+            if (key.repeat) return;
             confirmActive();
             break;
         case 'Escape':
@@ -502,16 +528,32 @@ function onInputKeydown(event: Event): void {
         case 'Tab':
             if (open.value) closeMenu();
             break;
-        case 'Backspace':
+        case 'Backspace': {
             if (input.value !== '' || !removable.value || chips.value.length === 0) return;
             key.preventDefault();
+            // A held Backspace that cleared the query does not run on into the chips.
+            if (key.repeat) return;
+            if (folds.value && !expanded.value) {
+                // Never remove a value the user cannot see: unfold first, and say so.
+                expanded.value = true;
+                announce(
+                    formatLabel(labels.value.multiSelectUnfolded, {
+                        count: chips.value.length,
+                        label: chips.value.at(-1)!.label,
+                    }),
+                );
+                return;
+            }
             removeAt(chips.value.length - 1);
             break;
+        }
         case 'ArrowLeft': {
             if (input.value !== '' || input.selectionStart !== 0) return;
             const last = boxButtons().at(-1);
             if (last === undefined) return;
             key.preventDefault();
+            // Focus leaves the combobox, so its list closes: Escape on a chip is not the list's.
+            if (open.value) closeMenu();
             last.focus();
             break;
         }
@@ -528,6 +570,13 @@ function onInput(): void {
 function onBoxKeydown(event: KeyboardEvent): void {
     const target = event.target as HTMLElement;
     if (target.tagName !== 'BUTTON') return;
+    if (event.key === 'Escape' && open.value) {
+        // A press on a chip can leave the list open; Escape there closes it, and only it.
+        event.preventDefault();
+        event.stopPropagation();
+        closeMenu();
+        return;
+    }
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     const buttons = boxButtons();
     const at = buttons.indexOf(target as HTMLButtonElement);
@@ -592,10 +641,14 @@ function inputAttrs(): Record<string, unknown> {
     });
 }
 
-/** The list is named as the input is, by the field's label. */
+/** The list is named as the input is: by the field's label, else by the input's own name. */
 const listLabelledBy = computed(() => {
     const value = attrs['aria-labelledby'];
-    return typeof value === 'string' ? value : undefined;
+    return typeof value === 'string' && value !== '' ? value : undefined;
+});
+const listAriaLabel = computed(() => {
+    const value = attrs['aria-label'];
+    return listLabelledBy.value === undefined && typeof value === 'string' ? value : undefined;
 });
 
 const invalid = computed(() => {
@@ -630,7 +683,11 @@ const invalid = computed(() => {
                     :aria-labelledby="nameId"
                     :class="MULTI_CHIPS"
                 >
-                    <li v-for="(chip, index) in shownChips" :key="chip.id" :class="MULTI_CHIP_ITEM">
+                    <li
+                        v-for="(chip, index) in shownChips"
+                        :key="chip.key"
+                        :class="MULTI_CHIP_ITEM"
+                    >
                         <Chip
                             :label="chip.label"
                             :kind="removable ? 'removable' : 'static'"
@@ -663,7 +720,6 @@ const invalid = computed(() => {
                             : formatLabel(labels.multiSelectShowMore, { count: hiddenCount })
                     "
                     :pressed="expanded"
-                    :disabled="props.disabled"
                     @update:pressed="expanded = $event"
                 />
             </template>
@@ -686,7 +742,12 @@ const invalid = computed(() => {
                 :placeholder="inputPlaceholder"
                 :class="MULTI_INPUT"
             />
-            <span data-chevron="" aria-hidden="true" :class="MULTI_CHEVRON">
+            <span
+                v-if="!props.disabled && !props.readonly"
+                data-chevron=""
+                aria-hidden="true"
+                :class="MULTI_CHEVRON"
+            >
                 <ChevronDownIcon />
             </span>
         </div>
@@ -710,6 +771,7 @@ const invalid = computed(() => {
                 aria-multiselectable="true"
                 tabindex="-1"
                 :aria-labelledby="listLabelledBy"
+                :aria-label="listAriaLabel"
                 :class="OPTION_LIST"
                 @mousedown.prevent
             >
@@ -760,14 +822,14 @@ const invalid = computed(() => {
                                 ><span
                                     v-if="option.description"
                                     :id="`${rowId(index)}-description`"
-                                    :class="OPTION_DESCRIPTION"
+                                    :class="MULTI_OPTION_DESCRIPTION"
                                     >{{ option.description }}</span
                                 ></span
                             >
                             <span
                                 v-if="option.hint"
                                 :id="`${rowId(index)}-hint`"
-                                :class="OPTION_HINT"
+                                :class="MULTI_OPTION_HINT"
                                 >{{ option.hint }}</span
                             >
                         </li>

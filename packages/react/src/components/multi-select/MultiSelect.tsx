@@ -21,16 +21,15 @@ import { cn } from '../../lib/cn';
 import { useClickOutside } from '../../lib/useClickOutside';
 import { useControllableState } from '../../lib/useControllableState';
 import { useDebouncedCallback } from '../../lib/useDebouncedCallback';
+import { useEscapeGuard } from '../../lib/useEscapeGuard';
 import { Chip } from '../chip';
 import { CheckIcon, ChevronDownIcon } from '../icon';
 import { RecordAvatar } from '../record-avatar';
 import {
     OPTION_CREATE,
     OPTION_CREATE_ACTIVE,
-    OPTION_DESCRIPTION,
     OPTION_EMPTY,
     OPTION_GROUP,
-    OPTION_HINT,
     OPTION_LABEL,
     OPTION_LIST,
     OPTION_LOADING,
@@ -51,6 +50,8 @@ import {
     MULTI_INPUT,
     MULTI_LIST_NAME,
     MULTI_LIVE,
+    MULTI_OPTION_DESCRIPTION,
+    MULTI_OPTION_HINT,
     MULTI_REASON,
     MULTI_ROOT,
     MULTI_ROW,
@@ -64,7 +65,7 @@ import type { MultiSelectOption } from './types';
 
 export type MultiSelectProps = Omit<
     ComponentPropsWithRef<'input'>,
-    'value' | 'defaultValue' | 'children' | 'className' | 'type' | 'placeholder'
+    'value' | 'defaultValue' | 'children' | 'className' | 'type' | 'placeholder' | 'readOnly'
 > & {
     /** The chosen ids, in the order they were chosen. */
     value?: string[];
@@ -139,24 +140,38 @@ function hasParts(option: MultiSelectOption): boolean {
  * The query input after the chips is the `combobox`, and it is what a `FormField` wires: every
  * DOM prop (`id`, `aria-describedby`, `aria-labelledby`, `aria-required`, `aria-invalid`) lands
  * on it, `aria-invalid` on the box too, and `className` on the root. A consumer's `onKeyDown` and
- * `onChange` run before the field's own. The chips are a list named "{listLabel}: {count}". Tab
- * reaches each chip's remove button in chip order, then the input.
+ * `onChange` run before the field's own; while the list is open an Escape reaches that
+ * `onKeyDown` already cancelled, which is what keeps a `Dialog` around the field open
+ * (`lib/useEscapeGuard.ts`). The list is named by the input's `aria-labelledby`, else by its
+ * `aria-label`. The chips are a list named "{listLabel}: {count}". Tab reaches each chip's
+ * remove button in chip order, then the input.
  *
  * In the input: ArrowDown and ArrowUp open the list and move, stopping at the ends (ArrowUp with
  * nothing highlighted enters at the last row); Home and End jump; Enter ticks or unticks the
- * highlighted row and keeps the list open; Escape closes (and is left alone while it is closed);
- * Backspace in an empty query removes the last chip; ArrowLeft at the start of an empty query goes
+ * highlighted row and keeps the list open, once per press however long Enter is held; Escape
+ * closes the list and nothing else, inside the package's `Dialog` too (and is left alone while
+ * the list is closed); Backspace in an empty query removes the last chip, once per press, and
+ * while chips are folded behind "+N more" it first unfolds them and says so, so it never removes
+ * a value that cannot be seen; ArrowLeft at the start of an empty query closes the list and goes
  * to the last chip's remove button. On a remove button Enter, Space, Delete and Backspace remove
  * the chip, and focus goes to the next chip's button, else to the input; ArrowLeft and ArrowRight
- * move between the buttons, and ArrowRight from the last one goes to the input. Typing opens the
- * list, and so does a press on the box. Closing clears the query. An addition and a removal are
- * announced in a polite live region inside the root, with the count.
+ * move between the buttons, ArrowRight from the last one goes to the input, and Escape closes a
+ * list left open. Typing opens the list, and so does a press on the box. Closing clears the query.
+ * An addition and a removal are announced in a polite live region inside the root, with the count.
  *
- * `disabled` shuts everything: no chip can be removed and the input is disabled. `pickerDisabled`
- * shuts only the picker, and `max` does it by itself once reached: the input is read only, the
- * list does not open, its placeholder says the limit is reached, the reason is drawn under the box
- * and joined to the input's description, and the chips stay removable. `readonly` draws the chips
- * without remove buttons on a dashed edge; the input still takes focus, so the values can be read.
+ * `disabled` shuts everything: no chip can be removed, the input is disabled and the chevron is
+ * not drawn; the "+N more" toggle still unfolds, because it only shows what is chosen, and it
+ * fades once, with the field. `pickerDisabled` shuts only the picker, and `max` does it by itself
+ * once reached: the input is read only, the list does not open, the reason is drawn under the box
+ * and joined to the input's description, and the chips stay removable; the placeholder says the
+ * limit is reached only at `max`. `readonly` draws the chips without remove buttons on a dashed
+ * edge, with no chevron and no placeholder; the input still takes focus, so the values can be
+ * read.
+ *
+ * The value is not posted with a form: `name` and `required` land on the query input like every
+ * other attribute, so `name` posts the typed query and native `required` checks the query, never
+ * the chosen values. Mark a required field with `aria-required` (a `FormField` hands that one),
+ * and send the value from the model.
  *
  * A value the options do not hold stays as a chip, in italic, labelled by `missingLabel(id)`, or
  * by the id without it.
@@ -222,9 +237,19 @@ export function MultiSelect({
     const scrollToActive = useRef(false);
 
     const byValue = useMemo(() => new Map(options.map((o) => [o.value, o])), [options]);
+    const chosen = useMemo(() => new Set(model), [model]);
+    // A value may hold one id twice; each chip is keyed by its id and which of those it is.
+    const seen = new Map<string, number>();
     const chips = model.map((id) => {
         const option = byValue.get(id);
-        return { id, option, label: option?.label ?? missingLabel?.(id) ?? id };
+        const nth = seen.get(id) ?? 0;
+        seen.set(id, nth + 1);
+        return {
+            id,
+            key: `${id}#${nth}`,
+            option,
+            label: option?.label ?? missingLabel?.(id) ?? id,
+        };
     });
     const folds = maxVisible !== undefined && chips.length > maxVisible;
     const shownChips = folds && !expanded ? chips.slice(0, maxVisible) : chips;
@@ -247,9 +272,15 @@ export function MultiSelect({
         label: listLabel ?? labels.multiSelectListLabel,
         count: model.length,
     });
-    const inputPlaceholder = limited
-        ? labels.multiSelectLimitReached
-        : (placeholder ?? labels.search);
+    // Read only, the input searches nothing, so it offers nothing; "Limit reached" is said only at
+    // the limit, and a picker the caller shut keeps the caller's placeholder.
+    const inputPlaceholder = readonly
+        ? undefined
+        : limited
+          ? atMax
+              ? labels.multiSelectLimitReached
+              : placeholder
+          : (placeholder ?? labels.search);
     const emptyMessage = emptyText ?? labels.noMatches;
     const createText = formatLabel(labels.createOption, { term: term.trim() });
 
@@ -498,6 +529,8 @@ export function MultiSelect({
                 // An open list owns Enter, so it never submits the form around it by accident.
                 if (!open) return;
                 event.preventDefault();
+                // A held Enter ticks once.
+                if (event.repeat) return;
                 confirmActive();
                 break;
             case 'Escape':
@@ -510,16 +543,33 @@ export function MultiSelect({
             case 'Tab':
                 if (open) closeMenu();
                 break;
-            case 'Backspace':
+            case 'Backspace': {
                 if (input.value !== '' || !removable || chips.length === 0) return;
                 event.preventDefault();
+                // A held Backspace that cleared the query does not run on into the chips.
+                if (event.repeat) return;
+                const last = chips[chips.length - 1]!;
+                if (folds && !expanded) {
+                    // Never remove a value the user cannot see: unfold first, and say so.
+                    setExpanded(true);
+                    announce(
+                        formatLabel(labels.multiSelectUnfolded, {
+                            count: chips.length,
+                            label: last.label,
+                        }),
+                    );
+                    return;
+                }
                 removeAt(chips.length - 1);
                 break;
+            }
             case 'ArrowLeft': {
                 if (input.value !== '' || input.selectionStart !== 0) return;
                 const last = boxButtons().at(-1);
                 if (last === undefined) return;
                 event.preventDefault();
+                // Focus leaves the combobox, so its list closes: Escape on a chip is not the list's.
+                if (open) closeMenu();
                 last.focus();
                 break;
             }
@@ -539,6 +589,13 @@ export function MultiSelect({
     function onBoxKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
         const target = event.target as HTMLElement;
         if (target.tagName !== 'BUTTON') return;
+        if (event.key === 'Escape' && open) {
+            // A press on a chip can leave the list open; Escape there closes it, and only it.
+            event.preventDefault();
+            event.stopPropagation();
+            closeMenu();
+            return;
+        }
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
         const buttons = boxButtons();
         const at = buttons.indexOf(target as HTMLButtonElement);
@@ -563,6 +620,9 @@ export function MultiSelect({
     }
 
     useClickOutside(rootRef, () => closeMenu(), open);
+    // The package's `Dialog` hears Escape before this field's handler does; while the list is
+    // open the key is cancelled first, so the dialog leaves it to the list.
+    useEscapeGuard(rootRef, open);
 
     const consumerInvalid = rest['aria-invalid'];
     const invalid =
@@ -575,7 +635,7 @@ export function MultiSelect({
             .join(' ') || undefined;
 
     function renderRow(option: MultiSelectOption, index: number) {
-        const ticked = model.includes(option.value);
+        const ticked = chosen.has(option.value);
         const describedBy =
             [
                 option.description ? `${rowId(index)}-description` : undefined,
@@ -622,13 +682,16 @@ export function MultiSelect({
                         {option.label}
                     </span>
                     {option.description ? (
-                        <span id={`${rowId(index)}-description`} className={OPTION_DESCRIPTION}>
+                        <span
+                            id={`${rowId(index)}-description`}
+                            className={MULTI_OPTION_DESCRIPTION}
+                        >
                             {option.description}
                         </span>
                     ) : null}
                 </span>
                 {option.hint ? (
-                    <span id={`${rowId(index)}-hint`} className={OPTION_HINT}>
+                    <span id={`${rowId(index)}-hint`} className={MULTI_OPTION_HINT}>
                         {option.hint}
                     </span>
                 ) : null}
@@ -664,7 +727,7 @@ export function MultiSelect({
                             className={MULTI_CHIPS}
                         >
                             {shownChips.map((chip, index) => (
-                                <li key={chip.id} className={MULTI_CHIP_ITEM}>
+                                <li key={chip.key} className={MULTI_CHIP_ITEM}>
                                     <Chip
                                         label={chip.label}
                                         kind={removable ? 'removable' : 'static'}
@@ -707,7 +770,6 @@ export function MultiSelect({
                                           })
                                 }
                                 pressed={expanded}
-                                disabled={disabled}
                                 onPressedChange={setExpanded}
                             />
                         ) : null}
@@ -734,9 +796,11 @@ export function MultiSelect({
                     onKeyDown={onInputKeyDown}
                     onChange={onInputChange}
                 />
-                <span data-chevron="" aria-hidden="true" className={MULTI_CHEVRON}>
-                    <ChevronDownIcon />
-                </span>
+                {disabled || readonly ? null : (
+                    <span data-chevron="" aria-hidden="true" className={MULTI_CHEVRON}>
+                        <ChevronDownIcon />
+                    </span>
+                )}
             </div>
             {reason ? (
                 <span id={reasonId} data-slot="multi-select-reason" className={MULTI_REASON}>
@@ -763,6 +827,7 @@ export function MultiSelect({
                         aria-multiselectable="true"
                         tabIndex={-1}
                         aria-labelledby={rest['aria-labelledby']}
+                        aria-label={rest['aria-labelledby'] ? undefined : rest['aria-label']}
                         className={OPTION_LIST}
                         onMouseDown={(event) => event.preventDefault()}
                     >

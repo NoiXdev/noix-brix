@@ -12,10 +12,14 @@ export const MULTI_ROOT = 'grid w-full gap-1.5';
  * The box: `Input`'s string, with the chips wrapping inside it. A 26px chip in a 32px box, so one
  * line of chips is exactly an `Input`'s height and a second line grows the box by 30px. The focus
  * ring and the `--ring` edge are drawn while the query input holds focus, so a remove button that
- * holds it shows only its own ring. Focus and invalid are the control-state recipe's.
+ * holds it shows only its own ring. Focus and invalid are the control-state recipe's: the focus
+ * edge is `:has()`, one class deeper than the invalid edge, so the invalid edge is restated under
+ * it and a focused invalid box keeps its full-strength destructive border, with the focus ring in
+ * place of the halo. The dark halo's `dark:` is a class deeper again, so the focus ring's colour is
+ * restated under it too (`components/fieldBoxCascade.test.*` resolves both in both rule orders).
  */
 export const MULTI_BOX =
-    'flex min-h-8 w-full min-w-0 flex-wrap items-center gap-1 rounded-lg border border-muted-foreground bg-transparent py-0.5 ps-0.5 pe-1 text-base transition-colors md:text-sm dark:bg-input/30 has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40';
+    'flex min-h-8 w-full min-w-0 flex-wrap items-center gap-1 rounded-lg border border-muted-foreground bg-transparent py-0.5 ps-0.5 pe-1 text-base transition-colors md:text-sm dark:bg-input/30 has-[input:focus-visible]:border-ring has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-background aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:has-[input:focus-visible]:border-destructive dark:aria-invalid:has-[input:focus-visible]:ring-ring';
 
 /** The disabled box: the recipe's fade, on `Input`'s disabled fill. */
 export const MULTI_BOX_DISABLED = 'cursor-not-allowed bg-input/50 opacity-50 dark:bg-input/80';
@@ -39,7 +43,7 @@ export const MULTI_AVATAR = '-ms-[7px] size-[18px] rounded-[5px] text-[8.5px]';
 export const MULTI_INPUT =
     'min-w-[8ch] flex-[1_1_8ch] bg-transparent ps-1.5 leading-[26px] outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed';
 
-/** The arrow at the box's end. */
+/** The arrow at the box's end, not drawn while the field is read only or disabled. */
 export const MULTI_CHEVRON = 'ms-auto self-center pe-1 text-muted-foreground';
 
 /** The reason the picker is shut, under the box. */
@@ -72,3 +76,16 @@ export const MULTI_TICK_BOX_ON = 'border-primary bg-primary';
 
 /** The tick in a ticked box. */
 export const MULTI_TICK = 'size-[11px]';
+
+/**
+ * A row's second line and its hint: `SearchSelect`'s inks without the chosen row's
+ * `--foreground`. A ticked row has no fill, so its second line stays `--muted-foreground` on
+ * `--popover`, the gated pair the resting row reads; the hovered and the highlighted row change
+ * it as `SearchSelect`'s do.
+ */
+export const MULTI_OPTION_DESCRIPTION =
+    'block truncate text-xs text-muted-foreground group-hover/option:text-foreground group-data-active/option:text-accent-foreground';
+
+/** The short text at a row's end, in the second line's inks. */
+export const MULTI_OPTION_HINT =
+    'shrink-0 text-[11px] text-muted-foreground group-hover/option:text-foreground group-data-active/option:text-accent-foreground';
