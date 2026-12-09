@@ -1,3 +1,4 @@
+import { applyContentWidth } from '@noix-dev/brix-core';
 import { act, cleanup, render } from '@testing-library/react';
 import { createRef } from 'react';
 import type { ComponentProps } from 'react';
@@ -411,6 +412,48 @@ describe('FrameSidebar', () => {
             expect([...box.classList]).toEqual(['mx-auto', 'w-full', figure]);
             expect(box.textContent).toBe('Content');
             expect(classes(container, CONTENT)).toContain('overflow-y-auto');
+        });
+    });
+
+    describe('the content width preference', () => {
+        const BOX = '[data-slot="frame-content-box"]';
+        const frame = (props: Partial<ComponentProps<typeof FrameSidebar>> = {}) => (
+            <FrameSidebar bar={<p>Bar</p>} nav={<p>Nav</p>} {...props}>
+                <p>Content</p>
+            </FrameSidebar>
+        );
+        afterEach(() => {
+            act(() => applyContentWidth('full', 'brix-test.contentWidth'));
+            localStorage.clear();
+        });
+
+        it("keeps today's frame with no preference", () => {
+            const { container } = render(frame({}));
+            expect(document.documentElement.hasAttribute('data-brix-content-width')).toBe(false);
+            expect(container.querySelector(BOX)).toBeNull();
+        });
+
+        it('follows the preference without a prop', () => {
+            applyContentWidth('boxed', 'brix-test.contentWidth');
+            const { container } = render(frame({}));
+            expect([...container.querySelector(BOX)!.classList]).toEqual([
+                'mx-auto',
+                'w-full',
+                'max-w-[1152px]',
+            ]);
+
+            act(() => applyContentWidth('full', 'brix-test.contentWidth'));
+            expect(container.querySelector(BOX)).toBeNull();
+
+            act(() => applyContentWidth('boxed', 'brix-test.contentWidth'));
+            expect(container.querySelector(BOX)).not.toBeNull();
+        });
+
+        it('keeps the prop over the preference', () => {
+            applyContentWidth('boxed', 'brix-test.contentWidth');
+            expect(render(frame({ contentWidth: 'full' })).container.querySelector(BOX)).toBeNull();
+            const page = render(frame({ contentWidth: 'page' })).container.querySelector(BOX)!;
+            expect([...page.classList]).toContain('max-w-[1024px]');
         });
     });
 });

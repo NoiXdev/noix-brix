@@ -32,6 +32,25 @@ describe('the frame pages', () => {
         expect(page.find('[data-slot="frame-content-box"]').exists()).toBe(false);
     });
 
+    it("follows the reader's width when the frame is given none", async () => {
+        const page = mount(FrameSidebarView, { attachTo: document.body });
+        await flushPromises();
+        const option = (group: string, label: string) =>
+            page
+                .get(`[role="radiogroup"][aria-label="${group}"]`)
+                .findAll('[role="radio"]')
+                .find((radio) => radio.text() === label)!;
+        await option('Content width', 'reader').trigger('click');
+        expect(page.find('[data-slot="frame-content-box"]').exists()).toBe(false);
+        await option("Reader's width", 'boxed').trigger('click');
+        expect(document.documentElement.dataset.brixContentWidth).toBe('boxed');
+        expect(page.get('[data-slot="frame-content-box"]').classes()).toContain('max-w-[1152px]');
+        await option("Reader's width", 'full').trigger('click');
+        expect(document.documentElement.hasAttribute('data-brix-content-width')).toBe(false);
+        expect(page.find('[data-slot="frame-content-box"]').exists()).toBe(false);
+        localStorage.clear();
+    });
+
     it('offers the centred frame its page width', async () => {
         const page = mount(FrameCentredView, { attachTo: document.body });
         await flushPromises();

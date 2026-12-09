@@ -2,7 +2,7 @@ import { asThemePreference, type ThemePreference } from './appearance';
 
 /** What `appearanceBootScript` is told. */
 export interface AppearanceBootOptions {
-    /** The prefix of the five keys, as given to `initAppearance`. */
+    /** The prefix of the appearance keys, as given to `initAppearance`. */
     prefix: string;
     /** The theme bound when nothing usable is stored; `'graphite'`, as `initAppearance`. */
     fallbackTheme?: string;
@@ -10,8 +10,13 @@ export interface AppearanceBootOptions {
     knownThemes?: readonly string[];
     /** The colour mode applied when nothing usable is stored; `'light'`. */
     defaultMode?: ThemePreference;
-    /** Where the five keys are read from: `'localStorage'` (default) or `'cookie'`. */
+    /** Where the keys are read from: `'localStorage'` (default) or `'cookie'`. */
     source?: 'localStorage' | 'cookie';
+    /**
+     * Also apply `<prefix>.contentWidth`, as `initAppearance` does with the same option. Off by
+     * default, and off the script is the same string as without the option.
+     */
+    contentWidth?: boolean;
 }
 
 // The script body. ES5 on purpose and written out rather than produced from a function's
@@ -44,13 +49,20 @@ const BODY = [
     'else if(z==="normal")d.removeAttribute("data-brix-control-size");',
 ].join('');
 
+// initContentWidth: only boxed writes an attribute, as normal density writes none (invariant 5).
+// Appended only when asked for, so the script without the option keeps its hash.
+const CONTENT_WIDTH =
+    'if(r(o.prefix+".contentWidth")==="boxed")d.setAttribute("data-brix-content-width","boxed");' +
+    'else d.removeAttribute("data-brix-content-width");';
+
 /**
  * The body of an inline `<script>` for the document's `<head>` that applies, before first paint,
  * what `initAppearance` would: the theme name (falling back as `initThemeName` does), the colour
  * mode (`system` read from `prefers-color-scheme` once), both densities (`normal` writes no
  * attribute) and the control size (as `initControlSize`: nothing usable stored leaves the
  * markup's own). It reads `<prefix>.theme`, `<prefix>.mode`, `<prefix>.tableDensity`,
- * `<prefix>.pageDensity` and `<prefix>.controlSize` from `localStorage` or, with `source: 'cookie'`, from the cookies
+ * `<prefix>.pageDensity` and `<prefix>.controlSize` (and, with `contentWidth: true`,
+ * `<prefix>.contentWidth`, where only `boxed` writes an attribute) from `localStorage` or, with `source: 'cookie'`, from the cookies
  * `cookieStorage` writes, catches every storage error and never throws.
  *
  * Place it in `<head>` before the stylesheets, as `<script>{appearanceBootScript(options)}
@@ -77,5 +89,7 @@ export function appearanceBootScript(options: AppearanceBootOptions): string {
         .replace(/\u2028/g, '\\u2028')
         .replace(/\u2029/g, '\\u2029');
 
-    return `(function(){try{var o=${json};${BODY}}catch(e){}})();`;
+    const body = options.contentWidth === true ? BODY + CONTENT_WIDTH : BODY;
+
+    return `(function(){try{var o=${json};${body}}catch(e){}})();`;
 }

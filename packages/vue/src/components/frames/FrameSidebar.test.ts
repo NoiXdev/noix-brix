@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Comment, h } from 'vue';
+import { applyContentWidth } from '@noix-dev/brix-core';
+import { Comment, h, nextTick } from 'vue';
 import FrameSidebar from './FrameSidebar.vue';
 
 const ROOT = '[data-slot="frame-sidebar"]';
@@ -330,6 +331,47 @@ describe('FrameSidebar', () => {
             expect(box.classes()).toEqual(['mx-auto', 'w-full', figure]);
             expect(box.text()).toBe('Content');
             expect(classes(wrapper, CONTENT)).toContain('overflow-y-auto');
+        });
+    });
+
+    describe('the content width preference', () => {
+        const BOX = '[data-slot="frame-content-box"]';
+        afterEach(() => {
+            applyContentWidth('full', 'brix-test.contentWidth');
+            localStorage.clear();
+        });
+
+        it("keeps today's frame with no preference", () => {
+            const wrapper = full();
+            expect(document.documentElement.hasAttribute('data-brix-content-width')).toBe(false);
+            expect(wrapper.find(BOX).exists()).toBe(false);
+            expect(el(wrapper, CONTENT).firstElementChild?.tagName).toBe('P');
+        });
+
+        it('follows the preference without a prop', async () => {
+            applyContentWidth('boxed', 'brix-test.contentWidth');
+            const wrapper = full();
+            expect(wrapper.get(BOX).classes()).toEqual(['mx-auto', 'w-full', 'max-w-[1152px]']);
+
+            applyContentWidth('full', 'brix-test.contentWidth');
+            await nextTick();
+            expect(wrapper.find(BOX).exists()).toBe(false);
+
+            applyContentWidth('boxed', 'brix-test.contentWidth');
+            await nextTick();
+            expect(wrapper.find(BOX).exists()).toBe(true);
+            wrapper.unmount();
+        });
+
+        it('keeps the prop over the preference', () => {
+            applyContentWidth('boxed', 'brix-test.contentWidth');
+            const mountWith = (contentWidth: 'full' | 'page') =>
+                mount(FrameSidebar, {
+                    props: { contentWidth },
+                    slots: { default: () => h('p', 'Content') },
+                });
+            expect(mountWith('full').find(BOX).exists()).toBe(false);
+            expect(mountWith('page').get(BOX).classes()).toContain('max-w-[1024px]');
         });
     });
 });

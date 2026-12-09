@@ -401,10 +401,10 @@
   },
   "frames": {
     "composes": {},
-    "deps": [],
+    "deps": ["@noix-dev/brix-core"],
     "files": 7,
     "fixed": 0,
-    "lines": 1197,
+    "lines": 1257,
     "roles": 6,
     "source": "brix",
     "tests": 3

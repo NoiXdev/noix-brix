@@ -82,10 +82,17 @@
  * document cannot read).
  *
  * `contentWidth` boxes the content inside the region: `page` at 1024px, `boxed` at 1152px, centred,
- * so the scrollbar stays at the region's edge. `full`, the default, draws no extra element, so
+ * so the scrollbar stays at the region's edge. `full` draws no extra element, so
  * moving between `full` and a box remounts the content (its state with it); between the two
  * boxes it stays mounted.
+ *
+ * Without `contentWidth` the frame follows the reader's preference, core's content-width axis:
+ * `boxed` while the document root carries `data-brix-content-width="boxed"`
+ * (`applyContentWidth`), `full` otherwise, which is the frame as it was before the axis existed.
+ * It hears a change through `subscribeAppearance`, so an attribute written onto the root by hand
+ * is not followed. With the prop the prop alone decides.
  */
+import { readContentWidth, subscribeAppearance, type ContentWidth } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 import { computed, onBeforeUnmount, ref, useSlots, useTemplateRef, watch } from 'vue';
 import { cn } from '../../lib/cn';
@@ -98,10 +105,13 @@ const props = withDefaults(
         scroll?: 'region' | 'document';
         /** A value whose change scrolls the content region to the top, such as the route's path. */
         scrollKey?: unknown;
-        /** `full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px. */
+        /**
+         * `full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px.
+         * Absent, the reader's content-width preference decides (`applyContentWidth`).
+         */
         contentWidth?: 'full' | 'page' | 'boxed';
     }>(),
-    { class: undefined, scroll: 'region', scrollKey: undefined, contentWidth: 'full' },
+    { class: undefined, scroll: 'region', scrollKey: undefined, contentWidth: undefined },
 );
 
 defineSlots<{
@@ -128,6 +138,14 @@ watch(() => props.scrollKey, scrollToTop);
 
 /** Each box's maximum width, as a class: the figure stays readable off the rendered element. */
 const BOX_WIDTHS = { page: 'max-w-[1024px]', boxed: 'max-w-[1152px]' } as const;
+
+/** The reader's preference, followed while the frame is mounted; read once at setup. */
+const preferred = ref<ContentWidth>(readContentWidth());
+const stopFollowing = subscribeAppearance(() => {
+    preferred.value = readContentWidth();
+});
+onBeforeUnmount(stopFollowing);
+const width = computed(() => props.contentWidth ?? preferred.value);
 
 const barHeight = ref<number>();
 let observer: ResizeObserver | undefined;
@@ -198,9 +216,9 @@ defineExpose({ content, scrollToTop });
                 "
             >
                 <div
-                    v-if="props.contentWidth !== 'full'"
+                    v-if="width !== 'full'"
                     data-slot="frame-content-box"
-                    :class="cn('mx-auto w-full', BOX_WIDTHS[props.contentWidth])"
+                    :class="cn('mx-auto w-full', BOX_WIDTHS[width])"
                 >
                     <slot />
                 </div>

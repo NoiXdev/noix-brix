@@ -173,4 +173,30 @@ describe('the frame sidebar page', () => {
         });
         expect(box()).toBeNull();
     });
+
+    it("follows the reader's width when the frame is given none", () => {
+        const { container } = render(<FrameSidebarView />);
+        const option = (group: string, label: string) =>
+            Array.from(
+                container
+                    .querySelector(`[role="radiogroup"][aria-label="${group}"]`)!
+                    .querySelectorAll<HTMLElement>('[role="radio"]'),
+            ).find((radio) => radio.textContent === label)!;
+        const box = () => container.querySelector('[data-slot="frame-content-box"]');
+        act(() => {
+            fireEvent.click(option('Content width', 'reader'));
+        });
+        expect(box()).toBeNull();
+        act(() => {
+            fireEvent.click(option("Reader's width", 'boxed'));
+        });
+        expect(document.documentElement.dataset.brixContentWidth).toBe('boxed');
+        expect(box()!.className).toContain('max-w-[1152px]');
+        act(() => {
+            fireEvent.click(option("Reader's width", 'full'));
+        });
+        expect(document.documentElement.hasAttribute('data-brix-content-width')).toBe(false);
+        expect(box()).toBeNull();
+        localStorage.clear();
+    });
 });

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { applyContentWidth, readContentWidth, type ContentWidth } from '@noix-dev/brix-core';
 import { Badge, FrameSidebar, NavSidebar, SegmentedChoice, Switch } from '@noix-dev/brix-vue';
 import type { NavNode } from '@noix-dev/brix-vue';
 import { ref } from 'vue';
@@ -31,6 +32,9 @@ import { formatDate, formatMoney } from '../lib/format';
  * DOCUMENT SCROLL hands the scroll to the page around the frame: the bar sticks to the top and
  * the column under it, at the height the frame measures off the bar. CONTENT WIDTH boxes the job
  * list at 1024px (`page`) or 1152px (`boxed`) inside the region, whose scrollbar stays at its edge.
+ * `reader` gives the frame no `contentWidth` at all, so it follows the reader's preference, which
+ * the second control writes to the document root as core's content-width axis (`?width=boxed` in
+ * the address sets it as well).
  *
  * THE TEST IDS `frame-bar-content`, `job-row`, `part-row` and `last-line` are not referenced by
  * any test. They are the selectors the browser readings in `docs/design/README.md` were taken
@@ -40,12 +44,22 @@ const showBar = ref(true);
 const showNav = ref(true);
 const showFooter = ref(true);
 const documentScroll = ref(false);
-const contentWidth = ref<'full' | 'page' | 'boxed'>('full');
+const contentWidth = ref<'full' | 'page' | 'boxed' | 'reader'>('full');
 const widths = [
     { value: 'full', label: 'full' },
     { value: 'page', label: 'page' },
     { value: 'boxed', label: 'boxed' },
+    { value: 'reader', label: 'reader' },
 ];
+const readerWidth = ref<ContentWidth>(readContentWidth());
+const readerWidths = [
+    { value: 'full', label: 'full' },
+    { value: 'boxed', label: 'boxed' },
+];
+function chooseReaderWidth(value: string): void {
+    readerWidth.value = value === 'boxed' ? 'boxed' : 'full';
+    applyContentWidth(readerWidth.value, 'brix.contentWidth');
+}
 
 const items: NavNode[] = [
     {
@@ -77,7 +91,7 @@ const rows = repairJobs.map((job) => ({
     <div class="min-h-0 flex-1" data-testid="frame-host">
         <FrameSidebar
             :scroll="documentScroll ? 'document' : 'region'"
-            :content-width="contentWidth"
+            :content-width="contentWidth === 'reader' ? undefined : contentWidth"
         >
             <template v-if="showBar" #bar>
                 <div
@@ -122,6 +136,12 @@ const rows = repairJobs.map((job) => ({
                     @update:model-value="
                         (value: string) => (contentWidth = value as typeof contentWidth)
                     "
+                />
+                <SegmentedChoice
+                    :model-value="readerWidth"
+                    :options="readerWidths"
+                    group-label="Reader's width"
+                    @update:model-value="chooseReaderWidth"
                 />
                 <span class="text-muted-foreground text-xs">
                     {{

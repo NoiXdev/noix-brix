@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { applyContentWidth, readContentWidth } from '@noix-dev/brix-core';
 import { Badge, FrameSidebar, NavSidebar, SegmentedChoice, Switch } from '@noix-dev/brix-react';
 import type { NavNode } from '@noix-dev/brix-react';
 import { basedNodes, followRow, hrefFor } from '../lib/navigation';
@@ -42,6 +43,9 @@ import { formatDate, formatMoney } from '../../../playground/src/lib/format';
  * DOCUMENT SCROLL hands the scroll to the page around the frame: the bar sticks to the top and
  * the column under it, at the height the frame measures off the bar. CONTENT WIDTH boxes the job
  * list at 1024px (`page`) or 1152px (`boxed`) inside the region, whose scrollbar stays at its edge.
+ * `reader` gives the frame no `contentWidth` at all, so it follows the reader's preference, which
+ * the second control writes to the document root as core's content-width axis (`?width=boxed` in
+ * the address sets it as well).
  *
  * THE TEST IDS `frame-bar-content`, `job-row`, `part-row` and `last-line` are not referenced by
  * any test. They are the selectors the browser readings in `docs/design/README.md` were taken
@@ -68,10 +72,15 @@ const items: NavNode[] = basedNodes([
 ]);
 
 /** More rows than any window shows, so the content region has something to scroll. */
-type ContentWidth = 'full' | 'page' | 'boxed';
+type ContentWidth = 'full' | 'page' | 'boxed' | 'reader';
 const widths = [
     { value: 'full', label: 'full' },
     { value: 'page', label: 'page' },
+    { value: 'boxed', label: 'boxed' },
+    { value: 'reader', label: 'reader' },
+];
+const readerWidths = [
+    { value: 'full', label: 'full' },
     { value: 'boxed', label: 'boxed' },
 ];
 
@@ -86,12 +95,18 @@ export function FrameSidebarView() {
     const [showFooter, setShowFooter] = useState(true);
     const [documentScroll, setDocumentScroll] = useState(false);
     const [contentWidth, setContentWidth] = useState<ContentWidth>('full');
+    const [readerWidth, setReaderWidth] = useState(readContentWidth);
+    const chooseReaderWidth = (value: string) => {
+        const next = value === 'boxed' ? 'boxed' : 'full';
+        setReaderWidth(next);
+        applyContentWidth(next, 'brix.contentWidth');
+    };
 
     return (
         <div className="min-h-0 flex-1" data-testid="frame-host">
             <FrameSidebar
                 scroll={documentScroll ? 'document' : 'region'}
-                contentWidth={contentWidth}
+                contentWidth={contentWidth === 'reader' ? undefined : contentWidth}
                 bar={
                     showBar ? (
                         <div
@@ -166,6 +181,12 @@ export function FrameSidebarView() {
                         options={widths}
                         groupLabel="Content width"
                         onValueChange={(value) => setContentWidth(value as ContentWidth)}
+                    />
+                    <SegmentedChoice
+                        value={readerWidth}
+                        options={readerWidths}
+                        groupLabel="Reader's width"
+                        onValueChange={chooseReaderWidth}
                     />
                     <span className="text-muted-foreground text-xs">
                         {documentScroll

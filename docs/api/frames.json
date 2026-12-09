@@ -80,8 +80,8 @@
             "name": "contentWidth",
             "type": "'full' | 'page' | 'boxed'",
             "required": false,
-            "default": "'full'",
-            "description": "`full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px.",
+            "default": "undefined",
+            "description": "`full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px. Absent, the reader's content-width preference decides (`applyContentWidth`).",
             "kind": "prop",
             "source": "brix"
           }
@@ -269,8 +269,8 @@
             "name": "contentWidth",
             "type": "'full' | 'page' | 'boxed'",
             "required": false,
-            "default": "'full'",
-            "description": "`full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px.",
+            "default": null,
+            "description": "`full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px. Absent, the reader's content-width preference decides (`applyContentWidth`).",
             "kind": "prop",
             "source": "brix"
           },

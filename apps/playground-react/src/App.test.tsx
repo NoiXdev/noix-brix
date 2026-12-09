@@ -167,7 +167,9 @@ describe('the entry point', () => {
         // The prefix the picker in the header writes under, and the list it offers: without the
         // list a remembered name that no stylesheet binds would unbind every role at once.
         expect(initAppearance).toHaveBeenCalledTimes(1);
-        expect(initAppearance).toHaveBeenCalledWith('brix', fallbackTheme, themes);
+        expect(initAppearance).toHaveBeenCalledWith('brix', fallbackTheme, themes, {
+            contentWidth: true,
+        });
         expect(document.querySelector('#app')?.children.length).toBeGreaterThan(0);
 
         vi.doUnmock('@noix-dev/brix-core/appearance');

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appearanceBootScript, type AppearanceBootOptions } from './appearanceBoot';
 
@@ -20,6 +21,7 @@ function resetDocument() {
     root().removeAttribute('data-brix-table-density');
     root().removeAttribute('data-brix-page-density');
     root().removeAttribute('data-brix-control-size');
+    root().removeAttribute('data-brix-content-width');
     root().classList.remove('dark');
     localStorage.clear();
     clearCookies();
@@ -244,6 +246,33 @@ describe('appearanceBootScript', () => {
                 source: 'localStorage',
             }),
         );
+    });
+
+    // The hashes of the script without the content-width option (the control size included): a
+    // content security policy that allows it by hash keeps allowing it without the new option.
+    it('leaves the boot script unchanged without the option', () => {
+        const hash = (options: AppearanceBootOptions) =>
+            createHash('sha256').update(appearanceBootScript(options)).digest('base64');
+        expect(hash({ prefix: 'k' })).toBe('iKYIVsse8i9uB7HVto37qyyLKA0o7o4djutehXj1lG8=');
+        expect(hash({ prefix: 'k', source: 'cookie' })).toBe(
+            'y/nfyW8PP4+ARcrOKQzpP/+7BtzYYzlLF3aMOZgrc4c=',
+        );
+        expect(appearanceBootScript({ prefix: 'k', contentWidth: false })).toBe(
+            appearanceBootScript({ prefix: 'k' }),
+        );
+        localStorage.setItem('k.contentWidth', 'boxed');
+        boot({ prefix: 'k' });
+        expect(root().hasAttribute('data-brix-content-width')).toBe(false);
+    });
+
+    it('applies a stored content width when asked, and writes nothing for full', () => {
+        localStorage.setItem('k.contentWidth', 'boxed');
+        boot({ prefix: 'k', contentWidth: true });
+        expect(root().getAttribute('data-brix-content-width')).toBe('boxed');
+
+        localStorage.setItem('k.contentWidth', 'full');
+        boot({ prefix: 'k', contentWidth: true });
+        expect(root().hasAttribute('data-brix-content-width')).toBe(false);
     });
 
     it('is a self-contained script, with no module syntax', () => {

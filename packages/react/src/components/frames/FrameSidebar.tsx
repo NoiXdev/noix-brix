@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { readContentWidth, subscribeAppearance } from '@noix-dev/brix-core';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ComponentProps, CSSProperties, ReactNode, Ref } from 'react';
 import { cn } from '../../lib/cn';
 import { useComposedRef } from '../../lib/Slot';
@@ -17,7 +18,10 @@ export type FrameSidebarProps = Omit<ComponentProps<'div'>, 'children'> & {
     scroll?: 'region' | 'document';
     /** A value whose change scrolls the content region to the top, such as the route's path. */
     scrollKey?: unknown;
-    /** `full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px. */
+    /**
+     * `full` takes the region's width; `page` boxes the content at 1024px, `boxed` at 1152px.
+     * Absent, the reader's content-width preference decides (`applyContentWidth`).
+     */
     contentWidth?: 'full' | 'page' | 'boxed';
     /**
      * The content region's element. React's own `ref` on the frame is the root's, so the region
@@ -108,12 +112,20 @@ export type FrameSidebarProps = Omit<ComponentProps<'div'>, 'children'> & {
  * document cannot read).
  *
  * `contentWidth` boxes the content inside the region: `page` at 1024px, `boxed` at 1152px, centred,
- * so the scrollbar stays at the region's edge. `full`, the default, draws no extra element, so
+ * so the scrollbar stays at the region's edge. `full` draws no extra element, so
  * moving between `full` and a box remounts the content (its state with it); between the two
  * boxes it stays mounted.
+ *
+ * Without `contentWidth` the frame follows the reader's preference, core's content-width axis:
+ * `boxed` while the document root carries `data-brix-content-width="boxed"`
+ * (`applyContentWidth`), `full` otherwise, which is the frame as it was before the axis existed.
+ * It hears a change through `subscribeAppearance`, so an attribute written onto the root by hand
+ * is not followed; a server render reads `full`. With the prop the prop alone decides.
  */
 /** Each box's maximum width, as a class: the figure stays readable off the rendered element. */
 const BOX_WIDTHS = { page: 'max-w-[1024px]', boxed: 'max-w-[1152px]' } as const;
+
+const serverContentWidth = () => 'full' as const;
 
 export function FrameSidebar({
     bar,
@@ -122,13 +134,19 @@ export function FrameSidebar({
     footer,
     scroll = 'region',
     scrollKey,
-    contentWidth = 'full',
+    contentWidth: contentWidthProp,
     contentRef,
     className,
     style,
     ...rest
 }: FrameSidebarProps) {
     const documentScroll = scroll === 'document';
+    const preferred = useSyncExternalStore(
+        subscribeAppearance,
+        readContentWidth,
+        serverContentWidth,
+    );
+    const contentWidth = contentWidthProp ?? preferred;
     const content = useRef<HTMLDivElement | null>(null);
     const [barElement, setBarElement] = useState<HTMLDivElement | null>(null);
     const [barHeight, setBarHeight] = useState<number>();

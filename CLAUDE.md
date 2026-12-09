@@ -103,7 +103,7 @@ is one palette's ladder.
 A role is a **name every theme binds**. That is what makes themes interchangeable, and it
 is all that naming a role buys. Readability is a second, separate promise, and it is made
 in exactly one place: `contract.json`, which `pnpm theme:check` measures in every registered
-theme, in light and under both dark preludes. It holds **four** kinds of entry — **69**
+theme, in light and under both dark preludes. It holds **four** kinds of entry — **70**
 `pairs`, ink on a ground at 4.5:1, **58** `indicators`, a shape against what surrounds
 it at the 3:1 of WCAG 1.4.11 (two of them are text and are held to 4.5: the code gutter's
 line numbers, and the update notice's second line and dismiss control at 85% alpha), one `series`, the categorical chart palette, which is held
@@ -471,12 +471,17 @@ calendar's and the time picker's Clear under the pointer, `--foreground` on a 10
 over `--popover`; and the time picker's Done and the calendar's Today, `--primary` plain on
 `--popover` and on that 10% hover wash over it. Figures are the gate's own, pair path.
 
-**Two pairs arrived with the duration field**, the sixty-eighth and sixty-ninth and last of `pairs`,
+**Two pairs arrived with the duration field**, the sixty-eighth and sixty-ninth of `pairs`,
 both enforced at 4.5:1: the unit beside a field box's text, and the placeholder of every field, are
 `--muted-foreground` on the field's ground, which is transparent in light (`mix` 0, `modes.light`)
 and a 30% wash of `--input` in dark, over the page (4.73 7.04 5.60 6.95 5.54 7.23 in house order)
 and over a card (4.73 6.14 5.60 6.46 5.54 6.65), kingfisher light the thinnest. Figures are the
 gate's own, pair path, in all three themes and both dark preludes.
+**One pair arrived with the blocking screen's fix wave**, the seventieth and last of `pairs`: the
+overlay's title and logo, the panel's own `--popover-foreground` on `--popover`, enforced at 4.5:1.
+In house order it reads 19.79 17.17 17.80 14.11 17.39 14.59, graphite dark the thinnest, on the
+gate's pair path. No entry held that pairing before, nor `--foreground` on `--popover`, so no
+dialog's title was measured either; its site names the blocking screen alone.
 
 #### Six pairings this system draws that nothing measures
 
@@ -646,8 +651,8 @@ chosen row carries the same 2.90 (`--ring` against `--accent`, recorded) and tra
 
 Closing any of these is a palette decision across three themes, not a code fix, and the
 remaining four, with the hover state and that ring, go to the human partner as **one** decision
-with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 69 pairings
-over nineteen inks (`--primary-on-wash` nine times — on its own 10% wash over `--background`, over
+with all the numbers rather than separately. Until then this is the record, in one sentence: the gate measures 70 pairings
+over twenty inks (`--primary-on-wash` nine times — on its own 10% wash over `--background`, over
 `--card` and over `--popover`, on a 5% one over `--popover`, and plain on `--sidebar-accent`, where a navigation row is active,
 plain on `--sidebar`, where a shut group names its page, plain on `--card`, where a stat tile's retry link and the
 change diff's Show more button sit, plain on the page, where that button also sits, and plain on
@@ -667,9 +672,10 @@ marks a line, on an 8% band of itself, where a diff folds a run and a log draws 
 a 20% and a 30% wash of `--syntax-attribute`, where a log marks a search hit and the current one,
 `--syntax-meta` once, a diff's hunk header on that band, `--code-surface` once, the log's Jump to
 latest pill on a fill of the code ink, `--accent-foreground` once, on `--accent`, `--background` twice, on `--foreground` and on a solid `--destructive` count,
-`--primary` four times, a link on the page and on a card, and the time picker's Done and the calendar's Today plain on `--popover` and on their 10% hover wash over it,
+`--primary` four times, a link on the page and on a card, and the time picker's Done and the calendar's Today plain on `--popover` and on their 10% hover wash over it, `--popover-foreground` once, the overlay's
+title on its `--popover` panel,
 `--destructive` five times, over the page, a card, a popover, the column and a board's tray, and
-`--destructive-on-wash`, which carries six of the 69: the resting wash over the page, over a card and over a
+`--destructive-on-wash`, which carries six of the 70: the resting wash over the page, over a card and over a
 popover, the hover wash over the page and over a card, and an 8% wash over a card), but the system still draws four more
 that it does not, and one hover state that fails, because no component names the new ink yet
 (the destructive button now does at rest, item 3). The four are below AA in kingfisher, three in light and
@@ -754,7 +760,7 @@ button actually draws at **4.38** — a pass, in the one place a reader is told 
 readable. `text-brand-alt-dark dark:text-brand-alt-light` is the other shape, an entry whose
 ink token itself differs by mode, and `modes` holds that too.
 
-Knowing this is the difference between a gate with 69 entries and a gate that is
+Knowing this is the difference between a gate with 70 entries and a gate that is
 believed to cover the system. ADR 0006's instruction — "the list is the thing to extend when
 a component invents a new text-on-tint surface" — can now be followed for the normal shape.
 
@@ -814,7 +820,7 @@ pairings, and the figures are not a near miss — they are an order of magnitude
 --border  against a card     1.26 1.32 1.28 1.33 1.26 1.43     (a row rule: the appearance
                                                                 picker's, a row-actions row)
 split-button join divider    2.54 1.93 2.63 1.80 1.98 1.74     (`primary-foreground/35`)
---foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (seven sites, below — a card's
+--foreground/10 vs its panel 1.24 1.13 1.23 1.18 1.23 1.16     (eight sites, below — a card's
 --foreground/10 vs the page  1.24 1.24 1.23 1.28 1.23 1.27      own edge is this, not --border)
 --foreground/25 vs the group 1.78 2.23 1.71 2.11 1.70 2.10     (the appearance swatch's ring,
                                                                 over the --muted behind it)
@@ -839,13 +845,15 @@ kingfisher's dark `--border` and `--input` are translucent white (`oklch(1 0 0 /
 `/ 15%`), so the gate refuses them outright and **all four** of their figures in that column are
 composited by hand over the ground named — the same refusal `--accent-tint` gets above.
 
-**`--foreground/10` is the edge of every panel and card in the catalogue, and seven sites draw
-it** (re-derived on 2026-12-09; this paragraph said six and had missed the seventh, which the stat
-tile added, and five before that): `card/Card.vue`, `appearance-picker/AppearancePicker.vue`,
+**`--foreground/10` is the edge of every panel and card in the catalogue, and eight sites draw
+it** (re-derived on 2026-12-10; this paragraph said six and had missed the seventh, which the stat
+tile added, and five before that; the blocking screen's overlay panel is the eighth): `card/Card.vue`, `appearance-picker/AppearancePicker.vue`,
 `select/SelectContent.vue`, `dialog/DialogSurface.vue`, `menu/menuClasses.ts`,
 `date-picker/DateField.vue`, the small-screen sheet, which is a `--popover` panel like the
 Dialog's and so reads on the same pair, and `stat-tile/StatTile.vue`, the tile's card, which is
-a card's edge like `Card`'s. `grep -rn 'ring-foreground/10' packages/vue/src` is the whole list;
+a card's edge like `Card`'s, and `blocking-screen/BlockingScreen.vue`, the overlay's panel, which
+is the dialog's panel look over a darker scrim (that ground is not one of the two rows). `grep -rn
+'ring-foreground/10' packages/vue/src` is the whole list;
 it prints two more lines, a comment in `menuClasses.ts` and an assertion in `dialog/Dialog.test.ts`. It
 has **two** rows because it is a `ring-1`, which Tailwind paints as a box-shadow _outside_ the
 border box: the translucent ink therefore composites over whatever is behind the panel rather
@@ -853,7 +861,7 @@ than over the panel, and is then read on both of its sides. In light mode `--bac
 `--card` and `--popover` are the same colour in all three themes, so the two rows agree; in
 dark the panel is lighter than the page and the edge reads **lower** against the panel it rings
 (1.13–1.18) than against the page beyond it. A single figure of 1.23–1.32 is what an _inset_
-ring would measure, which is not what any of the seven sites draws.
+ring would measure, which is not what any of the eight sites draws.
 
 **The appearance swatch's ring is the same shape, and the edit that added the row above got it
 wrong first.** `appearance-picker/AppearanceSegment.vue:145` is `ring-foreground/25 … ring-1` on
@@ -938,7 +946,9 @@ alike. Enforced by `portability.test.ts`.
 
 Both density axes are user preferences written to the document root, and `normal` writes
 **no attribute at all** — never `data-brix-table-density="normal"`. `applyTableDensity` and
-`applyPageDensity` in `packages/core/src/appearance.ts` delete the attribute for that value.
+`applyPageDensity` in `packages/core/src/appearance.ts` delete the attribute for that value. The content
+width keeps the same rule on its own axis: `full`, its default, writes no
+`data-brix-content-width` attribute, and only `boxed` is ever written.
 
 Every rule in `packages/tokens/src/density.css` is built on it, including one selector that
 tests the attribute's mere presence (`[data-brix-table-density] [data-slot='table-cell']
@@ -957,7 +967,9 @@ every rule in `packages/tokens/src/control-size.css` names the value,
 `[data-brix-control-size='touch']`, never the bare presence form
 (`tokens/tests/control-size-css.test.ts`). One half differs on purpose: with **nothing** stored,
 `initControlSize` and the boot script leave the attribute as the markup wrote it, because a
-kiosk writes it into its own document and an empty store must not take it away.
+kiosk writes it into its own document and an empty store must not take it away. The content
+width does not: it is a person's preference like the densities, so `initContentWidth` with
+nothing stored deletes a hand-written attribute.
 
 ### 6. The appearance storage keys cross over
 
@@ -967,7 +979,11 @@ kiosk writes it into its own document and an empty store must not take it away.
 <prefix>.tableDensity the table axis         applyTableDensity / initTableDensity
 <prefix>.pageDensity  the page axis          applyPageDensity  / initPageDensity
 <prefix>.controlSize  normal | touch         applyControlSize  / initControlSize
+<prefix>.contentWidth full | boxed           applyContentWidth / initContentWidth
 ```
+
+The content-width key is opt-in: `initAppearance` and `appearanceBootScript` read it only when given
+`contentWidth: true`, so without the option both do exactly what they did before it existed.
 
 The function names read backwards and are inherited: `initTheme` applies the colour
 **mode**, `initThemeName` applies the **theme**. Read the key, not the name. Point

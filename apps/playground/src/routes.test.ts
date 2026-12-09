@@ -330,7 +330,9 @@ describe('the entry point', () => {
         // well, and be the list the picker offers: without it a remembered name that no
         // longer exists is written onto the document, matches no stylesheet, and unbinds
         // every role at once — a blank page with nothing on the console.
-        expect(initAppearance).toHaveBeenCalledWith('brix', fallbackTheme, themes);
+        expect(initAppearance).toHaveBeenCalledWith('brix', fallbackTheme, themes, {
+            contentWidth: true,
+        });
         expect(themes).toContain(fallbackTheme);
         expect(document.querySelector('#app')?.children.length).toBeGreaterThan(0);
 

@@ -23,6 +23,15 @@ describe('package exports', () => {
         expect(manifest.exports['./catalogues/*.json']).toBe('./src/catalogues/*.json');
     });
 
+    it('offers the content width helpers from the barrel and the appearance entry', async () => {
+        for (const entry of [await import('./index'), await import('./appearance')]) {
+            expect(typeof entry.applyContentWidth).toBe('function');
+            expect(typeof entry.initContentWidth).toBe('function');
+            expect(typeof entry.readContentWidth).toBe('function');
+            expect(typeof entry.asContentWidth).toBe('function');
+        }
+    });
+
     it('offers the panel arrow-key helpers from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.panelFocusables).toBe('function');

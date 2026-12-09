@@ -1141,6 +1141,13 @@
         "importPath": "@noix-dev/brix-core",
         "entries": [
           {
+            "name": "applyContentWidth",
+            "kind": "function",
+            "signature": "(width: ContentWidth, storageKey: string) => void",
+            "value": null,
+            "description": "Apply the content width to the document root and remember it under `storageKey`. 'boxed' writes `data-brix-content-width=\"boxed\"`; 'full' removes the attribute. A frame given `contentWidth=\"preference\"` follows it (`FrameSidebar`). No theme touches it."
+          },
+          {
             "name": "applyControlSize",
             "kind": "function",
             "signature": "(size: ControlSize, storageKey: string) => void",
@@ -1174,6 +1181,13 @@
             "signature": "(theme: string, storageKey: string) => void",
             "value": null,
             "description": "Apply the named THEME by writing it as `data-brix-theme` on the document root, and persist it under `storageKey`. One value, replaced on each call. The name is trimmed, and a blank one is ignored. This is not the colour mode; that is `applyTheme`."
+          },
+          {
+            "name": "asContentWidth",
+            "kind": "function",
+            "signature": "(value: unknown) => ContentWidth",
+            "value": null,
+            "description": "Narrow an untrusted value to a content width; anything unrecognised becomes 'full'."
           },
           {
             "name": "asControlSize",
@@ -1220,9 +1234,16 @@
           {
             "name": "initAppearance",
             "kind": "function",
-            "signature": "(prefix: string, fallbackTheme?: string, knownThemes?: readonly string[], options?: { defaultMode?: ThemePreference; }) => void",
+            "signature": "(prefix: string, fallbackTheme?: string, knownThemes?: readonly string[], options?: { defaultMode?: ThemePreference; contentWidth?: boolean; }) => void",
             "value": null,
             "description": "Apply everything a user has chosen, from the keys `<prefix>.theme` (the theme's name), `<prefix>.mode` (light, dark or system), `<prefix>.tableDensity` and `<prefix>.pageDensity`, and the control size from `<prefix>.controlSize` (left as the document has it when nothing is stored; see `initControlSize`). Call it before first paint. A theme's roles only exist under `[data-brix-theme='<name>']`, so a visitor with nothing stored would otherwise get a page with no tokens bound; `fallbackTheme` is bound for them, and defaults to the brand-free reference theme."
+          },
+          {
+            "name": "initContentWidth",
+            "kind": "function",
+            "signature": "(storageKey: string) => void",
+            "value": null,
+            "description": "Apply the remembered content width. Missing, unknown or unreadable storage means 'full'."
           },
           {
             "name": "initControlSize",
@@ -1267,6 +1288,13 @@
             "description": "What the storage in force holds under `key`, for a control that shows the stored choice (the appearance picker tells 'system' from the colour it resolves to this way). A storage that throws reads as nothing stored, as it does for the `init*` functions. A key core wrote in this page load answers with that value, whatever the storage reads (see `AppearanceStorage`)."
           },
           {
+            "name": "readContentWidth",
+            "kind": "function",
+            "signature": "() => ContentWidth",
+            "value": null,
+            "description": "The content width the document root carries now: 'boxed' while the attribute says so, 'full' otherwise, and 'full' where there is no document (a server render)."
+          },
+          {
             "name": "setAppearanceStorage",
             "kind": "function",
             "signature": "(next: AppearanceStorage | null) => void",
@@ -1283,6 +1311,7 @@
         ],
         "types": [
           "AppearanceStorage",
+          "ContentWidth",
           "ControlSize",
           "CookieStorageOptions",
           "PageDensity",
@@ -1301,10 +1330,26 @@
             "kind": "function",
             "signature": "(options: AppearanceBootOptions) => string",
             "value": null,
-            "description": "The body of an inline `<script>` for the document's `<head>` that applies, before first paint, what `initAppearance` would: the theme name (falling back as `initThemeName` does), the colour mode (`system` read from `prefers-color-scheme` once), both densities (`normal` writes no attribute) and the control size (as `initControlSize`: nothing usable stored leaves the markup's own). It reads `<prefix>.theme`, `<prefix>.mode`, `<prefix>.tableDensity`, `<prefix>.pageDensity` and `<prefix>.controlSize` from `localStorage` or, with `source: 'cookie'`, from the cookies `cookieStorage` writes, catches every storage error and never throws."
+            "description": "The body of an inline `<script>` for the document's `<head>` that applies, before first paint, what `initAppearance` would: the theme name (falling back as `initThemeName` does), the colour mode (`system` read from `prefers-color-scheme` once), both densities (`normal` writes no attribute) and the control size (as `initControlSize`: nothing usable stored leaves the markup's own). It reads `<prefix>.theme`, `<prefix>.mode`, `<prefix>.tableDensity`, `<prefix>.pageDensity` and `<prefix>.controlSize` (and, with `contentWidth: true`, `<prefix>.contentWidth`, where only `boxed` writes an attribute) from `localStorage` or, with `source: 'cookie'`, from the cookies `cookieStorage` writes, catches every storage error and never throws."
           }
         ],
         "types": ["AppearanceBootOptions"]
+      },
+      {
+        "id": "block-document",
+        "title": "Block document",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "blockDocument",
+            "kind": "function",
+            "signature": "(panel: HTMLElement, keep?: readonly Element[]) => BlockedDocument",
+            "value": null,
+            "description": "Hold the document under `panel`, which must already be in it, inside a direct child of `body` (a portal's container or the layer itself). `keep` names further children of `body` that stay reachable, such as a live region that has to outlive the panel. The panel should carry `tabindex=\"-1\"`, so it can take the focus when it holds no control."
+          }
+        ],
+        "types": ["BlockedDocument"]
       },
       {
         "id": "breakpoints",
@@ -2296,6 +2341,22 @@
           }
         ],
         "types": ["AddressFieldPart", "AddressOptions", "PostalAddress", "PostalAddressPart"]
+      },
+      {
+        "id": "reachability",
+        "title": "Reachability",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "createReachability",
+            "kind": "function",
+            "signature": "(options: ReachabilityOptions) => Reachability",
+            "value": null,
+            "description": "A reachability store. `lost()` from `online` moves to `offline` and schedules a probe after `minDelayMs`; each failed probe doubles the wait, up to `maxDelayMs` (3, 6, 12, 24, 30, 30 s by default); `retry()` probes at once, and a failed retry doubles the wait as a scheduled probe does. A probe that answers `true` moves to `online`, resets the wait to `minDelayMs` and calls `onRecover` once. Nothing is probed while online: the store does not watch a working connection, the application reports the loss. It adds no listener of its own to the page, so `stop()` has nothing more to release than its timer and its probe."
+          }
+        ],
+        "types": ["Reachability", "ReachabilityOptions", "ReachabilityStatus"]
       },
       {
         "id": "relative-time",

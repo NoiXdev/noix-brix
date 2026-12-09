@@ -3956,3 +3956,71 @@ flex-1` container round the `nav` alone, at about 19rem, would answer all three;
   inside one field would share its `id`; for the stream that adds the readers.
 - **The spec's FF.5 and OD2 and the plan's "no case sets both"** still say the hint is replaced
   by an error; both files are outside this branch and are the controller's to correct.
+
+## Content width: what the content-width appearance axis leaves open
+
+- **No control offers it.** `AppearancePicker` draws no group for the content width: where it goes
+  and its words need a mockup (the page-and-shell spec, "Needs a mockup"). An application writes it
+  with `applyContentWidth` from a control of its own; both playgrounds show it on the sidebar
+  frame's page and take `?width=boxed` or `?width=full` in their boot.
+- **Only `FrameSidebar` follows it.** `FrameCentred` and `FrameSplit` keep their own widths and do
+  not read the axis; the spec names the sidebar frame alone.
+- **A change in another tab is not followed**, as for every axis: nothing listens to storage. The
+  frame follows the root attribute in CSS, so whatever writes it, by hand included, is followed.
+- **Only `contentWidth="preference"` follows the reader**, and it always draws the box
+  (`frame-content-box`), uncapped until the root says `boxed`, so a flip remounts nothing. A frame
+  without the prop draws what it drew at its own release (no box), so following the preference is
+  opt-in per frame, where the spec has every frame without the prop follow it. The owner's.
+- **The `preference` box's height is not seen in a browser.** It is `grid min-h-full grid-cols-1`,
+  so that an `h-full` slot root fills the region by the grid rules; jsdom resolves no layout.
+- **The axis has no `page`.** The prop takes `full`, `page`, `boxed` and `preference`, the
+  preference `full` and `boxed`; a stored `page` reads as `full`. Whether the axis takes the third is the owner's.
+- **Not seen in a browser.** The frame's box under the preference is pinned in jsdom by class
+  name and by compiling the class (`:where([data-brix-content-width="boxed"]) …`); the widths
+  themselves are the shipped `boxed` box, measured when it shipped.
+
+## Blocking screen: what the page form, the overlay and the store leave open
+
+- **The hold is not seen in a browser.** `inert`, the focus moving in and back, Escape taken
+  before a dialog's own listener, and the events that stop at the layer are pinned in jsdom, which
+  implements no `inert`: that a press, the keyboard and a screen reader really cannot reach the
+  page under the overlay, and that an open dialog's focus trap does not pull the focus back, is
+  read from the specification and not measured. Not checked in Safari or Firefox.
+- **No scroll lock.** The page under the overlay can still be scrolled: `inert` stops focus and
+  presses, not the wheel, so a wheel or a touch drag on the fixed layer chains to the viewport,
+  and Space or PageDown with the panel focused scrolls it too. Under the 3px blur the movement is
+  visible. The overlay is fixed, so it stays over the viewport.
+- **"Reconnecting…" under the overlay may not be heard.** The live region sits outside the
+  `aria-modal` panel on purpose, so that it outlives it, and some screen readers ignore a live
+  region outside an `aria-modal` dialog. "Connected", after the overlay lifts, is safe; the one
+  during the hold is not verified in any screen reader.
+- **The pointer over a modal layer is pinned by class only.** The overlay's root carries
+  `pointer-events-auto` against the `pointer-events: none` reka and Radix write on the body while
+  a modal dialog, menu or select is open; that a press really reaches "Try now" is not seen in a
+  browser.
+- **`busy` is the caller's to pair with `loading`.** The component cannot give a slotted control
+  its busy state: an action that is not a `Button` with `loading` stays pressable while a check
+  runs.
+- **The panel's edge over the scrim** (`ring-foreground/10` composited over a 55% black over the
+  page) is not one of the `--foreground/10` rows in `CLAUDE.md` and has no figure.
+- **Two overlays at once stack**, in core's `blockDocument`: the later hold is on top, the earlier
+  one's layer is inert under it, and the page is given back only when the last is released, in
+  either order. Pinned in jsdom; two blocking screens on one page were not seen in a browser.
+- **The React overlay draws nothing on the server.** The portal's container is made in state on
+  the first client render, which portals into it at once; it is put into the body in a layout
+  effect, so the overlay is in the document before the first paint.
+- **The store does not watch a working connection.** `createReachability` probes only after
+  `lost()`; listening to the browser's `offline` and `online` events, or to failed requests, is
+  the application's. A failed `retry()` doubles the wait as a scheduled probe does.
+- **No jitter in the backoff.** Every client that lost the server at the same moment probes at
+  3, 6, 12, 24, 30 s together, which is the maintenance case; the store's docblock tells a caller
+  that serves many readers to spread its probe. A `jitter` option is not built.
+- **A probe's limit is a race, not a cancellation the store can force.** At `probeTimeoutMs` the
+  store aborts the signal it handed the probe and counts the attempt as failed; a probe that does
+  not pass the signal on (to `fetch`) keeps its request running, and its late answer is ignored;
+  the store may call the next probe while that request still runs. No timer of the store's
+  outlives `stop()`, that probe's limit included.
+- **The countdown is the caller's**, on a timer of its own (the playgrounds tick every 250 ms);
+  the store gives `retryAt` and no clock.
+- **The rich editor's content rules and `Prose`** (Tasks 19 and 20 of the stage plan) are not part
+  of this work: another stream holds the rich editor.

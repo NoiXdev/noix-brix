@@ -1,7 +1,7 @@
 /**
- * Applies the four things a user can choose about how the interface looks to the
- * document root: the named theme, the colour mode, and the two density axes — and a fifth
- * the application chooses for its device, the control size (ADR 0027). All
+ * Applies the things a user can choose about how the interface looks to the
+ * document root: the named theme, the colour mode, the two density axes and the content
+ * width — and one the application chooses for its device, the control size (ADR 0027). All
  * of them are attributes or a class on `document.documentElement`, and each
  * choice is remembered — in `localStorage` unless `setAppearanceStorage` names another
  * storage — so the next page load can apply it before anything else answers.
@@ -19,11 +19,13 @@ export type TableDensity = 'normal' | 'compact' | 'dense';
 export type PageDensity = 'normal' | 'compact' | 'dense';
 /** The control size: `normal`, or `touch` for a screen used by finger (ADR 0027). */
 export type ControlSize = 'normal' | 'touch';
+export type ContentWidth = 'full' | 'boxed';
 
 const PREFERENCES: readonly string[] = ['light', 'dark', 'system'] satisfies ThemePreference[];
 const TABLE_DENSITIES: readonly string[] = ['normal', 'compact', 'dense'] satisfies TableDensity[];
 const PAGE_DENSITIES: readonly string[] = ['normal', 'compact', 'dense'] satisfies PageDensity[];
 const CONTROL_SIZES: readonly string[] = ['normal', 'touch'] satisfies ControlSize[];
+const CONTENT_WIDTHS: readonly string[] = ['full', 'boxed'] satisfies ContentWidth[];
 const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)';
 
 // Storage access. Browsers throw on both reads and writes (private mode, blocked
@@ -352,6 +354,52 @@ export function initControlSize(storageKey: string): void {
     }
 }
 
+// Content width
+
+/** Narrow an untrusted value to a content width; anything unrecognised becomes 'full'. */
+export function asContentWidth(value: unknown): ContentWidth {
+    return typeof value === 'string' && CONTENT_WIDTHS.includes(value)
+        ? (value as ContentWidth)
+        : 'full';
+}
+
+/**
+ * The density rule (invariant 5) for the content-width axis: 'full' is the default and leaves no
+ * attribute behind, so only `data-brix-content-width="boxed"` is ever written.
+ */
+function setContentWidth(width: ContentWidth): void {
+    if (width === 'full') {
+        delete document.documentElement.dataset.brixContentWidth;
+        return;
+    }
+    document.documentElement.dataset.brixContentWidth = width;
+}
+
+/**
+ * Apply the content width to the document root and remember it under `storageKey`. 'boxed'
+ * writes `data-brix-content-width="boxed"`; 'full' removes the attribute. A frame given
+ * `contentWidth="preference"` follows it (`FrameSidebar`). No theme touches it.
+ */
+export function applyContentWidth(width: ContentWidth, storageKey: string): void {
+    setContentWidth(width);
+    persist(storageKey, width);
+    notify();
+}
+
+/** Apply the remembered content width. Missing, unknown or unreadable storage means 'full'. */
+export function initContentWidth(storageKey: string): void {
+    setContentWidth(asContentWidth(readStored(storageKey)));
+}
+
+/**
+ * The content width the document root carries now: 'boxed' while the attribute says so, 'full'
+ * otherwise, and 'full' where there is no document (a server render).
+ */
+export function readContentWidth(): ContentWidth {
+    if (typeof document === 'undefined') return 'full';
+    return asContentWidth(document.documentElement.dataset.brixContentWidth);
+}
+
 // Colour mode
 
 /**
@@ -525,7 +573,9 @@ export function initThemeName(
  * stored name is applied as it stands — see `initThemeName`.
  *
  * `options.defaultMode` is the colour mode for a visitor with nothing usable stored, 'light'
- * when it is not given. Every key is read through the storage in force
+ * when it is not given. `options.contentWidth: true` also applies `<prefix>.contentWidth`
+ * (`initContentWidth`); without it that key is not read, so the call does what it did before the
+ * axis existed. Every key is read through the storage in force
  * (`setAppearanceStorage`). To apply the same before any bundle has loaded, put
  * `appearanceBootScript` in the document's head, with the same options.
  */
@@ -533,11 +583,12 @@ export function initAppearance(
     prefix: string,
     fallbackTheme = 'graphite',
     knownThemes: readonly string[] = [],
-    options: { defaultMode?: ThemePreference } = {},
+    options: { defaultMode?: ThemePreference; contentWidth?: boolean } = {},
 ): void {
     initThemeName(`${prefix}.theme`, fallbackTheme, knownThemes);
     initTheme(`${prefix}.mode`, options.defaultMode);
     initTableDensity(`${prefix}.tableDensity`);
     initPageDensity(`${prefix}.pageDensity`);
     initControlSize(`${prefix}.controlSize`);
+    if (options.contentWidth === true) initContentWidth(`${prefix}.contentWidth`);
 }

@@ -78,6 +78,7 @@ function resetDocument() {
     delete root().dataset.brixTableDensity;
     delete root().dataset.brixPageDensity;
     delete root().dataset.brixControlSize;
+    delete root().dataset.brixContentWidth;
     delete root().dataset.brixTheme;
     root().classList.remove('dark');
     localStorage.clear();
@@ -287,6 +288,72 @@ describe('appearance', () => {
             const setItem = vi.spyOn(Storage.prototype, 'setItem');
             m.initControlSize(KEY);
             expect(setItem).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('the content width', () => {
+        it('narrows anything but the two widths to full', () => {
+            expect(m.asContentWidth('boxed')).toBe('boxed');
+            expect(m.asContentWidth('full')).toBe('full');
+            for (const value of ['page', 'BOXED', '', null, 3]) {
+                expect(m.asContentWidth(value)).toBe('full');
+            }
+        });
+
+        it('marks the root for boxed and remembers the choice', () => {
+            m.applyContentWidth('boxed', 'k.contentWidth');
+            expect(root().getAttribute('data-brix-content-width')).toBe('boxed');
+            expect(localStorage.getItem('k.contentWidth')).toBe('boxed');
+            expect(m.readContentWidth()).toBe('boxed');
+        });
+
+        // Invariant 5's rule on the content-width axis: the default writes no attribute.
+        it('deletes the attribute for full', () => {
+            m.applyContentWidth('boxed', 'k.contentWidth');
+            m.applyContentWidth('full', 'k.contentWidth');
+            expect(root().hasAttribute('data-brix-content-width')).toBe(false);
+            expect(localStorage.getItem('k.contentWidth')).toBe('full');
+            expect(m.readContentWidth()).toBe('full');
+        });
+
+        it('applies the remembered width, and full for anything else', () => {
+            localStorage.setItem('k.contentWidth', 'boxed');
+            m.initContentWidth('k.contentWidth');
+            expect(root().dataset.brixContentWidth).toBe('boxed');
+            localStorage.setItem('k.contentWidth', 'page');
+            m.initContentWidth('k.contentWidth');
+            expect(root().hasAttribute('data-brix-content-width')).toBe(false);
+        });
+
+        it('reads the stored width through the storage in force', () => {
+            const map = new Map([['k.contentWidth', 'boxed']]);
+            const read = vi.fn((key: string) => map.get(key) ?? null);
+            m.setAppearanceStorage({ read, write: (key, value) => void map.set(key, value) });
+            m.initContentWidth('k.contentWidth');
+            expect(read).toHaveBeenCalledWith('k.contentWidth');
+            expect(root().dataset.brixContentWidth).toBe('boxed');
+            m.applyContentWidth('full', 'k.contentWidth');
+            expect(map.get('k.contentWidth')).toBe('full');
+            expect(localStorage.getItem('k.contentWidth')).toBeNull();
+        });
+
+        it('tells a subscriber about a change of the axis', () => {
+            const listener = vi.fn(() => m.readContentWidth());
+            m.subscribeAppearance(listener);
+            m.applyContentWidth('boxed', 'k.contentWidth');
+            expect(listener).toHaveBeenCalledTimes(1);
+            expect(listener).toHaveLastReturnedWith('boxed');
+        });
+
+        it('is not read by initAppearance unless asked', () => {
+            localStorage.setItem('k.contentWidth', 'boxed');
+            const getItem = vi.spyOn(Storage.prototype, 'getItem');
+            m.initAppearance('k');
+            expect(getItem.mock.calls.map(([key]) => key)).not.toContain('k.contentWidth');
+            expect(root().hasAttribute('data-brix-content-width')).toBe(false);
+
+            m.initAppearance('k', 'graphite', [], { contentWidth: true });
+            expect(root().dataset.brixContentWidth).toBe('boxed');
         });
     });
 
