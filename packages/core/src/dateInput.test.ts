@@ -559,6 +559,43 @@ describe('ranges in other words, formats and weeks', () => {
         });
     });
 
+    it('reads back the text of a template with no space beside {date}', () => {
+        for (const labels of [
+            { dateRangeFrom: '≥{date}', dateRangeTo: '≤{date}' },
+            { dateRangeFrom: '{date}から', dateRangeTo: '{date}まで' },
+        ]) {
+            for (const [from, to] of [
+                ['2026-03-05', ''],
+                ['', '2026-03-05'],
+            ] as const) {
+                const shown = formatRange(from, to, labels);
+                expect(parseRangeInput(shown, TODAY, { labels }), shown).toEqual({
+                    kind: 'range',
+                    from,
+                    to,
+                });
+            }
+        }
+        // Space typed where the template writes none is still read.
+        expect(
+            parseRangeInput('05.03.2026 から', TODAY, {
+                labels: { dateRangeFrom: '{date}から', dateRangeTo: '{date}まで' },
+            }),
+        ).toEqual({ kind: 'range', from: '2026-03-05', to: '' });
+    });
+
+    it('refuses typed ISO in a range when the reading is switched off', () => {
+        expect(parseRangeInput('2026-03-05', TODAY)).toEqual({
+            kind: 'range',
+            from: '2026-03-05',
+            to: '2026-03-05',
+        });
+        expect(parseRangeInput('2026-03-05', TODAY, { iso: false })).toEqual({ kind: 'invalid' });
+        expect(parseRangeInput('from 2026-03-05', TODAY, { iso: false })).toEqual({
+            kind: 'invalid',
+        });
+    });
+
     it('reads the English default words back', () => {
         expect(parseRangeInput('to 05.03.2026', TODAY, { labels: EN })).toEqual({
             kind: 'range',

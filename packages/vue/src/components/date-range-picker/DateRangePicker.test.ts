@@ -921,6 +921,34 @@ describe('DateRangePicker locale, format and wording', () => {
         expect(wrapper.get('input').element.value).toBe('starting 05.03.2026');
     });
 
+    it('reads back its own text for labels with no space beside the date', async () => {
+        const Host = defineComponent({
+            setup() {
+                provideUiLabels({ dateRangeFrom: '{date}から', dateRangeTo: '≤{date}' });
+                return () =>
+                    h(DateRangePicker, {
+                        from: '2026-03-05',
+                        to: '',
+                        'onUpdate:range': (range: unknown) => ranges.push(range),
+                    });
+            },
+        });
+        const ranges: unknown[] = [];
+        const wrapper = track(mount(Host, { attachTo: document.body }));
+        expect(wrapper.get('input').element.value).toBe('05.03.2026から');
+
+        await wrapper.get('input').setValue('06.03.2026から');
+        await wrapper.get('input').trigger('blur');
+        await wrapper.get('input').setValue('≤07.03.2026');
+        await wrapper.get('input').trigger('blur');
+
+        expect(ranges).toEqual([
+            { from: '2026-03-06', to: '' },
+            { from: '', to: '2026-03-07' },
+        ]);
+        expect(wrapper.find('[data-testid="date-field-error"]').exists()).toBe(false);
+    });
+
     it('shows and reads the range month first', async () => {
         const wrapper = mountPicker({ format: 'MM/DD/YYYY', from: '2026-03-01', to: '2026-03-31' });
         expect(input(wrapper).element.value).toBe('03/01/2026 – 03/31/2026');

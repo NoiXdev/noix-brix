@@ -21,6 +21,12 @@ import { resolveDateSettings, useDateDefaults } from '../date-picker/dateDefault
 import { useDateField } from '../date-picker/useDateField';
 
 /**
+ * Whether typed ISO (`2026-03-05`, at either end) is read whatever `format` is. On by default
+ * (stage 3, decision O3); `false` here makes it opt-in again in one line.
+ */
+const READ_TYPED_ISO = true;
+
+/**
  * A from/to date field for list filters: one text field (`01.10.2026 – 31.10.2026`, `from …`,
  * `until …`) that can be typed into, and a calendar with presets and two months. The models are
  * two ISO dates ('YYYY-MM-DD'), `''` when empty, and either side may be empty on its own.
@@ -173,6 +179,7 @@ function commit(): void {
     const parsed = parseRangeInput(text.value, new Date(), {
         format: typedFormat.value,
         labels: labels.value,
+        iso: READ_TYPED_ISO,
     });
     if (parsed.kind === 'empty') {
         emitRange({ from: '', to: '' });

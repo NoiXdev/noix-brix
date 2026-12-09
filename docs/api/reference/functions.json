@@ -1571,9 +1571,9 @@
           {
             "name": "parseRangeInput",
             "kind": "function",
-            "signature": "(text: string, today?: Date, options?: { format?: DateFormatPattern; labels?: Pick<UiLabels, \"dateRangeFrom\" | \"dateRangeTo\">; }) => RangeParse",
+            "signature": "(text: string, today?: Date, options?: { format?: DateFormatPattern; labels?: Pick<UiLabels, \"dateRangeFrom\" | \"dateRangeTo\">; iso?: boolean; }) => RangeParse",
             "value": null,
-            "description": "Reads a typed range: two dates around an en dash or a hyphen with spaces round it, a start alone in the words of `options.labels.dateRangeFrom` (`'from {date}'`: the words before and after `{date}`) or after `ab` or `from`, an end alone in the words of `dateRangeTo` or after `bis` or `until`, or one date as both ends. Each date is read in `options.format` (day first by default), ISO included. Two ends in the wrong order are swapped. Blank text is `empty`; anything else it cannot read is `invalid`."
+            "description": "Reads a typed range: two dates around an en dash or a hyphen with spaces round it, a start alone in the words of `options.labels.dateRangeFrom` (`'from {date}'`: the words before and after `{date}`) or after `ab` or `from`, an end alone in the words of `dateRangeTo` or after `bis` or `until`, or one date as both ends. Each date is read in `options.format` (day first by default), ISO included unless `options.iso` is `false`. Two ends in the wrong order are swapped. Blank text is `empty`; anything else it cannot read is `invalid`."
           },
           {
             "name": "RANGE_PRESETS",

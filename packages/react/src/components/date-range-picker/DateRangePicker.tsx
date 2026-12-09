@@ -22,6 +22,12 @@ import { DateField, type DateFieldHandle } from '../date-picker/DateField';
 import { resolveDateSettings, useDateDefaults } from '../date-picker/dateDefaults';
 import { useDateField } from '../date-picker/useDateField';
 
+/**
+ * Whether typed ISO (`2026-03-05`, at either end) is read whatever `format` is. On by default
+ * (stage 3, decision O3); `false` here makes it opt-in again in one line.
+ */
+const READ_TYPED_ISO = true;
+
 interface DateRange {
     from: string;
     to: string;
@@ -208,7 +214,11 @@ export function DateRangePicker({
             setError(false);
             return;
         }
-        const parsed = parseRangeInput(typed, new Date(), { format: typedFormat, labels });
+        const parsed = parseRangeInput(typed, new Date(), {
+            format: typedFormat,
+            labels,
+            iso: READ_TYPED_ISO,
+        });
         if (parsed.kind === 'empty') {
             emitRange({ from: '', to: '' });
         } else if (parsed.kind === 'invalid') {

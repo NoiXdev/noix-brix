@@ -1200,6 +1200,28 @@ describe('DateRangePicker locale, format and wording', () => {
         expect(input(container).value).toBe('starting 05.03.2026');
     });
 
+    it('reads back its own text for labels with no space beside the date', () => {
+        const ranges: Range[] = [];
+        const { container } = render(
+            <UiLabelsProvider labels={{ dateRangeFrom: '{date}から', dateRangeTo: '≤{date}' }}>
+                <DateRangePicker
+                    defaultFrom="2026-03-05"
+                    onRangeChange={(range) => ranges.push(range)}
+                />
+            </UiLabelsProvider>,
+        );
+        expect(input(container).value).toBe('05.03.2026から');
+
+        type(input(container), '06.03.2026から');
+        type(input(container), '≤07.03.2026');
+
+        expect(ranges).toEqual([
+            { from: '2026-03-06', to: '' },
+            { from: '', to: '2026-03-07' },
+        ]);
+        expect(errorText(container)).toBeNull();
+    });
+
     it('shows and reads the range month first', () => {
         const { container, ranges } = renderPicker({
             format: 'MM/DD/YYYY',

@@ -448,24 +448,33 @@ const BUILT_IN_UNTIL = ['bis {date}', 'until {date}'];
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** A template's words as a pattern: each run of white space in them matches any run. */
+const wordsPattern = (words: string) => escapeRegExp(words).replace(/\s+/g, '\\s+');
+
 /**
  * The text between a template's words, when `value` is those words around something: the
- * template split at `{date}`, case and surrounding space ignored. `null` when it does not fit,
- * and for a template without `{date}` or with no words at all.
+ * template split at `{date}`, case and surrounding space ignored. Between the words and the date
+ * the template's own spacing is kept: white space where it writes some, and none needed where it
+ * writes none (`'{date}から'`, `'≥{date}'`), so the field reads back the text it shows. `null`
+ * when it does not fit, and for a template without `{date}` or with no words at all.
  */
 function between(value: string, template: string): string | null {
     const at = template.indexOf('{date}');
     if (at === -1) {
         return null;
     }
-    const before = template.slice(0, at).trim();
-    const after = template.slice(at + '{date}'.length).trim();
+    const rawBefore = template.slice(0, at);
+    const rawAfter = template.slice(at + '{date}'.length);
+    const before = rawBefore.trim();
+    const after = rawAfter.trim();
     if (before === '' && after === '') {
         return null;
     }
+    const gapBefore = /\s$/.test(rawBefore) ? '\\s+' : '\\s*';
+    const gapAfter = /^\s/.test(rawAfter) ? '\\s+' : '\\s*';
     const pattern = new RegExp(
-        `^${before === '' ? '' : `${escapeRegExp(before).replace(/\s+/g, '\\s+')}\\s+`}(.+?)${
-            after === '' ? '' : `\\s+${escapeRegExp(after).replace(/\s+/g, '\\s+')}`
+        `^${before === '' ? '' : `${wordsPattern(before)}${gapBefore}`}(.+?)${
+            after === '' ? '' : `${gapAfter}${wordsPattern(after)}`
         }$`,
         'i',
     );
@@ -478,8 +487,8 @@ function between(value: string, template: string): string | null {
  * alone in the words of `options.labels.dateRangeFrom` (`'from {date}'`: the words before and
  * after `{date}`) or after `ab` or `from`, an end alone in the words of `dateRangeTo` or after
  * `bis` or `until`, or one date as both ends. Each date is read in `options.format` (day first by
- * default), ISO included. Two ends in the wrong order are swapped. Blank text is `empty`;
- * anything else it cannot read is `invalid`.
+ * default), ISO included unless `options.iso` is `false`. Two ends in the wrong order are
+ * swapped. Blank text is `empty`; anything else it cannot read is `invalid`.
  */
 export function parseRangeInput(
     text: string,
@@ -487,6 +496,7 @@ export function parseRangeInput(
     options: {
         format?: DateFormatPattern;
         labels?: Pick<UiLabels, 'dateRangeFrom' | 'dateRangeTo'>;
+        iso?: boolean;
     } = {},
 ): RangeParse {
     const value = text.trim();
@@ -495,7 +505,7 @@ export function parseRangeInput(
         return { kind: 'empty' };
     }
 
-    const read = (part: string) => parseDateInput(part, today, options.format);
+    const read = (part: string) => parseDateInput(part, today, options.format, options.iso ?? true);
     const sides: ['from' | 'to', string[]][] = [
         ['from', [...BUILT_IN_FROM, ...(options.labels ? [options.labels.dateRangeFrom] : [])]],
         ['to', [...BUILT_IN_UNTIL, ...(options.labels ? [options.labels.dateRangeTo] : [])]],
