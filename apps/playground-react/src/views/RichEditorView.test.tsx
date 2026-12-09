@@ -51,16 +51,20 @@ describe('the rich editor page', () => {
         const at = [
             'Everything the content styles draw',
             'A short note',
+            'An allowlist',
+            'Remove formatting',
+            "The workshop's own buttons",
             'Empty',
             'Asking for a link',
             'Beside the fields it ships with',
+            'Invalid',
             'Usage',
         ].map((title) => text.indexOf(title));
 
         expect(at.every((index) => index >= 0)).toBe(true);
         expect([...at].sort((a, b) => a - b)).toEqual(at);
-        expect(container.querySelectorAll('[data-slot="rich-editor"]')).toHaveLength(5);
-        expect(areas(container)).toHaveLength(5);
+        expect(container.querySelectorAll('[data-slot="rich-editor"]')).toHaveLength(9);
+        expect(areas(container)).toHaveLength(9);
         expect(text).toContain("import { RichEditor } from '@noix-dev/brix-react/rich-editor';");
     });
 
@@ -75,7 +79,7 @@ describe('the rich editor page', () => {
 
     it('hands the field its id and its note on the editable area', () => {
         const { container } = render(<RichEditorView />);
-        const area = areas(container)[4]!;
+        const area = areas(container)[7]!;
         const label = [...container.querySelectorAll('label')].find(
             (element) => element.textContent === 'Job notes',
         )!;
@@ -85,6 +89,41 @@ describe('the rich editor page', () => {
         expect(
             document.getElementById(area.getAttribute('aria-describedby')!)?.textContent,
         ).toContain('handlebar');
+    });
+
+    it('drops what the allowlist leaves out, and draws the workshop’s buttons last', () => {
+        const { container } = render(<RichEditorView />);
+        const allowlisted = areas(container)[2]!;
+
+        expect(allowlisted.querySelector('u')).toBeNull();
+        expect(allowlisted.querySelector('h1')).toBeNull();
+        expect(allowlisted.textContent).toContain('Swap the chain');
+        const workshop = container.querySelectorAll('[data-slot="rich-editor"]')[4]!;
+        const buttons = [...workshop.querySelectorAll('[data-testid="rich-editor-action"]')];
+        expect(buttons.map((button) => button.getAttribute('data-action'))).toEqual([
+            'customer-name',
+            'part-number',
+        ]);
+    });
+
+    it('inserts the placeholder token through the handle', () => {
+        const { container } = render(<RichEditorView />);
+        const workshop = container.querySelectorAll('[data-slot="rich-editor"]')[4]!;
+
+        act(() =>
+            workshop.querySelector<HTMLButtonElement>('[data-action="customer-name"]')!.click(),
+        );
+
+        expect(areas(container)[4]!.textContent).toContain('{customer_name}');
+    });
+
+    it('marks the empty work-done field invalid', () => {
+        const { container } = render(<RichEditorView />);
+        const boxes = container.querySelectorAll('[data-slot="rich-editor"]');
+
+        expect(boxes[8]!.getAttribute('aria-invalid')).toBe('true');
+        expect(areas(container)[8]!.getAttribute('aria-invalid')).toBe('true');
+        expect(container.textContent).toContain('Write what was done on the bike.');
     });
 
     it('declares the open state of the Vue page, under the same name', () => {

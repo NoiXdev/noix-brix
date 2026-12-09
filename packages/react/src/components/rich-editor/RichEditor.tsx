@@ -1,6 +1,12 @@
-import type { Editor } from '@tiptap/core';
+import {
+    type RichEditorFeature,
+    richEditorKitOptions,
+    richEditorToolbar,
+} from '@noix-dev/brix-core';
+import type { AnyExtension, Editor } from '@tiptap/core';
 import {
     type ComponentProps,
+    Fragment,
     type ReactNode,
     type Ref,
     useImperativeHandle,
@@ -11,8 +17,9 @@ import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { nodeOr } from '../../lib/slotContent';
 import { Button } from '../button';
-import { BoldIcon, ItalicIcon, LinkIcon, ListIcon, ListOrderedIcon, UnderlineIcon } from '../icon';
+import type { RichEditorAction } from './action';
 import { RichEditorLinkDialog } from './RichEditorLinkDialog';
+import { TOOLBAR_TOOLS, type ToolbarTool } from './toolbar';
 import { useEditorInstance } from './useEditorInstance';
 
 /**
@@ -28,6 +35,12 @@ interface RichEditorHandle {
      * is built in the effect after the mount, and again once it is destroyed.
      */
     readonly editor: Editor | null;
+    /**
+     * Inserts `text` over the selection as plain text — never parsed as HTML — leaves the caret
+     * after it and focuses the editor. An empty string does nothing, so it does not delete the
+     * selection either; so does a call before the editor is built or after it is destroyed.
+     */
+    readonly insertText: (text: string) => void;
 }
 
 type RichEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' | 'ref'> & {
@@ -52,6 +65,41 @@ type RichEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' |
      * a consumer can override one utility without losing the rest.
      */
     contentAttributes?: Record<string, string>;
+    /**
+     * The marks, nodes and buttons the editor allows, as an allowlist. Not given: the kit's whole
+     * schema and today's six buttons. Given: the schema holds paragraphs, text, hard breaks, the
+     * undo history and the cursors, plus exactly what the list names, and the toolbar draws the
+     * buttons of what it names, in a fixed order (marks, headings, blocks, the link, removing
+     * formatting). `horizontalRule` is schema only and draws no button; `clearFormatting` is a
+     * button only. An empty list leaves paragraphs and text, and no toolbar.
+     *
+     * Read once, at the first render: the schema of a running editor cannot change, so a later
+     * change does nothing. Remount with a `key` to build another. A seeded value is not reported
+     * back, so the first edit's HTML is the first to show formatting the list dropped.
+     */
+    features?: readonly RichEditorFeature[];
+    /**
+     * The consumer's own editor extensions, added after the kit and the link. Read once, when
+     * the editor is built. To replace one of the kit's (a code block with highlighting, a link
+     * with other attributes), leave the kit's out of `features` and pass your own: two
+     * extensions of one name are the library's warning, not this family's error. What they
+     * render is yours to style; the content styles cover the kit's nodes only.
+     */
+    extensions?: readonly AnyExtension[];
+    /**
+     * The consumer's own toolbar buttons, drawn after the built-in ones behind one separator, in
+     * array order, with the toolbar's look. Live. A press calls `run` with the running editor and
+     * does not focus it first: an action that wants the caret back chains `.focus()` itself.
+     * `isActive` makes the button a toggle; `isDisabled` disables it. Both are read again after
+     * every transaction.
+     */
+    toolbarActions?: readonly RichEditorAction[];
+    /**
+     * Draws the invalid edge on the box and sets `aria-invalid="true"` on the editable area, over
+     * whatever `contentAttributes` says. An `aria-invalid` given only through
+     * `contentAttributes` reaches the area and draws no edge.
+     */
+    invalid?: boolean;
     /** The bold button's glyph. */
     boldIcon?: ReactNode;
     /** The italic button's glyph. */
@@ -64,7 +112,7 @@ type RichEditorProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue' |
     orderedListIcon?: ReactNode;
     /** The link button's glyph. */
     linkIcon?: ReactNode;
-    /** Reaches the running `editor`. */
+    /** Reaches the running `editor` and `insertText`. */
     ref?: Ref<RichEditorHandle>;
 };
 
@@ -114,9 +162,19 @@ const TOOL_CLASS =
  */
 function editableAttributes(
     contentAttributes: Record<string, string> | undefined,
+    invalid: boolean,
 ): Record<string, string> {
     const { class: consumerClass, ...rest } = contentAttributes ?? {};
-    return { ...rest, class: cn(CONTENT_CLASS, consumerClass) };
+    return {
+        ...rest,
+        ...(invalid ? { 'aria-invalid': 'true' } : {}),
+        class: cn(CONTENT_CLASS, consumerClass),
+    };
+}
+
+/** The editor, or nothing when it is not built or already destroyed. */
+function running(editor: Editor | null): Editor | null {
+    return editor === null || editor.isDestroyed ? null : editor;
 }
 
 /**
@@ -133,6 +191,14 @@ function editableAttributes(
  * (`rel="noreferrer noopener"`, `target="_blank"`). The toolbar reaches six of what the kit
  * brings; the rest of the schema — headings, quotes, inline code, rules — arrives by paste and
  * by stored HTML, which is why the content styles cover more than six.
+ *
+ * **`features` NARROWS IT.** Given, the list is an allowlist over the schema and the toolbar
+ * together (core's `richEditorKitOptions` and `richEditorToolbar`): a mark or node it leaves out
+ * is not in the schema, so its button is not drawn, its shortcut does nothing, and pasted or
+ * seeded HTML that carries it is parsed without it. `extensions` adds the consumer's own after
+ * the kit, and `toolbarActions` the consumer's own buttons after the built-in ones. A toolbar
+ * that holds more than today's six wraps inside the box rather than being cut by it, and a
+ * toolbar with nothing in it is not drawn at all.
  *
  * **COLOUR.** Every colour here is a role or a share of one, and the content styles are brix's
  * own, written as descendant variants on the editable area, because the element that carries
@@ -159,6 +225,10 @@ export function RichEditor({
     onValueChange,
     defaultValue,
     contentAttributes,
+    features: featuresProp,
+    extensions,
+    toolbarActions,
+    invalid = false,
     boldIcon,
     italicIcon,
     underlineIcon,
@@ -172,11 +242,30 @@ export function RichEditor({
     const labels = useUiLabels();
     const [linkOpen, setLinkOpen] = useState(false);
 
+    // Read once, at the first render, for the schema and the toolbar alike, so the two never
+    // disagree; copied so a list the parent later mutates changes neither.
+    const [features] = useState(() => (featuresProp === undefined ? undefined : [...featuresProp]));
+    const [kitOptions] = useState(() => richEditorKitOptions(features));
+    const [groups] = useState<ToolbarTool[][]>(() =>
+        richEditorToolbar(features).map((group) =>
+            group.flatMap((token) => {
+                const found = TOOLBAR_TOOLS[token];
+                return found === undefined ? [] : [found];
+            }),
+        ),
+    );
+    const actions = toolbarActions ?? [];
+    // Today's six draw on one line; a list or the consumer's buttons may not fit, and the box's
+    // `overflow-hidden` would cut what does not.
+    const wraps = features !== undefined || actions.length > 0;
+
     const { hostRef, editorRef, editor, transactions } = useEditorInstance({
         value,
         defaultValue,
-        attributes: editableAttributes(contentAttributes),
+        attributes: editableAttributes(contentAttributes, invalid),
         onUpdate: (html) => onValueChange?.(html),
+        kitOptions,
+        extensions: extensions ?? [],
     });
 
     // Read at call time, so the handle is stable and never holds a destroyed editor.
@@ -186,6 +275,11 @@ export function RichEditor({
             get editor() {
                 return editorRef.current;
             },
+            insertText(text: string) {
+                const current = running(editorRef.current);
+                if (current === null || text === '') return;
+                current.chain().focus().insertContent({ type: 'text', text }).run();
+            },
         }),
         [editorRef],
     );
@@ -193,14 +287,23 @@ export function RichEditor({
     const active = useMemo(() => {
         // Read so the reading is taken again after a transaction, and when the editor arrives.
         void transactions;
-        const canLink = editor?.can().setMark('link') ?? false;
+        // Asked only where the schema has a link: a list without `link` has no mark to ask about.
+        const canLink =
+            editor != null &&
+            editor.schema.marks.link !== undefined &&
+            editor.can().setMark('link');
         return {
-            bold: editor?.isActive('bold') ?? false,
-            italic: editor?.isActive('italic') ?? false,
-            underline: editor?.isActive('underline') ?? false,
-            bulletList: editor?.isActive('bulletList') ?? false,
-            orderedList: editor?.isActive('orderedList') ?? false,
-            link: editor?.isActive('link') ?? false,
+            /** Per built-in button, by its test id: whether its mark or node holds the selection. */
+            tools: Object.fromEntries(
+                groups
+                    .flat()
+                    .map((tool) => [
+                        tool.testId,
+                        editor != null && tool.isActive !== undefined
+                            ? tool.isActive(editor)
+                            : false,
+                    ]),
+            ) as Record<string, boolean>,
             // False where the mark cannot go at all: a code block, or a selection inside inline
             // code. A link there is refused whatever the target, so the button is not offered.
             canLink,
@@ -209,23 +312,42 @@ export function RichEditor({
             // Not while the editor is merely not built yet, and never when enabled.
             linkUnavailable: editor != null && !canLink,
         };
-    }, [editor, transactions]);
+    }, [editor, transactions, groups]);
 
-    function toggleBold(): void {
-        editorRef.current?.chain().focus().toggleBold().run();
+    /** Per consumer action: `[pressed, disabled]`, `pressed` undefined for a plain button. */
+    function actionState(action: RichEditorAction): [boolean | undefined, boolean] {
+        // Read again on every render, which a transaction causes.
+        void transactions;
+        return [
+            action.isActive === undefined ? undefined : editor != null && action.isActive(editor),
+            editor != null && (action.isDisabled?.(editor) ?? false),
+        ];
     }
-    function toggleItalic(): void {
-        editorRef.current?.chain().focus().toggleItalic().run();
+
+    /** A built-in button: the link opens its dialog, every other one runs its command. */
+    function press(tool: ToolbarTool): void {
+        if (tool.run === undefined) {
+            setLinkOpen(true);
+            return;
+        }
+        const current = running(editorRef.current);
+        if (current !== null) tool.run(current);
     }
-    function toggleUnderline(): void {
-        editorRef.current?.chain().focus().toggleUnderline().run();
+
+    /** A consumer's button: `run` with the running editor, and nothing without one. */
+    function pressAction(action: RichEditorAction): void {
+        const current = running(editorRef.current);
+        if (current !== null) action.run(current);
     }
-    function toggleBulletList(): void {
-        editorRef.current?.chain().focus().toggleBulletList().run();
-    }
-    function toggleOrderedList(): void {
-        editorRef.current?.chain().focus().toggleOrderedList().run();
-    }
+
+    const glyphs = {
+        boldIcon,
+        italicIcon,
+        underlineIcon,
+        bulletListIcon,
+        orderedListIcon,
+        linkIcon,
+    };
 
     /**
      * The link flow, and the one thing about it that is not obvious: the chain runs when the
@@ -256,6 +378,7 @@ export function RichEditor({
         <div
             {...rest}
             data-slot="rich-editor"
+            aria-invalid={invalid ? 'true' : undefined}
             className={cn(
                 // The box, and the focus recipe for the whole family: what takes focus is the
                 // library's own editable area inside it, so the ring is drawn on `focus-within`.
@@ -263,106 +386,114 @@ export function RichEditor({
                 // active text field, rather than the approved mockup's `--input`: that edge is a
                 // contrast ratio of at most 1.82 over the ground it is drawn on, under the 3:1
                 // an indicator needs, where this one is at least 4.73. `docs/design/README.md`
-                // records the deviation and carries every figure, in one place.
-                'border-muted-foreground focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background bg-background overflow-hidden rounded-lg border outline-none focus-within:ring-2 focus-within:ring-offset-2',
+                // records the deviation and carries every figure, in one place. The invalid
+                // edge is the control-state recipe's, at full strength, as `Input` draws it.
+                'border-muted-foreground focus-within:border-ring focus-within:ring-ring focus-within:ring-offset-background bg-background overflow-hidden rounded-lg border outline-none focus-within:ring-2 focus-within:ring-offset-2 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40',
                 className,
             )}
         >
             {/* The hairline and the separators stay on `--input`, as the mockup draws them: they
                 divide two areas inside one box, which is decoration, while the box's own edge is
-                an indicator and is held to 3:1. */}
-            <div
-                role="group"
-                aria-label={labels.editorToolbar}
-                data-testid="rich-editor-toolbar"
-                className="border-input bg-muted/50 flex items-center gap-0.5 border-b px-1.5 py-1"
-            >
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className={TOOL_CLASS}
-                    data-testid="rich-editor-bold"
-                    data-active={active.bold}
-                    aria-pressed={active.bold}
-                    aria-label={labels.editorBold}
-                    onClick={toggleBold}
+                an indicator and is held to 3:1. A toolbar with nothing to hold is not drawn. */}
+            {groups.length > 0 || actions.length > 0 ? (
+                <div
+                    role="group"
+                    aria-label={labels.editorToolbar}
+                    data-testid="rich-editor-toolbar"
+                    className={cn(
+                        'border-input bg-muted/50 flex items-center gap-0.5 border-b px-1.5 py-1',
+                        wraps && 'flex-wrap',
+                    )}
                 >
-                    {nodeOr(boldIcon, <BoldIcon />)}
-                </Button>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className={TOOL_CLASS}
-                    data-testid="rich-editor-italic"
-                    data-active={active.italic}
-                    aria-pressed={active.italic}
-                    aria-label={labels.editorItalic}
-                    onClick={toggleItalic}
-                >
-                    {nodeOr(italicIcon, <ItalicIcon />)}
-                </Button>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className={TOOL_CLASS}
-                    data-testid="rich-editor-underline"
-                    data-active={active.underline}
-                    aria-pressed={active.underline}
-                    aria-label={labels.editorUnderline}
-                    onClick={toggleUnderline}
-                >
-                    {nodeOr(underlineIcon, <UnderlineIcon />)}
-                </Button>
-                <span aria-hidden="true" className="bg-input mx-1 h-4 w-px" />
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className={TOOL_CLASS}
-                    data-testid="rich-editor-bullet-list"
-                    data-active={active.bulletList}
-                    aria-pressed={active.bulletList}
-                    aria-label={labels.editorBulletList}
-                    onClick={toggleBulletList}
-                >
-                    {nodeOr(bulletListIcon, <ListIcon />)}
-                </Button>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className={TOOL_CLASS}
-                    data-testid="rich-editor-ordered-list"
-                    data-active={active.orderedList}
-                    aria-pressed={active.orderedList}
-                    aria-label={labels.editorOrderedList}
-                    onClick={toggleOrderedList}
-                >
-                    {nodeOr(orderedListIcon, <ListOrderedIcon />)}
-                </Button>
-                <span aria-hidden="true" className="bg-input mx-1 h-4 w-px" />
-                {/* The sixth opens a dialog rather than toggling a mark, so it says so and
-                    carries no pressed state; `data-active` here means the caret is inside a
-                    link. */}
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className={TOOL_CLASS}
-                    data-testid="rich-editor-link"
-                    aria-haspopup="dialog"
-                    data-active={active.link}
-                    disabled={!active.canLink}
-                    aria-label={labels.editorLink}
-                    title={active.linkUnavailable ? labels.editorLinkUnavailable : undefined}
-                    onClick={() => setLinkOpen(true)}
-                >
-                    {nodeOr(linkIcon, <LinkIcon />)}
-                </Button>
-            </div>
+                    {groups.map((group, index) => (
+                        <Fragment key={index}>
+                            {index > 0 ? (
+                                <span aria-hidden="true" className="bg-input mx-1 h-4 w-px" />
+                            ) : null}
+                            {group.map((tool) => {
+                                const Glyph = tool.icon;
+                                const glyph =
+                                    tool.iconProp === undefined ? (
+                                        <Glyph />
+                                    ) : (
+                                        nodeOr(glyphs[tool.iconProp], <Glyph />)
+                                    );
+                                // The link opens a dialog rather than toggling a mark, so it says
+                                // so and carries no pressed state; `data-active` there means the
+                                // caret is inside a link. Removing formatting reads no state and
+                                // carries neither.
+                                return tool.run === undefined ? (
+                                    <Button
+                                        key={tool.testId}
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        className={TOOL_CLASS}
+                                        data-testid={`rich-editor-${tool.testId}`}
+                                        aria-haspopup="dialog"
+                                        data-active={active.tools[tool.testId]}
+                                        disabled={!active.canLink}
+                                        aria-label={tool.label(labels)}
+                                        title={
+                                            active.linkUnavailable
+                                                ? labels.editorLinkUnavailable
+                                                : undefined
+                                        }
+                                        onClick={() => press(tool)}
+                                    >
+                                        {glyph}
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        key={tool.testId}
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        className={TOOL_CLASS}
+                                        data-testid={`rich-editor-${tool.testId}`}
+                                        data-active={
+                                            tool.isActive === undefined
+                                                ? undefined
+                                                : active.tools[tool.testId]
+                                        }
+                                        aria-pressed={
+                                            tool.toggle ? active.tools[tool.testId] : undefined
+                                        }
+                                        aria-label={tool.label(labels)}
+                                        onClick={() => press(tool)}
+                                    >
+                                        {glyph}
+                                    </Button>
+                                );
+                            })}
+                        </Fragment>
+                    ))}
+                    {groups.length > 0 && actions.length > 0 ? (
+                        <span aria-hidden="true" className="bg-input mx-1 h-4 w-px" />
+                    ) : null}
+                    {actions.map((action) => {
+                        const [pressed, disabled] = actionState(action);
+                        return (
+                            <Button
+                                key={action.key}
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                className={TOOL_CLASS}
+                                data-testid="rich-editor-action"
+                                data-action={action.key}
+                                data-active={pressed}
+                                aria-pressed={pressed}
+                                disabled={disabled}
+                                aria-label={action.label}
+                                onClick={() => pressAction(action)}
+                            >
+                                {action.icon}
+                            </Button>
+                        );
+                    })}
+                </div>
+            ) : null}
             {/* The element the library puts its editable area in, as the Vue family's
                 `EditorContent` draws it. */}
             <div ref={hostRef} data-testid="rich-editor-content" />

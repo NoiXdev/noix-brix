@@ -37,6 +37,42 @@
             "description": "Attributes for the editable area itself — the element the library creates, which no template here can reach. It is how a field names the control: `id`, `aria-label`, `aria-describedby`. Live: a change is applied to the running editor.\n\n`class` is merged into the content styles rather than replacing them, through `cn`, so a consumer can override one utility without losing the rest.",
             "kind": "prop",
             "source": "brix"
+          },
+          {
+            "name": "features",
+            "type": "readonly RichEditorFeature[]",
+            "required": false,
+            "default": null,
+            "description": "The marks, nodes and buttons the editor allows, as an allowlist. Not given: the kit's whole schema and today's six buttons. Given: the schema holds paragraphs, text, hard breaks, the undo history and the cursors, plus exactly what the list names, and the toolbar draws the buttons of what it names, in a fixed order (marks, headings, blocks, the link, removing formatting). `horizontalRule` is schema only and draws no button; `clearFormatting` is a button only. An empty list leaves paragraphs and text, and no toolbar.\n\nRead once, when the component is created: the schema of a running editor cannot change, so a later change does nothing. Remount with a `key` to build another. A seeded value is not reported back, so the first edit's HTML is the first to show formatting the list dropped.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "extensions",
+            "type": "readonly AnyExtension[]",
+            "required": false,
+            "default": null,
+            "description": "The consumer's own editor extensions, added after the kit and the link. Read once, when the editor is built. To replace one of the kit's (a code block with highlighting, a link with other attributes), leave the kit's out of `features` and pass your own: two extensions of one name are the library's warning, not this family's error. What they render is yours to style; the content styles cover the kit's nodes only.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "toolbarActions",
+            "type": "readonly RichEditorAction[]",
+            "required": false,
+            "default": null,
+            "description": "The consumer's own toolbar buttons, drawn after the built-in ones behind one separator, in array order, with the toolbar's look. Live. A press calls `run` with the running editor and does not focus it first: an action that wants the caret back chains `.focus()` itself. `isActive` makes the button a toggle; `isDisabled` disables it. Both are read again after every transaction.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "invalid",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the invalid edge on the box and sets `aria-invalid=\"true\"` on the editable area, over whatever `contentAttributes` says. An `aria-invalid` given only through `contentAttributes` reaches the area and draws no edge.",
+            "kind": "prop",
+            "source": "brix"
           }
         ],
         "models": ["v-model"],
@@ -85,11 +121,16 @@
             "name": "editor",
             "type": "Editor | undefined",
             "description": "Shallow on purpose: the editor is a large object that drives its own view, and a deep ref would make Vue walk it on every transaction."
+          },
+          {
+            "name": "insertText",
+            "type": "(text: string) => void",
+            "description": "Inserts `text` over the selection as plain text — never parsed as HTML — leaves the caret after it and focuses the editor. An empty string does nothing, so it does not delete the selection either; so does a call before the editor is built or after it is destroyed."
           }
         ]
       }
     ],
-    "types": [],
+    "types": ["RichEditorAction"],
     "example": "<script setup lang=\"ts\">\nimport { RichEditor } from '@noix-dev/brix-vue/rich-editor';\nimport { ref } from 'vue';\n\nconst note = ref('<p>New rear tyre, 28 inch.</p>');\n</script>\n\n<template>\n    <RichEditor v-model=\"note\" :content-attributes=\"{ 'aria-label': 'Job notes' }\" />\n</template>\n"
   },
   "react": {
@@ -137,6 +178,42 @@
             "required": false,
             "default": null,
             "description": "Attributes for the editable area itself — the element the library creates, which no markup here can reach. It is how a field names the control: `id`, `aria-label`, `aria-describedby`. Live: a change is applied to the running editor.\n\n`class` is merged into the content styles rather than replacing them, through `cn`, so a consumer can override one utility without losing the rest.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "features",
+            "type": "readonly RichEditorFeature[]",
+            "required": false,
+            "default": null,
+            "description": "The marks, nodes and buttons the editor allows, as an allowlist. Not given: the kit's whole schema and today's six buttons. Given: the schema holds paragraphs, text, hard breaks, the undo history and the cursors, plus exactly what the list names, and the toolbar draws the buttons of what it names, in a fixed order (marks, headings, blocks, the link, removing formatting). `horizontalRule` is schema only and draws no button; `clearFormatting` is a button only. An empty list leaves paragraphs and text, and no toolbar.\n\nRead once, at the first render: the schema of a running editor cannot change, so a later change does nothing. Remount with a `key` to build another. A seeded value is not reported back, so the first edit's HTML is the first to show formatting the list dropped.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "extensions",
+            "type": "readonly AnyExtension[]",
+            "required": false,
+            "default": null,
+            "description": "The consumer's own editor extensions, added after the kit and the link. Read once, when the editor is built. To replace one of the kit's (a code block with highlighting, a link with other attributes), leave the kit's out of `features` and pass your own: two extensions of one name are the library's warning, not this family's error. What they render is yours to style; the content styles cover the kit's nodes only.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "toolbarActions",
+            "type": "readonly RichEditorAction[]",
+            "required": false,
+            "default": null,
+            "description": "The consumer's own toolbar buttons, drawn after the built-in ones behind one separator, in array order, with the toolbar's look. Live. A press calls `run` with the running editor and does not focus it first: an action that wants the caret back chains `.focus()` itself. `isActive` makes the button a toggle; `isDisabled` disables it. Both are read again after every transaction.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "invalid",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws the invalid edge on the box and sets `aria-invalid=\"true\"` on the editable area, over whatever `contentAttributes` says. An `aria-invalid` given only through `contentAttributes` reaches the area and draws no edge.",
             "kind": "prop",
             "source": "brix"
           },
@@ -199,7 +276,7 @@
             "type": "Ref<RichEditorHandle>",
             "required": false,
             "default": null,
-            "description": "Reaches the running `editor`.",
+            "description": "Reaches the running `editor` and `insertText`.",
             "kind": "prop",
             "source": "brix"
           }
@@ -212,11 +289,16 @@
             "name": "editor",
             "type": "Editor | null",
             "description": "The running editor, for a command this toolbar does not carry: `getHTML()`, `isEmpty`, `commands.clearContent()`, `commands.focus()`. Read at call time: `null` until the editor is built in the effect after the mount, and again once it is destroyed."
+          },
+          {
+            "name": "insertText",
+            "type": "(text: string) => void",
+            "description": "Inserts `text` over the selection as plain text — never parsed as HTML — leaves the caret after it and focuses the editor. An empty string does nothing, so it does not delete the selection either; so does a call before the editor is built or after it is destroyed."
           }
         ]
       }
     ],
-    "types": [],
+    "types": ["RichEditorAction"],
     "example": "import { RichEditor } from '@noix-dev/brix-react/rich-editor';\nimport { useState } from 'react';\n\nexport function Example() {\n    const [note, setNote] = useState('<p>New rear tyre, 28 inch.</p>');\n    return (\n        <RichEditor\n            value={note}\n            onValueChange={setNote}\n            contentAttributes={{ 'aria-label': 'Job notes' }}\n        />\n    );\n}\n"
   }
 }

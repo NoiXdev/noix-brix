@@ -14,6 +14,7 @@ export * from './pageSize';
 export * from './panelFocus';
 export * from './postalAddress';
 export * from './relativeTime';
+export * from './richEditorFeatures';
 export * from './sparkline';
 export * from './stepper';
 export * from './timeOfDay';

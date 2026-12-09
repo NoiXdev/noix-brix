@@ -356,6 +356,23 @@ Three calls are stated on the page rather than asked: the content styles are bri
 not a plugin's, the code editor takes its language extensions as a prop, and both libraries
 sit behind subpath doors.
 
+**The rich editor's opt-in toolbar (stage 3) draws nothing the approved toolbar does not.** Every
+button a `features` list adds — strikethrough, inline code, heading levels 1 to 6, quote, code
+block, remove formatting — and every consumer button from `toolbarActions` is the shipped toolbar
+button: `Button` `ghost` `icon-sm` with the same `TOOL_CLASS`, a drawn glyph and no text, and the
+same `--input` separators between groups. Three things the approved page does not show follow from
+that and are recorded here as deviations of shape, not of look:
+
+- **A longer toolbar wraps.** With `features` given or any consumer button, the toolbar takes
+  `flex-wrap`, so a bar wider than the box breaks onto a second row inside it instead of being cut
+  by the box's `overflow-hidden`. Today's six, with neither prop, draw on one line as before.
+- **An empty feature list draws no toolbar at all**, not an empty `role="group"` with its hairline.
+- **The new buttons have no icon slot.** Today's six keep theirs; a consumer who wants another
+  glyph for a new button turns that feature into a consumer action.
+
+The invalid edge is the control-state recipe's, at full strength, on the box beside its focus
+classes, as `Input` draws it.
+
 ## `slice-h.html` — what it shows, and the seven places the shipped surfaces depart from it
 
 The record draws the four application-shaped families: the two session dialogs and the idle

@@ -535,6 +535,18 @@ export interface UiLabels {
      */
     editorLinkCancel: string;
     editorLinkConfirm: string;
+    /**
+     * The buttons a `features` list can add to the rich editor's toolbar. Like the six, each
+     * shows a drawn glyph and no text, so its label is its accessible name. `editorHeading` names
+     * one heading level and carries `{level}`, 1 to 6.
+     */
+    editorStrike: string;
+    editorCode: string;
+    editorHeading: string;
+    editorBlockquote: string;
+    editorCodeBlock: string;
+    /** The button that takes every mark and block format off the selection. */
+    editorClearFormatting: string;
 }
 
 /**
@@ -828,6 +840,12 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     editorLinkUnavailable: 'Links cannot be added here.',
     editorLinkCancel: 'Cancel',
     editorLinkConfirm: 'Add link',
+    editorStrike: 'Strikethrough',
+    editorCode: 'Inline code',
+    editorHeading: 'Heading {level}',
+    editorBlockquote: 'Quote',
+    editorCodeBlock: 'Code block',
+    editorClearFormatting: 'Remove formatting',
 });
 
 /** Fills `{name}` placeholders in a label template; an unknown placeholder stays as written. */

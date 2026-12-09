@@ -41,6 +41,17 @@ import { SearchIcon } from './SearchIcon';
 import { StarIcon } from './StarIcon';
 import { TriangleAlertIcon } from './TriangleAlertIcon';
 import { UnderlineIcon } from './UnderlineIcon';
+import { StrikethroughIcon } from './StrikethroughIcon';
+import { CodeIcon } from './CodeIcon';
+import { SquareCodeIcon } from './SquareCodeIcon';
+import { TextQuoteIcon } from './TextQuoteIcon';
+import { RemoveFormattingIcon } from './RemoveFormattingIcon';
+import { Heading1Icon } from './Heading1Icon';
+import { Heading2Icon } from './Heading2Icon';
+import { Heading3Icon } from './Heading3Icon';
+import { Heading4Icon } from './Heading4Icon';
+import { Heading5Icon } from './Heading5Icon';
+import { Heading6Icon } from './Heading6Icon';
 import { Undo2Icon } from './Undo2Icon';
 import { XIcon } from './XIcon';
 import { ZoomInIcon } from './ZoomInIcon';
@@ -88,6 +99,17 @@ const ICONS = [
     ['StarIcon', StarIcon],
     ['TriangleAlertIcon', TriangleAlertIcon],
     ['UnderlineIcon', UnderlineIcon],
+    ['StrikethroughIcon', StrikethroughIcon],
+    ['CodeIcon', CodeIcon],
+    ['SquareCodeIcon', SquareCodeIcon],
+    ['TextQuoteIcon', TextQuoteIcon],
+    ['RemoveFormattingIcon', RemoveFormattingIcon],
+    ['Heading1Icon', Heading1Icon],
+    ['Heading2Icon', Heading2Icon],
+    ['Heading3Icon', Heading3Icon],
+    ['Heading4Icon', Heading4Icon],
+    ['Heading5Icon', Heading5Icon],
+    ['Heading6Icon', Heading6Icon],
     ['Undo2Icon', Undo2Icon],
     ['XIcon', XIcon],
     ['ZoomInIcon', ZoomInIcon],

@@ -340,7 +340,9 @@ Prop types are not exported by name; take them with `ComponentProps<typeof Combo
   The `ref` reaches the running `editor` (the library's `Editor`, `null` until it is built in
   the effect after the mount), for a command the toolbar does not carry. With no document only
   the box, the toolbar and an empty host are drawn. Attributes and `className` land on the
-  box.
+  box. Opt in to more: `features` (an allowlist of marks, nodes and buttons, read once),
+  `extensions` (your own, read once), `toolbarActions` (your own buttons, typed
+  `RichEditorAction`), `invalid`, and `insertText(text)` on the `ref`.
 - `DatePicker`, with `UntilDatePicker`, `provideDateFieldGuard` and the type `DateFieldGuard`, from
   `@noix-dev/brix-react/date-picker` (see "Families behind their own path" above): a date field
   typed day first, `DD.MM.YYYY` (`3.4.25` reads as 3 April 2025, and the dots are put in while

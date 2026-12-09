@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { FormField, Input, Label } from '@noix-dev/brix-vue';
-import { RichEditor } from '@noix-dev/brix-vue/rich-editor';
-import { nextTick, ref } from 'vue';
+import {
+    RichEditor,
+    type RichEditorAction,
+    type RichEditorFeature,
+} from '@noix-dev/brix-vue/rich-editor';
+import { computed, defineComponent, h, nextTick, ref } from 'vue';
 import DemoBlock from '../components/DemoBlock.vue';
 import FamilyPage from '../components/FamilyPage.vue';
 import type { OpenState } from '../lib/measureContrast';
@@ -41,6 +45,94 @@ const empty = ref('');
 const linkDemo = ref('<p>The target is on the rim’s own sticker.</p>');
 
 const formNotes = ref('<p>Rim tape last, then check the dish twice.</p>');
+
+/**
+ * An allowlist: these marks and nodes and nothing else. The seeded note carries an underline and
+ * a top-level heading, which the list leaves out, so both arrive as plain text.
+ */
+const ALLOWLIST: readonly RichEditorFeature[] = [
+    'bold',
+    'italic',
+    'strike',
+    'bulletList',
+    'orderedList',
+    'heading2',
+    'heading3',
+    'blockquote',
+    'code',
+    'link',
+];
+const allowlisted = ref(
+    '<h1>Chain and cassette</h1><p>Swap the <u>chain</u> and the cassette together.</p>',
+);
+
+const CLEARABLE: readonly RichEditorFeature[] = [
+    'bold',
+    'italic',
+    'underline',
+    'heading2',
+    'bulletList',
+    'clearFormatting',
+];
+const formatted = ref(
+    '<h2><strong>Brake pads</strong></h2><ul><li><em>Front</em>: worn to the indicator.</li></ul>',
+);
+
+/** A glyph drawn the way the toolbar's own are: a 24 grid, `currentColor`, hidden from readers. */
+function glyph(paths: string[]) {
+    return defineComponent({
+        render: () =>
+            h(
+                'svg',
+                {
+                    xmlns: 'http://www.w3.org/2000/svg',
+                    viewBox: '0 0 24 24',
+                    fill: 'none',
+                    stroke: 'currentColor',
+                    'stroke-width': '2',
+                    'stroke-linecap': 'round',
+                    'stroke-linejoin': 'round',
+                    'aria-hidden': 'true',
+                    class: 'size-4',
+                },
+                paths.map((d) => h('path', { d })),
+            ),
+    });
+}
+
+const BracesGlyph = glyph([
+    'M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1',
+    'M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1',
+]);
+const HashGlyph = glyph(['M4 9h16', 'M4 15h16', 'M10 3 8 21', 'M16 3l-2 18']);
+
+const workshopNote = ref('<p>Dear , your bike is ready. Part 7701-11 was fitted.</p>');
+const workshopEditor = ref<{ insertText: (text: string) => void } | null>(null);
+
+/**
+ * The workshop's own buttons. The first inserts a placeholder token through the handle's
+ * `insertText`, which focuses the editor itself; the second toggles inline code for a part number
+ * through `run`, and leaves the focus on the button: the toolbar does not focus for an action.
+ */
+const workshopActions = computed<RichEditorAction[]>(() => [
+    {
+        key: 'customer-name',
+        label: 'Insert the customer’s name',
+        icon: BracesGlyph,
+        run: () => workshopEditor.value?.insertText('{customer_name}'),
+    },
+    {
+        key: 'part-number',
+        label: 'Mark as a part number',
+        icon: HashGlyph,
+        run: (editor) => editor.chain().toggleCode().run(),
+        isActive: (editor) => editor.isActive('code'),
+    },
+]);
+
+const workDone = ref('');
+// An emptied editor still holds an empty paragraph, so the check reads the text, not the HTML.
+const workDoneMissing = computed(() => workDone.value.replace(/<[^>]*>/g, '').trim() === '');
 const jobName = ref('Wheel build · bench 3');
 
 /**
@@ -138,6 +230,43 @@ const openStates: OpenState[] = [
             >
                 <RichEditor v-model="shortNote" class="max-w-2xl" />
             </DemoBlock>
+
+            <DemoBlock
+                title="An allowlist"
+                note="`features` names what the editor allows, and the schema and the toolbar follow
+                      it together: bold, italic, strikethrough, inline code, headings 2 and 3, both
+                      lists, quotes and links. Underline, heading 1, the code block and the rule
+                      are off, so their buttons are not drawn, their shortcuts do nothing and the
+                      HTML that carries them arrives as plain text: the note below was seeded with
+                      an underline and a heading 1. A longer toolbar wraps inside the box."
+            >
+                <RichEditor v-model="allowlisted" :features="ALLOWLIST" class="max-w-2xl" />
+            </DemoBlock>
+
+            <DemoBlock
+                title="Remove formatting"
+                note="`clearFormatting` draws one more button, with no pressed state: it takes every
+                      mark off the selection and turns its blocks back into paragraphs. Select the
+                      heading and the list and press it."
+            >
+                <RichEditor v-model="formatted" :features="CLEARABLE" class="max-w-2xl" />
+            </DemoBlock>
+
+            <DemoBlock
+                title="The workshop's own buttons"
+                note="`toolbarActions` adds the application's buttons after the built-in ones,
+                      behind one separator, with the toolbar's look: a glyph and a label. The braces
+                      insert a `{customer_name}` token at the caret through the handle's
+                      `insertText`; the hash marks a part number as inline code through `run`, and
+                      its `isActive` makes it a toggle that shows when the caret is in one."
+            >
+                <RichEditor
+                    ref="workshopEditor"
+                    v-model="workshopNote"
+                    :toolbar-actions="workshopActions"
+                    class="max-w-2xl"
+                />
+            </DemoBlock>
         </template>
 
         <template #states>
@@ -193,6 +322,34 @@ const openStates: OpenState[] = [
                             <p class="text-muted-foreground text-xs">
                                 Printed on the tag that hangs off the handlebar.
                             </p>
+                        </template>
+                    </FormField>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Invalid"
+                note="`invalid` draws the control-state recipe's invalid edge on the box and puts
+                      `aria-invalid` on the editable area. Bind it to the field's error, as an
+                      `Input` is bound; it clears once something is written."
+            >
+                <div class="grid max-w-2xl gap-3">
+                    <FormField
+                        label="Work done"
+                        :error="workDoneMissing ? 'Write what was done on the bike.' : undefined"
+                    >
+                        <template #default="{ id, describedBy }">
+                            <RichEditor
+                                v-model="workDone"
+                                :invalid="workDoneMissing"
+                                :content-attributes="{
+                                    id,
+                                    'aria-label': 'Work done',
+                                    ...(describedBy === undefined
+                                        ? {}
+                                        : { 'aria-describedby': describedBy }),
+                                }"
+                            />
                         </template>
                     </FormField>
                 </div>

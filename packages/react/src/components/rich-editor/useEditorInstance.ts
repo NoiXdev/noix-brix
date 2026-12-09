@@ -1,6 +1,7 @@
-import { Editor } from '@tiptap/core';
+import type { RichEditorKitOptions } from '@noix-dev/brix-core';
+import { type AnyExtension, Editor } from '@tiptap/core';
 import Link from '@tiptap/extension-link';
-import StarterKit from '@tiptap/starter-kit';
+import StarterKit, { type StarterKitOptions } from '@tiptap/starter-kit';
 import { type RefObject, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 
 /** What the editor is built from and held to, as of the latest commit. */
@@ -13,6 +14,10 @@ export interface EditorInputs {
     attributes: Record<string, string>;
     /** Called with the document as HTML after every edit of the editor's own. */
     onUpdate: (html: string) => void;
+    /** What the feature list keeps of the kit, and whether the link is added. Read at the build. */
+    kitOptions: RichEditorKitOptions;
+    /** The consumer's own extensions, after the kit and the link. Read at the build. */
+    extensions: readonly AnyExtension[];
 }
 
 /**
@@ -44,6 +49,9 @@ export interface EditorInputs {
  * document to the editor: it stays as it is, nothing is re-seeded, and edits are still reported.
  * A later string is a value from outside again.
  *
+ * `kitOptions` and `extensions` are read at the build, as `defaultValue` is: the schema of a
+ * running editor cannot change, so a later change does nothing.
+ *
  * `attributes` is live, keyed on its serialised form: a parent that rebuilds the literal on
  * every render (which a field's render function does on every keystroke) would otherwise
  * reconfigure the running editor on each one.
@@ -73,7 +81,7 @@ export function useEditorInstance(inputs: EditorInputs): {
     useEffect(() => {
         const host = hostRef.current;
         if (host === null) return;
-        const { value, defaultValue, attributes } = latestRef.current;
+        const { value, defaultValue, attributes, kitOptions, extensions } = latestRef.current;
         const built = new Editor({
             element: host,
             // Read here rather than at the first render, so a value that arrived in between is
@@ -81,13 +89,18 @@ export function useEditorInstance(inputs: EditorInputs): {
             content: value ?? defaultValue ?? '',
             extensions: [
                 // The kit bundles a link of its own; this one carries the attributes below.
-                StarterKit.configure({ link: false }),
-                Link.configure({
-                    // The editor is for writing, so a click inside it places the caret rather
-                    // than leaving the page.
-                    openOnClick: false,
-                    HTMLAttributes: { rel: 'noreferrer noopener', target: '_blank' },
-                }),
+                StarterKit.configure(kitOptions.kit as Partial<StarterKitOptions>),
+                ...(kitOptions.link
+                    ? [
+                          Link.configure({
+                              // The editor is for writing, so a click inside it places the caret
+                              // rather than leaving the page.
+                              openOnClick: false,
+                              HTMLAttributes: { rel: 'noreferrer noopener', target: '_blank' },
+                          }),
+                      ]
+                    : []),
+                ...extensions,
             ],
             editorProps: { attributes },
             onUpdate: ({ editor: changed }) => latestRef.current.onUpdate(changed.getHTML()),

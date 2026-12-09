@@ -1,6 +1,10 @@
-import { useState } from 'react';
+import { type ComponentProps, useMemo, useRef, useState } from 'react';
 import { FormField, Input, Label } from '@noix-dev/brix-react';
-import { RichEditor } from '@noix-dev/brix-react/rich-editor';
+import {
+    RichEditor,
+    type RichEditorAction,
+    type RichEditorFeature,
+} from '@noix-dev/brix-react/rich-editor';
 import type { OpenState } from '../../../playground/src/lib/measureContrast';
 import { DemoBlock } from '../components/DemoBlock';
 import { FamilyPage } from '../components/FamilyPage';
@@ -36,6 +40,71 @@ const WHEEL_BUILD = [
 const SHORT_NOTE = '<p>Rear hub: cone pitted, replace. Waiting on the part from Tuesday.</p>';
 const LINK_DEMO_TEXT = '<p>The target is on the rim’s own sticker.</p>';
 const FORM_NOTES = '<p>Rim tape last, then check the dish twice.</p>';
+
+/**
+ * An allowlist: these marks and nodes and nothing else. The seeded note carries an underline and
+ * a top-level heading, which the list leaves out, so both arrive as plain text. The Vue page's.
+ */
+const ALLOWLIST: readonly RichEditorFeature[] = [
+    'bold',
+    'italic',
+    'strike',
+    'bulletList',
+    'orderedList',
+    'heading2',
+    'heading3',
+    'blockquote',
+    'code',
+    'link',
+];
+const ALLOWLISTED =
+    '<h1>Chain and cassette</h1><p>Swap the <u>chain</u> and the cassette together.</p>';
+
+const CLEARABLE: readonly RichEditorFeature[] = [
+    'bold',
+    'italic',
+    'underline',
+    'heading2',
+    'bulletList',
+    'clearFormatting',
+];
+const FORMATTED =
+    '<h2><strong>Brake pads</strong></h2><ul><li><em>Front</em>: worn to the indicator.</li></ul>';
+
+const WORKSHOP_NOTE = '<p>Dear , your bike is ready. Part 7701-11 was fitted.</p>';
+
+/** A glyph drawn the way the toolbar's own are: a 24 grid, `currentColor`, hidden from readers. */
+function glyph(paths: string[]) {
+    return (
+        <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="size-4"
+        >
+            {paths.map((d) => (
+                <path key={d} d={d} />
+            ))}
+        </svg>
+    );
+}
+
+const BRACES = glyph([
+    'M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1',
+    'M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1',
+]);
+const HASH = glyph(['M4 9h16', 'M4 15h16', 'M10 3 8 21', 'M16 3l-2 18']);
+
+type Handle = NonNullable<ComponentProps<typeof RichEditor>['ref']>;
+type HandleValue = Extract<Handle, { current: unknown }>['current'];
+
+/** An emptied editor still holds an empty paragraph, so the check reads the text, not the HTML. */
+const isBlank = (html: string) => html.replace(/<[^>]*>/g, '').trim() === '';
 
 /**
  * What a field's render function hands a control, handed to the library's own editable area —
@@ -106,6 +175,36 @@ export function RichEditorView() {
     const [linkDemo, setLinkDemo] = useState(LINK_DEMO_TEXT);
     const [formNotes, setFormNotes] = useState(FORM_NOTES);
     const [jobName, setJobName] = useState('Wheel build · bench 3');
+    const [allowlisted, setAllowlisted] = useState(ALLOWLISTED);
+    const [formatted, setFormatted] = useState(FORMATTED);
+    const [workshopNote, setWorkshopNote] = useState(WORKSHOP_NOTE);
+    const [workDone, setWorkDone] = useState('');
+    const workshopEditor = useRef<HandleValue>(null);
+
+    /**
+     * The workshop's own buttons. The first inserts a placeholder token through the handle's
+     * `insertText`, which focuses the editor itself; the second toggles inline code for a part
+     * number through `run`, and leaves the focus on the button: the toolbar does not focus for
+     * an action.
+     */
+    const workshopActions = useMemo<RichEditorAction[]>(
+        () => [
+            {
+                key: 'customer-name',
+                label: 'Insert the customer’s name',
+                icon: BRACES,
+                run: () => workshopEditor.current?.insertText('{customer_name}'),
+            },
+            {
+                key: 'part-number',
+                label: 'Mark as a part number',
+                icon: HASH,
+                run: (editor) => editor.chain().toggleCode().run(),
+                isActive: (editor) => editor.isActive('code'),
+            },
+        ],
+        [],
+    );
 
     return (
         <FamilyPage
@@ -147,6 +246,54 @@ export function RichEditorView() {
                             className="max-w-2xl"
                         />
                     </DemoBlock>
+
+                    <DemoBlock
+                        title="An allowlist"
+                        note="`features` names what the editor allows, and the schema and the toolbar follow
+                      it together: bold, italic, strikethrough, inline code, headings 2 and 3, both
+                      lists, quotes and links. Underline, heading 1, the code block and the rule
+                      are off, so their buttons are not drawn, their shortcuts do nothing and the
+                      HTML that carries them arrives as plain text: the note below was seeded with
+                      an underline and a heading 1. A longer toolbar wraps inside the box."
+                    >
+                        <RichEditor
+                            value={allowlisted}
+                            onValueChange={setAllowlisted}
+                            features={ALLOWLIST}
+                            className="max-w-2xl"
+                        />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Remove formatting"
+                        note="`clearFormatting` draws one more button, with no pressed state: it takes every
+                      mark off the selection and turns its blocks back into paragraphs. Select the
+                      heading and the list and press it."
+                    >
+                        <RichEditor
+                            value={formatted}
+                            onValueChange={setFormatted}
+                            features={CLEARABLE}
+                            className="max-w-2xl"
+                        />
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="The workshop's own buttons"
+                        note="`toolbarActions` adds the application's buttons after the built-in ones,
+                      behind one separator, with the toolbar's look: a glyph and a label. The braces
+                      insert a `{customer_name}` token at the caret through the handle's
+                      `insertText`; the hash marks a part number as inline code through `run`, and
+                      its `isActive` makes it a toggle that shows when the caret is in one."
+                    >
+                        <RichEditor
+                            ref={workshopEditor}
+                            value={workshopNote}
+                            onValueChange={setWorkshopNote}
+                            toolbarActions={workshopActions}
+                            className="max-w-2xl"
+                        />
+                    </DemoBlock>
                 </>
             }
             states={
@@ -181,43 +328,78 @@ export function RichEditorView() {
                 </>
             }
             form={
-                <DemoBlock
-                    title="Beside the fields it ships with"
-                    note="The editable area is the library's element, so the `id` and
+                <>
+                    <DemoBlock
+                        title="Beside the fields it ships with"
+                        note="The editable area is the library's element, so the `id` and
                       `aria-describedby` the field hands out go on it through
                       `contentAttributes` — the prop that lets a consumer wire a field without
                       importing the editor's library at all. The name rides along with them:
                       HTML's `label for` names a labelable control, which an editable `div` is
                       not, so the hint under the field is announced through
                       `aria-describedby` rather than through the label."
-                >
-                    <div className="grid max-w-2xl gap-3">
-                        <div className="grid gap-1.5">
-                            <Label htmlFor="rich-editor-job">Job name</Label>
-                            <Input
-                                id="rich-editor-job"
-                                value={jobName}
-                                onValueChange={setJobName}
-                            />
-                        </div>
-                        <FormField
-                            label="Job notes"
-                            note={
-                                <p className="text-muted-foreground text-xs">
-                                    Printed on the tag that hangs off the handlebar.
-                                </p>
-                            }
-                        >
-                            {({ id, describedBy }) => (
-                                <RichEditor
-                                    value={formNotes}
-                                    onValueChange={setFormNotes}
-                                    contentAttributes={fieldAttributes(id, describedBy)}
+                    >
+                        <div className="grid max-w-2xl gap-3">
+                            <div className="grid gap-1.5">
+                                <Label htmlFor="rich-editor-job">Job name</Label>
+                                <Input
+                                    id="rich-editor-job"
+                                    value={jobName}
+                                    onValueChange={setJobName}
                                 />
-                            )}
-                        </FormField>
-                    </div>
-                </DemoBlock>
+                            </div>
+                            <FormField
+                                label="Job notes"
+                                note={
+                                    <p className="text-muted-foreground text-xs">
+                                        Printed on the tag that hangs off the handlebar.
+                                    </p>
+                                }
+                            >
+                                {({ id, describedBy }) => (
+                                    <RichEditor
+                                        value={formNotes}
+                                        onValueChange={setFormNotes}
+                                        contentAttributes={fieldAttributes(id, describedBy)}
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+
+                    <DemoBlock
+                        title="Invalid"
+                        note="`invalid` draws the control-state recipe's invalid edge on the box and puts
+                      `aria-invalid` on the editable area. Bind it to the field's error, as an
+                      `Input` is bound; it clears once something is written."
+                    >
+                        <div className="grid max-w-2xl gap-3">
+                            <FormField
+                                label="Work done"
+                                error={
+                                    isBlank(workDone)
+                                        ? 'Write what was done on the bike.'
+                                        : undefined
+                                }
+                            >
+                                {({ id, describedBy }) => (
+                                    <RichEditor
+                                        value={workDone}
+                                        onValueChange={setWorkDone}
+                                        invalid={isBlank(workDone)}
+                                        contentAttributes={{
+                                            id,
+                                            'aria-label': 'Work done',
+                                            ...(describedBy === undefined
+                                                ? {}
+                                                : { 'aria-describedby': describedBy }),
+                                        }}
+                                    />
+                                )}
+                            </FormField>
+                        </div>
+                    </DemoBlock>
+                </>
             }
             usage={
                 <DemoBlock title="Usage">

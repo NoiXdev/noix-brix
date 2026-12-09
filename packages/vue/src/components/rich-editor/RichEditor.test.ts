@@ -3,8 +3,9 @@ import { DEFAULT_UI_LABELS, type UiLabels } from '@noix-dev/brix-core';
 import { provideUiLabels } from '../../labels';
 import { flushPromises, mount } from '@vue/test-utils';
 import type { VueWrapper } from '@vue/test-utils';
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createSSRApp, defineComponent, h } from 'vue';
+import { Extension } from '@tiptap/vue-3';
 import { renderToString } from 'vue/server-renderer';
 import RichEditor from './RichEditor.vue';
 
@@ -67,6 +68,21 @@ async function mountEditor(
     await flushPromises();
     await settle();
     return wrapper;
+}
+
+/**
+ * jsdom lays nothing out, so a `Range` has no rectangles; the library asks one for them when it
+ * scrolls the selection into view after a focused command. Both are taken off again.
+ */
+function shimRangeRects(): void {
+    const range = Range.prototype as Partial<Range>;
+    if (typeof range.getClientRects === 'function') return;
+    range.getClientRects = () => [] as unknown as DOMRectList;
+    range.getBoundingClientRect = () => new DOMRect();
+    onTestFinished(() => {
+        delete range.getClientRects;
+        delete range.getBoundingClientRect;
+    });
 }
 
 const editableArea = (wrapper: VueWrapper) => wrapper.get('[contenteditable="true"]');
@@ -701,6 +717,421 @@ describe('RichEditor', () => {
         // Dropped: the table itself, and every colour and face the source document brought.
         expect(html).not.toContain('<table');
         expect(html).not.toContain('style=');
+    });
+
+    /**
+     * The opt-in props of stage 3. Every case here runs a prop the family did not have; the
+     * first holds that a consumer who gives none of them gets today's editor.
+     */
+    describe('features, extensions and actions', () => {
+        beforeEach(shimRangeRects);
+
+        const ALLOWED = [
+            'bold',
+            'italic',
+            'strike',
+            'bulletList',
+            'orderedList',
+            'heading2',
+            'heading3',
+            'blockquote',
+            'code',
+            'link',
+        ] as const;
+
+        const buttonsOf = (wrapper: VueWrapper) =>
+            wrapper
+                .get('[data-testid="rich-editor-toolbar"]')
+                .findAll('button')
+                .map((button) => button.attributes('data-testid'));
+
+        /** The library's own paste path, as the paste case above drives it. */
+        const paste = (editor: Editor, html: string) =>
+            editor.view.pasteHTML(html, new Event('paste') as ClipboardEvent);
+
+        /** A shortcut, through the editable area's own keydown, as the keymap hears it. */
+        const press = (editor: Editor, key: string, extra: KeyboardEventInit = {}) =>
+            editor.view.dom.dispatchEvent(
+                new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, ...extra }),
+            );
+
+        const action = (overrides: Record<string, unknown> = {}) => ({
+            key: 'placeholder',
+            label: 'Insert the customer’s name',
+            icon: defineComponent({ render: () => h('svg', { 'data-testid': 'glyph' }) }),
+            run: vi.fn(),
+            ...overrides,
+        });
+
+        it('changes nothing when no new prop is given', async () => {
+            const wrapper = await mountEditor({ modelValue: '' });
+            const editor = editorOf(wrapper);
+
+            expect(buttonsOf(wrapper)).toEqual(TOOLS.map(([name]) => `rich-editor-${name}`));
+            expect(
+                wrapper
+                    .get('[data-testid="rich-editor-toolbar"]')
+                    .findAll('[aria-hidden="true"].bg-input'),
+            ).toHaveLength(2);
+            expect(wrapper.get('[data-testid="rich-editor-toolbar"]').classes()).not.toContain(
+                'flex-wrap',
+            );
+            expect(
+                wrapper.get('[data-slot="rich-editor"]').attributes('aria-invalid'),
+            ).toBeUndefined();
+            paste(editor, '<p><u>Rim</u> tape</p><h1>Wheel</h1>');
+            await settle();
+            expect(editor.getHTML()).toContain('<u>Rim</u>');
+            expect(editor.getHTML()).toContain('<h1>Wheel</h1>');
+        });
+
+        it('builds only the features it is given', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Bench 3</p>', features: ALLOWED });
+
+            expect(buttonsOf(wrapper)).toEqual([
+                'rich-editor-bold',
+                'rich-editor-italic',
+                'rich-editor-strike',
+                'rich-editor-code',
+                'rich-editor-heading-2',
+                'rich-editor-heading-3',
+                'rich-editor-bullet-list',
+                'rich-editor-ordered-list',
+                'rich-editor-blockquote',
+                'rich-editor-link',
+            ]);
+            expect(tool(wrapper, 'heading-2').attributes('aria-label')).toBe('Heading 2');
+            expect(tool(wrapper, 'strike').attributes('aria-label')).toBe('Strikethrough');
+            expect(tool(wrapper, 'code').attributes('aria-label')).toBe('Inline code');
+            expect(tool(wrapper, 'blockquote').attributes('aria-label')).toBe('Quote');
+            // One glyph per button, and still no text in the toolbar.
+            const toolbar = wrapper.get('[data-testid="rich-editor-toolbar"]');
+            expect(toolbar.findAll('svg')).toHaveLength(10);
+            expect(toolbar.text()).toBe('');
+        });
+
+        it('drops formatting it does not allow', async () => {
+            const wrapper = await mountEditor({ modelValue: '', features: ALLOWED });
+            const editor = editorOf(wrapper);
+
+            paste(editor, '<p><u>a</u></p><hr><h1>b</h1>');
+            editor.commands.insertContent('c');
+            await settle();
+
+            const html = wrapper.emitted<[string]>('update:modelValue')?.at(-1)?.[0] ?? '';
+            expect(html).toContain('a');
+            expect(html).toContain('b');
+            expect(html).not.toMatch(/<u>|<hr>|<h1>/);
+        });
+
+        it('ignores the shortcut of a feature it does not allow', async () => {
+            // The control first: the default editor does bind both shortcuts.
+            const control = await mountEditor({ modelValue: '<p>Spoke key</p>' });
+            editorOf(control).commands.selectAll();
+            press(editorOf(control), 'u');
+            expect(editorOf(control).getHTML()).toContain('<u>');
+
+            const wrapper = await mountEditor({
+                modelValue: '<p>Spoke key</p>',
+                features: ALLOWED,
+            });
+            const editor = editorOf(wrapper);
+            editor.commands.selectAll();
+            press(editor, 'u');
+            press(editor, '1', { altKey: true, code: 'Digit1' });
+            await settle();
+
+            expect(editor.getHTML()).not.toMatch(/<u>|<h1>/);
+        });
+
+        it('toggles a heading level and a quote', async () => {
+            const wrapper = await mountEditor({
+                modelValue: '<p>Brake pads</p>',
+                features: ALLOWED,
+            });
+            const editor = editorOf(wrapper);
+            editor.commands.setTextSelection(3);
+
+            await tool(wrapper, 'heading-2').trigger('click');
+            await wrapper.vm.$nextTick();
+            expect(tool(wrapper, 'heading-2').attributes('aria-pressed')).toBe('true');
+            expect(tool(wrapper, 'heading-3').attributes('aria-pressed')).toBe('false');
+            expect(editor.getHTML()).toContain('<h2>Brake pads</h2>');
+
+            await tool(wrapper, 'blockquote').trigger('click');
+            await wrapper.vm.$nextTick();
+            expect(tool(wrapper, 'blockquote').attributes('aria-pressed')).toBe('true');
+            expect(editor.getHTML()).toContain('<blockquote>');
+        });
+
+        it('removes formatting', async () => {
+            const wrapper = await mountEditor({
+                modelValue: '<h2><strong>text</strong></h2>',
+                features: ['bold', 'heading2', 'clearFormatting'],
+            });
+            const editor = editorOf(wrapper);
+            editor.commands.selectAll();
+
+            const button = tool(wrapper, 'clear-formatting');
+            expect(button.attributes('aria-label')).toBe('Remove formatting');
+            expect(button.attributes('aria-pressed')).toBeUndefined();
+            await button.trigger('click');
+
+            // The kit's trailing node may add an empty paragraph after; the text is bare.
+            expect(editor.getHTML()).toMatch(/^<p>text<\/p>(<p><\/p>)?$/);
+        });
+
+        it('draws no toolbar for an empty feature list', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Bench 3</p>', features: [] });
+
+            expect(wrapper.find('[data-testid="rich-editor-toolbar"]').exists()).toBe(false);
+            expect(wrapper.find('[role="group"]').exists()).toBe(false);
+            expect(editableArea(wrapper).element).toBeInstanceOf(HTMLElement);
+        });
+
+        it('reads features once', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Bench 3</p>', features: ['bold'] });
+
+            await wrapper.setProps({ features: ['italic', 'underline'] });
+            await settle();
+
+            expect(buttonsOf(wrapper)).toEqual(['rich-editor-bold']);
+            expect(editorOf(wrapper).schema.marks.italic).toBeUndefined();
+        });
+
+        it('adds a consumer extension', async () => {
+            const created = vi.fn();
+            const wrapper = await mountEditor({
+                modelValue: '<p>Bench 3</p>',
+                extensions: [Extension.create({ name: 'workshopProbe', onCreate: created })],
+            });
+
+            expect(created).toHaveBeenCalledTimes(1);
+            expect(
+                editorOf(wrapper).extensionManager.extensions.map((extension) => extension.name),
+            ).toContain('workshopProbe');
+        });
+
+        it('draws a consumer action after the built-ins', async () => {
+            const wrapper = await mountEditor({
+                modelValue: '<p>Bench 3</p>',
+                toolbarActions: [action()],
+            });
+
+            const buttons = wrapper.get('[data-testid="rich-editor-toolbar"]').findAll('button');
+            const last = buttons.at(-1);
+            expect(last?.attributes('data-action')).toBe('placeholder');
+            expect(last?.attributes('data-testid')).toBe('rich-editor-action');
+            expect(last?.attributes('aria-label')).toBe('Insert the customer’s name');
+            expect(last?.attributes('type')).toBe('button');
+            expect(last?.attributes('aria-pressed')).toBeUndefined();
+            expect(last?.find('[data-testid="glyph"]').exists()).toBe(true);
+            // Behind one separator of its own: today's two, and a third before the actions.
+            expect(
+                wrapper
+                    .get('[data-testid="rich-editor-toolbar"]')
+                    .findAll('[aria-hidden="true"].bg-input'),
+            ).toHaveLength(3);
+        });
+
+        it('runs an action with the editor', async () => {
+            const run = vi.fn();
+            const wrapper = await mountEditor({
+                modelValue: '<p>Bench 3</p>',
+                toolbarActions: [action({ run })],
+            });
+
+            await wrapper.get('[data-action="placeholder"]').trigger('click');
+
+            expect(run).toHaveBeenCalledTimes(1);
+            expect(run).toHaveBeenCalledWith(editorOf(wrapper));
+        });
+
+        it('presses an action that reports it is active', async () => {
+            const wrapper = await mountEditor({
+                modelValue: '<p>Bench 3</p>',
+                toolbarActions: [
+                    action({
+                        key: 'bold-too',
+                        isActive: (editor: Editor) => editor.isActive('bold'),
+                        run: (editor: Editor) => editor.chain().focus().toggleBold().run(),
+                    }),
+                ],
+            });
+            const button = () => wrapper.get('[data-action="bold-too"]');
+            expect(button().attributes('aria-pressed')).toBe('false');
+
+            editorOf(wrapper).commands.selectAll();
+            await button().trigger('click');
+            await wrapper.vm.$nextTick();
+
+            expect(button().attributes('aria-pressed')).toBe('true');
+            expect(button().attributes('data-active')).toBe('true');
+        });
+
+        it('disables an action that reports it', async () => {
+            const wrapper = await mountEditor({
+                modelValue: '<p>Bench 3</p>',
+                toolbarActions: [action({ isDisabled: () => true })],
+            });
+
+            expect(
+                (wrapper.get('[data-action="placeholder"]').element as HTMLButtonElement).disabled,
+            ).toBe(true);
+        });
+
+        it('does not run an action without an editor', async () => {
+            const run = vi.fn();
+            // `mount` runs `onMounted` before it returns, so the toolbar is never pressable here
+            // before the editor exists (a server renders it, and nothing presses it there).
+            // After the unmount the button is detached, and Vue leaves its listener on it: a
+            // press still reaches the handler, which finds no editor.
+            const later = await mountEditor({
+                modelValue: '<p>Bench 3</p>',
+                toolbarActions: [action({ run })],
+            });
+            const button = later.get('[data-action="placeholder"]').element as HTMLButtonElement;
+            later.unmount();
+            mounted.splice(mounted.indexOf(later), 1);
+            button.click();
+            expect(run).not.toHaveBeenCalled();
+        });
+
+        it('wraps a longer toolbar', async () => {
+            const plain = await mountEditor({ modelValue: '<p>Bench 3</p>' });
+            const withActions = await mountEditor({
+                modelValue: '<p>Bench 3</p>',
+                toolbarActions: [action()],
+            });
+            const withFeatures = await mountEditor({
+                modelValue: '<p>Bench 3</p>',
+                features: ALLOWED,
+            });
+
+            const wrapsOf = (wrapper: VueWrapper) =>
+                wrapper.get('[data-testid="rich-editor-toolbar"]').classes().includes('flex-wrap');
+            expect(wrapsOf(plain)).toBe(false);
+            expect(wrapsOf(withActions)).toBe(true);
+            expect(wrapsOf(withFeatures)).toBe(true);
+        });
+
+        it('takes a live change of the actions', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Bench 3</p>' });
+
+            await wrapper.setProps({ toolbarActions: [action()] });
+
+            expect(wrapper.find('[data-action="placeholder"]').exists()).toBe(true);
+        });
+
+        it('draws only the actions for an empty feature list with actions', async () => {
+            const wrapper = await mountEditor({
+                modelValue: '<p>Bench 3</p>',
+                features: [],
+                toolbarActions: [action()],
+            });
+
+            expect(buttonsOf(wrapper)).toEqual(['rich-editor-action']);
+            expect(
+                wrapper
+                    .get('[data-testid="rich-editor-toolbar"]')
+                    .findAll('[aria-hidden="true"].bg-input'),
+            ).toHaveLength(0);
+        });
+    });
+
+    describe('invalid', () => {
+        it('marks the box and the area invalid', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Bench 3</p>', invalid: true });
+
+            const box = wrapper.get('[data-slot="rich-editor"]');
+            expect(box.attributes('aria-invalid')).toBe('true');
+            expect(editableArea(wrapper).attributes('aria-invalid')).toBe('true');
+            const classes = box.classes();
+            for (const rule of [
+                'aria-invalid:border-destructive',
+                'aria-invalid:ring-3',
+                'aria-invalid:ring-destructive/20',
+                'dark:aria-invalid:ring-destructive/40',
+            ]) {
+                expect(classes, rule).toContain(rule);
+            }
+
+            await wrapper.setProps({ invalid: false });
+            await settle();
+            expect(box.attributes('aria-invalid')).toBeUndefined();
+            expect(editableArea(wrapper).attributes('aria-invalid')).toBeUndefined();
+        });
+
+        it('wins over an aria-invalid from contentAttributes', async () => {
+            const wrapper = await mountEditor({
+                modelValue: '<p>Bench 3</p>',
+                invalid: true,
+                contentAttributes: { 'aria-invalid': 'false' },
+            });
+
+            expect(editableArea(wrapper).attributes('aria-invalid')).toBe('true');
+        });
+
+        it('keeps an aria-invalid from contentAttributes on the area only', async () => {
+            const wrapper = await mountEditor({
+                modelValue: '<p>Bench 3</p>',
+                contentAttributes: { 'aria-invalid': 'true' },
+            });
+
+            expect(editableArea(wrapper).attributes('aria-invalid')).toBe('true');
+            expect(
+                wrapper.get('[data-slot="rich-editor"]').attributes('aria-invalid'),
+            ).toBeUndefined();
+        });
+    });
+
+    describe('insertText', () => {
+        beforeEach(shimRangeRects);
+
+        const insertOf = (wrapper: VueWrapper) =>
+            (wrapper.vm as unknown as { insertText: (text: string) => void }).insertText;
+
+        it('inserts plain text at the caret', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Dear , thanks</p>' });
+            const editor = editorOf(wrapper);
+            editor.commands.setTextSelection(6);
+
+            insertOf(wrapper)('{customer_name}');
+            insertOf(wrapper)(' <b>now</b>');
+            await settle();
+
+            expect(editor.getHTML()).toBe(
+                '<p>Dear {customer_name} &lt;b&gt;now&lt;/b&gt;, thanks</p>',
+            );
+            expect(editor.state.selection.from).toBe(6 + '{customer_name} <b>now</b>'.length);
+            await vi.waitFor(
+                () => expect(document.activeElement).toBe(editableArea(wrapper).element),
+                {
+                    timeout: 2000,
+                },
+            );
+        });
+
+        it('does nothing for empty text', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Rim tape</p>' });
+            const editor = editorOf(wrapper);
+            editor.commands.selectAll();
+            const before = editor.state.selection.toJSON();
+
+            insertOf(wrapper)('');
+            await settle();
+
+            expect(editor.getHTML()).toBe('<p>Rim tape</p>');
+            expect(editor.state.selection.toJSON()).toEqual(before);
+        });
+
+        it('does nothing once the editor is destroyed', async () => {
+            const wrapper = await mountEditor({ modelValue: '<p>Rim tape</p>' });
+            const insert = insertOf(wrapper);
+            wrapper.unmount();
+            mounted.splice(mounted.indexOf(wrapper), 1);
+            expect(() => insert('x')).not.toThrow();
+        });
     });
 
     it('destroys the editor when it is unmounted', async () => {

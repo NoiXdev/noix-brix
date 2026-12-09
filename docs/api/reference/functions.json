@@ -1758,6 +1758,29 @@
         "types": ["RelativeTimeOptions", "RelativeTimeRefreshOptions", "RelativeTimeText"]
       },
       {
+        "id": "rich-editor-features",
+        "title": "Rich editor features",
+        "family": null,
+        "importPath": "@noix-dev/brix-core",
+        "entries": [
+          {
+            "name": "richEditorKitOptions",
+            "kind": "function",
+            "signature": "(features?: readonly RichEditorFeature[]) => RichEditorKitOptions",
+            "value": null,
+            "description": "The options the rich editor hands the kit, and whether it adds its configured link. Not given: the whole kit with its bundled link off and the configured link on, which is today's editor. Given: every optional kit extension the list does not name is `false`; the list item and its keymap stay while either list is named; headings keep exactly the levels named, and are off with none; the configured link is added only when `link` is named. An unknown token is ignored and a repeated one counts once."
+          },
+          {
+            "name": "richEditorToolbar",
+            "kind": "function",
+            "signature": "(features?: readonly RichEditorFeature[]) => RichEditorFeature[][]",
+            "value": null,
+            "description": "The toolbar a feature list draws, as groups of tokens: a separator stands between two groups, and a group the list leaves empty is not drawn. Not given: today's three groups. The order is fixed, whatever order the list has; an unknown token is ignored, a repeated one counts once and `horizontalRule` never draws a button."
+          }
+        ],
+        "types": ["RichEditorFeature", "RichEditorKitOptions"]
+      },
+      {
         "id": "sparkline",
         "title": "Sparkline",
         "family": null,

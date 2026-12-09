@@ -1815,8 +1815,8 @@ it, from the suite:
   editor's mark is what differs from Vue: the Vue flag is cleared on the next microtask, which a
   React parent's answer can come after, so the React editor marks the edit and the commit that
   carries the answer clears the mark.
-- **The rich editor's `ref` reaches `{ editor }`, a getter whose value is `@tiptap/core`'s
-  `Editor` or `null`** (`rich-editor/RichEditor.tsx:24-31` and `:183-191`). The Vue family exposes
+- **The rich editor's `ref` reaches `{ editor, insertText }`; `editor` is a getter whose value is
+  `@tiptap/core`'s `Editor` or `null`** (`rich-editor/RichEditor.tsx:24-31` and `:183-191`). The Vue family exposes
   a ref holding `@tiptap/vue-3`'s `Editor`, a subclass of the same class, or `undefined` before
   the mount (`packages/vue/src/components/rich-editor/RichEditor.vue:119` and `:276`). The type is
   importable only from `@tiptap/core`, a declared optional peer; the door re-exports it no more than
@@ -2709,3 +2709,94 @@ Object]`. A caller formats such a value first.
 - **The ended dialog's body slot and its "signed in again" state are not built** (provisional
   decision); `endedText` replaces the reason sentence and nothing else.
 - **Nothing was looked at in a browser.**
+
+## Rich editor: what the stage 3 opt-ins left open
+
+- **A consumer extension's content is unstyled.** The content styles cover the kit's nodes only;
+  what an extension passed through `extensions` renders (a mention, a table, an image) is the
+  consumer's to style. Presets for those, and an upload with progress, are not built.
+- **`features` and `extensions` are read once.** The schema of a running editor cannot change, so a
+  later change of either does nothing; a consumer remounts with a `key`. `features` is read at
+  setup (Vue) and at the first render (React), so the toolbar a server renders is the one the
+  editor is built with; `extensions` is read when the editor is built.
+- **A consumer action cannot be pressed before the editor exists in either suite.** Vue's `mount`
+  runs `onMounted` before it returns and React's `render` flushes the build effect, so the guard is
+  measured after the editor is destroyed (Vue: a press on the detached button after unmount; React:
+  a press after `editor.destroy()`), not before it is built.
+- **The new toolbar buttons were not looked at in a browser, and the `?dev` instrument was not run
+  on the page.** Their ink and grounds are the six buttons' own.
+- **Owner item: the unrestricted editor still keeps a pasted link's own `rel`, `target` and
+  `class`.** With no `features` the schema is the kit's, whose link parses `target`, `rel`, `class`
+  and `title` from the HTML it is given, and the configured `rel="noreferrer noopener"` and
+  `target="_blank"` are only their defaults: `<a target="_blank" rel="opener">` arrives without
+  `noopener`, so whatever renders the saved HTML is open to reverse tabnabbing unless it sets the
+  pair itself. A list's `start` and `type` and a code block's language class ride through too. The
+  restricted editor keeps none of them (a link only its `href`, with the fixed pair). Pinning the
+  pair in the default editor changes what it emits for a pasted link, so it waits for the owner.
+- **A server allowlist always has to take `p` and `br`.** Paragraphs and hard breaks are the
+  schema's spine and no list switches them off; a list's `li` holds a `p`.
+- **`features` bounds the kit, not what a consumer adds.** `extensions` can add back a node the
+  list left out, and the exposed `editor` can run any command; the docblocks say so.
+- **Owner item: "Remove formatting" also removes links.** It is the library's `unsetAllMarks`, so
+  every mark goes, the link included, as the spec says; a word processor usually keeps a link.
+- **A throwing `isActive` or `isDisabled` breaks the render.** Both are read in render after every
+  transaction (Vue: inside the toolbar's computed, so the component; React: the toolbar), and
+  neither is caught. Parked: catch and read it as `false`, or say so in `RichEditorAction`.
+- **The kit's version is pinned by the schema cases, not by the range.** The peer range is
+  `^3.35.1`; each suite asserts the exact nodes, marks and attributes for an empty list, every
+  single feature, the full list and no list, so a kit release that widens the schema fails them.
+  An attribute a later kit adds is dropped in restricted mode, because restricted mode keeps
+  attributes by name.
+
+## Code editor: what the stage 3 opt-ins left open
+
+- **Tab is the browser's, and nothing on screen says so.** The family takes no Tab key and draws
+  no hint: a consumer who wants Tab to indent passes `keymap.of([indentWithTab])` from
+  `@codemirror/commands` through `extensions`, which the docblock says, and then owes their users
+  the way out (Escape, then Tab, is the library's own). `@codemirror/commands` is not a peer.
+- **Diagnostics go in only through `view`.** There is no `diagnostics` prop and no lint package in
+  either package or playground. The playground's "Problems from the server" section selects the
+  key through `view.dispatch` and draws no gutter; a consumer's lint package is theirs to install
+  and drive.
+- **The text fallback is not drawn on either playground.** A page cannot make a real import fail,
+  so the section shows the call; the package suites draw the fallback with a rejected import. Its
+  look was not seen in a browser, and the `?dev` instrument did not read it.
+- **The playground has one grammar**, so "Switch the grammar" swaps HTML for none rather than for
+  a second language. The swap keeping the undo history is measured in the suites with the
+  library's own keymap.
+- **The new sections were not looked at in a browser, and the `?dev` instrument was not run on
+  the page.** The placeholder's ink is the gutter's, which the gate holds; the fallback's grounds
+  are gated pairs.
+- **Owner item: the text fallback's look ships unseen.** It is a plain field on the page, not the
+  code surface; the spec lists the on-surface variant under "Needs a mockup". Someone should look
+  once before a consumer does.
+- **A fixed or capped box may clip 2px of the editor (not seen in a browser).** The box is
+  border-box with a 1px edge and `overflow-hidden`, and the host and the editor take its `height`
+  and `max-height` by `inherit`, so they would be 2px taller than its content area and the bottom
+  2px of the scroller (and of a horizontal scrollbar) cut. `calc()` cannot go through `inherit`;
+  the fix is a flex column on the box, for whoever looks. Parked.
+- **`revealLine` on the fallback does not scroll the text area.** The caret moves, but Chromium
+  does not scroll a text area to a caret set by `setSelectionRange`, so on a long document the line
+  can stay off screen. Parked: a `scrollTop` from the line index and the 1.6 × 13px line height.
+- **The least height yields to a `height` or a `maxHeight`.** The box's `min-height` is the
+  smallest of `minHeight`, `height` and `maxHeight` given, written as a CSS `min()`; with neither
+  of the two it is `minHeight` alone, as before. jsdom folds a `min()` of one unit into a `calc()`,
+  so the suites read it with mixed units; no layout was measured.
+
+## Comments: what the stage 3 attachments slot left open
+
+- **No event row between messages.** A status change, an assignment or a time entry cannot be
+  drawn in a thread by the family: `comments` holds comments only, and no `CommentEvent`, `event`
+  slot or `filterEvents` exists. A consumer interleaves such lines outside the thread or not at
+  all. The row waits for a mockup and the owner's approval of its look.
+- **No family-drawn attachment row.** The `attachments` slot draws spacing only; a file's name,
+  size, a download control or an upload's progress are the consumer's, and nothing measures what
+  they draw.
+- **The playground's attachments are sample pictures.** The parts quote is the page's transparent
+  sticker under the quote's name; the row was not looked at in a browser, and the `?dev`
+  instrument was not run on the page.
+- **"Draws nothing" is judged on what the slot returns, before anything in it renders.** A thread
+  hands its `attachments` slot to every message, and a message draws the row only when the slot
+  (Vue, walked by `hasContent`) or the render prop's node (React) holds content, so a comment with
+  no files gets no row. A component inside it whose own render is empty still counts as content
+  and draws an empty row, in both packages; a consumer decides before the element exists.

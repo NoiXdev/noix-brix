@@ -32,6 +32,17 @@ import BellIcon from './BellIcon.vue';
 import BoldIcon from './BoldIcon.vue';
 import ItalicIcon from './ItalicIcon.vue';
 import UnderlineIcon from './UnderlineIcon.vue';
+import StrikethroughIcon from './StrikethroughIcon.vue';
+import CodeIcon from './CodeIcon.vue';
+import SquareCodeIcon from './SquareCodeIcon.vue';
+import TextQuoteIcon from './TextQuoteIcon.vue';
+import RemoveFormattingIcon from './RemoveFormattingIcon.vue';
+import Heading1Icon from './Heading1Icon.vue';
+import Heading2Icon from './Heading2Icon.vue';
+import Heading3Icon from './Heading3Icon.vue';
+import Heading4Icon from './Heading4Icon.vue';
+import Heading5Icon from './Heading5Icon.vue';
+import Heading6Icon from './Heading6Icon.vue';
 import ListIcon from './ListIcon.vue';
 import ListOrderedIcon from './ListOrderedIcon.vue';
 import LinkIcon from './LinkIcon.vue';
@@ -78,6 +89,17 @@ const ICONS = [
     ['BoldIcon', BoldIcon],
     ['ItalicIcon', ItalicIcon],
     ['UnderlineIcon', UnderlineIcon],
+    ['StrikethroughIcon', StrikethroughIcon],
+    ['CodeIcon', CodeIcon],
+    ['SquareCodeIcon', SquareCodeIcon],
+    ['TextQuoteIcon', TextQuoteIcon],
+    ['RemoveFormattingIcon', RemoveFormattingIcon],
+    ['Heading1Icon', Heading1Icon],
+    ['Heading2Icon', Heading2Icon],
+    ['Heading3Icon', Heading3Icon],
+    ['Heading4Icon', Heading4Icon],
+    ['Heading5Icon', Heading5Icon],
+    ['Heading6Icon', Heading6Icon],
     ['ListIcon', ListIcon],
     ['ListOrderedIcon', ListOrderedIcon],
     ['LinkIcon', LinkIcon],

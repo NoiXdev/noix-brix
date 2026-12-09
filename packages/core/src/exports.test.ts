@@ -62,6 +62,12 @@ describe('package exports', () => {
         expect(barrel.TOAST_CLOCK_MAX_MS).toBe(2 ** 31 - 1);
     });
 
+    it('offers the rich editor’s feature model from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.richEditorKitOptions).toBe('function');
+        expect(typeof barrel.richEditorToolbar).toBe('function');
+    });
+
     it('offers the timer clock from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.timerElapsedMs).toBe('function');

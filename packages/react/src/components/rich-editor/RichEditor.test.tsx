@@ -1,9 +1,9 @@
-import { Editor } from '@tiptap/core';
+import { Editor, Extension } from '@tiptap/core';
 import { DEFAULT_UI_LABELS, type UiLabels } from '@noix-dev/brix-core';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { type ComponentProps, StrictMode, useState } from 'react';
 import { renderToString } from 'react-dom/server';
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { UiLabelsProvider } from '../../labels';
 import { installDomShims } from '../../test/dom';
 import { RichEditor } from './RichEditor';
@@ -44,6 +44,7 @@ installDomShims();
 type Props = ComponentProps<typeof RichEditor>;
 interface Handle {
     readonly editor: Editor | null;
+    insertText(text: string): void;
 }
 
 afterEach(() => {
@@ -85,6 +86,21 @@ function editorOf(handle: { current: Handle | null }): Editor {
     const editor = handle.current?.editor;
     if (!editor) throw new Error('the handle holds no editor');
     return editor;
+}
+
+/**
+ * jsdom lays nothing out, so a `Range` has no rectangles; the library asks one for them when it
+ * scrolls the selection into view after a focused command. Both are taken off again.
+ */
+function shimRangeRects(): void {
+    const range = Range.prototype as Partial<Range>;
+    if (typeof range.getClientRects === 'function') return;
+    range.getClientRects = () => [] as unknown as DOMRectList;
+    range.getBoundingClientRect = () => new DOMRect();
+    onTestFinished(() => {
+        delete range.getClientRects;
+        delete range.getBoundingClientRect;
+    });
 }
 
 function editableArea(container: HTMLElement): HTMLElement {
@@ -878,6 +894,443 @@ describe('RichEditor', () => {
         expect(html).toContain('Rim tape last.');
         expect(html).not.toContain('<table');
         expect(html).not.toContain('style=');
+    });
+
+    /**
+     * The opt-in props of stage 3, case for case with the Vue suite. The first holds that a
+     * consumer who gives none of them gets today's editor.
+     */
+    describe('features, extensions and actions', () => {
+        beforeEach(shimRangeRects);
+
+        const ALLOWED = [
+            'bold',
+            'italic',
+            'strike',
+            'bulletList',
+            'orderedList',
+            'heading2',
+            'heading3',
+            'blockquote',
+            'code',
+            'link',
+        ] as const;
+
+        const buttonsOf = (container: HTMLElement) =>
+            [...toolbar(container).querySelectorAll('button')].map((button) =>
+                button.getAttribute('data-testid'),
+            );
+
+        const separatorsOf = (container: HTMLElement) =>
+            toolbar(container).querySelectorAll('[aria-hidden="true"].bg-input');
+
+        /** The library's own paste path, as the paste case below drives it. */
+        const paste = (editor: Editor, html: string) =>
+            act(() => {
+                editor.view.pasteHTML(html, new Event('paste') as ClipboardEvent);
+            });
+
+        /** A shortcut, through the editable area's own keydown, as the keymap hears it. */
+        const press = (editor: Editor, key: string, extra: KeyboardEventInit = {}) =>
+            act(() => {
+                editor.view.dom.dispatchEvent(
+                    new KeyboardEvent('keydown', { key, ctrlKey: true, bubbles: true, ...extra }),
+                );
+            });
+
+        const action = (overrides: Partial<NonNullable<Props['toolbarActions']>[number]> = {}) => ({
+            key: 'placeholder',
+            label: 'Insert the customer’s name',
+            icon: <svg data-testid="glyph" />,
+            run: vi.fn(),
+            ...overrides,
+        });
+
+        it('changes nothing when no new prop is given', () => {
+            const { container, handle } = mountEditor({ value: '' });
+            const editor = editorOf(handle);
+
+            expect(buttonsOf(container)).toEqual(TOOLS.map(([name]) => `rich-editor-${name}`));
+            expect(separatorsOf(container)).toHaveLength(2);
+            expect(toolbar(container).classList.contains('flex-wrap')).toBe(false);
+            expect(
+                container.querySelector('[data-slot="rich-editor"]')?.getAttribute('aria-invalid'),
+            ).toBeNull();
+            paste(editor, '<p><u>Rim</u> tape</p><h1>Wheel</h1>');
+            expect(editor.getHTML()).toContain('<u>Rim</u>');
+            expect(editor.getHTML()).toContain('<h1>Wheel</h1>');
+        });
+
+        it('builds only the features it is given', () => {
+            const { container } = mountEditor({ value: '<p>Bench 3</p>', features: ALLOWED });
+
+            expect(buttonsOf(container)).toEqual([
+                'rich-editor-bold',
+                'rich-editor-italic',
+                'rich-editor-strike',
+                'rich-editor-code',
+                'rich-editor-heading-2',
+                'rich-editor-heading-3',
+                'rich-editor-bullet-list',
+                'rich-editor-ordered-list',
+                'rich-editor-blockquote',
+                'rich-editor-link',
+            ]);
+            expect(tool(container, 'heading-2').getAttribute('aria-label')).toBe('Heading 2');
+            expect(tool(container, 'strike').getAttribute('aria-label')).toBe('Strikethrough');
+            expect(tool(container, 'code').getAttribute('aria-label')).toBe('Inline code');
+            expect(tool(container, 'blockquote').getAttribute('aria-label')).toBe('Quote');
+            expect(toolbar(container).querySelectorAll('svg')).toHaveLength(10);
+            expect(toolbar(container).textContent).toBe('');
+        });
+
+        it('drops formatting it does not allow', () => {
+            const onValueChange = vi.fn();
+            const { handle } = mountEditor({ value: '', features: ALLOWED, onValueChange });
+            const editor = editorOf(handle);
+
+            paste(editor, '<p><u>a</u></p><hr><h1>b</h1>');
+            act(() => {
+                editor.commands.insertContent('c');
+            });
+
+            const html = String(onValueChange.mock.calls.at(-1)?.[0] ?? '');
+            expect(html).toContain('a');
+            expect(html).toContain('b');
+            expect(html).not.toMatch(/<u>|<hr>|<h1>/);
+        });
+
+        it('ignores the shortcut of a feature it does not allow', () => {
+            // The control first: the default editor does bind the shortcut.
+            const control = mountEditor({ value: '<p>Spoke key</p>' });
+            act(() => {
+                editorOf(control.handle).commands.selectAll();
+            });
+            press(editorOf(control.handle), 'u');
+            expect(editorOf(control.handle).getHTML()).toContain('<u>');
+            control.unmount();
+
+            const { handle } = mountEditor({ value: '<p>Spoke key</p>', features: ALLOWED });
+            const editor = editorOf(handle);
+            act(() => {
+                editor.commands.selectAll();
+            });
+            press(editor, 'u');
+            press(editor, '1', { altKey: true, code: 'Digit1' });
+
+            expect(editor.getHTML()).not.toMatch(/<u>|<h1>/);
+        });
+
+        it('toggles a heading level and a quote', () => {
+            const { container, handle } = mountEditor({
+                value: '<p>Brake pads</p>',
+                features: ALLOWED,
+            });
+            const editor = editorOf(handle);
+            act(() => {
+                editor.commands.setTextSelection(3);
+            });
+
+            act(() => tool(container, 'heading-2').click());
+            expect(tool(container, 'heading-2').getAttribute('aria-pressed')).toBe('true');
+            expect(tool(container, 'heading-3').getAttribute('aria-pressed')).toBe('false');
+            expect(editor.getHTML()).toContain('<h2>Brake pads</h2>');
+
+            act(() => tool(container, 'blockquote').click());
+            expect(tool(container, 'blockquote').getAttribute('aria-pressed')).toBe('true');
+            expect(editor.getHTML()).toContain('<blockquote>');
+        });
+
+        it('removes formatting', () => {
+            const { container, handle } = mountEditor({
+                value: '<h2><strong>text</strong></h2>',
+                features: ['bold', 'heading2', 'clearFormatting'],
+            });
+            const editor = editorOf(handle);
+            act(() => {
+                editor.commands.selectAll();
+            });
+
+            const button = tool(container, 'clear-formatting');
+            expect(button.getAttribute('aria-label')).toBe('Remove formatting');
+            expect(button.getAttribute('aria-pressed')).toBeNull();
+            act(() => button.click());
+
+            // The kit's trailing node may add an empty paragraph after; the text is bare.
+            expect(editor.getHTML()).toMatch(/^<p>text<\/p>(<p><\/p>)?$/);
+        });
+
+        it('draws no toolbar for an empty feature list', () => {
+            const { container } = mountEditor({ value: '<p>Bench 3</p>', features: [] });
+
+            expect(container.querySelector('[data-testid="rich-editor-toolbar"]')).toBeNull();
+            expect(container.querySelector('[role="group"]')).toBeNull();
+            expect(editableArea(container)).toBeInstanceOf(HTMLElement);
+        });
+
+        it('reads features once', () => {
+            const { container, handle, rerender } = mountEditor({
+                value: '<p>Bench 3</p>',
+                features: ['bold'],
+            });
+
+            rerender({ value: '<p>Bench 3</p>', features: ['italic', 'underline'] });
+
+            expect(buttonsOf(container)).toEqual(['rich-editor-bold']);
+            expect(editorOf(handle).schema.marks.italic).toBeUndefined();
+        });
+
+        it('adds a consumer extension', async () => {
+            const created = vi.fn();
+            const { handle } = mountEditor({
+                value: '<p>Bench 3</p>',
+                extensions: [Extension.create({ name: 'workshopProbe', onCreate: created })],
+            });
+            // The library announces `create` on a timer after the build.
+            await settle();
+
+            expect(created).toHaveBeenCalledTimes(1);
+            expect(
+                editorOf(handle).extensionManager.extensions.map((extension) => extension.name),
+            ).toContain('workshopProbe');
+        });
+
+        it('draws a consumer action after the built-ins', () => {
+            const { container } = mountEditor({
+                value: '<p>Bench 3</p>',
+                toolbarActions: [action()],
+            });
+
+            const last = [...toolbar(container).querySelectorAll('button')].at(-1);
+            expect(last?.getAttribute('data-action')).toBe('placeholder');
+            expect(last?.getAttribute('data-testid')).toBe('rich-editor-action');
+            expect(last?.getAttribute('aria-label')).toBe('Insert the customer’s name');
+            expect(last?.getAttribute('type')).toBe('button');
+            expect(last?.getAttribute('aria-pressed')).toBeNull();
+            expect(last?.querySelector('[data-testid="glyph"]')).not.toBeNull();
+            expect(separatorsOf(container)).toHaveLength(3);
+        });
+
+        it('runs an action with the editor', () => {
+            const run = vi.fn();
+            const { container, handle } = mountEditor({
+                value: '<p>Bench 3</p>',
+                toolbarActions: [action({ run })],
+            });
+
+            act(() =>
+                container.querySelector<HTMLButtonElement>('[data-action="placeholder"]')!.click(),
+            );
+
+            expect(run).toHaveBeenCalledTimes(1);
+            expect(run).toHaveBeenCalledWith(editorOf(handle));
+        });
+
+        it('presses an action that reports it is active', () => {
+            const { container, handle } = mountEditor({
+                value: '<p>Bench 3</p>',
+                toolbarActions: [
+                    action({
+                        key: 'bold-too',
+                        isActive: (editor) => editor.isActive('bold'),
+                        run: (editor) => editor.chain().focus().toggleBold().run(),
+                    }),
+                ],
+            });
+            const button = () =>
+                container.querySelector<HTMLButtonElement>('[data-action="bold-too"]')!;
+            expect(button().getAttribute('aria-pressed')).toBe('false');
+
+            act(() => {
+                editorOf(handle).commands.selectAll();
+            });
+            act(() => button().click());
+
+            expect(button().getAttribute('aria-pressed')).toBe('true');
+            expect(button().getAttribute('data-active')).toBe('true');
+        });
+
+        it('disables an action that reports it', () => {
+            const { container } = mountEditor({
+                value: '<p>Bench 3</p>',
+                toolbarActions: [action({ isDisabled: () => true })],
+            });
+
+            expect(
+                container.querySelector<HTMLButtonElement>('[data-action="placeholder"]')!.disabled,
+            ).toBe(true);
+        });
+
+        it('does not run an action without an editor', () => {
+            const run = vi.fn();
+            // The build effect runs inside `render`'s act, so the toolbar is never pressable
+            // here before the editor exists (a server renders it, and nothing presses it there).
+            // A destroyed editor is the reachable case.
+            const { container, handle } = mountEditor({
+                value: '<p>Bench 3</p>',
+                toolbarActions: [action({ run })],
+            });
+            act(() => editorOf(handle).destroy());
+
+            act(() =>
+                container.querySelector<HTMLButtonElement>('[data-action="placeholder"]')!.click(),
+            );
+
+            expect(run).not.toHaveBeenCalled();
+        });
+
+        it('wraps a longer toolbar', () => {
+            const plain = mountEditor({ value: '<p>Bench 3</p>' });
+            const withActions = mountEditor({
+                value: '<p>Bench 3</p>',
+                toolbarActions: [action()],
+            });
+            const withFeatures = mountEditor({ value: '<p>Bench 3</p>', features: ALLOWED });
+
+            const wrapsOf = (container: HTMLElement) =>
+                toolbar(container).classList.contains('flex-wrap');
+            expect(wrapsOf(plain.container)).toBe(false);
+            expect(wrapsOf(withActions.container)).toBe(true);
+            expect(wrapsOf(withFeatures.container)).toBe(true);
+        });
+
+        it('takes a live change of the actions', () => {
+            const { container, rerender } = mountEditor({ value: '<p>Bench 3</p>' });
+
+            rerender({ value: '<p>Bench 3</p>', toolbarActions: [action()] });
+
+            expect(container.querySelector('[data-action="placeholder"]')).not.toBeNull();
+        });
+
+        it('draws only the actions for an empty feature list with actions', () => {
+            const { container } = mountEditor({
+                value: '<p>Bench 3</p>',
+                features: [],
+                toolbarActions: [action()],
+            });
+
+            expect(buttonsOf(container)).toEqual(['rich-editor-action']);
+            expect(separatorsOf(container)).toHaveLength(0);
+        });
+
+        it('keeps one editor under StrictMode with features and extensions', () => {
+            life.built = 0;
+            life.destroyed = 0;
+            const created = vi.fn();
+            const handle: { current: Handle | null } = { current: null };
+            const { container, unmount } = render(
+                <StrictMode>
+                    <RichEditor
+                        ref={handle}
+                        value="<p>Rim tape</p>"
+                        features={['bold', 'heading2']}
+                        extensions={[
+                            Extension.create({ name: 'workshopProbe', onCreate: created }),
+                        ]}
+                    />
+                </StrictMode>,
+            );
+
+            expect(life).toEqual({ built: 2, destroyed: 1 });
+            expect(container.querySelectorAll('[contenteditable]')).toHaveLength(1);
+            expect(buttonsOf(container)).toEqual(['rich-editor-bold', 'rich-editor-heading-2']);
+            expect(editorOf(handle).schema.marks.italic).toBeUndefined();
+            expect(
+                editorOf(handle).extensionManager.extensions.map((extension) => extension.name),
+            ).toContain('workshopProbe');
+
+            unmount();
+            expect(life).toEqual({ built: 2, destroyed: 2 });
+        });
+    });
+
+    describe('invalid', () => {
+        const box = (container: HTMLElement) =>
+            container.querySelector<HTMLElement>('[data-slot="rich-editor"]')!;
+
+        it('marks the box and the area invalid', () => {
+            const { container, rerender } = mountEditor({ value: '<p>Bench 3</p>', invalid: true });
+
+            expect(box(container).getAttribute('aria-invalid')).toBe('true');
+            expect(editableArea(container).getAttribute('aria-invalid')).toBe('true');
+            for (const rule of [
+                'aria-invalid:border-destructive',
+                'aria-invalid:ring-3',
+                'aria-invalid:ring-destructive/20',
+                'dark:aria-invalid:ring-destructive/40',
+            ]) {
+                expect(box(container).classList.contains(rule), rule).toBe(true);
+            }
+
+            rerender({ value: '<p>Bench 3</p>', invalid: false });
+            expect(box(container).getAttribute('aria-invalid')).toBeNull();
+            expect(editableArea(container).getAttribute('aria-invalid')).toBeNull();
+        });
+
+        it('wins over an aria-invalid from contentAttributes', () => {
+            const { container } = mountEditor({
+                value: '<p>Bench 3</p>',
+                invalid: true,
+                contentAttributes: { 'aria-invalid': 'false' },
+            });
+
+            expect(editableArea(container).getAttribute('aria-invalid')).toBe('true');
+        });
+
+        it('keeps an aria-invalid from contentAttributes on the area only', () => {
+            const { container } = mountEditor({
+                value: '<p>Bench 3</p>',
+                contentAttributes: { 'aria-invalid': 'true' },
+            });
+
+            expect(editableArea(container).getAttribute('aria-invalid')).toBe('true');
+            expect(box(container).getAttribute('aria-invalid')).toBeNull();
+        });
+    });
+
+    describe('insertText', () => {
+        beforeEach(shimRangeRects);
+
+        it('inserts plain text at the caret', async () => {
+            const { container, handle } = mountEditor({ value: '<p>Dear , thanks</p>' });
+            const editor = editorOf(handle);
+            act(() => {
+                editor.commands.setTextSelection(6);
+            });
+
+            act(() => handle.current!.insertText('{customer_name}'));
+            act(() => handle.current!.insertText(' <b>now</b>'));
+
+            expect(editor.getHTML()).toBe(
+                '<p>Dear {customer_name} &lt;b&gt;now&lt;/b&gt;, thanks</p>',
+            );
+            expect(editor.state.selection.from).toBe(6 + '{customer_name} <b>now</b>'.length);
+            await vi.waitFor(() => expect(document.activeElement).toBe(editableArea(container)), {
+                timeout: 2000,
+            });
+        });
+
+        it('does nothing for empty text', () => {
+            const { handle } = mountEditor({ value: '<p>Rim tape</p>' });
+            const editor = editorOf(handle);
+            act(() => {
+                editor.commands.selectAll();
+            });
+            const before = editor.state.selection.toJSON();
+
+            act(() => handle.current!.insertText(''));
+
+            expect(editor.getHTML()).toBe('<p>Rim tape</p>');
+            expect(editor.state.selection.toJSON()).toEqual(before);
+        });
+
+        it('does nothing once the editor is destroyed', () => {
+            const { handle } = mountEditor({ value: '<p>Rim tape</p>' });
+            const live = handle.current!;
+            act(() => editorOf(handle).destroy());
+
+            expect(() => live.insertText('x')).not.toThrow();
+        });
     });
 
     describe('lifetime', () => {

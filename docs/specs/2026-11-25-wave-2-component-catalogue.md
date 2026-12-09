@@ -96,13 +96,13 @@ Things that would make this a failure even if every component compiled:
 
 ## What exists today, measured
 
-brix: 72 families, 79,865 lines, counted as `scripts/family-facts.mjs` counts them:
+brix: 72 families, 81,623 lines, counted as `scripts/family-facts.mjs` counts them:
 newlines in every file of a family's directory, tests included — `address-field`, `appearance-picker`, `autofill`, `badge`, `breadcrumbs`, `build-stamp`, `button`, `callout`, `card`, `change-diff`, `chart`, `checkbox`, `chip`,
 `code-editor`, `colour-picker`, `combobox`, `comments`, `confirm-dialog`, `containers`, `copy`, `data-table`, `date-picker`, `date-range-picker`, `date-time-picker`, `description-list`, `dialog`, `disclosure`, `dropdown`, `empty-state`, `file-preview`, `file-upload`, `filter-check-menu`, `form-field`, `frames`, `icon-picker`, `image-crop-dialog`, `image-upload`, `input`, `keycap`, `label`,
 `menu`, `morph-select`, `nav`, `notification-list`, `pagination`, `pin-field`, `popover-panel`, `radio-group`, `rating`, `record-avatar`, `relative-time`, `result-window`, `rich-editor`, `row-actions`, `search-select`,
 `segmented-choice`, `select`, `session`, `sparkline`, `split-button`, `stat-tile`, `stepper`, `switch`, `table`, `tabs`, `textarea`, `time-picker`, `timer-chip`, `toast`, `tooltip`, `update-notice`, `user-menu`.
-Beside them, 1,557 lines in the one internal directory no family owns and the facts bar
-reports separately per family that composes it (`icon/` 1,557). `menu/` and `popover-panel/` were
+Beside them, 1,910 lines in the one internal directory no family owns and the facts bar
+reports separately per family that composes it (`icon/` 1,910). `menu/` and `popover-panel/` were
 internal too until they were published (Wave 3, slice H), and are now families with their own
 pages. Those figures are gated: `derived-numbers-check.mjs` reads the directory out of the
 same generated file, counting it once however many families compose it, and its suite fails if a
