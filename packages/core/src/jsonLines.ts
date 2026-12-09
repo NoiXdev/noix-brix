@@ -104,9 +104,17 @@ function shapeOf(value: unknown, inArray: boolean): Shape {
     return { kind: 'object', entries: Object.entries(v as Record<string, unknown>) };
 }
 
-/** The drawn children of a container: an object's entries that are not left out. */
+/**
+ * The drawn children of a container: an object's entries that are not left out, and an array's
+ * items that are there. A hole in a sparse array is left out (`forEach` visits no hole), as the
+ * viewer drew it before; the items after it keep their own index.
+ */
 function childrenOf(shape: Shape): [string | number, unknown][] {
-    if (shape.kind === 'array') return shape.items.map((item, index) => [index, item]);
+    if (shape.kind === 'array') {
+        const items: [number, unknown][] = [];
+        shape.items.forEach((item, index) => items.push([index, item]));
+        return items;
+    }
     if (shape.kind === 'object') {
         return shape.entries.filter(([, value]) => shapeOf(value, false).kind !== 'skip');
     }
@@ -364,13 +372,20 @@ export function formatJsonPath(path: readonly (string | number)[]): string {
 /**
  * Reads `formatJsonPath`'s form back: a bare all-digit segment is an index, `*` as a whole bare
  * segment matches any one key or index, a bracketed JSON string is a key, and a bracket holding
- * digits (`list[0]`) or `*` is the bare segment. Throws a `SyntaxError` on any other bracket and on
- * one that is not closed; in `maskedPaths` that fails the render, which hides everything. Note that
- * `["*"]` reads as the wildcard too: a mask names a key called `*` only by matching every key there,
- * which errs towards hiding.
+ * digits (`list[0]`) or `*` is the bare segment. Throws a `SyntaxError` on any other bracket, on
+ * one that is not closed, and on a bare segment `formatJsonPath` never writes (one holding
+ * whitespace, a quote or a stray `]`, or text straight after a bracket), so a typo never becomes a
+ * mask that silently matches nothing; in `maskedPaths` that fails the render, which hides
+ * everything. Note that `["*"]` reads as the wildcard too: a mask names a key called `*` only by
+ * matching every key there, which errs towards hiding.
  */
 export function parseJsonPath(text: string): (string | number | '*')[] {
     const out: (string | number | '*')[] = [];
+    // A bracket is followed by a dot, another bracket or the end, as `formatJsonPath` writes it.
+    const afterBracket = (at: number) => {
+        if (at < text.length && text[at] !== '.' && text[at] !== '[')
+            throw new SyntaxError(`Not a path segment: ${text.slice(at)}`);
+    };
     let i = 0;
     while (i < text.length) {
         if (text[i] === '.') {
@@ -384,6 +399,7 @@ export function parseJsonPath(text: string): (string | number | '*')[] {
             else if (inner === '*') out.push('*');
             else throw new SyntaxError(`Not a path segment: ${text.slice(i)}`);
             i = end + 1;
+            afterBracket(i);
             continue;
         }
         if (text[i] === '[') {
@@ -395,11 +411,13 @@ export function parseJsonPath(text: string): (string | number | '*')[] {
                 j++;
             out.push(JSON.parse(text.slice(i + 1, j + 1)) as string);
             i = j + 2;
+            afterBracket(i);
             continue;
         }
         let j = i;
         while (j < text.length && text[j] !== '.' && text[j] !== '[') j++;
         const segment = text.slice(i, j);
+        if (!BARE.test(segment)) throw new SyntaxError(`Not a path segment: ${text.slice(i)}`);
         out.push(/^\d+$/.test(segment) ? Number(segment) : segment);
         i = j;
     }
@@ -485,7 +503,7 @@ export interface JsonTextOptions {
  * the one asked for) is written as `maskedText`, so a value changed in place since the last render
  * still never reaches the clipboard; a cycle is written as `circularText`. Iterative, and past
  * 100 levels a subtree is written on one line, so a deep nesting is not a text of
- * quadratic size.
+ * quadratic size. A hole in a sparse array is left out, as the viewer leaves it out.
  */
 export function jsonText(value: unknown, options: JsonTextOptions = {}): string {
     const isMasked = options.isMasked ?? (() => false);

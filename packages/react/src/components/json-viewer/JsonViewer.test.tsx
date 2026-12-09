@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ComponentProps } from 'react';
+import { Component } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { installDomShims } from '../../test/dom';
 import { JsonViewer } from './JsonViewer';
 
@@ -37,6 +38,16 @@ const line = (root: ParentNode, path: string) =>
 const fold = (root: ParentNode, path: string) =>
     q(line(root, path), '[data-slot="json-viewer-fold"]')!;
 const names = () => document.body.textContent ?? '';
+
+class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+    state = { failed: false };
+    static getDerivedStateFromError() {
+        return { failed: true };
+    }
+    render() {
+        return this.state.failed ? <p>Could not draw the pins</p> : this.props.children;
+    }
+}
 
 describe('JsonViewer', () => {
     it('draws the document on the code surface', () => {
@@ -173,6 +184,25 @@ describe('JsonViewer', () => {
         expect(pin.querySelector('[data-slot="json-viewer-masked"]')).not.toBeNull();
     });
 
+    it.each(['pins. 1042', 'pins.1042 ', 'pins.1042]'])(
+        'throws at render on the malformed path %j, so the value it names is never drawn',
+        (path) => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            const value = { pins: { '1042': 'SECRET-PIN' } };
+            expect(() => view({ value, maskedPaths: [path] })).toThrow(SyntaxError);
+            expect(document.body.innerHTML).not.toContain('SECRET-PIN');
+            cleanup();
+            // Inside an error boundary only the fallback is drawn.
+            render(
+                <Boundary>
+                    <p>Beside it</p>
+                    <JsonViewer value={value} label="Pins" maskedPaths={[path]} />
+                </Boundary>,
+            );
+            expect(document.body.textContent).toBe('Could not draw the pins');
+            expect(document.body.innerHTML).not.toContain('SECRET-PIN');
+        },
+    );
     it('draws a deep nesting to a depth and says the rest is too deep', () => {
         const deep = JSON.parse('['.repeat(12_000) + ']'.repeat(12_000)) as unknown;
         const { root } = view({ value: deep });

@@ -188,6 +188,24 @@ describe('JsonViewer', () => {
         expect(pin.find('[data-slot="json-viewer-masked"]').exists()).toBe(true);
     });
 
+    it.each(['pins. 1042', 'pins.1042 ', 'pins.1042]'])(
+        'throws at render on the malformed path %j, so the value it names is never drawn',
+        (path) => {
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+            expect(() =>
+                mount(JsonViewer, {
+                    props: {
+                        value: { pins: { '1042': 'SECRET-PIN' } },
+                        label: 'Pins',
+                        maskedPaths: [path],
+                    },
+                    attachTo: document.body,
+                }),
+            ).toThrow(SyntaxError);
+            expect(document.body.innerHTML).not.toContain('SECRET-PIN');
+        },
+    );
+
     it('draws a deep nesting to a depth and says the rest is too deep', () => {
         const deep = JSON.parse('['.repeat(12_000) + ']'.repeat(12_000)) as unknown;
         const wrapper = render({ value: deep });

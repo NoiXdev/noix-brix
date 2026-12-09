@@ -194,6 +194,19 @@ describe('paths', () => {
         expect(() => parseJsonPath('customer[name]')).toThrow(SyntaxError);
     });
 
+    it.each([
+        'pins. 1042',
+        'pins.1042 ',
+        ' pins.1042',
+        'pins.1042]',
+        'pins]1042',
+        'pins["1042"]x',
+        'pins."1042"',
+    ])('throws on the bare segment in %j, which formatJsonPath never writes', (path) => {
+        // A mask that silently matched nothing would draw the value it was meant to hide.
+        expect(() => parseJsonPath(path)).toThrow(SyntaxError);
+    });
+
     it('folds every node below a depth, or the paths given', () => {
         expect([...initialCollapsed(job, 1)].sort()).toEqual(['customer', 'parts']);
         expect([...initialCollapsed(job, 0)].sort()).toEqual(['', 'customer', 'parts']);
@@ -229,6 +242,42 @@ describe('jsonText', () => {
         const node: Record<string, unknown> = { a: 1 };
         node.self = node;
         expect(jsonText(node)).toBe('{\n  "a": 1,\n  "self": "circular reference"\n}');
+    });
+});
+
+describe('a sparse array', () => {
+    // A hole is left out, as the viewer drew it before the iterative walks: the items that are
+    // there keep their own index, and nothing throws, folded or not.
+    // eslint-disable-next-line no-sparse-arrays
+    const sparse = { h: [, , 'x'], t: [1, , 2] };
+
+    it('draws the items that are there, unfolded and folded', () => {
+        const lines = jsonLines(sparse, { collapsed: new Set(), isMasked: none });
+        expect(lines.map((line) => '  '.repeat(line.depth) + text(line))).toEqual([
+            '{',
+            '  "h": [',
+            '    "x"',
+            '  ],',
+            '  "t": [',
+            '    1,',
+            '    2',
+            '  ]',
+            '}',
+        ]);
+        expect(lines[2]!.path).toEqual(['h', 2]);
+        expect(lines[6]!.path).toEqual(['t', 2]);
+        const folded = jsonLines(sparse, { collapsed: new Set(['h', '']), isMasked: none });
+        expect(text(folded[0]!)).toBe('{…} 2 keys');
+        const inner = jsonLines(sparse, { collapsed: new Set(['h']), isMasked: none });
+        expect(text(inner[1]!)).toBe('"h": […] 1 item,');
+        expect([...initialCollapsed(sparse, 1)].sort()).toEqual(['h', 't']);
+    });
+
+    it('copies the items that are there', () => {
+        expect(jsonText(sparse)).toBe(
+            '{\n  "h": [\n    "x"\n  ],\n  "t": [\n    1,\n    2\n  ]\n}',
+        );
+        expect(jsonText(sparse.t)).toBe('[\n  1,\n  2\n]');
     });
 });
 

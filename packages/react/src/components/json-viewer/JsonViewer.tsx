@@ -61,12 +61,15 @@ export type JsonViewerProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
  * value offers Copy value. Every copy applies the mask again at the press, from the value as it is
  * then, so a value changed in place since the render never reaches the clipboard. A masked value is
  * read only as far as `JSON.stringify` reads to decide it is not left out (its parent's
- * `Object.entries`, a `toJSON` once). A malformed mask path and a predicate that throws fail the
- * render, which hides everything. The fold state is the family's own: `initiallyCollapsed` is read
- * when the viewer mounts and again whenever `value` is a new object (so a value parsed inline on
- * every render loses its folds every render), and a folded subtree is not mounted, which keeps its
- * buttons out of the Tab sequence. A container 100 levels down is one line that says it is nested
- * too deep, and every walk is iterative. Nothing else is windowed.
+ * `Object.entries`, a `toJSON` once). A malformed mask path (a bracket it cannot read, or a bare
+ * segment holding whitespace or a stray bracket, such as `pins. 1042` or `pins.1042]`) and a
+ * predicate that throws both throw at render, which hides everything; with no error boundary above
+ * it React unmounts the whole tree, so a consumer wants one around the viewer. The fold state is
+ * the family's own: `initiallyCollapsed` is read when the viewer mounts and again whenever `value`
+ * is a new object (so a value parsed inline on every render loses its folds every render), and a
+ * folded subtree is not mounted, which keeps its buttons out of the Tab sequence. A container 100
+ * levels down is one line that says it is nested too deep, and every walk is iterative. Nothing
+ * else is windowed.
  *
  * The copy buttons are hidden by paint only (`opacity`), so every line's two stops are in the Tab
  * order and the accessibility tree; they show on hover, on focus within the line, and always on a
