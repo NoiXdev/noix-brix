@@ -292,6 +292,12 @@ timestamp }` or `{ kind: 'heading', text, timestamp }`), append-only. It follows
   folds a column to a strip (`collapsed`, `defaultCollapsed`, `onCollapsedChange`). Space picks a
   card up, the arrow keys carry it, Space or Enter drops it and Escape puts it back. Pointer
   dragging is not built yet.
+- `RepeatableRows` and `KeyValueRows`, with the types `RepeatableRowsColumn`, `RepeatableRowsField`,
+  `RepeatableRowsParse`, `RowErrors` and `KeyValueRow`: rows a person adds and removes.
+  `RepeatableRows` draws the caller's controls through `renderRow(row, { index, update, field })`,
+  where `field(key)` gives a control its id, its name and its error wiring; `KeyValueRows` is the
+  built-in name and value pair, with a `textView` of `name=value` lines. `min`, `max`, `validate`,
+  `keepEmpty` and `reorder` are shared; the value is `value`, `defaultValue` and `onValueChange`.
 - `Rating`: a row of stars, one to `stars` given or none yet. `value`, `defaultValue` and
   `onValueChange` hold the score, and `null` is none. Editable it is one tab stop, a slider the
   arrow keys, Home, End, Backspace and Delete step; `readonly` makes it a static image. `icon`

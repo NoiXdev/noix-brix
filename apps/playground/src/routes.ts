@@ -133,6 +133,12 @@ export const routes = [
         component: () => import('./views/FormFieldView.vue'),
     },
     {
+        path: '/repeatable-rows',
+        name: 'repeatable-rows',
+        meta: { nav: 'Repeatable rows' },
+        component: () => import('./views/RepeatableRowsView.vue'),
+    },
+    {
         path: '/checkbox',
         name: 'checkbox',
         meta: { nav: 'Checkbox' },

@@ -99,6 +99,7 @@ describe('familyFacts, over the real tree', () => {
             'rating',
             'record-avatar',
             'relative-time',
+            'repeatable-rows',
             'result-window',
             'rich-editor',
             'row-actions',

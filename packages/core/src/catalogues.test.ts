@@ -27,6 +27,8 @@ const SAME_IN_BOTH_LANGUAGES: Record<string, string> = {
     segmentedBarPart:
         "A bar part's name is only its three placeholders and commas in both languages.",
     multiSelectListName: "The chip list's name is the list label and a count, in either language.",
+    repeatableRowsViewText: 'The view switch\'s "Text" is the same word in German and English.',
+    keyValueRowsKey: 'The column heading "Name" is the same word in German and English.',
 };
 
 const placeholders = (text: string): string[] => (text.match(/\{\w+\}/g) ?? []).sort();

@@ -50,6 +50,7 @@ import LoaderCircleIcon from './LoaderCircleIcon.vue';
 import InfoIcon from './InfoIcon.vue';
 import InboxIcon from './InboxIcon.vue';
 import LockIcon from './LockIcon.vue';
+import Trash2Icon from './Trash2Icon.vue';
 import GripVerticalIcon from './GripVerticalIcon.vue';
 import CircleCheckIcon from './CircleCheckIcon.vue';
 import FileTextIcon from './FileTextIcon.vue';
@@ -116,6 +117,7 @@ const ICONS = [
     ['InfoIcon', InfoIcon],
     ['InboxIcon', InboxIcon],
     ['LockIcon', LockIcon],
+    ['Trash2Icon', Trash2Icon],
     ['GripVerticalIcon', GripVerticalIcon],
     ['CircleCheckIcon', CircleCheckIcon],
     ['FileTextIcon', FileTextIcon],

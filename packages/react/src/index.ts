@@ -43,6 +43,14 @@ export {
 export type { TextLimitState } from './components/textarea';
 export { SegmentedChoice } from './components/segmented-choice';
 export { RadioGroup, ChoiceCards } from './components/radio-group';
+export { RepeatableRows, KeyValueRows } from './components/repeatable-rows';
+export type {
+    KeyValueRow,
+    RepeatableRowsColumn,
+    RepeatableRowsField,
+    RepeatableRowsParse,
+    RowErrors,
+} from './components/repeatable-rows';
 export { SortableList } from './components/sortable-list';
 export type { SortableItem } from './components/sortable-list';
 export type { RadioOption } from './components/radio-group';

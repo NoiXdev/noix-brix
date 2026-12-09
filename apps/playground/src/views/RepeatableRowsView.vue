@@ -1,0 +1,194 @@
+<script setup lang="ts">
+import {
+    FormField,
+    Input,
+    KeyValueRows,
+    RepeatableRows,
+    type KeyValueRow,
+    type RepeatableRowsColumn,
+    type RowErrors,
+} from '@noix-dev/brix-vue';
+import { ref } from 'vue';
+import DemoBlock from '../components/DemoBlock.vue';
+import FamilyPage from '../components/FamilyPage.vue';
+
+interface Part {
+    name: string;
+    qty: string;
+}
+
+const specs = ref<KeyValueRow[]>([
+    { key: 'frame size', value: '56 cm' },
+    { key: 'wheel', value: '28 in' },
+    { key: 'gears', value: '2 x 11' },
+]);
+
+const PART_COLUMNS: RepeatableRowsColumn[] = [
+    { key: 'name', label: 'Part' },
+    { key: 'qty', label: 'Quantity', width: '7rem' },
+];
+const parts = ref<Part[]>([
+    { name: 'Brake pads', qty: '2' },
+    { name: 'Chain', qty: '1' },
+]);
+const createPart = (): Part => ({ name: '', qty: '' });
+const partEmpty = (part: Part) => part.name.trim() === '' && part.qty.trim() === '';
+const checkParts = (rows: Part[]): (RowErrors | undefined)[] =>
+    rows.map((part) =>
+        part.qty !== '' && !/^\d+$/.test(part.qty)
+            ? { fields: { qty: 'Use a whole number.' } }
+            : undefined,
+    );
+
+const duplicates = ref<KeyValueRow[]>([
+    { key: 'frame size', value: '56 cm' },
+    { key: 'frame size', value: '58 cm' },
+]);
+const checkNames = (rows: KeyValueRow[]): (RowErrors | undefined)[] =>
+    rows.map((row, index) =>
+        row.key !== '' && rows.findIndex((other) => other.key === row.key) !== index
+            ? { fields: { key: 'Each name is used once.' } }
+            : undefined,
+    );
+
+const empty = ref<KeyValueRow[]>([]);
+const required = ref<KeyValueRow[]>([]);
+</script>
+
+<template>
+    <FamilyPage
+        family="repeatable-rows"
+        crumb="Controls · Repeatable rows"
+        title="Repeatable rows"
+        lead="Rows a person adds and removes. RepeatableRows draws the caller's controls on one grid;
+              KeyValueRows is the built-in name and value pair, with a text view. Add focuses the new
+              row, remove moves the focus to the row that took its place, and both are announced."
+    >
+        <template #variants>
+            <DemoBlock
+                title="Bike specs, with a text view"
+                note="`textView` adds the switch: one `name=value` row per line. A line without `=` is
+                      refused under the text, the text is kept and the Rows view stays locked until
+                      it reads."
+            >
+                <div class="max-w-xl">
+                    <FormField label="Bike specs">
+                        <template #default="{ attrs }">
+                            <KeyValueRows
+                                v-model="specs"
+                                label="Bike specs"
+                                text-view
+                                :aria-labelledby="attrs['aria-labelledby']"
+                            />
+                        </template>
+                    </FormField>
+                </div>
+            </DemoBlock>
+
+            <DemoBlock
+                title="Parts on a job"
+                note="The caller's own controls, a handle before each row (`reorder`), at least one row
+                      and at most five. A quantity that is not a whole number is refused under its
+                      field."
+            >
+                <div class="max-w-xl">
+                    <FormField label="Parts">
+                        <template #default="{ attrs }">
+                            <RepeatableRows
+                                v-model="parts"
+                                :columns="PART_COLUMNS"
+                                :create="createPart"
+                                :is-empty="partEmpty"
+                                :row-label="(part: Part) => part.name"
+                                :validate="checkParts"
+                                :min="1"
+                                :max="5"
+                                reorder
+                                :aria-labelledby="attrs['aria-labelledby']"
+                            >
+                                <template #row="{ row, update, field }">
+                                    <Input
+                                        v-bind="field('name')"
+                                        :model-value="row.name"
+                                        @update:model-value="
+                                            (name: string | number) =>
+                                                update({ ...row, name: String(name) })
+                                        "
+                                    />
+                                    <Input
+                                        v-bind="field('qty')"
+                                        :model-value="row.qty"
+                                        inputmode="numeric"
+                                        @update:model-value="
+                                            (qty: string | number) =>
+                                                update({ ...row, qty: String(qty) })
+                                        "
+                                    />
+                                </template>
+                            </RepeatableRows>
+                        </template>
+                    </FormField>
+                </div>
+            </DemoBlock>
+        </template>
+
+        <template #states>
+            <DemoBlock
+                title="A name used twice"
+                note="Duplicate names are the caller's to refuse: `validate` marks the second one."
+            >
+                <div class="max-w-xl">
+                    <KeyValueRows
+                        v-model="duplicates"
+                        label="Shop settings"
+                        :validate="checkNames"
+                    />
+                </div>
+            </DemoBlock>
+            <DemoBlock
+                title="No rows yet"
+                note="The empty state's dashed edge holds the add button, the only control."
+            >
+                <div class="max-w-xl">
+                    <KeyValueRows
+                        v-model="empty"
+                        label="Extra fittings"
+                        empty-text="No fittings yet."
+                    />
+                </div>
+            </DemoBlock>
+        </template>
+
+        <template #form>
+            <DemoBlock
+                title="In a form"
+                note="The field's own error (at least one row) is the caller's `FormField` error."
+            >
+                <div class="max-w-xl">
+                    <FormField
+                        label="Measurements"
+                        :error="required.length === 0 ? 'Add at least one measurement.' : undefined"
+                    >
+                        <template #default="{ attrs }">
+                            <KeyValueRows
+                                v-model="required"
+                                label="Measurements"
+                                key-label="Measure"
+                                value-label="Reading"
+                                :aria-labelledby="attrs['aria-labelledby']"
+                            />
+                        </template>
+                    </FormField>
+                </div>
+            </DemoBlock>
+        </template>
+
+        <template #usage>
+            <DemoBlock title="Usage">
+                <pre
+                    class="bg-muted overflow-auto rounded-lg p-3 text-xs leading-relaxed"
+                ><code>&lt;KeyValueRows v-model="specs" label="Bike specs" text-view /&gt;</code></pre>
+            </DemoBlock>
+        </template>
+    </FamilyPage>
+</template>

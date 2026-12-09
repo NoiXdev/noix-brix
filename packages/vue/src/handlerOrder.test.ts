@@ -33,6 +33,7 @@ import RadioGroup from './components/radio-group/RadioGroup.vue';
 import ChoiceCards from './components/radio-group/ChoiceCards.vue';
 import SortableList from './components/sortable-list/SortableList.vue';
 import Board from './components/board/Board.vue';
+import KeyValueRows from './components/repeatable-rows/KeyValueRows.vue';
 import Chip from './components/chip/Chip.vue';
 import DescriptionList from './components/description-list/DescriptionList.vue';
 import JsonViewer from './components/json-viewer/JsonViewer.vue';
@@ -1544,6 +1545,13 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'repeatable-rows',
+        part: 'the add button',
+        mount: () => h(KeyValueRows, { modelValue: [], ...on('click') }),
+        acting: (root) => $(root, '[data-slot="repeatable-rows-add"] button'),
+        event: 'click',
+    },
+    {
         family: 'sortable-list',
         part: 'a handle',
         mount: () =>
@@ -1824,6 +1832,8 @@ const ANCESTOR: Record<string, string> = {
     'segmented-choice':
         'Each option acts; a consumer listener lands on the group around the options.',
     board: 'A card and the collapse buttons act; a consumer listener lands on the root around the columns.',
+    'repeatable-rows':
+        "The add, remove and reorder buttons and the caller's controls act; a consumer listener lands on the group around the rows.",
     'sortable-list':
         'A handle and the move buttons act; a consumer listener lands on the root around the list.',
     'split-button': 'The two buttons act; a consumer listener lands on the group around them.',
@@ -2323,6 +2333,7 @@ describe('the families', () => {
             'pin-field',
             'radio-group',
             'rating',
+            'repeatable-rows',
             'rich-editor',
             'segmented-choice',
             'sortable-list',

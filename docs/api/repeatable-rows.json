@@ -1,0 +1,680 @@
+{
+  "schema": 1,
+  "family": "repeatable-rows",
+  "title": "Repeatable rows",
+  "group": "Controls",
+  "summary": "Rows a person adds and removes, each drawn by the caller in the `row` slot on one grid with the columns' hidden headings.",
+  "playground": {
+    "vue": "/repeatable-rows",
+    "react": "/repeatable-rows"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "RepeatableRows",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "Rows a person adds and removes, each drawn by the caller in the `row` slot on one grid with the columns' hidden headings. `field(key)` gives the attributes a column's control binds: its id, its name (\"Part, row 2\"), and while `validate` reports one, `aria-invalid` and the message it is described by. Add focuses the new row's first control; remove moves the focus to the row that took the removed one's place, else the row above, else the add button; both are announced.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "T[]",
+            "required": true,
+            "default": null,
+            "description": "The rows the field holds, without the empty ones unless `keepEmpty`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "create",
+            "type": "() => T",
+            "required": true,
+            "default": null,
+            "description": "Makes a new row.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "columns",
+            "type": "readonly RepeatableRowsColumn[]",
+            "required": true,
+            "default": null,
+            "description": "The columns: their headings, their controls' names and their grid tracks.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "min",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The fewest rows: at this many every remove button is disabled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The most rows: at this many the add button is disabled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowLabel",
+            "type": "(row: T, index: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "A row's name in the remove button and the announcements; none when it gives ''.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "validate",
+            "type": "(rows: T[]) => (RowErrors | undefined)[]",
+            "required": false,
+            "default": "undefined",
+            "description": "Run on every change, over every row on screen, in order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "isEmpty",
+            "type": "(row: T) => boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "Whether a row counts as empty; no row does when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "keepEmpty",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Emits an empty row too.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "reorder",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws a handle before each row that moves it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "parse",
+            "type": "(text: string) => RepeatableRowsParse<T>",
+            "required": false,
+            "default": "undefined",
+            "description": "Reads the text view; with `format`, it turns the text view on.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "(rows: T[]) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "Writes the rows as the text view's text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The field's name, for the group, the view switch and the text view.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "What the empty state says; the label contract's line when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Disables every control the family draws, and the built-in pair's fields.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "rows: T[]",
+            "description": "The rows after every change, without the empty ones unless `keepEmpty`.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "row",
+            "props": "{ row: T; index: number; update: (next: T) => void; field: (key: string) => RepeatableRowsField; }",
+            "description": "A row's controls, one per column, in the columns' order."
+          }
+        ],
+        "exposed": []
+      },
+      {
+        "name": "KeyValueRows",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "Name and value pairs, the built-in row of `RepeatableRows`: two fields per row, a row named \"name=value\", and a row with both fields blank left out of the value unless `keepEmpty`. `textView` adds the text view, one `name=value` row per line, split at the first `=`; a line without one is refused with its number. Duplicate names are the caller's to refuse through `validate`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "modelValue",
+            "type": "KeyValueRow[]",
+            "required": true,
+            "default": null,
+            "description": "The pairs the field holds.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "keyLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The first column's heading; the label contract's \"Name\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "valueLabel",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The second column's heading; the label contract's \"Value\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "textView",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Adds the `name=value` text view.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "min",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The fewest rows: at this many every remove button is disabled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": "undefined",
+            "description": "The most rows: at this many the add button is disabled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowLabel",
+            "type": "(row: KeyValueRow, index: number) => string",
+            "required": false,
+            "default": "undefined",
+            "description": "A row's name; \"name=value\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "validate",
+            "type": "(rows: KeyValueRow[]) => (RowErrors | undefined)[]",
+            "required": false,
+            "default": "undefined",
+            "description": "Run on every change, over every row on screen, in order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "isEmpty",
+            "type": "(row: KeyValueRow) => boolean",
+            "required": false,
+            "default": "undefined",
+            "description": "Whether a row counts as empty; both fields blank when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "keepEmpty",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Emits an empty row too.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "reorder",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws a handle before each row that moves it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The field's name, for the group, the view switch and the text view.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "What the empty state says; the label contract's line when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Disables every control the family draws, and the built-in pair's fields.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": ["v-model"],
+        "events": [
+          {
+            "name": "update:modelValue",
+            "payload": "rows: KeyValueRow[]",
+            "description": "The pairs after every change, without the empty ones unless `keepEmpty`.",
+            "source": "brix"
+          }
+        ],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [
+      "KeyValueRow",
+      "RepeatableRowsColumn",
+      "RepeatableRowsField",
+      "RepeatableRowsParse",
+      "RowErrors"
+    ],
+    "example": "<script setup lang=\"ts\">\nimport { FormField, KeyValueRows, type KeyValueRow } from '@noix-dev/brix-vue';\nimport { ref } from 'vue';\n\nconst specs = ref<KeyValueRow[]>([\n    { key: 'frame size', value: '56 cm' },\n    { key: 'wheel', value: '28 in' },\n]);\n</script>\n\n<template>\n    <FormField label=\"Bike specs\">\n        <template #default=\"{ attrs }\">\n            <KeyValueRows v-model=\"specs\" :aria-labelledby=\"attrs['aria-labelledby']\" />\n        </template>\n    </FormField>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "RepeatableRows",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "Rows a person adds and removes, each drawn by the caller through `renderRow` on one grid with the columns' hidden headings. `field(key)` gives the attributes a column's control binds: its id, its name (\"Part, row 2\"), and while `validate` reports one, `aria-invalid` and the message it is described by. Add focuses the new row's first control; remove moves the focus to the row that took the removed one's place, else the row above, else the add button; both are announced.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "value",
+            "type": "T[]",
+            "required": false,
+            "default": null,
+            "description": "The rows the field holds, controlled, without the empty ones unless `keepEmpty`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "T[]",
+            "required": false,
+            "default": null,
+            "description": "The rows at first, uncontrolled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(rows: T[]) => void",
+            "required": false,
+            "default": null,
+            "description": "The rows after every change, without the empty ones unless `keepEmpty`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "create",
+            "type": "() => T",
+            "required": true,
+            "default": null,
+            "description": "Makes a new row.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "columns",
+            "type": "readonly RepeatableRowsColumn[]",
+            "required": true,
+            "default": null,
+            "description": "The columns: their headings, their controls' names and their grid tracks.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "min",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The fewest rows: at this many every remove button is disabled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The most rows: at this many the add button is disabled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "rowLabel",
+            "type": "(row: T, index: number) => string",
+            "required": false,
+            "default": null,
+            "description": "A row's name in the remove button and the announcements; none when it gives ''.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "validate",
+            "type": "(rows: T[]) => (RowErrors | undefined)[]",
+            "required": false,
+            "default": null,
+            "description": "Run on every change, over every row on screen, in order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "isEmpty",
+            "type": "(row: T) => boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether a row counts as empty; no row does when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "keepEmpty",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Emits an empty row too.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "reorder",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draws a handle before each row that moves it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "parse",
+            "type": "(text: string) => RepeatableRowsParse<T>",
+            "required": false,
+            "default": null,
+            "description": "Reads the text view; with `format`, it turns the text view on.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "format",
+            "type": "(rows: T[]) => string",
+            "required": false,
+            "default": null,
+            "description": "Writes the rows as the text view's text.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The field's name, for the group, the view switch and the text view.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What the empty state says; the label contract's line when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Disables every control the family draws, and the built-in pair's fields.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "renderRow",
+            "type": "( row: T, api: { index: number; update: (next: T) => void; field: (key: string) => RepeatableRowsField; }, ) => ReactNode",
+            "required": true,
+            "default": null,
+            "description": "A row's controls, one per column, in the columns' order.",
+            "kind": "render",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      },
+      {
+        "name": "KeyValueRows",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "Name and value pairs, the built-in row of `RepeatableRows`: two fields per row, a row named \"name=value\", and a row with both fields blank left out of the value unless `keepEmpty`. `textView` adds the text view, one `name=value` row per line, split at the first `=`; a line without one is refused with its number. Duplicate names are the caller's to refuse through `validate`.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "label",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The field's name, for the group, the view switch and the text view.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultValue",
+            "type": "T[]",
+            "required": false,
+            "default": null,
+            "description": "The rows at first, uncontrolled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "value",
+            "type": "T[]",
+            "required": false,
+            "default": null,
+            "description": "The rows the field holds, controlled, without the empty ones unless `keepEmpty`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "disabled",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Disables every control the family draws, and the built-in pair's fields.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "max",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The most rows: at this many the add button is disabled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "min",
+            "type": "number",
+            "required": false,
+            "default": null,
+            "description": "The fewest rows: at this many every remove button is disabled.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onValueChange",
+            "type": "(rows: T[]) => void",
+            "required": false,
+            "default": null,
+            "description": "The rows after every change, without the empty ones unless `keepEmpty`.",
+            "kind": "callback",
+            "source": "brix"
+          },
+          {
+            "name": "rowLabel",
+            "type": "(row: T, index: number) => string",
+            "required": false,
+            "default": null,
+            "description": "A row's name in the remove button and the announcements; none when it gives ''.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "validate",
+            "type": "(rows: T[]) => (RowErrors | undefined)[]",
+            "required": false,
+            "default": null,
+            "description": "Run on every change, over every row on screen, in order.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "isEmpty",
+            "type": "(row: T) => boolean",
+            "required": false,
+            "default": null,
+            "description": "Whether a row counts as empty; no row does when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "keepEmpty",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Emits an empty row too.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "reorder",
+            "type": "boolean",
+            "required": false,
+            "default": null,
+            "description": "Draws a handle before each row that moves it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "emptyText",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "What the empty state says; the label contract's line when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "keyLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The first column's heading; the label contract's \"Name\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "valueLabel",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The second column's heading; the label contract's \"Value\" when not given.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "textView",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Adds the `name=value` text view.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [
+      "KeyValueRow",
+      "RepeatableRowsColumn",
+      "RepeatableRowsField",
+      "RepeatableRowsParse",
+      "RowErrors"
+    ],
+    "example": "import { FormField, KeyValueRows, type KeyValueRow } from '@noix-dev/brix-react';\nimport { useState } from 'react';\n\nconst SPECS: KeyValueRow[] = [\n    { key: 'frame size', value: '56 cm' },\n    { key: 'wheel', value: '28 in' },\n];\n\nexport function Example() {\n    const [specs, setSpecs] = useState(SPECS);\n    return (\n        <FormField label=\"Bike specs\">\n            {({ attrs }) => (\n                <KeyValueRows\n                    value={specs}\n                    onValueChange={setSpecs}\n                    aria-labelledby={attrs['aria-labelledby']}\n                />\n            )}\n        </FormField>\n    );\n}\n"
+  }
+}
