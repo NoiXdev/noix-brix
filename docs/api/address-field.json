@@ -58,10 +58,28 @@
           },
           {
             "name": "fieldErrors",
-            "type": "Partial<Record<PostalAddressPart, string>>",
+            "type": "Partial<Record<AddressFieldPart, string>>",
             "required": false,
             "default": "undefined",
             "description": "The refusal of single parts, each shown beside its own input.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "withAddition",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Adds the extra line (`addition`): a textarea in the dialog, its lines in the summary, a sixth key in what is saved. Off by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultCountry",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The country an empty country starts on when the dialog opens. An address holding only this country is read and saved as no address.",
             "kind": "prop",
             "source": "brix"
           },
@@ -89,7 +107,7 @@
           {
             "name": "update:modelValue",
             "payload": "value: PostalAddress | null",
-            "description": "The one report: the saved address, or `null` when nothing is left in any part.",
+            "description": "The one report: the saved address, every part a trimmed string and `''` for one that was cleared, or `null` when nothing is left in any part.",
             "source": "brix"
           }
         ],
@@ -141,7 +159,7 @@
             "type": "(value: PostalAddress | null) => void",
             "required": false,
             "default": null,
-            "description": "The one report: the saved address, or `null` when nothing is left in any part.",
+            "description": "The one report: the saved address, every part a trimmed string and `''` for one that was cleared, or `null` when nothing is left in any part.",
             "kind": "callback",
             "source": "brix"
           },
@@ -174,10 +192,28 @@
           },
           {
             "name": "fieldErrors",
-            "type": "Partial<Record<PostalAddressPart, string>>",
+            "type": "Partial<Record<AddressFieldPart, string>>",
             "required": false,
             "default": null,
             "description": "The refusal of single parts, each shown beside its own input.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "withAddition",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Adds the extra line (`addition`): a textarea in the dialog, its lines in the summary, a sixth key in what is saved. Off by default.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "defaultCountry",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The country an empty country starts on when the dialog opens. An address holding only this country is read and saved as no address.",
             "kind": "prop",
             "source": "brix"
           },

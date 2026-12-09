@@ -1,13 +1,7 @@
 <script setup lang="ts">
-import {
-    addressPart,
-    blankAddress,
-    isEmptyAddress,
-    joinAddress,
-    POSTAL_ADDRESS_PARTS,
-} from '@noix-dev/brix-core';
+import { addressPart, addressParts, isEmptyAddress, joinAddress } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
-import type { PostalAddress, PostalAddressPart } from '@noix-dev/brix-core';
+import type { AddressFieldPart, PostalAddress } from '@noix-dev/brix-core';
 import type { HTMLAttributes } from 'vue';
 import { computed, ref, useId, watch } from 'vue';
 import { cn } from '../../lib/cn';
@@ -18,6 +12,7 @@ import { FormField } from '../form-field';
 import { PenLineIcon } from '../icon';
 import { Input } from '../input';
 import { Label } from '../label';
+import { Textarea } from '../textarea';
 
 /**
  * A postal address as one field. READING IS THE NORMAL STATE: the address is drawn as lines in
@@ -26,7 +21,8 @@ import { Label } from '../label';
  * are six inputs of noise for a value that changes once a year.
  *
  * THE MODEL is a `PostalAddress` (five strings) or `null`. Saving emits one value: every part a
- * string, trimmed, or `null` when nothing is left in any of them. It is the field's own shape and
+ * string, trimmed, `''` for a part that was cleared, or `null` when nothing is left in any of
+ * them. It is the field's own shape and
  * only that: a design system cannot know a consumer's request body, so a host that writes
  * `house_number` maps it itself, once, where it builds the request.
  *
@@ -46,6 +42,18 @@ import { Label } from '../label';
  * changes, the whole value is emitted. Clearing every part emits `null`, so a stored address
  * can be removed. A `summary` with no parts behind it is shown and offers Edit, the dialog
  * opening on empty parts.
+ *
+ * AN EXTRA LINE. `withAddition` adds a sixth part, `addition`, for a care-of name or where to find
+ * the door: a two-row `Textarea` across the dialog's grid after the street and number, whose
+ * lines follow the street line in the summary, and which `fieldErrors` may name. Enter in it
+ * starts a new line and does not save. With it, a save emits six keys (`addition` `''` when
+ * empty); without it, today's five, and an `addition` a stored value carries is dropped on save
+ * as any other extra key is.
+ *
+ * A DEFAULT COUNTRY. `defaultCountry` fills an empty country when the dialog opens. A draft that
+ * differs from the stored value only by that prefilled country is unchanged and emits nothing,
+ * and an address with nothing in it but that country (both trimmed) is no address: it reads as
+ * empty, offers Add, and saves as `null`. Nothing is rewritten on mount.
  *
  * THE GLYPH on the edit button is the `edit-icon` slot (ADR 0013).
  *
@@ -93,6 +101,7 @@ interface AddressFieldLabels {
     addressFieldCity: string;
     addressFieldCountry: string;
     addressFieldSave: string;
+    addressFieldAddition: string;
 }
 
 const props = withDefaults(
@@ -108,7 +117,17 @@ const props = withDefaults(
         /** The refusal of the address as a whole. */
         error?: string;
         /** The refusal of single parts, each shown beside its own input. */
-        fieldErrors?: Partial<Record<PostalAddressPart, string>>;
+        fieldErrors?: Partial<Record<AddressFieldPart, string>>;
+        /**
+         * Adds the extra line (`addition`): a textarea in the dialog, its lines in the summary, a
+         * sixth key in what is saved. Off by default.
+         */
+        withAddition?: boolean;
+        /**
+         * The country an empty country starts on when the dialog opens. An address holding only
+         * this country is read and saved as no address.
+         */
+        defaultCountry?: string;
         /** The field's heading and its dialog's title; the contract's `addressFieldTitle` when not given. */
         label?: string;
         /** Overrides the contract's wording member by member; the rest keep the contract's. */
@@ -121,6 +140,8 @@ const props = withDefaults(
         disabled: false,
         error: undefined,
         fieldErrors: undefined,
+        withAddition: false,
+        defaultCountry: undefined,
         label: undefined,
         labels: undefined,
         class: undefined,
@@ -128,7 +149,10 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-    /** The one report: the saved address, or `null` when nothing is left in any part. */
+    /**
+     * The one report: the saved address, every part a trimmed string and `''` for one that was
+     * cleared, or `null` when nothing is left in any part.
+     */
     (e: 'update:modelValue', value: PostalAddress | null): void;
 }>();
 
@@ -145,6 +169,7 @@ const text = computed<AddressFieldLabels>(() => ({
     addressFieldCity: contract.value.addressFieldCity,
     addressFieldCountry: contract.value.addressFieldCountry,
     addressFieldSave: contract.value.addressFieldSave,
+    addressFieldAddition: contract.value.addressFieldAddition,
     // Members given as `undefined` are dropped, not spread: they would blank the contract's word.
     ...Object.fromEntries(Object.entries(props.labels ?? {}).filter(([, v]) => v !== undefined)),
 }));
@@ -160,13 +185,32 @@ const headingId = useId();
  * swapped them: 4 + 2, then 2 + 4, then the country across. `AddressField.test.ts` asserts the
  * span each part carries, since a proportion nobody asserts is one that regresses.
  */
-const GRID: Record<PostalAddressPart, { span: string; label: keyof AddressFieldLabels }> = {
+const GRID: Record<AddressFieldPart, { span: string; label: keyof AddressFieldLabels }> = {
     street: { span: 'col-span-4', label: 'addressFieldStreet' },
     houseNumber: { span: 'col-span-2', label: 'addressFieldHouseNumber' },
+    addition: { span: 'col-span-full', label: 'addressFieldAddition' },
     postalCode: { span: 'col-span-2', label: 'addressFieldPostalCode' },
     city: { span: 'col-span-4', label: 'addressFieldCity' },
     country: { span: 'col-span-full', label: 'addressFieldCountry' },
 };
+
+/** The parts this field edits: the five, and the extra line with `withAddition`. */
+const parts = computed(() => addressParts({ addition: props.withAddition }));
+const options = computed(() => ({ addition: props.withAddition }));
+const fallbackCountry = computed(() => props.defaultCountry?.trim() ?? '');
+
+/**
+ * Whether an address is no address: nothing in any part this field edits, a country equal to
+ * `defaultCountry` not counting as something.
+ */
+function isEmpty(value: Partial<PostalAddress> | null | undefined): boolean {
+    const country = addressPart(value, 'country');
+    const counted =
+        fallbackCountry.value !== '' && country === fallbackCountry.value
+            ? { ...value, country: '' }
+            : value;
+    return isEmptyAddress(counted, options.value);
+}
 
 // --- Reading. ---
 
@@ -186,7 +230,10 @@ const lines = computed<string[]>(() => {
         // The trim also takes the carriage return off a CRLF break.
         .map((line) => line.trim())
         .filter((line) => line !== '');
-    return fromSummary.length > 0 ? fromSummary : joinAddress(props.modelValue);
+    if (fromSummary.length > 0) {
+        return fromSummary;
+    }
+    return isEmpty(props.modelValue) ? [] : joinAddress(props.modelValue, options.value);
 });
 const hasAddress = computed(() => lines.value.length > 0);
 
@@ -197,24 +244,33 @@ const buttonText = computed(() =>
 // --- Errors. ---
 
 const partErrors = computed(() =>
-    POSTAL_ADDRESS_PARTS.map((name) => ({
-        name,
-        label: text.value[GRID[name].label],
-        message: props.fieldErrors?.[name],
-    })).filter((entry): entry is typeof entry & { message: string } => !!entry.message),
+    parts.value
+        .map((name) => ({
+            name,
+            label: text.value[GRID[name].label],
+            message: props.fieldErrors?.[name],
+        }))
+        .filter((entry): entry is typeof entry & { message: string } => !!entry.message),
 );
 
 // --- The dialog. ---
 
 const open = ref(false);
-const draft = ref<PostalAddress>(blankAddress());
+const draft = ref<Record<AddressFieldPart, string>>(blankDraft());
 const editButton = ref<InstanceType<typeof Button> | null>(null);
 
-function seed(): PostalAddress {
-    const seeded = blankAddress();
-    for (const name of POSTAL_ADDRESS_PARTS) {
+function blankDraft(): Record<AddressFieldPart, string> {
+    return { street: '', houseNumber: '', addition: '', postalCode: '', city: '', country: '' };
+}
+
+function seed(): Record<AddressFieldPart, string> {
+    const seeded = blankDraft();
+    for (const name of parts.value) {
         const raw: unknown = props.modelValue?.[name];
         seeded[name] = typeof raw === 'string' ? raw : '';
+    }
+    if (seeded.country.trim() === '' && props.defaultCountry !== undefined) {
+        seeded.country = props.defaultCountry;
     }
     return seeded;
 }
@@ -243,14 +299,20 @@ watch(
     },
 );
 
+/** A stored part as the dialog would have shown it: an empty country reads as the default. */
+function storedPart(name: AddressFieldPart): string {
+    const stored = addressPart(props.modelValue, name);
+    return name === 'country' && stored === '' ? fallbackCountry.value : stored;
+}
+
 function save(): void {
-    const next = blankAddress();
-    for (const name of POSTAL_ADDRESS_PARTS) {
-        next[name] = draft.value[name].trim();
-    }
-    const unchanged = isEmptyAddress(next)
-        ? isEmptyAddress(props.modelValue)
-        : POSTAL_ADDRESS_PARTS.every((name) => addressPart(props.modelValue, name) === next[name]);
+    // Only the parts this field edits, so the five keys stay five without `withAddition`.
+    const next = Object.fromEntries(
+        parts.value.map((name) => [name, draft.value[name].trim()]),
+    ) as unknown as PostalAddress;
+    const unchanged = isEmpty(next)
+        ? isEmpty(props.modelValue)
+        : parts.value.every((name) => storedPart(name) === addressPart(next, name));
     if (unchanged) {
         open.value = false;
         return;
@@ -260,7 +322,7 @@ function save(): void {
     }
     open.value = false;
     summaryOutdated.value = true;
-    emit('update:modelValue', isEmptyAddress(next) ? null : next);
+    emit('update:modelValue', isEmpty(next) ? null : next);
 }
 
 function onEnter(event: KeyboardEvent): void {
@@ -331,7 +393,7 @@ function returnFocus(): void {
             <p v-if="error" role="alert" class="text-destructive mb-3 text-sm">{{ error }}</p>
             <div class="grid grid-cols-6 gap-3">
                 <FormField
-                    v-for="name in POSTAL_ADDRESS_PARTS"
+                    v-for="name in parts"
                     :key="name"
                     :label="text[GRID[name].label]"
                     :error="fieldErrors?.[name]"
@@ -339,7 +401,18 @@ function returnFocus(): void {
                     :class="GRID[name].span"
                 >
                     <template #default="{ id, describedBy }">
+                        <!-- Enter in the extra line is the textarea's own: a new line, not a save. -->
+                        <Textarea
+                            v-if="name === 'addition'"
+                            :id="id"
+                            :rows="2"
+                            :model-value="draft[name]"
+                            :aria-describedby="describedBy"
+                            :aria-invalid="fieldErrors?.[name] ? 'true' : undefined"
+                            @update:model-value="draft[name] = String($event)"
+                        />
                         <Input
+                            v-else
                             :id="id"
                             :model-value="draft[name]"
                             :aria-describedby="describedBy"

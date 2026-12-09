@@ -510,6 +510,8 @@ export interface UiLabels {
     addressFieldCountry: string;
     /** The address dialog's button that hands the address back. */
     addressFieldSave: string;
+    /** The extra line's label in the address dialog, and the name of its error. */
+    addressFieldAddition: string;
     /** The name of the rich editor's toolbar as a group, so a reader is told what the six buttons are. */
     editorToolbar: string;
     /**
@@ -841,6 +843,7 @@ export const DEFAULT_UI_LABELS: Readonly<UiLabels> = Object.freeze({
     addressFieldCity: 'City',
     addressFieldCountry: 'Country',
     addressFieldSave: 'Save',
+    addressFieldAddition: 'Additional line',
     editorToolbar: 'Formatting',
     editorBold: 'Bold',
     editorItalic: 'Italic',

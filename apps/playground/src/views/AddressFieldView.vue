@@ -24,6 +24,16 @@ const disabled = ref<PostalAddress | null>({
 });
 const refused = ref<PostalAddress | null>(null);
 
+/** A customer reached through a shop, with no country stored: the default stands in for it. */
+const workshop = ref<PostalAddress | null>({
+    street: 'Mill Lane',
+    houseNumber: '4',
+    addition: 'c/o Riverside Cycles\nRear entrance, courtyard',
+    postalCode: '10115',
+    city: 'Berlin',
+    country: '',
+});
+
 const billing = ref<PostalAddress | null>(null);
 const saved = ref('none yet');
 
@@ -75,6 +85,20 @@ const openStates: OpenState[] = [
                     <AddressField v-model="filled" label="Delivery" />
                     <AddressField v-model="empty" label="Billing" />
                 </div>
+            </DemoBlock>
+            <DemoBlock
+                title="An extra line and a default country"
+                note="The extra line holds a care-of name and where to find the door, and its
+                      lines follow the street in the summary. The stored country is empty, so the
+                      dialog opens on Germany, and saving it unchanged hands nothing back."
+            >
+                <AddressField
+                    v-model="workshop"
+                    label="Pick-up"
+                    with-addition
+                    default-country="Germany"
+                    class="max-w-xl"
+                />
             </DemoBlock>
         </template>
 

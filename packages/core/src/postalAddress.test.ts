@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { blankAddress, isEmptyAddress, joinAddress, type PostalAddress } from './postalAddress';
+import {
+    blankAddress,
+    isEmptyAddress,
+    joinAddress,
+    type PostalAddress,
+    addressParts,
+    addressPart,
+} from './postalAddress';
 
 const full: PostalAddress = {
     street: 'Hafenstraße',
@@ -96,5 +103,53 @@ describe('blankAddress', () => {
             country: '',
         });
         expect(blankAddress()).not.toBe(blankAddress());
+    });
+});
+
+describe('the extra line', () => {
+    const withLine = {
+        street: 'Mill Lane',
+        houseNumber: '4',
+        addition: '  c/o Riverside Cycles \n\n Rear entrance, courtyard ',
+        postalCode: '10115',
+        city: 'Berlin',
+        country: '',
+    };
+
+    it('keeps the five parts without the option', () => {
+        expect(joinAddress(withLine)).toEqual(['Mill Lane 4', '10115 Berlin']);
+        expect(joinAddress(withLine, { addition: false })).toEqual(['Mill Lane 4', '10115 Berlin']);
+        expect(isEmptyAddress({ addition: 'c/o Riverside Cycles' })).toBe(true);
+    });
+
+    it("joins the addition's lines after the street line", () => {
+        expect(joinAddress(withLine, { addition: true })).toEqual([
+            'Mill Lane 4',
+            'c/o Riverside Cycles',
+            'Rear entrance, courtyard',
+            '10115 Berlin',
+        ]);
+    });
+
+    it('counts an address of only an addition as an address', () => {
+        expect(isEmptyAddress({ addition: 'c/o Riverside Cycles' }, { addition: true })).toBe(
+            false,
+        );
+        expect(isEmptyAddress({ addition: '  \n ' }, { addition: true })).toBe(true);
+    });
+
+    it('lists six parts with the option', () => {
+        expect(addressParts()).toEqual(['street', 'houseNumber', 'postalCode', 'city', 'country']);
+        expect(addressParts({ addition: true })).toEqual([
+            'street',
+            'houseNumber',
+            'addition',
+            'postalCode',
+            'city',
+            'country',
+        ]);
+        expect(addressPart(withLine, 'addition')).toBe(
+            'c/o Riverside Cycles \n\n Rear entrance, courtyard',
+        );
     });
 });

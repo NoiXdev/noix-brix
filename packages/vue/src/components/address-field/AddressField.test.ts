@@ -600,3 +600,180 @@ describe('AddressField, wording', () => {
         expect(wrapper.get('[role="alert"]').text()).toContain('ZIP: Bad');
     });
 });
+
+describe('AddressField, an extra line and a default country', () => {
+    const riverside = {
+        street: 'Mill Lane',
+        houseNumber: '4',
+        addition: 'c/o Riverside Cycles\nRear entrance, courtyard',
+        postalCode: '10115',
+        city: 'Berlin',
+        country: 'Germany',
+    };
+    const textarea = () => part('addition')?.querySelector<HTMLTextAreaElement>('textarea') ?? null;
+    async function typeAddition(value: string) {
+        const field = textarea()!;
+        field.value = value;
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        await flushPromises();
+    }
+
+    it("keeps today's output without the new props", async () => {
+        const { wrapper, heard } = await mountField({ modelValue: riverside });
+        expect(lines(wrapper)).toEqual(['Mill Lane 4', '10115 Berlin', 'Germany']);
+        await open(wrapper);
+        expect(document.querySelectorAll('[role="dialog"] input')).toHaveLength(5);
+        expect(part('addition')).toBeNull();
+        await typeInto('city', 'Potsdam');
+        await press('Save');
+        // The five keys, and an addition the stored value carried is dropped on save.
+        expect(heard.updates).toEqual([
+            {
+                street: 'Mill Lane',
+                houseNumber: '4',
+                postalCode: '10115',
+                city: 'Potsdam',
+                country: 'Germany',
+            },
+        ]);
+    });
+
+    it('edits an addition in a textarea across the grid', async () => {
+        const { wrapper } = await mountField({ modelValue: riverside, withAddition: true });
+        await open(wrapper);
+        const names = [...document.querySelectorAll('[role="dialog"] [data-part]')].map((el) =>
+            el.getAttribute('data-part'),
+        );
+        expect(names).toEqual([
+            'street',
+            'houseNumber',
+            'addition',
+            'postalCode',
+            'city',
+            'country',
+        ]);
+        expect(part('addition')!.classList.contains('col-span-full')).toBe(true);
+        expect(textarea()!.getAttribute('rows')).toBe('2');
+        expect(textarea()!.value).toBe(riverside.addition);
+        const label = part('addition')!.querySelector('label')!;
+        expect(label.textContent?.trim()).toBe('Additional line');
+        expect(label.getAttribute('for')).toBe(textarea()!.id);
+    });
+
+    it('shows the addition in the summary', async () => {
+        const { wrapper } = await mountField({ modelValue: riverside, withAddition: true });
+        expect(lines(wrapper)).toEqual([
+            'Mill Lane 4',
+            'c/o Riverside Cycles',
+            'Rear entrance, courtyard',
+            '10115 Berlin',
+            'Germany',
+        ]);
+    });
+
+    it('names the addition in the error summary', async () => {
+        const { wrapper } = await mountField({
+            modelValue: riverside,
+            withAddition: true,
+            fieldErrors: { addition: 'Too long.' },
+        });
+        expect(wrapper.get('[role="alert"]').text()).toContain('Additional line: Too long.');
+    });
+
+    it('emits six keys with withAddition', async () => {
+        const { wrapper, heard } = await mountField({ modelValue: hamburg, withAddition: true });
+        await open(wrapper);
+        await typeAddition('  Side door  ');
+        await press('Save');
+        expect(heard.updates).toEqual([{ ...hamburg, addition: 'Side door' }]);
+        await open(wrapper);
+        await typeAddition('');
+        await typeInto('street', 'Quay Road');
+        await press('Save');
+        expect(heard.updates[1]).toEqual({ ...hamburg, street: 'Quay Road', addition: '' });
+    });
+
+    it('does not save on Enter in the addition', async () => {
+        const { wrapper, heard } = await mountField({ modelValue: hamburg, withAddition: true });
+        await open(wrapper);
+        await settle();
+        const event = new KeyboardEvent('keydown', {
+            key: 'Enter',
+            bubbles: true,
+            cancelable: true,
+        });
+        textarea()!.dispatchEvent(event);
+        await flushPromises();
+        expect(event.defaultPrevented).toBe(false);
+        expect(heard.updates).toEqual([]);
+        expect(dialog()).not.toBeNull();
+    });
+
+    it('prefills an empty country on open', async () => {
+        const { wrapper } = await mountField({
+            modelValue: { ...hamburg, country: '' },
+            defaultCountry: 'Germany',
+        });
+        await open(wrapper);
+        expect(input('country')!.value).toBe('Germany');
+    });
+
+    it('emits nothing when only the prefilled country differs', async () => {
+        const { wrapper, heard } = await mountField({
+            modelValue: { ...hamburg, country: '' },
+            defaultCountry: 'Germany',
+        });
+        await open(wrapper);
+        await press('Save');
+        expect(heard.updates).toEqual([]);
+        // Once another part changes, the country is emitted as the dialog showed it.
+        await open(wrapper);
+        await typeInto('houseNumber', '14');
+        await press('Save');
+        expect(heard.updates).toEqual([{ ...hamburg, houseNumber: '14', country: 'Germany' }]);
+    });
+
+    it('emits null for an address of only the default country', async () => {
+        const { wrapper, heard } = await mountField({ defaultCountry: 'Germany' });
+        await open(wrapper);
+        for (const name of ['street', 'houseNumber', 'postalCode', 'city']) {
+            await typeInto(name, '');
+        }
+        await press('Save');
+        expect(heard.updates).toEqual([null]);
+    });
+
+    it('reads a stored address of only the default country as no address', async () => {
+        const blankButCountry = {
+            street: '',
+            houseNumber: '',
+            postalCode: '',
+            city: '',
+            country: 'Germany',
+        };
+        const { wrapper, heard } = await mountField({
+            modelValue: blankButCountry,
+            defaultCountry: ' Germany ',
+        });
+        expect(lines(wrapper)).toEqual([]);
+        expect(wrapper.text()).toContain('No address yet');
+        expect(editButton(wrapper).text()).toContain('Add');
+        expect(heard.updates).toEqual([]);
+        // Saving it unchanged is still nothing: the stored value was already empty.
+        await open(wrapper);
+        await press('Save');
+        expect(heard.updates).toEqual([]);
+    });
+
+    it('keeps a stored country over the default', async () => {
+        const { wrapper, heard } = await mountField({
+            modelValue: { ...hamburg, country: 'Denmark' },
+            defaultCountry: 'Germany',
+        });
+        expect(lines(wrapper)).toContain('Denmark');
+        await open(wrapper);
+        expect(input('country')!.value).toBe('Denmark');
+        await press('Save');
+        expect(heard.updates).toEqual([]);
+    });
+});

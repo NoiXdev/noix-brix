@@ -49,6 +49,15 @@ export function AddressFieldView() {
     });
     const [refused, setRefused] = useState<PostalAddress | null>(null);
 
+    // A customer reached through a shop, with no country stored: the default stands in for it.
+    const [workshop, setWorkshop] = useState<PostalAddress | null>({
+        street: 'Mill Lane',
+        houseNumber: '4',
+        addition: 'c/o Riverside Cycles\nRear entrance, courtyard',
+        postalCode: '10115',
+        city: 'Berlin',
+        country: '',
+    });
     const [billing, setBilling] = useState<PostalAddress | null>(null);
     const [saved, setSaved] = useState('none yet');
 
@@ -63,17 +72,38 @@ export function AddressFieldView() {
               six-column grid. The model is the five parts, or `null` for no address; a
               `summary` prop lets a server's own formatting win over the one built here."
             variants={
-                <DemoBlock
-                    title="A filled summary and an empty one"
-                    note="The two fields carry different labels, because the button's name is composed
+                <>
+                    <DemoBlock
+                        title="A filled summary and an empty one"
+                        note="The two fields carry different labels, because the button's name is composed
                       from the label. Open either to see the dialog: street and city take four
                       columns, the number and postcode two, the country the whole row."
-                >
-                    <div className="grid max-w-xl gap-4">
-                        <AddressField value={filled} onValueChange={setFilled} label="Delivery" />
-                        <AddressField value={empty} onValueChange={setEmpty} label="Billing" />
-                    </div>
-                </DemoBlock>
+                    >
+                        <div className="grid max-w-xl gap-4">
+                            <AddressField
+                                value={filled}
+                                onValueChange={setFilled}
+                                label="Delivery"
+                            />
+                            <AddressField value={empty} onValueChange={setEmpty} label="Billing" />
+                        </div>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="An extra line and a default country"
+                        note="The extra line holds a care-of name and where to find the door, and its
+                      lines follow the street in the summary. The stored country is empty, so the
+                      dialog opens on Germany, and saving it unchanged hands nothing back."
+                    >
+                        <AddressField
+                            value={workshop}
+                            onValueChange={setWorkshop}
+                            label="Pick-up"
+                            withAddition
+                            defaultCountry="Germany"
+                            className="max-w-xl"
+                        />
+                    </DemoBlock>
+                </>
             }
             states={
                 <DemoBlock

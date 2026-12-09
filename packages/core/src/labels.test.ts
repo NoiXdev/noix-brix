@@ -67,6 +67,12 @@ describe('ui labels', () => {
         expect(DEFAULT_UI_LABELS.dismiss).toBe('Dismiss notice');
     });
 
+    it("ships the address field's extra line in both languages", async () => {
+        expect(DEFAULT_UI_LABELS.addressFieldAddition).toBe('Additional line');
+        const de = (await import('./catalogues/de.json')).default as Record<string, string>;
+        expect(de.addressFieldAddition).toBe('Adresszusatz');
+    });
+
     // UntilDatePicker's button text: the English default, and the German catalogue's wording.
     it('ships the open-end label of the until picker in both languages', async () => {
         expect(DEFAULT_UI_LABELS.dateOpenEnd).toBe('until today');

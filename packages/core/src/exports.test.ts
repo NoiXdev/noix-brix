@@ -59,6 +59,11 @@ describe('package exports', () => {
         expect(typeof barrel.resolvePalette).toBe('function');
     });
 
+    it('offers the address part list from the barrel', async () => {
+        const barrel = await import('./index');
+        expect(typeof barrel.addressParts).toBe('function');
+    });
+
     it('offers the clipboard helpers from the barrel', async () => {
         const barrel = await import('./index');
         expect(typeof barrel.writeToClipboard).toBe('function');

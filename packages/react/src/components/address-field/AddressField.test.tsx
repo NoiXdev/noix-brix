@@ -924,3 +924,163 @@ describe('AddressField, what a consumer can and cannot set', () => {
         expect(dialog()).not.toBeNull();
     });
 });
+
+describe('AddressField, an extra line and a default country', () => {
+    const riverside = {
+        street: 'Mill Lane',
+        houseNumber: '4',
+        addition: 'c/o Riverside Cycles\nRear entrance, courtyard',
+        postalCode: '10115',
+        city: 'Berlin',
+        country: 'Germany',
+    };
+    const textarea = () => part('addition')?.querySelector<HTMLTextAreaElement>('textarea') ?? null;
+    const typeAddition = (value: string) => fireEvent.change(textarea()!, { target: { value } });
+
+    it("keeps today's output without the new props", async () => {
+        const { heard } = await mountField({ value: riverside });
+        expect(lines()).toEqual(['Mill Lane 4', '10115 Berlin', 'Germany']);
+        await open();
+        expect(document.querySelectorAll('[role="dialog"] input')).toHaveLength(5);
+        expect(part('addition')).toBeNull();
+        typeInto('city', 'Potsdam');
+        await press('Save');
+        expect(heard).toEqual([
+            {
+                street: 'Mill Lane',
+                houseNumber: '4',
+                postalCode: '10115',
+                city: 'Potsdam',
+                country: 'Germany',
+            },
+        ]);
+    });
+
+    it('edits an addition in a textarea across the grid', async () => {
+        await mountField({ value: riverside, withAddition: true });
+        await open();
+        const names = [...document.querySelectorAll('[role="dialog"] [data-part]')].map((el) =>
+            el.getAttribute('data-part'),
+        );
+        expect(names).toEqual([
+            'street',
+            'houseNumber',
+            'addition',
+            'postalCode',
+            'city',
+            'country',
+        ]);
+        expect(classes(part('addition'))).toContain('col-span-full');
+        expect(textarea()!.getAttribute('rows')).toBe('2');
+        expect(textarea()!.value).toBe(riverside.addition);
+        const label = part('addition')!.querySelector('label')!;
+        expect(label.textContent?.trim()).toBe('Additional line');
+        expect(label.getAttribute('for')).toBe(textarea()!.id);
+    });
+
+    it('shows the addition in the summary', async () => {
+        await mountField({ value: riverside, withAddition: true });
+        expect(lines()).toEqual([
+            'Mill Lane 4',
+            'c/o Riverside Cycles',
+            'Rear entrance, courtyard',
+            '10115 Berlin',
+            'Germany',
+        ]);
+    });
+
+    it('names the addition in the error summary', async () => {
+        await mountField({
+            value: riverside,
+            withAddition: true,
+            fieldErrors: { addition: 'Too long.' },
+        });
+        expect(document.querySelector('[role="alert"]')!.textContent).toContain(
+            'Additional line: Too long.',
+        );
+    });
+
+    it('emits six keys with withAddition', async () => {
+        const { heard } = await mountField({ value: hamburg, withAddition: true });
+        await open();
+        typeAddition('  Side door  ');
+        await press('Save');
+        expect(heard).toEqual([{ ...hamburg, addition: 'Side door' }]);
+        await open();
+        typeAddition('');
+        typeInto('street', 'Quay Road');
+        await press('Save');
+        expect(heard[1]).toEqual({ ...hamburg, street: 'Quay Road', addition: '' });
+    });
+
+    it('does not save on Enter in the addition', async () => {
+        const { heard } = await mountField({ value: hamburg, withAddition: true });
+        await open();
+        const kept = fireEvent.keyDown(textarea()!, { key: 'Enter' });
+        await settle();
+        expect(kept).toBe(true);
+        expect(heard).toEqual([]);
+        expect(dialog()).not.toBeNull();
+    });
+
+    it('prefills an empty country on open', async () => {
+        await mountField({ value: { ...hamburg, country: '' }, defaultCountry: 'Germany' });
+        await open();
+        expect(input('country')!.value).toBe('Germany');
+    });
+
+    it('emits nothing when only the prefilled country differs', async () => {
+        const { heard } = await mountField({
+            value: { ...hamburg, country: '' },
+            defaultCountry: 'Germany',
+        });
+        await open();
+        await press('Save');
+        expect(heard).toEqual([]);
+        await open();
+        typeInto('houseNumber', '14');
+        await press('Save');
+        expect(heard).toEqual([{ ...hamburg, houseNumber: '14', country: 'Germany' }]);
+    });
+
+    it('emits null for an address of only the default country', async () => {
+        const { heard } = await mountField({ defaultCountry: 'Germany' });
+        await open();
+        for (const name of ['street', 'houseNumber', 'postalCode', 'city']) typeInto(name, '');
+        await press('Save');
+        expect(heard).toEqual([null]);
+    });
+
+    it('reads a stored address of only the default country as no address', async () => {
+        const blankButCountry = {
+            street: '',
+            houseNumber: '',
+            postalCode: '',
+            city: '',
+            country: 'Germany',
+        };
+        const { heard, container } = await mountField({
+            value: blankButCountry,
+            defaultCountry: ' Germany ',
+        });
+        expect(lines()).toEqual([]);
+        expect(container.textContent).toContain('No address yet');
+        expect(editButton().textContent).toContain('Add');
+        expect(heard).toEqual([]);
+        await open();
+        await press('Save');
+        expect(heard).toEqual([]);
+    });
+
+    it('keeps a stored country over the default', async () => {
+        const { heard } = await mountField({
+            value: { ...hamburg, country: 'Denmark' },
+            defaultCountry: 'Germany',
+        });
+        expect(lines()).toContain('Denmark');
+        await open();
+        expect(input('country')!.value).toBe('Denmark');
+        await press('Save');
+        expect(heard).toEqual([]);
+    });
+});

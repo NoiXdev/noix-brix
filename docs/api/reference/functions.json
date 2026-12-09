@@ -1730,9 +1730,16 @@
           {
             "name": "addressPart",
             "kind": "function",
-            "signature": "(value: Partial<PostalAddress> | null | undefined, part: PostalAddressPart) => string",
+            "signature": "(value: Partial<PostalAddress> | null | undefined, part: AddressFieldPart) => string",
             "value": null,
             "description": "One part as text: trimmed, and the empty string for a part that is missing or not a string. A stored address is whatever a consumer kept, so a part can be absent or `null`, and an address with some of its parts missing is read as far as it goes, never refused."
+          },
+          {
+            "name": "addressParts",
+            "kind": "function",
+            "signature": "(options?: AddressOptions) => readonly AddressFieldPart[]",
+            "value": null,
+            "description": "The parts in the order they are read and edited, with the extra line after the street and its number when `addition` is set, and the five of `POSTAL_ADDRESS_PARTS` otherwise."
           },
           {
             "name": "blankAddress",
@@ -1744,16 +1751,16 @@
           {
             "name": "isEmptyAddress",
             "kind": "function",
-            "signature": "(value: Partial<PostalAddress> | null | undefined) => boolean",
+            "signature": "(value: Partial<PostalAddress> | null | undefined, options?: AddressOptions) => boolean",
             "value": null,
-            "description": "Whether there is no address: no value, or no part with anything in it."
+            "description": "Whether there is no address: no value, or no part with anything in it. With `addition`, an address that holds only an extra line is an address."
           },
           {
             "name": "joinAddress",
             "kind": "function",
-            "signature": "(value: Partial<PostalAddress> | null | undefined) => string[]",
+            "signature": "(value: Partial<PostalAddress> | null | undefined, options?: AddressOptions) => string[]",
             "value": null,
-            "description": "The lines to render: the street and its number, then the postcode and the city, then the country. A line with nothing in it is left out, and a missing part leaves no gap behind it."
+            "description": "The lines to render: the street and its number, then the postcode and the city, then the country. A line with nothing in it is left out, and a missing part leaves no gap behind it. With `addition`, the extra line's lines follow the street line; without it, an `addition` the value carries is not read."
           },
           {
             "name": "POSTAL_ADDRESS_PARTS",
@@ -1763,7 +1770,7 @@
             "description": "The parts in the order they are read and edited."
           }
         ],
-        "types": ["PostalAddress", "PostalAddressPart"]
+        "types": ["AddressFieldPart", "AddressOptions", "PostalAddress", "PostalAddressPart"]
       },
       {
         "id": "relative-time",

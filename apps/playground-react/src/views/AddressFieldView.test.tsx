@@ -73,4 +73,20 @@ describe('the address field page', () => {
         await settle();
         expect(container.textContent).toContain('Bremen');
     });
+
+    it('shows the extra line in the summary and opens on the default country', async () => {
+        const { container } = render(<AddressFieldView />);
+        expect(container.textContent).toContain('An extra line and a default country');
+        expect(container.textContent).toContain('c/o Riverside Cycles');
+        expect(container.textContent).toContain('Rear entrance, courtyard');
+        const edit = [
+            ...container.querySelectorAll<HTMLElement>('[data-testid="address-edit"]'),
+        ].find((el) => el.getAttribute('aria-label')?.endsWith(', Pick-up'))!;
+        fireEvent.click(edit);
+        await settle();
+        expect(document.querySelector<HTMLInputElement>('[data-part="country"] input')!.value).toBe(
+            'Germany',
+        );
+        expect(document.querySelector('[data-part="addition"] textarea')).not.toBeNull();
+    });
 });

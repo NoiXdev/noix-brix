@@ -1,12 +1,6 @@
 import { useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import {
-    addressPart,
-    blankAddress,
-    isEmptyAddress,
-    joinAddress,
-    POSTAL_ADDRESS_PARTS,
-} from '@noix-dev/brix-core';
-import type { PostalAddress, PostalAddressPart } from '@noix-dev/brix-core';
+import { addressPart, addressParts, isEmptyAddress, joinAddress } from '@noix-dev/brix-core';
+import type { AddressFieldPart, PostalAddress } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
 import { cn } from '../../lib/cn';
 import { createConfirmGuard } from '../../lib/confirmGuard';
@@ -18,6 +12,7 @@ import { FormField } from '../form-field';
 import { PenLineIcon } from '../icon';
 import { Input } from '../input';
 import { Label } from '../label';
+import { Textarea } from '../textarea';
 
 /** The words the field draws; `labels` overrides them member by member. */
 export interface AddressFieldLabels {
@@ -31,6 +26,7 @@ export interface AddressFieldLabels {
     addressFieldCity: string;
     addressFieldCountry: string;
     addressFieldSave: string;
+    addressFieldAddition: string;
 }
 
 export type AddressFieldProps = Omit<ComponentProps<'div'>, 'children' | 'defaultValue'> & {
@@ -38,7 +34,10 @@ export type AddressFieldProps = Omit<ComponentProps<'div'>, 'children' | 'defaul
     value?: PostalAddress | null;
     /** The address the field starts on while it keeps its own. */
     defaultValue?: PostalAddress | null;
-    /** The one report: the saved address, or `null` when nothing is left in any part. */
+    /**
+     * The one report: the saved address, every part a trimmed string and `''` for one that was
+     * cleared, or `null` when nothing is left in any part.
+     */
     onValueChange?: (value: PostalAddress | null) => void;
     /** The address as the consumer rendered it, one line per line of text. It wins while given. */
     summary?: string | null;
@@ -47,7 +46,17 @@ export type AddressFieldProps = Omit<ComponentProps<'div'>, 'children' | 'defaul
     /** The refusal of the address as a whole. */
     error?: string;
     /** The refusal of single parts, each shown beside its own input. */
-    fieldErrors?: Partial<Record<PostalAddressPart, string>>;
+    fieldErrors?: Partial<Record<AddressFieldPart, string>>;
+    /**
+     * Adds the extra line (`addition`): a textarea in the dialog, its lines in the summary, a
+     * sixth key in what is saved. Off by default.
+     */
+    withAddition?: boolean;
+    /**
+     * The country an empty country starts on when the dialog opens. An address holding only
+     * this country is read and saved as no address.
+     */
+    defaultCountry?: string;
     /** The field's heading and its dialog's title; the contract's `addressFieldTitle` when not given. */
     label?: string;
     /** Overrides the contract's wording member by member; the rest keep the contract's. */
@@ -66,13 +75,18 @@ export type AddressFieldProps = Omit<ComponentProps<'div'>, 'children' | 'defaul
  * swapped them: 4 + 2, then 2 + 4, then the country across. `AddressField.test.tsx` asserts the
  * span each part carries, since a proportion nobody asserts is one that regresses.
  */
-const GRID: Record<PostalAddressPart, { span: string; label: keyof AddressFieldLabels }> = {
+const GRID: Record<AddressFieldPart, { span: string; label: keyof AddressFieldLabels }> = {
     street: { span: 'col-span-4', label: 'addressFieldStreet' },
     houseNumber: { span: 'col-span-2', label: 'addressFieldHouseNumber' },
+    addition: { span: 'col-span-full', label: 'addressFieldAddition' },
     postalCode: { span: 'col-span-2', label: 'addressFieldPostalCode' },
     city: { span: 'col-span-4', label: 'addressFieldCity' },
     country: { span: 'col-span-full', label: 'addressFieldCountry' },
 };
+
+function blankDraft(): Record<AddressFieldPart, string> {
+    return { street: '', houseNumber: '', addition: '', postalCode: '', city: '', country: '' };
+}
 
 /**
  * A postal address as one field. READING IS THE NORMAL STATE: the address is drawn as lines in
@@ -81,8 +95,8 @@ const GRID: Record<PostalAddressPart, { span: string; label: keyof AddressFieldL
  * are six inputs of noise for a value that changes once a year.
  *
  * THE MODEL is a `PostalAddress` (five strings) or `null`: `value`, `onValueChange` and
- * `defaultValue`. Saving reports one value: every part a string, trimmed, or `null` when nothing
- * is left in any of them. It is the field's own shape and only that: a design system cannot know
+ * `defaultValue`. Saving reports one value: every part a string, trimmed, `''` for a part that was
+ * cleared, or `null` when nothing is left in any of them. It is the field's own shape and only that: a design system cannot know
  * a consumer's request body, so a host that writes `house_number` maps it itself, once, where it
  * builds the request. Once a defined `value` has been given the parent keeps owning it, and a
  * later `undefined` reads as `null`, a cleared address.
@@ -118,6 +132,18 @@ const GRID: Record<PostalAddressPart, { span: string; label: keyof AddressFieldL
  * reports nothing however often it comes and opens no window. After the window a press reports
  * again. Nothing in the field is required, so a confirm with one part empty reports the address
  * with that part empty.
+ *
+ * AN EXTRA LINE. `withAddition` adds a sixth part, `addition`, for a care-of name or where to find
+ * the door: a two-row `Textarea` across the dialog's grid after the street and number, whose
+ * lines follow the street line in the summary, and which `fieldErrors` may name. Enter in it
+ * starts a new line and does not save. With it, a save reports six keys (`addition` `''` when
+ * empty); without it, today's five, and an `addition` a stored value carries is dropped on save
+ * as any other extra key is.
+ *
+ * A DEFAULT COUNTRY. `defaultCountry` fills an empty country when the dialog opens. A draft that
+ * differs from the stored value only by that prefilled country is unchanged and reports nothing,
+ * and an address with nothing in it but that country (both trimmed) is no address: it reads as
+ * empty, offers Add, and saves as `null`. Nothing is reported on mount.
  *
  * THE GLYPH on the edit button is `editIcon`, a node prop (ADR 0013): nothing, `null`, `false`
  * or whitespace draws the package's pen.
@@ -161,6 +187,8 @@ export function AddressField({
     disabled = false,
     error,
     fieldErrors,
+    withAddition = false,
+    defaultCountry,
     label,
     labels,
     editIcon,
@@ -188,12 +216,31 @@ export function AddressField({
         addressFieldCity: contract.addressFieldCity,
         addressFieldCountry: contract.addressFieldCountry,
         addressFieldSave: contract.addressFieldSave,
+        addressFieldAddition: contract.addressFieldAddition,
         // Members given as `undefined` are dropped, not spread: they would blank the contract's word.
         ...Object.fromEntries(Object.entries(labels ?? {}).filter(([, v]) => v !== undefined)),
     };
 
     const heading = label ?? text.addressFieldTitle;
     const headingId = useId();
+
+    /** The parts this field edits: the five, and the extra line with `withAddition`. */
+    const parts = addressParts({ addition: withAddition });
+    const options = { addition: withAddition };
+    const fallbackCountry = defaultCountry?.trim() ?? '';
+
+    /**
+     * Whether an address is no address: nothing in any part this field edits, a country equal to
+     * `defaultCountry` not counting as something.
+     */
+    function isEmpty(address: Partial<PostalAddress> | null | undefined): boolean {
+        const country = addressPart(address, 'country');
+        const counted =
+            fallbackCountry !== '' && country === fallbackCountry
+                ? { ...address, country: '' }
+                : address;
+        return isEmptyAddress(counted, options);
+    }
 
     // --- Reading. ---
 
@@ -213,34 +260,50 @@ export function AddressField({
         // The trim also takes the carriage return off a CRLF break.
         .map((line) => line.trim())
         .filter((line) => line !== '');
-    const lines = fromSummary.length > 0 ? fromSummary : joinAddress(current);
+    const lines =
+        fromSummary.length > 0
+            ? fromSummary
+            : isEmpty(current)
+              ? []
+              : joinAddress(current, options);
     const hasAddress = lines.length > 0;
     const buttonText = hasAddress ? text.addressFieldEdit : text.addressFieldAdd;
 
     // --- Errors. ---
 
-    const partErrors = POSTAL_ADDRESS_PARTS.map((name) => ({
-        name,
-        label: text[GRID[name].label],
-        message: fieldErrors?.[name],
-    })).filter((entry): entry is typeof entry & { message: string } => !!entry.message);
+    const partErrors = parts
+        .map((name) => ({
+            name,
+            label: text[GRID[name].label],
+            message: fieldErrors?.[name],
+        }))
+        .filter((entry): entry is typeof entry & { message: string } => !!entry.message);
 
     // --- The dialog. ---
 
     const [open, setOpen] = useState(false);
-    const [draft, setDraft] = useState<PostalAddress>(blankAddress);
+    const [draft, setDraft] = useState<Record<AddressFieldPart, string>>(blankDraft);
     const editButton = useRef<HTMLButtonElement>(null);
 
     // A dialog that is open when `disabled` turns on closes, handing nothing back.
     if (disabled && open) setOpen(false);
 
-    function seed(): PostalAddress {
-        const seeded = blankAddress();
-        for (const name of POSTAL_ADDRESS_PARTS) {
+    function seed(): Record<AddressFieldPart, string> {
+        const seeded = blankDraft();
+        for (const name of parts) {
             const raw: unknown = current?.[name];
             seeded[name] = typeof raw === 'string' ? raw : '';
         }
+        if (seeded.country.trim() === '' && defaultCountry !== undefined) {
+            seeded.country = defaultCountry;
+        }
         return seeded;
+    }
+
+    /** A stored part as the dialog would have shown it: an empty country reads as the default. */
+    function storedPart(name: AddressFieldPart): string {
+        const stored = addressPart(current, name);
+        return name === 'country' && stored === '' ? fallbackCountry : stored;
     }
 
     /** The window a Save that reported opens; a timestamp, so a second press in the tick reads it. */
@@ -254,13 +317,13 @@ export function AddressField({
     }
 
     function save(): void {
-        const next = blankAddress();
-        for (const name of POSTAL_ADDRESS_PARTS) {
-            next[name] = draft[name].trim();
-        }
-        const unchanged = isEmptyAddress(next)
-            ? isEmptyAddress(current)
-            : POSTAL_ADDRESS_PARTS.every((name) => addressPart(current, name) === next[name]);
+        // Only the parts this field edits, so the five keys stay five without `withAddition`.
+        const next = Object.fromEntries(
+            parts.map((name) => [name, draft[name].trim()]),
+        ) as unknown as PostalAddress;
+        const unchanged = isEmpty(next)
+            ? isEmpty(current)
+            : parts.every((name) => storedPart(name) === addressPart(next, name));
         if (unchanged) {
             setOpen(false);
             return;
@@ -268,7 +331,7 @@ export function AddressField({
         if (!guard.take()) return;
         setOpen(false);
         setSummaryOutdated(true);
-        setModel(isEmptyAddress(next) ? null : next);
+        setModel(isEmpty(next) ? null : next);
     }
 
     function onEnter(event: { key: string; nativeEvent: KeyboardEvent; preventDefault(): void }) {
@@ -364,7 +427,7 @@ export function AddressField({
                     </p>
                 ) : null}
                 <div className="grid grid-cols-6 gap-3">
-                    {POSTAL_ADDRESS_PARTS.map((name) => (
+                    {parts.map((name) => (
                         <FormField
                             key={name}
                             label={text[GRID[name].label]}
@@ -372,18 +435,32 @@ export function AddressField({
                             data-part={name}
                             className={GRID[name].span}
                         >
-                            {({ id, describedBy }) => (
-                                <Input
-                                    id={id}
-                                    value={draft[name]}
-                                    aria-describedby={describedBy}
-                                    aria-invalid={fieldErrors?.[name] ? 'true' : undefined}
-                                    onValueChange={(next) =>
-                                        setDraft((previous) => ({ ...previous, [name]: next }))
-                                    }
-                                    onKeyDown={onEnter}
-                                />
-                            )}
+                            {({ id, describedBy }) =>
+                                // Enter in the extra line is the textarea's own: a new line, not a save.
+                                name === 'addition' ? (
+                                    <Textarea
+                                        id={id}
+                                        rows={2}
+                                        value={draft[name]}
+                                        aria-describedby={describedBy}
+                                        aria-invalid={fieldErrors?.[name] ? 'true' : undefined}
+                                        onValueChange={(next) =>
+                                            setDraft((previous) => ({ ...previous, [name]: next }))
+                                        }
+                                    />
+                                ) : (
+                                    <Input
+                                        id={id}
+                                        value={draft[name]}
+                                        aria-describedby={describedBy}
+                                        aria-invalid={fieldErrors?.[name] ? 'true' : undefined}
+                                        onValueChange={(next) =>
+                                            setDraft((previous) => ({ ...previous, [name]: next }))
+                                        }
+                                        onKeyDown={onEnter}
+                                    />
+                                )
+                            }
                         </FormField>
                     ))}
                 </div>
