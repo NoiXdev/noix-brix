@@ -1,0 +1,218 @@
+{
+  "schema": 1,
+  "family": "callout",
+  "title": "Callout",
+  "group": "Display",
+  "summary": "A notice inside a page, in the five state tones the badge draws: a 10% wash of the state role under that role's on-wash ink, with an edge of the role at 40% (`neutral`: the muted ground under `--foreground` and the plain border).",
+  "playground": {
+    "vue": "/callout",
+    "react": "/callout"
+  },
+  "vue": {
+    "package": "@noix-dev/brix-vue",
+    "importPath": "@noix-dev/brix-vue",
+    "peers": [],
+    "components": [
+      {
+        "name": "Callout",
+        "importPath": "@noix-dev/brix-vue",
+        "peers": [],
+        "description": "A notice inside a page, in the five state tones the badge draws: a 10% wash of the state role under that role's on-wash ink, with an edge of the role at 40% (`neutral`: the muted ground under `--foreground` and the plain border). Every word in it is that one ink, which is one gated pairing per tone; the title is set apart by weight. The tone is never colour alone: each has its own glyph (`info` an `i`, `success` a tick, `warning` a triangle, `danger` a circle with a mark, `neutral` a page) and the title is words. Class strings for the colour come from the badge's maps, so the two families cannot drift apart.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "tone",
+            "type": "StateTone",
+            "required": false,
+            "default": "'info'",
+            "description": "Which of the five states the notice is in.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "variant",
+            "type": "'inline' | 'banner'",
+            "required": false,
+            "default": "'inline'",
+            "description": "`inline` is a box; `banner` is a full-width strip with one edge.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "title",
+            "type": "string",
+            "required": false,
+            "default": "undefined",
+            "description": "The title, as words. The `title` slot wins over it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "titleAs",
+            "type": "'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'div'",
+            "description": "The element the title is drawn as. The look does not depend on it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "hideIcon",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draw no glyph, not even a given one.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "dismissible",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draw a dismiss control. The family holds no state: it only emits `dismiss`.",
+            "kind": "prop",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [
+          {
+            "name": "dismiss",
+            "payload": "event: MouseEvent",
+            "description": "The reader pressed the dismiss control. Nothing has been hidden.",
+            "source": "brix"
+          }
+        ],
+        "slots": [
+          {
+            "name": "icon",
+            "props": "",
+            "description": "The glyph, in place of the tone's own."
+          },
+          {
+            "name": "title",
+            "props": "",
+            "description": "The title, in place of the `title` prop."
+          },
+          {
+            "name": "default",
+            "props": "",
+            "description": "The body."
+          },
+          {
+            "name": "actions",
+            "props": "",
+            "description": "Buttons or links drawn under the body (beside it, in a banner)."
+          }
+        ],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "<script setup lang=\"ts\">\nimport { ref } from 'vue';\nimport { Button, Callout } from '@noix-dev/brix-vue';\n\nconst open = ref(true);\n</script>\n\n<template>\n    <Callout\n        v-if=\"open\"\n        tone=\"warning\"\n        title=\"Waiting for a part for 9 days\"\n        dismissible\n        @dismiss=\"open = false\"\n    >\n        The rear derailleur for job 1043 has not been delivered.\n        <template #actions>\n            <Button variant=\"outline\" size=\"sm\">Order elsewhere</Button>\n        </template>\n    </Callout>\n</template>\n"
+  },
+  "react": {
+    "package": "@noix-dev/brix-react",
+    "importPath": "@noix-dev/brix-react",
+    "peers": [],
+    "components": [
+      {
+        "name": "Callout",
+        "importPath": "@noix-dev/brix-react",
+        "peers": [],
+        "description": "A notice inside a page, in the five state tones the badge draws: a 10% wash of the state role under that role's on-wash ink, with an edge of the role at 40% (`neutral`: the muted ground under `--foreground` and the plain border). Every word in it is that one ink, which is one gated pairing per tone; the title is set apart by weight. The tone is never colour alone: each has its own glyph (`info` an `i`, `success` a tick, `warning` a triangle, `danger` a circle with a mark, `neutral` a page) and the title is words. Class strings for the colour come from the badge's maps, so the two families cannot drift apart.",
+        "domTarget": null,
+        "props": [
+          {
+            "name": "tone",
+            "type": "StateTone",
+            "required": false,
+            "default": "'info'",
+            "description": "Which of the five states the notice is in.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "variant",
+            "type": "'inline' | 'banner'",
+            "required": false,
+            "default": "'inline'",
+            "description": "`inline` is a box; `banner` is a full-width strip with one edge.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "title",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The title, as words.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "titleAs",
+            "type": "'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6'",
+            "required": false,
+            "default": "'div'",
+            "description": "The element the title is drawn as. The look does not depend on it.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "icon",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "The glyph, in place of the tone's own.",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "hideIcon",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draw no glyph, not even a given one.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "actions",
+            "type": "ReactNode",
+            "required": false,
+            "default": null,
+            "description": "Buttons or links drawn under the body (beside it, in a banner).",
+            "kind": "render",
+            "source": "brix"
+          },
+          {
+            "name": "dismissible",
+            "type": "boolean",
+            "required": false,
+            "default": "false",
+            "description": "Draw a dismiss control. The family holds no state: it only calls `onDismiss`.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "onDismiss",
+            "type": "(event: MouseEvent<HTMLButtonElement>) => void",
+            "required": false,
+            "default": null,
+            "description": "The reader pressed the dismiss control. Nothing has been hidden.",
+            "kind": "callback",
+            "source": "brix"
+          }
+        ],
+        "models": [],
+        "events": [],
+        "slots": [],
+        "exposed": []
+      }
+    ],
+    "types": [],
+    "example": "import { useState } from 'react';\nimport { Button, Callout } from '@noix-dev/brix-react';\n\nexport function Example() {\n    const [open, setOpen] = useState(true);\n\n    return (\n        open && (\n            <Callout\n                tone=\"warning\"\n                title=\"Waiting for a part for 9 days\"\n                actions={\n                    <Button variant=\"outline\" size=\"sm\">\n                        Order elsewhere\n                    </Button>\n                }\n                dismissible\n                onDismiss={() => setOpen(false)}\n            >\n                The rear derailleur for job 1043 has not been delivered.\n            </Callout>\n        )\n    );\n}\n"
+  }
+}

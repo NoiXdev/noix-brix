@@ -53,6 +53,7 @@ import Input from './components/input/Input.vue';
 import Textarea from './components/textarea/Textarea.vue';
 import LimitedTextarea from './components/textarea/LimitedTextarea.vue';
 import AddressField from './components/address-field/AddressField.vue';
+import Callout from './components/callout/Callout.vue';
 import Pagination from './components/pagination/Pagination.vue';
 import Dropdown from './components/dropdown/Dropdown.vue';
 import UserMenu from './components/user-menu/UserMenu.vue';
@@ -1252,6 +1253,13 @@ const ANCESTOR_ROWS: AncestorRow[] = [
         event: 'click',
     },
     {
+        family: 'callout',
+        part: 'the dismiss control',
+        mount: () => h(Callout, { dismissible: true, ...on('click') }),
+        acting: (root) => $(root, '[data-slot="callout-dismiss"]'),
+        event: 'click',
+    },
+    {
         family: 'toast',
         part: 'a toast inside the viewport',
         mount: () => {
@@ -1360,6 +1368,7 @@ async function landing(
 /** Exception A: the consumer's listener lands on an ancestor of the element that acts. */
 const ANCESTOR: Record<string, string> = {
     'address-field': 'The edit button acts; a consumer listener lands on the root grid around it.',
+    callout: 'The dismiss control acts; a consumer listener lands on the callout around it.',
     chart: "The canvas takes the chart library's listeners; a consumer listener lands on the wrapping div.",
     'code-editor':
         "The editing surface takes the editor library's listeners; a consumer listener lands on the root.",
@@ -1744,6 +1753,7 @@ describe('the families', () => {
     it('the ancestor list is exactly this', () => {
         expect(Object.keys(ANCESTOR).sort()).toEqual([
             'address-field',
+            'callout',
             'chart',
             'code-editor',
             'comments',

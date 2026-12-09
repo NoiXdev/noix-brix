@@ -42,6 +42,7 @@ import { PinFieldView } from './views/PinFieldView';
 import { PopoverPanelView } from './views/PopoverPanelView';
 import { RatingView } from './views/RatingView';
 import { RecordAvatarView } from './views/RecordAvatarView';
+import { CalloutView } from './views/CalloutView';
 import { RelativeTimeView } from './views/RelativeTimeView';
 import { ResultWindowView } from './views/ResultWindowView';
 import { RichEditorView } from './views/RichEditorView';
@@ -91,6 +92,7 @@ export const routes: FamilyRoute[] = [
     { path: '/badge', family: 'badge', view: BadgeView },
     { path: '/button', family: 'button', view: ButtonView },
     { path: '/build-stamp', family: 'build-stamp', view: BuildStampView },
+    { path: '/callout', family: 'callout', view: CalloutView },
     { path: '/card', family: 'card', view: CardView },
     { path: '/chart', family: 'chart', view: ChartView },
     { path: '/checkbox', family: 'checkbox', view: CheckboxView },

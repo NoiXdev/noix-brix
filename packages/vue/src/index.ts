@@ -33,6 +33,7 @@ export {
     cardTitleVariants,
     type CardTitleVariants,
 } from './components/card';
+export { Callout } from './components/callout';
 export { Checkbox } from './components/checkbox';
 export { ColourPicker } from './components/colour-picker';
 export { Combobox } from './components/combobox';

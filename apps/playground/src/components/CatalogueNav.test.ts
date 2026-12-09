@@ -23,7 +23,7 @@ describe('the catalogue sidebar', () => {
         const router = await makeRouter();
         const nav = mount(CatalogueNav, { global: { plugins: [router] } });
 
-        expect(nav.findAllComponents(RouterLink)).toHaveLength(64); // 59 families + 5 pages
+        expect(nav.findAllComponents(RouterLink)).toHaveLength(65); // 60 families + 5 pages
         // Nothing is left to port or build. The disabled rendering is tested against a fixture
         // catalogue in CatalogueNav.status.test.ts, since this one has no such entry.
         expect(nav.findAll('[aria-disabled="true"]')).toHaveLength(0);
@@ -36,8 +36,8 @@ describe('the catalogue sidebar', () => {
 
         // A row that is not shipped is drawn as a span; the fixture-driven file
         // CatalogueNav.status.test.ts holds that rendering. Here the whole list is anchors.
-        expect(nav.findAll('li')).toHaveLength(64);
-        expect(nav.findAll('a')).toHaveLength(64);
+        expect(nav.findAll('li')).toHaveLength(65);
+        expect(nav.findAll('a')).toHaveLength(65);
         nav.unmount();
     });
 
@@ -136,7 +136,7 @@ describe('the header', () => {
     /**
      * The wave counter is behind the dev view (`lib/devView.ts`): it measures how far through a
      * build wave we are, which is the one thing on this masthead that says nothing about the
-     * design system — and at 59 of 59 it no longer says even that.
+     * design system — and at 60 of 60 it no longer says even that.
      *
      * Both halves are asserted, in this order. The first on its own would pass on a masthead
      * that rendered nothing at all, and the second is where the counter's own text is pinned,
@@ -148,12 +148,12 @@ describe('the header', () => {
         devView.value = false;
         const plain = mount(App, { global: { plugins: [router] } });
         expect(plain.find('[data-testid="progress"]').exists()).toBe(false);
-        expect(plain.text()).not.toContain('59 of 59');
+        expect(plain.text()).not.toContain('60 of 60');
         plain.unmount();
 
         devView.value = true;
         const armed = mount(App, { global: { plugins: [router] } });
-        expect(armed.find('[data-testid="progress"]').text()).toContain('59 of 59 families');
+        expect(armed.find('[data-testid="progress"]').text()).toContain('60 of 60 families');
         armed.unmount();
 
         devView.value = false;

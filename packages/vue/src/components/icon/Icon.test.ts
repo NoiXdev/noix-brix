@@ -29,6 +29,9 @@ import ListIcon from './ListIcon.vue';
 import ListOrderedIcon from './ListOrderedIcon.vue';
 import LinkIcon from './LinkIcon.vue';
 import LoaderCircleIcon from './LoaderCircleIcon.vue';
+import InfoIcon from './InfoIcon.vue';
+import CircleCheckIcon from './CircleCheckIcon.vue';
+import FileTextIcon from './FileTextIcon.vue';
 
 const ICONS = [
     ['ChevronDownIcon', ChevronDownIcon],
@@ -60,6 +63,9 @@ const ICONS = [
     ['LinkIcon', LinkIcon],
     ['BellIcon', BellIcon],
     ['LoaderCircleIcon', LoaderCircleIcon],
+    ['InfoIcon', InfoIcon],
+    ['CircleCheckIcon', CircleCheckIcon],
+    ['FileTextIcon', FileTextIcon],
 ] as const;
 
 describe('icons', () => {

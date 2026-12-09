@@ -199,6 +199,12 @@ export const routes = [
         component: () => import('./views/KeycapView.vue'),
     },
     {
+        path: '/callout',
+        name: 'callout',
+        meta: { nav: 'Callout' },
+        component: () => import('./views/CalloutView.vue'),
+    },
+    {
         path: '/relative-time',
         name: 'relative-time',
         meta: { nav: 'Relative time' },

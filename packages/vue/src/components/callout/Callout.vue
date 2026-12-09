@@ -1,0 +1,166 @@
+<script setup lang="ts">
+import { computed, useAttrs, useSlots } from 'vue';
+import { useUiLabels } from '../../labels';
+import { type ClassValue, cn } from '../../lib/cn';
+import { stateToneClasses, stateToneEdgeClasses, type StateTone } from '../badge';
+import {
+    CircleAlertIcon,
+    CircleCheckIcon,
+    FileTextIcon,
+    InfoIcon,
+    TriangleAlertIcon,
+    XIcon,
+} from '../icon';
+
+/**
+ * A notice inside a page, in the five state tones the badge draws: a 10% wash of the state role
+ * under that role's on-wash ink, with an edge of the role at 40% (`neutral`: the muted ground
+ * under `--foreground` and the plain border). Every word in it is that one ink, which is one
+ * gated pairing per tone; the title is set apart by weight. The tone is never colour alone: each
+ * has its own glyph (`info` an `i`, `success` a tick, `warning` a triangle, `danger` a circle
+ * with a mark, `neutral` a page) and the title is words. Class strings for the colour come from
+ * the badge's maps, so the two families cannot drift apart.
+ *
+ * Two shapes. `inline` (the default) is a rounded box on a page or a card. `banner` is a strip
+ * for the space between a top bar and the page: no radius, one edge (the bottom) and the whole
+ * width; its text, action and dismiss sit on one row and wrap under each other when the strip
+ * is narrow. Washed only: a solid banner cannot be drawn for `danger`, which has no foreground
+ * role.
+ *
+ * Every part is optional: the glyph (`hideIcon`, or the `icon` slot for another), the title
+ * (prop or slot, the slot winning), the body (the default slot), the actions (the `actions` slot:
+ * an outline small `Button`, or a link, which takes the callout's own ink) and the dismiss
+ * control (`dismissible`). The title is a `div` unless `titleAs` names a heading level.
+ *
+ * It has NO ROLE of its own: a notice that is on the page from the start is content and a
+ * region role would announce nothing useful. A notice that appears later is the caller's to
+ * announce, by passing `role="status"` or `role="alert"`, which lands on the root with every other
+ * attribute and `class`, which replaces what it collides with.
+ *
+ * It holds NO DISMISSED STATE. The dismiss control only emits `dismiss`, with the click event;
+ * hiding the callout (and remembering that it was hidden) is the caller's, who stops rendering it.
+ * The control is named by the label contract's `dismiss` key.
+ *
+ * @slot default - - The body.
+ * @slot title - - The title, in place of the `title` prop.
+ * @slot icon - - The glyph, in place of the tone's own.
+ * @slot actions - - Buttons or links drawn under the body (beside it, in a banner).
+ */
+defineOptions({ inheritAttrs: false });
+const attrs = useAttrs();
+const slots = useSlots();
+const labels = useUiLabels();
+
+const props = withDefaults(
+    defineProps<{
+        /** Which of the five states the notice is in. */
+        tone?: StateTone;
+        /** `inline` is a box; `banner` is a full-width strip with one edge. */
+        variant?: 'inline' | 'banner';
+        /** The title, as words. The `title` slot wins over it. */
+        title?: string;
+        /** The element the title is drawn as. The look does not depend on it. */
+        titleAs?: 'div' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+        /** Draw no glyph, not even a given one. */
+        hideIcon?: boolean;
+        /** Draw a dismiss control. The family holds no state: it only emits `dismiss`. */
+        dismissible?: boolean;
+    }>(),
+    {
+        tone: 'info',
+        variant: 'inline',
+        title: undefined,
+        titleAs: 'div',
+        hideIcon: false,
+        dismissible: false,
+    },
+);
+defineEmits<{
+    /** The reader pressed the dismiss control. Nothing has been hidden. */
+    dismiss: [event: MouseEvent];
+}>();
+
+const banner = computed(() => props.variant === 'banner');
+const hasTitle = computed(() => Boolean(slots.title) || Boolean(props.title));
+</script>
+
+<template>
+    <div
+        v-bind="{ ...attrs, class: undefined }"
+        data-slot="callout"
+        :data-tone="props.tone"
+        :data-variant="props.variant"
+        :class="
+            cn(
+                'flex items-start gap-3 border text-[13px] leading-[1.45] [&_a:not([data-slot=button])]:font-semibold [&_a:not([data-slot=button])]:text-current [&_a:not([data-slot=button])]:underline [&_a:not([data-slot=button])]:underline-offset-3',
+                stateToneClasses[props.tone],
+                stateToneEdgeClasses[props.tone],
+                banner
+                    ? 'items-center rounded-none border-x-0 border-t-0 px-4 py-[9px]'
+                    : 'rounded-lg px-3.5 py-3',
+                attrs.class as ClassValue,
+            )
+        "
+    >
+        <span
+            v-if="!props.hideIcon"
+            data-slot="callout-icon"
+            :class="cn('mt-px shrink-0 [&_svg]:size-[18px]', banner && 'mt-0')"
+        >
+            <slot name="icon">
+                <InfoIcon v-if="props.tone === 'info'" />
+                <CircleCheckIcon v-else-if="props.tone === 'success'" />
+                <TriangleAlertIcon v-else-if="props.tone === 'warning'" />
+                <CircleAlertIcon v-else-if="props.tone === 'danger'" />
+                <FileTextIcon v-else />
+            </slot>
+        </span>
+        <div
+            data-slot="callout-content"
+            :class="
+                cn(
+                    'min-w-0 flex-1 [overflow-wrap:anywhere]',
+                    banner && 'flex flex-wrap items-center gap-x-3.5 gap-y-1',
+                )
+            "
+        >
+            <component
+                :is="props.titleAs"
+                v-if="hasTitle"
+                data-slot="callout-title"
+                class="block font-bold"
+            >
+                <slot name="title">{{ props.title }}</slot>
+            </component>
+            <div
+                v-if="slots.default"
+                data-slot="callout-body"
+                :class="cn('not-first:mt-0.5', banner && 'not-first:mt-0')"
+            >
+                <slot />
+            </div>
+            <div
+                v-if="slots.actions"
+                data-slot="callout-actions"
+                :class="cn('mt-2.5 flex flex-wrap items-center gap-3', banner && 'mt-0')"
+            >
+                <slot name="actions" />
+            </div>
+        </div>
+        <button
+            v-if="props.dismissible"
+            type="button"
+            data-slot="callout-dismiss"
+            :aria-label="labels.dismiss"
+            :class="
+                cn(
+                    '-me-[5px] -mt-[3px] grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-current outline-none hover:bg-current/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:opacity-50',
+                    banner && 'mt-0',
+                )
+            "
+            @click="$emit('dismiss', $event)"
+        >
+            <XIcon />
+        </button>
+    </div>
+</template>

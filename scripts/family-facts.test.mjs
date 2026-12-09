@@ -49,6 +49,7 @@ describe('familyFacts, over the real tree', () => {
             'badge',
             'build-stamp',
             'button',
+            'callout',
             'card',
             'chart',
             'checkbox',

@@ -57,6 +57,7 @@ export const catalogue: CatalogueGroup[] = [
         entries: [
             shipped('Badge', 'badge'),
             shipped('Button', 'button'),
+            shipped('Callout', 'callout'),
             shipped('Card', 'card'),
             shipped('Record avatar', 'record-avatar'),
             shipped('Keycap', 'keycap'),

@@ -2025,3 +2025,34 @@ framework-free helpers in core (`formatRelativeTime`, `relativeTimeRefreshMs`,
 **Not measured:** the `?dev` instrument was not run on the two pages. The page declares no open
 state, because the family has no `open` prop to hold its tooltip with; the tooltip's own page
 measures the open look. See `docs/residuals.md`.
+
+## Callout (`stage-2a-feedback.html`, "Callout")
+
+Shipped as the mockup draws it, in both packages, with body ink A (every word in the tone's one
+on-wash ink, the title set apart by weight) and banner A (washed, never solid, so `danger` has a
+banner). The colour is the badge's: the root takes `stateToneClasses[tone]` and
+`stateToneEdgeClasses[tone]` and restates nothing, so the ten pairings it draws are the existing
+`pairs` entries (each tone's on-wash ink on its wash over the page and over a card, and neutral's
+`--foreground` on `--muted`). Each tone has its own glyph (`InfoIcon`, `CircleCheckIcon`,
+`TriangleAlertIcon`, `CircleAlertIcon`, `FileTextIcon`), so the tone is never colour alone.
+
+**Where it departs from the mockup.**
+
+- **The default tone is `info`.** The mockup names none; a callout with no `tone` is the plainest
+  of the five that is not the absence of a state.
+- **Flex, not the mockup's grid.** The boxes are the same (glyph, content, dismiss); a flex row
+  needs no column bookkeeping when the glyph is hidden.
+- **The glyphs are the icon door's shapes**, radius-10 circles on the 24 grid, where the mockup
+  draws radius 9.
+- **The dismiss hover is a 10% tint of the ink** (`hover:bg-current/10`), not a deeper wash: the
+  mockup's "Not shown" proposal, so the control reads on every tone without a second colour.
+- **The banner wraps its action under the text at narrow widths by `flex-wrap`**, not by a
+  breakpoint.
+- **A banner's own margins are cleared with the same variant.** The body's `not-first:mt-0.5` is
+  replaced by `not-first:mt-0` in a banner (a bare `mt-0` would lose to the variant's higher
+  specificity and leave half a pixel between the text and the link).
+- **The family has no role** (decision 5) and **holds no dismissed state** (decision 6): a notice
+  that appears later is announced because the caller gave it `role="status"` or `"alert"`, and
+  `dismiss` only reports the press.
+
+**Not measured:** the `?dev` instrument was not run on the two pages; see `docs/residuals.md`.

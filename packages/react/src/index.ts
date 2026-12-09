@@ -23,6 +23,7 @@ export {
 } from './components/card';
 export type { CardTitleVariants } from './components/card';
 export { Button, buttonVariants } from './components/button';
+export { Callout } from './components/callout';
 export type { ButtonVariants } from './components/button';
 export { FormField } from './components/form-field';
 export type { FormFieldLabelVariant } from './components/form-field';

@@ -16,6 +16,7 @@ describe('the root barrel', () => {
             'Box',
             'BuildStamp',
             'Button',
+            'Callout',
             'Card',
             'CardAction',
             'CardContent',

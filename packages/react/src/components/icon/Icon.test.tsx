@@ -9,9 +9,12 @@ import { ChevronLeftIcon } from './ChevronLeftIcon';
 import { ChevronRightIcon } from './ChevronRightIcon';
 import { ChevronUpIcon } from './ChevronUpIcon';
 import { CircleAlertIcon } from './CircleAlertIcon';
+import { CircleCheckIcon } from './CircleCheckIcon';
 import { ClockIcon } from './ClockIcon';
 import { Columns3Icon } from './Columns3Icon';
+import { FileTextIcon } from './FileTextIcon';
 import { FlipHorizontalIcon } from './FlipHorizontalIcon';
+import { InfoIcon } from './InfoIcon';
 import { ItalicIcon } from './ItalicIcon';
 import { LinkIcon } from './LinkIcon';
 import { ListIcon } from './ListIcon';
@@ -40,9 +43,12 @@ const ICONS = [
     ['ChevronRightIcon', ChevronRightIcon],
     ['ChevronUpIcon', ChevronUpIcon],
     ['CircleAlertIcon', CircleAlertIcon],
+    ['CircleCheckIcon', CircleCheckIcon],
     ['ClockIcon', ClockIcon],
     ['Columns3Icon', Columns3Icon],
+    ['FileTextIcon', FileTextIcon],
     ['FlipHorizontalIcon', FlipHorizontalIcon],
+    ['InfoIcon', InfoIcon],
     ['ItalicIcon', ItalicIcon],
     ['LinkIcon', LinkIcon],
     ['ListIcon', ListIcon],
