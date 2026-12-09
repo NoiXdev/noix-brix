@@ -77,6 +77,7 @@ function withBrokenLocalStorage(body: () => void): void {
 function resetDocument() {
     delete root().dataset.brixTableDensity;
     delete root().dataset.brixPageDensity;
+    delete root().dataset.brixControlSize;
     delete root().dataset.brixTheme;
     root().classList.remove('dark');
     localStorage.clear();
@@ -209,6 +210,83 @@ describe('appearance', () => {
         it('sets no mark when nothing is stored', () => {
             m.initPageDensity(KEY);
             expect(root().hasAttribute('data-brix-page-density')).toBe(false);
+        });
+    });
+
+    describe('asControlSize', () => {
+        it('keeps the two known sizes', () => {
+            expect(m.asControlSize('normal')).toBe('normal');
+            expect(m.asControlSize('touch')).toBe('touch');
+        });
+
+        it('reads anything else as normal', () => {
+            expect(m.asControlSize('large')).toBe('normal');
+            expect(m.asControlSize('Touch')).toBe('normal');
+            expect(m.asControlSize(null)).toBe('normal');
+            expect(m.asControlSize(undefined)).toBe('normal');
+            expect(m.asControlSize(42)).toBe('normal');
+        });
+    });
+
+    describe('applyControlSize', () => {
+        it('marks the document root as data-brix-control-size and remembers the choice', () => {
+            m.applyControlSize('touch', KEY);
+            expect(root().getAttribute('data-brix-control-size')).toBe('touch');
+            expect(localStorage.getItem(KEY)).toBe('touch');
+        });
+
+        it('leaves no mark for normal, so the touch rules do not match', () => {
+            m.applyControlSize('touch', KEY);
+            m.applyControlSize('normal', KEY);
+            expect(root().hasAttribute('data-brix-control-size')).toBe(false);
+            expect(localStorage.getItem(KEY)).toBe('normal');
+        });
+
+        it('is independent of both densities', () => {
+            m.applyTableDensity('dense', 'table');
+            m.applyPageDensity('compact', 'page');
+            m.applyControlSize('touch', KEY);
+            m.applyControlSize('normal', KEY);
+            expect(root().dataset.brixTableDensity).toBe('dense');
+            expect(root().dataset.brixPageDensity).toBe('compact');
+        });
+    });
+
+    describe('initControlSize', () => {
+        it('applies the remembered size', () => {
+            localStorage.setItem(KEY, 'touch');
+            m.initControlSize(KEY);
+            expect(root().dataset.brixControlSize).toBe('touch');
+        });
+
+        it('deletes the mark when normal is what was stored', () => {
+            root().dataset.brixControlSize = 'touch';
+            localStorage.setItem(KEY, 'normal');
+            m.initControlSize(KEY);
+            expect(root().hasAttribute('data-brix-control-size')).toBe(false);
+        });
+
+        it('leaves a size written into the markup alone when nothing is stored', () => {
+            // A kiosk writes the attribute into its own document; unlike the densities, an
+            // empty store must not undo the one setting the device needs.
+            root().dataset.brixControlSize = 'touch';
+            m.initControlSize(KEY);
+            expect(root().dataset.brixControlSize).toBe('touch');
+        });
+
+        it('leaves the document alone for a stored value it does not know', () => {
+            localStorage.setItem(KEY, 'huge');
+            m.initControlSize(KEY);
+            expect(root().hasAttribute('data-brix-control-size')).toBe(false);
+            root().dataset.brixControlSize = 'touch';
+            m.initControlSize(KEY);
+            expect(root().dataset.brixControlSize).toBe('touch');
+        });
+
+        it('does not write back to storage', () => {
+            const setItem = vi.spyOn(Storage.prototype, 'setItem');
+            m.initControlSize(KEY);
+            expect(setItem).not.toHaveBeenCalled();
         });
     });
 
@@ -473,12 +551,14 @@ describe('appearance', () => {
             localStorage.setItem('k.mode', 'dark');
             localStorage.setItem('k.tableDensity', 'compact');
             localStorage.setItem('k.pageDensity', 'dense');
+            localStorage.setItem('k.controlSize', 'touch');
             m.initAppearance('k');
             const el = document.documentElement;
             expect(el.dataset.brixTheme).toBe('kingfisher');
             expect(el.classList.contains('dark')).toBe(true);
             expect(el.dataset.brixTableDensity).toBe('compact');
             expect(el.dataset.brixPageDensity).toBe('dense');
+            expect(el.dataset.brixControlSize).toBe('touch');
         });
 
         it('puts the theme and the dark class on the same element', () => {
@@ -494,6 +574,7 @@ describe('appearance', () => {
             expect(isDark()).toBe(false);
             expect(root().hasAttribute('data-brix-table-density')).toBe(false);
             expect(root().hasAttribute('data-brix-page-density')).toBe(false);
+            expect(root().hasAttribute('data-brix-control-size')).toBe(false);
         });
 
         it('lets an application name its own fallback theme', () => {
@@ -571,6 +652,7 @@ describe('appearance', () => {
                         isDark() ? 'dark' : 'light',
                         root().dataset.brixTableDensity ?? '-',
                         root().dataset.brixPageDensity ?? '-',
+                        root().dataset.brixControlSize ?? '-',
                     ].join(' '),
                 );
             });
@@ -579,12 +661,14 @@ describe('appearance', () => {
             m.applyTheme('dark', 'k.mode');
             m.applyTableDensity('compact', 'k.tableDensity');
             m.applyPageDensity('dense', 'k.pageDensity');
+            m.applyControlSize('touch', 'k.controlSize');
 
             expect(seen).toEqual([
-                'kingfisher light - -',
-                'kingfisher dark - -',
-                'kingfisher dark compact -',
-                'kingfisher dark compact dense',
+                'kingfisher light - - -',
+                'kingfisher dark - - -',
+                'kingfisher dark compact - -',
+                'kingfisher dark compact dense -',
+                'kingfisher dark compact dense touch',
             ]);
         });
 
@@ -752,7 +836,9 @@ describe('appearance', () => {
             m.applyThemeName('noix', 'k.theme');
             m.applyTableDensity('dense', 'k.tableDensity');
             m.applyPageDensity('compact', 'k.pageDensity');
+            m.applyControlSize('touch', 'k.controlSize');
             expect([...storage.map.keys()].sort()).toEqual([
+                'k.controlSize',
                 'k.pageDensity',
                 'k.tableDensity',
                 'k.theme',
@@ -767,9 +853,11 @@ describe('appearance', () => {
                 'k.mode',
                 'k.tableDensity',
                 'k.pageDensity',
+                'k.controlSize',
             ]);
             expect(root().dataset.brixTheme).toBe('noix');
             expect(root().dataset.brixTableDensity).toBe('dense');
+            expect(root().dataset.brixControlSize).toBe('touch');
         });
 
         it('reads a key back through the storage in force', () => {

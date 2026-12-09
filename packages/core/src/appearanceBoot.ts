@@ -2,7 +2,7 @@ import { asThemePreference, type ThemePreference } from './appearance';
 
 /** What `appearanceBootScript` is told. */
 export interface AppearanceBootOptions {
-    /** The prefix of the four keys, as given to `initAppearance`. */
+    /** The prefix of the five keys, as given to `initAppearance`. */
     prefix: string;
     /** The theme bound when nothing usable is stored; `'graphite'`, as `initAppearance`. */
     fallbackTheme?: string;
@@ -10,7 +10,7 @@ export interface AppearanceBootOptions {
     knownThemes?: readonly string[];
     /** The colour mode applied when nothing usable is stored; `'light'`. */
     defaultMode?: ThemePreference;
-    /** Where the four keys are read from: `'localStorage'` (default) or `'cookie'`. */
+    /** Where the five keys are read from: `'localStorage'` (default) or `'cookie'`. */
     source?: 'localStorage' | 'cookie';
 }
 
@@ -39,14 +39,18 @@ const BODY = [
     'function s(a,v){if(v==="compact"||v==="dense")d.setAttribute(a,v);else d.removeAttribute(a);}',
     's("data-brix-table-density",r(o.prefix+".tableDensity"));',
     's("data-brix-page-density",r(o.prefix+".pageDensity"));',
+    // initControlSize: touch sets it, normal deletes it, anything else leaves the markup's own.
+    'var z=r(o.prefix+".controlSize");if(z==="touch")d.setAttribute("data-brix-control-size",z);',
+    'else if(z==="normal")d.removeAttribute("data-brix-control-size");',
 ].join('');
 
 /**
  * The body of an inline `<script>` for the document's `<head>` that applies, before first paint,
  * what `initAppearance` would: the theme name (falling back as `initThemeName` does), the colour
- * mode (`system` read from `prefers-color-scheme` once) and both densities (`normal` writes no
- * attribute). It reads `<prefix>.theme`, `<prefix>.mode`, `<prefix>.tableDensity` and
- * `<prefix>.pageDensity` from `localStorage` or, with `source: 'cookie'`, from the cookies
+ * mode (`system` read from `prefers-color-scheme` once), both densities (`normal` writes no
+ * attribute) and the control size (as `initControlSize`: nothing usable stored leaves the
+ * markup's own). It reads `<prefix>.theme`, `<prefix>.mode`, `<prefix>.tableDensity`,
+ * `<prefix>.pageDensity` and `<prefix>.controlSize` from `localStorage` or, with `source: 'cookie'`, from the cookies
  * `cookieStorage` writes, catches every storage error and never throws.
  *
  * Place it in `<head>` before the stylesheets, as `<script>{appearanceBootScript(options)}

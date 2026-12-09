@@ -1,6 +1,7 @@
 /**
  * Applies the four things a user can choose about how the interface looks to the
- * document root: the named theme, the colour mode, and the two density axes. All
+ * document root: the named theme, the colour mode, and the two density axes — and a fifth
+ * the application chooses for its device, the control size (ADR 0027). All
  * of them are attributes or a class on `document.documentElement`, and each
  * choice is remembered — in `localStorage` unless `setAppearanceStorage` names another
  * storage — so the next page load can apply it before anything else answers.
@@ -16,10 +17,13 @@
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type TableDensity = 'normal' | 'compact' | 'dense';
 export type PageDensity = 'normal' | 'compact' | 'dense';
+/** The control size: `normal`, or `touch` for a screen used by finger (ADR 0027). */
+export type ControlSize = 'normal' | 'touch';
 
 const PREFERENCES: readonly string[] = ['light', 'dark', 'system'] satisfies ThemePreference[];
 const TABLE_DENSITIES: readonly string[] = ['normal', 'compact', 'dense'] satisfies TableDensity[];
 const PAGE_DENSITIES: readonly string[] = ['normal', 'compact', 'dense'] satisfies PageDensity[];
+const CONTROL_SIZES: readonly string[] = ['normal', 'touch'] satisfies ControlSize[];
 const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)';
 
 // Storage access. Browsers throw on both reads and writes (private mode, blocked
@@ -294,6 +298,53 @@ export function initPageDensity(storageKey: string): void {
     setPageDensity(asPageDensity(readStored(storageKey)));
 }
 
+// Control size
+
+/** Narrow an untrusted value to a control size; anything unrecognised becomes 'normal'. */
+export function asControlSize(value: unknown): ControlSize {
+    return typeof value === 'string' && CONTROL_SIZES.includes(value)
+        ? (value as ControlSize)
+        : 'normal';
+}
+
+/**
+ * The density axes' rule (invariant 5): every touch rule is keyed on `touch`, so 'normal'
+ * leaves no `data-brix-control-size` attribute behind rather than writing the value.
+ */
+function setControlSize(size: ControlSize): void {
+    if (size === 'normal') {
+        delete document.documentElement.dataset.brixControlSize;
+        return;
+    }
+    document.documentElement.dataset.brixControlSize = size;
+}
+
+/**
+ * Apply the control size to the document root and remember it under `storageKey`. `touch` sizes
+ * every reached control for a finger (48px targets, 18px type, from the tokens package's
+ * `control-size.css`); `normal` deletes the attribute. The size is the application's setting
+ * for its device rather than a person's preference, so an application usually calls this once,
+ * or writes `data-brix-control-size="touch"` into its own markup — on the root, or on a subtree,
+ * which then does not reach a panel portalled out of it.
+ */
+export function applyControlSize(size: ControlSize, storageKey: string): void {
+    setControlSize(size);
+    persist(storageKey, size);
+    notify();
+}
+
+/**
+ * Apply the remembered control size. Unlike the densities, nothing stored (or a value that is
+ * not a size, or a storage that cannot be read) leaves the document as it is, so a size written
+ * into the application's own markup survives; a stored 'normal' deletes the attribute.
+ */
+export function initControlSize(storageKey: string): void {
+    const stored = readStored(storageKey);
+    if (typeof stored === 'string' && CONTROL_SIZES.includes(stored)) {
+        setControlSize(stored as ControlSize);
+    }
+}
+
 // Colour mode
 
 /**
@@ -455,7 +506,8 @@ export function initThemeName(
 /**
  * Apply everything a user has chosen, from the keys `<prefix>.theme` (the theme's
  * name), `<prefix>.mode` (light, dark or system), `<prefix>.tableDensity` and
- * `<prefix>.pageDensity`. Call it before first paint. A theme's roles only exist
+ * `<prefix>.pageDensity`, and the control size from `<prefix>.controlSize` (left as the
+ * document has it when nothing is stored; see `initControlSize`). Call it before first paint. A theme's roles only exist
  * under `[data-brix-theme='<name>']`, so a visitor with nothing stored would otherwise
  * get a page with no tokens bound; `fallbackTheme` is bound for them, and defaults
  * to the brand-free reference theme.
@@ -480,4 +532,5 @@ export function initAppearance(
     initTheme(`${prefix}.mode`, options.defaultMode);
     initTableDensity(`${prefix}.tableDensity`);
     initPageDensity(`${prefix}.pageDensity`);
+    initControlSize(`${prefix}.controlSize`);
 }

@@ -1141,6 +1141,13 @@
         "importPath": "@noix-dev/brix-core",
         "entries": [
           {
+            "name": "applyControlSize",
+            "kind": "function",
+            "signature": "(size: ControlSize, storageKey: string) => void",
+            "value": null,
+            "description": "Apply the control size to the document root and remember it under `storageKey`. `touch` sizes every reached control for a finger (48px targets, 18px type, from the tokens package's `control-size.css`); `normal` deletes the attribute. The size is the application's setting for its device rather than a person's preference, so an application usually calls this once, or writes `data-brix-control-size=\"touch\"` into its own markup — on the root, or on a subtree, which then does not reach a panel portalled out of it."
+          },
+          {
             "name": "applyPageDensity",
             "kind": "function",
             "signature": "(density: PageDensity, storageKey: string) => void",
@@ -1167,6 +1174,13 @@
             "signature": "(theme: string, storageKey: string) => void",
             "value": null,
             "description": "Apply the named THEME by writing it as `data-brix-theme` on the document root, and persist it under `storageKey`. One value, replaced on each call. The name is trimmed, and a blank one is ignored. This is not the colour mode; that is `applyTheme`."
+          },
+          {
+            "name": "asControlSize",
+            "kind": "function",
+            "signature": "(value: unknown) => ControlSize",
+            "value": null,
+            "description": "Narrow an untrusted value to a control size; anything unrecognised becomes 'normal'."
           },
           {
             "name": "asPageDensity",
@@ -1208,7 +1222,14 @@
             "kind": "function",
             "signature": "(prefix: string, fallbackTheme?: string, knownThemes?: readonly string[], options?: { defaultMode?: ThemePreference; }) => void",
             "value": null,
-            "description": "Apply everything a user has chosen, from the keys `<prefix>.theme` (the theme's name), `<prefix>.mode` (light, dark or system), `<prefix>.tableDensity` and `<prefix>.pageDensity`. Call it before first paint. A theme's roles only exist under `[data-brix-theme='<name>']`, so a visitor with nothing stored would otherwise get a page with no tokens bound; `fallbackTheme` is bound for them, and defaults to the brand-free reference theme."
+            "description": "Apply everything a user has chosen, from the keys `<prefix>.theme` (the theme's name), `<prefix>.mode` (light, dark or system), `<prefix>.tableDensity` and `<prefix>.pageDensity`, and the control size from `<prefix>.controlSize` (left as the document has it when nothing is stored; see `initControlSize`). Call it before first paint. A theme's roles only exist under `[data-brix-theme='<name>']`, so a visitor with nothing stored would otherwise get a page with no tokens bound; `fallbackTheme` is bound for them, and defaults to the brand-free reference theme."
+          },
+          {
+            "name": "initControlSize",
+            "kind": "function",
+            "signature": "(storageKey: string) => void",
+            "value": null,
+            "description": "Apply the remembered control size. Unlike the densities, nothing stored (or a value that is not a size, or a storage that cannot be read) leaves the document as it is, so a size written into the application's own markup survives; a stored 'normal' deletes the attribute."
           },
           {
             "name": "initPageDensity",
@@ -1262,6 +1283,7 @@
         ],
         "types": [
           "AppearanceStorage",
+          "ControlSize",
           "CookieStorageOptions",
           "PageDensity",
           "TableDensity",
@@ -1279,7 +1301,7 @@
             "kind": "function",
             "signature": "(options: AppearanceBootOptions) => string",
             "value": null,
-            "description": "The body of an inline `<script>` for the document's `<head>` that applies, before first paint, what `initAppearance` would: the theme name (falling back as `initThemeName` does), the colour mode (`system` read from `prefers-color-scheme` once) and both densities (`normal` writes no attribute). It reads `<prefix>.theme`, `<prefix>.mode`, `<prefix>.tableDensity` and `<prefix>.pageDensity` from `localStorage` or, with `source: 'cookie'`, from the cookies `cookieStorage` writes, catches every storage error and never throws."
+            "description": "The body of an inline `<script>` for the document's `<head>` that applies, before first paint, what `initAppearance` would: the theme name (falling back as `initThemeName` does), the colour mode (`system` read from `prefers-color-scheme` once), both densities (`normal` writes no attribute) and the control size (as `initControlSize`: nothing usable stored leaves the markup's own). It reads `<prefix>.theme`, `<prefix>.mode`, `<prefix>.tableDensity`, `<prefix>.pageDensity` and `<prefix>.controlSize` from `localStorage` or, with `source: 'cookie'`, from the cookies `cookieStorage` writes, catches every storage error and never throws."
           }
         ],
         "types": ["AppearanceBootOptions"]

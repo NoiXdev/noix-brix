@@ -921,6 +921,14 @@ every **page** rule to `[data-brix-page-density='compact'] [data-brix-page-shape
 twin. `core/src/appearance.test.ts` asserts that `normal` leaves no attribute behind. Keep
 both sides that way rather than "simplifying" either.
 
+The control size (`data-brix-control-size`, ADR 0027) is a third axis on the same rule, and it
+is not a density: the application sets it for its device. `normal` deletes the attribute, and
+every rule in `packages/tokens/src/control-size.css` names the value,
+`[data-brix-control-size='touch']`, never the bare presence form
+(`tokens/tests/control-size-css.test.ts`). One half differs on purpose: with **nothing** stored,
+`initControlSize` and the boot script leave the attribute as the markup wrote it, because a
+kiosk writes it into its own document and an empty store must not take it away.
+
 ### 6. The appearance storage keys cross over
 
 ```
@@ -928,6 +936,7 @@ both sides that way rather than "simplifying" either.
 <prefix>.mode         light | dark | system  applyTheme         / initTheme
 <prefix>.tableDensity the table axis         applyTableDensity / initTableDensity
 <prefix>.pageDensity  the page axis          applyPageDensity  / initPageDensity
+<prefix>.controlSize  normal | touch         applyControlSize  / initControlSize
 ```
 
 The function names read backwards and are inherited: `initTheme` applies the colour

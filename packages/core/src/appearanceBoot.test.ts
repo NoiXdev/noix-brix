@@ -19,6 +19,7 @@ function resetDocument() {
     root().removeAttribute('data-brix-theme');
     root().removeAttribute('data-brix-table-density');
     root().removeAttribute('data-brix-page-density');
+    root().removeAttribute('data-brix-control-size');
     root().classList.remove('dark');
     localStorage.clear();
     clearCookies();
@@ -63,6 +64,36 @@ describe('appearanceBootScript', () => {
 
         expect(root().hasAttribute('data-brix-table-density')).toBe(false);
         expect(root().hasAttribute('data-brix-page-density')).toBe(false);
+    });
+
+    it('applies a stored touch size', () => {
+        localStorage.setItem('k.controlSize', 'touch');
+        boot({ prefix: 'k' });
+        expect(root().getAttribute('data-brix-control-size')).toBe('touch');
+    });
+
+    // Invariant 5 again: the touch rules are keyed on the value, and normal writes nothing.
+    it('deletes the control size for a stored normal', () => {
+        root().setAttribute('data-brix-control-size', 'touch');
+        localStorage.setItem('k.controlSize', 'normal');
+        boot({ prefix: 'k' });
+        expect(root().hasAttribute('data-brix-control-size')).toBe(false);
+    });
+
+    // As `initControlSize`: a size written into the markup survives an empty or unknown store.
+    it('leaves a control size in the markup alone with nothing usable stored', () => {
+        root().setAttribute('data-brix-control-size', 'touch');
+        boot({ prefix: 'k' });
+        expect(root().getAttribute('data-brix-control-size')).toBe('touch');
+        localStorage.setItem('k.controlSize', 'huge');
+        boot({ prefix: 'k' });
+        expect(root().getAttribute('data-brix-control-size')).toBe('touch');
+    });
+
+    it('reads the control size from the cookie source', () => {
+        document.cookie = 'k.controlSize=touch; Path=/';
+        boot({ prefix: 'k', source: 'cookie' });
+        expect(root().getAttribute('data-brix-control-size')).toBe('touch');
     });
 
     it('falls back to a known theme', () => {

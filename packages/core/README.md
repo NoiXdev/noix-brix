@@ -74,6 +74,17 @@ applyTheme('system', 'myapp.mode'); // light | dark | system
 applyTableDensity('compact', 'myapp.tableDensity'); // normal | compact | dense
 ```
 
+A screen used by finger takes the touch size, which the application sets for its device
+rather than offering it as a choice: 48px targets and 18px type for the controls the tokens
+stylesheet reaches. `normal` writes no attribute, and with nothing stored `initAppearance` leaves
+a size written into the page's own markup as it is.
+
+```ts
+import { applyControlSize } from '@noix-dev/brix-core';
+
+applyControlSize('touch', 'myapp.controlSize'); // normal | touch
+```
+
 `subscribeAppearance(fn)` reports every change, including the OS flipping its
 colour scheme while the mode is `system`, so a control on screen can follow
 without watching the document.
