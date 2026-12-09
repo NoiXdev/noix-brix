@@ -659,3 +659,208 @@ describe('PinField', () => {
         });
     });
 });
+
+describe('PinField, autocomplete and the single input', () => {
+    const single = (wrapper: VueWrapper) => wrapper.get<HTMLInputElement>('input');
+    const drawn = (wrapper: VueWrapper) =>
+        wrapper.findAll('[data-pin-box]').map((box) => box.text());
+    async function fill(wrapper: VueWrapper, value: string) {
+        const input = single(wrapper).element;
+        input.value = value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await flushPromises();
+    }
+
+    it("keeps today's output without the new props", async () => {
+        const { wrapper } = await mountPin();
+        expect(boxes(wrapper)).toHaveLength(6);
+        for (const box of boxes(wrapper)) {
+            expect(box.attributes('autocomplete')).toBe('off');
+            expect(box.attributes('maxlength')).toBe('1');
+        }
+        expect(wrapper.find('[role="group"]').exists()).toBe(true);
+    });
+
+    it('puts autocomplete on the first box', async () => {
+        const { wrapper } = await mountPin({ autocomplete: 'one-time-code' });
+        expect(boxes(wrapper).map((box) => box.attributes('autocomplete'))).toEqual([
+            'one-time-code',
+            'off',
+            'off',
+            'off',
+            'off',
+            'off',
+        ]);
+        expect(boxes(wrapper)[0]!.attributes('maxlength')).toBeUndefined();
+        expect(boxes(wrapper)[1]!.attributes('maxlength')).toBe('1');
+    });
+
+    it('spreads a whole filled code from the first box', async () => {
+        const { wrapper, heard } = await mountPin({ autocomplete: 'one-time-code' });
+        await type(wrapper, 0, '482193');
+        expect(values(wrapper)).toEqual(['4', '8', '2', '1', '9', '3']);
+        expect(heard.updates).toEqual(['482193']);
+        expect(heard.completes).toEqual(['482193']);
+    });
+
+    it('draws one input under the boxes in single mode', async () => {
+        const { wrapper } = await mountPin({
+            variant: 'single',
+            length: 4,
+            autocomplete: 'current-password',
+        });
+        const inputs = wrapper.findAll('input');
+        expect(inputs).toHaveLength(1);
+        expect(inputs[0]!.attributes()).toMatchObject({
+            maxlength: '4',
+            inputmode: 'numeric',
+            autocomplete: 'current-password',
+            type: 'password',
+            spellcheck: 'false',
+        });
+        const boxesDrawn = wrapper.findAll('[data-pin-box]');
+        expect(boxesDrawn).toHaveLength(4);
+        for (const box of boxesDrawn) {
+            expect(box.attributes('aria-hidden')).toBe('true');
+            expect(box.attributes('data-slot')).toBe('input');
+        }
+        // The input comes first, so the boxes can read its focus through `peer-`.
+        const row = inputs[0]!.element.parentElement!;
+        expect(row.firstElementChild).toBe(inputs[0]!.element);
+        expect(wrapper.find('[role="group"]').exists()).toBe(false);
+    });
+
+    it('names the single input by its label', async () => {
+        const { wrapper } = await mountPin({ variant: 'single', label: 'Bench lock PIN' });
+        const label = wrapper.get('label');
+        expect(label.attributes('for')).toBe(single(wrapper).attributes('id'));
+        expect(single(wrapper).attributes('aria-label')).toBeUndefined();
+    });
+
+    it('names it pinFieldGroup without a label', async () => {
+        const { wrapper } = await mountPin({ variant: 'single' });
+        expect(single(wrapper).attributes('aria-label')).toBe('Security code');
+    });
+
+    it('lands attributes on the single input', async () => {
+        const { wrapper } = await mountPin(
+            { variant: 'single', label: 'Bench lock PIN' },
+            { id: 'bench-lock', name: 'lock', 'aria-describedby': 'lock-hint', 'data-test': 'x' },
+        );
+        expect(single(wrapper).attributes()).toMatchObject({
+            id: 'bench-lock',
+            name: 'lock',
+            'aria-describedby': 'lock-hint',
+            'data-test': 'x',
+        });
+        expect(wrapper.get('label').attributes('for')).toBe('bench-lock');
+    });
+
+    it('draws the value in the boxes', async () => {
+        const masked = await mountPin({ variant: 'single', length: 4, modelValue: '48' });
+        expect(drawn(masked.wrapper)).toEqual(['•', '•', '', '']);
+        const plain = await mountPin({
+            variant: 'single',
+            length: 4,
+            modelValue: '48',
+            masked: false,
+        });
+        expect(drawn(plain.wrapper)).toEqual(['4', '8', '', '']);
+        expect(single(plain.wrapper).attributes('type')).toBe('text');
+    });
+
+    it('completes from an autofill', async () => {
+        const { wrapper, heard } = await mountPin({ variant: 'single', length: 4 });
+        await fill(wrapper, '4821');
+        expect(heard.updates).toEqual(['4821']);
+        expect(heard.completes).toEqual(['4821']);
+    });
+
+    it('takes the last digit on Backspace', async () => {
+        const { wrapper, heard } = await mountPin({
+            variant: 'single',
+            length: 4,
+            modelValue: '482',
+        });
+        await fill(wrapper, '48');
+        expect(heard.updates).toEqual(['48']);
+        expect(heard.completes).toEqual([]);
+    });
+
+    it('refuses a letter in single mode', async () => {
+        const { wrapper, heard } = await mountPin({
+            variant: 'single',
+            length: 4,
+            modelValue: '48',
+        });
+        await fill(wrapper, '48a');
+        expect(heard.updates).toEqual([]);
+        expect(single(wrapper).element.value).toBe('48');
+        await fill(wrapper, '4-8-2');
+        expect(heard.updates).toEqual(['482']);
+        expect(single(wrapper).element.value).toBe('482');
+    });
+
+    it('does not complete for a value set from outside', async () => {
+        const { wrapper, heard } = await mountPin({ variant: 'single', length: 4 });
+        await wrapper.setProps({ modelValue: '4821' });
+        await flushPromises();
+        expect(single(wrapper).element.value).toBe('4821');
+        expect(drawn(wrapper)).toEqual(['•', '•', '•', '•']);
+        expect(heard.completes).toEqual([]);
+    });
+
+    it('keeps the caret at the end', async () => {
+        const { wrapper } = await mountPin({ variant: 'single', length: 4, modelValue: '48' });
+        const input = single(wrapper).element;
+        input.focus();
+        input.setSelectionRange(0, 0);
+        await single(wrapper).trigger('focus');
+        expect(input.selectionStart).toBe(2);
+        await fill(wrapper, '482');
+        expect(input.selectionStart).toBe(3);
+    });
+
+    it('puts the focus ring variants on the current box only', async () => {
+        const { wrapper } = await mountPin({ variant: 'single', length: 4, modelValue: '48' });
+        const ringed = wrapper
+            .findAll('[data-pin-box]')
+            .map((box) => box.classes().includes('peer-focus-visible:ring-2'));
+        expect(ringed).toEqual([false, false, true, false]);
+        expect(single(wrapper).classes()).toContain('peer');
+        const whole = await mountPin({ variant: 'single', length: 4, modelValue: '4821' });
+        expect(
+            whole.wrapper
+                .findAll('[data-pin-box]')
+                .map((box) => box.classes().includes('peer-focus-visible:ring-2')),
+        ).toEqual([false, false, false, true]);
+    });
+
+    it('ignores variant when not interactive', async () => {
+        const { wrapper } = await mountPin({
+            variant: 'single',
+            interactive: false,
+            modelValue: '12',
+        });
+        expect(wrapper.findAll('input')).toHaveLength(0);
+        expect(wrapper.find('[role="group"]').exists()).toBe(true);
+        expect(wrapper.find('[data-pin-readout]').exists()).toBe(true);
+    });
+
+    it('disables the single input and fades the boxes', async () => {
+        const { wrapper, heard } = await mountPin({ variant: 'single', disabled: true });
+        expect(single(wrapper).attributes('disabled')).toBeDefined();
+        for (const box of wrapper.findAll('[data-pin-box]')) {
+            expect(box.classes()).toContain('opacity-50');
+        }
+        await fill(wrapper, '12');
+        expect(heard.updates).toEqual([]);
+    });
+
+    it('clears a stored value that draws as nothing on Backspace', async () => {
+        const { wrapper, heard } = await mountPin({ variant: 'single', modelValue: 'abc' });
+        await settle();
+        await single(wrapper).trigger('keydown', { key: 'Backspace' });
+        expect(heard.updates).toEqual(['']);
+    });
+});

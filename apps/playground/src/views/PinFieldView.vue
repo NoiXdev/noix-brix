@@ -14,6 +14,10 @@ const readOnly = '482916';
 const readOnlyShown = '482916';
 const frozen = '37';
 
+const lock = ref('');
+const lockDone = ref('none yet');
+const oneTime = ref('');
+
 const code = ref('');
 const saved = ref('none yet');
 </script>
@@ -53,6 +57,30 @@ const saved = ref('none yet');
                     </div>
                 </div>
                 <p class="text-muted-foreground mt-2 text-xs">Last completed code: {{ done }}</p>
+            </DemoBlock>
+            <DemoBlock
+                title="A stored PIN, and a one-time code"
+                note="The bench lock's PIN is one input under four drawn boxes, so a password
+                      manager sees one field. The one-time code keeps its boxes and lets the
+                      platform fill the whole code into the first."
+            >
+                <div class="grid gap-4">
+                    <PinField
+                        v-model="lock"
+                        label="Bench lock PIN"
+                        :length="4"
+                        variant="single"
+                        autocomplete="current-password"
+                        @complete="lockDone = $event.replace(/./g, '•')"
+                    />
+                    <PinField
+                        v-model="oneTime"
+                        label="Pick-up code"
+                        :masked="false"
+                        autocomplete="one-time-code"
+                    />
+                </div>
+                <p class="text-muted-foreground mt-2 text-xs">Lock PIN entered: {{ lockDone }}</p>
             </DemoBlock>
         </template>
 

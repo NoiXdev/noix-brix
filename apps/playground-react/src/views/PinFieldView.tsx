@@ -14,6 +14,9 @@ export function PinFieldView() {
     const [four, setFour] = useState('');
     const [done, setDone] = useState('none yet');
 
+    const [lock, setLock] = useState('');
+    const [lockDone, setLockDone] = useState('none yet');
+    const [oneTime, setOneTime] = useState('');
     const [code, setCode] = useState('');
     const [saved, setSaved] = useState('none yet');
 
@@ -27,48 +30,82 @@ export function PinFieldView() {
               as a readout and says in words how many are filled. Masked by default, because a PIN
               is a secret. The model is the digits as a string."
             variants={
-                <DemoBlock
-                    title="Interactive and read-only, side by side"
-                    note="The left column takes input; the right draws the same value as a readout,
+                <>
+                    <DemoBlock
+                        title="Interactive and read-only, side by side"
+                        note="The left column takes input; the right draws the same value as a readout,
                       with the digits hidden behind dots. Unmasked, both show the digits."
-                >
-                    <div className="grid max-w-3xl gap-6 sm:grid-cols-2">
+                    >
+                        <div className="grid max-w-3xl gap-6 sm:grid-cols-2">
+                            <div className="grid gap-4">
+                                <PinField
+                                    value={partial}
+                                    onValueChange={setPartial}
+                                    label="Door code"
+                                    onComplete={setDone}
+                                />
+                                <PinField
+                                    value={empty}
+                                    onValueChange={setEmpty}
+                                    label="Empty code"
+                                />
+                                <PinField
+                                    value={shown}
+                                    onValueChange={setShown}
+                                    label="Unmasked"
+                                    masked={false}
+                                />
+                                <PinField
+                                    value={four}
+                                    onValueChange={setFour}
+                                    label="Four digits"
+                                    length={4}
+                                />
+                            </div>
+                            <div className="grid gap-4">
+                                <PinField value={readOnly} label="Door code" interactive={false} />
+                                <PinField value="" label="Empty code" interactive={false} />
+                                <PinField
+                                    value={readOnlyShown}
+                                    label="Unmasked"
+                                    masked={false}
+                                    interactive={false}
+                                />
+                            </div>
+                        </div>
+                        <p className="text-muted-foreground mt-2 text-xs">
+                            Last completed code: {done}
+                        </p>
+                    </DemoBlock>
+                    <DemoBlock
+                        title="A stored PIN, and a one-time code"
+                        note="The bench lock's PIN is one input under four drawn boxes, so a password
+                      manager sees one field. The one-time code keeps its boxes and lets the
+                      platform fill the whole code into the first."
+                    >
                         <div className="grid gap-4">
                             <PinField
-                                value={partial}
-                                onValueChange={setPartial}
-                                label="Door code"
-                                onComplete={setDone}
-                            />
-                            <PinField value={empty} onValueChange={setEmpty} label="Empty code" />
-                            <PinField
-                                value={shown}
-                                onValueChange={setShown}
-                                label="Unmasked"
-                                masked={false}
-                            />
-                            <PinField
-                                value={four}
-                                onValueChange={setFour}
-                                label="Four digits"
+                                value={lock}
+                                onValueChange={setLock}
+                                label="Bench lock PIN"
                                 length={4}
+                                variant="single"
+                                autoComplete="current-password"
+                                onComplete={(value) => setLockDone(value.replace(/./g, '•'))}
                             />
-                        </div>
-                        <div className="grid gap-4">
-                            <PinField value={readOnly} label="Door code" interactive={false} />
-                            <PinField value="" label="Empty code" interactive={false} />
                             <PinField
-                                value={readOnlyShown}
-                                label="Unmasked"
+                                value={oneTime}
+                                onValueChange={setOneTime}
+                                label="Pick-up code"
                                 masked={false}
-                                interactive={false}
+                                autoComplete="one-time-code"
                             />
                         </div>
-                    </div>
-                    <p className="text-muted-foreground mt-2 text-xs">
-                        Last completed code: {done}
-                    </p>
-                </DemoBlock>
+                        <p className="text-muted-foreground mt-2 text-xs">
+                            Lock PIN entered: {lockDone}
+                        </p>
+                    </DemoBlock>
+                </>
             }
             states={
                 <DemoBlock

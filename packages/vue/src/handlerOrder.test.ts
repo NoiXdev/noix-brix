@@ -21,6 +21,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { createApp, defineComponent, h, ref, type Component, type VNode } from 'vue';
 import Checkbox from './components/checkbox/Checkbox.vue';
 import Switch from './components/switch/Switch.vue';
+import PinField from './components/pin-field/PinField.vue';
 import Label from './components/label/Label.vue';
 import Rating from './components/rating/Rating.vue';
 import ChangeDiff from './components/change-diff/ChangeDiff.vue';
@@ -870,6 +871,25 @@ const ROWS: Row[] = [
         veto: 'none',
     },
     {
+        family: 'pin-field',
+        part: 'the single input',
+        mount: () =>
+            h(PinField, {
+                variant: 'single',
+                length: 4,
+                'onUpdate:modelValue': note('model'),
+                ...on('input'),
+            }),
+        prepare: (root) => {
+            ($(root, 'input') as HTMLInputElement).value = '4';
+        },
+        target: (root) => $(root, 'input'),
+        event: 'input',
+        effect: emittedAny,
+        applied: emittedAny,
+        veto: 'none',
+    },
+    {
         family: 'switch',
         part: 'the track',
         mount: () =>
@@ -1631,7 +1651,8 @@ const ANCESTOR: Record<string, string> = {
         'The dropzone inside acts; a consumer listener lands on the root around the dropzone.',
     nav: 'Each row acts; a consumer listener lands on the column around the rows.',
     pagination: 'The page buttons act; a consumer listener lands on the root around them.',
-    'pin-field': 'Each box acts; a consumer listener lands on the group around the boxes.',
+    'pin-field':
+        'Each box acts; a consumer listener lands on the group around the boxes. With variant single the one input takes it, and has a row above.',
     rating: 'A star acts; a consumer listener on the root is an ancestor of the stars.',
     'rich-editor':
         'The toolbar buttons and the editing surface act; a consumer listener lands on the root.',
@@ -1957,6 +1978,7 @@ describe('the families', () => {
     it('the list of parts that run the consumer first is exactly this', () => {
         expect(ROWS.map((row) => `${row.family}: ${row.part}, ${row.event}`)).toEqual([
             'checkbox: the box, click',
+            'pin-field: the single input, input',
             'switch: the track, click',
             'select: the trigger, keydown',
             'select: an item, click',

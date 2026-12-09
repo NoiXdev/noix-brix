@@ -2894,3 +2894,64 @@ Object]`. A caller formats such a value first.
   `userEvent`.** Neither package depends on `@testing-library/user-event`, and adding it was out
   of scope. The suites send the pointer down (React) and focus with Enter (Vue), which is what
   `userEvent.click` sends to the engine; a caller with `userEvent` follows the same steps.
+
+## PinField: the single input and autocomplete, what the work did not see
+
+- **No password manager was seen to offer a fill.** The single input is one real `<input>` with
+  `autocomplete`, `maxlength`, `inputmode="numeric"` and a password type when masked, named by its
+  label, and the suites pin that DOM contract in both packages. Whether a given manager offers to
+  fill it, and whether one skips an input drawn at `opacity-0`, was not checked in any browser.
+  The same holds for the platform's one-time-code suggestion on the first box of the boxes mode.
+- **The focus ring on the current box was not seen.** It is drawn through `peer-focus-visible:`
+  variants on the box after the input, which jsdom does not resolve; the suites pin the classes on
+  the current box only. The playground page was not looked at in a browser, and the `?dev`
+  instrument was not run on it. The boxes use the interactive box's classes, so their grounds and
+  edges are the ones already measured for it.
+- **The caret is put back at the end on focus, a press, a released key, a selection and after
+  each input**, so a digit typed after a press or an arrow appends. The cost is that a middle digit
+  cannot be edited in place, and a select-all collapses at once, so a whole code is cleared with
+  Backspace, one digit at a time, or replaced by a paste of at least `length` digits (a shorter
+  paste appends, and into a full field does nothing). Between an arrow's keydown and its keyup the caret can stand
+  mid-code: a digit typed while an arrow is held lands there. The suites drive the events in
+  jsdom; no browser was used.
+- **The single input's paste, its `w-fit` row and its 16px font were not seen in a browser.** A
+  paste is cancelled and its digits appended, so the browser's `maxlength` cut never sees the
+  separators; whether iOS Safari still zooms on the `opacity-0` input at `text-base` was not
+  checked on a device.
+- **Boxes mode with `autocomplete`: a second digit typed into the filled first box spreads.** The
+  first box has no `maxlength` then, so a collapsed caret in it and a typed `7` give `47`, which is
+  read as a paste and replaces the second box's digit, where with `maxlength="1"` the key did
+  nothing. Only with `autocomplete` other than `off`, which is opt-in; parked from the review.
+- **An `id` with nothing pointing at it leaves the single input unnamed.** An `id` stands the
+  contract's name down, because a `FormField`'s `<label for>` points at it and the family cannot
+  see whether such a label exists; a consumer who passes `id` owes the label. Recorded, not built.
+- **React `name` is a prop of its own.** The React props are typed for the group `div`, which has
+  no `name`, so `PinFieldProps` declares `name` and draws it on the single input only; in Vue a
+  `name` attribute falls through, onto the group in the boxes mode.
+
+## ColourPicker: the consumer's palette, what the review parked
+
+- **Arrow keys in a short palette move by ten and clamp.** In a palette of eight, ArrowDown from the
+  first swatch lands on the last, because the grid keeps its ten columns. Parked from the review.
+- **A palette entry that is not a hex is dropped without a word.** A named colour or an 8-digit
+  value is not drawn and nothing warns in development, so a palette that draws seven of eight gives
+  no hint why. Parked from the review.
+
+## AddressField: the extra line and the default country, what the review parked
+
+- **Clearing the country of an address that holds only the default country emits nothing.** Both
+  the draft and the stored value read as no address, so the stored country stays. Whether that
+  edit should emit `null` is the owner's.
+- **Clearing a prefilled default country over a stored empty one emits an equal address.** The
+  draft is compared with the stored parts as the dialog showed them, so a form is made dirty with
+  a value equal to the one it holds. Parked with the item above.
+- **The dialog's inputs carry no autofill tokens** (`street-address`, `address-line2`,
+  `postal-code`, `country-name`), at the base and on the extra line alike, so a browser's address
+  autofill does not reach the dialog. Not requested by the issue; the owner's.
+
+## IconPicker: group ids, what the review parked
+
+- **`remapIconGroups` takes an empty target id.** A mapping value `''` is used (only `undefined`
+  falls back), which makes a group with an empty id and an empty heading.
+- **The mapping is typed by the built-in group ids.** A consumer who passes their own `icons` with
+  ids of their own cannot remap those without a cast, although the function handles them.

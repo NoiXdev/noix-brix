@@ -34,7 +34,7 @@
             "type": "number",
             "required": false,
             "default": "6",
-            "description": "The number of boxes.",
+            "description": "The number of boxes, 6 by default; 4 for a four-digit PIN.",
             "kind": "prop",
             "source": "brix"
           },
@@ -89,6 +89,24 @@
             "required": false,
             "default": "undefined",
             "description": "Overrides the three phrases below member by member; the rest keep the contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "autocomplete",
+            "type": "string",
+            "required": false,
+            "default": "'off'",
+            "description": "The `autocomplete` of the first box (or of the one input with `variant=\"single\"`); the other boxes keep `off`. `'off'` by default. Any other value lets a whole filled code in.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "variant",
+            "type": "'boxes' | 'single'",
+            "required": false,
+            "default": "'boxes'",
+            "description": "`'boxes'` (one input per digit, the default) or `'single'` (one input under drawn boxes, which a password manager can see as one field). Ignored when not interactive.",
             "kind": "prop",
             "source": "brix"
           }
@@ -168,7 +186,7 @@
             "type": "number",
             "required": false,
             "default": "6",
-            "description": "The number of boxes.",
+            "description": "The number of boxes, 6 by default; 4 for a four-digit PIN.",
             "kind": "prop",
             "source": "brix"
           },
@@ -223,6 +241,33 @@
             "required": false,
             "default": null,
             "description": "Overrides the three phrases below member by member; the rest keep the contract's.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "autoComplete",
+            "type": "string",
+            "required": false,
+            "default": "'off'",
+            "description": "The `autocomplete` of the first box (or of the one input with `variant=\"single\"`); the other boxes keep `off`. `'off'` by default. Any other value lets a whole filled code in.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "variant",
+            "type": "'boxes' | 'single'",
+            "required": false,
+            "default": "'boxes'",
+            "description": "`'boxes'` (one input per digit, the default) or `'single'` (one input under drawn boxes, which a password manager can see as one field). Ignored when not interactive.",
+            "kind": "prop",
+            "source": "brix"
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "default": null,
+            "description": "The name of the one input with `variant=\"single\"`; not drawn with boxes.",
             "kind": "prop",
             "source": "brix"
           }

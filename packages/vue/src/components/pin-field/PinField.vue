@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { formatLabel } from '@noix-dev/brix-core';
 import { useUiLabels } from '../../labels';
-import { computed, nextTick, onMounted, useAttrs, useId } from 'vue';
+import { computed, nextTick, onMounted, useAttrs, useId, useTemplateRef } from 'vue';
 import type { HTMLAttributes } from 'vue';
 import { cn } from '../../lib/cn';
+import { consumerFirst } from '../../lib/consumerFirst';
+import type { Listener } from '../../lib/consumerFirst';
 import { Label } from '../label';
 
 /**
@@ -72,12 +74,29 @@ import { Label } from '../label';
  * The focus ring is the rest of the system's (a full-strength ring on a `--background` gap)
  * and not the mockup's 30% halo, which measured too faint against the page.
  *
+ * AUTOCOMPLETE. `autocomplete` (`'off'` by default) lands on the first box only, and the others
+ * keep `off`. When it is not `'off'` the first box drops `maxlength="1"`, so a whole code a
+ * password manager or the platform fills arrives in it and spreads through the paste path.
+ *
+ * ONE INPUT INSTEAD OF BOXES. `variant="single"` (interactive only) draws one real `<input>`
+ * (`maxlength` the length, `inputmode="numeric"`, a password input when masked) lying over the
+ * row, transparent, before the boxes, which are then `aria-hidden` spans drawn from the value in
+ * the interactive box look. To assistive technology and to a password manager it is one field:
+ * named by `label` through `<label for>`, or by `pinFieldGroup` without one, with no group.
+ * Attributes (`id`, `name`, `aria-*`, `data-*`) land on that input, so a `FormField` names it. The
+ * box where the next digit lands (the first empty one, or the last) draws the focus ring while
+ * the input matches `:focus-visible`, and the caret is kept at the end. Typing, a paste and an
+ * autofill all arrive as input: digits are kept, anything else is put back, and `complete` fires
+ * when what a person did makes a whole code, never for a value set from outside. Backspace takes
+ * the last digit, and in an empty input puts right a stored value that draws as nothing.
+ * Whether a given password manager offers to fill it has not been verified.
+ *
  * WORDING comes from the labels contract (`pinFieldGroup`, `pinFieldDigit`, `pinFieldFilled`);
  * `labels` overrides member by member and the rest keep the contract's. With a `label`, the
  * group is named after it and `pinFieldGroup` is not used.
  *
- * Attributes (`id`, `data-*`, `aria-*`) land on the group of boxes; `class` and `style` on the
- * outer element.
+ * Attributes (`id`, `data-*`, `aria-*`) land on the group of boxes (on the one input with
+ * `variant="single"`); `class` and `style` on the outer element.
  */
 defineOptions({ inheritAttrs: false });
 
@@ -91,7 +110,7 @@ const props = withDefaults(
     defineProps<{
         /** The digits, as a string. */
         modelValue?: string | null;
-        /** The number of boxes. */
+        /** The number of boxes, 6 by default; 4 for a four-digit PIN. */
         length?: number;
         /** Boxes you type into (`true`), or boxes that only reflect the value (`false`). */
         interactive?: boolean;
@@ -105,6 +124,16 @@ const props = withDefaults(
         label?: string;
         /** Overrides the three phrases below member by member; the rest keep the contract's. */
         labels?: Partial<PinFieldLabels>;
+        /**
+         * The `autocomplete` of the first box (or of the one input with `variant="single"`); the
+         * other boxes keep `off`. `'off'` by default. Any other value lets a whole filled code in.
+         */
+        autocomplete?: string;
+        /**
+         * `'boxes'` (one input per digit, the default) or `'single'` (one input under drawn boxes,
+         * which a password manager can see as one field). Ignored when not interactive.
+         */
+        variant?: 'boxes' | 'single';
         class?: HTMLAttributes['class'];
     }>(),
     {
@@ -116,6 +145,8 @@ const props = withDefaults(
         disabled: false,
         label: undefined,
         labels: undefined,
+        autocomplete: 'off',
+        variant: 'boxes',
         class: undefined,
     },
 );
@@ -142,6 +173,10 @@ const text = computed<PinFieldLabels>(() => ({
 }));
 
 const labelId = useId();
+const fallbackInputId = useId();
+
+/** One input under the boxes: only for a field a person types into. */
+const isSingle = computed(() => props.interactive && props.variant === 'single');
 
 const onlyDigits = (raw: string): string => raw.replace(/[^0-9]/g, '');
 
@@ -264,13 +299,85 @@ function onFocus(event: FocusEvent): void {
 
 onMounted(() => {
     if (props.interactive && props.autofocus && !props.disabled) {
-        void focusBox(tabStop.value);
+        if (isSingle.value) {
+            singleInput.value?.focus();
+        } else {
+            void focusBox(tabStop.value);
+        }
     }
 });
 
 const groupAttrs = computed(() =>
     Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== 'style' && key !== 'class')),
 );
+
+// --- One input under the boxes (`variant="single"`). ---
+
+const singleInput = useTemplateRef<HTMLInputElement>('singleInput');
+const singleId = computed(() => (attrs.id as string | undefined) ?? fallbackInputId);
+
+/** The caret stays at the end, where the next digit lands. */
+function caretToEnd(input: HTMLInputElement): void {
+    const end = input.value.length;
+    input.setSelectionRange?.(end, end);
+}
+
+function onSingleInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (props.disabled) {
+        return;
+    }
+    const typed = onlyDigits(input.value).slice(0, props.length);
+    // Anything that is not a digit is put back: the model may not change, and then nothing
+    // re-renders the input.
+    if (input.value !== typed) {
+        input.value = typed;
+    }
+    if (typed !== stored.value && typed !== digits.value) {
+        emit('update:modelValue', typed);
+        if (typed.length === props.length) {
+            emit('complete', typed);
+        }
+    }
+    caretToEnd(input);
+}
+
+function onSingleKeydown(event: KeyboardEvent): void {
+    if (props.disabled) {
+        return;
+    }
+    // In an empty input a Backspace fires no input event, and a stored value that draws as
+    // nothing (`abc`) would have no keystroke that reaches it.
+    if (
+        (event.key === 'Backspace' || event.key === 'Delete') &&
+        (event.target as HTMLInputElement).value === '' &&
+        stored.value !== digits.value
+    ) {
+        emit('update:modelValue', digits.value);
+    }
+}
+
+function onSingleFocus(event: FocusEvent): void {
+    caretToEnd(event.target as HTMLInputElement);
+}
+
+/**
+ * The one input's attributes, a consumer's listeners included: its own `input`, `keydown` and
+ * `focus` run after a consumer's on the same event. A function rather than a `computed`, so a
+ * listener a consumer adds later is seen.
+ */
+function singleAttrs(): Record<string, unknown> {
+    return consumerFirst(groupAttrs.value, {
+        onInput: onSingleInput as Listener,
+        onKeydown: onSingleKeydown as Listener,
+        onFocus: onSingleFocus as Listener,
+    });
+}
+
+const BOX_SINGLE_INPUT =
+    'peer absolute inset-0 size-full cursor-text opacity-0 caret-transparent outline-none';
+/** Kept apart from the input's `opacity-0`, which hides it and is not a disabled fade. */
+const BOX_SINGLE_INPUT_DISABLED = 'disabled:cursor-not-allowed';
 
 const BOX =
     'h-[46px] w-10 rounded-lg border text-center text-lg font-semibold tabular-nums transition-colors';
@@ -281,6 +388,14 @@ const BOX_INPUT = cn(
     'disabled:cursor-not-allowed disabled:opacity-50',
 );
 const BOX_READOUT = cn(BOX, 'border-input bg-muted text-foreground grid place-items-center');
+/** The interactive box's ground and edge, drawn on a span under the one input. */
+const BOX_SINGLE = cn(
+    BOX,
+    'border-muted-foreground text-foreground dark:bg-input/30 bg-transparent grid place-items-center',
+);
+/** The box where the next digit lands carries the focus ring of the input lying over it. */
+const BOX_SINGLE_CURRENT =
+    'peer-focus-visible:border-ring peer-focus-visible:ring-ring peer-focus-visible:ring-offset-background peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2';
 </script>
 
 <template>
@@ -289,8 +404,45 @@ const BOX_READOUT = cn(BOX, 'border-input bg-muted text-foreground grid place-it
         :class="cn('grid gap-1.5', props.class)"
         :style="attrs.style as never"
     >
-        <Label v-if="props.label" :id="labelId">{{ props.label }}</Label>
+        <Label v-if="props.label" :id="labelId" :for="isSingle ? singleId : undefined">{{
+            props.label
+        }}</Label>
+        <div v-if="isSingle" class="relative flex gap-2">
+            <input
+                v-bind="singleAttrs()"
+                :id="singleId"
+                ref="singleInput"
+                :type="props.masked ? 'password' : 'text'"
+                inputmode="numeric"
+                :maxlength="props.length"
+                :autocomplete="props.autocomplete"
+                spellcheck="false"
+                :value="digits"
+                :disabled="props.disabled"
+                :aria-label="props.label ? undefined : text.pinFieldGroup"
+                :class="cn(BOX_SINGLE_INPUT, BOX_SINGLE_INPUT_DISABLED)"
+            />
+            <span
+                v-for="(_, index) in length"
+                :key="index"
+                data-pin-box
+                data-slot="input"
+                aria-hidden="true"
+                :class="
+                    cn(
+                        BOX_SINGLE,
+                        index === tabStop && BOX_SINGLE_CURRENT,
+                        props.disabled && 'opacity-50',
+                    )
+                "
+            >
+                <template v-if="digits[index] !== undefined">{{
+                    props.masked ? '•' : digits[index]
+                }}</template>
+            </span>
+        </div>
         <div
+            v-else
             v-bind="groupAttrs"
             role="group"
             :aria-labelledby="props.label ? labelId : undefined"
@@ -305,8 +457,8 @@ const BOX_READOUT = cn(BOX, 'border-input bg-muted text-foreground grid place-it
                     data-slot="input"
                     :type="props.masked ? 'password' : 'text'"
                     inputmode="numeric"
-                    autocomplete="off"
-                    maxlength="1"
+                    :autocomplete="index === 0 ? props.autocomplete : 'off'"
+                    :maxlength="index === 0 && props.autocomplete !== 'off' ? undefined : 1"
                     :value="digits[index] ?? ''"
                     :disabled="props.disabled"
                     :tabindex="index === tabStop ? 0 : -1"

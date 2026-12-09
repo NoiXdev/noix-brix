@@ -782,3 +782,202 @@ describe('PinField', () => {
         });
     });
 });
+
+describe('PinField, autocomplete and the single input', () => {
+    const single = (root: HTMLElement) => root.querySelector('input')!;
+    const drawn = (root: HTMLElement) =>
+        [...root.querySelectorAll('[data-pin-box]')].map((box) => box.textContent ?? '');
+    const fill = (root: HTMLElement, value: string) =>
+        fireEvent.input(single(root), { target: { value } });
+    const ringed = (root: HTMLElement) =>
+        [...root.querySelectorAll('[data-pin-box]')].map((box) =>
+            box.className.split(/\s+/).includes('peer-focus-visible:ring-2'),
+        );
+
+    it("keeps today's output without the new props", () => {
+        const { root } = mountPin();
+        expect(boxes(root)).toHaveLength(6);
+        for (const box of boxes(root)) {
+            expect(box.getAttribute('autocomplete')).toBe('off');
+            expect(box.getAttribute('maxlength')).toBe('1');
+        }
+        expect(root.querySelector('[role="group"]')).not.toBeNull();
+    });
+
+    it('puts autocomplete on the first box', () => {
+        const { root } = mountPin({ autoComplete: 'one-time-code' });
+        expect(boxes(root).map((box) => box.getAttribute('autocomplete'))).toEqual([
+            'one-time-code',
+            'off',
+            'off',
+            'off',
+            'off',
+            'off',
+        ]);
+        expect(boxes(root)[0]!.hasAttribute('maxlength')).toBe(false);
+        expect(boxes(root)[1]!.getAttribute('maxlength')).toBe('1');
+        // Declared on the props and kept off the group.
+        expect(root.querySelector('[role="group"]')!.hasAttribute('autocomplete')).toBe(false);
+    });
+
+    it('spreads a whole filled code from the first box', () => {
+        const { root, heard } = mountPin({ autoComplete: 'one-time-code' });
+        type(root, 0, '482193');
+        expect(values(root)).toEqual(['4', '8', '2', '1', '9', '3']);
+        expect(heard.updates).toEqual(['482193']);
+        expect(heard.completes).toEqual(['482193']);
+    });
+
+    it('draws one input under the boxes in single mode', () => {
+        const { root } = mountPin({
+            variant: 'single',
+            length: 4,
+            autoComplete: 'current-password',
+        });
+        const inputs = boxes(root);
+        expect(inputs).toHaveLength(1);
+        const input = inputs[0]!;
+        expect(input.getAttribute('maxlength')).toBe('4');
+        expect(input.getAttribute('inputmode')).toBe('numeric');
+        expect(input.getAttribute('autocomplete')).toBe('current-password');
+        expect(input.getAttribute('type')).toBe('password');
+        expect(input.getAttribute('spellcheck')).toBe('false');
+        const drawnBoxes = [...root.querySelectorAll('[data-pin-box]')];
+        expect(drawnBoxes).toHaveLength(4);
+        for (const box of drawnBoxes) {
+            expect(box.getAttribute('aria-hidden')).toBe('true');
+            expect(box.getAttribute('data-slot')).toBe('input');
+        }
+        expect(input.parentElement!.firstElementChild).toBe(input);
+        expect(root.querySelector('[role="group"]')).toBeNull();
+    });
+
+    it('names the single input by its label', () => {
+        const { root } = mountPin({ variant: 'single', label: 'Bench lock PIN' });
+        expect(root.querySelector('label')!.getAttribute('for')).toBe(single(root).id);
+        expect(single(root).hasAttribute('aria-label')).toBe(false);
+    });
+
+    it('names it pinFieldGroup without a label', () => {
+        const { root } = mountPin({ variant: 'single' });
+        expect(single(root).getAttribute('aria-label')).toBe('Security code');
+    });
+
+    it('lands attributes on the single input', () => {
+        const { root } = mountPin({
+            variant: 'single',
+            label: 'Bench lock PIN',
+            id: 'bench-lock',
+            name: 'lock',
+            'aria-describedby': 'lock-hint',
+            ...({ 'data-test': 'x' } as Partial<PinFieldProps>),
+        });
+        const input = single(root);
+        expect(input.id).toBe('bench-lock');
+        expect(input.getAttribute('name')).toBe('lock');
+        expect(input.getAttribute('aria-describedby')).toBe('lock-hint');
+        expect(input.getAttribute('data-test')).toBe('x');
+        expect(root.querySelector('label')!.getAttribute('for')).toBe('bench-lock');
+    });
+
+    it('draws the value in the boxes', () => {
+        const masked = mountPin({ variant: 'single', length: 4, value: '48' });
+        expect(drawn(masked.root)).toEqual(['•', '•', '', '']);
+        cleanup();
+        const plain = mountPin({ variant: 'single', length: 4, value: '48', masked: false });
+        expect(drawn(plain.root)).toEqual(['4', '8', '', '']);
+        expect(single(plain.root).getAttribute('type')).toBe('text');
+    });
+
+    it('completes from an autofill', () => {
+        const { root, heard } = mountPin({ variant: 'single', length: 4 });
+        fill(root, '4821');
+        expect(heard.updates).toEqual(['4821']);
+        expect(heard.completes).toEqual(['4821']);
+    });
+
+    it('takes the last digit on Backspace', () => {
+        const { root, heard } = mountPin({ variant: 'single', length: 4, value: '482' });
+        fill(root, '48');
+        expect(heard.updates).toEqual(['48']);
+        expect(heard.completes).toEqual([]);
+    });
+
+    it('refuses a letter in single mode', () => {
+        const { root, heard } = mountPin({ variant: 'single', length: 4, value: '48' });
+        fill(root, '48a');
+        expect(heard.updates).toEqual([]);
+        expect(single(root).value).toBe('48');
+        fill(root, '4-8-2');
+        expect(heard.updates).toEqual(['482']);
+        expect(single(root).value).toBe('482');
+    });
+
+    it('does not complete for a value set from outside', () => {
+        const { root, heard, controls } = mountPin({ variant: 'single', length: 4 });
+        act(() => controls.set('4821'));
+        expect(single(root).value).toBe('4821');
+        expect(drawn(root)).toEqual(['•', '•', '•', '•']);
+        expect(heard.completes).toEqual([]);
+    });
+
+    it('keeps the caret at the end', () => {
+        const { root } = mountPin({ variant: 'single', length: 4, value: '48' });
+        const input = single(root);
+        input.setSelectionRange(0, 0);
+        fireEvent.focus(input);
+        expect(input.selectionStart).toBe(2);
+        fill(root, '482');
+        expect(input.selectionStart).toBe(3);
+    });
+
+    it('puts the focus ring variants on the current box only', () => {
+        const half = mountPin({ variant: 'single', length: 4, value: '48' });
+        expect(ringed(half.root)).toEqual([false, false, true, false]);
+        expect(single(half.root).className.split(/\s+/)).toContain('peer');
+        cleanup();
+        const whole = mountPin({ variant: 'single', length: 4, value: '4821' });
+        expect(ringed(whole.root)).toEqual([false, false, false, true]);
+    });
+
+    it('ignores variant when not interactive', () => {
+        const { root } = mountPin({ variant: 'single', interactive: false, value: '12' });
+        expect(boxes(root)).toHaveLength(0);
+        expect(root.querySelector('[role="group"]')).not.toBeNull();
+        expect(root.querySelector('[data-pin-readout]')).not.toBeNull();
+    });
+
+    it('disables the single input and fades the boxes', () => {
+        const { root, heard } = mountPin({ variant: 'single', disabled: true });
+        expect(single(root).disabled).toBe(true);
+        for (const box of root.querySelectorAll('[data-pin-box]')) {
+            expect(box.className.split(/\s+/)).toContain('opacity-50');
+        }
+        fill(root, '12');
+        expect(heard.updates).toEqual([]);
+    });
+
+    it('clears a stored value that draws as nothing on Backspace', () => {
+        const { root, heard } = mountPin({ variant: 'single', value: 'abc' });
+        fireEvent.keyDown(single(root), { key: 'Backspace' });
+        expect(heard.updates).toEqual(['']);
+    });
+
+    it("runs a consumer's handler first and its own after it", () => {
+        const seenByConsumer: number[] = [];
+        const holder: { heard?: Heard } = {};
+        const view = mountPin({
+            variant: 'single',
+            length: 4,
+            onInput: () => seenByConsumer.push(holder.heard!.updates.length),
+            onKeyDown: () => seenByConsumer.push(holder.heard!.updates.length),
+        });
+        holder.heard = view.heard;
+        fill(view.root, '4');
+        // The consumer saw nothing reported yet, and the field reported after it.
+        expect(seenByConsumer).toEqual([0]);
+        expect(view.heard.updates).toEqual(['4']);
+        fireEvent.keyDown(single(view.root), { key: 'ArrowLeft' });
+        expect(seenByConsumer).toEqual([0, 1]);
+    });
+});
