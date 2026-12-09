@@ -352,9 +352,11 @@ are left as they are:
   the consumer's `extensions`, say), is not caught in either package. It surfaces as Vue's unhandled
   error in the mounted hook and as an unhandled rejection in React. The item was the failed load,
   and the controller ruled this out of scope.
-- A listener that itself throws: in React `onLoadError` runs inside the effect's rejection handler,
-  so a throw is an unhandled rejection; in Vue `emit` runs the listener through the application's
-  error handler, so a throw reaches `app.config.errorHandler`. Both read from the code, not probed.
+- A listener that itself throws. In React the throw is caught and logged with `console.error`, once
+  (the load error itself went to the listener and is not logged; pinned in the suite). In Vue,
+  probed: `emit` runs the listener through the application's error handler, so a throw reaches
+  `app.config.errorHandler` once with the thrown value, and is neither an unhandled rejection nor
+  a `console.error` of the component's own (pinned in the suite).
 
 **Repair:** none; wrap the build in the same report if it is ever wanted.
 
@@ -440,9 +442,16 @@ its sibling at 5,009ms, because whichever runs first pays the shared import cost
 is tight because of the mounting, so a faster module graph alone would not settle it. Both cases
 now carry explicit 30,000ms timeouts with that measurement as the stated reason.
 
-The `CodeEditor` colour case is **not** fixed: its `flush` helper waits for the content element
-rather than for a highlighted mark, so it can read colours before highlighting has run. A
-`RichEditor` case has also been seen to fail and recover without being diagnosed at all.
+The `CodeEditor` colour case in both packages is diagnosed and fixed. The cause was the library's,
+not the component's: it parses a document in slices, the first with a 20 ms budget, and what that
+slice does not reach is parsed on a later timer, with the marks drawn when the tree changes. On a
+loaded machine the content element and its text exist before any mark does, which `flush` (it
+waits for the content element) could not see. The two suites now wait on the marks themselves
+with a bounded poll (`parsed`), and a case with a clock that jumps past the first slice
+reproduces the early state on every run (`draws its marks after the content element when the first
+parse slice runs out`, in both suites). Not reproduced under 16 busy loops beside the files, 15
+runs of each, before or after, which is why that case exists. A `RichEditor` case has also been
+seen to fail and recover without being diagnosed at all.
 
 Under the load of a full `pnpm test`, the owner-decisions plan saw these fail once each and pass
 on the next run, with no cause established for any of them: the React `IconPicker` suite; in
@@ -451,11 +460,10 @@ return the focus to the edit button"; in
 `apps/playground-react/src/views/NotificationListView.test.tsx`, "declares the three open states
 by name, and drives each open and shut", and the case of the same name in
 `ColourPickerView.test.tsx` beside it; the React playground's `IconPickerView.test.tsx`; and the
-Vue `CodeEditor` suite again. The suites named by file only were not recorded case by case. Treat
+Vue `CodeEditor` suite again (the colour case, fixed above). The suites named by file only were not recorded case by case. Treat
 a single red among them as a known hazard and rerun, and record the case if one recurs.
 
-**Repair:** for the first, wait on a highlighted mark. For the second, and for the cases above,
-catch each under a repeated run before guessing.
+**Repair:** for the cases above, catch each under a repeated run before guessing.
 
 ### What the component API data leaves open
 
@@ -1707,7 +1715,7 @@ it, from the suite:
   it out and the component keeps its own from `defaultValue`
   (`packages/react/src/components/code-editor/CodeEditor.tsx:115-120`,
   `rich-editor/useEditorInstance.ts:81`, `comments/CommentComposer.tsx:141-146`; pinned at
-  `CodeEditor.test.tsx:265`, `RichEditor.test.tsx:277` and `CommentComposer.test.tsx:851`).
+  `CodeEditor.test.tsx:315`, `RichEditor.test.tsx:277` and `CommentComposer.test.tsx:851`).
 - **A parent that stops giving `value` leaves the text as it is, on both editors and the composer.**
   The Vue `modelValue` is required (`string`) on all three, so the case does not arise under its
   types; given `undefined` anyway, the Vue code editor empties its document (`value ?? ''`,
@@ -1718,13 +1726,13 @@ it, from the suite:
   (`useControllableState.ts:39-42`; `CodeEditor.tsx:115-120`, `CommentComposer.tsx:141-146`). At the
   withdrawing commit the value is the one last given, so nothing is re-seeded or reported; an edit
   after it is the component's own and is reported once, and a later string is a value from outside
-  again (pinned at `CodeEditor.test.tsx:401`, `:421`, `:440` and `:457`, and at
+  again (pinned at `CodeEditor.test.tsx:451`, `:471`, `:490` and `:507`, and at
   `CommentComposer.test.tsx:914`, `:930`, `:947` and `:958`). The option is off for every other
   caller of the hook, whose suite pins the default.
 - **The two editors tell their own edit from an outside value differently, each as its Vue twin
   does.** The code editor reports an outside value it applies, and a parent's changed answer to
-  an edit (a trim) does not re-seed the document (`useEditorView.ts:200-205` and `:263-275`,
-  pinned at `CodeEditor.test.tsx:291`, `:329`, `:355` and `:373`). The rich editor reports neither,
+  an edit (a trim) does not re-seed the document (`useEditorView.ts:200-205` and `:272-284`,
+  pinned at `CodeEditor.test.tsx:341`, `:379`, `:405` and `:423`). The rich editor reports neither,
   and a changed answer does re-seed the document, the Vue family's deliberate choice
   (`useEditorInstance.ts:107-116`, pinned at `RichEditor.test.tsx:319` and `:339`). The code
   editor's mark is what differs from Vue: the Vue flag is cleared on the next microtask, which a
@@ -1791,11 +1799,11 @@ it, from the suite:
 
 - **A `CodeEditor` outside value that lands in the same commit as an edit's answer is skipped.**
   The commit that clears the edit's mark records whatever `value` it carries as applied and leaves
-  the document alone (`useEditorView.ts:269-271`), so a parent that batches its answer with a
+  the document alone (`useEditorView.ts:278-280`), so a parent that batches its answer with a
   different value of its own (a reset in the same handler) leaves the editor and the parent apart.
   **Repair:** none known. Comparing the value with the text the edit reported and re-seeding when
   they differ would also re-seed a parent's changed answer to the edit (a trim, an upper-casing),
-  which must not happen (pinned at `CodeEditor.test.tsx:291`): within one commit the two arrive as
+  which must not happen (pinned at `CodeEditor.test.tsx:341`): within one commit the two arrive as
   one value and cannot be told apart. They can only when the parent's own value lands in a later
   commit.
 - **An uncontrolled `RichEditor` is rebuilt from `defaultValue` when its build effect runs

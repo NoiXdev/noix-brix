@@ -88,6 +88,24 @@ function documentText(container: HTMLElement): string {
     return contentElement(container).textContent ?? '';
 }
 
+/**
+ * Wait until a mark reads each of `texts`, polling on a real timer up to a bound. The library
+ * parses a document in slices: the first has a budget of 20 ms, and what it does not reach is
+ * parsed on a later timer, with the marks drawn when the tree changes. On a loaded machine the
+ * first slice runs out, so the content element can exist, with its text, before any mark does.
+ */
+async function parsed(container: HTMLElement, ...texts: string[]): Promise<void> {
+    const marked = (text: string): boolean =>
+        [...contentElement(container).querySelectorAll('span')].some(
+            (span) => span.textContent === text,
+        );
+    for (let attempt = 0; attempt < 300; attempt += 1) {
+        if (texts.every(marked)) return;
+        await act(() => new Promise<void>((done) => setTimeout(done, 10)));
+    }
+    throw new Error(`no mark appeared for ${JSON.stringify(texts.filter((t) => !marked(t)))}`);
+}
+
 /** The colour declared on every mark reading `text` — one value, or a throw if they disagree. */
 function colourOf(container: HTMLElement, text: string): string {
     const marks = [...contentElement(container).querySelectorAll('span')].filter(
@@ -153,7 +171,29 @@ describe('CodeEditor', () => {
                 extensions: [html()],
             });
             await flush(container);
+            await parsed(container, 'section');
 
+            expect(colourOf(container, 'section')).toBe('var(--syntax-tag)');
+        });
+
+        it('draws its marks after the content element when the first parse slice runs out', async () => {
+            // The library gives the first parse slice 20 ms; a clock that jumps past it makes that
+            // slice end at once, which is what a loaded machine does. The marks then arrive when
+            // a later slice has parsed the document.
+            let now = 0;
+            const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+            const { container } = mountEditor({
+                value: '<section class="lede">1</section>',
+                extensions: [html()],
+            });
+            await flush(container);
+            const early = [...contentElement(container).querySelectorAll('span')].some(
+                (span) => span.textContent === 'section',
+            );
+            clock.mockRestore();
+            await parsed(container, 'section');
+
+            expect(early).toBe(false);
             expect(colourOf(container, 'section')).toBe('var(--syntax-tag)');
         });
 
@@ -168,6 +208,16 @@ describe('CodeEditor', () => {
                 extensions: [html()],
             });
             await flush(container);
+            await parsed(
+                container,
+                '<!doctype html>',
+                'section',
+                'class',
+                '"lede"',
+                'width',
+                '3px',
+                '<!-- note -->',
+            );
 
             // Seven of the eight roles, through one grammar; `--syntax-invalid` has no mark in
             // this fragment and is covered by `syntaxTheme.test.ts`.
@@ -812,6 +862,27 @@ describe('CodeEditor', () => {
 
             expect(log).toHaveBeenCalledTimes(1);
             expect(log).toHaveBeenCalledWith(boom);
+            expect(unhandled).toEqual([]);
+        });
+
+        it('logs what a throwing onLoadError throws, once, and leaves no rejection', async () => {
+            failTheImport();
+            const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const thrown = new Error('the listener failed');
+            const onLoadError = vi.fn(() => {
+                throw thrown;
+            });
+            mountEditor({ value: 'a', onLoadError });
+
+            await settle();
+            await settle();
+
+            expect(onLoadError).toHaveBeenCalledTimes(1);
+            expect(onLoadError).toHaveBeenCalledWith(boom);
+            // The load error itself went to the callback and is not logged; what the callback
+            // threw is.
+            expect(log).toHaveBeenCalledTimes(1);
+            expect(log).toHaveBeenCalledWith(thrown);
             expect(unhandled).toEqual([]);
         });
 

@@ -74,6 +74,24 @@ function documentText(wrapper: ReturnType<typeof mount>): string {
     return contentElement(wrapper).textContent ?? '';
 }
 
+/**
+ * Wait until a mark reads each of `texts`, polling on a real timer up to a bound. The library
+ * parses a document in slices: the first has a budget of 20 ms, and what it does not reach is
+ * parsed on a later timer, with the marks drawn when the tree changes. On a loaded machine the
+ * first slice runs out, so the content element can exist, with its text, before any mark does.
+ */
+async function parsed(wrapper: ReturnType<typeof mount>, ...texts: string[]): Promise<void> {
+    const marked = (text: string): boolean =>
+        [...contentElement(wrapper).querySelectorAll('span')].some(
+            (span) => span.textContent === text,
+        );
+    for (let attempt = 0; attempt < 300; attempt += 1) {
+        if (texts.every(marked)) return;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error(`no mark appeared for ${JSON.stringify(texts.filter((t) => !marked(t)))}`);
+}
+
 /** The colour declared on every mark reading `text` — one value, or a throw if they disagree. */
 function colourOf(wrapper: ReturnType<typeof mount>, text: string): string {
     const marks = [...contentElement(wrapper).querySelectorAll('span')].filter(
@@ -154,10 +172,32 @@ describe('CodeEditor', () => {
                 extensions: [html()],
             });
             await flush(wrapper);
+            await parsed(wrapper, 'section');
 
             // A tag name is read rather than a keyword because the grammar maps it to `tagName`
             // directly, with no parent-tag inheritance in between. The opening and the closing tag
             // are two marks of one kind, and `colourOf` refuses to answer if they differ.
+            expect(colourOf(wrapper, 'section')).toBe('var(--syntax-tag)');
+        });
+
+        it('draws its marks after the content element when the first parse slice runs out', async () => {
+            // The library gives the first parse slice 20 ms; a clock that jumps past it makes that
+            // slice end at once, which is what a loaded machine does. The marks then arrive when
+            // a later slice has parsed the document.
+            let now = 0;
+            const clock = vi.spyOn(Date, 'now').mockImplementation(() => (now += 1000));
+            const wrapper = mountEditor({
+                modelValue: '<section class="lede">1</section>',
+                extensions: [html()],
+            });
+            await flush(wrapper);
+            const early = [...contentElement(wrapper).querySelectorAll('span')].some(
+                (span) => span.textContent === 'section',
+            );
+            clock.mockRestore();
+            await parsed(wrapper, 'section');
+
+            expect(early).toBe(false);
             expect(colourOf(wrapper, 'section')).toBe('var(--syntax-tag)');
         });
 
@@ -172,6 +212,16 @@ describe('CodeEditor', () => {
                 extensions: [html()],
             });
             await flush(wrapper);
+            await parsed(
+                wrapper,
+                '<!doctype html>',
+                'section',
+                'class',
+                '"lede"',
+                'width',
+                '3px',
+                '<!-- note -->',
+            );
 
             // Seven of the eight roles, through one grammar: a group pointed at the wrong role, or
             // a tag dropped from a group, lands here. `--syntax-invalid` has no mark in this
@@ -485,6 +535,34 @@ describe('CodeEditor', () => {
             expect(onLoadError).toHaveBeenCalledWith(boom);
             expect(log).not.toHaveBeenCalled();
             expect(wrapper.element.querySelector('.cm-content')).toBeNull();
+            expect(unhandled).toEqual([]);
+        });
+
+        // PROBED: `emit` runs a listener through the application's error handler, so a throw
+        // reaches `app.config.errorHandler` once, with the thrown value, and is neither an
+        // unhandled rejection nor a `console.error` of the component's own.
+        it('hands what a throwing listener throws to the application error handler', async () => {
+            failTheImport();
+            const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+            const thrown = new Error('the listener failed');
+            const onLoadError = vi.fn(() => {
+                throw thrown;
+            });
+            const handler = vi.fn();
+            const wrapper = mount(CodeEditor, {
+                props: { modelValue: 'a', onLoadError },
+                attachTo: document.body,
+                global: { config: { errorHandler: handler } },
+            });
+            mounted.push(wrapper);
+
+            await settle();
+            await settle();
+
+            expect(onLoadError).toHaveBeenCalledTimes(1);
+            expect(handler).toHaveBeenCalledTimes(1);
+            expect(handler.mock.calls[0]![0]).toBe(thrown);
+            expect(log).not.toHaveBeenCalled();
             expect(unhandled).toEqual([]);
         });
 

@@ -242,8 +242,17 @@ export function useEditorView(inputs: EditorInputs): {
                 // keeps StrictMode's first run from reporting a second time.
                 if (cancelled) return;
                 const { onLoadError } = latestRef.current;
-                if (onLoadError) onLoadError(error);
-                else console.error(error);
+                if (!onLoadError) {
+                    console.error(error);
+                    return;
+                }
+                // A listener that throws would leave an unhandled rejection of this promise
+                // chain: what it threw is logged, and the load error, which it was given, is not.
+                try {
+                    onLoadError(error);
+                } catch (thrown) {
+                    console.error(thrown);
+                }
             },
         );
 

@@ -71,7 +71,8 @@ A language grammar is yours to add (`@codemirror/lang-html`, for example) and go
 `extensions`. An application that never imports the path installs and builds without the library.
 
 If the editor library fails to load, the box stays empty and the failure is reported: through
-`onLoadError` when you pass one, otherwise to `console.error`. Nothing is retried.
+`onLoadError` when you pass one, otherwise to `console.error`. What an `onLoadError` throws is logged with `console.error` too.
+Nothing is retried.
 
 The rich editor edits with a third-party editor library, in three packages, so it has a path of
 its own as well, and those packages are optional peer dependencies in the same way:
